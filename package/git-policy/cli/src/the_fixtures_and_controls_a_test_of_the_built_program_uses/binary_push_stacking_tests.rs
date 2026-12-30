@@ -1755,13 +1755,13 @@ fn a_plain_push_asking_for_no_upstream_after_a_moved_remote_records_none() {
 }
 
 /// What:
-///  A push whose merge was published ends with success and says that the upstream is missing,
-///  when somebody else pushed before the second push that records the upstream.
+///  A push whose merge was published records its upstream on the branch even when the remote
+///  moves again right after that publication.
 /// Why:
-///  The person's commits are at the remote,
-///  so a refusal of the second push is no failure of theirs.
+///  The upstream is a local setting,
+///  so it is recorded without another push that could read the branch or publish what the person did not send.
 #[test]
-fn a_push_whose_upstream_is_not_recorded_after_its_merge_was_published_still_succeeds() {
+fn a_push_whose_remote_moves_after_its_merge_is_published_still_records_the_upstream() {
     let fixture: Fixture = fixture("stack-upstream-refused");
     let race: Race = race(&fixture, 0);
     git(
@@ -1788,11 +1788,400 @@ fn a_push_whose_upstream_is_not_recorded_after_its_merge_was_published_still_suc
     );
     assert_eq!(
         upstream_of(&fixture, race.repo.as_path(), "main"),
-        "",
+        "refs/remotes/origin/main",
         "{stderr}"
     );
     assert!(
-        stderr.contains("Git recorded no upstream for the branch"),
+        !stderr.contains("Git recorded no upstream for the branch"),
+        "{stderr}"
+    );
+    remove(&fixture);
+}
+
+/// The value `repo` has for configuration key `key`,
+/// or empty text when it has none.
+fn config_value(
+    fixture: &Fixture,
+    repo: &Path,
+    key: &str,
+) -> String {
+    let observed: Observed = run_direct(fixture, repo, &["config", "--get", key]);
+    if observed.code != Some(0) {
+        return String::new();
+    }
+    return String::from_utf8_lossy(observed.stdout.as_slice())
+        .trim()
+        .to_owned();
+}
+
+/// A branch switched in by the origin's `post-receive` hook while the merge is published is not pushed,
+/// and the pushed branch still gets its upstream.
+#[test]
+fn a_branch_switched_in_before_the_upstream_is_recorded_is_not_pushed() {
+    let fixture: Fixture = fixture("stack-head-switch-upstream");
+    let race: Race = race(&fixture, 0);
+    git(
+        &fixture,
+        race.repo.as_path(),
+        &["config", "push.autoSetupRemote", "true"],
+    );
+    git(&fixture, race.repo.as_path(), &["branch", "wip", "HEAD"]);
+    let hook: PathBuf = race.origin.join("hooks").join("post-receive");
+    let script: String = format!(
+        "#!/bin/sh\n\
+         env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_QUARANTINE_PATH /usr/bin/git -C '{}' switch --quiet wip\n",
+        race.repo.display()
+    );
+    std::fs::write(&hook, script).expect("hook source");
+    std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).expect("hook mode");
+    let local_tip: String = oid(&fixture, race.repo.as_path(), "HEAD");
+    let rival_tip: String = oid(&fixture, race.rival.as_path(), "HEAD");
+    let observed: Observed = run_wrapped(&fixture, race.repo.as_path(), &["push"]);
+    let stderr: String = stderr_of(&observed);
+    assert_eq!(observed.code, Some(0), "{stderr}");
+    let published: String = oid(&fixture, race.origin.as_path(), "main");
+    assert!(
+        reachable(&fixture, &race, local_tip.as_str(), published.as_str()),
+        "the local commit is published: {stderr}"
+    );
+    assert!(
+        reachable(&fixture, &race, rival_tip.as_str(), published.as_str()),
+        "the rival commit is kept: {stderr}"
+    );
+    let heads: String = String::from_utf8_lossy(
+        &git(
+            &fixture,
+            race.origin.as_path(),
+            &["for-each-ref", "--format=%(refname)", "refs/heads"],
+        )
+        .stdout,
+    )
+    .into_owned();
+    assert!(
+        !heads.contains("refs/heads/wip"),
+        "the branch switched in was not pushed: {heads}\n{stderr}"
+    );
+    assert_eq!(
+        upstream_of(&fixture, race.repo.as_path(), "main"),
+        "refs/remotes/origin/main",
+        "{stderr}"
+    );
+    remove(&fixture);
+}
+
+/// A push whose options or settings leave its judgement to Git still records its upstream after the merge,
+/// and sets `branch.<name>.rebase` where `branch.autoSetupRebase` asks for it.
+#[test]
+fn a_set_upstream_push_left_to_git_records_the_upstream_and_its_rebase_setting() {
+    let fixture: Fixture = fixture("stack-set-upstream-left-to-git");
+    let race: Race = race(&fixture, 0);
+    git(
+        &fixture,
+        race.repo.as_path(),
+        &["config", "push.recurseSubmodules", "check"],
+    );
+    git(
+        &fixture,
+        race.repo.as_path(),
+        &["config", "branch.autoSetupRebase", "always"],
+    );
+    let local_tip: String = oid(&fixture, race.repo.as_path(), "HEAD");
+    let rival_tip: String = oid(&fixture, race.rival.as_path(), "HEAD");
+    let observed: Observed = run_wrapped(
+        &fixture,
+        race.repo.as_path(),
+        &["push", "--set-upstream", "origin", "main"],
+    );
+    let stderr: String = stderr_of(&observed);
+    assert_eq!(observed.code, Some(0), "{stderr}");
+    let published: String = oid(&fixture, race.origin.as_path(), "main");
+    assert!(
+        reachable(&fixture, &race, local_tip.as_str(), published.as_str()),
+        "the local commit is published: {stderr}"
+    );
+    assert!(
+        reachable(&fixture, &race, rival_tip.as_str(), published.as_str()),
+        "the rival commit is kept: {stderr}"
+    );
+    assert_eq!(
+        upstream_of(&fixture, race.repo.as_path(), "main"),
+        "refs/remotes/origin/main",
+        "{stderr}"
+    );
+    assert_eq!(
+        config_value(&fixture, race.repo.as_path(), "branch.main.rebase"),
+        "true",
+        "{stderr}"
+    );
+    remove(&fixture);
+}
+
+/// A `--set-upstream` push records the upstream on its branch even when the branch cannot follow the merge,
+/// and overwrites an upstream the branch had.
+#[test]
+fn a_set_upstream_push_whose_branch_cannot_follow_the_merge_records_the_upstream() {
+    let fixture: Fixture = fixture("stack-upstream-branch-stays");
+    let race: Race = a_branch_that_is_not_checked_out(&fixture, 0);
+    git(
+        &fixture,
+        race.repo.as_path(),
+        &["config", "branch.feat/topic.merge", "refs/heads/other"],
+    );
+    commit(&fixture, race.repo.as_path(), "feature.txt", "main side\n");
+    let linked: PathBuf = fixture.root.join("deleted-rebasing-worktree");
+    git(
+        &fixture,
+        race.repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            linked.to_str().expect("utf-8"),
+            "feat/topic",
+        ],
+    );
+    let stopped = run_direct(&fixture, linked.as_path(), &["rebase", "main"]);
+    assert_ne!(stopped.code, Some(0), "the rebase stops on the conflict");
+    std::fs::remove_dir_all(&linked).expect("the worktree folder is gone");
+    let branch_before: String = oid(&fixture, race.repo.as_path(), "refs/heads/feat/topic");
+    let local_tip: String = branch_before.clone();
+    let rival_tip: String = oid(&fixture, race.rival.as_path(), "refs/heads/feat/topic");
+    let observed: Observed = run_wrapped(
+        &fixture,
+        race.repo.as_path(),
+        &["push", "--set-upstream", "origin", "feat/topic"],
+    );
+    let stderr: String = stderr_of(&observed);
+    assert_eq!(observed.code, Some(0), "{stderr}");
+    let published: String = oid(&fixture, race.origin.as_path(), "refs/heads/feat/topic");
+    assert!(
+        reachable(&fixture, &race, local_tip.as_str(), published.as_str()),
+        "the local commit is published: {stderr}"
+    );
+    assert!(
+        reachable(&fixture, &race, rival_tip.as_str(), published.as_str()),
+        "the rival commit is kept: {stderr}"
+    );
+    assert_eq!(
+        oid(&fixture, race.repo.as_path(), "refs/heads/feat/topic"),
+        branch_before,
+        "the branch stays where the stopped rebase left it: {stderr}"
+    );
+    assert_eq!(
+        config_value(&fixture, race.repo.as_path(), "branch.feat/topic.remote"),
+        "origin",
+        "{stderr}"
+    );
+    assert_eq!(
+        config_value(&fixture, race.repo.as_path(), "branch.feat/topic.merge"),
+        "refs/heads/feat/topic",
+        "the upstream is recorded on the branch that could not follow: {stderr}"
+    );
+    remove(&fixture);
+}
+
+/// `push.autoSetupRemote` leaves an upstream the branch already has as it is,
+/// and the wrapper does not call it missing when the remote moves again.
+#[test]
+fn an_auto_setup_remote_push_leaves_an_existing_upstream_unchanged() {
+    let fixture: Fixture = fixture("stack-auto-existing-upstream");
+    let race: Race = race(&fixture, 0);
+    git(
+        &fixture,
+        race.repo.as_path(),
+        &["config", "push.autoSetupRemote", "true"],
+    );
+    git(
+        &fixture,
+        race.repo.as_path(),
+        &["config", "push.default", "current"],
+    );
+    git(
+        &fixture,
+        race.repo.as_path(),
+        &["config", "branch.main.remote", "origin"],
+    );
+    git(
+        &fixture,
+        race.repo.as_path(),
+        &["config", "branch.main.merge", "refs/heads/other"],
+    );
+    let hook: PathBuf = race.origin.join("hooks").join("post-receive");
+    let script: &str = "#!/bin/sh\n\
+         real() { env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_QUARANTINE_PATH /usr/bin/git -c user.name=later -c user.email=later@example.invalid \"$@\"; }\n\
+         tip=$(real rev-parse refs/heads/main)\n\
+         later=$(real commit-tree \"$tip^{tree}\" -p \"$tip\" -m later)\n\
+         real update-ref refs/heads/main \"$later\" \"$tip\"\n";
+    std::fs::write(&hook, script).expect("hook source");
+    std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).expect("hook mode");
+    let local_tip: String = oid(&fixture, race.repo.as_path(), "HEAD");
+    let observed: Observed = run_wrapped(&fixture, race.repo.as_path(), &["push"]);
+    let stderr: String = stderr_of(&observed);
+    assert_eq!(observed.code, Some(0), "{stderr}");
+    let published: String = oid(&fixture, race.origin.as_path(), "main");
+    assert!(
+        reachable(&fixture, &race, local_tip.as_str(), published.as_str()),
+        "the local commit is published: {stderr}"
+    );
+    assert_eq!(
+        config_value(&fixture, race.repo.as_path(), "branch.main.remote"),
+        "origin",
+        "{stderr}"
+    );
+    assert_eq!(
+        config_value(&fixture, race.repo.as_path(), "branch.main.merge"),
+        "refs/heads/other",
+        "the existing upstream is unchanged: {stderr}"
+    );
+    assert!(
+        !stderr.contains("Git recorded no upstream for the branch"),
+        "an upstream that is there is not called missing: {stderr}"
+    );
+    remove(&fixture);
+}
+
+/// A push whose upstream cannot be written says so in one line with Git's reason and a command that records it,
+/// and keeps the publication's status.
+#[test]
+fn a_push_whose_upstream_cannot_be_recorded_says_so_and_keeps_the_status() {
+    let fixture: Fixture = fixture("stack-upstream-record-fails");
+    let race: Race = race(&fixture, 0);
+    git(
+        &fixture,
+        race.repo.as_path(),
+        &["config", "branch.main.remote", "origin"],
+    );
+    git(
+        &fixture,
+        race.repo.as_path(),
+        &["config", "branch.main.merge", "refs/heads/other"],
+    );
+    let lock: PathBuf = race.repo.join(".git").join("config.lock");
+    std::fs::write(&lock, b"").expect("configuration lock");
+    let local_tip: String = oid(&fixture, race.repo.as_path(), "HEAD");
+    let observed: Observed = run_wrapped(
+        &fixture,
+        race.repo.as_path(),
+        &["push", "--set-upstream", "origin", "main"],
+    );
+    let stderr: String = stderr_of(&observed);
+    assert_eq!(observed.code, Some(0), "{stderr}");
+    let published: String = oid(&fixture, race.origin.as_path(), "main");
+    assert!(
+        reachable(&fixture, &race, local_tip.as_str(), published.as_str()),
+        "the local commit is published: {stderr}"
+    );
+    assert!(
+        stderr.contains("could not be recorded"),
+        "the line says the upstream was not recorded: {stderr}"
+    );
+    assert!(
+        stderr.contains("could not lock config file"),
+        "the line quotes Git's reason: {stderr}"
+    );
+    assert!(
+        stderr.contains("git config --replace-all"),
+        "the line names a command that records the upstream: {stderr}"
+    );
+    assert!(
+        !stderr.contains("Git recorded no upstream for the branch"),
+        "the existing upstream is not called missing: {stderr}"
+    );
+    assert_eq!(
+        config_value(&fixture, race.repo.as_path(), "branch.main.merge"),
+        "refs/heads/other",
+        "the existing upstream stays as it was: {stderr}"
+    );
+    remove(&fixture);
+}
+
+/// A push that is refused for a locked reference and sent again records its upstream on the branch once the repeat lands.
+#[test]
+fn a_repeated_push_records_the_upstream_after_the_remote_moved_behind_it() {
+    let fixture: Fixture = fixture("stack-repeat-upstream");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    let origin: PathBuf = fixture.root.join("origin.git");
+    git(
+        &fixture,
+        fixture.root.as_path(),
+        &[
+            "init",
+            "--quiet",
+            "--bare",
+            "--initial-branch=main",
+            "origin.git",
+        ],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["remote", "add", "origin", origin.to_str().expect("utf-8")],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["push", "--quiet", "origin", "main"],
+    );
+    let initial: String = oid(&fixture, repo.as_path(), "refs/heads/main");
+    commit(&fixture, repo.as_path(), "z.txt", "z\n");
+    let ancestor: String = oid(&fixture, repo.as_path(), "refs/heads/main");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["push", "--quiet", "origin", "HEAD:refs/tmp/z"],
+    );
+    commit(&fixture, repo.as_path(), "y.txt", "y\n");
+    let local_tip: String = oid(&fixture, repo.as_path(), "refs/heads/main");
+    let pre: PathBuf = origin.join("hooks").join("pre-receive");
+    let pre_script: String = format!(
+        "#!/bin/sh\n\
+         real() {{ env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_QUARANTINE_PATH /usr/bin/git -C '{}' \"$@\"; }}\n\
+         current=$(real rev-parse refs/heads/main)\n\
+         if [ \"$current\" = '{}' ]; then real update-ref refs/heads/main '{}' '{}'; fi\n\
+         exit 0\n",
+        origin.display(),
+        initial,
+        ancestor,
+        initial
+    );
+    std::fs::write(&pre, pre_script).expect("hook source");
+    std::fs::set_permissions(&pre, std::fs::Permissions::from_mode(0o755)).expect("hook mode");
+    let post: PathBuf = origin.join("hooks").join("post-receive");
+    let post_script: String = format!(
+        "#!/bin/sh\n\
+         real() {{ env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_QUARANTINE_PATH /usr/bin/git -C '{}' \"$@\"; }}\n\
+         tip=$(real rev-parse refs/heads/main)\n\
+         later=$(real commit-tree \"$tip^{{tree}}\" -p \"$tip\" -m later)\n\
+         real update-ref refs/heads/main \"$later\" \"$tip\"\n",
+        origin.display()
+    );
+    std::fs::write(&post, post_script).expect("hook source");
+    std::fs::set_permissions(&post, std::fs::Permissions::from_mode(0o755)).expect("hook mode");
+    let observed: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["push", "--set-upstream", "origin", "main"],
+    );
+    let stderr: String = stderr_of(&observed);
+    assert_eq!(observed.code, Some(0), "{stderr}");
+    let published: String = oid(&fixture, origin.as_path(), "refs/heads/main");
+    git(
+        &fixture,
+        origin.as_path(),
+        &[
+            "merge-base",
+            "--is-ancestor",
+            local_tip.as_str(),
+            published.as_str(),
+        ],
+    );
+    assert_eq!(
+        upstream_of(&fixture, repo.as_path(), "main"),
+        "refs/remotes/origin/main",
+        "{stderr}"
+    );
+    assert!(
+        !stderr.contains("Git recorded no upstream for the branch"),
         "{stderr}"
     );
     remove(&fixture);
