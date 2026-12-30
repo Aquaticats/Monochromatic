@@ -7,11 +7,6 @@
 ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos:latest
 FROM ${CACHYOS_IMAGE}
 
-# The release binary is copied from the build context, which the shared image builder does not digest, so its digest
-# arrives as this build argument and labels the image; the shared builder rebuilds whenever the copied binary changes.
-ARG SEARCH_SHADOW_BINARY_SHA256=unset
-LABEL dev.monochromatic.search-shadow.binary-sha256=${SEARCH_SHADOW_BINARY_SHA256}
-
 # pacman has no --skip-unavailable: a name missing from the repositories fails the build, which is intended, so no shadow
 # silently loses its real tool. fdfind is the Debian name of fd and is expected to stay unlinked.
 # --disable-sandbox: pacman's hook sandbox needs a network namespace a rootless podman build cannot create, and without it
@@ -30,4 +25,9 @@ RUN --mount=type=cache,target=/var/cache/pacman/pkg,sharing=locked \
     && ln --symbolic /usr/bin/site_perl/ack /usr/local/bin/ack \
     && rm --recursive --force /root/.cpanm
 
+# The release binary is copied from the build context, which the shared image builder does not digest, so its digest
+# arrives as this build argument and labels the image; the shared builder rebuilds whenever the copied binary changes.
+# It stands below the packages, so a changed binary leaves their layer as it is.
+ARG SEARCH_SHADOW_BINARY_SHA256=unset
+LABEL dev.monochromatic.search-shadow.binary-sha256=${SEARCH_SHADOW_BINARY_SHA256}
 COPY search-shadow /usr/local/bin/search-shadow
