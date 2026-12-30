@@ -30,6 +30,89 @@ Entries that left this file are kept whole:
 [moved out on 2026-12-25](questions-for-the-owner-moved-out-2026-12-25/README.md),
 [sorted on 2026-12-15](questions-for-the-owner-sorted-2026-12-15/README.md).
 
+## May the number of file watches for containers be set back to normal
+
+Written on 2026-12-30.
+Not urgent.
+
+Since 2026-12-28 no program in a Podman container on this computer can watch files for changes.
+A trial of the music player set the number of watches to 0,
+and all containers share that number
+([what happened](../troubleshooting/rootless-podman-containers-share-the-limits-in-proc-sys-user.md)).
+Programs outside containers are not touched.
+It waits for the owner because it is a setting of the running system.
+
+The choices,
+best first:
+
+- Set it back now (recommended):
+  `podman unshare sh -c 'echo 2147483647 > /proc/sys/user/max_inotify_watches'`.
+  For it:
+  containers see changes again at once,
+  and the number is the one every new namespace starts with.
+  Against it:
+  nothing known.
+- Leave it until the next restart,
+  which sets it back by itself.
+  For it:
+  nobody does anything.
+  Against it:
+  until then a test or a recording that watches files in a container fails here or shows wrong results.
+
+Setting it back ranks first because it takes a second and ends wrong results;
+waiting gains nothing.
+
+## May the new version of the library sqlstate be used, although it names another source than before
+
+Written on 2026-12-30.
+Nothing urgent hangs on it once the updater holds back only what it must
+(branch `fix/cargo-shadow-cli-a-refused-new-crate-holds-back-what-brought-it`).
+Until then no Rust library moves in the nightly update.
+
+The nightly update refuses a library whose new version names another source than the one before,
+because that is how a library that was taken over would look.
+In the nights of 2026-12-29 and 2026-12-30 it met `sqlstate` 0.2.0
+([issue 7335](https://github.com/Aquaticats/Monochromatic/issues/7335)).
+None of our programs uses it today.
+The new version of `email_address`,
+0.3.1,
+brings it in together with the database library `diesel`.
+
+What was checked on 2026-12-30:
+
+- Version 0.1.0 came from `lucis-fluxum/sqlstate-rs` in 2021.
+  Version 0.2.0 names `diesel-rs/diesel` and was published on 2026-11-13 by `weiznich`,
+  the only owner of the library at crates.io now.
+- Every file of the published version equals the one at commit `1a1d315e42da` of `diesel-rs/diesel`.
+  That commit is signed and lies on the main branch of the project.
+- It has no build script,
+  and its source uses no unsafe code,
+  no files,
+  no network and no other programs.
+
+The choices,
+best first:
+
+- Allow exactly this version (recommended).
+  One line in `rust-catalog.toml`,
+  as for the four libraries of 2026-12-25.
+  For it:
+  the checks found an ordinary handover to a known project,
+  and the updates move again tonight.
+  Against it:
+  `diesel` stands in our lock files,
+  although nothing of ours talks to a database.
+- Stay with the old `email_address`.
+  For it:
+  two libraries fewer in the lock files.
+  Against it:
+  every later version of `email_address` waits as well,
+  fixes included,
+  and the updates move only when the repaired updater is released.
+
+Allow ranks first because the evidence is good and the updates move at once;
+staying costs waiting and gains only shorter lock files.
+
 ## Ask on 2027-01-31: does the owner want the Apple developer account
 
 Asked on 2026-12-25;

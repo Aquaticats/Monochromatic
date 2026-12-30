@@ -31,7 +31,7 @@ in `doc/troubleshooting/` and in the lane evidence files `doc/handover/cli-git-*
 The append-only log that preceded this page ends at commit `e10b8186bc`;
 `git show e10b8186bc:doc/handover/cli-git-rust-implementation.md` prints it.
 
-## Current state at 2026-12-30T07:01:00-05:00
+## Current state at 2026-12-30T07:44:00-05:00
 
 - Git wrapper.
   Release `0.6.1-alpha.153` is installed for the account since 2026-12-30 04:34:58;
@@ -95,7 +95,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Open work
 
 Task numbers are the session's task list.
-The items of the wrapper's releases hold the state of 2026-12-30T07:01:00-05:00.
+The items of the wrapper's releases hold the state of 2026-12-30T07:44:00-05:00.
 
 ### With authors
 
@@ -108,18 +108,34 @@ A change of ZFS code gets one run of the ZFS suite before.
 
 - A new worktree is made faster (task 114,
   [the steps of real adds][add-seconds]).
-  The first adds with `0.6.1-alpha.153` took between 3.2 and 5.0 seconds against a median of 6.1 before;
-  the median of a day of use is still to be read.
-- The compiled built-in rules of `forbidden-strings` are a committed file since `0f3fd3639c5`
-  ([the decision](../decision/the-compiled-baseline-rules-of-forbidden-strings-are-a-committed-file.md)).
-  Its first whole run of `main` is [52742875886](https://github.com/Aquaticats/Monochromatic/actions/runs/52742875886).
+  32 real adds with `0.6.1-alpha.153` until 2026-12-30 07:43 took a median of 3.8 seconds,
+  between 3.2 and 5.4;
+  43 adds with `0.6.1-alpha.152` took a median of 6.1.
 - A notice about a saved merge whose branch is gone is told once and removed since `0b12eaa4a80`;
   it reaches the account with the next version of the wrapper.
-- The checksum of `cargo-nextest` in `mvm` is typed by hand and was wrong from the daily update of 2026-12-30
-  until `9615725f070`,
-  so no rented machine could be prepared anew.
-  Its cause is being removed (task 471,
-  branch `fix/mvm-cli-a-new-nextest-release-brings-its-own-checksum`).
+- What cut-off worktree adds left behind is cleared (task 474).
+  On 2026-12-30 `doctor` named five empty slot folders,
+  whose records the service had tried up to 7247 times,
+  eight records of an add that does not exist,
+  and 23 missing folders about which nobody can do anything.
+  Branches `fix/git-policy-cli-the-empty-folder-of-a-cut-off-add-goes`,
+  `fix/git-policy-cli-an-asked-record-without-an-add-goes` and
+  `fix/git-policy-cli-doctor-counts-missing-folders-nobody-can-act-on`.
+- The nightly update of the Cargo locks gives up every new version over one crate it refuses
+  ([issue 7335](https://github.com/Aquaticats/Monochromatic/issues/7335)).
+  It is to hold back only the crate that brought the refused one in
+  (branch `fix/cargo-shadow-cli-a-refused-new-crate-holds-back-what-brought-it`),
+  and reaches the nightly run with the next release of `cargo-shadow`.
+- The checksums of `cargo-nextest`,
+  Node and pnpm in `mvm` follow the lock since `40efd0dcf87` and `e30883e0fc7` (task 471).
+  The images of `package/git-policy/cli.container-tests` still type a release of `cargo-nextest`
+  (branch `fix/git-policy-cli-container-tests-the-gate-images-take-the-locked-nextest`),
+  and so does `package/test-container/core/src/native-nextest-snapshot.ts`,
+  which comes after it.
+- The README recordings that [issue 7372](https://github.com/Aquaticats/Monochromatic/issues/7372) names are made again
+  (branch `docs/readme-the-outdated-terminal-recordings-are-recorded-again`).
+- `forbidden-strings --all` respects a `.gitignore` outside a repository since `004508521486` (task 473);
+  [issue 7198](https://github.com/Aquaticats/Monochromatic/issues/7198) closes when a released scanner with it is in use.
 - Which TypeScript unit tests write into the home of whoever runs them,
   and which fail with an empty one,
   is being measured (task 470,
@@ -141,6 +157,11 @@ A change of ZFS code gets one run of the ZFS suite before.
 
 ### For the owner, asked when the owner is there
 
+- Whether version 0.2.0 of the library `sqlstate` is allowed,
+  although it names another source than before
+  ([the question with what was checked][owner-questions]).
+  Until it is answered or the repaired updater is released,
+  no Rust library moves in the nightly update.
 - How tests get a home of their own by default,
   so that none reaches real state or another test's
   ([issue 7374](https://github.com/Aquaticats/Monochromatic/issues/7374)).
@@ -214,7 +235,6 @@ Each repair is in the installed release and has not been seen at work yet:
   7298 (one shallow fetch cuts history),
   7313 (conflict markers in untouched files) and 7333 (a Beam command may not start).
 - Daily update and Pi:
-  7118 (pnpm lock update fails on an unused weval patch),
   7119 (`logger-core.fuzz` lint:types inside the daily update),
   7132 (Beam test results),
   7293 (advisor script review).

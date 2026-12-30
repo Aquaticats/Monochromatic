@@ -10,6 +10,7 @@
         "node",
         "--format",
         "esm",
+        "--no-codeSplitting",
         "--file",
         "package/deps-update/cli/dist/readme-cli.mjs"
       ]

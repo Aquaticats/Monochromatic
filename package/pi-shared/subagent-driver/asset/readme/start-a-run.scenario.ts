@@ -89,6 +89,10 @@ const scenario: Scenario = {
       path: 'Projects/agent-demo/prompt.md',
       content: 'Reply with exactly: the stand-in Pi took the prompt\n',
     },
+    {
+      path: 'Projects/agent-demo/.chromapm/environment.list',
+      content: '',
+    },
   ],
   steps: [
     {

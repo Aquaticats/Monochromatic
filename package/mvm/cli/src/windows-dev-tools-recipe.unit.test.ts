@@ -11,6 +11,7 @@
  @module
  */
 
+import { spawnSync, } from 'node:child_process';
 import {
   mkdir,
   mkdtemp,
@@ -57,8 +58,6 @@ const {
   MINGW_WINDOWS_RELEASE,
   MINGW_WINDOWS_SHA256,
   MINGW_WINDOWS_URL,
-  NODE_WINDOWS_SHA256,
-  PNPM_WINDOWS_SHA256,
   POWERSHELL_WINDOWS_RELEASE,
   POWERSHELL_WINDOWS_SHA256,
   POWERSHELL_WINDOWS_URL,
@@ -81,8 +80,8 @@ const {
 //region Fixtures
 
 /**
- Pins the stand-in lock names, so the script and digest assertions never depend
- on the repository's changing lock.
+ Releases the stand-in lock names, so the script and digest assertions never
+ depend on the repository's changing lock.
  */
 const LOCK_NODE_RELEASE = '99.1.2';
 const LOCK_PNPM_RELEASE = '98.3.4';
@@ -292,6 +291,90 @@ function isLowerHexOfLength({
     },);
 }
 
+/**
+ File name of the pnpm Windows x64 archive in its GitHub release.
+ */
+const PNPM_WINDOWS_ARCHIVE_NAME = 'pnpm-win32-x64.zip';
+
+/**
+ One PowerShell function from the generated install script, copied with its
+ closing brace at column zero.
+
+ @param name - the function's name
+
+ @param script - the generated install script
+
+ @returns the function's definition
+
+ @throws Error when the script does not hold the function
+ */
+function powerShellFunctionOf({
+  name,
+  script,
+}: {
+  readonly name: string;
+  readonly script: string;
+},): string {
+  const marker = `function ${name} {`;
+  const start = script.indexOf(marker,);
+  if (start === (-1)) throw new Error(`the install script defines no ${name} function`,);
+  const end = script.indexOf('\n}', start,);
+  if (end === (-1)) throw new Error(`the ${name} function has no closing brace`,);
+  return script.slice(
+    start,
+    end + 2,
+  );
+}
+
+/**
+ Runs the generated Get-GitHubAssetDigest function in pwsh over one release
+ answer.
+
+ The answer is a stand-in shaped like GitHub's REST release answer: an `assets`
+ array whose entries carry `name` and `digest`.
+
+ @param answer - the JSON value the function receives as text
+
+ @param script - the generated install script holding the function
+
+ @returns the pwsh process result
+ */
+async function runGitHubAssetDigestInPwsh({
+  answer,
+  script,
+}: {
+  readonly answer: unknown;
+  readonly script: string;
+},) {
+  const folder = await mkdtemp(join(
+    home,
+    'pwsh-',
+  ),);
+  const file = join(folder, 'call.ps1',);
+  const text = [
+    powerShellFunctionOf({ name: 'Get-GitHubAssetDigest', script, },),
+    '$answer = @\'',
+    JSON.stringify(answer, undefined, 2,),
+    '\'@',
+    `Get-GitHubAssetDigest -Text $answer -Archive '${PNPM_WINDOWS_ARCHIVE_NAME}' -Tool 'pnpm' -Release '${LOCK_PNPM_RELEASE}'`,
+  ].join('\n',);
+  await writeFile(file, text, 'utf8',);
+  return spawnSync(
+    'pwsh',
+    [
+      '-NoLogo',
+      '-NoProfile',
+      '-NonInteractive',
+      '-File',
+      file,
+    ],
+    {
+      encoding: 'utf8',
+      timeout: 30_000,
+    },
+  );
+}
+
 //endregion Fixtures
 
 await describe({
@@ -315,7 +398,7 @@ await describe({
         );
         expect(pins.pnpm.release,).toBe(LOCK_PNPM_RELEASE,);
         expect(pins.pnpm.url,).toBe(
-          `https://github.com/pnpm/pnpm/releases/download/v${LOCK_PNPM_RELEASE}/pnpm-win32-x64.zip`,
+          `https://github.com/pnpm/pnpm/releases/download/v${LOCK_PNPM_RELEASE}/${PNPM_WINDOWS_ARCHIVE_NAME}`,
         );
         expect(pins.nextest.release,).toBe(LOCK_NEXTEST_RELEASE,);
         expect(pins.nextest.url,).toBe(
@@ -338,8 +421,6 @@ await describe({
         expect(pins.vcRedist.url,).toBe(VC_REDIST_WINDOWS_URL,);
         expect(await stat(templatePath,),).toBeDefined();
         for (const release of [
-          pins.node,
-          pins.pnpm,
           pins.git,
           pins.powershell,
           pins.mingw,
@@ -349,10 +430,10 @@ await describe({
           expect(isLowerHexOfLength({ length: SHA256_HEX_LENGTH, text: release.sha256, },),).toBe(true,);
           expect(release.url.startsWith('https://',),).toBe(true,);
         }
+        expect(pins.node.url.startsWith('https://',),).toBe(true,);
+        expect(pins.pnpm.url.startsWith('https://',),).toBe(true,);
         expect(pins.nextest.url.startsWith('https://',),).toBe(true,);
         expect(pins.nextest.checksumUrl.startsWith('https://',),).toBe(true,);
-        expect(pins.node.sha256,).toBe(NODE_WINDOWS_SHA256,);
-        expect(pins.pnpm.sha256,).toBe(PNPM_WINDOWS_SHA256,);
         expect(pins.git.sha256,).toBe(GIT_WINDOWS_SHA256,);
         expect(pins.powershell.sha256,).toBe(POWERSHELL_WINDOWS_SHA256,);
         expect(pins.mingw.sha256,).toBe(MINGW_WINDOWS_SHA256,);
@@ -410,8 +491,6 @@ await describe({
         expect(script,).toContain('mvm dev tools: digest $Digest is already installed',);
         expect(script,).toContain('exit 0',);
         for (const release of [
-          pins.node,
-          pins.pnpm,
           pins.git,
           pins.powershell,
           pins.mingw,
@@ -421,9 +500,14 @@ await describe({
           expect(script,).toContain(release.url,);
           expect(script,).toContain(release.sha256,);
         }
+        expect(script,).toContain(pins.node.url,);
+        expect(script,).toContain(pins.node.checksumUrl,);
+        expect(script,).toContain(pins.pnpm.url,);
+        expect(script,).toContain(pins.pnpm.checksumUrl,);
         expect(script,).toContain(pins.nextest.url,);
         expect(script,).toContain(pins.nextest.checksumUrl,);
         expect(script,).toContain('function Get-PublishedDigest {',);
+        expect(script,).toContain('function Get-GitHubAssetDigest {',);
         expect(script,).toContain('Get-FileHash -LiteralPath $Destination -Algorithm SHA256',);
         expect(script,).toContain([
           'mvm dev tools: SHA-256 mismatch for $',
@@ -470,6 +554,147 @@ await describe({
         const lowerScript = script.toLowerCase();
         for (const credential of ['ghp_', 'github_pat_', 'token=', 'password=',])
           expect(lowerScript,).not.toContain(credential,);
+      },
+    },),
+
+    it({
+      name: 'takes the node checksum from the checksum file its locked release publishes',
+      fn: async () => {
+        const { root, } = await writeProject({
+          nodeRelease: LOCK_NODE_RELEASE,
+          nodeReleaseForPnpm: LOCK_PNPM_RELEASE,
+          templateBytes: 'plain template\n',
+          templateName: 'template-windows.qcow2',
+        },);
+        const pins = await windowsDevToolsPinsOf({ root, },);
+        const script = windowsDevToolsScriptTemplateOf(pins,);
+        const { checksumUrl, } = pins.node;
+        expect(Object.hasOwn(pins.node, 'sha256',),).toBe(false,);
+        expect(checksumUrl,).toBe(`https://nodejs.org/dist/v${LOCK_NODE_RELEASE}/SHASUMS256.txt`,);
+        expect(script,).toContain(
+          `Get-PublishedDigest -Text (Get-Content -LiteralPath $checksumFile -Raw) -Archive 'node-v${LOCK_NODE_RELEASE}-win-x64.zip'`,
+        );
+      },
+    },),
+
+    it({
+      name: 'takes the pnpm checksum from the GitHub release answer of the locked release',
+      fn: async () => {
+        const { root, } = await writeProject({
+          nodeRelease: LOCK_NODE_RELEASE,
+          nodeReleaseForPnpm: LOCK_PNPM_RELEASE,
+          templateBytes: 'plain template\n',
+          templateName: 'template-windows.qcow2',
+        },);
+        const pins = await windowsDevToolsPinsOf({ root, },);
+        const script = windowsDevToolsScriptTemplateOf(pins,);
+        const { checksumUrl, } = pins.pnpm;
+        expect(Object.hasOwn(pins.pnpm, 'sha256',),).toBe(false,);
+        expect(checksumUrl,).toBe(
+          `https://api.github.com/repos/pnpm/pnpm/releases/tags/v${LOCK_PNPM_RELEASE}`,
+        );
+        expect(pins.pnpm.url,).toBe(
+          `https://github.com/pnpm/pnpm/releases/download/v${LOCK_PNPM_RELEASE}/${PNPM_WINDOWS_ARCHIVE_NAME}`,
+        );
+        expect(script,).toContain(checksumUrl,);
+        expect(script,).toContain(
+          `Get-GitHubAssetDigest -Text (Get-Content -LiteralPath $checksumFile -Raw) -Archive '${PNPM_WINDOWS_ARCHIVE_NAME}' -Tool 'pnpm' -Release '${LOCK_PNPM_RELEASE}'`,
+        );
+        expect(script,).toContain(
+          `Get-VerifiedDownload -Url '${pins.pnpm.url}' -Destination $archive -Sha256 $publishedSha256`,
+        );
+      },
+    },),
+
+    it({
+      name: 'returns the asset digest from a recorded GitHub release answer in pwsh',
+      fn: async () => {
+        const { root, } = await writeProject({
+          nodeRelease: LOCK_NODE_RELEASE,
+          nodeReleaseForPnpm: LOCK_PNPM_RELEASE,
+          templateBytes: 'plain template\n',
+          templateName: 'template-windows.qcow2',
+        },);
+        const script = windowsDevToolsScriptTemplateOf(await windowsDevToolsPinsOf({ root, },),);
+        /**
+         The asset digest the stand-in GitHub answer records.
+         */
+        const digest = 'a'.repeat(SHA256_HEX_LENGTH,);
+        const result = await runGitHubAssetDigestInPwsh({
+          answer: {
+            assets: [
+              {
+                name: 'pnpm-win32-arm64.zip',
+                digest: `sha256:${'b'.repeat(SHA256_HEX_LENGTH,)}`,
+              },
+              {
+                name: PNPM_WINDOWS_ARCHIVE_NAME,
+                digest: `sha256:${digest}`,
+              },
+            ],
+            tag_name: `v${LOCK_PNPM_RELEASE}`,
+          },
+          script,
+        },);
+        expect(result.status,).toBe(0,);
+        expect(result.stdout.trim(),).toBe(digest,);
+      },
+    },),
+
+    it({
+      name: 'refuses a GitHub release answer without the pnpm Windows archive asset in pwsh',
+      fn: async () => {
+        const { root, } = await writeProject({
+          nodeRelease: LOCK_NODE_RELEASE,
+          nodeReleaseForPnpm: LOCK_PNPM_RELEASE,
+          templateBytes: 'plain template\n',
+          templateName: 'template-windows.qcow2',
+        },);
+        const script = windowsDevToolsScriptTemplateOf(await windowsDevToolsPinsOf({ root, },),);
+        const result = await runGitHubAssetDigestInPwsh({
+          answer: {
+            assets: [
+              {
+                name: 'pnpm-win32-arm64.zip',
+                digest: `sha256:${'b'.repeat(SHA256_HEX_LENGTH,)}`,
+              },
+            ],
+            tag_name: `v${LOCK_PNPM_RELEASE}`,
+          },
+          script,
+        },);
+        expect(result.status,).not.toBe(0,);
+        expect(result.stderr,).toContain('pnpm',);
+        expect(result.stderr,).toContain(LOCK_PNPM_RELEASE,);
+        expect(result.stderr,).toContain(PNPM_WINDOWS_ARCHIVE_NAME,);
+      },
+    },),
+
+    it({
+      name: 'refuses a GitHub release answer whose pnpm Windows archive carries no digest in pwsh',
+      fn: async () => {
+        const { root, } = await writeProject({
+          nodeRelease: LOCK_NODE_RELEASE,
+          nodeReleaseForPnpm: LOCK_PNPM_RELEASE,
+          templateBytes: 'plain template\n',
+          templateName: 'template-windows.qcow2',
+        },);
+        const script = windowsDevToolsScriptTemplateOf(await windowsDevToolsPinsOf({ root, },),);
+        const result = await runGitHubAssetDigestInPwsh({
+          answer: {
+            assets: [
+              {
+                name: PNPM_WINDOWS_ARCHIVE_NAME,
+              },
+            ],
+            tag_name: `v${LOCK_PNPM_RELEASE}`,
+          },
+          script,
+        },);
+        expect(result.status,).not.toBe(0,);
+        expect(result.stderr,).toContain('pnpm',);
+        expect(result.stderr,).toContain(LOCK_PNPM_RELEASE,);
+        expect(result.stderr,).toContain(PNPM_WINDOWS_ARCHIVE_NAME,);
       },
     },),
 

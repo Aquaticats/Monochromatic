@@ -29,6 +29,12 @@ import {
 } from './host/report.ts';
 
 /**
+ Keeps log lines off standard output, where the result is. An explicit `MONOCHROMATIC_LOG_CONSOLE` value still wins.
+ */
+process.env
+  .MONOCHROMATIC_LOG_CONSOLE ??= 'stderr';
+
+/**
  Module logger for the CLI entrypoint.
  */
 const l = tagged({ tag: 'mutation-test', },);
