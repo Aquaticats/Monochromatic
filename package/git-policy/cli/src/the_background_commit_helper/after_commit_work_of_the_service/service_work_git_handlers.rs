@@ -147,25 +147,6 @@ impl GitHandlers {
     }
 
     /// What:
-    ///  The same handlers with the runtime and state folders of the account they clear units in.
-    /// Why:
-    ///  The service hands them in once,
-    ///  and a control names folders of its own instead of this account's.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// handlers.withAccountFolders(runtime, state)
-    /// ```
-    pub(crate) fn with_account_folders(
-        mut self,
-        runtime_dir: PathBuf,
-        state_dir: PathBuf,
-    ) -> GitHandlers {
-        self.account_folders = Some((runtime_dir, state_dir));
-        return self;
-    }
-
-    /// What:
     ///  The runtime and state folders this service clears units in,
     ///  when it knows both.
     /// Why:

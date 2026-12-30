@@ -318,7 +318,7 @@ fn the_upkeep_removes_the_journal_note_and_socket_of_a_removed_worktree() {
     // const handlers = GitHandlers.newForATest(gitContext()).withAccountFolders(machine.runtime, machine.state);
     // ```
     let handlers: GitHandlers = GitHandlers::new_for_a_test(git_context())
-        .with_account_folders(machine.runtime.clone(), machine.state.clone());
+        .with_optional_account_folders(Some(&(machine.runtime.clone(), machine.state.clone())));
     // The upkeep item of a landed commit in that repository.
     let item: WorkItem = WorkItem {
         kind: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Maintenance,

@@ -25069,8 +25069,6 @@ the pass keeps,
 the command stays for a person,
 and `doctor`'s count still names what a pass keeps.
 
-
-
 The commit service's state is under `<state>/monochromatic-git-policy-cli/service/`
 (`<state>` is `XDG_STATE_HOME`,
 else `~/.local/state`),
