@@ -1237,6 +1237,7 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":build",
+        "//package/desktop-notification/core:build",
         "//package/pi-plugin/bash-poke:build",
     ],
     workdir=".",
