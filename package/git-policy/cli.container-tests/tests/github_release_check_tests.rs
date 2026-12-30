@@ -468,7 +468,9 @@ fn share_gate_log(
         text.push_str(format!("1798363000 stage {stage}: 1 s, status 0\n").as_str());
     }
     text.push_str("1798363001 PID NAMESPACE CONTROLS RAN: 4 of 4\n");
-    text.push_str("1798363002 GATE-PODMAN-SHADOW=/x RESOLVED=/y VERSION=1 PODMAN_VERSION=2\n");
+    text.push_str(
+        "1798363002 GATE-PODMAN-SHADOW=/x RESOLVED=/x/podman-shadow VERSION=1 PODMAN_VERSION=2\n",
+    );
     for shell in [
         "GATE-SHELLS=asked\n",
         "GATE-SHELL=bash VERSION=GNU bash 5.2\n",
