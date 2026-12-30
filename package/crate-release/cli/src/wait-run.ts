@@ -377,6 +377,7 @@ export async function checkPublishedRun({
       outcome: outcome.value,
       runLink,
       waitCommand: checksWaitCommand,
+      expectsChecks: options.expectsReleaseChecks === true,
     })
     : missingValue('The run gave no outcome.');
   /**
