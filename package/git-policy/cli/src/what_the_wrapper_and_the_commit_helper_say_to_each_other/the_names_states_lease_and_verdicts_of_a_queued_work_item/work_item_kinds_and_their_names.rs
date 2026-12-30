@@ -46,7 +46,8 @@ pub enum WorkKind {
     /// which the removal no longer waits for.
     SubvolumeDelete,
     /// Making a snapshot of a worktree ahead of the next add,
-    /// which the add would otherwise force on the person's thread.
+    /// which an earlier release queued;
+    /// a record still in a queue ends as upkeep because the drain has no step for it.
     SnapshotAhead,
     /// Examining and removing the worktrees whose branches a merge landed,
     /// which the merge hands over instead of waiting for.

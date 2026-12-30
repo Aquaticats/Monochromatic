@@ -109,12 +109,7 @@ fn own_index_in_reach(source: &SnapshotSource) -> bool {
 /// and the stat fields the copy's files have now,
 /// by path.
 /// Why:
-///   The same walk answers two questions:
-/// whether a snapshot a service made ahead is still the source's
-///  (`worktree_snapshot_ahead.rs`),
-/// and what the new worktree's index records for a copy this add made itself.
-/// One walk answers both,
-/// so a copy that was proven before it was claimed is never walked twice,
+///   The walk answers what the new worktree's index records for a copy this add made itself,
 /// and the fields installed are the ones the verdict was given on.
 #[derive(Debug)]
 pub struct Proof {
