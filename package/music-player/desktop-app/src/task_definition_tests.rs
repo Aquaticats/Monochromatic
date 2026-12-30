@@ -277,7 +277,7 @@ const TMPFS_BUILD_TEMPORARY_DIRECTORY: &str = "TMPDIR: '/dev/shm'";
 /// The old tasks called `podman build` themselves,
 /// so a CachyOS mirror that lacked a package file or signature stopped them.
 #[test]
-fn the_windows_image_uses_the_shared_image_builder() {
+fn every_cachyos_image_uses_the_shared_image_builder() {
     let source: String = package_file("BUILD");
     let image_builds: [(&str, &str); 3] = [
         ("image.windows-gnu", WINDOWS_IMAGE_BUILD_BOUND),
