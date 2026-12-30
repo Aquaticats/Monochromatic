@@ -970,7 +970,10 @@ fn set_the_lfs_store(
 /// with a writable store or with an unwritable one without `tmp`,
 /// the large file unstaged or staged.
 /// Through the wrapper every arm lands `owned.txt` and leaves the large file as it was;
-/// real Git lands the writable arm and refuses both unwritable arms with the LFS clean-filter error.
+/// real Git lands the writable arm and,
+/// where it re-reads the unrelated entry,
+/// refuses an unwritable arm
+/// with the LFS clean-filter error.
 #[test]
 fn the_three_scoped_commit_arms_beside_an_lfs_asset_match_real_git() {
     let Some(program) = super::real_git_lfs_the_run_requires::required(
@@ -1067,11 +1070,17 @@ fn the_three_scoped_commit_arms_beside_an_lfs_asset_match_real_git() {
         );
         set_the_lfs_store(&real_repo, false);
         let real_stderr: String = String::from_utf8_lossy(&real.stderr).into_owned();
-        if read_only {
-            assert!(
-                !real.status.success(),
-                "real Git arm {label} refused nothing: {real_stderr}"
+        if real.status.success() {
+            // What: a Git that does not re-read an unrelated entry still lands
+            // the named file alone.
+            // Why:  Git versions differ on whether a pathless re-read of an
+            // unrelated modified entry runs its clean filter here.
+            assert_eq!(
+                query(&real_fixture, &real_repo, &["log", "-1", "--format=%s"]),
+                "x",
+                "real Git arm {label}"
             );
+        } else {
             assert!(
                 real_stderr.contains("lfs/tmp")
                     && real_stderr.contains("clean filter 'lfs' failed"),
@@ -1081,13 +1090,6 @@ fn the_three_scoped_commit_arms_beside_an_lfs_asset_match_real_git() {
                 query(&real_fixture, &real_repo, &["log", "-1", "--format=%s"]),
                 "base",
                 "real Git arm {label} made a commit"
-            );
-        } else {
-            assert!(real.status.success(), "real Git arm {label}: {real_stderr}");
-            assert_eq!(
-                query(&real_fixture, &real_repo, &["log", "-1", "--format=%s"]),
-                "x",
-                "real Git arm {label}"
             );
         }
         assert_eq!(
