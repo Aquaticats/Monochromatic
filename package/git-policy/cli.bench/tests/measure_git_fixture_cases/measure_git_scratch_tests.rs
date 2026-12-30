@@ -127,6 +127,33 @@ async fn wait_for_exit(
     }
 }
 
+/// What:
+///  Wait until a program that holds `root` shows its command line,
+///  for five seconds at most.
+/// Why:
+///  The start of a program is reported while the kernel is still putting it in place.
+///  It holds its folder by then,
+///  and its command line reads as empty for a moment longer,
+///  so a test that names the command has to wait for the command and not for the holder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// while (!(await findHolders(root)).some((holder) => holder.command !== '')) await wait(10);
+/// ```
+fn wait_until_a_holder_shows_its_command(root: &std::path::Path) {
+    let deadline: Instant = Instant::now() + Duration::from_secs(5);
+    while Instant::now() < deadline {
+        let holders = find_holders(root).expect("holder scan succeeds");
+        if holders
+            .iter()
+            .any(|holder| return !holder.command.is_empty())
+        {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
 /// Run the captured holder deadline,
 /// quiet,
 /// held and removal cases.
@@ -180,14 +207,7 @@ async fn scratch_fixture_cases_match() {
                 .spawn()
                 .expect("sleeper starts");
             sleeper = Some(child);
-            let deadline: Instant = Instant::now() + Duration::from_secs(5);
-            loop {
-                let probe = find_holders(canonical.as_path()).expect("holder scan succeeds");
-                if !probe.is_empty() || Instant::now() >= deadline {
-                    break;
-                }
-                std::thread::sleep(Duration::from_millis(10));
-            }
+            wait_until_a_holder_shows_its_command(canonical.as_path());
         }
         let holders = find_holders(canonical.as_path()).expect("holder scan succeeds");
         if let Some(child) = sleeper.as_mut() {
@@ -268,14 +288,7 @@ async fn scratch_fixture_cases_match() {
             .spawn()
             .expect("sleeper starts");
         let child_pid: String = child.id().to_string();
-        let deadline: Instant = Instant::now() + Duration::from_secs(5);
-        loop {
-            let probe = find_holders(canonical.as_path()).expect("holder scan succeeds");
-            if !probe.is_empty() || Instant::now() >= deadline {
-                break;
-            }
-            std::thread::sleep(Duration::from_millis(10));
-        }
+        wait_until_a_holder_shows_its_command(canonical.as_path());
         let error = remove_scratch_root(root.as_path(), Some(250))
             .await
             .expect_err("held tree is not removed");
