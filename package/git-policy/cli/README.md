@@ -957,12 +957,15 @@ run the real Git unchanged.
    any other branch stays where it is,
   and the report says so,
    naming the command that brings it to the merge from a checkout of that branch.
+  A push that records an upstream (`--set-upstream`,
+   `push.autoSetupRemote`) runs once more after its branch follows the merge,
+   so Git records the upstream;
+   a push whose settings ask for none records none.
   Forced,
   deleting,
   mirroring,
   tag,
   `--all`,
-  `--set-upstream`,
   `--porcelain` and `--dry-run` pushes,
    and pushes of a `+refspec`,
   are never integrated,

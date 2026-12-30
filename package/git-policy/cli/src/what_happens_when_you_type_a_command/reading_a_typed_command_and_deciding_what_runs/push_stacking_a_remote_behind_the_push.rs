@@ -43,7 +43,19 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
     NotedRemoteTracking,
     already_holds_its_object,
     the_push_again_with_arguments,
+    the_same_push_again,
 };
+/// How a failed push is judged by what its destinations hold.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_push::HeldJudgement;
+/// The read-only query runner and its argument builder.
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::words_and_limits_of_a_reconcile::argv;
+/// What every line a run adds begins with.
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::words_and_limits_of_a_reconcile::run_line_prefix;
+/// The person's standard error,
+/// which the line about a missing upstream goes to.
+use std::io::Write;
+/// The coordinator's Git query runner.
+use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::run_query;
 /// The plan of the push the person typed.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in::PushForward;
 /// The seam a removal carrying two forces hands its holders over through.
@@ -241,4 +253,184 @@ pub(crate) fn repeat_refused_updates(
         last_seen = next_seen;
         failed_try = failed_try.saturating_add(1);
     }
+}
+
+/// What:
+///  Whether the local branch ref still names `oid`.
+/// Why:
+///   A second push that lets Git record the upstream runs only once the branch followed the merge,
+///  so a branch left where it was never sends another update.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function branchIsAt(git, branchRef, oid): boolean
+/// ```
+fn branch_is_at(
+    git: &PushGit,
+    branch_ref: &str,
+    oid: &str,
+) -> bool {
+    let arguments: Vec<OsString> = argv(&["rev-parse", "--verify", branch_ref]);
+    return match run_query(git, arguments.as_slice()) {
+        Ok(answer) if answer.code == Some(0) => {
+            return String::from_utf8_lossy(answer.stdout.as_slice()).trim() == oid;
+        }
+        Ok(_) => false,
+        Err(error) => {
+            debug(
+                TAG,
+                &format!("the pushed branch could not be read: {error}"),
+            );
+            false
+        }
+    };
+}
+
+/// What:
+///  The typed push kept across an integration so a second push lets Git record its upstream.
+/// Why:
+///   Git records no upstream from a refspec that names a commit,
+///  and the merge push names a commit;
+///  the original push names the branch and records the upstream once the branch and destination agree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type UpstreamRecording = { forward: PushForward; recordsUpstream: boolean; mergeOid?: string };
+/// ```
+pub(crate) struct UpstreamRecording {
+    /// The push the person typed,
+    /// which the second push repeats.
+    forward: PushForward,
+    /// Whether the typed push asked to record an upstream.
+    records_upstream: bool,
+    /// The merge the integration published,
+    /// once its push was handed to the top level.
+    merge_oid: Option<String>,
+}
+
+impl UpstreamRecording {
+    /// What:
+    ///  Keep the typed push and whether its settings or options asked for an upstream.
+    /// Why:
+    ///   The integration runs later,
+    ///  and only the push that asked for an upstream runs once more.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// new UpstreamRecording(forward, held)
+    /// ```
+    pub(crate) fn new(
+        forward: &PushForward,
+        held: HeldJudgement,
+    ) -> UpstreamRecording {
+        return UpstreamRecording {
+            forward: forward.clone(),
+            records_upstream: held == HeldJudgement::JudgedThenPushedAgain,
+            merge_oid: None,
+        };
+    }
+
+    /// What:
+    ///  Remember the merge commit the integration is about to push.
+    /// Why:
+    ///   A successful publication is known only after that push answers,
+    ///  and the branch can follow only that commit.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// recording.rememberMerge(mergeOid)
+    /// ```
+    pub(crate) fn remember_merge(
+        &mut self,
+        merge_oid: &str,
+    ) {
+        self.merge_oid = Some(merge_oid.to_owned());
+    }
+
+    /// What:
+    ///  Run the typed push once more after its merge was published,
+    ///  so Git records the upstream its settings asked for.
+    /// Why:
+    ///   The merge push named the commit and Git refused no second push for the branch;
+    ///  a push that asked for no upstream stays exactly as it ended.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function afterPublication(recording, git, branchRef, code, forcedArm): number
+    /// ```
+    pub(crate) fn after_publication(
+        &self,
+        git: &PushGit,
+        branch_ref: Option<&str>,
+        code: i32,
+        forced_arm: &dyn TheHoldersAForceEnds,
+        stderr: &mut dyn Write,
+    ) -> i32 {
+        if !self.records_upstream || code != 0 {
+            return code;
+        }
+        let Some(merge_oid) = self.merge_oid.as_deref() else {
+            return code;
+        };
+        let Some(named_branch) = branch_ref else {
+            return code;
+        };
+        if !branch_is_at(git, named_branch, merge_oid) {
+            return code;
+        }
+        return the_push_that_records_the_upstream(&self.forward, forced_arm, stderr);
+    }
+}
+
+/// What:
+///  Run the typed push once more so that Git records the upstream,
+///  and answer with success whatever that push answers.
+/// Why:
+///   What the person pushed is at the remote already.
+///  Somebody else can push between the two,
+///  and Git then refuses the second push:
+///  the command says that the upstream is missing and does not call the published commits a failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function thePushThatRecordsTheUpstream(forward, forcedArm, stderr): 0
+/// ```
+fn the_push_that_records_the_upstream(
+    forward: &PushForward,
+    forced_arm: &dyn TheHoldersAForceEnds,
+    stderr: &mut dyn Write,
+) -> i32 {
+    if the_same_push_again(forward, forced_arm) != 0 {
+        // Terminal output error: the report is advisory; the exit status already carries the result.
+        let _written = writeln!(
+            stderr,
+            "{}what this push sends is published. Git recorded no upstream for the branch, because it refused the second push that records it; the same push typed again records it.",
+            run_line_prefix("push")
+        );
+    }
+    return 0;
+}
+
+/// What:
+///  Record the upstream after refused references were sent again,
+///  when the typed push asked for one.
+/// Why:
+///   The repeat pushes the object alone,
+///  which records no upstream;
+///  the original push runs once more after the refused reference is up to date.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function recordUpstreamAfterRepeat(forward, code, forcedArm): number
+/// ```
+pub(crate) fn record_upstream_after_repeat(
+    forward: &PushForward,
+    code: i32,
+    forced_arm: &dyn TheHoldersAForceEnds,
+    stderr: &mut dyn Write,
+) -> i32 {
+    if code != 0 || forward.held != HeldJudgement::JudgedThenPushedAgain {
+        return code;
+    }
+    return the_push_that_records_the_upstream(forward, forced_arm, stderr);
 }

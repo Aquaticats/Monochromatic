@@ -392,7 +392,6 @@ const NOT_STACKABLE: &[u16] = &[
     FOLLOW_TAGS,
     REPO,
     PORCELAIN,
-    SET_UPSTREAM,
 ];
 
 /// What:
@@ -406,6 +405,8 @@ const NOT_STACKABLE: &[u16] = &[
 /// the stacked push repeats these tokens and replaces the remote and refspec arguments,
 ///  so the caller's `--no-verify`,
 /// `--push-option` and the like still apply.
+///  `--set-upstream` stays among the tokens because the branch records its upstream once the branch and destination
+///  agree.
 ///   A region the table refuses,
 /// a forced refspec (`+src:dst`) and every option in `NOT_STACKABLE` give nothing.
 ///

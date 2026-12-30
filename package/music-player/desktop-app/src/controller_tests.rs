@@ -363,9 +363,63 @@ fn rescan_reflects_disk_and_preserves_selection_by_path() {
     // Why:      Drive the real `Rescan` handler without audio or UI.
     let mut controller = test_controller();
     controller.source_root = Some(dir.clone());
+    // What:     `let sweep_reports = Arc::new(std::sync::Mutex::new(Vec::new()));`. Make a
+    //           shared, lockable list for the background sweep's reports.
+    // Why:      The sweep runs on another thread; the test waits for its end before removing
+    //           a file that thread may still hold open.
+    let sweep_reports: Arc<std::sync::Mutex<Vec<crate::sweep_report::SweepReport>>> =
+        Arc::new(std::sync::Mutex::new(Vec::new()));
+    // What:     `let report_sink = Arc::clone(&sweep_reports);`. Share the list with the
+    //           controller's sweep callback.
+    // Why:      The controller owns its sink while the test reads the same list.
+    let report_sink = Arc::clone(&sweep_reports);
+    // What:     Store a callback that pushes each sweep report into the shared list.
+    // Why:      The test reads the sweep's own terminal progress report from it.
+    controller.sweep_sink = Arc::new(move |report| {
+        report_sink
+            .lock()
+            .expect("the sweep reports should not be poisoned")
+            .push(report);
+    });
     // What:     `controller.handle_command(Command::Rescan);`. Run the reconcile.
     // Why:      Build the queue from the directory.
     controller.handle_command(Command::Rescan);
+    // What:     Wait until the sweep that the rescan started reports every one of its
+    //           tracks as done.
+    // Why:      Wine keeps a deleted file's directory name listed while a handle to it is
+    //           open. Removing `b` before the sweep's workers close it leaves `b` visible to
+    //           the next rescan, so wait for the sweep's own end rather than a fixed pause.
+    let sweep_end = std::time::Instant::now() + monochromatic_waiting_in_tests::A_HANG;
+    loop {
+        // What:     `let finished = ...;`. Ask whether the shared list holds the sweep's
+        //           terminal progress report for the generation this rescan started.
+        // Why:      That report is sent after every worker of the sweep has ended and its
+        //           files are closed.
+        let finished = sweep_reports
+            .lock()
+            .expect("the sweep reports should not be poisoned")
+            .iter()
+            .any(|report| {
+                return matches!(
+                    report,
+                    crate::sweep_report::SweepReport::Progress {
+                        generation,
+                        done,
+                        total,
+                    } if *generation == controller.analysis_generation
+                        && *total > 0
+                        && *done == *total
+                );
+            });
+        if finished {
+            break;
+        }
+        assert!(
+            std::time::Instant::now() < sweep_end,
+            "the sweep of the first rescan did not finish"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
     // What:     both files present after the scan.
     // Why:      The queue mirrors the directory.
     assert_eq!(controller.queue.tracks().len(), 2);
