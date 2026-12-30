@@ -30,6 +30,48 @@ Entries that left this file are kept whole:
 [moved out on 2026-12-25](questions-for-the-owner-moved-out-2026-12-25/README.md),
 [sorted on 2026-12-15](questions-for-the-owner-sorted-2026-12-15/README.md).
 
+## May version 154 of the Git program be released and installed
+
+Written on 2026-12-30.
+Not urgent.
+
+What you get:
+
+- Leftovers of interrupted and of removed worktrees go away by themselves.
+- `doctor` names only what needs a person,
+  and gives a count for the rest.
+- A notice about a saved merge whose branch is gone is told once and then removed.
+- The rules of a repository are compiled once and kept,
+  not again for every new worktree.
+
+What was checked:
+the whole test run of `main` is green,
+and another model read the whole version and found no path that deletes something in use.
+A rehearsal of the release ran the long tests.
+Its release check was green.
+One storage test was red,
+because it looked once at a process entry that was about to go;
+the program had done its part.
+
+The choices,
+best first:
+
+- Release it and install it for your account (recommended).
+  For it:
+  the four things above.
+  Against it:
+  nothing known.
+  Root keeps version 152,
+  because nothing root runs has changed,
+  so no key touch is needed.
+- Wait for more changes.
+  For it:
+  one release fewer.
+  Against it:
+  leftovers stay until then.
+
+Releasing ranks first because the planned changes are in and waiting gains nothing.
+
 ## May cargo-shadow be released and installed with the repaired updater
 
 Written on 2026-12-30.

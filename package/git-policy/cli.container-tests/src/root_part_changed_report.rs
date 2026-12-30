@@ -26,7 +26,18 @@ use crate::root_part_changed_git::{
     CRATE_SOURCE_PATH,
     changed_paths,
     crate_tree_at,
+    file_text_at,
     resolve_commit,
+};
+/// Import the manifest comparison that leaves out outside library version requirements.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { compareManifests } from './root-part-changed-manifest.ts';
+/// ```
+use crate::root_part_changed_manifest::{
+    ManifestComparison,
+    compare_manifests,
 };
 /// Import the reach reader and its repository path helper.
 ///
@@ -50,7 +61,7 @@ use std::collections::BTreeSet;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RootPartAnswer = { from: string; to: string; fromCommit: string; toCommit: string; reachedChanged: string[]; otherPackageChanges: string[]; otherCrates: string[] };
+/// type RootPartAnswer = { from: string; to: string; fromCommit: string; toCommit: string; reachedChanged: string[]; otherPackageChanges: string[]; otherCrates: string[]; leftOutVersionRequirements: string[] };
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RootPartAnswer {
@@ -69,6 +80,9 @@ pub struct RootPartAnswer {
     pub other_package_changes: Vec<String>,
     /// Other project crates root's code names.
     pub other_crates: Vec<String>,
+    /// Version requirements of outside libraries left out of manifest comparisons,
+    /// each written as `<manifest path>: <library>`.
+    pub left_out_version_requirements: Vec<String>,
 }
 
 /// Whether a changed path of another package is code or a manifest and no test.
@@ -82,6 +96,50 @@ fn is_code_path(path: &str) -> bool {
         return false;
     }
     return path.ends_with(".rs") || path.ends_with("/Cargo.toml");
+}
+
+/// Whether a changed manifest counts as a change and which outside library versions were left out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function manifestChangeAnswer(git, repository, fromCommit, toCommit, path): { changed: boolean; leftOut: string[] }
+/// ```
+fn manifest_change_answer(
+    git: &dyn GitQueries,
+    repository: &str,
+    from_commit: &str,
+    to_commit: &str,
+    path: &str,
+) -> (bool, Vec<String>) {
+    // What: `from_text` and `to_text` read the manifest at both commits, or nothing when it is absent there.
+    // Why:  an added or removed manifest has no pair to compare and must count as changed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fromText = fileTextAt(fromCommit, path);
+    // const toText = fileTextAt(toCommit, path);
+    // ```
+    let from_text: Option<String> = file_text_at(git, repository, from_commit, path);
+    let to_text: Option<String> = file_text_at(git, repository, to_commit, path);
+    let (Some(from_manifest), Some(to_manifest)) = (from_text, to_text) else {
+        return (true, Vec::new());
+    };
+    // What: `comparison` parses both manifests and strips outside library version requirements.
+    // Why:  a parse failure leaves the file named as changed instead of claiming it is equal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const comparison = compareManifests(fromText, toText);
+    // ```
+    let comparison: ManifestComparison =
+        match compare_manifests(from_manifest.as_str(), to_manifest.as_str()) {
+            Ok(comparison) => comparison,
+            Err(_error) => return (true, Vec::new()),
+        };
+    return (
+        !comparison.same_except_outside_library_versions,
+        comparison.ignored_version_requirements,
+    );
 }
 
 /// Build the answer between two versions or commits.
@@ -150,15 +208,39 @@ pub fn root_part_answer_of(
     // const otherPackageChanges = packageChanges.filter((path) => isCodePath(path) && usedPackages.some((folder) => path.startsWith(folder))).sort();
     // ```
     let mut other_package_changes: Vec<String> = Vec::new();
+    // What: `left_out_version_requirements` names each manifest and library whose version was left out.
+    // Why:  the answer must say what it did not compare.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const leftOutVersionRequirements = new Set<string>();
+    // ```
+    let mut left_out_version_requirements: BTreeSet<String> = BTreeSet::new();
     for path in package_changes {
         let used: bool = from_reach
             .other_packages
             .iter()
             .chain(to_reach.other_packages.iter())
             .any(|folder| return path.starts_with(folder.as_str()));
-        if used && is_code_path(path.as_str()) {
-            other_package_changes.push(path);
+        if !used || !is_code_path(path.as_str()) {
+            continue;
         }
+        if path.ends_with("/Cargo.toml") {
+            let (changed, ignored): (bool, Vec<String>) = manifest_change_answer(
+                git,
+                repository,
+                from_commit.as_str(),
+                to_commit.as_str(),
+                path.as_str(),
+            );
+            for library in ignored {
+                let _ = left_out_version_requirements.insert(format!("{path}: {library}"));
+            }
+            if !changed {
+                continue;
+            }
+        }
+        other_package_changes.push(path);
     }
     other_package_changes.sort();
     // What: `other_crates` joins both commits' named crate sets.
@@ -184,6 +266,7 @@ pub fn root_part_answer_of(
         reached_changed,
         other_package_changes,
         other_crates: other_crates.into_iter().collect(),
+        left_out_version_requirements: left_out_version_requirements.into_iter().collect(),
     });
 }
 
@@ -260,6 +343,10 @@ pub fn lines_of(answer: &RootPartAnswer) -> Vec<String> {
     lines.push(format!(
         "crates of this repository root's code uses: {}",
         names_or_none(answer.other_crates.as_slice())
+    ));
+    lines.push(format!(
+        "not checked: version requirements of outside libraries in packages root's code uses (left out: {})",
+        names_or_none(answer.left_out_version_requirements.as_slice())
     ));
     lines.push(String::from(
         "not checked: Cargo.lock changes (a changed lockfile may change what root's code runs)",
