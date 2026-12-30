@@ -10,6 +10,12 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
     fixture,
     git_context,
 };
+use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::{
+    COMMIT_TIMING_LOG,
+    WORKTREE_ADD_TIMING_LOG,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::log_generations_kept_to_a_bound::LOG_HISTORY_BYTES;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::ROTATE_AT_BYTES;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
@@ -216,5 +222,39 @@ fn the_upkeep_reads_the_main_checkout_when_the_worktree_is_gone() {
         "the age of the main checkout removes a copy the defaults keep"
     );
     assert!(made.fresh.exists(), "the fresh copy stays");
+    remove(made.root.as_path());
+}
+
+/// The upkeep after a commit brings both timing logs under their bound,
+/// the oldest generations first,
+/// also when the command that rotated a log ended before its own pass did,
+/// and leaves a person's file with a similar name alone.
+#[test]
+fn the_upkeep_trims_the_timing_logs_a_short_command_left_too_long() {
+    let made: SavedCopies = a_checkout_with_saved_copies("upkeep-timing-logs", "{}\n");
+    let common: PathBuf = made.root.join(".git");
+    let fitting: u64 = LOG_HISTORY_BYTES / ROTATE_AT_BYTES;
+    let above: u64 = 3;
+    let persons: PathBuf = common.join(format!("{}.kept-by-me", COMMIT_TIMING_LOG.current));
+    std::fs::write(persons.as_path(), b"mine").expect("a person's file");
+    for log in [COMMIT_TIMING_LOG.current, WORKTREE_ADD_TIMING_LOG.current] {
+        for number in 1..=(fitting + above) {
+            let generation: std::fs::File =
+                std::fs::File::create(common.join(format!("{log}.{number}")))
+                    .expect("a generation");
+            generation.set_len(ROTATE_AT_BYTES).expect("its length");
+        }
+    }
+    run_the_upkeep_of(made.root.as_path(), made.root.clone());
+    for log in [COMMIT_TIMING_LOG.current, WORKTREE_ADD_TIMING_LOG.current] {
+        for number in 1..=(fitting + above) {
+            assert_eq!(
+                common.join(format!("{log}.{number}")).exists(),
+                number > above,
+                "generation {number} of {log}"
+            );
+        }
+    }
+    assert!(persons.exists(), "a person's file stays");
     remove(made.root.as_path());
 }

@@ -31134,6 +31134,9 @@ never on the path of the command that rotated the log,
 because it was measured at a median of 369 ms and a 99th percentile of 432 ms where every generation pinned,
 against 385 us and 580 us for the rotation that schedules it
 (`src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/log_rotation_cost_measurement_tests.rs`).
+A command that ends before that thread has finished ends the pass with it,
+and the generations stay.
+So the commit service runs the same pass over the commit timing and the worktree-add timing log in its upkeep after a landed commit.
 The audit measurement,
 the derivation of the 32 MiB and the choice
 (a pick the coordinator made under the owner's delegation,
