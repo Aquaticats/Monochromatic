@@ -6,7 +6,8 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! test('windows scratch folder', () => expect(scratchDirectoryFrom('windows', ...)).toBe('C:\\...\\monochromatic-dev\\monochromatic-lint'));
+//! test('windows scratch folder', () =>
+//!   expect(scratchDirectoryFrom('windows', ...)).toBe('C:\\...\\monochromatic-dev\\monochromatic-lint'));
 //! ```
 
 use super::{

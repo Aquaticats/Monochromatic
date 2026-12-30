@@ -735,9 +735,10 @@ so before the first package of a library the linter reads the toolchain active i
 runs the driver's `-V`,
 and,
 when the driver is absent or older than `cargo-dylint`,
-resolves a throwaway crate that pins `dylint_driver` offline in a scratch directory under the per-user cache directory
-(`XDG_CACHE_HOME`,
-or `.cache` in the home directory).
+resolves a throwaway crate that pins `dylint_driver` offline in a scratch directory under the per-user cache directory:
+`$XDG_CACHE_HOME/monochromatic-lint` for an absolute `XDG_CACHE_HOME`,
+`.cache/monochromatic-lint` in the home directory on Linux and macOS,
+and `%LOCALAPPDATA%\monochromatic-dev\monochromatic-lint` on Windows.
 When that fails with cargo's own words that a crate,
 an archive,
 an index entry,

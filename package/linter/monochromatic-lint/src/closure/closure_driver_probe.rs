@@ -36,19 +36,24 @@ use crate::closure::closure_offline_answer::{
     offline_stop,
     whole_answer,
 };
-/// Import the borrowed operating-system text of environment values and of the home folder.
+/// Import the cache folder rule and the platform names it reads.
+use crate::closure::closure_scratch_directory::{
+    current_cache_platform,
+    scratch_directory_from,
+};
+/// Import the owned operating-system text of the environment values the folder rule reads.
 /// What:
-///  `OsStr` is a borrowed path or environment value in the operating system's own encoding,
+///  `OsString` owns text in the operating system's own encoding,
 ///  which need not be valid UTF-8;
-///  its siblings `OsString` own the bytes and `str` is always UTF-8 text.
+///  its siblings `OsStr` borrow those bytes and `String` is always UTF-8 text.
 /// Why:
-///  Environment values and the home folder are compared and joined without assuming UTF-8.
+///  Environment variables are returned as owned operating-system strings.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in, so there is nothing to import: environment values are plain strings in TS.
 /// ```
-use std::ffi::OsStr;
+use std::ffi::OsString;
 /// Import native paths for the directories and programs the facts name.
 use std::path::{
     Path,
@@ -98,171 +103,10 @@ fn dylint_drivers_directory(home: &Path) -> PathBuf {
 }
 
 /// What:
-///  The per-user cache directory in a home directory.
-/// Why:
-///  A named function can stand in for the closure that `Option::map` would run over the home directory.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function cacheDirectory(home: Path): Path;
-/// ```
-fn cache_directory(home: &Path) -> PathBuf {
-    return home.join(".cache");
-}
-
-/// What:
-///  This tool's scratch directory in a cache directory.
-/// Why:
-///  A named function can stand in for the closure that `Option::map` would run over the cache directory.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function scratchDirectory(cache: Path): Path;
-/// ```
-fn scratch_directory(cache: &Path) -> PathBuf {
-    return cache.join("monochromatic-lint");
-}
-
-/// What:
-///  Which system's folder rule names the per-user cache directory.
-/// Why:
-///  Linux and macOS keep an absolute `XDG_CACHE_HOME` or `.cache` in the home folder,
-///  while Windows uses `%LOCALAPPDATA%` below the publisher's folder;
-///  the system is an input so tests on Linux can check the Windows rule.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type CachePlatform = 'xdg-unix' | 'macos' | 'windows';
-/// ```
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum CachePlatform {
-    /// What:
-    /// Linux and other XDG Unix systems.
-    /// Why:
-    /// They keep `.cache` in the home folder.
-    /// XDG
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// 'xdg-unix';
-    /// ```
-    XdgUnix,
-    /// What:
-    /// macOS.
-    /// Why:
-    /// It keeps the same `.cache` folder under the home directory.
-    /// XDG
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// 'macos';
-    /// ```
-    Macos,
-    /// What:
-    /// Windows.
-    /// Why:
-    /// It keeps caches under `%LOCALAPPDATA%` below the publisher's folder.
-    /// XDG
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// 'windows';
-    /// ```
-    Windows,
-}
-
-/// What:
-///  Names the system this binary was built for.
-/// Why:
-///  Production reads the folder rule for its own system,
-///  while tests pass the system directly without changing process-wide state.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function currentCachePlatform(): CachePlatform {
-///   if (process.platform === 'darwin') return 'macos';
-///   if (process.platform === 'win32') return 'windows';
-///   return 'xdg-unix';
-/// }
-/// ```
-fn current_cache_platform() -> CachePlatform {
-    // What: `cfg!(target_os = "macos")` is a compile-time test turned into a boolean.
-    // Why: macOS selects its own variant even though it shares the `.cache` rule with Linux.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (process.platform === 'darwin') return 'macos';
-    // ```
-    if cfg!(target_os = "macos") {
-        return CachePlatform::Macos;
-    }
-    // What: `cfg!(target_os = "windows")` selects the Windows folder rule.
-    // Why: Windows uses `LOCALAPPDATA` and only an absolute XDG variable.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (process.platform === 'win32') return 'windows';
-    // ```
-    if cfg!(target_os = "windows") {
-        return CachePlatform::Windows;
-    }
-    // What: `CachePlatform::XdgUnix` is the remaining Unix rule.
-    // Why: Linux and the other Unix systems read XDG and the home folder.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return 'xdg-unix';
-    // ```
-    return CachePlatform::XdgUnix;
-}
-
-/// What:
-///  The scratch directory for one system and its environment values.
-/// Why:
-///  The folder rule takes the system and variables as inputs,
-///  so tests on Linux can check the Windows folder without changing process-wide variables.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function scratchDirectoryFrom(
-///   platform: CachePlatform,
-///   xdgCacheHome?: string,
-///   home?: string,
-///   localAppData?: string,
-/// ): string | undefined
-/// ```
-pub fn scratch_directory_from(
-    platform: CachePlatform,
-    xdg_cache_home: Option<&OsStr>,
-    home: Option<&OsStr>,
-    local_app_data: Option<&OsStr>,
-) -> Option<PathBuf> {
-    // What: The cache folder chosen by the older Unix rule.
-    // Why: This temporary implementation only carries the previous behaviour so the new tests fail first.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const cache = xdgCacheHome ? xdgCacheHome : home ? join(home, '.cache') : undefined;
-    // ```
-    let cache: Option<PathBuf> = match (platform, xdg_cache_home, local_app_data) {
-        (_, Some(set), _) if !set.is_empty() => Some(PathBuf::from(set)),
-        _ => match home {
-            Some(value) => Some(cache_directory(Path::new(value))),
-            None => None,
-        },
-    };
-    // `cache.as_deref().map(scratch_directory)` appends the tool folder.
-    // Why: The caller gets this tool's scratch folder or nothing.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return cache ? join(cache, 'monochromatic-lint') : undefined;
-    // ```
-    return cache.as_deref().map(scratch_directory);
-}
-
-/// What:
 ///  Read the machine's facts from the process environment.
 /// Why:
 ///  `DYLINT_DRIVER_PATH` replaces the default driver directory as it does for `cargo-dylint`.
-///  The scratch directory is under the per-user cache directory,
+///  The scratch directory follows the system's folder rule,
 ///  because the system temporary directory is not a place this repository writes.
 ///
 /// In TS you'd write (pseudocode):
@@ -275,14 +119,39 @@ pub fn driver_site_from_environment() -> DriverSite {
         Some(set) => Some(PathBuf::from(set)),
         None => home.as_deref().map(dylint_drivers_directory),
     };
-    let cache: Option<PathBuf> = match std::env::var_os("XDG_CACHE_HOME") {
-        Some(set) if !set.is_empty() => Some(PathBuf::from(set)),
-        _ => home.as_deref().map(cache_directory),
-    };
+    // What: The Windows XDG cache variable as an owned operating-system string.
+    // Why: The folder rule reads it as an input.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const xdgCacheHome = process.env.XDG_CACHE_HOME;
+    // ```
+    let xdg_cache_home: Option<OsString> = std::env::var_os("XDG_CACHE_HOME");
+    // What: The Windows local application-data variable as an owned operating-system string.
+    // Why: The Windows folder rule falls back to it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const localAppData = process.env.LOCALAPPDATA;
+    // ```
+    let local_app_data: Option<OsString> = std::env::var_os("LOCALAPPDATA");
+    // What: The scratch directory resolved from the system and the environment values.
+    // Why: The resulting `DriverSite` holds this tool's scratch folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const scratch = scratchDirectoryFrom(currentCachePlatform(), xdgCacheHome, home, localAppData);
+    // ```
+    let scratch: Option<PathBuf> = scratch_directory_from(
+        current_cache_platform(),
+        xdg_cache_home.as_deref(),
+        home.as_deref().map(Path::as_os_str),
+        local_app_data.as_deref(),
+    );
     return DriverSite {
         rustup: PathBuf::from("rustup"),
         drivers,
-        scratch: cache.as_deref().map(scratch_directory),
+        scratch,
     };
 }
 
@@ -730,8 +599,3 @@ fn resolve_probe(
     }
     return Ok(Some(stop.line));
 }
-
-/// Controls of the scratch directory rule stay outside release artifacts.
-#[cfg(test)]
-#[path = "closure_driver_probe_tests.rs"]
-mod tests;
