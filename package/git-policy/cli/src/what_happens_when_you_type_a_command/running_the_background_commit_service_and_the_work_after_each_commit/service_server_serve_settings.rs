@@ -89,7 +89,7 @@ pub struct ServeSettings {
     /// ```ts
     /// const accountFolders: [string, string] | undefined;
     /// ```
-    pub account_folders: Option<(PathBuf, PathBuf)>,
+    pub(crate) account_folders: Option<(PathBuf, PathBuf)>,
 }
 
 impl ServeSettings {

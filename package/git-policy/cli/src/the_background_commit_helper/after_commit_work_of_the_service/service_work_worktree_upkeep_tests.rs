@@ -276,6 +276,14 @@ fn the_upkeep_removes_the_journal_note_and_socket_of_a_removed_worktree() {
     let machine = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_instance_fixture_test_support::machine("upkeep-stop-units");
     // The repository whose upkeep item runs.
     let repository: PathBuf = machine.root.join("repository");
+    // What: makes the repository's folder before Git is asked to start in it.
+    // Why:  the machine's worktree helper makes the folder only after this init.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirSync(repository, { recursive: true });
+    // ```
+    std::fs::create_dir_all(repository.as_path()).expect("the repository folder");
     // A real repository for Git's own maintenance in the upkeep.
     let _init = crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git(
         &git_context(),
