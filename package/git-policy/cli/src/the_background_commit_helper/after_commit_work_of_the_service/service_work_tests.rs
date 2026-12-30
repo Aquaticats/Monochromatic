@@ -3522,6 +3522,73 @@ fn the_awaited_drain_makes_a_snapshot_ahead() {
 }
 
 /// What:
+///  An old `snapshot-ahead` record left by an earlier release ends as upkeep,
+///  and is neither failed nor left claimed.
+/// Why:
+///   The code that made and handed out snapshots ahead of an add is gone,
+///   and a queue on somebody's disk may still hold a record of that kind.
+///   The drain already treats a kind it has no step for as upkeep,
+///   so the old record runs the upkeep step and is settled done without an error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await drainPlannedWithAwaiting(dir, handlers, now, lease, TIMED, retrying, SERVICE_KINDS); expect(upkeeps).toEqual([worktree]); expect(names(DONE)).toEqual([id])
+/// ```
+#[test]
+fn an_old_snapshot_ahead_record_ends_as_upkeep() {
+    let repo: Repo = repo("work-old-snapshot-ahead");
+    let old: WorkItem = item(&repo, WorkKind::SnapshotAhead, OID, BRANCH);
+    enqueue_all(&repo, std::slice::from_ref(&old));
+    let recorder: Recorder = Recorder::answering(Verdict::Done);
+    let drained: Drained =
+        crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(drain_planned_with_awaiting(
+            repo.common.as_path(),
+            &recorder,
+            &ClaimTime::read(),
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::CLAIM_LEASE,
+            Renewal::Timed,
+            &Retrying::none(),
+            SERVICE_KINDS,
+            TheHostOfABatch::TheMachinesOwn,
+        ));
+    assert_eq!(
+        recorder
+            .upkeeps
+            .lock()
+            .expect("the control's own list")
+            .as_slice(),
+        [repo.worktree.clone()],
+        "the old record runs the upkeep step the drain has for a kind with no step of its own"
+    );
+    assert_eq!(
+        names(&repo, DONE),
+        vec![old.id()],
+        "the old snapshot-ahead record is settled as done"
+    );
+    assert_eq!(
+        names(&repo, FAILED),
+        Vec::<String>::new(),
+        "no old snapshot-ahead record is failed"
+    );
+    assert_eq!(
+        claimed_ids(&repo),
+        Vec::<String>::new(),
+        "no old snapshot-ahead record is left claimed"
+    );
+    assert!(
+        !drained.changes.iter().any(|change| {
+            return matches!(
+                change,
+                crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_waiting_branches::RetryChange::Plan { .. }
+            );
+        }),
+        "an old snapshot-ahead record plans no retry: {:?}",
+        drained.changes
+    );
+    remove(repo.root.as_path());
+}
+
+/// What:
 ///  The worker that decided a push needs no new try takes its plan file out of the journal at once,
 /// so no round has to replay that forget onto the disk.
 /// Why:
