@@ -7,11 +7,13 @@ edit or rejection yet.
 
 This page replaces the conclusion of the first run,
 which called every file that failed with an empty home and passed with the ordinary home a file that needs the real home.
-The first run was measured at commit `659faf2f144a2ac37cb0f8db716b51f1f82586e2` and recorded at `c06293763c6478ec9a98c7377589b6ffe431cd96`.
+The first run was measured at commit `659faf2f144a2ac37cb0f8db716b51f1f82586e2`.
 The second run was measured at commit `d8c797bcec3`.
 Its script stands in `d8c797bcec3` at `doc/audit/which-unit-tests-write-into-the-home-of-their-runner-2026-12-30-evidence/measure-home-writes-short.ts`;
 it is not in this branch's final tree.
-The first run's script stands in `c06293763c6478ec9a98c7377589b6ffe431cd96` at `doc/audit/which-unit-tests-write-into-the-home-of-their-runner-2026-12-30-evidence/measure-home-writes.ts`.
+The first run's script and its raw results are not kept:
+the raw results take 12 MB,
+and what they say about each file stands in the evidence file.
 The compact per-file list and home needs are in [the evidence file](which-unit-tests-write-into-the-home-of-their-runner-2026-12-30-evidence.json).
 
 ## What a reader deciding about homes for tests needs to know
