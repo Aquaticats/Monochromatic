@@ -30649,19 +30649,19 @@ when it waits,
 `zfsSnapshot`,
 `zfsClone`,
 `zfsMount`,
-`zfsFill`,
-`zfsFinish` and its nested `zfsOriginSnapshotUnmount`.
+`zfsFill` and `zfsFinish`.
 A resume can skip steps it has already finished.
 When the add has a cleanup job,
 `handOverTrash` accumulates two intervals.
 The first covers recording the job and trying to hold it.
 The second covers the wake or the diagnostic.
 The package repair between those intervals keeps its own timings.
+The unmount of the origin snapshot runs on a thread of its own beside that repair,
+so its time stands under `work` as `originSnapshotUnmount` and is part of `zfsFinish`;
+an attempt that ends without a filled worktree unmounts on the add's own thread,
+in the step `zfsOriginSnapshotUnmount`.
 
 The time in `zfsFill` excludes its nested steps.
-The origin snapshot unmount runs beside the package repair inside `zfsFinish`,
-so `zfsFinish` excludes the nested `zfsOriginSnapshotUnmount` time,
-and both settle before the add answers.
 They read the saved capture (`zfsReadCapture`),
 compare the clone with it (`zfsProof`),
 set aside excluded directories (`zfsLeaveOuts`),

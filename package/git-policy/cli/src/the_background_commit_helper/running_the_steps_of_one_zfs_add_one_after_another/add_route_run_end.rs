@@ -1,6 +1,6 @@
 //! What:
 //!  The end of one add:
-//!  the repair of the new worktree beside the origin snapshot unmount when one is pending,
+//!  the repair of the new worktree,
 //!  the hand-over of its trash to the service,
 //!  and the record's last phase.
 //! Why:
@@ -11,15 +11,18 @@
 //!  that finds nothing reports nothing
 //!  (`doc/planning/cli-git-zfs-add-binding-record-design.md`,
 //!  A12).
-//!  The unmount request is formed before the repair thread starts,
-//!  so a missing proof still stops the add before any repair writes,
-//!  and the add waits for both the unmount and the repair before it answers.
+//!  The origin snapshot's mount is needed by neither,
+//!  so its unmount is asked on a thread of its own while the repair runs here,
+//!  where the add's timing record reads the repair's steps.
+//!  The unmount's request is formed first,
+//!  so a missing proof still ends the add before the repair writes,
+//!  and the add answers when both have settled.
 //!  `add_route_run.rs` would go over the file-size limit carrying the end beside the runner,
 //!  and the end is the one step that must not change the add's answer.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! finishTheAdd(steps, trash, unmountPending, record); // unmount beside repair, hand over, mark filled
+//! finishTheAdd(steps, trash, unmountPending, record); // repair beside the unmount, hand over, mark filled
 //! ```
 
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
@@ -45,13 +48,8 @@ use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot
     after_the_mount,
     the_object_the_path_shows,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{
-    begin_step,
-    end_step,
-};
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::end_work;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_threads::run_beside_caller;
-use std::ffi::OsString;
 use std::io::Write as _;
 use std::path::Path;
 
@@ -77,158 +75,98 @@ impl crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_
 }
 
 /// What:
-///  The facts the package repair reads,
-///  which a scoped thread can carry.
+///  What the thread beside the repair needs to ask for the unmount.
 /// Why:
-///  `Steps` holds a `RefCell` and cannot cross threads;
-///  these borrowed fields are all `repair_the_worktree_of` reads.
-#[derive(Clone, Copy)]
-struct RepairFacts<'a> {
-    /// The repository's Git context.
-    context: &'a GitContext,
-    /// The new worktree's slot path.
-    destination: &'a Path,
-    /// The main checkout's root.
-    source_root: &'a Path,
-    /// The person's arguments.
-    arguments: &'a [OsString],
-}
-
-impl<'a> RepairFacts<'a> {
-    /// Read the repair's facts from one add's steps.
-    fn of_steps(steps: &'a Steps<'_>) -> RepairFacts<'a> {
-        return RepairFacts {
-            context: steps.context,
-            destination: steps.route.destination.as_path(),
-            source_root: steps.route.source_root.as_path(),
-            arguments: steps.arguments,
-        };
-    }
+///  `Steps` holds a `RefCell` and stays on the calling thread,
+///  so the thread borrows the opened device and the request formed before it started.
+struct UnmountBesideTheRepair<'a> {
+    /// The opened ZFS device the request is written through.
+    device: &'a OpenedDevice,
+    /// The request with its proofs.
+    prepared: &'a PreparedOriginSnapshotUnmount,
 }
 
 /// What:
-///  The repair the scoped thread runs beside the origin snapshot unmount.
+///  Ask for the prepared unmount and wait for its answer,
+///  on the thread beside the repair.
 /// Why:
-///  `repair_and_hand_over` asks a named type,
-///  and the thread may read only `RepairFacts`.
-struct TheRepairBesideTheUnmount<'a> {
-    facts: RepairFacts<'a>,
+///  The add's record keeps the steps of its own thread alone,
+///  so this time is noted as work of another thread under its own name.
+fn ask_the_unmount_beside_the_repair(state: UnmountBesideTheRepair<'_>) -> UnmountAskEnd {
+    let began: std::time::Instant = std::time::Instant::now();
+    let end: UnmountAskEnd = ask_the_prepared_unmount(state.device, state.prepared);
+    end_work("originSnapshotUnmount", began);
+    return end;
 }
 
-impl crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_hand_over::TheRepairAfterHandOver for TheRepairBesideTheUnmount<'_> {
-    fn repair(self) {
-        #[cfg(target_os = "linux")]
-        let _repair: TheAddsRepair = repair_the_worktree_of(self.facts);
-    }
-}
-
-/// What:
-///  One repair job carried to the scoped thread.
-/// Why:
-///  The thread takes one state value:
-///  the repair facts and the trash the hand-over reads.
-struct RepairBesideTheUnmount<'a> {
-    facts: RepairFacts<'a>,
+/// What the calling thread repairs and hands over.
+struct RepairOnTheCallingThread<'a, 'route> {
+    /// The add's facts.
+    steps: &'a Steps<'route>,
+    /// The trash the leave-out set aside,
+    /// when one was made.
     trash: Option<&'a PendingTrash>,
 }
 
-/// Run the package repair and trash hand-over on the scoped thread.
-fn repair_beside_the_unmount(state: RepairBesideTheUnmount<'_>) -> Result<(), String> {
+/// Repair the new worktree and hand its trash over to the commit service.
+fn repair_on_the_calling_thread(state: RepairOnTheCallingThread<'_, '_>) -> Result<(), String> {
     let mut notices = std::io::stderr();
     return crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_hand_over::repair_and_hand_over(
-        state.facts.context,
+        state.steps.context,
         state.trash,
         &mut notices,
-        TheRepairBesideTheUnmount {
-            facts: state.facts,
+        RepairTheAddsWorktree {
+            steps: state.steps,
         },
     );
 }
 
-/// What:
-///  The unmount job the calling thread runs beside the repair.
-/// Why:
-///  It carries the device and the request prepared before the repair thread started.
-struct UnmountBesideTheRepair<'a> {
-    device: &'a OpenedDevice,
-    prepared: &'a PreparedOriginSnapshotUnmount,
-}
-
-/// Ask the helper for the prepared unmount on the calling thread.
-fn ask_the_unmount_beside_the_repair(state: UnmountBesideTheRepair<'_>) -> UnmountAskEnd {
-    return ask_the_prepared_unmount(state.device, state.prepared);
-}
-
-/// What:
-///  Form the unmount request on the calling thread,
-///  then run the repair on a scoped thread beside the unmount.
-/// Why:
-///  The request's proofs are read before the repair thread starts,
-///  so a refusal still stops the add before any repair writes;
-///  the caller asks the unmount while the thread repairs,
-///  and the scope joins both before the answer.
-fn run_the_unmount_beside_the_repair(
-    steps: &Steps<'_>,
-    trash: Option<&PendingTrash>,
-    record: &BindingRecord,
-) -> Result<(std::thread::Result<Result<(), String>>, UnmountAskEnd), StepRefusal> {
-    let prepared: PreparedOriginSnapshotUnmount =
-        prepare_origin_snapshot_unmount(steps.route.source_root.as_path(), record)?;
-    let facts: RepairFacts<'_> = RepairFacts::of_steps(steps);
-    return Ok(run_beside_caller(
-        (
-            RepairBesideTheUnmount {
-                facts,
-                trash,
-            },
-            repair_beside_the_unmount,
-        ),
-        (
-            UnmountBesideTheRepair {
-                device: steps.device,
-                prepared: &prepared,
-            },
-            ask_the_unmount_beside_the_repair,
-        ),
-    ));
-}
-
-/// Repair the new worktree and hand its trash over;
-/// neither fails the add.
+/// Repair the new worktree and hand its trash over,
+/// beside the unmount of the origin snapshot when the attempt left one;
+/// neither the repair nor the hand-over fails the add.
 pub(super) fn finish_the_add(
     steps: &Steps<'_>,
     trash: Option<PendingTrash>,
     unmount_pending: bool,
     record: &mut BindingRecord,
 ) -> Result<(), StepRefusal> {
-    let repair_result: Result<(), String>;
+    let mut prepared: Option<PreparedOriginSnapshotUnmount> = None;
     if unmount_pending && origin_snapshot_mount_path(record.nonce.as_str()).is_dir() {
-        let entered: bool = begin_step("zfsOriginSnapshotUnmount");
-        let settled: Result<(std::thread::Result<Result<(), String>>, UnmountAskEnd), StepRefusal> =
-            run_the_unmount_beside_the_repair(steps, trash.as_ref(), record);
-        end_step(entered);
-        let (repair_end, unmount_end): (std::thread::Result<Result<(), String>>, UnmountAskEnd) =
-            settled?;
-        repair_result = match repair_end {
-            Ok(result) => result,
-            Err(payload) => std::panic::resume_unwind(payload),
-        };
-        if let UnmountAskEnd::Left(mut line) = unmount_end {
-            if !line.ends_with('\n') {
-                line.push('\n');
-            }
-            steps.out.borrow_mut().push(line);
-        }
-    } else {
-        let mut notices = std::io::stderr();
-        repair_result = crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_hand_over::repair_and_hand_over(
-            steps.context,
-            trash.as_ref(),
-            &mut notices,
-            RepairTheAddsWorktree { steps },
-        );
+        let formed: PreparedOriginSnapshotUnmount =
+            prepare_origin_snapshot_unmount(steps.route.source_root.as_path(), record)?;
+        prepared = Some(formed);
     }
-    if let Err(reason) = repair_result {
+    let repair: RepairOnTheCallingThread<'_, '_> = RepairOnTheCallingThread {
+        steps,
+        trash: trash.as_ref(),
+    };
+    let repaired: Result<(), String> = match prepared.as_ref() {
+        None => repair_on_the_calling_thread(repair),
+        Some(request) => {
+            let (unmounted, repaired_here) = run_beside_caller(
+                (
+                    UnmountBesideTheRepair {
+                        device: steps.device,
+                        prepared: request,
+                    },
+                    ask_the_unmount_beside_the_repair,
+                ),
+                (repair, repair_on_the_calling_thread),
+            );
+            match unmounted {
+                Ok(UnmountAskEnd::Gone) => {}
+                Ok(UnmountAskEnd::Left(mut line)) => {
+                    if !line.ends_with('\n') {
+                        line.push('\n');
+                    }
+                    steps.out.borrow_mut().push(line);
+                }
+                Err(payload) => std::panic::resume_unwind(payload),
+            }
+            repaired_here
+        }
+    };
+    if let Err(reason) = repaired {
         let _written: std::io::Result<()> =
             writeln!(std::io::stderr(), "monochromatic-git-policy-cli: {reason}");
     }
@@ -339,12 +277,6 @@ pub(crate) struct TheAddsRepair {
 /// Queue the same package repairs as an ordinary add while the ZFS timing record is active.
 #[cfg(target_os = "linux")]
 pub(crate) fn repair_the_worktree(steps: &Steps<'_>) -> TheAddsRepair {
-    return repair_the_worktree_of(RepairFacts::of_steps(steps));
-}
-
-/// Queue the package repairs of one worktree from the four facts a scoped thread may carry.
-#[cfg(target_os = "linux")]
-fn repair_the_worktree_of(facts: RepairFacts<'_>) -> TheAddsRepair {
     // The environment this add hands its repair: the request carries it, and no file of the repair reads the
     // process's directory or names a ceiling.
     let environment: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment =
@@ -353,7 +285,7 @@ fn repair_the_worktree_of(facts: RepairFacts<'_>) -> TheAddsRepair {
     // Why:  a `--no-checkout` add's repair returns before it reads either fact, so this add lists no manifest for it
     //       and starts no process nothing reads an answer from.
     let switch: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch =
-        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::from_arguments(facts.arguments);
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::from_arguments(steps.arguments);
     // The manifests are listed with Git here, before the repair is called, so no file of the repair runs Git
     //  (`doc/planning/cli-git-source-layout-target-tree.md`, "The repair is given the manifest folders"), and only
     //  where the repair will read them. The common directory is the ask below, which starts no process until a
@@ -365,16 +297,16 @@ fn repair_the_worktree_of(facts: RepairFacts<'_>) -> TheAddsRepair {
     } else {
         Some(
             crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::manifest_directories(
-                facts.context,
-                facts.destination,
+                steps.context,
+                steps.route.destination.as_path(),
             ),
         )
     };
     // What: the one ask the repair makes for the repository's common Git directory,
     //       written here because this folder is where the Git call belongs and the repair runs none.
     // Why:  the Git context and the path are copied into the closure, so the wait it makes borrows nothing of this frame.
-    let the_git = facts.context.clone();
-    let the_destination: std::path::PathBuf = facts.destination.to_path_buf();
+    let the_git = steps.context.clone();
+    let the_destination: std::path::PathBuf = steps.route.destination.clone();
     let common_directory_ask = crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::boxed_common_directory_ask(move || {
         let git = the_git.clone();
         let destination: std::path::PathBuf = the_destination.clone();
@@ -398,9 +330,9 @@ fn repair_the_worktree_of(facts: RepairFacts<'_>) -> TheAddsRepair {
             &manifest_directories,
         ),
         common_directory: &common_directory,
-        git_program: facts.context.real_git.as_path(),
-        source: facts.source_root,
-        destination: facts.destination,
+        git_program: steps.context.real_git.as_path(),
+        source: steps.route.source_root.as_path(),
+        destination: steps.route.destination.as_path(),
         switch,
         environment: &environment,
         exclusive_write: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_synced,

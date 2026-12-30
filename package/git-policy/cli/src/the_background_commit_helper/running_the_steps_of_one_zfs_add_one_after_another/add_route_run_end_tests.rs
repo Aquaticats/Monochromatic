@@ -292,8 +292,8 @@ fn the_finish_says_the_line_after_the_repair_and_never_fails_the_add_for_it() {
 }
 
 /// What:
-///  The finish forms the unmount request before it starts the repair thread,
-///  runs the repair beside that unmount,
+///  The finish forms the unmount request before it starts another thread,
+///  asks for the unmount on that thread and repairs on its own,
 ///  and records the unmount's line before it writes the filled phase.
 /// Why:
 ///  A request the proofs refuse ends the add before any repair writes into the worktree,
@@ -307,14 +307,18 @@ fn the_finish_says_the_line_after_the_repair_and_never_fails_the_add_for_it() {
 /// expect(beside).toBeLessThan(left); expect(left).toBeLessThan(watch); expect(watch).toBeLessThan(phase);
 /// ```
 #[test]
-fn the_finish_prepares_the_unmount_before_the_repair_thread_and_waits_for_both() {
+fn the_finish_prepares_the_unmount_before_the_repair_and_waits_for_both() {
     let code: String = the_code_of_a_file(include_str!("add_route_run_end.rs"));
     let prepare: usize = code
         .find("prepare_origin_snapshot_unmount(")
         .expect("the finish forms the unmount request before starting the repair");
     let beside: usize = code
         .find("run_beside_caller(")
-        .expect("the repair runs on a scoped thread beside the unmount");
+        .expect("the unmount is asked on a scoped thread beside the repair");
+    assert!(
+        code[beside..].starts_with("run_beside_caller((UnmountBesideTheRepair{"),
+        "the other thread takes the unmount and the calling thread the repair, because the add's timing record keeps only the steps of the calling thread"
+    );
     assert!(
         prepare < beside,
         "the unmount request is formed before the repair starts, so its refusal leaves the worktree unwritten"
@@ -325,7 +329,7 @@ fn the_finish_prepares_the_unmount_before_the_repair_thread_and_waits_for_both()
     );
     assert!(
         code.contains("ask_the_prepared_unmount("),
-        "the calling thread asks the helper for the unmount the finish prepared"
+        "the thread beside the repair asks the helper for the unmount the finish prepared"
     );
     let left: usize = code
         .find("UnmountAskEnd::Left")
