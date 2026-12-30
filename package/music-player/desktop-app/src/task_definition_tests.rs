@@ -250,28 +250,61 @@ const IMAGE_BUILD_BOUNDING_FLAG: &str = "--bounding-flag=";
 const WINDOWS_IMAGE_BUILD_BOUND: &str = "imageBuildLimitArguments({ memory: '4g', cpus: 4 })";
 
 /// What:
-/// The Windows GNU image build target goes through the shared image builder with its existing bound.
+/// The exact memory and CPU bound expression the icon and signing image builds have.
 /// Why:
-/// The old task called `podman build` itself,
-/// so a CachyOS mirror that lacked a package file or signature stopped it.
+/// Checking that expression keeps both builds at 2 GiB of memory and 2 CPUs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TOOL_IMAGE_BUILD_BOUND = "imageBuildLimitArguments(toolBound)";
+/// ```
+const TOOL_IMAGE_BUILD_BOUND: &str = "imageBuildLimitArguments(toolBound)";
+
+/// What:
+/// The temporary directory setting the shared image builder helper gives its build process.
+/// Why:
+/// Buildah's build-context overlay needs a tmpfs upper and work directory when the host root is overlayfs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TMPFS_BUILD_TEMPORARY_DIRECTORY = "TMPDIR: '/dev/shm'";
+/// ```
+const TMPFS_BUILD_TEMPORARY_DIRECTORY: &str = "TMPDIR: '/dev/shm'";
+
+/// What:
+/// The CachyOS image build targets go through the shared image builder with their existing bounds.
+/// Why:
+/// The old tasks called `podman build` themselves,
+/// so a CachyOS mirror that lacked a package file or signature stopped them.
 #[test]
 fn the_windows_image_uses_the_shared_image_builder() {
     let source: String = package_file("BUILD");
-    let windows_image: String = target_block(&source, "image.windows-gnu");
-    assert!(
-        !windows_image.contains(DIRECT_PODMAN_BUILD),
-        "BUILD image.windows-gnu still runs podman build directly instead of the shared image builder"
-    );
-    assert!(
-        windows_image.contains(SHARED_IMAGE_BUILDER),
-        "BUILD image.windows-gnu names no shared image builder"
-    );
-    assert!(
-        windows_image.contains(IMAGE_BUILD_BOUNDING_FLAG),
-        "BUILD image.windows-gnu gives the shared image builder no bounding flag"
-    );
-    assert!(
-        windows_image.contains(WINDOWS_IMAGE_BUILD_BOUND),
-        "BUILD image.windows-gnu must keep its 4 GiB and 4 CPU image build bound"
-    );
+    let image_builds: [(&str, &str); 3] = [
+        ("image.windows-gnu", WINDOWS_IMAGE_BUILD_BOUND),
+        ("gen.icons", TOOL_IMAGE_BUILD_BOUND),
+        ("sign.windows", TOOL_IMAGE_BUILD_BOUND),
+    ];
+    for (target_name, expected_bound) in image_builds {
+        let target: String = target_block(&source, target_name);
+        assert!(
+            !target.contains(DIRECT_PODMAN_BUILD),
+            "BUILD {target_name} still runs podman build directly instead of the shared image builder"
+        );
+        assert!(
+            target.contains(SHARED_IMAGE_BUILDER),
+            "BUILD {target_name} names no shared image builder"
+        );
+        assert!(
+            target.contains(IMAGE_BUILD_BOUNDING_FLAG),
+            "BUILD {target_name} gives the shared image builder no bounding flag"
+        );
+        assert!(
+            target.contains(expected_bound),
+            "BUILD {target_name} must keep its image build bound {expected_bound}"
+        );
+        assert!(
+            target.contains(TMPFS_BUILD_TEMPORARY_DIRECTORY),
+            "BUILD {target_name} gives the shared image builder no tmpfs build temporary directory"
+        );
+    }
 }
