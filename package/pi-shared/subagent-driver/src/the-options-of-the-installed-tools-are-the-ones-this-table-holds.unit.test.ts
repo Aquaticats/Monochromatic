@@ -191,9 +191,13 @@ function answerOfTheTool({ program, word, }: {
   readonly word: string;
 },): string {
   /**
-   What the tool printed.
+   What the tool printed. Without this variable a tool of systemd 263 refuses an experimental option such as `--introspect-cli`
+   before it says whether the option takes a value.
    */
-  const run = spawnSync(`/usr/bin/${program}`, ['--user', word, '--version',], { encoding: 'utf8', },);
+  const run = spawnSync(`/usr/bin/${program}`, ['--user', word, '--version',], {
+    encoding: 'utf8',
+    env: { ...process.env, SYSTEMD_EXPERIMENTAL: '1', },
+  },);
   return `${run.stdout}${run.stderr}`;
 }
 

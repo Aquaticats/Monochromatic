@@ -16,10 +16,8 @@ import { readPageData, } from './lib/page-data.ts';
 import { globalStyles, } from './styles.ts';
 // oxlint-disable-next-line import/no-unassigned-import -- side-effect: register custom elements
 import './component/side-drawer.ts';
-import type { TaskDetail, } from './component/task-detail.ts';
-// Side-effect import: registers the `<task-detail>` custom element
-// oxlint-disable-next-line import/no-unassigned-import -- side-effect: register custom elements
-import './component/task-detail.ts';
+// Importing the class also registers the `<task-detail>` custom element.
+import { TaskDetail, } from './component/task-detail.ts';
 
 /**
  Minimal task info shown in the blocker picker dropdown.
@@ -74,8 +72,7 @@ const app = appElement;
 /**
  Task detail web component configured with server-provided data.
  */
-// oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-unsafe-class-instance-assignment -- createElement returns HTMLElement but task-detail is registered as TaskDetail
-const detail = document.createElement('task-detail',) as TaskDetail;
+const detail = new TaskDetail();
 detail.configure({
   task,
   blockerSummaries: pageData.blockerSummaries,

@@ -100,5 +100,11 @@
     "folder": "reading_a_typed_command_and_deciding_what_runs",
     "file": "push_stacking_a_remote_behind_the_push",
     "why": "It decides whether a push refused for a locked reference is sent again, and sends it, which is one of the ends this folder gives a typed push after Git ended."
+  },
+  "native/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/push_stacking_the_upstream_record.rs": {
+    "crate": "cli",
+    "folder": "reading_a_typed_command_and_deciding_what_runs",
+    "file": "push_stacking_the_upstream_record",
+    "why": "It reads the upstream a typed push asked Git to record and writes those branch settings locally without a second push."
   }
 }

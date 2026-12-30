@@ -207,9 +207,7 @@ function declaresMain({
     !== 'FunctionDeclaration')
     return false;
   return program.body
-    .some(function isThisStatement(statement,): boolean {
-      return statement === declaration;
-    },);
+    .includes(declaration,);
 }
 
 /**

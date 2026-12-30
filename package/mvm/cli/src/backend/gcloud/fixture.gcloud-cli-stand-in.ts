@@ -3124,9 +3124,7 @@ async function computeSsh({
   /**
    Whether this invocation is the readiness probe rather than the guest command.
    */
-  const readinessProbe = argv.some(function isTrueCommand(arg,) {
-    return arg === '--command=true';
-  },);
+  const readinessProbe = argv.includes('--command=true',);
   if (readinessProbe) {
     if (world.machineVanishesAfterReadinessProbe === true) {
       await editWorld(function vanishAfterProbe(current,) {

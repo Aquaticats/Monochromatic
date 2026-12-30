@@ -463,9 +463,7 @@ function runnerFor({ fixture, }: { readonly fixture: Fixture },): RunCommand {
           stderr: '',
         };
     }
-    if (request.words.some(function isTheBundlersWord(word: string,): boolean {
-      return word === BUNDLER_WORD;
-    },)) {
+    if (request.words.includes(BUNDLER_WORD,)) {
       if (fixture.buildFails) {
         return {
           status: 1,

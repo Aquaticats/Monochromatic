@@ -238,9 +238,7 @@ export async function findJobsWithoutMachine({
     /**
      True when one annotation says no machine took the job.
      */
-    const saysNoMachine = messages.some(function isNoMachine(message) {
-      return message === noMachineAnnotation;
-    });
+    const saysNoMachine = messages.includes(noMachineAnnotation,);
     if (saysNoMachine
       && (job.conclusion === cancelledJobConclusion)
       && (job.steps

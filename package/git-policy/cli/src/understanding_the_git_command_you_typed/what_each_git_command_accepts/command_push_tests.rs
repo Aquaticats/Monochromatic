@@ -355,17 +355,9 @@ fn a_failed_push_is_judged_by_everything_it_asked_for() {
         (&[], options, HeldJudgement::LeftToGit),
         (&[], signing, HeldJudgement::LeftToGit),
         (&["--no-signed"], signing, HeldJudgement::Judged),
-        (
-            &["-u", "origin", "topic"],
-            plain,
-            HeldJudgement::JudgedThenPushedAgain,
-        ),
-        (
-            &["-u", "origin", ":"],
-            plain,
-            HeldJudgement::JudgedThenPushedAgain,
-        ),
-        (&[], auto_upstream, HeldJudgement::JudgedThenPushedAgain),
+        (&["-u", "origin", "topic"], plain, HeldJudgement::Judged),
+        (&["-u", "origin", ":"], plain, HeldJudgement::Judged),
+        (&[], auto_upstream, HeldJudgement::Judged),
         (&["-u", "--force"], plain, HeldJudgement::LeftToGit),
         (
             &["-u", "--force-with-lease"],

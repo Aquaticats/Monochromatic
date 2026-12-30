@@ -256,7 +256,7 @@ pub(crate) fn install_index(
                 };
                 // One walk of the snapshot proves it equal to the source's index and returns the stat fields the new index takes: every
                 //  file is looked at once, and the fields are the ones the verdict was given on.
-                let walk_snapshot_entered: bool = begin_step("walkSnapshot");
+                let walk_snapshot_entered = begin_step("walkSnapshot");
                 let walk_snapshot_outcome = tree_fields_by_content(
                     &target,
                     stats.as_slice(),
@@ -276,7 +276,7 @@ pub(crate) fn install_index(
                                 refusal.reason
                             ));
                         }
-                        let read_own_index_entered: bool = begin_step("readOwnIndex");
+                        let read_own_index_entered = begin_step("readOwnIndex");
                         let read_own_index_outcome = read_own_index(stage);
                         end_step(read_own_index_entered);
                         let Ok(own) = read_own_index_outcome else {
@@ -318,7 +318,7 @@ pub(crate) fn install_index(
     // An entry the walk did not cover (a source with changes has no walk) keeps the stat fields the index it came from recorded:
     //  refreshed from the file, they would vouch for bytes no walk proved, and Git would trust them over the content the entry
     //  names. The restore settles those entries by content.
-    let install_index_file_entered: bool = begin_step("installIndexFile");
+    let install_index_file_entered = begin_step("installIndexFile");
     let install_index_file_outcome = install_index_in(
         admin,
         seed_bytes.as_slice(),

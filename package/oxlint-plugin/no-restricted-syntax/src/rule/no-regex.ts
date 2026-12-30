@@ -139,11 +139,11 @@ function getStaticMethodName(
 function isRegexAcceptingStringMethod(
   { methodName, }: { readonly methodName: string; },
 ): boolean {
-  return REGEX_ACCEPTING_STRING_METHODS.some(
-    function isMatchingMethod(candidate,): boolean {
-      return candidate === methodName;
-    },
-  );
+  /**
+   The same list, typed so that any text can be looked up in it.
+   */
+  const known: readonly string[] = REGEX_ACCEPTING_STRING_METHODS;
+  return known.includes(methodName,);
 }
 
 /**

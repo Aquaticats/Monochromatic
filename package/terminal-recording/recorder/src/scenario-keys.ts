@@ -56,10 +56,11 @@ const KEY_BYTES: Readonly<Record<ScenarioKey, string>> = {
  ```
  */
 export function isScenarioKey(value: unknown,): value is ScenarioKey {
-  return ((typeof value) === 'string')
-    && SCENARIO_KEYS.some(function matches(candidate,): boolean {
-      return candidate === value;
-    },);
+  /**
+   The same list, typed so that any value can be looked up in it.
+   */
+  const known: readonly unknown[] = SCENARIO_KEYS;
+  return known.includes(value,);
 }
 
 /**

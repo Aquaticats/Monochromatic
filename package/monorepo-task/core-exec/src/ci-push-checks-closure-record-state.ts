@@ -69,9 +69,7 @@ export function isClosurePackageFolder(folder: string,): boolean {
     RUST_CLOSURE_PACKAGES_NOT_CHECKED_ON_LINUX,
     folder,
   )) return false;
-  if (parts.some(function isEmpty(part: string,): boolean {
-    return part === '';
-  },)) return false;
+  if (parts.includes('',)) return false;
   /**
    The folder's own name, which decides whether it is a sidecar.
    */

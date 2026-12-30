@@ -273,10 +273,11 @@ export function foreignObserverCall({
   const { parent, } = node;
   if ((parent === undefined) || (!isCallExpression(parent,)))
     return FOREIGN_OBSERVER_CALL_UNAVAILABLE;
-  return parent.arguments
-    .some(function exactArgument(argument,): boolean {
-      return argument === node;
-    },)
+  /**
+   The arguments, typed so that any node can be looked up in them.
+   */
+  const argumentNodes: readonly Node[] = parent.arguments;
+  return argumentNodes.includes(node,)
     ? parent
     : FOREIGN_OBSERVER_CALL_UNAVAILABLE;
 }

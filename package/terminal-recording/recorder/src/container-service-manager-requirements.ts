@@ -66,9 +66,11 @@ export const NO_PREPARATION_STEPS: unique symbol = Symbol(
 export function isContainerServiceManager(
   value: string,
 ): value is ContainerServiceManager {
-  return KNOWN_CONTAINER_SERVICE_MANAGERS.some(function matches(candidate,): boolean {
-    return candidate === value;
-  },);
+  /**
+   The same list, typed so that any text can be looked up in it.
+   */
+  const known: readonly string[] = KNOWN_CONTAINER_SERVICE_MANAGERS;
+  return known.includes(value,);
 }
 
 /**

@@ -122,6 +122,10 @@
 //!   run as a child,
 //!   and what its ending leaves for an integration.
 //!
+//! - `push_stacking_the_upstream_record.rs`:
+//!   the upstream settings a typed push asked Git to record,
+//!   written locally for each published branch without another push.
+//!
 //! - `push_stacking_a_remote_behind_the_push.rs`:
 //!   the repeat of a typed push whose destinations stand behind it,
 //!   bounding the repeated push and repeating only refused references.
@@ -588,6 +592,10 @@ pub mod pull_isolation;
 /// run as a child,
 /// and what its ending leaves for an integration.
 pub mod push_stacking_the_command_itself;
+
+/// The upstream settings a typed push asked Git to record,
+/// written locally for each published branch without another push.
+pub mod push_stacking_the_upstream_record;
 
 /// The repeat of a typed push whose destinations stand behind it,
 /// bounded like the other questions put to a remote.

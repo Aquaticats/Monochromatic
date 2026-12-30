@@ -132,7 +132,7 @@ impl SizeReadBesideTheCheck {
     /// join() { const entered = beginStep('fenceSizesWaitingForTheRead'); const joined = this.answerWithinTheDeadline(); endStep(entered); return joined; }
     /// ```
     pub(crate) fn join(self) -> Result<BlobSizes, String> {
-        let entered: bool = begin_step("fenceSizesWaitingForTheRead");
+        let entered = begin_step("fenceSizesWaitingForTheRead");
         let joined: Joined = self.answer_within_the_deadline();
         end_step(entered);
         return match joined {
@@ -235,7 +235,7 @@ impl SizeReadBesideTheCheck {
     /// abandon() { const answer = this.answer.tryRecv(); if (answer) noteWork(work, answer.spent); else note(work, 'started and not joined'); const published = this.child.swap(ABANDONED_CHILD); if (published > 0) kill(published, 'SIGKILL'); }
     /// ```
     pub fn abandon(self) {
-        let take_entered: bool = begin_step("abandonTakeTheAnswer");
+        let take_entered = begin_step("abandonTakeTheAnswer");
         let answered: Option<BlobSizes> = match self.answer.try_recv() {
             Ok((spent, outcome)) => {
                 note_work(WORK, spent);
@@ -256,7 +256,7 @@ impl SizeReadBesideTheCheck {
         };
         free_the_answered_map_beside_the_add(answered);
         end_step(take_entered);
-        let child_entered: bool = begin_step("abandonEndTheChild");
+        let child_entered = begin_step("abandonEndTheChild");
         if self.child.load(std::sync::atomic::Ordering::SeqCst) == 0 {
             debug(
                 TAG,

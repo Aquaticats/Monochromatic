@@ -1,11 +1,14 @@
 //! What:
-//!  The recording one thread runs for its add:
+//!  The recording one add runs:
 //!  the recorder it holds,
 //!  the notice that runs beside it,
 //!  and the steps it publishes as it enters and leaves them.
 //! Why:
-//!  The steps are recorded on the thread that runs the add,
-//!  and the notice is printed on a thread of its own,
+//!  The steps may run on the calling thread,
+//!  awaited together on one task,
+//!  or on another thread,
+//!  and each end names the step its begin entered,
+//!  while the notice is printed on a thread of its own,
 //!  so a step entered and left is published here for that notice to name.
 //!  A step entered with no recording begun is left alone,
 //!  so a caller that never began one pays nothing,
@@ -31,6 +34,10 @@ use std::ffi::{
 };
 use std::path::PathBuf;
 use std::sync::Mutex;
+use std::sync::atomic::{
+    AtomicU64,
+    Ordering,
+};
 use std::time::{
     Duration,
     Instant,
@@ -44,11 +51,67 @@ pub(crate) const TAG: &str = "addTiming";
 /// so a stray call keeps nothing.
 pub(crate) static WORK: Mutex<Option<Vec<(String, Duration)>>> = Mutex::new(None);
 
+/// The add being recorded,
+/// its wall of origin and the steps it keeps.
+#[derive(Debug)]
+struct ActiveRecording {
+    /// Which recording this is,
+    /// so a stale step never closes a frame of a later add.
+    generation: u64,
+    /// When the add began.
+    began: Instant,
+    /// The steps and notes of the add.
+    recorder: Recorder,
+}
+
+/// What:
+///  The recording of the add this process is running.
+/// Why:
+///   One process runs one add,
+///  and steps awaited on one task or run on another thread find the same recording here.
+///  The lock covers only entering,
+///  leaving,
+///  noting and taking the recording,
+///  never the work between a step's begin and end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let recording: { generation: number; began: number; recorder: Recorder } | undefined;
+/// ```
+static RECORDING: Mutex<Option<ActiveRecording>> = Mutex::new(None);
+
+/// The next recording's identity.
+static NEXT_GENERATION: AtomicU64 = AtomicU64::new(1);
+
+/// What:
+///  The identity of the step a begin opened,
+/// which its end passes back so it closes that step and no other.
+/// Why:
+///   Two steps may overlap on one task or across threads,
+/// so a bare entered or not flag cannot say which begin an end closes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type EnteredStep = { recording: number; frame: number | undefined };
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct EnteredStep {
+    /// The recording that took the step.
+    recording: u64,
+    /// The frame the begin opened,
+    /// or nothing when no recording took it.
+    frame: Option<u64>,
+}
+
+impl EnteredStep {
+    /// Whether a recording took this step.
+    #[cfg(test)]
+    pub(crate) fn is_recorded(self) -> bool {
+        return self.frame.is_some();
+    }
+}
+
 thread_local! {
-    /// The recorder of the add this thread is running,
-    /// and when it began;
-    /// none outside an add.
-    pub(crate) static ACTIVE: RefCell<Option<(Instant, Recorder)>> = const { RefCell::new(None) };
     /// The notice this thread's add prints while it runs,
     /// which the recording's own end drops;
     /// none outside an add.
@@ -78,7 +141,7 @@ pub(crate) fn take_no_clone_reason() -> Option<String> {
 }
 
 /// Begin recording the add of the repository whose common Git directory is `common_dir`,
-/// replacing any earlier recording of this thread.
+/// replacing any earlier recording of this process.
 pub fn begin(
     common_dir: PathBuf,
     quiet: bool,
@@ -108,7 +171,14 @@ pub fn begin_on_route(
     typed_from: &str,
 ) {
     let began: Instant = Instant::now();
-    ACTIVE.set(Some((began, Recorder::new(common_dir))));
+    let generation: u64 = NEXT_GENERATION.fetch_add(1, Ordering::SeqCst);
+    if let Ok(mut recording) = RECORDING.lock() {
+        *recording = Some(ActiveRecording {
+            generation,
+            began,
+            recorder: Recorder::new(common_dir),
+        });
+    }
     let pending_reason: Option<String> = take_no_clone_reason();
     note("typedFrom", typed_from);
     // An add that is still running after a few seconds says which step it is in,
@@ -142,7 +212,7 @@ pub fn begin_on_route(
 }
 
 /// What:
-///  Enter the step `name` and say whether a recording took it;
+///  Enter the step `name` and answer the identity its end passes back;
 /// the first half of a timed step.
 /// Why:
 ///   The body runs in place between `begin_step` and `end_step`,
@@ -157,19 +227,27 @@ pub fn begin_on_route(
 /// const value = walk();
 /// endStep(entered);
 /// ```
-pub fn begin_step(name: &str) -> bool {
-    // The recording is taken out of its cell while it is updated and put back at once, so the body never runs with the cell borrowed.
-    let mut recording: Option<(Instant, Recorder)> = ACTIVE.take();
-    let mut standing: Option<(Instant, Option<String>)> = None;
-    let entered: bool = match recording.as_mut() {
-        Some((began, recorder)) => {
-            recorder.enter(name, began.elapsed());
-            standing = Some((*began, innermost_step(recorder)));
-            true
-        }
-        None => false,
+pub fn begin_step(name: &str) -> EnteredStep {
+    let Ok(mut recording) = RECORDING.lock() else {
+        return EnteredStep {
+            recording: 0,
+            frame: None,
+        };
     };
-    ACTIVE.set(recording);
+    let Some(active) = recording.as_mut() else {
+        return EnteredStep {
+            recording: 0,
+            frame: None,
+        };
+    };
+    let frame: u64 = active.recorder.enter(name, active.began.elapsed());
+    let standing: Option<(Instant, Option<String>)> =
+        Some((active.began, innermost_step(&active.recorder)));
+    let entered: EnteredStep = EnteredStep {
+        recording: active.generation,
+        frame: Some(frame),
+    };
+    drop(recording);
     // The step is published for the notice a long wait prints, so the add's own thread never holds a stream for it.
     if let Some((began, innermost)) = standing {
         crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_standing_notice::a_step_began(innermost.as_deref(), began);
@@ -183,24 +261,30 @@ pub fn begin_step(name: &str) -> bool {
 /// Why:
 ///   The second half of a timed step:
 /// it ends the step's clock at the moment the body is done,
-/// whether the body succeeded or not.
+/// whether the body succeeded or not,
+/// and it closes the frame its own begin opened.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// endStep(entered);
 /// ```
-pub fn end_step(entered: bool) {
-    if entered {
-        let mut recording: Option<(Instant, Recorder)> = ACTIVE.take();
-        let mut standing: Option<(Instant, Option<String>)> = None;
-        if let Some((began, recorder)) = recording.as_mut() {
-            recorder.leave(began.elapsed());
-            standing = Some((*began, innermost_step(recorder)));
-        }
-        ACTIVE.set(recording);
-        if let Some((began, innermost)) = standing {
-            crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_standing_notice::a_step_began(innermost.as_deref(), began);
-        }
+pub fn end_step(entered: EnteredStep) {
+    let Some(frame) = entered.frame else { return };
+    let Ok(mut recording) = RECORDING.lock() else {
+        return;
+    };
+    let Some(active) = recording.as_mut() else {
+        return;
+    };
+    if active.generation != entered.recording {
+        return;
+    }
+    active.recorder.leave(frame, active.began.elapsed());
+    let standing: Option<(Instant, Option<String>)> =
+        Some((active.began, innermost_step(&active.recorder)));
+    drop(recording);
+    if let Some((began, innermost)) = standing {
+        crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_standing_notice::a_step_began(innermost.as_deref(), began);
     }
 }
 
@@ -250,33 +334,53 @@ pub fn note(
     key: &str,
     value: &str,
 ) {
-    let mut recording: Option<(Instant, Recorder)> = ACTIVE.take();
-    if let Some((_began, recorder)) = recording.as_mut() {
-        recorder.note(key, value);
+    if let Ok(mut recording) = RECORDING.lock()
+        && let Some(active) = recording.as_mut()
+    {
+        active.recorder.note(key, value);
     }
-    ACTIVE.set(recording);
 }
 
 /// Remove a fact noted earlier;
 /// nothing outside a recording.
 pub(crate) fn remove_note(key: &str) {
-    let mut recording: Option<(Instant, Recorder)> = ACTIVE.take();
-    if let Some((_began, recorder)) = recording.as_mut() {
-        recorder.remove_note(key);
+    if let Ok(mut recording) = RECORDING.lock()
+        && let Some(active) = recording.as_mut()
+    {
+        active.recorder.remove_note(key);
     }
-    ACTIVE.set(recording);
 }
 
 /// The value of a fact noted earlier;
 /// nothing outside a recording.
 pub(crate) fn note_value(key: &str) -> Option<String> {
-    let mut recording: Option<(Instant, Recorder)> = ACTIVE.take();
-    let found: Option<String> = match recording.as_mut() {
-        Some((_began, recorder)) => recorder.note_value(key),
+    if let Ok(mut recording) = RECORDING.lock()
+        && let Some(active) = recording.as_mut()
+    {
+        return active.recorder.note_value(key);
+    }
+    return None;
+}
+
+/// What:
+///  Take the recording and when its add began,
+/// for the append that writes its line.
+/// Why:
+///   The add's end takes the one recording the whole process holds,
+/// so no step begun after it reaches the record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const taken = recording; recording = undefined; return taken && [taken.began, taken.recorder];
+/// ```
+pub(crate) fn take_recording() -> Option<(Instant, Recorder)> {
+    let Ok(mut recording) = RECORDING.lock() else {
+        return None;
+    };
+    return match recording.take() {
+        Some(active) => Some((active.began, active.recorder)),
         None => None,
     };
-    ACTIVE.set(recording);
-    return found;
 }
 
 /// What:
@@ -308,3 +412,8 @@ pub fn git_step_label(arguments: &[OsString]) -> String {
     }
     return String::from("git");
 }
+
+/// The controls of overlapping steps.
+#[cfg(test)]
+#[path = "add_timing_overlapping_steps_tests.rs"]
+mod overlapping_steps_tests;

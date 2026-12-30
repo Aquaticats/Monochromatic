@@ -189,7 +189,7 @@ pub fn take_snapshot(
     ) {
         warn(TAG, format!("monochromatic-git-policy-cli: the creation of the stage {} could not be recorded ({}); a stage a kill leaves behind will be reported and not removed", stage.display(), error.0).as_str());
     }
-    let snapshot_ioctl_entered: bool = begin_step("snapshotIoctl");
+    let snapshot_ioctl_entered = begin_step("snapshotIoctl");
     let snapshot_ioctl_outcome = snapshot_create_at(source.root.as_path(), stage);
     end_step(snapshot_ioctl_entered);
     if let Err(error) = snapshot_ioctl_outcome {
@@ -214,24 +214,24 @@ pub fn take_snapshot(
     )?;
     // The snapshot's own index is read before its `.git` goes: it is the index of the same instant as the files.
     let own_index: Option<Vec<u8>> = if source.dirty.is_some() {
-        let read_own_index_entered: bool = begin_step("readOwnIndex");
+        let read_own_index_entered = begin_step("readOwnIndex");
         let read_own_index_outcome = read_own_index(stage);
         end_step(read_own_index_entered);
         Some(failing(read_own_index_outcome, made)?)
     } else {
         None
     };
-    let prune_entered: bool = begin_step("prune");
+    let prune_entered = begin_step("prune");
     let prune_outcome =
         prune_snapshot_beside_destination(stage, source, plan.destination.as_path());
     end_step(prune_entered);
     let pruned: Pruned = failing(prune_outcome, made)?;
     let mut hand_over: HandOver = HandOver::starting(pruned.trash);
-    let remove_stubs_entered: bool = begin_step("removeStubs");
+    let remove_stubs_entered = begin_step("removeStubs");
     let remove_stubs_outcome = remove_stubs(stage, source, plan, &mut hand_over);
     end_step(remove_stubs_entered);
     failing(remove_stubs_outcome, made)?;
-    let install_index_entered: bool = begin_step("installIndex");
+    let install_index_entered = begin_step("installIndex");
     let install_index_outcome = install_index(
         source,
         stage,
@@ -243,7 +243,7 @@ pub fn take_snapshot(
     );
     end_step(install_index_entered);
     let state: CopyState = failing(install_index_outcome, made)?;
-    let replace_pointer_entered: bool = begin_step("replacePointer");
+    let replace_pointer_entered = begin_step("replacePointer");
     let replace_pointer_outcome = replace_git_pointer(stage, pointer, source, &mut hand_over);
     end_step(replace_pointer_entered);
     failing(replace_pointer_outcome, made)?;

@@ -405,8 +405,9 @@ const NOT_STACKABLE: &[u16] = &[
 /// the stacked push repeats these tokens and replaces the remote and refspec arguments,
 ///  so the caller's `--no-verify`,
 /// `--push-option` and the like still apply.
-///  `--set-upstream` stays among the tokens because the branch records its upstream once the branch and destination
-///  agree.
+///  `--set-upstream` stays among the tokens because the merge push repeats the person's own options;
+///  it records no upstream from a refspec that names a commit,
+///  which the wrapper writes locally.
 ///   A region the table refuses,
 /// a forced refspec (`+src:dst`) and every option in `NOT_STACKABLE` give nothing.
 ///
@@ -471,7 +472,7 @@ pub(crate) struct ConfiguredPush {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type HeldJudgement = 'leftToGit' | 'judged' | 'judgedThenPushedAgain';
+/// type HeldJudgement = 'leftToGit' | 'judged';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum HeldJudgement {
@@ -479,11 +480,6 @@ pub(crate) enum HeldJudgement {
     LeftToGit,
     /// A push whose destinations hold everything it sends ends well.
     Judged,
-    /// The same,
-    /// after the same push ran once more:
-    /// Git records no upstream for a refused reference,
-    /// and does for one it finds up to date.
-    JudgedThenPushedAgain,
 }
 
 /// What:
@@ -507,9 +503,7 @@ fn names_submodule_work(value: OsString) -> bool {
 ///   `--dry-run` publishes nothing;
 ///  the reader of `--porcelain` was told of a refused reference;
 ///  no destination of this repository shows what became of a submodule,
-///  and no reference shows whether the server acted on a push option or recorded a signature;
-///  and a push that forces or removes is never run a second time to record an upstream,
-///  because the second run could overwrite what arrived in between.
+///  and no reference shows whether the server acted on a push option or recorded a signature.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -564,13 +558,12 @@ pub(crate) fn held_judgement(
         }
     }
     for index in positional_tokens(&parsed, region.len()) {
-        // `+src:dst` forces one reference, and `:dst` removes one.
         let first: Option<&u8> = region[index].as_encoded_bytes().first();
         if first == Some(&b'+') || (first == Some(&b':') && region[index].len() > 1) {
             return HeldJudgement::LeftToGit;
         }
     }
-    return HeldJudgement::JudgedThenPushedAgain;
+    return HeldJudgement::Judged;
 }
 
 /// Facts in every accepted spelling,

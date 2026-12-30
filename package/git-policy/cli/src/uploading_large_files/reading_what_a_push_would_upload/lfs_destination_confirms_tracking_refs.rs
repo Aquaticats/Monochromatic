@@ -145,6 +145,19 @@ pub struct DestinationHeads {
 
 impl DestinationHeads {
     /// What:
+    ///  The remote name this discovery resolved.
+    /// Why:
+    ///  The upstream settings a published push records name the same remote.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// destination.remoteName()
+    /// ```
+    pub(crate) fn remote_name(&self) -> &str {
+        return self.remote.as_str();
+    }
+
+    /// What:
     ///  The heads one `ls-remote` listing reports,
     ///  read for `remote`,
     ///  or nothing when the listing is not a listing.

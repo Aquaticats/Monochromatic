@@ -42,15 +42,17 @@ function finishFailureText(
   }>>,
 ): string {
   /**
+   The credit codes, typed so that any code can be looked up in them.
+   */
+  const creditCodes: readonly string[] = DSH_CREDIT_EXHAUSTION_CODES;
+  /**
    Whether the failure code means exhausted quota or balance.
    */
-  const exhaustedCredit = DSH_CREDIT_EXHAUSTION_CODES.some(
-    function matchesCreditCode(code,) {
-      return reason.failure
-        .code
-        .toUpperCase()
-        === code;
-    },);
+  const exhaustedCredit = creditCodes.includes(
+    reason.failure
+      .code
+      .toUpperCase(),
+  );
   return exhaustedCredit
     ? `${reason.failure
       .message}; ${DSH_CREDIT_EXHAUSTION_MARKER}`
