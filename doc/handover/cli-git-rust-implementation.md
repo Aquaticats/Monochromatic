@@ -40,9 +40,10 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   checks and publishes in one run.
   The next release,
   `0.6.1-alpha.152`,
-  is ready and waits only for the owner's yes ([questions for the owner][owner-questions]).
+  has the owner's yes of 2026-12-29 ([the answers][owner-answers-152]);
+  its release was started that evening at 20:04.
   Root's half is still `0.6.1-alpha.149` and needs one touch of the owner's security key,
-  asked on 2026-12-28 and 2026-12-29 and not answered.
+  which the owner agreed to the same evening.
   The same touch also installs the drop-in of [the silent journal's page][silent-journal],
   section "Mount /var/log before the flush".
 - Release rule (WNR):
@@ -131,10 +132,6 @@ A change of ZFS code gets one run of the ZFS suite before.
   with new numbers after task 369;
   [where the seconds of an ordinary worktree add go][add-seconds] records the steps and the candidates,
   and the owner has chosen none).
-- The yes for `0.6.1-alpha.152`,
-  in [questions for the owner][owner-questions].
-- The touch of the key,
-  asked in [questions for the owner][owner-questions] on 2026-12-28 and 2026-12-29.
 
 ### Write rounds
 
@@ -325,6 +322,7 @@ Each is the owner's and stays in force until the owner changes it.
 [judgment]: ../decision/wrapper-merges-and-publishes-do-not-wait-for-reviews-or-mutation-runs.md
 [alpha-checks]: ../decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md
 [owner-answers-2026-12-24]: ../decision/owner-answers-of-2026-12-24-on-the-file-index-containers-test-builds-and-the-report-to-git.md
+[owner-answers-152]: ../decision/owner-answers-of-2026-12-29-on-version-152-root-and-the-system-log.md
 [owner-answers-2026-12-29]: ../decision/owner-answers-of-2026-12-29-on-two-releases-three-issues-and-the-backup-of-branches.md
 [add-seconds]: ../planning/where-the-seconds-of-an-ordinary-worktree-add-go-2026-12-29.md
 [buildah]: ../troubleshooting/buildah-context-overlay-keeps-a-zfs-worktree-busy.md
