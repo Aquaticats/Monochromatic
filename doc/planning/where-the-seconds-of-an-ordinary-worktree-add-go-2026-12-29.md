@@ -1591,5 +1591,46 @@ which opens each folder and examines each tracked path on the calling thread.
 `compare_digest` (`add_frozen_proof.rs`) also searches the list of digests from its start for every path.
 Both only read,
 so several threads can share the paths.
-That is being built on the branch `perf/git-policy-cli-the-capture-and-the-clone-proof-read-on-several-threads`
-and is measured old against new in turns before it is kept.
+It is built on the branch `perf/git-policy-cli-the-capture-and-the-clone-proof-read-on-several-threads`:
+contiguous parts of the ordered paths are read side by side,
+and the first refused path in their order is the one named.
+Run [52668760920](https://github.com/Aquaticats/Monochromatic/actions/runs/52668760920) measured old and new in turns,
+three times each,
+on a tree of 60,496 tracked files in 7,557 folders on a GitHub machine.
+The proof took a median of 1,004 ms before and 419 ms after.
+The snapshot step,
+which held the capture on that machine,
+and the proof took 1,405 ms together before and 620 ms after.
+The branch is not on `main`:
+its run of the ZFS suite was red in one test of the commit service
+([52671849017](https://github.com/Aquaticats/Monochromatic/actions/runs/52671849017)),
+and whether the change causes that is being measured.
+
+### Two listings of the restore are asked at once
+
+Before the restore cleans and resets the clone,
+it asks Git for the untracked and for the ignored paths,
+one after the other.
+Neither needs the answer of the other.
+In a worktree of this repository the two took 377 to 423 ms in turn and 190 to 209 ms together,
+in each of seven rounds on 2026-12-29.
+The change is on the branch `perf/git-policy-cli-the-origin-snapshot-is-unmounted-beside-the-finish`,
+together with the next one.
+
+### The origin snapshot is unmounted beside the package repair
+
+`zfsOriginSnapshotUnmount` waits for the answer of root's half,
+which the add looks for every 50 ms,
+and nothing in the finish needs the snapshot to be gone.
+So the unmount is asked on a thread of its own while the repair runs.
+The repair stays on the calling thread,
+because the timing record keeps only the steps of that thread.
+It can save at most the 313 ms of that step;
+no pair of old and new was measured.
+
+### The conversion fence is not read earlier
+
+Candidate 2 reads the attributes and the sizes for the conversion fence beside the earlier steps of the fill.
+In the sixteen adds the time of `git check-attr` and `git ls-tree` had a median of 239 ms together,
+which is the most it can save.
+A draft took 855 more lines than it removed and was given up.

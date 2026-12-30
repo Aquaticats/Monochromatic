@@ -7311,6 +7311,10 @@ and every step reads the state a kill at the step before it leaves:
 - The add records any cleanup,
   requests package repair and then wakes the service for cleanup.
   The service can finish that work after the command returns.
+- The origin snapshot mount is asked to go beside the package repair,
+  after its request is formed from the record and its proofs and before the repair starts;
+  the add waits for both the unmount's answer and the repair before it answers,
+  and an unmount that stays prints its one line.
 
 A record at `phase=filled` means the slot is a whole worktree,
 so a second `git worktree add` at it refuses and prints the slot's state,
@@ -30652,6 +30656,10 @@ When the add has a cleanup job,
 The first covers recording the job and trying to hold it.
 The second covers the wake or the diagnostic.
 The package repair between those intervals keeps its own timings.
+The unmount of the origin snapshot runs on a thread of its own beside that repair,
+so its time stands under `work` as `originSnapshotUnmount` and is part of `zfsFinish`;
+an attempt that ends without a filled worktree unmounts on the add's own thread,
+in the step `zfsOriginSnapshotUnmount`.
 
 The time in `zfsFill` excludes its nested steps.
 They read the saved capture (`zfsReadCapture`),

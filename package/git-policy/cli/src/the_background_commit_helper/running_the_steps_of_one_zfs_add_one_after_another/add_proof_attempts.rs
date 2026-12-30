@@ -11,6 +11,9 @@
 //!  and prove again before it finishes with Git's own checkout.
 //!  Only the proof's own refusal retries;
 //!  every other step refusal keeps its records and its answer.
+//!  A filled attempt leaves the origin snapshot unmount for the finish to run beside the repair;
+//!  an error,
+//!  retry or fallback still settles that unmount before its own answer.
 //!  The person sees each retry and the fallback as they start through lines on standard error.
 //!
 //! In TS you'd write (pseudocode):
@@ -71,11 +74,17 @@ use std::io::Write as _;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type AttemptEnd = { kind: 'filled'; trash?: PendingTrash } | { kind: 'fell-back'; lines: string[] };
+/// type AttemptEnd = { kind: 'filled'; trash?: PendingTrash; unmountPending: boolean } | { kind: 'fell-back'; lines: string[] };
 /// ```
 pub(crate) enum AttemptEnd {
     /// The clone was proven and filled.
-    Filled(Option<PendingTrash>),
+    Filled {
+        /// The trash the leave-out set aside,
+        /// when one was made.
+        trash: Option<Box<PendingTrash>>,
+        /// Whether the origin snapshot mount is still to be asked to go beside the finish.
+        unmount_pending: bool,
+    },
     /// The clone was settled and Git's own checkout made the worktree.
     FellBack(Vec<String>),
 }
@@ -195,13 +204,31 @@ pub(crate) fn run_proof_attempts(
             )),
             _filled => None,
         };
-        // What: the origin snapshot mount goes away once the capture and the proof are read.
-        // Why:  a failed or unanswered unmount is named in one line and never refuses the add.
+        // What: a filled attempt leaves the origin snapshot unmount for the finish to run beside the repair,
+        //  while every other end settles the unmount here before its own retry, fallback or refusal.
+        // Why:  the person waits for the unmount receipt and the package repair at once, and both settle before the answer;
+        //  a failed or unanswered unmount is named in one line and never refuses the add.
         //
         // In TS you'd write (pseudocode):
         // ```ts
+        // if (filled.ok) return ok({ trash, unmountPending: true });
         // if (mountPath(nonce).isDirectory()) await unmountTheOriginSnapshot(steps, record);
         // ```
+        let refusal: StepRefusal = match filled {
+            Some(Ok(trash)) => {
+                return Ok(AttemptEnd::Filled {
+                    trash: trash.map(Box::new),
+                    unmount_pending: true,
+                });
+            }
+            Some(Err(refusal)) => refusal,
+            None => {
+                return Ok(AttemptEnd::Filled {
+                    trash: None,
+                    unmount_pending: true,
+                });
+            }
+        };
         if origin_snapshot_mount_path(record.nonce.as_str()).is_dir() {
             match end_step_with(
                 begin_step("zfsOriginSnapshotUnmount"),
@@ -217,11 +244,6 @@ pub(crate) fn run_proof_attempts(
                 }
             }
         }
-        let refusal: StepRefusal = match filled {
-            Some(Ok(trash)) => return Ok(AttemptEnd::Filled(trash)),
-            Some(Err(refusal)) => refusal,
-            None => return Ok(AttemptEnd::Filled(None)),
-        };
         if !another_attempt_earns_the_refusal(&refusal) {
             return Err(refusal);
         }
@@ -245,7 +267,12 @@ pub(crate) fn run_proof_attempts(
                 )? {
                     RetrySettleEnd::Retry => attempt += 1,
                     RetrySettleEnd::FellBack(lines) => return Ok(AttemptEnd::FellBack(lines)),
-                    RetrySettleEnd::Filled(trash) => return Ok(AttemptEnd::Filled(*trash)),
+                    RetrySettleEnd::Filled(trash) => {
+                        return Ok(AttemptEnd::Filled {
+                            trash: (*trash).map(Box::new),
+                            unmount_pending: false,
+                        });
+                    }
                 }
             }
             SettleNext::Fallback => {
@@ -259,7 +286,12 @@ pub(crate) fn run_proof_attempts(
                 );
                 match finish_with_gits_own_checkout(steps, record, refusal.message.as_str())? {
                     FallbackEnd::FellBack(lines) => return Ok(AttemptEnd::FellBack(lines)),
-                    FallbackEnd::Filled(trash) => return Ok(AttemptEnd::Filled(trash)),
+                    FallbackEnd::Filled(trash) => {
+                        return Ok(AttemptEnd::Filled {
+                            trash: trash.map(Box::new),
+                            unmount_pending: false,
+                        });
+                    }
                 }
             }
             SettleNext::Fill => {

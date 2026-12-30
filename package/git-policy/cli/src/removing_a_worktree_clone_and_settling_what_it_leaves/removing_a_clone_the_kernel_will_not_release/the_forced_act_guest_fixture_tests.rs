@@ -62,6 +62,62 @@ pub(crate) const ROOT_VARIABLE: &str = "CLI_GIT_ZFS_FORCED_ACT_ROOT";
 const DEFAULT_ROOT: &str = "/var/lib/zfs-forced-act-fixture";
 /// The pool the arm builds when the driver names none.
 const DEFAULT_POOL: &str = "forcedact";
+/// The guest variable of the release phase's own fixture.
+const RELEASE_GUEST_VARIABLE: &str = "CLI_GIT_ZFS_FORCED_ACT_RELEASE_GUEST";
+/// The pool variable of the release phase's own fixture.
+const RELEASE_POOL_VARIABLE: &str = "CLI_GIT_ZFS_FORCED_ACT_RELEASE_POOL";
+/// The prefix variable of the release phase's own fixture.
+const RELEASE_PREFIX_VARIABLE: &str = "CLI_GIT_ZFS_FORCED_ACT_RELEASE_PREFIX";
+/// The root variable of the release phase's own fixture.
+const RELEASE_ROOT_VARIABLE: &str = "CLI_GIT_ZFS_FORCED_ACT_RELEASE_ROOT";
+/// The pool the release phase builds when its driver names none.
+const RELEASE_DEFAULT_POOL: &str = "zfsstep18forcedactrelease";
+/// The folder the release phase uses when its driver names none.
+const RELEASE_DEFAULT_ROOT: &str = "/var/lib/zfs-step-18-forced-act-release-fixture";
+
+/// One fixture's four environment variables and defaults.
+pub(crate) struct FixtureVariables {
+    /// The guest variable.
+    guest: &'static str,
+    /// The pool variable.
+    pool: &'static str,
+    /// The prefix variable.
+    prefix: &'static str,
+    /// The root variable.
+    root: &'static str,
+    /// The pool used when its variable is unset.
+    default_pool: &'static str,
+    /// The root used when its variable is unset.
+    default_root: &'static str,
+}
+
+/// The variables the arm and the other forced-act phases read.
+pub(crate) fn variables() -> FixtureVariables {
+    return FixtureVariables {
+        guest: GUEST_VARIABLE,
+        pool: POOL_VARIABLE,
+        prefix: PREFIX_VARIABLE,
+        root: ROOT_VARIABLE,
+        default_pool: DEFAULT_POOL,
+        default_root: DEFAULT_ROOT,
+    };
+}
+
+/// The release phase's variables,
+/// or the arm's variables when its own guest variable is unset.
+pub(crate) fn release_variables() -> FixtureVariables {
+    if std::env::var_os(RELEASE_GUEST_VARIABLE).is_none() {
+        return variables();
+    }
+    return FixtureVariables {
+        guest: RELEASE_GUEST_VARIABLE,
+        pool: RELEASE_POOL_VARIABLE,
+        prefix: RELEASE_PREFIX_VARIABLE,
+        root: RELEASE_ROOT_VARIABLE,
+        default_pool: RELEASE_DEFAULT_POOL,
+        default_root: RELEASE_DEFAULT_ROOT,
+    };
+}
 /// The image the pool stands on,
 /// in gibibytes.
 const POOL_IMAGE_SIZE: &str = "2G";
@@ -104,8 +160,17 @@ impl Fixture {
     /// The fixture the environment names,
     /// or nothing on a host run,
     /// where no pool command may be made.
-    pub(crate) fn from_environment(test: &str) -> Option<Fixture> {
-        let named: std::ffi::OsString = std::env::var_os(GUEST_VARIABLE)?;
+    pub(crate) fn from_environment(
+        test: &str,
+        variables: &FixtureVariables,
+    ) -> Option<Fixture> {
+        let Some(named): Option<std::ffi::OsString> = std::env::var_os(variables.guest) else {
+            println!(
+                "SKIPPED {test}: {} is not set, so this machine has no guest fixture and no live arm ran",
+                variables.guest
+            );
+            return None;
+        };
         let guest: String = named.to_string_lossy().into_owned();
         // What: the command that reads the guest's own host name, run under the fixture's own bound.
         // Why:  a command the guest's `hostname` never answers would hold the arm, and a control waits for its child
@@ -123,20 +188,21 @@ impl Fixture {
             .to_string();
         if here != guest {
             panic!(
-                "{test}: {GUEST_VARIABLE} names the guest `{guest}` and this machine calls itself `{here}`, so the arm would reach the wrong pool"
+                "{test}: {} names the guest `{guest}` and this machine calls itself `{here}`, so the arm would reach the wrong pool",
+                variables.guest
             );
         }
         return Some(Fixture {
             guest,
-            pool: std::env::var(POOL_VARIABLE)
-                .unwrap_or_else(|_error| return String::from(DEFAULT_POOL)),
+            pool: std::env::var(variables.pool)
+                .unwrap_or_else(|_error| return String::from(variables.default_pool)),
             prefix: PathBuf::from(
-                std::env::var(PREFIX_VARIABLE)
+                std::env::var(variables.prefix)
                     .unwrap_or_else(|_error| return String::from("/opt/openzfs-2.4.4")),
             ),
             root: PathBuf::from(
-                std::env::var(ROOT_VARIABLE)
-                    .unwrap_or_else(|_error| return String::from(DEFAULT_ROOT)),
+                std::env::var(variables.root)
+                    .unwrap_or_else(|_error| return String::from(variables.default_root)),
             ),
         });
     }

@@ -11,20 +11,35 @@
 //!  that finds nothing reports nothing
 //!  (`doc/planning/cli-git-zfs-add-binding-record-design.md`,
 //!  A12).
+//!  The origin snapshot's mount is needed by neither,
+//!  so its unmount is asked on a thread of its own while the repair runs here,
+//!  where the add's timing record reads the repair's steps.
+//!  The unmount's request is formed first,
+//!  so a missing proof still ends the add before the repair writes,
+//!  and the add answers when both have settled.
 //!  `add_route_run.rs` would go over the file-size limit carrying the end beside the runner,
 //!  and the end is the one step that must not change the add's answer.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! finishTheAdd(steps, trash, record); // repair, hand over, mark filled
+//! finishTheAdd(steps, trash, unmountPending, record); // repair beside the unmount, hand over, mark filled
 //! ```
 
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_mount::{
+    PreparedOriginSnapshotUnmount,
+    UnmountAskEnd,
+    ask_the_prepared_unmount,
+    prepare_origin_snapshot_unmount,
+};
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_receipts::origin_snapshot_mount_path;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::{
     StepRefusal,
     Steps,
     write_the_record,
 };
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
+use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::FolderIdentity;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
@@ -33,6 +48,8 @@ use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot
     after_the_mount,
     the_object_the_path_shows,
 };
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::end_work;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_threads::run_beside_caller;
 use std::io::Write as _;
 use std::path::Path;
 
@@ -57,24 +74,101 @@ impl crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_
     }
 }
 
-/// Repair the new worktree and hand its trash over;
-/// neither fails the add.
+/// What:
+///  What the thread beside the repair needs to ask for the unmount.
+/// Why:
+///  `Steps` holds a `RefCell` and stays on the calling thread,
+///  so the thread borrows the opened device and the request formed before it started.
+struct UnmountBesideTheRepair<'a> {
+    /// The opened ZFS device the request is written through.
+    device: &'a OpenedDevice,
+    /// The request with its proofs.
+    prepared: &'a PreparedOriginSnapshotUnmount,
+}
+
+/// What:
+///  Ask for the prepared unmount and wait for its answer,
+///  on the thread beside the repair.
+/// Why:
+///  The add's record keeps the steps of its own thread alone,
+///  so this time is noted as work of another thread under its own name.
+fn ask_the_unmount_beside_the_repair(state: UnmountBesideTheRepair<'_>) -> UnmountAskEnd {
+    let began: std::time::Instant = std::time::Instant::now();
+    let end: UnmountAskEnd = ask_the_prepared_unmount(state.device, state.prepared);
+    end_work("originSnapshotUnmount", began);
+    return end;
+}
+
+/// What the calling thread repairs and hands over.
+struct RepairOnTheCallingThread<'a, 'route> {
+    /// The add's facts.
+    steps: &'a Steps<'route>,
+    /// The trash the leave-out set aside,
+    /// when one was made.
+    trash: Option<&'a PendingTrash>,
+}
+
+/// Repair the new worktree and hand its trash over to the commit service.
+fn repair_on_the_calling_thread(state: RepairOnTheCallingThread<'_, '_>) -> Result<(), String> {
+    let mut notices = std::io::stderr();
+    return crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_hand_over::repair_and_hand_over(
+        state.steps.context,
+        state.trash,
+        &mut notices,
+        RepairTheAddsWorktree {
+            steps: state.steps,
+        },
+    );
+}
+
+/// Repair the new worktree and hand its trash over,
+/// beside the unmount of the origin snapshot when the attempt left one;
+/// neither the repair nor the hand-over fails the add.
 pub(super) fn finish_the_add(
     steps: &Steps<'_>,
-    trash: Option<crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::PendingTrash>,
+    trash: Option<PendingTrash>,
+    unmount_pending: bool,
     record: &mut BindingRecord,
 ) -> Result<(), StepRefusal> {
-    let mut notices = std::io::stderr();
-    if let Err(reason) = crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_hand_over::repair_and_hand_over(
-        steps.context,
-        trash.as_ref(),
-        &mut notices,
-        RepairTheAddsWorktree { steps },
-    ) {
-        let _written: std::io::Result<()> = writeln!(
-            std::io::stderr(),
-            "monochromatic-git-policy-cli: {reason}"
-        );
+    let mut prepared: Option<PreparedOriginSnapshotUnmount> = None;
+    if unmount_pending && origin_snapshot_mount_path(record.nonce.as_str()).is_dir() {
+        let formed: PreparedOriginSnapshotUnmount =
+            prepare_origin_snapshot_unmount(steps.route.source_root.as_path(), record)?;
+        prepared = Some(formed);
+    }
+    let repair: RepairOnTheCallingThread<'_, '_> = RepairOnTheCallingThread {
+        steps,
+        trash: trash.as_ref(),
+    };
+    let repaired: Result<(), String> = match prepared.as_ref() {
+        None => repair_on_the_calling_thread(repair),
+        Some(request) => {
+            let (unmounted, repaired_here) = run_beside_caller(
+                (
+                    UnmountBesideTheRepair {
+                        device: steps.device,
+                        prepared: request,
+                    },
+                    ask_the_unmount_beside_the_repair,
+                ),
+                (repair, repair_on_the_calling_thread),
+            );
+            match unmounted {
+                Ok(UnmountAskEnd::Gone) => {}
+                Ok(UnmountAskEnd::Left(mut line)) => {
+                    if !line.ends_with('\n') {
+                        line.push('\n');
+                    }
+                    steps.out.borrow_mut().push(line);
+                }
+                Err(payload) => std::panic::resume_unwind(payload),
+            }
+            repaired_here
+        }
+    };
+    if let Err(reason) = repaired {
+        let _written: std::io::Result<()> =
+            writeln!(std::io::stderr(), "monochromatic-git-policy-cli: {reason}");
     }
     // What:
     //  The line `making_and_mounting_a_worktree_clone/the_state_of_one_zfs_clone_slot/` answers for this add's slot,

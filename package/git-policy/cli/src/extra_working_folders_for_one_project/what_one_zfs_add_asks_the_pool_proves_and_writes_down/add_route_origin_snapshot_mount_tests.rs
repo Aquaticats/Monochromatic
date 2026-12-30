@@ -273,3 +273,76 @@ fn a_receipt_of_another_operation_is_no_answer_yet() {
         "a receipt that differs from the one before the request answers it"
     );
 }
+
+/// What:
+///  The unmount builds its request through the one shared builder,
+///  and the finish's way of asking it and the existing way call the same prepare and ask functions.
+/// Why:
+///  The unmount must reach the same root helper with the same proved fields whether it is asked in a settle or beside the finish.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(receipts).toContain('pub(super)fnrequest_of(');
+/// expect(mount).not.toContain('fnrequest_of(');
+/// expect(mount).toContain('fnprepare_origin_snapshot_unmount(');
+/// expect(mount).toContain('fnask_the_prepared_unmount(');
+/// ```
+#[test]
+fn the_unmount_uses_the_shared_request_builder_and_the_same_ask() {
+    let mount: String = the_code_of_a_file(include_str!("add_route_origin_snapshot_mount.rs"));
+    let receipts: String =
+        the_code_of_a_file(include_str!("add_route_origin_snapshot_receipts.rs"));
+    assert!(
+        receipts.contains("pub(super)fnrequest_of("),
+        "the request with its proofs is built in the receipts file shared by the mount and unmount asks"
+    );
+    assert!(
+        !mount.contains("fnrequest_of("),
+        "the mount file keeps no second request builder of its own"
+    );
+    assert!(
+        mount.contains("fnprepare_origin_snapshot_unmount("),
+        "the unmount request is prepared separately so a refusal stops the add before the repair starts"
+    );
+    assert!(
+        mount.contains("fnask_the_prepared_unmount("),
+        "the prepared unmount is asked through one function used by both the settle and the finish"
+    );
+    let unmount: usize = mount
+        .find("pub(crate)fnunmount_the_origin_snapshot(")
+        .expect("the settle's unmount wrapper stands");
+    let prepare_call: usize = mount[unmount..]
+        .find("prepare_origin_snapshot_unmount(")
+        .expect("the settle's unmount wrapper prepares its request first");
+    let ask_call: usize = mount[unmount..]
+        .find("ask_the_prepared_unmount(")
+        .expect("the settle's unmount wrapper asks the prepared request");
+    assert!(
+        prepare_call < ask_call,
+        "the settle's unmount too prepares the request before asking the root helper"
+    );
+}
+
+/// What:
+///  One file's code alone,
+///  its comment lines left out,
+///  joined with no whitespace.
+/// Why:
+///  A control over where calls stand must not read doc comments or formatting whitespace.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const codeOnly = (text) => text.split('\n').filter((line) => !line.trimStart().startsWith('//')).join('').split(/\s+/).join('')
+/// ```
+fn the_code_of_a_file(text: &str) -> String {
+    let mut code: Vec<&str> = Vec::new();
+    for line in text.lines() {
+        if line.trim_start().starts_with("//") {
+            continue;
+        }
+        code.push(line);
+    }
+    let joined: String = code.join("\n");
+    let words: Vec<&str> = joined.split_whitespace().collect();
+    return words.join("");
+}

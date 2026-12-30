@@ -31,7 +31,7 @@ in `doc/troubleshooting/` and in the lane evidence files `doc/handover/cli-git-*
 The append-only log that preceded this page ends at commit `e10b8186bc`;
 `git show e10b8186bc:doc/handover/cli-git-rust-implementation.md` prints it.
 
-## Current state at 2026-12-29T21:42:00-05:00
+## Current state at 2026-12-29T23:06:00-05:00
 
 - Git wrapper.
   Release `0.6.1-alpha.152` is installed for the account and for root since 2026-12-29 20:26
@@ -43,8 +43,10 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   they assumed that no `Cargo.toml` lies above their test folder,
   and the program was right.
   The tests are mended on `main`,
-  and the gate runs again on that commit
+  and the gate was green on that commit
   ([52660180820](https://github.com/Aquaticats/Monochromatic/actions/runs/52660180820)).
+  A rehearsal of a release runs both long checks since 2026-12-29 21:43,
+  and its wait names how each ended.
   The drop-in of [the silent journal's page][silent-journal],
   section "Mount /var/log before the flush",
   is installed too and works from the next boot on.
@@ -101,7 +103,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Open work
 
 Task numbers are the session's task list.
-The items of the wrapper's releases hold the state of 2026-12-29T21:42:00-05:00.
+The items of the wrapper's releases hold the state of 2026-12-29T23:06:00-05:00.
 
 ### With authors
 
@@ -113,19 +115,22 @@ the run of `main` is the whole test.
 A change of ZFS code gets one run of the ZFS suite before.
 
 - A new worktree is made faster (task 114,
-  [the steps of real adds][add-seconds]):
-  the capture and the proof of the clone read on several threads
+  [the steps of real adds][add-seconds]).
+  The capture and the proof read on several threads
   (branch `perf/git-policy-cli-the-capture-and-the-clone-proof-read-on-several-threads`),
-  and the conversion fence is read beside the fill
-  (branch `perf/git-policy-cli-the-conversion-fence-is-read-beside-the-fill`).
-  Each is kept only when it is measured to be quicker.
-- A rehearsal of a wrapper release also runs the release gate and the ZFS suite,
-  and its wait names how each ended
-  (branch `fix/crate-release-cli-a-rehearsal-starts-the-long-checks-too`,
-  on its way to `main`).
-- The last seven library tests of a removal that need a real ZFS pool run in the GitHub ZFS run
-  (branch `test/zfs-seven-more-removal-tests-run-in-the-github-zfs-run`,
-  on its way to `main`).
+  which waits for the cause of one red ZFS test;
+  the unmount beside the repair and two listings asked at once
+  (branch `perf/git-policy-cli-the-origin-snapshot-is-unmounted-beside-the-finish`),
+  which are in their run of the ZFS suite;
+  and the preflight
+  (branch `perf/git-policy-cli-the-preflight-of-a-zfs-add-is-quicker`).
+- A try of the commit service to settle an unfinished add once never came to an end in the ZFS suite,
+  and the cause is not known (task 325,
+  branch `fix/git-policy-cli-a-try-of-the-service-never-stays-away`).
+- The release gate runs its tests in shares on several GitHub machines
+  (branch `perf/git-policy-cli-the-release-gate-tests-run-in-shares-at-github`).
+- Old timing logs and leftover folders of the wrapper in the common Git folder go by themselves
+  (branch `fix/git-policy-cli-old-timing-logs-and-leftover-folders-in-git-go`).
 - The screen reader test of the nested session once missed the title of a dialog;
   the cause is not known
   ([what is ruled out](../troubleshooting/gtk4-dialog-screen-reader-test-once-missed-the-title.md)).

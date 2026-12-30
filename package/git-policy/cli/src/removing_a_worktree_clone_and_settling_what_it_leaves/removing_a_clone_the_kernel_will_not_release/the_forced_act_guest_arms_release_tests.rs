@@ -41,6 +41,7 @@ use super::the_forced_act_guest_arms::{
 };
 use super::the_forced_act_guest_fixture::{
     Fixture,
+    release_variables,
     SLOT,
     end_now,
     in_a_private_namespace,
@@ -487,7 +488,10 @@ pub(crate) fn a_release_measurement(
 #[test]
 #[ignore = "live: needs the mvm guest fixture; run it through the package's e2e recipe"]
 fn the_forced_act_guest_arm_release_tests() {
-    let Some(fixture) = Fixture::from_environment("the_forced_act_guest_arm_release_tests") else {
+    let Some(fixture) = Fixture::from_environment(
+        "the_forced_act_guest_arm_release_tests",
+        &release_variables(),
+    ) else {
         return;
     };
     println!("FORCEDACT {}", the_versions(&fixture));
