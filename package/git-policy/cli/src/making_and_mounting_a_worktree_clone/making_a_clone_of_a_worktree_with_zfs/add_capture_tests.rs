@@ -460,8 +460,10 @@ fn the_capture_from_one_worker_and_from_several_is_the_same_bytes_in_the_same_or
         source_root: root.as_path(),
         repository: &root.join(".git"),
         index_bytes: index.as_slice(),
+        // A second after the index was written, so no file shares its clock tick:
+        // the capture digests every file that does, and a quick machine writes them all in one tick.
         index_mtime: (
-            std::os::unix::fs::MetadataExt::mtime(&metadata),
+            std::os::unix::fs::MetadataExt::mtime(&metadata) + 1,
             std::os::unix::fs::MetadataExt::mtime_nsec(&metadata) as u32,
         ),
         hash_length: 20,

@@ -11325,8 +11325,12 @@ of which the two that rewrite link layouts in place are the service's work whene
   claimed or recovering;
   a filling writes inside its worktree,
   and so do the relink's tool installs.
-  When the service read the wake and a live service holds the claim of a relink of the same worktree,
-  the add treats the look as handed over at once:
+  When the service read the wake,
+  a relink of the same worktree is claimed and a service answers,
+  the add treats the look as handed over at once.
+  The claim is the service's,
+  or the add's own when the service took the relink record too late and the add relinks itself;
+  in both cases nothing may fill beside the relink:
   the look record stays pending,
   the add waits for no claim of it,
   and the add makes no look itself,
@@ -11337,7 +11341,7 @@ of which the two that rewrite link layouts in place are the service's work whene
   whether the relink succeeded or failed,
   without another command and without another wake from a person's command.
   When no service answers,
-  or the relink is not claimed by a live service,
+  or no relink is claimed and the service claims no look in time,
   the add makes the look itself before it answers,
   as it does for the relink record,
   and settles or removes the record after its own look,
