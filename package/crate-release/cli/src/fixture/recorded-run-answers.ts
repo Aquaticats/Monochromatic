@@ -49,7 +49,8 @@ export const recordedCargoPublishRunPassed: unknown = cargoPublishRunPassed;
  `cargo-publish.yml` run `52717816734` of `monochromatic-git-policy-cli` 0.6.1-alpha.153, while the release was out
  and merged to `main` and the long checks beside it still ran: its job list names `create-release-alpha-tested` and
  `merge-release` through their real GitHub jobs answer. Recorded 2026-12-30 with
- `gh run view 52717816734 --repo Aquaticats/Monochromatic --json=createdAt,status,conclusion,workflowName,headBranch,jobs`.
+ `gh run view 52717816734 --repo Aquaticats/Monochromatic --json=createdAt,status,conclusion,workflowName,headBranch,jobs`,
+ without each job's steps and address, which the wait does not read.
  */
 export const recordedCargoPublishRun52717816734: unknown = cargoPublishRun52717816734;
 
