@@ -229,6 +229,240 @@ fn seconds_of(time: SystemTime) -> u64 {
 }
 
 /// What:
+///  Takes the exclusive hold on the note that lets one pass run at a time,
+///  or answers nothing while another service holds it.
+/// Why:
+///  A note that is read and written in steps is not enough for services that look together;
+///  the kernel gives the hold to one of them and gives it back when the process ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function holdOfThePass(note: string): FileHandle | undefined
+/// ```
+fn hold_of_the_pass(note: &Path) -> Option<File> {
+    // What: `match` takes the open file out of `Ok`, or reports the failure and leaves.
+    // Why:  a note that cannot be opened or held is not swept around.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let held; try { held = openPlainFileToHold(note); } catch (error) { sayFailureOnce(...); return undefined; }
+    // ```
+    let held: File = match open_plain_file_to_hold(note) {
+        Ok(opened) => opened,
+        Err(error) => {
+            say_failure_once(
+                "stopUnitsPassOpen",
+                format!(
+                    "the stop-units pass did not run: its note {} could not be opened ({error})",
+                    note.display()
+                ),
+            );
+            return None;
+        }
+    };
+    // What: `try_lock` asks for an exclusive hold without waiting.
+    //       `WouldBlock` is another open file holding it.
+    // Why:  a pass that already runs is left alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return tryFlock(held) ? held : undefined;
+    // ```
+    return match held.try_lock() {
+        Ok(()) => Some(held),
+        Err(std::fs::TryLockError::WouldBlock) => None,
+        Err(std::fs::TryLockError::Error(error)) => {
+            say_failure_once(
+                "stopUnitsPassHold",
+                format!(
+                    "the stop-units pass did not run: its note {} could not be held ({error})",
+                    note.display()
+                ),
+            );
+            None
+        }
+    };
+}
+
+/// What:
+///  Whether the pass is due now,
+///  read from the note's first two words.
+/// Why:
+///  A finished pass waits a day;
+///  a pass killed while running waits ten minutes;
+///  a damaged or missing note runs one at once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function passIsDue(note: string, nowSeconds: number, limits: StopUnitsPassLimits): boolean
+/// ```
+fn pass_is_due(
+    note: &Path,
+    now_seconds: u64,
+    limits: &StopUnitsPassLimits,
+) -> bool {
+    // What: the note's text, or nothing when it cannot be read as a plain file.
+    // Why:  a note that cannot be read says no pass has completed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const text = readPlainText(note); if (!text) return true;
+    // ```
+    let Ok(text) = read_plain_text(note) else {
+        return true;
+    };
+    // What: an iterator over the note's whitespace-separated words.
+    // Why:  the note holds a state word and a number of seconds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const words = text.split(/\s+/);
+    // ```
+    let mut words = text.split_whitespace();
+    // What: `let Some(..) else` leaves with due when a word is missing.
+    // Why:  a damaged note runs a pass.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const state = words.next(); const stated = words.next(); if (!state || !stated) return true;
+    // ```
+    let Some(state) = words.next() else {
+        return true;
+    };
+    // What: the number the second word spells, or nothing when it is not a number.
+    // Why:  a damaged note runs a pass.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stated = Number(words.next()); if (!Number.isInteger(stated)) return true;
+    // ```
+    let Some(stated) = words
+        .next()
+        .and_then(|word| return word.parse::<u64>().ok())
+    else {
+        return true;
+    };
+    // What: a note that lies in the future is taken as old.
+    // Why:  only a clock set back makes a pass start early.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (stated > nowSeconds) return true;
+    // ```
+    if stated > now_seconds {
+        return true;
+    }
+    // What: `saturating_sub` is the age in seconds without wrapping.
+    // Why:  the age decides whether the stated state has waited long enough.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const age = nowSeconds - stated;
+    // ```
+    let age: u64 = now_seconds.saturating_sub(stated);
+    // What: `match` picks the waiting time the state word names.
+    // Why:  a running pass waits ten minutes and a done pass waits a day.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (state === 'running') return age >= limits.abandonedRunning.asSeconds();
+    // if (state === 'done') return age >= limits.betweenPasses.asSeconds();
+    // return true;
+    // ```
+    return match state {
+        RUNNING => age >= limits.abandoned_running.as_secs(),
+        DONE => age >= limits.between_passes.as_secs(),
+        _ => true,
+    };
+}
+
+/// What:
+///  Writes the note's state word and seconds,
+///  of its own failure said once,
+///  and answers whether the write worked.
+/// Why:
+///  A pass that cannot keep its note does not run,
+///  because every upkeep would otherwise run it again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeNote(note: string, state: string, seconds: number): boolean
+/// ```
+fn write_note(
+    note: &Path,
+    state: &str,
+    seconds: u64,
+) -> bool {
+    // What: the note's text, one line ending in a newline.
+    // Why:  the reader takes the state word and the number from it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const text = `${state} ${seconds}\n`;
+    // ```
+    let text: String = format!("{state} {seconds}\n");
+    // What: `write_plain_file` writes the file without following a link.
+    // Why:  the note never becomes a link or a pipe target.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { writePlainFile(note, text); return true; } catch (error) { sayFailureOnce(...); return false; }
+    // ```
+    return match write_plain_file(note, text.as_bytes()) {
+        Ok(()) => true,
+        Err(error) => {
+            say_failure_once(
+                "stopUnitsPassWrite",
+                format!(
+                    "the stop-units pass could not write its note {} ({error})",
+                    note.display()
+                ),
+            );
+            false
+        }
+    };
+}
+
+/// What:
+///  Says in the service's journal what one pass did,
+///  in one line.
+/// Why:
+///  A person reading the journal learns what went without one line for every item.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function logPassOutcome(outcome: SweepOutcome): void
+/// ```
+fn log_pass_outcome(outcome: &SweepOutcome) {
+    // What: one line with the counts of what went, stayed and failed.
+    // Why:  the counts say what went without growing with the number of leftovers.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = `the stop-units pass: ended ${outcome.stopped.length} ...`;
+    // ```
+    let line: String = format!(
+        "the stop-units pass: ended {} services of removed worktrees, removed {} journals, kept {} journals, failed to end {} services",
+        outcome.stopped.len(),
+        outcome.journals_removed.len(),
+        outcome.journals_kept.len(),
+        outcome.failed.len()
+    );
+    // What: `if` picks the priority: warning when a service could not be ended, ordinary otherwise.
+    // Why:  a failed ending needs a person's eye, and a finished pass does not.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (outcome.failed.length) warn(line); else log(line);
+    // ```
+    if outcome.failed.is_empty() {
+        log(line.as_str());
+    } else {
+        warn(line.as_str());
+    }
+}
+
+/// What:
 ///  Runs the stop-units sweep when a pass is due,
 ///  or does nothing when one is not due or another service holds the note.
 ///  Answers whether this call ran the pass.
@@ -241,11 +475,126 @@ fn seconds_of(time: SystemTime) -> u64 {
 /// function runTheStopUnitsPassIfDue(folders: UnitFolders, now: Date, limits: StopUnitsPassLimits): boolean
 /// ```
 pub(crate) fn run_the_stop_units_pass_if_due(
-    _folders: &UnitFolders<'_>,
-    _now: SystemTime,
-    _limits: &StopUnitsPassLimits,
+    folders: &UnitFolders<'_>,
+    now: SystemTime,
+    limits: &StopUnitsPassLimits,
 ) -> bool {
-    return false;
+    // What: `let Some(..) else` leaves when the account's state folder is unknown.
+    // Why:  the note and the journals both stand under that folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const state = folders.stateDir; if (!state) return false;
+    // ```
+    let Some(state) = folders.state_dir else {
+        return false;
+    };
+    // What: the wrapper's own folder below the state folder.
+    // Why:  the pass's note stands beside the cleaning's place and the journals.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wrapperState = join(state, SERVICE_UNIT);
+    // ```
+    let wrapper_state: PathBuf = state.join(SERVICE_UNIT.current);
+    // What: makes the folder when it is not there.
+    // Why:  the note cannot be written under a folder that does not exist.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirPrivate(wrapperState, { recursive: true });
+    // ```
+    if let Err(error) = create_private_directory_all(wrapper_state.as_path()) {
+        say_failure_once(
+            "stopUnitsPassFolder",
+            format!(
+                "the stop-units pass did not run: its folder {} could not be made ({error})",
+                wrapper_state.display()
+            ),
+        );
+        return false;
+    }
+    // What: the note file's path under the state folder.
+    // Why:  the hold and the state words live in that one file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const note = notePathOf(state);
+    // ```
+    let note: PathBuf = note_path_of(state);
+    // What: takes the exclusive hold on the note, or nothing when another service has it.
+    // Why:  two services must not run the account-wide sweep at the same moment.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const hold = holdOfThePass(note); if (!hold) return false;
+    // ```
+    let Some(hold) = hold_of_the_pass(note.as_path()) else {
+        return false;
+    };
+    // What: the moment of this pass counted in seconds since 1970.
+    // Why:  the note's number is written in those seconds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const seconds = secondsOf(now);
+    // ```
+    let seconds: u64 = seconds_of(now);
+    // What: leaves when the note says the pass is not due.
+    // Why:  a finished pass waits a day, and a killed pass waits its abandoned time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!passIsDue(note, seconds, limits)) return false;
+    // ```
+    if !pass_is_due(note.as_path(), seconds, limits) {
+        let _unlocked: std::io::Result<()> = hold.unlock();
+        return false;
+    }
+    // What: writes `running` before doing any work.
+    // Why:  another service that finds the hold free after a kill waits instead of repeating it at once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!writeNote(note, RUNNING, seconds)) return false;
+    // ```
+    if !write_note(note.as_path(), RUNNING, seconds) {
+        let _unlocked: std::io::Result<()> = hold.unlock();
+        return false;
+    }
+    // What: the sweep the person's command runs, with the same proofs.
+    // Why:  what the command keeps the upkeep keeps too.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const outcome = stopUnitsOfGoneWorktrees(folders);
+    // ```
+    let outcome: SweepOutcome = stop_units_of_gone_worktrees(folders);
+    // What: says in the journal what this pass did.
+    // Why:  a person can read what went without one line per item.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // logPassOutcome(outcome);
+    // ```
+    log_pass_outcome(&outcome);
+    // What: writes `done` with this pass's time.
+    // Why:  the next pass waits a day after it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeNote(note, DONE, seconds);
+    // ```
+    let _written: bool = write_note(note.as_path(), DONE, seconds);
+    // What: gives up the exclusive hold before answering.
+    // Why:  a later pass of another service can run once this one ended.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // hold.unlock();
+    // ```
+    let _unlocked: std::io::Result<()> = hold.unlock();
+    return true;
 }
 
 /// Controls of the pass stay out of the release executable.
