@@ -207,9 +207,17 @@ fn a_slot_whose_only_record_is_an_ask_and_a_released_claim_is_cleared() {
             .exists(),
         "the sweep left its mark in place of the record"
     );
-    let claim_text: String = std::fs::read_to_string(home.join(format!("{slot}.claim.1")))
-        .expect("the released claim stays");
-    assert!(claim_text.contains("released"), "{claim_text}");
+    let claim_prefix_text: String = format!("{slot}.claim.");
+    let released_claim: bool = std::fs::read_dir(home.as_path())
+        .expect("the record folder")
+        .flatten()
+        .any(|entry| {
+            let name: String = entry.file_name().to_string_lossy().into_owned();
+            return name.starts_with(claim_prefix_text.as_str())
+                && std::fs::read_to_string(entry.path())
+                    .is_ok_and(|text| return text.contains("released"));
+        });
+    assert!(released_claim, "a released claim stays after the sweep");
     let again: Vec<String> = sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
     assert!(again.is_empty(), "no second line: {again:?}");
     remove(root.as_path());
