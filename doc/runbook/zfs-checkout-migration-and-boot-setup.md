@@ -1983,6 +1983,28 @@ and `--force --force` is unchanged.
 
 ## The release that unmounts at the slot
 
+### Whether the part that runs as root changed
+
+Before replacing root's copy,
+ask whether the source files root's modes reach changed between the version root's copy runs and the new release:
+
+```sh
+# doc/runbook/zfs-checkout-migration-and-boot-setup.md
+pants --no-pantsd run //package/git-policy/cli:native.release.root-part -- <from version or commit> <to version or commit>
+```
+
+It exits 0 when it prints that no file root's code can reach changed,
+and exits 1 and names each changed file root's code reaches when one changed.
+It exits 2 when an argument or a Git read could not be answered.
+Its output names changed files in other packages without checking whether root's code reaches them,
+and it says plainly that it does not compare `Cargo.lock` or the compiler version.
+Replace root's copy only when it names a file.
+
+Unapproved and non-final:
+written by Claude;
+checked by the command's tests;
+what the replacement needs beyond this check is open.
+
 The release whose removal unmounts a clone at its slot needs the checkout's mount shared.
 The [standing authorization for Codex][handler-authorization] covers replacing the root handler
 after the account has installed the published release.

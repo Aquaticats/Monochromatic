@@ -185,7 +185,7 @@ fn run_report(
 
 /// The command answers a reached change with status one and an unreached change with status zero.
 #[test]
-fn the_command_reads_version_tags_and_reports_reached_changes() {
+fn root_part_changed_command_reads_version_tags_and_reports_reached_changes() {
     let scratch: tempfile::TempDir = scratch_folder();
     let repository: PathBuf = scratch.path().join("repo");
     let home: PathBuf = scratch.path().join("home");
