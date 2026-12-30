@@ -13,6 +13,7 @@ import {
 } from './run-guard-cases.judge.ts';
 import { runRemovedCase } from './run-guard-cases.mutate.ts';
 import { restoreGuardCase } from './run-guard-cases.restore.ts';
+import { logUnexpectedAnswer } from './run-guard-cases.unexpected-report.ts';
 import type {
   BaselineJudgement,
   GuardCasePhase,
@@ -109,7 +110,7 @@ export async function runGuardCases<T extends GuardTestCase>(options: RunGuardCa
     runs: 0
   };
   /**
-   Records one run and invokes the script's recorder for both accepted and unexpected outcomes.
+   Records one run, invokes the script's recorder for both accepted and unexpected outcomes, and logs what an unexpected run's test said.
    
    @param input - run details and its accepted flag
    */
@@ -125,17 +126,19 @@ export async function runGuardCases<T extends GuardTestCase>(options: RunGuardCa
      What the removed phase expected to see, for scripts that record it.
      */
     const expectedFailure = input.phase === 'removed' ? expectedTextsOf(input.item) : 'pass';
-    if (options.onRun === undefined) return;
-    await options.onRun({
-      item: input.item,
-      runName: input.runName,
-      phase: input.phase,
-      test: input.item
-        .test,
-      observation: input.observation,
-      accepted: input.accepted,
-      expectedFailure
-    });
+    if (options.onRun !== undefined) {
+      await options.onRun({
+        item: input.item,
+        runName: input.runName,
+        phase: input.phase,
+        test: input.item
+          .test,
+        observation: input.observation,
+        accepted: input.accepted,
+        expectedFailure
+      });
+    }
+    if (!input.accepted) logUnexpectedAnswer(input);
   }
   /**
    Runs one unmodified test and judges its pass expectation.

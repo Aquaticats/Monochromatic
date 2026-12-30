@@ -497,7 +497,7 @@ void test(
     });
     const cutMarker = 'the first line that is cut away';
     const panicText = "thread 'guards::case_one' panicked at src/guard.rs:12:5:\nassertion `left == right` failed\n  left: 1\n right: 2";
-    const longOutput = `${cutMarker}\n${'an earlier output line\n'.repeat(1000)}${panicText}\n`;
+    const longOutput = `${cutMarker}\n${'an earlier output line\n'.repeat(1_000)}${panicText}\n`;
     const captured = await captureStdout(async () => runGuardCases({
       cases: [oneCase()],
       source: fixture.source,
