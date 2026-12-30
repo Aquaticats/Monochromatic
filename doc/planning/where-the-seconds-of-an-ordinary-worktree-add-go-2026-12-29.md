@@ -14,9 +14,9 @@ no worktree was made or removed for this page,
 no rented machine was used,
 and no synthetic load was made.
 What is open:
-the owner has decided no candidate and makes no program change here;
-the owner's question about the relink is stated with its numbers at
-[What the owner has to decide](#what-the-owner-has-to-decide-the-relink-after-the-answer).
+the owner has decided no candidate.
+Nothing waits for the owner about the relink:
+[it already runs after the answer](#the-relink-already-runs-after-the-answer).
 
 ## The records and the ordinary adds
 
@@ -57,18 +57,17 @@ or was cut off with another exit code.
 - A cut-off add that wrote no line is not in these counts;
   every counted line ended 0 and has every full ZFS step.
 
+On this page a number of 153 rests on all 65 adds and a number of 152 on all 42,
+unless the line names another count.
+
 ## The answer
 
 With `0.6.1-alpha.153`,
 65 ordinary adds took a median of 3,868.0 ms,
-from 3,172.7 to 5,361.2 ms
-(n=65,
-last record `2026-12-30T17:47:46.541Z`).
+from 3,172.7 to 5,361.2 ms.
 With `0.6.1-alpha.152`,
 42 ordinary adds took a median of 6,078.6 ms,
-from 5,230.7 to 9,458.6 ms
-(n=42,
-last record `2026-12-30T09:09:31.784Z`).
+from 5,230.7 to 9,458.6 ms.
 The median is 2,210.6 ms shorter with 153.
 
 Under 153 the largest recorded blocks of the median add are:
@@ -77,31 +76,21 @@ Under 153 the largest recorded blocks of the median add are:
   the sum of `zfsPreflight`,
   `readIndexAndTree`,
   `indexAgainstTree` and `walkSource` is a median of 571.3 ms,
-  from 367.3 to 804.4 ms
-  (n=65,
-  last record `2026-12-30T17:47:46.541Z`);
+  from 367.3 to 804.4 ms;
 - the clone capture and its proof:
   `zfsCaptureFromSnapshot` and `zfsProof` together are a median of 711.3 ms,
-  from 401.0 to 894.4 ms
-  (n=65,
-  last record `2026-12-30T17:47:46.541Z`);
+  from 401.0 to 894.4 ms;
 - the restore's visible steps:
   `zfsRestore`,
   `git clean`,
   `git diff-index` and `git diff-files` together are a median of 655.9 ms,
-  from 493.8 to 943.4 ms
-  (n=65,
-  last record `2026-12-30T17:47:46.541Z`);
+  from 493.8 to 943.4 ms;
 - the leave-out walk and moves:
   `zfsLeaveOuts` is a median of 222.3 ms,
-  from 136.0 to 744.4 ms
-  (n=65,
-  last record `2026-12-30T17:47:46.541Z`);
+  from 136.0 to 744.4 ms;
 - the conversion write and its check after the restore:
   at most a median of 310.4 ms,
-  from 285.7 to 406.8 ms
-  (n=65,
-  last record `2026-12-30T17:47:46.541Z`),
+  from 285.7 to 406.8 ms,
   counted with both `git check-attr` calls (one is the fence read),
   `git config`,
   `git update-index`,
@@ -110,23 +99,17 @@ Under 153 the largest recorded blocks of the median add are:
   as an upper bound;
 - the finish:
   `zfsFinish` is a median of 313.0 ms,
-  from 260.1 to 876.6 ms
-  (n=65,
-  last record `2026-12-30T17:47:46.541Z`),
+  from 260.1 to 876.6 ms,
   and its origin snapshot unmount,
   work `originSnapshotUnmount`,
   is a median of 313.9 ms,
-  from 260.8 to 509.8 ms
-  (n=65,
-  last record `2026-12-30T17:47:46.541Z`).
+  from 260.8 to 509.8 ms.
 
 The groups are not additive:
 nested steps are taken out of their outer step,
 and steps that run beside each other keep their own times.
 In 153 the sum of all `steps` and `otherMs` exceeds `totalMs` by a median of 246.4 ms,
-from 92.2 to 416.1 ms
-(n=65,
-last record `2026-12-30T17:47:46.541Z`).
+from 92.2 to 416.1 ms.
 That excess is the time two overlapping steps count twice.
 
 What 153 changed beside 152:
@@ -235,412 +218,248 @@ so `git ls-files`,
 A 153-only step was still run in 152 before it was recorded from a worker thread.
 
 - `git check-attr`:
-  153 n=65,
-  median 115.0 ms,
-  range 107.7 to 156.3 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 12.5 ms,
-  range 10.4 to 19.3 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 115.0 ms,
+  range 107.7 to 156.3 ms;
+  152 median 12.5 ms,
+  range 10.4 to 19.3 ms.
 - `git check-ignore`:
-  153 n=65,
-  median 1.9 ms,
-  range 1.6 to 5.3 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 242.6 ms,
-  range 194.9 to 605.6 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 1.9 ms,
+  range 1.6 to 5.3 ms;
+  152 median 242.6 ms,
+  range 194.9 to 605.6 ms.
 - `git checkout-index`:
-  153 n=65,
-  median 36.3 ms,
-  range 32.8 to 51.3 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 36.6 ms,
-  range 32.9 to 56.1 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 36.3 ms,
+  range 32.8 to 51.3 ms;
+  152 median 36.6 ms,
+  range 32.9 to 56.1 ms.
 - `git clean`:
-  153 n=65,
-  median 192.0 ms,
-  range 179.7 to 231.8 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 193.9 ms,
-  range 180.1 to 256.3 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 192.0 ms,
+  range 179.7 to 231.8 ms;
+  152 median 193.9 ms,
+  range 180.1 to 256.3 ms.
 - `git config`:
-  153 n=65,
-  median 1.9 ms,
-  range 1.3 to 2.5 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 1.9 ms,
-  range 1.3 to 3.2 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 1.9 ms,
+  range 1.3 to 2.5 ms;
+  152 median 1.9 ms,
+  range 1.3 to 3.2 ms.
 - `git diff-files`:
-  153 n=65,
-  median 27.3 ms,
-  range 24.3 to 55.4 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 27.4 ms,
-  range 25.3 to 58.8 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 27.3 ms,
+  range 24.3 to 55.4 ms;
+  152 median 27.4 ms,
+  range 25.3 to 58.8 ms.
 - `git diff-index`:
-  153 n=65,
-  median 9.8 ms,
-  range 8.7 to 28.4 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 9.9 ms,
-  range 7.5 to 30.6 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 9.8 ms,
+  range 8.7 to 28.4 ms;
+  152 median 9.9 ms,
+  range 7.5 to 30.6 ms.
 - `git ls-files`:
-  153 n=65,
-  median 525.2 ms,
-  range 312.7 to 1,279.8 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 608.6 ms,
-  range 572.3 to 725.7 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 525.2 ms,
+  range 312.7 to 1,279.8 ms;
+  152 median 608.6 ms,
+  range 572.3 to 725.7 ms.
 - `git ls-tree`:
-  153 n=65,
-  median 107.7 ms,
-  range 92.5 to 806.3 ms,
-  last record `2026-12-30T17:47:46.541Z`;
+  153 median 107.7 ms,
+  range 92.5 to 806.3 ms;
   152 does not record it.
 - `git rev-parse`:
-  153 n=65,
-  median 2.0 ms,
-  range 1.7 to 7.0 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 2.1 ms,
-  range 1.6 to 4.5 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 2.0 ms,
+  range 1.7 to 7.0 ms;
+  152 median 2.1 ms,
+  range 1.6 to 4.5 ms.
 - `git status`:
   153 n=59,
   median 227.7 ms,
-  range 82.9 to 356.1 ms,
-  last record `2026-12-30T17:47:46.541Z`;
+  range 82.9 to 356.1 ms;
   152 n=32,
   median 92.4 ms,
-  range 83.0 to 214.6 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  range 83.0 to 214.6 ms.
 - `git update-index`:
-  153 n=65,
-  median 28.4 ms,
-  range 26.8 to 40.3 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 28.9 ms,
-  range 25.7 to 59.4 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 28.4 ms,
+  range 26.8 to 40.3 ms;
+  152 median 28.9 ms,
+  range 25.7 to 59.4 ms.
 - `indexAgainstTree`:
-  153 n=65,
-  median 1.0 ms,
-  range 0.9 to 1.6 ms,
-  last record `2026-12-30T17:47:46.541Z`;
+  153 median 1.0 ms,
+  range 0.9 to 1.6 ms;
   152 does not record it.
 - `readIndexAndTree`:
-  153 n=65,
-  median 109.4 ms,
-  range 103.2 to 142.0 ms,
-  last record `2026-12-30T17:47:46.541Z`;
+  153 median 109.4 ms,
+  range 103.2 to 142.0 ms;
   152 does not record it.
 - `walkSource`:
-  153 n=65,
-  median 113.9 ms,
-  range 0.6 to 306.3 ms,
-  last record `2026-12-30T17:47:46.541Z`;
+  153 median 113.9 ms,
+  range 0.6 to 306.3 ms;
   152 does not record it.
 - `zfsCaptureFromSnapshot`:
-  153 n=65,
-  median 379.3 ms,
-  range 223.2 to 522.2 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 832.1 ms,
-  range 790.3 to 1,125.8 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 379.3 ms,
+  range 223.2 to 522.2 ms;
+  152 median 832.1 ms,
+  range 790.3 to 1,125.8 ms.
 - `zfsCheckWrites`:
-  153 n=65,
-  median 41.5 ms,
-  range 35.5 to 66.7 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 47.0 ms,
-  range 38.1 to 74.9 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 41.5 ms,
+  range 35.5 to 66.7 ms;
+  152 median 47.0 ms,
+  range 38.1 to 74.9 ms.
 - `zfsClaim`:
-  153 n=65,
-  median 3.9 ms,
-  range 3.5 to 21.8 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 4.1 ms,
-  range 3.8 to 13.9 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 3.9 ms,
+  range 3.5 to 21.8 ms;
+  152 median 4.1 ms,
+  range 3.8 to 13.9 ms.
 - `zfsCleanList`:
-  153 n=65,
-  median 0.3 ms,
-  range 0.2 to 1.2 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 0.2 ms,
-  range 0.1 to 0.7 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 0.3 ms,
+  range 0.2 to 1.2 ms;
+  152 median 0.2 ms,
+  range 0.1 to 0.7 ms.
 - `zfsClone`:
-  153 n=65,
-  median 26.5 ms,
-  range 16.5 to 673.2 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 30.2 ms,
-  range 19.4 to 1,522.0 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 26.5 ms,
+  range 16.5 to 673.2 ms;
+  152 median 30.2 ms,
+  range 19.4 to 1,522.0 ms.
 - `zfsConversions`:
-  153 n=65,
-  median 83.5 ms,
-  range 78.7 to 119.8 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 88.7 ms,
-  range 82.3 to 128.6 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 83.5 ms,
+  range 78.7 to 119.8 ms;
+  152 median 88.7 ms,
+  range 82.3 to 128.6 ms.
 - `zfsExchange`:
-  153 n=65,
-  median 30.1 ms,
-  range 5.7 to 833.1 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 40.1 ms,
-  range 12.2 to 404.6 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 30.1 ms,
+  range 5.7 to 833.1 ms;
+  152 median 40.1 ms,
+  range 12.2 to 404.6 ms.
 - `zfsFill`:
-  153 n=65,
-  median 59.1 ms,
-  range 47.3 to 98.5 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 62.8 ms,
-  range 52.4 to 385.1 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 59.1 ms,
+  range 47.3 to 98.5 ms;
+  152 median 62.8 ms,
+  range 52.4 to 385.1 ms.
 - `zfsFinish`:
-  153 n=65,
-  median 313.0 ms,
-  range 260.1 to 876.6 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 1,189.2 ms,
-  range 565.8 to 1,920.2 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 313.0 ms,
+  range 260.1 to 876.6 ms;
+  152 median 1,189.2 ms,
+  range 565.8 to 1,920.2 ms.
 - `zfsLeaveOuts`:
-  153 n=65,
-  median 222.3 ms,
-  range 136.0 to 744.4 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 239.1 ms,
-  range 139.3 to 803.5 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 222.3 ms,
+  range 136.0 to 744.4 ms;
+  152 median 239.1 ms,
+  range 139.3 to 803.5 ms.
 - `zfsMount`:
-  153 n=65,
-  median 108.9 ms,
-  range 106.8 to 177.4 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 112.2 ms,
-  range 106.7 to 325.0 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 108.9 ms,
+  range 106.8 to 177.4 ms;
+  152 median 112.2 ms,
+  range 106.7 to 325.0 ms.
 - `zfsOriginSnapshotMount`:
-  153 n=65,
-  median 68.0 ms,
-  range 65.6 to 127.9 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 69.4 ms,
-  range 64.7 to 162.5 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 68.0 ms,
+  range 65.6 to 127.9 ms;
+  152 median 69.4 ms,
+  range 64.7 to 162.5 ms.
 - `zfsOriginSnapshotUnmount`:
   153 does not record it as a step;
   it is work `originSnapshotUnmount` beside `zfsFinish`.
-  152 n=42,
-  median 264.6 ms,
-  range 259.2 to 332.4 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  152 median 264.6 ms,
+  range 259.2 to 332.4 ms.
 - `zfsPreflight`:
-  153 n=65,
-  median 360.3 ms,
-  range 60.7 to 490.2 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 362.0 ms,
-  range 156.1 to 562.1 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 360.3 ms,
+  range 60.7 to 490.2 ms;
+  152 median 362.0 ms,
+  range 156.1 to 562.1 ms.
 - `zfsPrivateIndex`:
-  153 n=65,
-  median 12.5 ms,
-  range 12.0 to 18.2 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 13.6 ms,
-  range 12.9 to 19.4 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 12.5 ms,
+  range 12.0 to 18.2 ms;
+  152 median 13.6 ms,
+  range 12.9 to 19.4 ms.
 - `zfsProof`:
-  153 n=65,
-  median 332.0 ms,
-  range 170.0 to 407.7 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 813.3 ms,
-  range 754.7 to 1,107.5 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 332.0 ms,
+  range 170.0 to 407.7 ms;
+  152 median 813.3 ms,
+  range 754.7 to 1,107.5 ms.
 - `zfsReadCapture`:
-  153 n=65,
-  median 28.2 ms,
-  range 27.2 to 46.9 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 28.8 ms,
-  range 27.4 to 47.9 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 28.2 ms,
+  range 27.2 to 46.9 ms;
+  152 median 28.8 ms,
+  range 27.4 to 47.9 ms.
 - `zfsRegistration`:
-  153 n=65,
-  median 15.6 ms,
-  range 13.6 to 21.0 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 14.6 ms,
-  range 10.1 to 23.1 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 15.6 ms,
+  range 13.6 to 21.0 ms;
+  152 median 14.6 ms,
+  range 10.1 to 23.1 ms.
 - `zfsRestore`:
-  153 n=65,
-  median 426.0 ms,
-  range 265.2 to 676.8 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 429.5 ms,
-  range 411.1 to 870.0 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 426.0 ms,
+  range 265.2 to 676.8 ms;
+  152 median 429.5 ms,
+  range 411.1 to 870.0 ms.
 - `zfsSnapshot`:
-  153 n=65,
-  median 38.5 ms,
-  range 23.8 to 890.0 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 40.0 ms,
-  range 24.1 to 1,493.4 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 38.5 ms,
+  range 23.8 to 890.0 ms;
+  152 median 40.0 ms,
+  range 24.1 to 1,493.4 ms.
 
 ### Work beside the steps
 
 - `cargoLookHandOver`:
   153 n=60,
   median 0.8 ms,
-  range 0.6 to 1.4 ms,
-  last record `2026-12-30T17:47:46.541Z`;
+  range 0.6 to 1.4 ms;
   152 n=31,
   median 252.4 ms,
-  range 251.4 to 256.7 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  range 251.4 to 256.7 ms.
 - `cargoMetadataSource`:
   153 n=5,
   median 9,276.2 ms,
   range 7,232.5 to 12,370.3 ms,
   last record `2026-12-30T12:55:35.671Z`;
-  152 n=42,
-  median 1,891.7 ms,
-  range 1,411.4 to 15,520.1 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  152 median 1,891.7 ms,
+  range 1,411.4 to 15,520.1 ms.
 - `cargoMetadataWorktree`:
-  153 n=65,
-  median 77.4 ms,
-  range 49.7 to 12,863.4 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 2,119.2 ms,
-  range 1,597.3 to 15,963.1 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 77.4 ms,
+  range 49.7 to 12,863.4 ms;
+  152 median 2,119.2 ms,
+  range 1,597.3 to 15,963.1 ms.
 - `cargoPrewarmHandOver`:
   153 n=5,
   median 0.9 ms,
   range 0.7 to 1.7 ms,
   last record `2026-12-30T12:55:35.671Z`;
-  152 n=42,
-  median 1.3 ms,
-  range 0.9 to 3.2 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  152 median 1.3 ms,
+  range 0.9 to 3.2 ms.
 - `cargoRepairWorkspace`:
   153 n=5,
   median 9,819.4 ms,
   range 7,515.8 to 13,146.8 ms,
   last record `2026-12-30T12:55:35.671Z`;
-  152 n=42,
-  median 1,936.4 ms,
-  range 1,419.8 to 16,427.5 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  152 median 1,936.4 ms,
+  range 1,419.8 to 16,427.5 ms.
 - `originSnapshotUnmount`:
-  153 n=65,
-  median 313.9 ms,
-  range 260.8 to 509.8 ms,
-  last record `2026-12-30T17:47:46.541Z`;
+  153 median 313.9 ms,
+  range 260.8 to 509.8 ms;
   152 does not record it as work.
 - `readConfig`:
-  153 n=65,
-  median 0.8 ms,
-  range 0.7 to 1.1 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 0.7 ms,
-  range 0.6 to 2.4 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 0.8 ms,
+  range 0.7 to 1.1 ms;
+  152 median 0.7 ms,
+  range 0.6 to 2.4 ms.
 - `relinkHandOver`:
-  153 n=65,
-  median 37.2 ms,
-  range 8.6 to 98.9 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 40.5 ms,
-  range 30.0 to 365.5 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 37.2 ms,
+  range 8.6 to 98.9 ms;
+  152 median 40.5 ms,
+  range 30.0 to 365.5 ms.
 - `repairCargo`:
-  153 n=65,
-  median 28.8 ms,
-  range 20.4 to 865.3 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 1,177.9 ms,
-  range 553.2 to 1,907.0 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 28.8 ms,
+  range 20.4 to 865.3 ms;
+  152 median 1,177.9 ms,
+  range 553.2 to 1,907.0 ms.
 - `trashIgnored`:
-  153 n=65,
-  median 2.0 ms,
-  range 1.7 to 5.3 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 2.1 ms,
-  range 1.7 to 16.5 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 2.0 ms,
+  range 1.7 to 5.3 ms;
+  152 median 2.1 ms,
+  range 1.7 to 16.5 ms.
 - `untrackedScan`:
-  153 n=65,
-  median 237.2 ms,
-  range 193.0 to 1,190.1 ms,
-  last record `2026-12-30T17:47:46.541Z`;
-  152 n=42,
-  median 242.9 ms,
-  range 195.1 to 606.2 ms,
-  last record `2026-12-30T09:09:31.784Z`.
+  153 median 237.2 ms,
+  range 193.0 to 1,190.1 ms;
+  152 median 242.9 ms,
+  range 195.1 to 606.2 ms.
 
 `otherMs` is 4.6 ms median with 153,
-from 3.8 to 10.4 ms (n=65,
-last record `2026-12-30T17:47:46.541Z`),
+from 3.8 to 10.4 ms,
 and 5.3 ms median with 152,
-from 3.7 to 20.7 ms (n=42,
-last record `2026-12-30T09:09:31.784Z`).
+from 3.7 to 20.7 ms.
 
 ## Which steps run beside each other and make the wait
 
@@ -649,23 +468,18 @@ Shortening one part below its longer partner gains no wall time in the median ad
 
 - The source checks in `check_clean`:
   the untracked scan,
-  work `untrackedScan` median 237.2 ms
-  (n=65,
-  last record `2026-12-30T17:47:46.541Z`),
+  work `untrackedScan` median 237.2 ms,
   runs beside the tracked proof:
   `readIndexAndTree`,
   `indexAgainstTree` and `walkSource` together median 222.3 ms,
-  from 108.4 to 416.8 ms
-  (n=65,
-  last record `2026-12-30T17:47:46.541Z`).
+  from 108.4 to 416.8 ms.
   The configuration read and trash probe run beside them too.
   Shortening either the scan or the tracked proof alone gains nothing
   until it is shorter than the other.
 - The two stage listings in `zfsCleanList`:
   the untracked and the ignored listings are two `git ls-files` calls awaited together.
   The record sums all four `git ls-files` calls of an add into one step,
-  median 525.2 ms (n=65,
-  last record `2026-12-30T17:47:46.541Z`),
+  median 525.2 ms,
   and does not split the two lists,
   so one listing shortened alone gains only the difference between the two.
 - The conversion fence read beside the restore:
@@ -678,14 +492,10 @@ Shortening one part below its longer partner gains no wall time in the median ad
   `git diff-files` and the restore's other Git runs.
   The fence read's upper bound by the record is both `git check-attr` calls plus `git ls-tree`,
   median 229.4 ms,
-  from 204.0 to 918.5 ms
-  (n=65,
-  last record `2026-12-30T17:47:46.541Z`).
+  from 204.0 to 918.5 ms.
   The restore's lower bound is the four named steps,
   median 655.9 ms,
-  from 493.8 to 943.4 ms
-  (n=65,
-  last record `2026-12-30T17:47:46.541Z`).
+  from 493.8 to 943.4 ms.
   Only one of the 65 adds has the upper bound above the lower bound,
   at `2026-12-30T15:46:57.806Z`,
   by 261.0 ms,
@@ -693,24 +503,18 @@ Shortening one part below its longer partner gains no wall time in the median ad
   In the other 64 adds shortening the fence read gains nothing by the records.
 - `zfsFinish`:
   the origin snapshot unmount,
-  work `originSnapshotUnmount` median 313.9 ms
-  (n=65,
-  last record `2026-12-30T17:47:46.541Z`),
+  work `originSnapshotUnmount` median 313.9 ms,
   runs on a thread beside the package repair lane.
   In 60 adds that handed the Cargo look over,
   `zfsFinish` is 312.7 ms median
   and its excess over the unmount is 0.0 ms median,
   from 0.0 to 10.6 ms
-  (n=60,
-  last record `2026-12-30T17:47:46.541Z`):
+  (n=60):
   the relink hand-over,
-  `relinkHandOver` 37.2 ms median
-  (n=65,
-  last record `2026-12-30T17:47:46.541Z`),
+  `relinkHandOver` 37.2 ms median,
   and the Cargo probes,
   work `cargoMetadataWorktree` 76.0 ms median
-  (n=60,
-  last record `2026-12-30T17:47:46.541Z`),
+  (n=60),
   lie beside the unmount and are hidden by it.
   In 5 adds the whole Cargo lane ran in the add:
   `repairCargo` 756.3 ms median,
@@ -735,9 +539,7 @@ Shortening one part below its longer partner gains no wall time in the median ad
   but they run one after the other.
   The wait they make is both steps in turn:
   median 711.3 ms together,
-  from 401.0 to 894.4 ms
-  (n=65,
-  last record `2026-12-30T17:47:46.541Z`).
+  from 401.0 to 894.4 ms.
 
 The steps that make the wait of the person are therefore sequential:
 the preflight source checks and preflight,
@@ -762,8 +564,7 @@ restore 655.9 ms,
 leave-outs 222.3 ms,
 conversion at most 310.4 ms,
 and finish 313.0 ms
-(each n=65,
-last record `2026-12-30T17:47:46.541Z`),
+(each n=65),
 with the remaining recorded steps and `otherMs` around them.
 
 ## The candidates with 153
@@ -790,13 +591,9 @@ What is left of the candidate is the targeted removal of the source's baseline u
 in place of the full `git clean --force -d`,
 and skipping the content settle when the clone already holds the requested tree.
 By the records the full `git clean` costs a median of 192.0 ms,
-from 179.7 to 231.8 ms
-(n=65,
-last record `2026-12-30T17:47:46.541Z`),
+from 179.7 to 231.8 ms,
 and the content settle sits inside `zfsRestore`'s median 426.0 ms,
-from 265.2 to 676.8 ms
-(n=65,
-last record `2026-12-30T17:47:46.541Z`),
+from 265.2 to 676.8 ms,
 which the record does not split from work that stays.
 So at most the saved named time is `git clean`'s 192.0 ms
 plus the unmeasured part of `zfsRestore`'s 426.0 ms,
@@ -809,13 +606,9 @@ since 152:
 the fence read runs on a thread beside `restore_and_name_what_was_kept`.
 The source is `add_fill_restore.rs` and `add_fill_conversion_write.rs`.
 By the records the fence read upper bound is 229.4 ms median,
-from 204.0 to 918.5 ms
-(n=65,
-last record `2026-12-30T17:47:46.541Z`),
+from 204.0 to 918.5 ms,
 against the restore lower bound 655.9 ms,
-from 493.8 to 943.4 ms
-(n=65,
-last record `2026-12-30T17:47:46.541Z`).
+from 493.8 to 943.4 ms.
 Only one of 65 adds has any excess,
 261.0 ms at `2026-12-30T15:46:57.806Z`
 (n=1,
@@ -832,25 +625,20 @@ the Cargo look is handed to the service behind the claimed relink in 60 of 65 ad
 through `cargoLookHandOver`,
 median 0.8 ms,
 from 0.6 to 1.4 ms
-(n=60,
-last record `2026-12-30T17:47:46.541Z`),
+(n=60),
 in `package_repair_cargo_look_hand_over.rs`.
 Those 60 adds still spend their manifest listing and one probe per group before the answer:
 work `cargoMetadataWorktree` 76.0 ms median,
 from 49.7 to 199.5 ms
-(n=60,
-last record `2026-12-30T17:47:46.541Z`),
+(n=60),
 and `repairCargo` 28.0 ms median,
 from 20.4 to 61.4 ms
-(n=60,
-last record `2026-12-30T17:47:46.541Z`).
+(n=60).
 Because the unmount is 313.8 ms median in those adds
-(n=60,
-last record `2026-12-30T17:47:46.541Z`),
+(n=60),
 `zfsFinish` exceeds it by only 0.0 ms median,
 from 0.0 to 10.6 ms
-(n=60,
-last record `2026-12-30T17:47:46.541Z`),
+(n=60),
 so moving those probes after the answer saves at most 10.6 ms of add wall time.
 In the other 5 adds the add ran the whole Cargo lane itself:
 `cargoMetadataWorktree` 11,947.1 ms median across its threads,
@@ -872,19 +660,13 @@ The records do not say why those 5 adds settled the whole lane before the answer
 
 153 does not have it.
 `zfsProof` is 332.0 ms median,
-from 170.0 to 407.7 ms
-(n=65,
-last record `2026-12-30T17:47:46.541Z`),
+from 170.0 to 407.7 ms,
 and `zfsLeaveOuts` is 222.3 ms median,
-from 136.0 to 744.4 ms
-(n=65,
-last record `2026-12-30T17:47:46.541Z`).
+from 136.0 to 744.4 ms.
 Both run one after the other.
 The most the records allow if they ran together is the shorter of the two in each add:
 median 220.4 ms,
-from 136.0 to 355.2 ms
-(n=65,
-last record `2026-12-30T17:47:46.541Z`).
+from 136.0 to 355.2 ms.
 Both read the same disk at once,
 so contention can lower that.
 
@@ -892,17 +674,11 @@ so contention can lower that.
 
 153 does not have it.
 `zfsLeaveOuts` is 222.3 ms median,
-from 136.0 to 744.4 ms
-(n=65,
-last record `2026-12-30T17:47:46.541Z`),
+from 136.0 to 744.4 ms,
 and the notes split its walk at 184.0 ms median,
-from 97.0 to 626.0 ms
-(n=65,
-last record `2026-12-30T17:47:46.541Z`),
+from 97.0 to 626.0 ms,
 and its moves at 27.0 ms median,
-from 26.0 to 107.0 ms
-(n=65,
-last record `2026-12-30T17:47:46.541Z`).
+from 26.0 to 107.0 ms.
 At most 222.3 ms median is left in it by the records.
 
 ### Candidate 6: leave it as it is
@@ -917,45 +693,24 @@ The fence read is already beside the restore,
 so what remains after the restore is the large-file decision,
 the write and the check.
 By the records that group is at most a median of 310.4 ms,
-from 285.7 to 406.8 ms
-(n=65,
-last record `2026-12-30T17:47:46.541Z`),
+from 285.7 to 406.8 ms,
 counted with both `git check-attr` calls;
 without `git check-attr` it is 192.1 ms median,
-from 177.0 to 250.6 ms
-(n=65,
-last record `2026-12-30T17:47:46.541Z`).
+from 177.0 to 250.6 ms.
 It would leave the worktree before the conversion write not a whole checkout,
 which is why the earlier page ranked it last.
 
-## What the owner has to decide: the relink after the answer
+## The relink already runs after the answer
 
-The question is whether the pnpm relink of `node_modules` may still run after the add has answered.
-Nothing is decided here.
+An earlier version of this page asked the owner whether the pnpm relink of `node_modules` may go on after the add has answered.
+The question is settled by what the program does:
 
-What is already so in 153:
-
-- All 65 ordinary adds handed the relink to the commit service:
-  `relinkHandOver` appears in all 65,
-  median 37.2 ms,
-  from 8.6 to 98.9 ms
-  (n=65,
-  last record `2026-12-30T17:47:46.541Z`),
-  and no record has work `repairPnpm` or `repairToolchain`.
-  So the relink itself already runs after the answer in every 153 add.
-- The add waits for the service to claim the relink record as `relinkHandOver`,
-  whose wall time lies inside the package repair lane beside the origin snapshot unmount.
-  In the 60 adds that also handed the Cargo look over,
-  `zfsFinish` exceeds the unmount by 0.0 ms median,
-  from 0.0 to 10.6 ms
-  (n=60,
-  last record `2026-12-30T17:47:46.541Z`),
-  so removing that wait alone saves at most 10.6 ms by the records.
-  In the 5 adds that ran the Cargo lane in the add,
-  the Cargo lane 756.3 ms median
-  (n=5,
-  last record `2026-12-30T12:55:35.671Z`) is the longer part,
-  so the relink hand-over wait is hidden there too.
+- All 65 adds with 153 and all 42 with 152 handed the relink to the commit service,
+  and no record holds a relink the add ran itself.
+- What is left in the add is the wait until the service has taken the record,
+  a median of 37.2 ms and at most 98.9.
+  It runs beside the unmount of the origin snapshot,
+  so taking it out would save at most 10.6 ms.
 - When no service took the relink record,
   the add itself runs the relink before returning,
   per the owner's answer of 2026-11-16 in `doc/decision/cli-git-wrapper-owner-answers-2026-11-15-to-2026-11-16.md`.

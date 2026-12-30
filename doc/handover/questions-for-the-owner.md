@@ -50,8 +50,11 @@ and another model read the whole version and found no path that deletes somethin
 A rehearsal of the release ran the long tests.
 Its release check was green.
 One storage test was red,
-because it looked once at a process entry that was about to go;
+because the test itself looked too early in two places;
 the program had done its part.
+Both are mended,
+ten rounds in a row were green,
+and so is the run of `main` with it.
 
 The choices,
 best first:
