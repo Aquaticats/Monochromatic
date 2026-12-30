@@ -34,5 +34,17 @@
     "folder": "sweeping_up_after_the_services_of_removed_worktrees",
     "file": "service_state_cleaning_questions",
     "why": "It holds what a pass asks about one folder, which only the passes ask."
+  },
+  "native/the_background_commit_helper/sweeping_up_after_the_services_of_removed_worktrees/service_stop_units_pass.rs": {
+    "crate": "cli",
+    "folder": "sweeping_up_after_the_services_of_removed_worktrees",
+    "file": "service_stop_units_pass",
+    "why": "It is the daily pass of the upkeep that runs the sweep of removed worktrees under one hold for the whole account."
+  },
+  "native/the_background_commit_helper/sweeping_up_after_the_services_of_removed_worktrees/service_stop_units_pass_tests.rs": {
+    "crate": "cli",
+    "folder": "sweeping_up_after_the_services_of_removed_worktrees",
+    "file": "service_stop_units_pass_tests",
+    "why": "It holds the controls of the daily pass that runs the sweep of removed worktrees."
   }
 }
