@@ -41,13 +41,13 @@
     },
     {
       "path": "cases/base-image.json",
-      "sha256": "2a48d27c74e702820dfa977bb486a113b19800f048b1093db9195e7ebc902570",
-      "bytes": 49683
+      "sha256": "ca2c4d8d2cbcd9555f3f33aa932d70305a62349b881c5ae3143348c2b7563c0c",
+      "bytes": 50430
     },
     {
       "path": "cases/build-test-image.json",
-      "sha256": "13e6c251faf654a83d5621e3722a5a2968ed916a9d2e1aac6d0b9876ca84486b",
-      "bytes": 96199
+      "sha256": "9b71b957b0c366640024edff6975fd51406ce379731ed1244dc0c59b57dfd8aa",
+      "bytes": 97195
     },
     {
       "path": "cases/download-control.json",

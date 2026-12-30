@@ -161,6 +161,15 @@
             "tmpdir": null
           },
           {
+            "program": "node",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/pacman-mirror-retry-wrapper.ts",
+              "--directory",
+              "<base-context>"
+            ],
+            "tmpdir": null
+          },
+          {
             "program": "podman",
             "args": [
               "build",
@@ -176,6 +185,8 @@
               "--memory=4g",
               "--cpu-period=100000",
               "--cpu-quota=400000",
+              "--volume",
+              "<base-context>/pacman:/usr/local/bin/pacman:ro",
               "--tag",
               "localhost/git-policy-native-test-base:111111111111-fa25bb48ce62",
               "--file",

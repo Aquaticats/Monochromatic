@@ -36,6 +36,7 @@ use crate::base_image_command_error::BaseImageCommandError;
 /// import { runCommand, podmanBuildEnvironment, PODMAN_BUILD_TEMP_DIRECTORY } from './native-verification-process.ts';
 /// ```
 use crate::base_image_command_process::{
+    CommandOutcome,
     CommandRequest,
     PODMAN_BUILD_TEMP_DIRECTORY,
     TMPDIR_VARIABLE,
@@ -108,6 +109,28 @@ use crate::container_image_base_image_constants::{
     end_to_end_containerfile_path,
     gate_containerfile_path,
     repository_root,
+};
+/// Import the shared wrapper writer path,
+/// arguments and mount builder.
+///
+/// What:
+///     `wrapper_program_path` names the owner's bin,
+///     `wrapper_program_arguments` builds its command line,
+///     `WRAPPER_PROGRAM_NAME` is the program word
+///     and `add_shared_wrapper_mount` builds the mount pair;
+///     their sibling copying the wrapper text into Rust would give the behaviour a second owner.
+/// Why:
+///     each derived base build asks the shared `pacman` mirror-retry owner for its wrapper file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { addSharedWrapperMount, wrapperProgramArguments } from './pacman-mirror-retry-wrapper-mount.ts';
+/// ```
+use crate::pacman_mirror_retry_wrapper_mount::{
+    WRAPPER_PROGRAM_NAME,
+    add_shared_wrapper_mount,
+    wrapper_program_arguments,
+    wrapper_program_path,
 };
 /// Import shared container limits and the build argument builder.
 ///
@@ -346,6 +369,66 @@ fn build_derived_image(
             )));
         }
     };
+    // What: `build_env` owns this process's environment with TMPDIR replaced.
+    // Why:  The writer and the build command need the shared-memory temporary directory.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const buildEnv = podmanBuildEnvironment();
+    // ```
+    let build_env: BTreeMap<String, String> = build_environment(environment);
+    // What: `wrapper_program` is the shared owner bin that writes the mirror-retry wrapper.
+    // Why:  The build mounts that file over `/usr/local/bin/pacman` without this crate copying its text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wrapperProgram = wrapperProgramPath(repositoryRoot);
+    // ```
+    let wrapper_program = wrapper_program_path(repository_root().as_path());
+    // What: `wrapper_arguments` is the complete argument array of the owner's writer run.
+    // Why:  The writer places its file into the disposable build context.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wrapperArguments = wrapperProgramArguments(wrapperProgram, context.path);
+    // ```
+    let wrapper_arguments: Vec<String> =
+        wrapper_program_arguments(wrapper_program.as_path(), context.path());
+    // What: `wrapper_request` describes the captured writer run with the build environment.
+    // Why:  Its answer names the wrapper file and mount destination for this context.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wrapperRequest = { command: 'node', args: wrapperArguments, capture: true, allowFailure: false, env: buildEnv };
+    // ```
+    let wrapper_request = CommandRequest {
+        program: WRAPPER_PROGRAM_NAME,
+        args: wrapper_arguments.as_slice(),
+        capture: true,
+        allow_failure: false,
+        environment: Some(&build_env),
+        deadline: None,
+    };
+    // What: `wrapper_outcome` carries the two owner lines the mount word is built from.
+    // Why:  A failed writer run returns its refusal through the shared runner.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wrapperOutcome = await runCommand(wrapperRequest);
+    // ```
+    let wrapper_outcome: CommandOutcome = match run_command(&wrapper_request) {
+        Ok(outcome) => outcome,
+        Err(error) => {
+            // What: returns the failed wrapper writer refusal.
+            // Why:  No build starts without the wrapper file it mounts.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // throw error;
+            // ```
+            return Err(error);
+        }
+    };
     // What: `args` owns the complete `podman build` argument array.
     // Why:  The shared command runner passes each argument whole.
     //
@@ -413,14 +496,25 @@ fn build_derived_image(
     // args.push(context.path);
     // ```
     args.push(context_path);
-    // What: `build_env` owns this process's environment with TMPDIR replaced.
-    // Why:  The build command needs the shared-memory temporary directory.
+    // What: `mounted` places the shared wrapper mount before the tag pair.
+    // Why:  The build runs the owner's wrapper ahead of `/usr/bin/pacman` for every package manager step.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const buildEnv = podmanBuildEnvironment();
+    // const mounted = addSharedWrapperMount(args, wrapperOutcome.stdout, context.path);
     // ```
-    let build_env: BTreeMap<String, String> = build_environment(environment);
+    let mounted: Result<(), String> =
+        add_shared_wrapper_mount(&mut args, wrapper_outcome.stdout.as_str(), context.path());
+    // What: `Err(message)` returns the verification refusal naming the malformed writer answer.
+    // Why:  A build without the mount would still run pacman and fail on a bad mirror.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (mounted.error) throw new NativeVerificationError(mounted.error);
+    // ```
+    if let Err(message) = mounted {
+        return Err(BaseImageCommandError::native_verification(message));
+    }
     // What: `request` describes the inherited-output build command.
     // Why:  The build's own log streams to the caller's terminal as the TypeScript does.
     //

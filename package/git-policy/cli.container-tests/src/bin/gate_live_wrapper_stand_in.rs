@@ -178,6 +178,20 @@ fn run() -> Result<Outcome, String> {
         return Ok(ok_out(format!("{}\n", rustc.to_string_lossy())));
     }
     if program == "node" {
+        // What: a call whose script path ends with the shared wrapper writer bin gets its two name lines.
+        // Why:  the base image build asks that owner program to write the pacman wrapper into its context.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (args[0].endsWith('pacman-mirror-retry-wrapper.ts')) return okOut('pacman\n/usr/local/bin/pacman\n');
+        // ```
+        if args
+            .first()
+            .is_some_and(|argument| return argument.ends_with("pacman-mirror-retry-wrapper.ts"))
+        {
+            record(None)?;
+            return Ok(ok_out(String::from("pacman\n/usr/local/bin/pacman\n")));
+        }
         record(None)?;
         return Ok(ok_out(format!("{}\n", scenario.cachyos_image)));
     }

@@ -131,8 +131,12 @@ fn ensure_test_base_reuses_or_builds_the_derived_base() {
     assert!(!existing.built);
     assert_eq!(existing_runner.requests.len(), 1);
 
-    let mut build_runner =
-        ScriptedRunner::from_triples(vec![(1, "", ""), (0, "", ""), (0, "sha256:new-id\n", "")]);
+    let mut build_runner = ScriptedRunner::from_triples(vec![
+        (1, "", ""),
+        (0, "pacman\n/usr/local/bin/pacman\n", ""),
+        (0, "", ""),
+        (0, "sha256:new-id\n", ""),
+    ]);
     let built = ensure_test_base_with(
         &mut build_runner,
         &limits,
@@ -143,25 +147,50 @@ fn ensure_test_base_reuses_or_builds_the_derived_base() {
     .expect("built base");
     assert_eq!(built.id, "new-id");
     assert!(built.built);
-    assert_eq!(build_runner.requests.len(), 3);
-    let build_args: &Vec<String> = &build_runner.requests[1].args;
+    assert_eq!(build_runner.requests.len(), 4);
+    assert_eq!(build_runner.requests[1].program, "node");
+    assert_eq!(
+        build_runner.requests[1].args[0],
+        root.path()
+            .join("package/test-harness/core-matrix/src/bin/pacman-mirror-retry-wrapper.ts")
+            .to_string_lossy()
+            .into_owned()
+    );
+    assert_eq!(build_runner.requests[1].args[1], "--directory");
+    let build_args: &Vec<String> = &build_runner.requests[2].args;
     assert_eq!(build_args[0], "build");
     assert_eq!(build_args[1], "--pull=never");
     assert!(build_args.contains(&String::from("--build-arg")));
     assert!(build_args.contains(&format!("CACHYOS_IMAGE={}", source.cachyos_image)));
+    let volume_index: usize = build_args
+        .iter()
+        .position(|word| return word == "--volume")
+        .expect("the build carries the wrapper mount");
+    assert!(build_args[volume_index + 1].ends_with("/pacman:/usr/local/bin/pacman:ro"));
+    assert!(
+        volume_index
+            < build_args
+                .iter()
+                .position(|word| return word == "--tag")
+                .expect("tag")
+    );
     assert!(
         build_args
             .windows(2)
             .any(|pair| return pair[0] == "--tag" && pair[1] == expected_tag)
     );
     assert!(
-        build_runner.requests[1]
+        build_runner.requests[2]
             .environment_additions
             .contains(&(String::from("TMPDIR"), String::from("/dev/shm")))
     );
 
-    let mut no_image_runner =
-        ScriptedRunner::from_triples(vec![(1, "", ""), (0, "", ""), (1, "", "")]);
+    let mut no_image_runner = ScriptedRunner::from_triples(vec![
+        (1, "", ""),
+        (0, "pacman\n/usr/local/bin/pacman\n", ""),
+        (0, "", ""),
+        (1, "", ""),
+    ]);
     let no_image = ensure_test_base_with(
         &mut no_image_runner,
         &limits,
@@ -203,6 +232,7 @@ fn ensure_the_base_records_the_stage_and_returns_the_id() {
     };
     let mut runner = ScriptedRunner::from_triples(vec![
         (1, "", ""),
+        (0, "pacman\n/usr/local/bin/pacman\n", ""),
         (0, "", ""),
         (0, "sha256:base-id\n", ""),
         (0, "sha256:base-id\n", ""),

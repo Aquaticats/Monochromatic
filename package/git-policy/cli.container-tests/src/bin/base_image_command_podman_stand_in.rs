@@ -623,6 +623,22 @@ fn write_stream(
 /// // top-level stand-in script body
 /// ```
 fn main() {
+    // What: `program` is the program word this executable was linked as.
+    // Why:  the node link stands in for the owner's wrapper writer and answers its two name lines.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const program = process.argv[1];
+    // ```
+    let program: String = std::env::args().next().unwrap_or_default();
+    // What: `invoked_as_node` reports whether this link is the node stand-in.
+    // Why:  podman calls answer from the fixture configuration while node calls answer the shared wrapper writer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const invokedAsNode = program.endsWith('/node');
+    // ```
+    let invoked_as_node: bool = program.rsplit('/').next() == Some("node");
     // What: `arguments` owns every word after the program name.
     // Why:  The fixture configuration matches on these words.
     //
@@ -720,6 +736,34 @@ fn main() {
         .open(log_path.as_str())
     {
         let _written: Result<(), std::io::Error> = file.write_all(log_text.as_bytes());
+    }
+    // What: `if invoked_as_node` answers the owner's wrapper writer program with its two static name lines.
+    // Why:  The writer prints its file name and mount destination from
+    //  `package/test-harness/core-matrix/src/bin/pacman-mirror-retry-wrapper.ts`,
+    //  whose values are `PACMAN_MIRROR_RETRY_WRAPPER_FILE_NAME` and
+    //  `PACMAN_MIRROR_RETRY_MOUNT_DESTINATION` in `package/test-harness/core-matrix/src/pacman-mirror-retry.ts`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (invokedAsNode) { process.stdout.write('pacman\n/usr/local/bin/pacman\n'); return 0; }
+    // ```
+    if invoked_as_node {
+        // What: writes the wrapper file name line and the mount destination line.
+        // Why:  the build mount helper reads exactly these two owner lines.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // process.stdout.write('pacman\n/usr/local/bin/pacman\n');
+        // ```
+        write_stream(std::io::stdout(), "pacman\n/usr/local/bin/pacman");
+        // What: returns after answering the writer call.
+        // Why:  no fixture configuration applies to the node role.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return;
+        // ```
+        return;
     }
     // What: `config_text` is the configuration file's text.
     // Why:  The answer table is parsed from it.

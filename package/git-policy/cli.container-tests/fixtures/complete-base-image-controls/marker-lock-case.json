@@ -62,6 +62,15 @@
       "tmpdir": "/fixture-inherited-tmp"
     },
     {
+      "program": "node",
+      "args": [
+        "<root>/package/test-harness/core-matrix/src/bin/pacman-mirror-retry-wrapper.ts",
+        "--directory",
+        "<context>"
+      ],
+      "tmpdir": "/fixture-inherited-tmp"
+    },
+    {
       "program": "podman",
       "args": [
         "build",
@@ -77,6 +86,8 @@
         "--memory=2g",
         "--cpu-period=100000",
         "--cpu-quota=200000",
+        "--volume",
+        "<context>/pacman:/usr/local/bin/pacman:ro",
         "--tag",
         "localhost/git-policy-native-test-base:4872c09919c6-7cc800dbc1c4",
         "--file",

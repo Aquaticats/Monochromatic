@@ -53,7 +53,11 @@ fn base_refusal(
 ) -> String {
     let root: TempDir = temp_dir("failed-base-root-");
     make_repository_root(root.path());
-    let mut runner = ScriptedRunner::new(vec![outcome(125, "", ""), build]);
+    let mut runner = ScriptedRunner::new(vec![
+        outcome(125, "", ""),
+        outcome(0, "pacman\n/usr/local/bin/pacman\n", ""),
+        build,
+    ]);
     let refusal = ensure_test_base_with(
         &mut runner,
         &gate_bounds_for_this_run().limits,

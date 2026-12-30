@@ -64,6 +64,7 @@ fn control_responses(
             exit_response(0, "", ""),
             exit_response(0, format!("sha256:{image_id}\n").as_str(), ""),
             exit_response(1, "", "missing\n"),
+            exit_response(0, "pacman\n/usr/local/bin/pacman\n", ""),
             exit_response(0, "", ""),
             exit_response(
                 0,

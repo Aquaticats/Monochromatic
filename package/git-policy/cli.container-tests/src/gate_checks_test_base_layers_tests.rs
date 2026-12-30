@@ -151,4 +151,10 @@ fn locations_derive_the_mirror_paths() {
         locations.build_context_base(),
         PathBuf::from("/root/package/git-policy/cli/node_modules/.monochromatic")
     );
+    assert_eq!(
+        locations.pacman_mirror_retry_wrapper_path(),
+        PathBuf::from(
+            "/root/package/test-harness/core-matrix/src/bin/pacman-mirror-retry-wrapper.ts"
+        )
+    );
 }

@@ -204,8 +204,8 @@
     },
     {
       "path": "marker-lock-case.json",
-      "sha256": "82dc4d148bf8e82dd4997cefa312df939f106953f47dd3cfda9a6a8d2b81d8e5",
-      "bytes": 17886
+      "sha256": "e3ab950e7bf9f173076194f26c3928d96f7a1385a24275eca103572fc041dbc0",
+      "bytes": 18196
     },
     {
       "path": "sidecar-source-guard.json",

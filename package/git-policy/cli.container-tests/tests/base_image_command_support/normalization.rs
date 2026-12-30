@@ -20,7 +20,15 @@ pub fn normalize_argument(
     repo: &Path,
 ) -> String {
     if argument.contains("monochromatic-git-policy-cli-base-") {
-        return String::from("<build-context>");
+        let marker: &str = "monochromatic-git-policy-cli-base-";
+        let position: usize = argument.find(marker).expect("marker was found");
+        let suffix_start: usize = position + marker.len();
+        let suffix_length: usize = argument[suffix_start..]
+            .bytes()
+            .take_while(|byte| return byte.is_ascii_alphanumeric())
+            .count();
+        let suffix_end: usize = suffix_start + suffix_length;
+        return format!("<build-context>{}", &argument[suffix_end..]);
     }
     let repo_text: String = repo.to_string_lossy().into_owned();
     let mut text: String = argument.replace(repo_text.as_str(), "<repo>");

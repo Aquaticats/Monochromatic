@@ -193,6 +193,19 @@ pub fn run_standin() -> ExitCode {
         log_call(role.as_str(), arguments.as_slice());
     }
     if role == "node" {
+        // What: a call whose script path ends with the shared wrapper writer bin gets its two name lines.
+        // Why:  the base image build asks that owner program to write the pacman wrapper into its context.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (args[0].endsWith('pacman-mirror-retry-wrapper.ts')) { emit('pacman\n/usr/local/bin/pacman\n'); return 0; }
+        // ```
+        if arguments
+            .first()
+            .is_some_and(|argument| return argument.ends_with("pacman-mirror-retry-wrapper.ts"))
+        {
+            return emit("pacman\n/usr/local/bin/pacman\n", "", 0);
+        }
         let image: &str = scenario_value
             .get("cachyosImage")
             .and_then(serde_json::Value::as_str)

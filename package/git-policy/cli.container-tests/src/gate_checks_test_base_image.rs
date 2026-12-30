@@ -22,6 +22,27 @@ use std::collections::BTreeMap;
 /// Import the path type for Containerfile locations.
 use std::path::Path;
 
+/// Import the shared wrapper writer path,
+/// arguments and mount builder.
+///
+/// What:
+///     `wrapper_program_path` names the owner's bin,
+///     `wrapper_program_arguments` builds the command line that writes the wrapper into the build context,
+///     `WRAPPER_PROGRAM_NAME` is the program word
+///     and `add_shared_wrapper_mount` turns the writer's answer into the mount pair;
+///     their sibling copying the wrapper script text into Rust would give the behaviour a second owner.
+/// Why:
+///     every derived base build mounts the shared `pacman` mirror-retry wrapper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { addSharedWrapperMount, wrapperProgramArguments } from './pacman-mirror-retry-wrapper-mount.ts';
+/// ```
+use crate::pacman_mirror_retry_wrapper_mount::{
+    WRAPPER_PROGRAM_NAME,
+    add_shared_wrapper_mount,
+    wrapper_program_arguments,
+};
 /// Import the shared container limit type and its build bounds.
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
     ContainerLimits,
@@ -336,10 +357,42 @@ pub fn build_derived_image<L: TestBaseLayers + ?Sized>(
     cachyos_image: &str,
     limits: &ContainerLimits,
     build_arguments: &[String],
+    wrapper_program: &Path,
     layers: &L,
 ) -> Result<(), TestBaseError> {
     // The empty build context removed when this function returns.
     let context: BuildContext = layers.create_build_context(BUILD_CONTEXT_PREFIX)?;
+    // What: `wrapper_arguments` is the complete argument array of the owner's wrapper writer.
+    // Why:  the writer places the wrapper file inside the disposable build context.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wrapperArguments = [wrapperProgram, '--directory', context.path];
+    // ```
+    let wrapper_arguments: Vec<String> = wrapper_program_arguments(wrapper_program, context.path());
+    // What: `wrapper_request` asks the owner's program to write the wrapper file.
+    // Why:  the build needs a host file to mount over `/usr/local/bin/pacman`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wrapperOutcome = await runCommand({ command: 'node', args: wrapperArguments, capture: true });
+    // ```
+    let wrapper_request = TestBaseCommandRequest {
+        program: String::from(WRAPPER_PROGRAM_NAME),
+        args: wrapper_arguments,
+        capture: true,
+        environment: None,
+        deadline_milliseconds: None,
+    };
+    // What: `wrapper_outcome` holds the two owner name lines the mount is built from.
+    // Why:  its nonzero status is the step's refusal through the shared checked runner.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wrapperOutcome = await runCommandChecked({ request: wrapperRequest });
+    // ```
+    let wrapper_outcome: TestBaseCommandOutcome =
+        run_command_checked(layers, &wrapper_request, false)?;
     // The complete podman build argument array.
     let mut argument_words: Vec<String> = vec![String::from("build"), String::from("--pull=never")];
     argument_words.extend(build_host_network_argument_from_environment());
@@ -357,6 +410,30 @@ pub fn build_derived_image<L: TestBaseLayers + ?Sized>(
     argument_words.push(String::from("--file"));
     argument_words.push(containerfile_path.to_string_lossy().into_owned());
     argument_words.push(context.path().to_string_lossy().into_owned());
+    // What: `mounted` places the shared wrapper mount before the tag option.
+    // Why:  the build runs the owner's wrapper ahead of `/usr/bin/pacman` for every package manager step.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const mounted = addSharedWrapperMount(argumentWords, wrapperOutcome.stdout, context.path);
+    // ```
+    let mounted: Result<(), String> = add_shared_wrapper_mount(
+        &mut argument_words,
+        wrapper_outcome.stdout.as_str(),
+        context.path(),
+    );
+    // What: `Err(message)` stops with the verification refusal naming the malformed writer answer.
+    // Why:  a build without the mount would still run pacman and fail on a bad mirror.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (mounted.error) throw new NativeVerificationError(mounted.error);
+    // ```
+    if let Err(message) = mounted {
+        return Err(TestBaseError::Verification(NativeVerificationError::new(
+            message,
+        )));
+    }
     let request = TestBaseCommandRequest {
         program: String::from("podman"),
         args: argument_words,
@@ -399,6 +476,8 @@ pub struct EnsureDerivedImageInput<'a> {
     pub limits: &'a ContainerLimits,
     /// `NAME=value` arguments the build is given.
     pub build_arguments: &'a [String],
+    /// The shared wrapper writer program every derived base build mounts.
+    pub pacman_mirror_retry_wrapper_program: &'a Path,
 }
 
 /// Make sure the derived image for one pulled CachyOS image exists.
@@ -445,6 +524,7 @@ pub fn ensure_derived_image<L: TestBaseLayers + ?Sized>(
         input.source.cachyos_image.as_str(),
         input.limits,
         input.build_arguments,
+        input.pacman_mirror_retry_wrapper_program,
         layers,
     )?;
     // The ID of the image just built.

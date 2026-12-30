@@ -43,6 +43,19 @@ pub mod container_image_containerfile;
 pub mod container_image_settings_file;
 
 /// What:
+///  Finds the shared `pacman` mirror-retry wrapper writer and builds the mount one derived base build carries.
+/// Why:
+///  The wrapper belongs to `package/test-harness/core-matrix`,
+///  so every derived base build asks that owner's program for the file instead of copying its text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // node package/test-harness/core-matrix/src/bin/pacman-mirror-retry-wrapper.ts --directory <context>
+/// ```
+#[path = "pacman_mirror_retry_wrapper_mount.rs"]
+pub mod pacman_mirror_retry_wrapper_mount;
+
+/// What:
 ///  The typed errors of the base image command group with their captured class names.
 /// Why:
 ///  Callers branch on a deadline ending while tests compare the exact name and sentence.

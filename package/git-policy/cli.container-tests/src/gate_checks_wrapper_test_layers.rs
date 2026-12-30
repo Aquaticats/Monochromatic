@@ -406,8 +406,22 @@ impl TestBaseLayers for RecordingLayers {
         request: &TestBaseCommandRequest,
     ) -> Result<TestBaseCommandOutcome, NativeVerificationError> {
         self.base_commands.borrow_mut().push(request.args.clone());
+        // What: `stdout` holds `control ok\n` for the download control run, the wrapper writer's two names for its call, and nothing else.
+        // Why:  the base helpers parse each program's own answer.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const stdout = request.args[0] === 'run' ? 'control ok\n' : request.program === 'node' && request.args[0]?.endsWith('pacman-mirror-retry-wrapper.ts') ? 'pacman\n/usr/local/bin/pacman\n' : '';
+        // ```
         let stdout: String = if request.args.first().map(String::as_str) == Some("run") {
             String::from("control ok\n")
+        } else if request.program == "node"
+            && request
+                .args
+                .first()
+                .is_some_and(|argument| return argument.ends_with("pacman-mirror-retry-wrapper.ts"))
+        {
+            String::from("pacman\n/usr/local/bin/pacman\n")
         } else {
             String::new()
         };

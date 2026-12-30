@@ -32,6 +32,7 @@ impl Standin {
         fs::create_dir_all(bin.as_path()).expect("stand-in bin exists");
         let helper: &str = env!("CARGO_BIN_EXE_base_image_command_podman_stand_in");
         symlink(helper, bin.join("podman")).expect("podman stand-in link is made");
+        symlink(helper, bin.join("node")).expect("node stand-in link is made");
         let config_path: PathBuf = root.path().join("standin-config.json");
         let log_path: PathBuf = root.path().join("calls.jsonl");
         fs::write(

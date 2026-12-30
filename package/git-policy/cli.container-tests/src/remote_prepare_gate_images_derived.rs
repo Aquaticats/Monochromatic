@@ -39,6 +39,17 @@ use crate::container_image_base_image_constants::{
 /// paths passed to podman and file reads are rendered as text.
 use crate::fuzz_options_paths::path_text;
 /// What:
+/// imports the shared pacman mirror-retry wrapper path,
+/// arguments and mount builder.
+/// Why:
+/// the derived base build asks that owner's program for the wrapper file it mounts.
+use crate::pacman_mirror_retry_wrapper_mount::{
+    WRAPPER_PROGRAM_NAME,
+    add_shared_wrapper_mount,
+    wrapper_program_arguments,
+    wrapper_program_path,
+};
+/// What:
 /// imports the bounded command seam.
 /// Why:
 /// base builds and inspections run through the shared gate command runner.
@@ -150,6 +161,7 @@ fn build_derived_image(
     cachyos_image: &str,
     limits: &ContainerLimits,
     build_arguments: &[String],
+    repository_root: &Path,
     scratch_base: &Path,
     log_folder: &Path,
 ) -> Result<(), NativeVerificationError> {
@@ -165,6 +177,63 @@ fn build_derived_image(
             return Err(NativeVerificationError::new(error.to_string()));
         }
     };
+    // What: `wrapper_program` is the shared owner bin that writes the mirror-retry wrapper.
+    // Why:  the build mounts that file over `/usr/local/bin/pacman` without this crate copying its text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wrapperProgram = wrapperProgramPath(repositoryRoot);
+    // ```
+    let wrapper_program: PathBuf = wrapper_program_path(repository_root);
+    // What: `wrapper_arguments` is the complete argument array of the owner's writer run.
+    // Why:  the writer places its wrapper file in the disposable build context.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wrapperArguments = wrapperProgramArguments(wrapperProgram, context.path);
+    // ```
+    let wrapper_arguments: Vec<String> =
+        wrapper_program_arguments(wrapper_program.as_path(), context.path());
+    // What: `wrapper_request` asks the owner's writer program for the two names of the wrapper.
+    // Why:  the context and the owner's names decide the mount word.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wrapperRequest = { program: 'node', args: wrapperArguments, deadlineMilliseconds: RENTED_GATE_STEP_DEADLINE_MILLISECONDS, environmentAdditions: [], environmentRemovals: [] };
+    // ```
+    let wrapper_request: GateCommandRequest<'_> = GateCommandRequest {
+        program: WRAPPER_PROGRAM_NAME,
+        args: wrapper_arguments.as_slice(),
+        deadline_milliseconds: RENTED_GATE_STEP_DEADLINE_MILLISECONDS,
+        working_directory: None,
+        environment_additions: &[],
+        environment_removals: &[],
+    };
+    // What: `wrapper_outcome` is the bounded writer run and its captured output.
+    // Why:  a failed writer run refuses the base image build with its whole output kept.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wrapperOutcome = runner.runGate(wrapperRequest);
+    // ```
+    let wrapper_outcome: GateCommandOutcome = runner.run_gate(&wrapper_request);
+    if wrapper_outcome.timed_out || wrapper_outcome.problem.is_some() || wrapper_outcome.status != 0
+    {
+        // What:     wraps the writer failure as this gate's refusal with its kept output.
+        // Why:      the build does not start without the wrapper file.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw new NativeVerificationError(failedBuildMessage(...));
+        // ```
+        return Err(NativeVerificationError::new(failed_build_message(
+            "base image",
+            &wrapper_outcome,
+            wrapper_request.deadline_milliseconds,
+            log_folder,
+            BASE_IMAGE_BUILD_LOG,
+        )));
+    }
     let mut args: Vec<String> = vec![
         String::from("build"),
         String::from("--pull=never"),
@@ -183,6 +252,25 @@ fn build_derived_image(
         containerfile_path.to_owned(),
         path_text(context.path()),
     ]);
+    // What: `mounted` places the shared wrapper mount before the tag pair.
+    // Why:  the build runs the owner's wrapper ahead of `/usr/bin/pacman` for every package manager step.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const mounted = addSharedWrapperMount(args, wrapperOutcome.stdout, context.path);
+    // ```
+    let mounted: Result<(), String> =
+        add_shared_wrapper_mount(&mut args, wrapper_outcome.stdout.as_str(), context.path());
+    // What: `Err(message)` returns the refusal naming the malformed writer answer.
+    // Why:  a build without the mount would still run pacman and fail on a bad mirror.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (mounted.error) throw new NativeVerificationError(mounted.error);
+    // ```
+    if let Err(message) = mounted {
+        return Err(NativeVerificationError::new(message));
+    }
     let additions: Vec<(String, String)> = vec![(
         String::from("TMPDIR"),
         String::from(PODMAN_BUILD_TEMP_DIRECTORY),
@@ -233,6 +321,7 @@ fn ensure_derived_image(
     source: &PulledCachyos,
     limits: &ContainerLimits,
     build_arguments: &[String],
+    repository_root: &Path,
     scratch_base: &Path,
     log_folder: &Path,
 ) -> Result<TestBase, NativeVerificationError> {
@@ -264,6 +353,7 @@ fn ensure_derived_image(
         source.cachyos_image.as_str(),
         limits,
         build_arguments,
+        repository_root,
         scratch_base,
         log_folder,
     )?;
@@ -332,6 +422,7 @@ pub fn ensure_test_base_with(
         source,
         limits,
         build_arguments.as_slice(),
+        repository_root,
         scratch_base.as_path(),
         log_folder,
     );

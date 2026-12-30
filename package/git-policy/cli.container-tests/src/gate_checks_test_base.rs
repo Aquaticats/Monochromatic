@@ -181,12 +181,15 @@ pub fn ensure_test_base<L: TestBaseLayers + ?Sized>(
     ];
     // The gate Containerfile read for its tag and passed to the build.
     let containerfile_path: PathBuf = locations.gate_containerfile_path();
+    // The shared wrapper writer program the build mounts.
+    let wrapper_program: PathBuf = locations.pacman_mirror_retry_wrapper_path();
     let input = EnsureDerivedImageInput {
         repository: GATE_REPOSITORY,
         containerfile_path: containerfile_path.as_path(),
         source: &resolved_source,
         limits,
         build_arguments: build_arguments.as_slice(),
+        pacman_mirror_retry_wrapper_program: wrapper_program.as_path(),
     };
     return ensure_derived_image(&input, layers);
 }
@@ -217,6 +220,8 @@ pub fn ensure_end_to_end_base<L: TestBaseLayers + ?Sized>(
     };
     // The end-to-end Containerfile read for its tag and passed to the build.
     let containerfile_path: PathBuf = locations.end_to_end_containerfile_path();
+    // The shared wrapper writer program the build mounts.
+    let wrapper_program: PathBuf = locations.pacman_mirror_retry_wrapper_path();
     // No build arguments for this base.
     let build_arguments: Vec<String> = Vec::new();
     let input = EnsureDerivedImageInput {
@@ -225,6 +230,7 @@ pub fn ensure_end_to_end_base<L: TestBaseLayers + ?Sized>(
         source: &resolved_source,
         limits,
         build_arguments: build_arguments.as_slice(),
+        pacman_mirror_retry_wrapper_program: wrapper_program.as_path(),
     };
     return ensure_derived_image(&input, layers);
 }

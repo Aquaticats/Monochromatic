@@ -350,6 +350,15 @@
           "tmpdir": "/fixture-inherited-tmp"
         },
         {
+          "program": "node",
+          "args": [
+            "<root>/mirror/package/test-harness/core-matrix/src/bin/pacman-mirror-retry-wrapper.ts",
+            "--directory",
+            "<context>"
+          ],
+          "tmpdir": "/fixture-inherited-tmp"
+        },
+        {
           "program": "podman",
           "args": [
             "build",
@@ -359,6 +368,8 @@
             "--memory=2g",
             "--cpu-period=100000",
             "--cpu-quota=200000",
+            "--volume",
+            "<context>/pacman:/usr/local/bin/pacman:ro",
             "--tag",
             "localhost/cli-git-concurrent-e2e:4872c09919c6-233eebc2e7f5",
             "--file",
@@ -402,6 +413,15 @@
           "tmpdir": "/fixture-inherited-tmp"
         },
         {
+          "program": "node",
+          "args": [
+            "<root>/mirror/package/test-harness/core-matrix/src/bin/pacman-mirror-retry-wrapper.ts",
+            "--directory",
+            "<context>"
+          ],
+          "tmpdir": "/fixture-inherited-tmp"
+        },
+        {
           "program": "podman",
           "args": [
             "build",
@@ -411,6 +431,8 @@
             "--memory=2g",
             "--cpu-period=100000",
             "--cpu-quota=200000",
+            "--volume",
+            "<context>/pacman:/usr/local/bin/pacman:ro",
             "--tag",
             "localhost/cli-git-concurrent-e2e:4872c09919c6-233eebc2e7f5",
             "--file",
@@ -502,6 +524,15 @@
           "tmpdir": "/fixture-inherited-tmp"
         },
         {
+          "program": "node",
+          "args": [
+            "<root>/mirror/package/test-harness/core-matrix/src/bin/pacman-mirror-retry-wrapper.ts",
+            "--directory",
+            "<context>"
+          ],
+          "tmpdir": "/fixture-inherited-tmp"
+        },
+        {
           "program": "podman",
           "args": [
             "build",
@@ -517,6 +548,8 @@
             "--memory=2g",
             "--cpu-period=100000",
             "--cpu-quota=200000",
+            "--volume",
+            "<context>/pacman:/usr/local/bin/pacman:ro",
             "--tag",
             "localhost/git-policy-native-test-base:4872c09919c6-a93fb0ca293c",
             "--file",
@@ -590,6 +623,15 @@
           "tmpdir": "/fixture-inherited-tmp"
         },
         {
+          "program": "node",
+          "args": [
+            "<root>/mirror/package/test-harness/core-matrix/src/bin/pacman-mirror-retry-wrapper.ts",
+            "--directory",
+            "<context>"
+          ],
+          "tmpdir": "/fixture-inherited-tmp"
+        },
+        {
           "program": "podman",
           "args": [
             "build",
@@ -605,6 +647,8 @@
             "--memory=2g",
             "--cpu-period=100000",
             "--cpu-quota=200000",
+            "--volume",
+            "<context>/pacman:/usr/local/bin/pacman:ro",
             "--tag",
             "localhost/git-policy-native-test-base:4872c09919c6-a93fb0ca293c",
             "--file",
@@ -1100,6 +1144,15 @@
           "tmpdir": "/fixture-inherited-tmp"
         },
         {
+          "program": "node",
+          "args": [
+            "<root>/mirror/package/test-harness/core-matrix/src/bin/pacman-mirror-retry-wrapper.ts",
+            "--directory",
+            "<context>"
+          ],
+          "tmpdir": "/fixture-inherited-tmp"
+        },
+        {
           "program": "podman",
           "args": [
             "build",
@@ -1115,6 +1168,8 @@
             "--memory=2g",
             "--cpu-period=100000",
             "--cpu-quota=200000",
+            "--volume",
+            "<context>/pacman:/usr/local/bin/pacman:ro",
             "--tag",
             "localhost/git-policy-native-test-base:4872c09919c6-a93fb0ca293c",
             "--file",

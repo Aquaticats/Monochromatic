@@ -86,6 +86,11 @@
           "{{.Id}}"
         ],
         [
+          "<repo>/package/test-harness/core-matrix/src/bin/pacman-mirror-retry-wrapper.ts",
+          "--directory",
+          "<build-context>"
+        ],
+        [
           "build",
           "--pull=never",
           "--build-arg",
@@ -99,6 +104,8 @@
           "--memory=2g",
           "--cpu-period=100000",
           "--cpu-quota=200000",
+          "--volume",
+          "<build-context>/pacman:/usr/local/bin/pacman:ro",
           "--tag",
           "localhost/git-policy-native-test-base:f13681d171c4-951e68909188",
           "--file",
@@ -270,6 +277,11 @@
           "{{.Id}}"
         ],
         [
+          "<repo>/package/test-harness/core-matrix/src/bin/pacman-mirror-retry-wrapper.ts",
+          "--directory",
+          "<build-context>"
+        ],
+        [
           "build",
           "--pull=never",
           "--build-arg",
@@ -283,6 +295,8 @@
           "--memory=2g",
           "--cpu-period=100000",
           "--cpu-quota=200000",
+          "--volume",
+          "<build-context>/pacman:/usr/local/bin/pacman:ro",
           "--tag",
           "localhost/git-policy-native-test-base:f13681d171c4-951e68909188",
           "--file",
@@ -377,6 +391,11 @@
           "{{.Id}}"
         ],
         [
+          "<repo>/package/test-harness/core-matrix/src/bin/pacman-mirror-retry-wrapper.ts",
+          "--directory",
+          "<build-context>"
+        ],
+        [
           "build",
           "--pull=never",
           "--build-arg",
@@ -384,6 +403,8 @@
           "--memory=2g",
           "--cpu-period=100000",
           "--cpu-quota=200000",
+          "--volume",
+          "<build-context>/pacman:/usr/local/bin/pacman:ro",
           "--tag",
           "localhost/cli-git-concurrent-e2e:f13681d171c4-233eebc2e7f5",
           "--file",

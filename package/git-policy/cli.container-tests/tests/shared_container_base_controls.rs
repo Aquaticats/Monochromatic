@@ -403,6 +403,7 @@ fn gate_base_uses_mirror_marker_lock_version_in_build_arguments() {
     };
     let responses = vec![
         exit_response(1, "", "no such image\n"),
+        exit_response(0, "pacman\n/usr/local/bin/pacman\n", ""),
         exit_response(0, "", ""),
         exit_response(0, format!("sha256:{image_id}\n").as_str(), ""),
     ];

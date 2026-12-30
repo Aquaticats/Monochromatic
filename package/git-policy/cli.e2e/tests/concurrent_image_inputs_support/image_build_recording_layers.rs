@@ -262,6 +262,20 @@ impl TestBaseLayers for RecordingImageLayers {
         // ```
         let program: &str = request.program.as_str();
         if program == "node" {
+            // What: a call whose script path ends with the shared wrapper writer bin answers its two name lines.
+            // Why:  the derived base build asks that owner program to write the pacman wrapper into its context.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (request.args[0].endsWith('pacman-mirror-retry-wrapper.ts')) return successOutcome('pacman\n/usr/local/bin/pacman\n');
+            // ```
+            if request
+                .args
+                .first()
+                .is_some_and(|argument| return argument.ends_with("pacman-mirror-retry-wrapper.ts"))
+            {
+                return Ok(success_outcome("pacman\n/usr/local/bin/pacman\n"));
+            }
             return Ok(success_outcome("docker.io/cachyos/cachyos-v4:latest\n"));
         }
         if program == "podman" {

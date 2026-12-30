@@ -352,6 +352,31 @@ impl TestBaseLocations {
     pub fn build_context_base(&self) -> PathBuf {
         return self.package_directory.join("node_modules/.monochromatic");
     }
+
+    /// Absolute path of the shared pacman mirror-retry wrapper writer one base build runs.
+    ///
+    /// What:
+    ///     borrows the repository-relative owner program path below this layout's repository root;
+    ///     its sibling a path below `package_directory` would miss the mirror's shared package tree.
+    /// Why:
+    ///     each derived base build asks the same owner bin to write its wrapper file.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// join(repositoryRoot, 'package/test-harness/core-matrix/src/bin/pacman-mirror-retry-wrapper.ts');
+    /// ```
+    pub fn pacman_mirror_retry_wrapper_path(&self) -> PathBuf {
+        // What: returns the owner program path below this layout's repository root.
+        // Why:  fixture mirrors and the real checkout both name their own copied bin.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return wrapperProgramPath(this.repositoryRoot);
+        // ```
+        return crate::pacman_mirror_retry_wrapper_mount::wrapper_program_path(
+            self.repository_root.as_path(),
+        );
+    }
 }
 
 /// Run one request through a test base layer and apply the TypeScript `runCommand` refusal rule.

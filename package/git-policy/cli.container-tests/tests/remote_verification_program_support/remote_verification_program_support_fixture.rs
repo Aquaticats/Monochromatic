@@ -283,10 +283,18 @@ pub fn normalize_argument(
     argument: &str,
     roots: &[(PathBuf, &str)],
 ) -> String {
-    if argument.contains("remote-prepare-gate-base-context")
-        || argument.contains("base-context-")
-        || argument.contains("monochromatic-git-policy-cli-base-")
-    {
+    for marker in ["base-context-", "monochromatic-git-policy-cli-base-"] {
+        if let Some(position) = argument.find(marker) {
+            let suffix_start: usize = position + marker.len();
+            let suffix_length: usize = argument[suffix_start..]
+                .bytes()
+                .take_while(|byte| return byte.is_ascii_alphanumeric())
+                .count();
+            let suffix_end: usize = suffix_start + suffix_length;
+            return format!("<base-context>{}", &argument[suffix_end..]);
+        }
+    }
+    if argument.contains("remote-prepare-gate-base-context") {
         return String::from("<base-context>");
     }
     return normalize_string(argument, roots);

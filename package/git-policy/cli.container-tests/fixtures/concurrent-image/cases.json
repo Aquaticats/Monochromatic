@@ -155,6 +155,17 @@
           },
           {
             "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/pacman-mirror-retry-wrapper.ts",
+              "--directory",
+              "<root>/<base-context>"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "node"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
             "TMPDIR": "/dev/shm",
             "args": [
               "build",
@@ -164,6 +175,8 @@
               "--memory=2g",
               "--cpu-period=100000",
               "--cpu-quota=200000",
+              "--volume",
+              "<root>/<base-context>/pacman:/usr/local/bin/pacman:ro",
               "--tag",
               "localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5",
               "--file",
@@ -208,6 +221,11 @@
               "status": 0,
               "stderr": "",
               "stdout": "docker.io/cachyos/cachyos-v4:latest\n"
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "pacman\n/usr/local/bin/pacman\n"
             }
           ],
           "podman": [
@@ -296,6 +314,17 @@
           },
           {
             "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/pacman-mirror-retry-wrapper.ts",
+              "--directory",
+              "<root>/<base-context>"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "node"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
             "TMPDIR": "/dev/shm",
             "args": [
               "build",
@@ -305,6 +334,8 @@
               "--memory=3g",
               "--cpu-period=100000",
               "--cpu-quota=150000",
+              "--volume",
+              "<root>/<base-context>/pacman:/usr/local/bin/pacman:ro",
               "--tag",
               "localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5",
               "--file",
@@ -359,6 +390,11 @@
               "status": 0,
               "stderr": "",
               "stdout": "docker.io/cachyos/cachyos-v4:latest\n"
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "pacman\n/usr/local/bin/pacman\n"
             }
           ],
           "podman": [
@@ -447,6 +483,17 @@
           },
           {
             "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/pacman-mirror-retry-wrapper.ts",
+              "--directory",
+              "<root>/<base-context>"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "node"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
             "TMPDIR": "/dev/shm",
             "args": [
               "build",
@@ -456,6 +503,8 @@
               "--memory=512m",
               "--cpu-period=100000",
               "--cpu-quota=50000",
+              "--volume",
+              "<root>/<base-context>/pacman:/usr/local/bin/pacman:ro",
               "--tag",
               "localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5",
               "--file",
@@ -503,6 +552,11 @@
               "status": 0,
               "stderr": "",
               "stdout": "docker.io/cachyos/cachyos-v4:latest\n"
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "pacman\n/usr/local/bin/pacman\n"
             }
           ],
           "podman": [
@@ -815,6 +869,17 @@
           },
           {
             "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/pacman-mirror-retry-wrapper.ts",
+              "--directory",
+              "<root>/<base-context>"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "node"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
             "TMPDIR": "/dev/shm",
             "args": [
               "build",
@@ -824,6 +889,8 @@
               "--memory=2g",
               "--cpu-period=100000",
               "--cpu-quota=200000",
+              "--volume",
+              "<root>/<base-context>/pacman:/usr/local/bin/pacman:ro",
               "--tag",
               "localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5",
               "--file",
@@ -855,6 +922,11 @@
               "status": 0,
               "stderr": "",
               "stdout": "docker.io/cachyos/cachyos-v4:latest\n"
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "pacman\n/usr/local/bin/pacman\n"
             }
           ],
           "podman": [
@@ -941,6 +1013,17 @@
           },
           {
             "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/pacman-mirror-retry-wrapper.ts",
+              "--directory",
+              "<root>/<base-context>"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "node"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
             "TMPDIR": "/dev/shm",
             "args": [
               "build",
@@ -950,6 +1033,8 @@
               "--memory=2g",
               "--cpu-period=100000",
               "--cpu-quota=200000",
+              "--volume",
+              "<root>/<base-context>/pacman:/usr/local/bin/pacman:ro",
               "--tag",
               "localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5",
               "--file",
@@ -994,6 +1079,11 @@
               "status": 0,
               "stderr": "",
               "stdout": "docker.io/cachyos/cachyos-v4:latest\n"
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "pacman\n/usr/local/bin/pacman\n"
             }
           ],
           "podman": [
@@ -1082,6 +1172,17 @@
           },
           {
             "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/pacman-mirror-retry-wrapper.ts",
+              "--directory",
+              "<root>/<base-context>"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "node"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
             "TMPDIR": "/dev/shm",
             "args": [
               "build",
@@ -1097,6 +1198,8 @@
               "--memory=2g",
               "--cpu-period=100000",
               "--cpu-quota=200000",
+              "--volume",
+              "<root>/<base-context>/pacman:/usr/local/bin/pacman:ro",
               "--tag",
               "localhost/git-policy-native-test-base:111111111111-70cfac891e83",
               "--file",
@@ -1136,6 +1239,17 @@
           },
           {
             "CONTAINER_LIMIT_DISK_WEIGHT": "off",
+            "TMPDIR": "<root>/tmp",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/pacman-mirror-retry-wrapper.ts",
+              "--directory",
+              "<root>/<base-context>"
+            ],
+            "cwd": "<root>/package/git-policy/cli",
+            "program": "node"
+          },
+          {
+            "CONTAINER_LIMIT_DISK_WEIGHT": "off",
             "TMPDIR": "/dev/shm",
             "args": [
               "build",
@@ -1145,6 +1259,8 @@
               "--memory=2g",
               "--cpu-period=100000",
               "--cpu-quota=200000",
+              "--volume",
+              "<root>/<base-context>/pacman:/usr/local/bin/pacman:ro",
               "--tag",
               "localhost/cli-git-concurrent-e2e:111111111111-233eebc2e7f5",
               "--file",
@@ -1286,6 +1402,16 @@
               "status": 0,
               "stderr": "",
               "stdout": "docker.io/cachyos/cachyos-v4:latest\n"
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "pacman\n/usr/local/bin/pacman\n"
+            },
+            {
+              "status": 0,
+              "stderr": "",
+              "stdout": "pacman\n/usr/local/bin/pacman\n"
             }
           ],
           "podman": [

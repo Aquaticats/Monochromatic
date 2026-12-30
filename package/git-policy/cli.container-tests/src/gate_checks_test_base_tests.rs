@@ -48,12 +48,15 @@ fn ensure_responses(
         )],
         "accepted-end-to-end-base-built" => vec![
             missing_image,
+            exit_response(0, "pacman\n/usr/local/bin/pacman\n", ""),
             exit_response(0, "", ""),
             exit_response(0, format!("sha256:{image_id}\n").as_str(), ""),
         ],
-        "rejected-end-to-end-base-build-failed" => {
-            vec![missing_image, exit_response(2, "", "build bad\n")]
-        }
+        "rejected-end-to-end-base-build-failed" => vec![
+            missing_image,
+            exit_response(0, "pacman\n/usr/local/bin/pacman\n", ""),
+            exit_response(2, "", "build bad\n"),
+        ],
         "accepted-test-base-existing-image" => vec![exit_response(
             0,
             format!("sha256:{image_id}\n").as_str(),
@@ -64,6 +67,7 @@ fn ensure_responses(
             exit_response(0, "", ""),
             exit_response(0, format!("sha256:{image_id}\n").as_str(), ""),
             missing_image,
+            exit_response(0, "pacman\n/usr/local/bin/pacman\n", ""),
             exit_response(0, "", ""),
             exit_response(0, format!("sha256:{built_id}\n").as_str(), ""),
         ],
@@ -72,7 +76,7 @@ fn ensure_responses(
             exit_response(0, "", ""),
             exit_response(0, format!("sha256:{image_id}\n").as_str(), ""),
             missing_image,
-            exit_response(0, "", ""),
+            exit_response(0, "pacman\n/usr/local/bin/pacman\n", ""),
             exit_response(1, "", "missing\n"),
         ],
         "rejected-test-base-pull-failed-no-local-copy" => vec![

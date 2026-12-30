@@ -162,8 +162,18 @@ fn replay_ensure_base(
     prepare_fixture_repository(repo_root.as_path());
     let bin_dir: PathBuf = case_root.join("bin");
     link_stand_in(bin_dir.as_path(), "podman");
-    let scenario: Value =
-        object_value(vec![("podman", Value::Array(ensure_podman_answers(input)))]);
+    link_stand_in(bin_dir.as_path(), "node");
+    let scenario: Value = object_value(vec![
+        (
+            "node",
+            Value::Array(vec![static_answer(
+                0,
+                "pacman\n/usr/local/bin/pacman\n",
+                "",
+            )]),
+        ),
+        ("podman", Value::Array(ensure_podman_answers(input))),
+    ]);
     write_scenario(&case_root.join("scenario.json"), &scenario);
     fs::write(case_root.join("calls.jsonl"), "").expect("call log starts empty");
     let crate_dir: PathBuf = case_root.join("crate");
