@@ -6,10 +6,9 @@
  whichever project directory the host runs from.
 
  The shared MCP diagnostic logger puts nothing on disk.
- It writes `debug`, `warn` and `error` records to stderr,
- and `info` records to stdout through `console.info`.
- Stdout carries the JSON-RPC frames,
- so this package logs nothing at `info`.
+ It writes every level to standard error through `process.stderr`,
+ and standard output carries the JSON-RPC frames,
+ so no log record of any level can reach the frame stream.
 
  @module
  */

@@ -1,8 +1,8 @@
 /**
  Logger this MCP server reports through.
 
- The shared MCP diagnostic logger keeps records on stderr, off the standard
- output stream that carries JSON-RPC frames.
+ The shared MCP diagnostic logger writes every level to standard error and
+ creates no file, keeping standard output free for the JSON-RPC frame stream.
 
  @module
  */
