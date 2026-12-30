@@ -22,6 +22,9 @@ All source paths below are repository-relative where they fit on one line;
 the other source files named are under `package/git-policy/cli/src/` or
 `package/fix-packages-after-copying-a-folder/core-rust/src/`.
 
+With `0.6.1-alpha.152` the numbers moved:
+[measured with `0.6.1-alpha.152`](#measured-with-061-alpha152-at-2026-12-29t202807-0500).
+
 ## The answer
 
 An ordinary `git worktree add` that the wrapper makes as a ZFS clone of the main checkout answers in 7,668,
@@ -1479,3 +1482,51 @@ so how often Candidate 1 applies is stated from its conditions and these three a
 No check was made of whether `ContentJudge` can settle the repository's racy files
 that carry conversion attributes,
 and no filtered hash was tried for them.
+
+## Measured with 0.6.1-alpha.152 at 2026-12-29T20:28:07-05:00
+
+Five verbose adds in a row in the same repository,
+each removed twenty seconds later,
+minutes after that release was installed for the account and for root.
+The main checkout stood at the wanted commit and had no uncommitted path.
+
+- The whole add took 5,909,
+  6,200,
+  6,047,
+  5,964 and 5,961 ms.
+  With `0.6.1-alpha.151` it took 7,668,
+  5,795 and 5,711 ms.
+  So the half second the change was estimated to save is not visible.
+- Restoring the clone and reading the conversion fence together became shorter:
+  a median of 1,316 ms against 1,671 ms.
+- The package repair at the end became longer,
+  by its own line `[packageRepair] … findings in … ms`:
+  1,179,
+  1,158,
+  1,249,
+  1,312 and 1,319 ms
+  against 874,
+  756 and 778 ms.
+- Each removal took 2,228,
+  3,142,
+  2,712,
+  2,808 and 3,269 ms,
+  against 1,384,
+  3,238 and 2,057 ms before.
+  The quicker removal of `0.6.1-alpha.152` renames a plain folder and deletes it afterwards;
+  a ZFS clone is unmounted and its dataset destroyed,
+  so it gains nothing from it.
+
+The package repair is longer by a mistake of `0.6.1-alpha.152`.
+The add hands the Cargo look to the commit service and waits up to 250 ms for its claim.
+The service never claims a filling while a relink of the same worktree is pending or running,
+and in this repository every new worktree gets a relink first.
+So in all five adds the claim could not come:
+the add waited for nothing,
+and then made the look itself.
+No work was lost and nothing was done twice.
+The mend is on the branch `perf/git-policy-cli-the-cargo-look-is-handed-over-behind-a-relink`.
+
+Not checked:
+the two releases were measured nine hours apart and not in turns,
+so a small difference in the other steps says nothing.

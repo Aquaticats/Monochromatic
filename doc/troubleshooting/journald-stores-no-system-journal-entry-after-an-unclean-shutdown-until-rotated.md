@@ -514,6 +514,11 @@ Wants=zfs-mount.service zfs-import.target
 After=zfs-mount.service
 ```
 
+It stands on this computer since 2026-12-29T20:26:00-05:00,
+with the owner's yes ([the answer][journal-answer]);
+`systemd-analyze verify` had no objection,
+and systemd has read it.
+The next boot is the first one that uses it.
 With it,
 `systemd-journal-flush` waited for `zfs-mount` and the dataset was mounted first.
 On Boot C the guest measured `zfs-mount` start 5.983 s (`5982654`),
@@ -1389,6 +1394,7 @@ The hidden root file on the host itself was not inspected because that needed ro
   the guest reproduced without them.
 - Nothing was sent to the systemd project and no recommendation to file is made.
 
+[journal-answer]: ../decision/owner-answers-of-2026-12-29-on-version-152-root-and-the-system-log.md#the-system-log-waits-for-its-folder-at-boot
 [src-journal-file-util]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/shared/journal-file-util.c#L502-L551
 [src-journal-file-util-state]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/shared/journal-file-util.c#L198
 [src-journal-file-util-rotate]: https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/src/shared/journal-file-util.c#L447-L486

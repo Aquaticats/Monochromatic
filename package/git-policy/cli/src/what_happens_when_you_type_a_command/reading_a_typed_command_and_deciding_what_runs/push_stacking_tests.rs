@@ -230,6 +230,25 @@ fn stack(
     region: &[OsString],
 ) -> (i32, String) {
     let git_for_local = push_git(&race.local);
+    let forward: PushForward = PushForward {
+        real_git: PathBuf::from("/usr/bin/git"),
+        arguments: vec![
+            OsString::from("push"),
+            OsString::from("origin"),
+            OsString::from(race.default.as_str()),
+        ],
+        overlay: Vec::new(),
+        copy: None,
+        subcommand_index: 0,
+        environment: fixture_environment(),
+        lfs: false,
+        lfs_settings: None,
+        lfs_destination: None,
+        stack: true,
+        held: HeldJudgement::Judged,
+        start_directory: Some(race.local.clone()),
+        repository_prefix: Vec::new(),
+    };
     let failed = PushOutcome::Failed {
         git: git_for_local,
         prefix: Vec::new(),
@@ -240,7 +259,7 @@ fn stack(
         noted: std::collections::BTreeMap::new(),
     };
     let mut err: Vec<u8> = Vec::new();
-    let mut state: StackingState = match before_the_integration(failed, &mut err) {
+    let mut state: StackingState = match before_the_integration(failed, &forward, &mut err) {
         // What: an ending of zero is a push whose destinations already held everything it sent; any other is the rejection standing.
         // Why:  The caller of `stack_failed_push` read the same two answers.
         //
