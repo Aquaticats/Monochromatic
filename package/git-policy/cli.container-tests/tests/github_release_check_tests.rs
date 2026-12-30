@@ -788,3 +788,238 @@ fn release_check_gate_script_with_partition_passes_it_and_the_list_path() {
     assert!(share.contains(RENTED_GATE_TEST_LIST), "{share}");
     assert!(share.contains("--suite-test-list-file"), "{share}");
 }
+
+/// What:
+///  one share's script skips the PID-namespace controls and Clippy that run once in the whole check.
+/// Why:
+///  four shares that repeat them make each share wait for work another job does once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(share).toContain('--without-pid-namespace-controls');
+/// expect(share).toContain('--without-clippy');
+/// ```
+#[test]
+fn release_check_share_script_skips_the_once_only_stages() {
+    let share: String = gate_script_on_a_runner_with_suite_partition_of(
+        Some("/ready/program"),
+        "runner",
+        Some("hash:1/4"),
+    );
+    assert!(
+        share.contains("--without-pid-namespace-controls"),
+        "{share}"
+    );
+    assert!(share.contains("--without-clippy"), "{share}");
+    assert!(!share.contains("--without-suite"), "{share}");
+}
+
+/// One share log without the two stages the beside job owns.
+fn share_log_without_once_stages(passed: &[&str]) -> String {
+    let full: String = share_gate_log(passed, "", 0);
+    let mut kept: Vec<String> = Vec::new();
+    for line in full.lines() {
+        if line.contains("stage pid-namespace controls:")
+            || line.contains("stage clippy:")
+            || line.contains("PID NAMESPACE CONTROLS RAN:")
+        {
+            continue;
+        }
+        kept.push(line.to_string());
+    }
+    return kept.join("\n") + "\n";
+}
+
+/// The log the beside job writes when its stages all pass.
+fn beside_log(statuses: &[(&str, &str)]) -> String {
+    let mut text: String = String::new();
+    for (stage, status) in statuses {
+        text.push_str(format!("1798363000 stage {stage}: 1 s, status {status}\n").as_str());
+    }
+    if statuses
+        .iter()
+        .any(|(stage, status)| *stage == "pid-namespace controls" && *status == "0")
+    {
+        text.push_str("1798363001 PID NAMESPACE CONTROLS RAN: 4 of 4\n");
+    }
+    text.push_str(
+        "1798363002 GATE-PODMAN-SHADOW=/x RESOLVED=/x/podman-shadow VERSION=1 PODMAN_VERSION=2\n",
+    );
+    for shell in [
+        "GATE-SHELLS=asked\n",
+        "GATE-SHELL=bash VERSION=GNU bash 5.2\n",
+        "GATE-SHELL=zsh VERSION=zsh 5.9\n",
+        "GATE-SHELL=ksh VERSION=ksh 93u\n",
+        "GATE-SHELL=fish VERSION=fish 3.7\n",
+        "GATE-SHELL=pwsh VERSION=pwsh 7.7.1\n",
+    ] {
+        text.push_str(format!("1798363003 {shell}").as_str());
+    }
+    text.push_str("gate-exit-status=0\n");
+    return text;
+}
+
+fn write_beside(shares: &Path, log_text: &str) {
+    let folder: std::path::PathBuf = shares.join("gate-beside");
+    fs::create_dir_all(folder.as_path()).expect("beside folder");
+    fs::write(folder.join(GATE_LOG_FILE_NAME), log_text).expect("beside log");
+}
+
+/// What:
+///  the beside job's log holds the PID controls and Clippy,
+///  and the shares need not repeat them.
+/// Why:
+///  a green run must read the once-only stages from the log of the job that ran them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(checkGateShares(2, shares).status).toBe(0);
+/// ```
+#[test]
+fn release_check_beside_job_log_holds_controls_and_clippy() {
+    let scratch = scratch_dir("shares-beside-green-");
+    let list: [&str; 2] = ["module::one", "module::two"];
+    write_share(
+        scratch.path(),
+        1,
+        share_log_without_once_stages(&["module::one"]).as_str(),
+        &list,
+    );
+    write_share(
+        scratch.path(),
+        2,
+        share_log_without_once_stages(&["module::two"]).as_str(),
+        &list,
+    );
+    write_beside(
+        scratch.path(),
+        beside_log(&[
+            ("base image", "0"),
+            ("compile", "0"),
+            ("pid-namespace controls", "0"),
+            ("clippy", "0"),
+        ])
+        .as_str(),
+    );
+    let shares: String = scratch.path().to_string_lossy().into_owned();
+    let checked = check_gate_shares(2, shares.as_str());
+    assert_eq!(checked.status, 0, "{:?}", checked.problems);
+    assert!(checked.problems.is_empty(), "{:?}", checked.problems);
+}
+
+/// What:
+///  a missing beside log and a red beside stage are both red and named as the beside job's.
+/// Why:
+///  a run that forgets the once-only job or lets it fail must not read green.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(checkGateShares(1, shares).problems.some((p) => p.includes('beside'))).toBe(true);
+/// ```
+#[test]
+fn release_check_beside_log_missing_or_red_stage_is_named_beside_the_shares() {
+    let scratch = scratch_dir("shares-beside-missing-");
+    let list: [&str; 1] = ["module::one"];
+    write_share(
+        scratch.path(),
+        1,
+        share_log_without_once_stages(&["module::one"]).as_str(),
+        &list,
+    );
+    let shares: String = scratch.path().to_string_lossy().into_owned();
+    let missing = check_gate_shares(1, shares.as_str());
+    assert_eq!(missing.status, 1);
+    assert!(
+        missing
+            .problems
+            .iter()
+            .any(|line| return line.contains("beside") && line.contains("missing")),
+        "{:?}",
+        missing.problems
+    );
+    write_beside(
+        scratch.path(),
+        beside_log(&[
+            ("base image", "0"),
+            ("compile", "0"),
+            ("pid-namespace controls", "0"),
+            ("clippy", "1"),
+        ])
+        .as_str(),
+    );
+    let red = check_gate_shares(1, shares.as_str());
+    assert_eq!(red.status, 1);
+    assert!(
+        red.problems
+            .iter()
+            .any(|line| return line.contains("beside") && line.contains("clippy")),
+        "{:?}",
+        red.problems
+    );
+}
+
+/// What:
+///  split checks parts merge into one checks log the verdict reads.
+/// Why:
+///  two machines that do not wait for each other write one part each.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(run('merge-checks', ...).status).toBe(0);
+/// expect(merged).toContain('CHECKS-END:');
+/// ```
+#[test]
+fn release_check_checks_parts_merge_into_one_checks_log() {
+    let scratch = scratch_dir("checks-parts-merge-");
+    let commit: &str = "deadbeef";
+    for (part, tasks) in [
+        (1, &RECORDED_CHECK_TASKS[..3]),
+        (2, &RECORDED_CHECK_TASKS[3..]),
+    ] {
+        let folder: std::path::PathBuf =
+            scratch.path().join(format!("checks-part-{part}"));
+        fs::create_dir_all(folder.as_path()).expect("part folder");
+        let mut text: String = format!("1798363010 CHECKS-COMMIT: {commit}\n");
+        for (index, task) in tasks.iter().enumerate() {
+            let name: String = check_source_name_of(task);
+            text.push_str(
+                format!(
+                    "{} {CHECK_END_MARK} {name} 0\n",
+                    1_796_363_100 + index
+                )
+                .as_str(),
+            );
+        }
+        fs::write(folder.join("rented-checks.log"), text).expect("part log");
+    }
+    let merged_path: std::path::PathBuf = scratch.path().join("merged.log");
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_run_github_release_check"))
+        .args([
+            "merge-checks",
+            "--part-count",
+            "2",
+            "--parts-dir",
+            &scratch.path().to_string_lossy(),
+            "--commit",
+            commit,
+            "--checks-log",
+            &merged_path.to_string_lossy(),
+        ])
+        .output()
+        .expect("run the merge command");
+    assert!(
+        output.status.success(),
+        "stdout: {}\nstderr: {}",
+        String::from_utf8_lossy(output.stdout.as_slice()),
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    let merged: String = fs::read_to_string(merged_path.as_path()).expect("merged log");
+    assert!(merged.contains("CHECKS-COMMIT: deadbeef"), "{merged}");
+    for task in RECORDED_CHECK_TASKS {
+        let name: String = check_source_name_of(task);
+        assert!(
+            merged.contains(format!("{CHECK_END_MARK} {name} 0").as_str()),
+            "missing {name} in {merged}"
+        );
+    }
+}
