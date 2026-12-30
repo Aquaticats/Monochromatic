@@ -28,6 +28,7 @@ use super::add_capture_tree::FoundFacts;
 use super::add_capture_tree::PathWalk;
 use super::add_capture_tree::examine_one_path;
 use super::add_capture_tree::open_walk_root;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::{
     HostResources,
@@ -46,6 +47,9 @@ use std::sync::atomic::{
     AtomicUsize,
     Ordering,
 };
+
+/// Tag used for diagnostics from this module.
+const TAG: &str = "captureAndProofWalk";
 
 /// What:
 ///  The most threads one walk takes:
@@ -399,7 +403,11 @@ pub(super) fn walk_paths_through_visitor_with_workers<V: PathWalk + 'static>(
         });
     let answers: Vec<Result<SliceOutcome<V>, BlockingJobError>> = match started {
         Ok(answers) => answers,
-        Err(_refusal) => {
+        Err(refusal) => {
+            debug(
+                TAG,
+                format!("the paths are read on one thread, because {refusal}").as_str(),
+            );
             let outcome: SliceOutcome<V> = run_one_slice(
                 root_handle.as_ref(),
                 items_handle.as_ref(),
