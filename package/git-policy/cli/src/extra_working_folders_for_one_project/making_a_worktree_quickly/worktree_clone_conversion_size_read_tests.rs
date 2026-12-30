@@ -143,6 +143,23 @@ fn the_record_states(
     return record.contains(format!("\"{name}\":{{\"ms\":").as_str());
 }
 
+/// How many calls the record counts under the step or work entry `name`,
+/// or nothing when it states none.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const calls = (record, name) => JSON.parse(record).steps[name]?.calls;
+/// ```
+fn the_calls(
+    record: &str,
+    name: &str,
+) -> Option<u32> {
+    let (_before, entry) = record.split_once(format!("\"{name}\":{{\"ms\":").as_str())?;
+    let (_milliseconds, counted) = entry.split_once("\"calls\":")?;
+    let (calls, _rest) = counted.split_once('}')?;
+    return calls.parse::<u32>().ok();
+}
+
 /// Both halves of the snapshot rung's fence for a source the check proved,
 /// with the read this add is holding.
 ///
@@ -186,18 +203,20 @@ fn a_settled_head_uses_the_read_beside_the_check() {
             let root: PathBuf = fixture("settled");
             let repo: PathBuf = a_clean_source(root.as_path(), "settled");
             let context: GitContext = git_context();
+            // As in an add, the record is begun before the read, so the read's own Git run is one of its steps.
+            begin_timing(repo.join(".git"), true);
             let started: SizeReadBesideTheCheck =
                 start_beside_the_check(&context, &main_identity(repo.as_path()))
                     .expect("a read starts");
-            begin_timing(repo.join(".git"), true);
             let mut held: Option<SizeReadBesideTheCheck> = Some(started);
             let fence: Fence =
                 the_fence(repo.as_path(), &context, &mut held).expect("the fence decides");
             finish_timing(0);
             assert!(held.is_none(), "the fence took the read the check proved");
             let record: String = the_record(repo.as_path());
-            assert!(
-                !the_record_states(record.as_str(), "git ls-tree"),
+            assert_eq!(
+                the_calls(record.as_str(), "git ls-tree"),
+                Some(1),
                 "the fence paid no second read: {record}"
             );
             assert!(
@@ -493,11 +512,12 @@ fn a_linked_worktrees_settled_head_uses_the_read_beside_the_check() {
                 common_dir: common,
             };
             let context: GitContext = git_context();
+            // As in an add, the record is begun before the read, so the read's own Git run is one of its steps.
+            begin_timing(repo.join(".git"), true);
             let started: SizeReadBesideTheCheck =
                 start_beside_the_check(&context, &identity).expect("a read starts");
             let source: SnapshotSource =
                 source_refusal(&context, &identity).expect("the linked source is clean");
-            begin_timing(repo.join(".git"), true);
             let mut held: Option<SizeReadBesideTheCheck> = Some(started);
             let fence: Fence =
                 fence_the_clone_with_the_read_beside_the_check(&source, &context, &mut held)
@@ -508,8 +528,9 @@ fn a_linked_worktrees_settled_head_uses_the_read_beside_the_check() {
                 "the read listed the linked worktree's own HEAD, which is the commit the check proved"
             );
             let record: String = the_record(repo.as_path());
-            assert!(
-                !the_record_states(record.as_str(), "git ls-tree"),
+            assert_eq!(
+                the_calls(record.as_str(), "git ls-tree"),
+                Some(1),
                 "a read of the main checkout's HEAD would have been dropped and read here: {record}"
             );
             let serial: Fence =
