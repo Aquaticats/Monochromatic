@@ -5,7 +5,7 @@
 
  Usage: `pacman-mirror-retry-wrapper --directory <dir>` writes `<dir>/pacman` and prints two lines:
  the wrapper's file name and the path a container mounts it at.
- Exit status: 0 when written, 1 when the file cannot be written, 2 for a malformed command line.
+ Exit status: 0 when written, 2 when the command line is malformed or the file cannot be written.
  */
 
 import {
