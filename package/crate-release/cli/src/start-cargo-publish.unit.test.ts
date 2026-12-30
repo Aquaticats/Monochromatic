@@ -467,6 +467,42 @@ await describe({
       },
     }),
     it({
+      name: 'starts both Git wrapper release checks in a rehearsal through the cargo-publish run, once',
+      fn: async () => {
+        const result = await record({
+          branch: 'release/dry-run-c-1.0.0',
+          dryRun: true,
+        });
+        expect(result.status).toBe(0);
+        /**
+         The calls that start a workflow.
+         */
+        const dispatches = result.calls.filter(function isDispatch(call) {
+          return (call.program === 'gh') && (call.args[0] === 'workflow') && (call.args[1] === 'run');
+        });
+        expect(dispatches).toHaveLength(1);
+        expect(dispatches[0]?.args).toContain('--raw-field=run-git-wrapper-release-checks=true');
+        expect(result.calls.some(function startsCheckDirectly(call) {
+          return call.args.includes('git-wrapper-release-check.yml')
+            || call.args.includes('git-wrapper-zfs-worktree-tests.yml');
+        })).toBe(false);
+      },
+    }),
+    it({
+      name: 'leaves the optional check input off a real release, which runs both checks without it',
+      fn: async () => {
+        const result = await record({ dryRun: false });
+        expect(result.status).toBe(0);
+        /**
+         The dispatch call.
+         */
+        const dispatch = result.calls.find(function isDispatch(call) {
+          return (call.program === 'gh') && (call.args[0] === 'workflow') && (call.args[1] === 'run');
+        });
+        expect(dispatch?.args.join(' ')).not.toContain('run-git-wrapper-release-checks');
+      },
+    }),
+    it({
       name: 'has merge-release need every other deciding job of cargo-publish.yml, so a newly added deciding job fails here',
       fn: async () => {
         /**

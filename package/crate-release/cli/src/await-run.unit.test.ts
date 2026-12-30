@@ -203,6 +203,10 @@ type Answers = {
    */
   readonly publishViews?: readonly ProgramResult[];
   readonly list?: ProgramResult;
+  /**
+   Answer of the listing on the rehearsal branch, when it differs from `list`.
+   */
+  readonly rehearsalList?: ProgramResult;
   readonly versions?: ReadonlyMap<string, string>;
   readonly curl?: ProgramResult;
   readonly releaseView?: ProgramResult;
@@ -267,7 +271,19 @@ async function record({
       const path = call.args[1] ?? '';
       if (path.includes('/contents/'))
         return githubPrints({ call, result: manifestAnswer({ call, versions: merged.versions }) });
-      return githubPrints({ call, result: path.includes('/runs?') ? merged.list : merged.releaseView });
+      if (path.includes('/runs?')) {
+        /**
+         The listing of the rehearsal branch, when the answer names one.
+         */
+        const rehearsalBranch = encodeURIComponent(`release/dry-run-${options.crateName}-${options.version}`);
+        return githubPrints({
+          call,
+          result: path.includes(`branch=${rehearsalBranch}`) && (merged.rehearsalList !== undefined)
+            ? merged.rehearsalList
+            : merged.list,
+        });
+      }
+      return githubPrints({ call, result: merged.releaseView });
     },
     sleep: async function sleep(milliseconds) {
       sleeps.push(milliseconds);
@@ -1105,6 +1121,143 @@ await describe({
               return line.includes('checks still running') || line.includes('checks already red');
             })).toBe(false);
             expect(result.printed.at(-1)).toBe('PUBLISHED forbidden-strings-v0.6.1');
+          },
+        }),
+        it({
+          name: 'finds a rehearsal publish run on the dry-run branch, waits for both long checks by default and names each green without checking publication',
+          fn: async () => {
+            const result = await record({
+              answers: {
+                list: listingOf([]),
+                rehearsalList: listingOf([
+                  { databaseId: 902, headSha: publishSha, createdAt: '2026-11-11T01:00:30Z' },
+                ]),
+                publishViews: [
+                  answer(JSON.stringify({
+                    workflowName: 'cargo-publish',
+                    createdAt: '2026-11-11T01:00:30Z',
+                    status: 'in_progress',
+                    conclusion: '',
+                    jobs: [
+                      { name: mergeJobName, status: 'completed', conclusion: 'success', steps: [] },
+                      { name: 'git-wrapper-release-check / release gate stages', status: 'in_progress', conclusion: '', steps: [] },
+                      { name: 'git-wrapper-zfs-worktree-tests / check every share and test', status: 'in_progress', conclusion: '', steps: [] },
+                    ],
+                  })),
+                  answer(JSON.stringify({
+                    workflowName: 'cargo-publish',
+                    createdAt: '2026-11-11T01:00:30Z',
+                    status: 'completed',
+                    conclusion: 'success',
+                    jobs: [
+                      { name: mergeJobName, status: 'completed', conclusion: 'success', steps: [] },
+                      { name: 'git-wrapper-release-check / release gate stages', status: 'completed', conclusion: 'success', steps: [] },
+                      { name: 'git-wrapper-release-check / release check verdict', status: 'completed', conclusion: 'success', steps: [] },
+                      { name: 'git-wrapper-zfs-worktree-tests / check every share and test', status: 'completed', conclusion: 'success', steps: [] },
+                    ],
+                  })),
+                ],
+              },
+            });
+            expect(result.status).toBe(0);
+            expect(result.sleeps).toEqual([pollSleepMilliseconds]);
+            expect(result.printed).toContain('long check git-wrapper-release-check: green');
+            expect(result.printed).toContain('long check git-wrapper-zfs-worktree-tests: green');
+            const text = result.printed.join('\n');
+            expect(text).toContain('crates.io');
+            expect(text).toContain('not checked');
+            expect(text).not.toContain('PUBLISHED');
+            expect(result.calls.some(function asksCrates(call) {
+              return call.program === 'curl';
+            })).toBe(false);
+            expect(result.calls.some(function asksRelease(call) {
+              return call.args[1]?.includes('/releases/tags/') === true;
+            })).toBe(false);
+          },
+        }),
+        it({
+          name: 'names a red rehearsal check red and ends the rehearsal wait red',
+          fn: async () => {
+            const result = await record({
+              answers: {
+                list: listingOf([]),
+                rehearsalList: listingOf([
+                  { databaseId: 902, headSha: publishSha, createdAt: '2026-11-11T01:00:30Z' },
+                ]),
+                publish: answer(JSON.stringify({
+                  workflowName: 'cargo-publish',
+                  createdAt: '2026-11-11T01:00:30Z',
+                  status: 'completed',
+                  conclusion: 'failure',
+                  jobs: [
+                    { name: mergeJobName, status: 'completed', conclusion: 'success', steps: [] },
+                    { name: 'git-wrapper-release-check / release check verdict', status: 'completed', conclusion: 'failure', steps: [] },
+                    { name: 'git-wrapper-zfs-worktree-tests / check every share and test', status: 'completed', conclusion: 'success', steps: [] },
+                  ],
+                })),
+              },
+            });
+            expect(result.status).toBe(failureExitCode);
+            expect(result.printed).toContain('long check git-wrapper-release-check: red');
+            expect(result.printed).toContain('long check git-wrapper-zfs-worktree-tests: green');
+            expect(result.printed.join('\n')).not.toContain('PUBLISHED');
+          },
+        }),
+        it({
+          name: 'exits a rehearsal wait at the deciding jobs with --no-wait-for-checks, naming each check still going and the command that waits',
+          fn: async () => {
+            const result = await record({
+              awaitOptions: { ...options, noWaitForChecks: true },
+              answers: {
+                list: listingOf([]),
+                rehearsalList: listingOf([
+                  { databaseId: 902, headSha: publishSha, createdAt: '2026-11-11T01:00:30Z' },
+                ]),
+                publish: answer(JSON.stringify({
+                  workflowName: 'cargo-publish',
+                  createdAt: '2026-11-11T01:00:30Z',
+                  status: 'in_progress',
+                  conclusion: '',
+                  jobs: [
+                    { name: mergeJobName, status: 'completed', conclusion: 'success', steps: [] },
+                    { name: 'git-wrapper-release-check / release gate stages', status: 'in_progress', conclusion: '', steps: [] },
+                    { name: 'git-wrapper-zfs-worktree-tests / check every share and test', status: 'in_progress', conclusion: '', steps: [] },
+                  ],
+                })),
+              },
+            });
+            expect(result.status).toBe(0);
+            expect(result.sleeps).toEqual([]);
+            expect(result.printed).toContain('long check git-wrapper-release-check: still going');
+            expect(result.printed).toContain('long check git-wrapper-zfs-worktree-tests: still going');
+            expect(result.printed.join('\n')).toContain('--wait-for-checks');
+          },
+        }),
+        it({
+          name: 'names a rehearsal check whose jobs were skipped as not run',
+          fn: async () => {
+            const result = await record({
+              answers: {
+                list: listingOf([]),
+                rehearsalList: listingOf([
+                  { databaseId: 902, headSha: publishSha, createdAt: '2026-11-11T01:00:30Z' },
+                ]),
+                publish: answer(JSON.stringify({
+                  workflowName: 'cargo-publish',
+                  createdAt: '2026-11-11T01:00:30Z',
+                  status: 'completed',
+                  conclusion: 'success',
+                  jobs: [
+                    { name: mergeJobName, status: 'completed', conclusion: 'success', steps: [] },
+                    { name: 'git-wrapper-release-check', status: 'completed', conclusion: 'skipped', steps: [] },
+                    { name: 'git-wrapper-zfs-worktree-tests / check every share and test', status: 'completed', conclusion: 'success', steps: [] },
+                  ],
+                })),
+              },
+            });
+            expect(result.status).toBe(failureExitCode);
+            expect(result.printed).toContain('long check git-wrapper-release-check: not run');
+            expect(result.printed).toContain('long check git-wrapper-zfs-worktree-tests: green');
           },
         }),
         it({
