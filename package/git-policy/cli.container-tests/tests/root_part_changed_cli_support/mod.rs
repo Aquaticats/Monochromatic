@@ -48,13 +48,6 @@ use std::process::Command;
 /// ```
 use std::time::Duration;
 
-/// The fixture crate manifest with the library root.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const fixtureManifest = '[lib]\nname = "git_policy_cli"\npath = "src/lib.rs"\n';
-/// ```
-pub const FIXTURE_MANIFEST: &str = "[lib]\nname = \"git_policy_cli\"\npath = \"src/lib.rs\"\n";
 /// The root-handler module path under the fixture crate's source folder.
 ///
 /// In TS you'd write (pseudocode):

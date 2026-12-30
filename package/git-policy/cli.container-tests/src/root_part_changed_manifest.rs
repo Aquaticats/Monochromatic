@@ -187,6 +187,27 @@ fn strip_manifest_versions(
     }
 }
 
+/// Parse one manifest text as TOML,
+/// or name the reason it is not TOML.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function parseManifest(text: string): Record<string, unknown> | Error
+/// ```
+fn parse_manifest(text: &str) -> Result<toml::Table, String> {
+    // What: `match` takes the parsed table on success and the parse error on failure.
+    // Why:  the caller needs one sentence saying the manifest is not TOML.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { return parseToml(text); } catch (error) { return new Error(`the manifest is not TOML: ${error}`); }
+    // ```
+    return match toml::from_str(text) {
+        Ok(manifest) => Ok(manifest),
+        Err(error) => Err(format!("the manifest is not TOML: {error}")),
+    };
+}
+
 /// Compare two manifest texts while leaving out only outside library version requirements.
 ///
 /// In TS you'd write (pseudocode):
@@ -197,17 +218,16 @@ pub fn compare_manifests(
     from_text: &str,
     to_text: &str,
 ) -> Result<ManifestComparison, String> {
-    // What: `toml::from_str` parses TOML text into a table, and `?` returns its error.
+    // What: `parse_manifest` reads each manifest text into a table, and `?` returns its error.
     // Why:  a real parser reads every spelling of a dependency, a line search does not.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const from = parseToml(fromText);
+    // const from = parseManifest(fromText);
+    // const to = parseManifest(toText);
     // ```
-    let mut from_manifest: toml::Table = toml::from_str(from_text)
-        .map_err(|error| return format!("the manifest is not TOML: {error}"))?;
-    let mut to_manifest: toml::Table = toml::from_str(to_text)
-        .map_err(|error| return format!("the manifest is not TOML: {error}"))?;
+    let mut from_manifest: toml::Table = parse_manifest(from_text)?;
+    let mut to_manifest: toml::Table = parse_manifest(to_text)?;
     // What: `ignored` collects every library name whose version requirement was stripped.
     // Why:  the answer names what was left out so nobody takes it for more than it is.
     //

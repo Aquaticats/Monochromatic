@@ -12,7 +12,6 @@
 mod root_part_changed_cli_support;
 
 use root_part_changed_cli_support::{
-    FIXTURE_MANIFEST,
     LIB_ROOT,
     PARENT_MODULE,
     ROOT_MODULE,
@@ -31,6 +30,9 @@ use root_part_changed_cli_support::{
 /// // import { join } from 'node:path';
 /// ```
 use std::path::PathBuf;
+
+/// The fixture crate manifest with the library root.
+const FIXTURE_MANIFEST: &str = "[lib]\nname = \"git_policy_cli\"\npath = \"src/lib.rs\"\n";
 
 /// The command answers a reached change with status one and an unreached change with status zero.
 #[test]
