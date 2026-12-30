@@ -184,9 +184,9 @@ pub fn check_gate_shares(
     let mut merged_seen: BTreeSet<String> = BTreeSet::new();
     let mut failed_lines: Vec<String> = Vec::new();
     let mut failed_seen: BTreeSet<String> = BTreeSet::new();
-    for (slot, log) in logs.iter().enumerate() {
+    for (slot, stored_log) in logs.iter().enumerate() {
         let index: usize = slot + 1;
-        let Some(log) = log.as_ref() else {
+        let Some(log) = stored_log.as_ref() else {
             continue;
         };
         let mut raw_status: Option<i32> = None;
