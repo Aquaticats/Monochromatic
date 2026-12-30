@@ -14,6 +14,12 @@
  @module
  */
 
+//region Logger seam: the built diagnostic logger tests log through
+
+export { diagnosticLogger, } from './diagnostic-logger.ts';
+
+//endregion Logger seam
+
 //region Tool entries: the handlers tests drive with a recorded backend
 
 export {

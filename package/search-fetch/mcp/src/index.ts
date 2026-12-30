@@ -29,6 +29,9 @@ import {
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
+  diagnosticLogger,
+} from './diagnostic-logger.ts';
+import {
   createResponseStore,
   type ResponseStore,
 } from './response-store.ts';
@@ -39,16 +42,11 @@ import {
 //region Logger
 
 /**
- Logger root for the search-fetch MCP server.
- */
-const searchFetchMcpLogger = tagged({ tag: 'search-fetch-mcp', },);
-
-/**
  Module logger.
  */
 const l = tagged({
   tag: 'index',
-  l: searchFetchMcpLogger,
+  l: diagnosticLogger,
 },);
 
 //endregion Logger
@@ -191,6 +189,7 @@ export function createSearchFetchServer(options: CreateSearchFetchServerOptions,
 
 //region Public re-exports
 
+export { diagnosticLogger, } from './diagnostic-logger.ts';
 export {
   createResponseStore,
   ResourceReadError,

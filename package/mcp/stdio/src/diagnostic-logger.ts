@@ -28,12 +28,37 @@ import type { Logger, } from '@monochromatic-dev/logger-core/ts/types.ts';
  */
 const { logger: consoleOnlyLogger, } = createLogger({ sinks: [createConsoleSink(),], },);
 
+//region Shared MCP diagnostic logger
+
+/**
+ Builds a tagged logger over the sink every MCP package reports through.
+ The shared sink is chosen here once, so every MCP server writes its records
+ through one routing decision.
+
+ @param tag - prefix inserted before each message, naming the package or module
+
+ @returns logger writing its records through the shared MCP diagnostic sink
+
+ @example
+ ```ts
+ const l = createDiagnosticLogger({ tag: 'mcp-mvm' });
+ l.info('listening');
+ ```
+ */
+export function createDiagnosticLogger(
+  { tag, }: {
+    readonly tag: string;
+  },
+): Logger {
+  return tagged({
+    l: consoleOnlyLogger,
+    tag,
+  },);
+}
+
 /**
  Root logger of the transport, tagged so a line names this library.
  */
-const diagnosticLogger: Logger = tagged({
-  l: consoleOnlyLogger,
-  tag: 'mcp-stdio',
-},);
+export const diagnosticLogger: Logger = createDiagnosticLogger({ tag: 'mcp-stdio', },);
 
-export { diagnosticLogger, };
+//endregion Shared MCP diagnostic logger

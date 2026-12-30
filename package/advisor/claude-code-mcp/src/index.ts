@@ -83,6 +83,7 @@ const l = tagged({
 
 //region Public re-exports
 
+export { settingsLogger, } from './advisor-settings-constants.ts';
 export {
   AdvisorLedgerError,
   appendAdvisorLedgerEntry,
