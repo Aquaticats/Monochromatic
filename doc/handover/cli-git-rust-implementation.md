@@ -31,31 +31,19 @@ in `doc/troubleshooting/` and in the lane evidence files `doc/handover/cli-git-*
 The append-only log that preceded this page ends at commit `e10b8186bc`;
 `git show e10b8186bc:doc/handover/cli-git-rust-implementation.md` prints it.
 
-## Current state at 2026-12-30T01:20:00-05:00
+## Current state at 2026-12-30T04:41:00-05:00
 
 - Git wrapper.
-  Release `0.6.1-alpha.152` is installed for the account and for root since 2026-12-29 20:26
-  ([the owner's answers][owner-answers-152]).
-  It went out through the publishing workflow at GitHub.
-  Of its long checks the ZFS suite was green,
-  and the release gate was red by four tests of the Cargo repair
-  ([52651967936](https://github.com/Aquaticats/Monochromatic/actions/runs/52651967936)):
-  they assumed that no `Cargo.toml` lies above their test folder,
-  and the program was right.
-  The tests are mended on `main`,
-  and the gate was green on that commit
-  ([52660180820](https://github.com/Aquaticats/Monochromatic/actions/runs/52660180820)).
+  Release `0.6.1-alpha.153` is installed for the account since 2026-12-30 04:34:58;
+  root keeps `0.6.1-alpha.152`,
+  because nothing root's code reaches has changed
+  ([the owner's answer and the measurement][owner-answer-153]).
+  Its ZFS suite and its release check are green.
   A rehearsal of a release runs both long checks since 2026-12-29 21:43,
   and its wait names how each ended.
   The drop-in of [the silent journal's page][silent-journal],
   section "Mount /var/log before the flush",
   is installed too and works from the next boot on.
-- What goes into the next release so far:
-  new worktrees are made in fewer steps,
-  a first push that the wrapper finished records its upstream without a second push,
-  a new worktree's Cargo look is handed over at once while the commit service relinks that worktree,
-  the commit service keeps the timing logs short,
-  and two Git steps at once each keep their own time in the timing record.
 - Release rule (WNR):
   only an alpha for a critical bug or speed fix goes out without the owner;
   every other release waits for the owner's yes.
@@ -106,7 +94,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Open work
 
 Task numbers are the session's task list.
-The items of the wrapper's releases hold the state of 2026-12-30T01:20:00-05:00.
+The items of the wrapper's releases hold the state of 2026-12-30T04:41:00-05:00.
 
 ### With authors
 
@@ -119,23 +107,17 @@ A change of ZFS code gets one run of the ZFS suite before.
 
 - A new worktree is made faster (task 114,
   [the steps of real adds][add-seconds]).
-  On `main` and in no release:
-  the capture and the proof on several threads,
-  the unmount beside the repair,
-  two listings asked at once,
-  and a preflight that reads the tracked files once.
-  The ZFS suite ran on the first three branch by branch;
-  the rehearsal of the next release runs it on all of them together.
-- The next release,
-  `0.6.1-alpha.153`,
-  is rehearsed
-  ([52695554537](https://github.com/Aquaticats/Monochromatic/actions/runs/52695554537)):
-  the ZFS suite was green with every quicker step of an add together,
-  and one test of 16,445 was red.
-  That test took a read on another thread for a second read of the fence;
-  it is mended on `main`,
-  and no line of the program changed after the rehearsal.
-  The release waits for a green run of `main` and for [the owner's yes][owner-questions].
+  The first two with `0.6.1-alpha.153` took 3.9 and 3.2 seconds against a median of 6.1 before;
+  the median of a day of use is still to be read.
+- The release tool says whether root's part changed between two versions (task 463,
+  branch `feat/git-policy-cli-the-release-says-whether-roots-part-changed`).
+- The wait for a release ends when the release is out (task 359,
+  branch `fix/git-policy-cli-the-wait-for-a-release-ends-when-the-release-is-out`):
+  on 2026-12-30 it took the real release for a rehearsal and waited for the long checks.
+- Issue 1770:
+  its three cases pass with the wrapper since `0.6.1-alpha.152` at the latest;
+  a test is to hold that (task 464,
+  branch `fix/git-policy-cli-a-scoped-commit-leaves-an-unrelated-staged-large-file-alone`).
 - The screen reader test of the nested session once missed the title of a dialog;
   the cause is not known
   ([what is ruled out](../troubleshooting/gtk4-dialog-screen-reader-test-once-missed-the-title.md)).
@@ -177,10 +159,6 @@ Each repair is in the installed release and has not been seen at work yet:
   and an index lock whose writer was killed half way goes on proof (task 322);
 - a killed removal finishes after a reboot (task 321);
 - a mounted worktree is never called unmounted (task 343).
-
-Root's half has the same version since 2026-12-29 20:26:
-one real add and one removal went well right after,
-and AppArmor refused nothing of the profile `zed`.
 
 ### `mvm`
 
@@ -342,7 +320,7 @@ Each is the owner's and stays in force until the owner changes it.
 [judgment]: ../decision/wrapper-merges-and-publishes-do-not-wait-for-reviews-or-mutation-runs.md
 [alpha-checks]: ../decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md
 [owner-answers-2026-12-24]: ../decision/owner-answers-of-2026-12-24-on-the-file-index-containers-test-builds-and-the-report-to-git.md
-[owner-answers-152]: ../decision/owner-answers-of-2026-12-29-on-version-152-root-and-the-system-log.md
+[owner-answer-153]: ../decision/owner-answer-of-2026-12-30-on-version-153-and-the-part-that-runs-as-root.md
 [owner-answers-2026-12-29]: ../decision/owner-answers-of-2026-12-29-on-two-releases-three-issues-and-the-backup-of-branches.md
 [add-seconds]: ../planning/where-the-seconds-of-an-ordinary-worktree-add-go-2026-12-29.md
 [buildah]: ../troubleshooting/buildah-context-overlay-keeps-a-zfs-worktree-busy.md
