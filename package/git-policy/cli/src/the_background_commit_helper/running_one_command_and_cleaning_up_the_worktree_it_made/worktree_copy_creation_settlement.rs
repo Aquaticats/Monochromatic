@@ -143,14 +143,14 @@ pub(crate) fn settle_creation(
         }
         None => false,
     };
-    let choose_rung_entered: bool = begin_step("chooseRung");
+    let choose_rung_entered = begin_step("chooseRung");
     // The record comes before real Git runs, so a command killed after Git returned still leaves a record of the worktree
     // it made; a command that will copy nothing records nothing. A destination that is registered already is no worktree
     // this command will make, so a record naming it would tell every other command that worktree is still being filled.
     let copies: bool = !registered_before
         && observation.source_root.is_some()
         && !matches!(&observation.selection, CopySelection::Paths(paths) if paths.is_empty());
-    let record_destination_entered: bool = begin_step("recordDestination");
+    let record_destination_entered = begin_step("recordDestination");
     // The record names the source and the selection as well as the destination, so a command killed before its copy ran
     // leaves everything the next command needs to make that copy itself. A selection of named paths is not one of the
     // two listings a record can name, so such a command records nothing and its worktree is named instead.
@@ -182,7 +182,7 @@ pub(crate) fn settle_creation(
     // directory Git fills copies into it, whatever its own Git then returns, and every command that finds the directory
     // there copies nothing. A rung that already made its destination settles it itself, so its identity is not reserved
     // again here.
-    let reserve_destination_entered: bool = begin_step("reserveDestination");
+    let reserve_destination_entered = begin_step("reserveDestination");
     // A rung may have made the destination already, as an empty subvolume Git fills: that object is this command's too,
     // and its rung settles it, so it is carried forward rather than reserved again. Otherwise one exclusive creation
     // decides the owner, and no other command's Git can be the one whose worktree this command fills.
@@ -207,7 +207,7 @@ pub(crate) fn settle_creation(
     };
     end_step(reserve_destination_entered);
     end_step(choose_rung_entered);
-    let git_add_entered: bool = begin_step("gitAdd");
+    let git_add_entered = begin_step("gitAdd");
     // The record names the Git the person's command started, so a command that runs after this one was killed can tell
     //  an add whose Git is still making the destination from one whose Git is gone.
     let naming_destination: Option<&Path> = invocation.destination.as_deref();
@@ -221,7 +221,7 @@ pub(crate) fn settle_creation(
     end_step(git_add_entered);
     let settled: Result<LadderResult, WorktreeCopyError> = match ran {
         Ok(status) => {
-            let finish_rung_entered: bool = begin_step("finishRung");
+            let finish_rung_entered = begin_step("finishRung");
             // The line Git's checkout prints goes to the standard output, and every note about what the add did instead goes to the stream this command was given, so a caller that hands in its own report reads the whole of it.
             let finished = ladder.finish(
                 status,
@@ -279,7 +279,7 @@ pub(crate) fn settle_creation(
     let mut another_commands_worktree: bool = false;
     let (copy_failure, created): (Option<WorktreeCopyError>, Vec<PathBuf>) =
         if git.succeeded() || invocation.destination.is_some() {
-            let copy_ignored_entered: bool = begin_step("copyIgnored");
+            let copy_ignored_entered = begin_step("copyIgnored");
             let copy_ignored_outcome = synchronize_after(
                 invocation,
                 observation,
@@ -349,7 +349,7 @@ pub(crate) fn settle_creation(
         && !unfilled
         && let Some(unused) = held.take()
     {
-        let release_unused_entered: bool = begin_step("releaseClaim");
+        let release_unused_entered = begin_step("releaseClaim");
         let released: Result<(), WorktreeCopyError> = if swapped {
             unused.settle_unsynced()
         } else {

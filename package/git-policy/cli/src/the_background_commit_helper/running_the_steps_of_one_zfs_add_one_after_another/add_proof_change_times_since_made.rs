@@ -148,7 +148,7 @@ pub(crate) fn no_entry_changed_since_it_was_made(
     record: &BindingRecord,
 ) -> Result<WritesAfterTheComparison, String> {
     let since: ChangeTime = the_time_a_change_counts_from(place, record)?;
-    let entered: bool = begin_step("zfsProofChangeTimes");
+    let entered = begin_step("zfsProofChangeTimes");
     let walked: Result<(WritesAfterTheComparison, Option<Vec<u8>>), String> =
         WritesAfterTheComparison::watch_every_folder_reading_change_times(place.destination, since);
     end_step(entered);

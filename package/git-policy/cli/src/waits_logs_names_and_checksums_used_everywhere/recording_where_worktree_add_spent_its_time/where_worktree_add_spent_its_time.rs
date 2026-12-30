@@ -10,8 +10,8 @@
 //! a durable write),
 //! timed on the monotonic clock;
 //! a step inside another is taken out of the outer one,
-//! so the steps are disjoint and what none covers is reported
-//!  as `otherMs`.
+//! while steps that overlap may add up to more than the whole,
+//! and what none covers is reported as `otherMs`.
 //! The record goes to the file only,
 //! in one append when the command ends,
 //! with no flush to disk,
@@ -43,9 +43,9 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_record::Recorder;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::TAG;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{
-    ACTIVE,
     NOTICE,
     WORK,
+    take_recording,
 };
 use std::path::PathBuf;
 use std::time::{
@@ -138,7 +138,7 @@ pub fn finish(exit_code: i32) {
 pub(crate) fn finish_attempt(outcome: Option<i32>) {
     // No notice from this attempt can outlive its answer or its handoff.
     NOTICE.set(None);
-    let taken: Option<(Instant, Recorder)> = ACTIVE.take();
+    let taken: Option<(Instant, Recorder)> = take_recording();
     let drained: Option<Vec<(String, Duration)>> = match WORK.lock() {
         Ok(mut work) => work.take(),
         Err(_poisoned) => None,

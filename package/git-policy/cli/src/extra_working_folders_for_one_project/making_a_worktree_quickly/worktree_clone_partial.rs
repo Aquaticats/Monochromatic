@@ -189,11 +189,11 @@ pub(crate) fn clone_the_unchanged(
         fence,
         host,
     }: PartialClone<'_> = work;
-    let read_entered: bool = begin_step("partRead");
+    let read_entered = begin_step("partRead");
     let read_outcome = read_tracked(source, entries);
     end_step(read_entered);
     let tracked: Tracked = read_outcome?;
-    let classify_entered: bool = begin_step("partClassify");
+    let classify_entered = begin_step("partClassify");
     let classify_outcome = split_the_tree(
         tracked.entries.as_slice(),
         tracked.indexed.as_slice(),
@@ -244,7 +244,7 @@ pub(crate) fn clone_the_unchanged(
             )
         ));
     }
-    let staged_entered: bool = begin_step("partStaged");
+    let staged_entered = begin_step("partStaged");
     let staged_outcome: Result<(), String> = match staged_paths(context, source) {
         Ok(staged) => match a_staged_path_among_the_clones(
             staged.as_slice(),
@@ -259,7 +259,7 @@ pub(crate) fn clone_the_unchanged(
     end_step(staged_entered);
     staged_outcome?;
     let cloned_count: usize = split.clones.len();
-    let beside_entered: bool = begin_step("conversionBesideTheClone");
+    let beside_entered = begin_step("conversionBesideTheClone");
     let (cloned, answered) = clone_these_bytes_beside(
         source,
         split.cloned_entries(tracked.entries.as_slice()),
@@ -284,7 +284,7 @@ pub(crate) fn clone_the_unchanged(
         tracked.entries.as_slice(),
         &set,
     );
-    let index_entered: bool = begin_step("partIndex");
+    let index_entered = begin_step("partIndex");
     let seed: Result<Vec<u8>, String> =
         index_of_the_tree(tracked.tree.as_slice(), &recorded, source.clean.hash_length);
     let index_outcome = match seed {

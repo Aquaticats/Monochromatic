@@ -111,7 +111,7 @@ pub(crate) fn install_the_index(
     written: &HashSet<Vec<u8>>,
     hash_length: usize,
 ) -> Result<String, String> {
-    let index_entered: bool = begin_step("cloneIndex");
+    let index_entered = begin_step("cloneIndex");
     let installed: Result<String, String> = install_index_in(
         admin,
         seed,
@@ -213,7 +213,7 @@ pub(crate) fn install_the_index_beside_the_write(
     written: &HashSet<Vec<u8>>,
     hash_length: usize,
 ) -> Result<PendingIndex, String> {
-    let index_entered: bool = begin_step("cloneIndex");
+    let index_entered = begin_step("cloneIndex");
     let written_index = write_index_under_a_name(
         admin,
         seed,

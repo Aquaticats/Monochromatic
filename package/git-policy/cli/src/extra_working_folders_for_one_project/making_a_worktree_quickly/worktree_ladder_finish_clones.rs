@@ -158,7 +158,7 @@ pub(super) fn serve_clones(
         return Err(reason);
     }
     if !decided.git_writes.is_empty() {
-        let write_entered: bool = begin_step("writeConversions");
+        let write_entered = begin_step("writeConversions");
         let mut pending_index = None;
         if let Some(held) = pending.as_ref() {
             pending_index = Some(held.path_in());
@@ -271,7 +271,7 @@ pub(super) fn clone_with_the_fence(
                 ) = part?;
                 return Ok((cloned.created, decided, Some(pending)));
             }
-            let beside_entered: bool = begin_step("conversionBesideTheClone");
+            let beside_entered = begin_step("conversionBesideTheClone");
             let (cloned, answered): (
                 ClonedBytes,
                 Option<Result<crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_fence::Fence, String>>,

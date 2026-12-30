@@ -22,6 +22,7 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
     Steps,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{
+    EnteredStep,
     begin_on_route,
     end_step,
     note,
@@ -65,7 +66,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 /// const answer = endStepWith(beginStep(name), runStep());
 /// ```
 pub(super) fn end_step_with<T>(
-    entered: bool,
+    entered: EnteredStep,
     result: T,
 ) -> T {
     end_step(entered);

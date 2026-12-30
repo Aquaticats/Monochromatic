@@ -298,7 +298,7 @@ pub(crate) fn the_clone_holds_only_the_adds_changes_with_cleanup<C: CleansUpTheC
         worktrees_parent.as_path(),
         device,
     )?;
-    let entered: bool = begin_step("zfsProofWatch");
+    let entered = begin_step("zfsProofWatch");
     let watched: Result<WritesAfterTheComparison, String> =
         WritesAfterTheComparison::watch_every_folder(clone_root);
     end_step(entered);
@@ -361,7 +361,7 @@ pub(crate) fn the_clone_holds_only_the_adds_changes_with_cleanup<C: CleansUpTheC
         );
         return Err(the_failure_and_its_cleanup(error, cleaned));
     }
-    let comparing: bool = begin_step("zfsProofCompare");
+    let comparing = begin_step("zfsProofCompare");
     let mounted_and_compared: Result<(), String> = mount_and_compare(
         device,
         temp_clone.as_str(),

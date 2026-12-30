@@ -97,8 +97,8 @@ fn the_add_s_own_steps_are_what_the_notice_names() {
                 None,
                 "no step is published before one is entered"
             );
-            let outer: bool = crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step("copyIgnored");
-            let inner: bool = crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step("git ls-files");
+            let outer = crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step("copyIgnored");
+            let inner = crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step("git ls-files");
             assert_eq!(
                 published().map(|(step, _began, _plain)| {
                     return step;
@@ -151,7 +151,7 @@ fn a_notice_is_printed_once_the_wait_is_over_and_stops_with_its_value() {
             let root: PathBuf =
                 crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("add-standing-printed");
             crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin(root.join("common"), false);
-            let standing: bool = crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step("gitAdd");
+            let standing = crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step("gitAdd");
             let (announced, heard): (std::sync::mpsc::Sender<String>, Receiver<String>) = channel();
             let notice: StandingNotice = begin_after(
                 Box::new(move |line: String| {
@@ -270,7 +270,7 @@ fn a_quiet_add_prints_no_line_and_a_loud_one_does() {
             let root: PathBuf =
                 crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("add-standing-quiet");
             crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin(root.join("common"), false);
-            let standing: bool = crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step("gitAdd");
+            let standing = crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step("gitAdd");
             let (quiet_lines, quiet_heard): (std::sync::mpsc::Sender<String>, Receiver<String>) =
                 channel();
             let quiet: StandingNotice = begin_quiet_after(

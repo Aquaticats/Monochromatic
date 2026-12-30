@@ -55,12 +55,12 @@ fn at(millis: u64) -> Duration {
 /// and a later step of the outer's name.
 fn nested() -> Recorder {
     let mut recorder: Recorder = Recorder::new(PathBuf::from("/nonexistent"));
-    recorder.enter("outer", at(OUTER_ENTER_MS));
-    recorder.enter("inner", at(INNER_ENTER_MS));
-    recorder.leave(at(INNER_LEAVE_MS));
-    recorder.leave(at(OUTER_LEAVE_MS));
-    recorder.enter("outer", at(SECOND_ENTER_MS));
-    recorder.leave(at(SECOND_LEAVE_MS));
+    let outer: u64 = recorder.enter("outer", at(OUTER_ENTER_MS));
+    let inner: u64 = recorder.enter("inner", at(INNER_ENTER_MS));
+    recorder.leave(inner, at(INNER_LEAVE_MS));
+    recorder.leave(outer, at(OUTER_LEAVE_MS));
+    let second: u64 = recorder.enter("outer", at(SECOND_ENTER_MS));
+    recorder.leave(second, at(SECOND_LEAVE_MS));
     return recorder;
 }
 
@@ -130,9 +130,9 @@ fn the_line_carries_the_exit_code_and_notes_escaped() {
 #[test]
 fn a_step_without_a_recorder_returns_its_body() {
     note("route", "ignored");
-    let entered: bool = begin_step("anything");
+    let entered = begin_step("anything");
     end_step(entered);
-    assert!(!entered, "no recording took the step");
+    assert!(!entered.is_recorded(), "no recording took the step");
 }
 
 /// A step whose body begins another step nests it through the real clock too.
@@ -159,8 +159,8 @@ fn steps_nest_through_the_thread_recorder() {
             let common: PathBuf = root.join(".git");
             std::fs::create_dir_all(common.as_path()).expect("common directory");
             begin(common.clone(), false);
-            let outer: bool = begin_step("outer");
-            let inner: bool = begin_step("inner");
+            let outer = begin_step("outer");
+            let inner = begin_step("inner");
             end_step(inner);
             end_step(outer);
             finish(0);
