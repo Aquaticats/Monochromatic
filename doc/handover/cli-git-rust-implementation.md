@@ -173,8 +173,7 @@ and make one real add.
 ### `mvm`
 
 - Machines on the Windows computer (task 170):
-  Linux machines without a network under Hyper-V,
-  and a long command that keeps its whole output in memory.
+  Linux machines without a network under Hyper-V.
 - Machines on the Mac (task 171):
   a Windows base for Arm that needs no click,
   and `run-commit` as a measured check.
