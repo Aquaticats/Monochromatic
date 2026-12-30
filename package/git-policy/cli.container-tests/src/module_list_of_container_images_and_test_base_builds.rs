@@ -189,7 +189,7 @@ pub mod source_snapshot_test_tree;
 #[path = "source_snapshot_vendor.rs"]
 pub mod source_snapshot_vendor;
 
-/// Pinned cargo-nextest archive checksum,
+/// Locked cargo-nextest release,
 /// cache and extraction.
 #[path = "source_snapshot_nextest.rs"]
 pub mod source_snapshot_nextest;
