@@ -327,18 +327,6 @@ fn crates_locking(
 }
 
 /// What:
-/// `fn move_crate(request, crate_dir, refused, candidates) -> Result<String, String>` tries the candidates in order in one crate root with `cargo update --package name@version --precise candidate` and returns the first that cargo accepts,
-/// or the empty text.
-/// Why:
-/// Cargo refuses a candidate the dependency graph cannot hold;
-/// the next one is tried,
-/// at most ten.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function moveCrate(args): Promise<string>
-/// ```
-/// What:
 /// `fn move_one(request, crate_dir, name, from_version, candidate) -> Result<bool, String>` runs one `cargo update --package
 /// name@from_version --precise candidate` in a crate root and says whether cargo accepted it.
 /// Why:
