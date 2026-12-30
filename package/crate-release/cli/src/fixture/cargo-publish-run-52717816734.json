@@ -1,0 +1,377 @@
+{
+  "conclusion": "",
+  "createdAt": "2026-12-30T09:06:40Z",
+  "headBranch": "release/monochromatic-git-policy-cli-0.6.1-alpha.153",
+  "jobs": [
+    {
+      "completedAt": "2026-12-30T09:08:04Z",
+      "conclusion": "success",
+      "databaseId": 163155782508,
+      "name": "detect",
+      "startedAt": "2026-12-30T09:06:48Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:09:04Z",
+      "conclusion": "success",
+      "databaseId": 163156514688,
+      "name": "publish-crate-alpha (monochromatic-git-policy-cli)",
+      "startedAt": "2026-12-30T09:08:11Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:17:12Z",
+      "conclusion": "success",
+      "databaseId": 163156514760,
+      "name": "test-crate (monochromatic-git-policy-cli)",
+      "startedAt": "2026-12-30T09:08:15Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:21:21Z",
+      "conclusion": "success",
+      "databaseId": 163156514788,
+      "name": "build-binary (monochromatic-git-policy-cli, x86_64-unknown-linux-gnu)",
+      "startedAt": "2026-12-30T09:08:06Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:14:59Z",
+      "conclusion": "success",
+      "databaseId": 163156514822,
+      "name": "build-binary (monochromatic-git-policy-cli, aarch64-unknown-linux-gnu)",
+      "startedAt": "2026-12-30T09:08:08Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:16:07Z",
+      "conclusion": "success",
+      "databaseId": 163156515101,
+      "name": "git-wrapper-release-check / build the release-check programs once",
+      "startedAt": "2026-12-30T09:08:11Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:08:14Z",
+      "conclusion": "success",
+      "databaseId": 163156515164,
+      "name": "git-wrapper-zfs-worktree-tests / select the test programs this run needs",
+      "startedAt": "2026-12-30T09:08:11Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:09:07Z",
+      "conclusion": "success",
+      "databaseId": 163156515234,
+      "name": "git-wrapper-zfs-worktree-tests / build the guest OpenZFS module once",
+      "startedAt": "2026-12-30T09:08:10Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:08:04Z",
+      "conclusion": "skipped",
+      "databaseId": 163156517250,
+      "name": "detection-result",
+      "startedAt": "2026-12-30T09:08:05Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:08:04Z",
+      "conclusion": "skipped",
+      "databaseId": 163156517420,
+      "name": "git-wrapper-zfs-worktree-tests / restart the boot unit and stop-line arms in a container on this runner",
+      "startedAt": "2026-12-30T09:08:05Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:08:04Z",
+      "conclusion": "skipped",
+      "databaseId": 163156517472,
+      "name": "async-prompt-speed",
+      "startedAt": "2026-12-30T09:08:05Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:20:23Z",
+      "conclusion": "success",
+      "databaseId": 163156598222,
+      "name": "git-wrapper-zfs-worktree-tests / build the ZFS add tests archive",
+      "startedAt": "2026-12-30T09:08:20Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:22:19Z",
+      "conclusion": "success",
+      "databaseId": 163156598239,
+      "name": "git-wrapper-zfs-worktree-tests / build the ZFS library removal tests archive",
+      "startedAt": "2026-12-30T09:08:21Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:34:14Z",
+      "conclusion": "success",
+      "databaseId": 163160873298,
+      "name": "git-wrapper-release-check / release gate stages run once",
+      "startedAt": "2026-12-30T09:16:13Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:30:10Z",
+      "conclusion": "success",
+      "databaseId": 163160873320,
+      "name": "git-wrapper-release-check / release checks beside the gate (part 2 of 3)",
+      "startedAt": "2026-12-30T09:16:13Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:37:35Z",
+      "conclusion": "success",
+      "databaseId": 163160873338,
+      "name": "git-wrapper-release-check / release checks beside the gate (part 3 of 3)",
+      "startedAt": "2026-12-30T09:16:15Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:34:39Z",
+      "conclusion": "success",
+      "databaseId": 163160873411,
+      "name": "git-wrapper-release-check / release gate stages (share 2 of 4)",
+      "startedAt": "2026-12-30T09:16:13Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "0001-01-01T00:00:00Z",
+      "conclusion": "",
+      "databaseId": 163160873434,
+      "name": "git-wrapper-release-check / release gate stages (share 4 of 4)",
+      "startedAt": "2026-12-30T09:16:14Z",
+      "status": "in_progress"
+    },
+    {
+      "completedAt": "2026-12-30T09:30:20Z",
+      "conclusion": "success",
+      "databaseId": 163160873450,
+      "name": "git-wrapper-release-check / release checks beside the gate (part 1 of 3)",
+      "startedAt": "2026-12-30T09:16:13Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:37:36Z",
+      "conclusion": "success",
+      "databaseId": 163160873518,
+      "name": "git-wrapper-release-check / release gate stages (share 3 of 4)",
+      "startedAt": "2026-12-30T09:16:14Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:33:12Z",
+      "conclusion": "success",
+      "databaseId": 163160873523,
+      "name": "git-wrapper-release-check / release gate stages (share 1 of 4)",
+      "startedAt": "2026-12-30T09:16:22Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:17:12Z",
+      "conclusion": "skipped",
+      "databaseId": 163161461075,
+      "name": "publish-crate (${{ matrix.crate }})",
+      "startedAt": "2026-12-30T09:17:13Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:17:12Z",
+      "conclusion": "skipped",
+      "databaseId": 163161462187,
+      "name": "publish-crate-stage-2 (${{ matrix.crate }})",
+      "startedAt": "2026-12-30T09:17:13Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:17:13Z",
+      "conclusion": "skipped",
+      "databaseId": 163161463522,
+      "name": "publish-crate-stage-3 (${{ matrix.crate }})",
+      "startedAt": "2026-12-30T09:17:13Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:25:01Z",
+      "conclusion": "success",
+      "databaseId": 163163169862,
+      "name": "git-wrapper-zfs-worktree-tests / share (add-family 6)",
+      "startedAt": "2026-12-30T09:20:30Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:25:14Z",
+      "conclusion": "success",
+      "databaseId": 163163169879,
+      "name": "git-wrapper-zfs-worktree-tests / share (add-family 2)",
+      "startedAt": "2026-12-30T09:20:30Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:24:07Z",
+      "conclusion": "success",
+      "databaseId": 163163169881,
+      "name": "git-wrapper-zfs-worktree-tests / share (add-family 1)",
+      "startedAt": "2026-12-30T09:20:34Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:24:18Z",
+      "conclusion": "success",
+      "databaseId": 163163169903,
+      "name": "git-wrapper-zfs-worktree-tests / share (add-family 5)",
+      "startedAt": "2026-12-30T09:20:31Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:23:41Z",
+      "conclusion": "success",
+      "databaseId": 163163169904,
+      "name": "git-wrapper-zfs-worktree-tests / share (add-family 0)",
+      "startedAt": "2026-12-30T09:20:29Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:23:55Z",
+      "conclusion": "success",
+      "databaseId": 163163169915,
+      "name": "git-wrapper-zfs-worktree-tests / share (add-family 3)",
+      "startedAt": "2026-12-30T09:20:29Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:24:29Z",
+      "conclusion": "success",
+      "databaseId": 163163169918,
+      "name": "git-wrapper-zfs-worktree-tests / share (add-family 7)",
+      "startedAt": "2026-12-30T09:20:30Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:29:54Z",
+      "conclusion": "success",
+      "databaseId": 163163169924,
+      "name": "git-wrapper-zfs-worktree-tests / share (add-family 8)",
+      "startedAt": "2026-12-30T09:23:48Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:28:38Z",
+      "conclusion": "success",
+      "databaseId": 163163169935,
+      "name": "git-wrapper-zfs-worktree-tests / share (add-family 10)",
+      "startedAt": "2026-12-30T09:24:12Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:24:58Z",
+      "conclusion": "success",
+      "databaseId": 163163169939,
+      "name": "git-wrapper-zfs-worktree-tests / share (add-family 4)",
+      "startedAt": "2026-12-30T09:20:30Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:29:17Z",
+      "conclusion": "success",
+      "databaseId": 163163169988,
+      "name": "git-wrapper-zfs-worktree-tests / share (add-family 9)",
+      "startedAt": "2026-12-30T09:24:02Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:26:49Z",
+      "conclusion": "success",
+      "databaseId": 163163170005,
+      "name": "git-wrapper-zfs-worktree-tests / share (add-account 13)",
+      "startedAt": "2026-12-30T09:25:04Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:29:52Z",
+      "conclusion": "success",
+      "databaseId": 163163170095,
+      "name": "git-wrapper-zfs-worktree-tests / share (add-family 12)",
+      "startedAt": "2026-12-30T09:24:36Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:28:21Z",
+      "conclusion": "success",
+      "databaseId": 163163170127,
+      "name": "git-wrapper-zfs-worktree-tests / share (add-family 11)",
+      "startedAt": "2026-12-30T09:24:25Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:21:34Z",
+      "conclusion": "success",
+      "databaseId": 163163695077,
+      "name": "attest-binary",
+      "startedAt": "2026-12-30T09:21:27Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:22:08Z",
+      "conclusion": "success",
+      "databaseId": 163163812924,
+      "name": "create-release-alpha-tested (monochromatic-git-policy-cli)",
+      "startedAt": "2026-12-30T09:21:42Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:21:35Z",
+      "conclusion": "skipped",
+      "databaseId": 163163815568,
+      "name": "create-release (${{ matrix.crate }})",
+      "startedAt": "2026-12-30T09:21:35Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:21:35Z",
+      "conclusion": "skipped",
+      "databaseId": 163163815755,
+      "name": "create-release-alpha (${{ matrix.crate }})",
+      "startedAt": "2026-12-30T09:21:35Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:23:31Z",
+      "conclusion": "success",
+      "databaseId": 163164116010,
+      "name": "merge-release",
+      "startedAt": "2026-12-30T09:22:15Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:26:28Z",
+      "conclusion": "success",
+      "databaseId": 163164219270,
+      "name": "git-wrapper-zfs-worktree-tests / share (removal_lineage_arms 0)",
+      "startedAt": "2026-12-30T09:22:25Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:30:36Z",
+      "conclusion": "success",
+      "databaseId": 163168293650,
+      "name": "git-wrapper-zfs-worktree-tests / check every share and test",
+      "startedAt": "2026-12-30T09:30:01Z",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-30T09:37:52Z",
+      "conclusion": "success",
+      "databaseId": 163172483795,
+      "name": "git-wrapper-release-check / check every checks part and merge their logs",
+      "startedAt": "2026-12-30T09:37:42Z",
+      "status": "completed"
+    }
+  ],
+  "status": "in_progress",
+  "workflowName": "cargo-publish"
+}
