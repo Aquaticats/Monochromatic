@@ -608,6 +608,7 @@ fn push_git(
     .collect();
     environment.extend(scratch_environment());
     return PushGit {
+        global_prefix: Vec::new(),
         real_git: PathBuf::from(REAL_GIT),
         cwd: repo.to_path_buf(),
         environment,

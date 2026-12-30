@@ -65,6 +65,7 @@ fn fixture_environment() -> Vec<(OsString, OsString)> {
 /// The service's Git for a repository at `root`.
 fn push_git(root: &Path) -> PushGit {
     return PushGit {
+        global_prefix: Vec::new(),
         real_git: PathBuf::from("/usr/bin/git"),
         cwd: root.to_path_buf(),
         environment: fixture_environment(),

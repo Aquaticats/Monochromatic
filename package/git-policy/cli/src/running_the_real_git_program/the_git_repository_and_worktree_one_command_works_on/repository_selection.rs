@@ -280,6 +280,33 @@ pub fn without_repository_selection(global_prefix: &[OsString]) -> Vec<OsString>
     return kept;
 }
 
+/// What:
+///  The caller's global options as Git started in the folder its `-C` chain ends in needs them:
+///  the settings as written,
+///  and the repository they select by paths that no longer depend on where the command was typed.
+///  `directory` is the folder the command was typed in,
+///  before any `-C`.
+/// Why:
+///  A push the wrapper repeats,
+///  and the questions around it,
+///  start in the folder Git ended in,
+///  so a relative remote and a hook mean there what they meant to the typed push.
+///  The `-C` options are spent by then,
+///  and a relative `--git-dir` read a second time would name another repository.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const afterTheDirectoryChanges = (directory, prefix) => [...withoutRepositorySelection(prefix), ...fromGlobalOptions({ directory, globalPrefix: prefix })];
+/// ```
+pub(crate) fn after_the_directory_changes(
+    directory: &Path,
+    global_prefix: &[OsString],
+) -> Vec<OsString> {
+    let mut carried: Vec<OsString> = without_repository_selection(global_prefix);
+    carried.extend(from_global_options(directory, global_prefix));
+    return carried;
+}
+
 /// Selection controls stay out of the release executable.
 #[cfg(test)]
 #[path = "repository_selection_tests.rs"]

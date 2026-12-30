@@ -214,6 +214,7 @@ pub(crate) fn the_push_itself(
                 forward.overlay.as_slice(),
             ),
             lfs: false,
+            global_prefix: forward.repository_prefix.clone(),
         });
     }
     let noted: NotedRemoteTracking = if forward.held != HeldJudgement::LeftToGit {

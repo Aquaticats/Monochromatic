@@ -264,6 +264,7 @@ fn push_git_in(repository: &Path) -> PushGit {
     // The fixture's own home: a child that writes a scratch file writes it beside the fixtures.
     environment.extend(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::scratch_environment());
     return PushGit {
+        global_prefix: Vec::new(),
         real_git: PathBuf::from(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT),
         cwd: repository.to_path_buf(),
         environment,

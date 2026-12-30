@@ -46,7 +46,10 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of
     list,
 };
 
-use crate::the_background_commit_helper::landing_commits::held_commit_replay::value_now;
+use crate::the_background_commit_helper::landing_commits::held_commit_replay::{
+    context_of,
+    value_now,
+};
 use crate::the_background_commit_helper::landing_commits::held_commit_settle_carrying_the_change::carry;
 use crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled;
 use crate::the_background_commit_helper::landing_commits::held_commit_settle_the_intent_of_a_batch::{
@@ -56,6 +59,7 @@ use crate::the_background_commit_helper::landing_commits::held_commit_settle_the
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_answers_without_moving::{
     after_a_settled_batch,
     detached_kept,
+    refusal_before_the_lock,
     stays_kept,
 };
 use crate::whether_a_settlement_may_clear_a_reference_lock::clearing::Clearing;
@@ -101,43 +105,6 @@ pub fn one(
 ) -> Settled {
     let acting: GitContext = context_of(git, held);
     return one_for(&acting, held, clearing);
-}
-
-/// What:
-///  The Git context every start of a settlement runs in:
-///  the caller's,
-///  with the repository the record names after whatever its own options wrote.
-/// Why:
-///  A Git directory beside the work tree is found only when it is named,
-///  and the record's absolute paths must win over an earlier relative option
-///  (`repository_selection.rs`,
-///  `of_paths`):
-///  Git reads the last of two `--git-dir` options
-///  (measured on 2026-11-10 with 2.56.0,
-///  `git --git-dir=a --git-dir=b rev-parse --absolute-git-dir` answers `b`,
-///  and the same line the other way round answers `a`),
-///  so the record's selection goes after the caller's own.
-///  The caller's own options stay in front,
-///  so a plain layout keeps the context it was given and nothing starts Git that would not have.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const acting = { ...context, globalPrefix: [...context.globalPrefix, ...ofPaths(held.gitDir, held.repository)] };
-/// ```
-fn context_of(
-    git: &GitContext,
-    held: &Held,
-) -> GitContext {
-    let mut prefix: Vec<std::ffi::OsString> = git.global_prefix.clone();
-    prefix.extend(crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::of_paths(
-        held.git_dir.as_path(),
-        held.repository.as_path(),
-    ));
-    return GitContext {
-        global_prefix: prefix,
-        common_dir: Some(held.common_dir.clone()),
-        ..git.clone()
-    };
 }
 
 /// What:
@@ -209,6 +176,11 @@ fn one_for(
     };
     // A control stops a second settlement that already passed the readiness look, before it takes the index lock.
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("held-after-readiness");
+    if let Some(current) = value_now(git, held)
+        && let Some(settled) = refusal_before_the_lock(git, held, &intent, current.as_str())
+    {
+        return settled;
+    }
     // The entries are installed under Git's index lock, taken before the branch moves and before the index file is recorded, so
     //  nothing can stage between that look and the installation (`index_lock_of`).
     let mut lock: Option<crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::holding_the_lock_after_it_is_placed::IndexLock> =

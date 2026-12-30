@@ -78,6 +78,7 @@ fn world(name: &str) -> World {
 /// asking the fixture's own real Git with no configuration of the account's.
 fn push_git(world: &World) -> PushGit {
     return PushGit {
+        global_prefix: Vec::new(),
         real_git: PathBuf::from(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT),
         cwd: world.repo.clone(),
         environment: crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::scratch_environment(),
