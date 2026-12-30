@@ -701,6 +701,37 @@ checked only as far as this section says.
   both return early under Wine with one sentence,
   as the two earlier delete-pending tests do.
 
+### A rescan test removed a file the warming sweep still held
+
+Checked 2026-12-29T19:34:47-05:00 by Claude on a rented Beam machine.
+
+- Symptom:
+  the nightly `test.windows-gnu` job of run 52520269677 failed once with
+  `assertion failed: !controller.queue.tracks().contains(&b)` at `src/controller_tests.rs:402` in
+  `controller::tests::rescan_reflects_disk_and_preserves_selection_by_path`.
+- Cause:
+  a rescan that changes the list starts a warming measurement sweep
+  (`package/music-player/desktop-app/src/controller_refresh.rs:523`,
+  `self.start_queue_measurement();`).
+  The sweep measures the fixtures on other threads.
+  With a planted 5 s delay after the `b.flac` handle opened in `decode::open`,
+  and a 500 ms delay after the sweep was spawned,
+  the test failed at the same assertion under Wine while the delay was held.
+  Wine keeps a deleted file's directory name listed until its last handle closes,
+  as the section "Wine keeps a deleted open file's name visible" records;
+  Windows removes the name at once.
+  So a person cannot meet this in the program,
+  only the Wine test can.
+- Fix:
+  after the first rescan,
+  the test waits for the sweep's terminal `SweepReport::Progress` report for that generation before it removes `b`
+  (`package/music-player/desktop-app/src/controller_tests.rs:387`).
+  That report is sent after the sweep's workers have ended and closed their
+  files (`package/music-player/desktop-app/src/measure.rs:432` to `:442`).
+  The same planted-delay run then passed under Wine.
+  No fixed pause and no Wine skip was added;
+  the test still runs on Windows and on the other systems.
+
 ### The ui_search_ingest tests hung joining the service threads under Wine
 
 Three tests hung for 300 s every Wine run:
