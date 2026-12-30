@@ -128,14 +128,14 @@ A change of ZFS code gets one run of the ZFS suite before.
   the rehearsal of the next release runs it on all of them together.
 - The next release,
   `0.6.1-alpha.153`,
-  waits for its rehearsal with both long checks,
-  and then for the owner's yes.
-- The release check runs in shares and builds its programs once
-  ([its times][release-check-at-github]);
-  a whole run with the checks on three machines has not been seen yet.
-- No unit test of the Pi driver may judge how fast the machine is:
-  three such tests turned `main` red in the night of 2026-12-30
-  (branch `test/pi-shared-subagent-driver-no-test-judges-the-speed-of-the-machine`).
+  is rehearsed
+  ([52695554537](https://github.com/Aquaticats/Monochromatic/actions/runs/52695554537)):
+  the ZFS suite was green with every quicker step of an add together,
+  and one test of 16,445 was red.
+  That test took a read on another thread for a second read of the fence;
+  it is mended on `main`,
+  and no line of the program changed after the rehearsal.
+  The release waits for a green run of `main` and for [the owner's yes][owner-questions].
 - The screen reader test of the nested session once missed the title of a dialog;
   the cause is not known
   ([what is ruled out](../troubleshooting/gtk4-dialog-screen-reader-test-once-missed-the-title.md)).

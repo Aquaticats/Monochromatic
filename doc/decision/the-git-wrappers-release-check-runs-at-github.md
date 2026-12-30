@@ -138,4 +138,8 @@ from the runs named here.
 - In that run the longer checks job compiled three packages beside each other for 26 minutes,
   and the other one was over after 11,
   so the checks stand on three machines now.
-  Its time stands here once a whole run has shown it.
+  With them the check took 30 minutes in the rehearsal of `0.6.1-alpha.153`
+  ([52695554537](https://github.com/Aquaticats/Monochromatic/actions/runs/52695554537),
+  2026-12-30),
+  beside the ZFS suite and the builds of the same run.
+  The tests in their shares end last now.

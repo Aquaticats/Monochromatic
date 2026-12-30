@@ -30,6 +30,49 @@ Entries that left this file are kept whole:
 [moved out on 2026-12-25](questions-for-the-owner-moved-out-2026-12-25/README.md),
 [sorted on 2026-12-15](questions-for-the-owner-sorted-2026-12-15/README.md).
 
+## Release and install version 153 of the Git program
+
+Written on 2026-12-30.
+Version 153 is ready:
+its rehearsal ran every test,
+and what it found is mended.
+What you would notice:
+
+- A new worktree is made in fewer steps.
+  How many seconds that saves is measured with the first real ones;
+  they take about six seconds now.
+- When somebody else pushes at the same moment,
+  your first push of a branch still ends well and remembers where the branch belongs,
+  without pushing a second time.
+- The timing logs in `.git` stay short.
+
+The choices:
+
+1.  Release it,
+    and install it for your account and for root (recommended).
+    The root part needs one touch of the security key,
+    and I ask right before it.
+    For it:
+    everything above works from then on.
+    Against it:
+    a new version can always bring a new fault.
+2.  Release it and install it for your account only.
+    For it:
+    no key.
+    Against it:
+    the root helper stays at version 152 until later.
+3.  Wait.
+    For it:
+    nothing changes.
+    Against it:
+    the quicker worktrees wait too.
+
+Ranking:
+1 before 2,
+because both halves then have the same version;
+2 before 3,
+because most of the gain is in the account's half.
+
 ## Ask on 2027-01-31: does the owner want the Apple developer account
 
 Asked on 2026-12-25;
