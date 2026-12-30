@@ -167,19 +167,20 @@ pub(crate) enum StackingStep {
 /// How the push the person typed ended,
 /// what an integration of its failure needs,
 /// and the run of that push itself.
-use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::push_stacking_a_remote_behind_the_push::{
-    UpstreamRecording,
-    record_upstream_after_repeat,
-};
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::push_stacking_a_remote_behind_the_push::UpstreamRecording;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::push_stacking_the_command_itself::{
     PushOutcome,
     already_holds_its_object,
     say_the_remote_holds_it,
     source_branch_ref,
     the_push_itself,
-    the_same_push_again,
     the_words_of_a_stopped_integration,
     the_words_of_an_integration,
+};
+/// The local upstream writes a published push ends in.
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::push_stacking_the_upstream_record::{
+    record_upstreams,
+    targets_of_updates,
 };
 
 /// What the integration decides before it starts.
@@ -194,9 +195,6 @@ enum BeforeTheIntegration {
     Ended(i32),
     /// The integration runs.
     Integrating(Box<Integrating>),
-    /// The destinations hold everything the push sends,
-    /// and the push runs once more to record its upstream.
-    PushAgain,
     /// The destinations stand behind the push,
     /// and only the references still to send are made again.
     Repeat(Box<crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::push_stacking_a_remote_behind_the_push::RefusedUpdatesRepeat>),
@@ -277,9 +275,8 @@ fn before_the_integration(
             TAG,
             "every destination of the failed push already holds the object it sends, so nothing is left to push",
         );
-        if held == HeldJudgement::JudgedThenPushedAgain {
-            return BeforeTheIntegration::PushAgain;
-        }
+        let targets = targets_of_updates(&git, updates.as_slice(), &forward.upstream);
+        record_upstreams(&git, &forward.upstream, targets.as_slice(), stderr);
         say_the_remote_holds_it(stderr);
         return BeforeTheIntegration::Ended(0);
     }
@@ -299,6 +296,7 @@ fn before_the_integration(
                 region.as_slice(),
                 updates.as_slice(),
                 &noted,
+                &forward.upstream,
                 code,
             )
     {
@@ -360,7 +358,7 @@ fn before_the_integration(
             rejected,
             crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task,
         ),
-        upstream: UpstreamRecording::new(forward, held),
+        upstream: UpstreamRecording::new(forward),
     }));
 }
 
@@ -380,7 +378,6 @@ fn continue_the_integration(
     mut integrating: Box<Integrating>,
     answered: Option<i32>,
     stderr: &mut dyn Write,
-    forced_arm: &dyn crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
 ) -> StackingStep {
     let stepped: Result<ReconcileStep, SingleFlightError> = match answered {
         Some(code) => enter_the_runtime(integrating.reconciling.answer(PushAttempt {
@@ -411,9 +408,8 @@ fn continue_the_integration(
             );
             let recorded: i32 = integrating.upstream.after_publication(
                 &integrating.reconciling.git,
-                integrating.reconciling.plan.branch_ref.as_deref(),
+                &integrating.reconciling.plan,
                 code,
-                forced_arm,
                 stderr,
             );
             StackingStep::Done(recorded)
@@ -422,7 +418,6 @@ fn continue_the_integration(
             destination,
             merge_oid,
         } => {
-            integrating.upstream.remember_merge(merge_oid.as_str());
             let command: NextCommand = gated_merge_push(
                 &integrating.reconciling.git,
                 integrating.global_prefix.as_slice(),
@@ -466,39 +461,32 @@ pub(crate) fn stacking_step(
                     ..
                 } => match before_the_integration(ending, &forward, stderr) {
                     BeforeTheIntegration::Ended(code) => StackingStep::Done(code),
-                    BeforeTheIntegration::PushAgain => {
-                        // What: `&forward` lends the plan of the push to the second run.
-                        // Why:  The second run has the same words, streams and settlement as the first.
-                        //
-                        // In TS you'd write (pseudocode):
-                        // ```ts
-                        // const again = theSamePushAgain(forward, forcedArm);
-                        // ```
-                        let again: i32 = the_same_push_again(&forward, forced_arm);
-                        if again == 0 {
-                            say_the_remote_holds_it(stderr);
-                        }
-                        StackingStep::Done(again)
-                    }
                     BeforeTheIntegration::Repeat(repeat) => {
+                        let (git_for_record, upstream_targets) = repeat.recording_parts();
                         let code: i32 =
                             crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::push_stacking_a_remote_behind_the_push::repeat_refused_updates(
                                 &forward,
                                 *repeat,
                                 forced_arm,
                             );
-                        let recorded: i32 =
-                            record_upstream_after_repeat(&forward, code, forced_arm, stderr);
-                        StackingStep::Done(recorded)
+                        if code == 0 {
+                            record_upstreams(
+                                &git_for_record,
+                                &forward.upstream,
+                                upstream_targets.as_slice(),
+                                stderr,
+                            );
+                        }
+                        StackingStep::Done(code)
                     }
                     BeforeTheIntegration::Integrating(integrating) => {
-                        continue_the_integration(integrating, None, stderr, forced_arm)
+                        continue_the_integration(integrating, None, stderr)
                     }
                 },
             }
         }
         StackingState::Integrating(integrating) => {
-            continue_the_integration(integrating, answered, stderr, forced_arm)
+            continue_the_integration(integrating, answered, stderr)
         }
     };
 }

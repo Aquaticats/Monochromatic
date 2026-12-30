@@ -355,32 +355,20 @@ fn a_failed_push_is_judged_by_everything_it_asked_for() {
         (&[], options, HeldJudgement::LeftToGit),
         (&[], signing, HeldJudgement::LeftToGit),
         (&["--no-signed"], signing, HeldJudgement::Judged),
-        (
-            &["-u", "origin", "topic"],
-            plain,
-            HeldJudgement::JudgedThenPushedAgain,
-        ),
-        (
-            &["-u", "origin", ":"],
-            plain,
-            HeldJudgement::JudgedThenPushedAgain,
-        ),
-        (&[], auto_upstream, HeldJudgement::JudgedThenPushedAgain),
-        (&["-u", "--force"], plain, HeldJudgement::LeftToGit),
-        (
-            &["-u", "--force-with-lease"],
-            plain,
-            HeldJudgement::LeftToGit,
-        ),
-        (&["-u", "--mirror"], plain, HeldJudgement::LeftToGit),
+        (&["-u", "origin", "topic"], plain, HeldJudgement::Judged),
+        (&["-u", "origin", ":"], plain, HeldJudgement::Judged),
+        (&[], auto_upstream, HeldJudgement::Judged),
+        (&["-u", "--force"], plain, HeldJudgement::Judged),
+        (&["-u", "--force-with-lease"], plain, HeldJudgement::Judged),
+        (&["-u", "--mirror"], plain, HeldJudgement::Judged),
         (
             &["-u", "--delete", "origin", "topic"],
             plain,
-            HeldJudgement::LeftToGit,
+            HeldJudgement::Judged,
         ),
-        (&["-u", "--prune"], plain, HeldJudgement::LeftToGit),
-        (&["-u", "origin", "+topic"], plain, HeldJudgement::LeftToGit),
-        (&["-u", "origin", ":topic"], plain, HeldJudgement::LeftToGit),
+        (&["-u", "--prune"], plain, HeldJudgement::Judged),
+        (&["-u", "origin", "+topic"], plain, HeldJudgement::Judged),
+        (&["-u", "origin", ":topic"], plain, HeldJudgement::Judged),
     ];
     for (words, configured, expected) in cases {
         let region: Vec<std::ffi::OsString> = words.iter().map(std::ffi::OsString::from).collect();

@@ -59,7 +59,15 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
     Action,
     PushForward,
 };
+/// The upstream request the typed push carries and the branch reader it uses before the push runs.
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::push_stacking_the_upstream_record::{
+    current_branch_of,
+    upstream_request,
+};
+/// The coordinator's Git for the branch read before the push runs.
+use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
 use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
+use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::external_git_command::effective_directory;
 use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::after_the_directory_changes;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::forwarded_command::{
@@ -113,16 +121,22 @@ use std::path::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function needsLfsUpload(command, realGit, overlay): [boolean, string, settings];
+/// function needsLfsUpload(command, realGit, overlay): [boolean, string, settings, configured, snapshot];
 /// ```
 fn needs_lfs_upload(
     command: &ResolvedCommand,
     real_git: &Path,
     overlay: &[(OsString, OsString)],
     start: &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory,
-) -> (bool, String, Option<Vec<(String, String)>>, ConfiguredPush) {
+) -> (
+    bool,
+    String,
+    Option<Vec<(String, String)>>,
+    ConfiguredPush,
+    Option<ConfigSnapshot>,
+) {
     if command.word() != b"push" {
-        return (false, String::new(), None, ConfiguredPush::default());
+        return (false, String::new(), None, ConfiguredPush::default(), None);
     }
     // A push region that does not parse is not known to be a dry run.
     let dry_run: bool = match parse_push_region(command.region(), &[]) {
@@ -142,7 +156,7 @@ fn needs_lfs_upload(
     };
     let warning: String = external_hooks_warning(snapshot.as_ref()).unwrap_or_default();
     if dry_run {
-        return (false, warning, None, ConfiguredPush::default());
+        return (false, warning, None, ConfiguredPush::default(), None);
     }
     return match snapshot {
         Some(found) => {
@@ -154,7 +168,7 @@ fn needs_lfs_upload(
                 None
             };
             let configured: ConfiguredPush = configured_push(&found);
-            (uses, warning, settings, configured)
+            (uses, warning, settings, configured, Some(found))
         }
         // A configuration that cannot be read may ask for submodules.
         None => (
@@ -165,6 +179,7 @@ fn needs_lfs_upload(
                 asks_for_submodules: true,
                 ..ConfiguredPush::default()
             },
+            None,
         ),
     };
 }
@@ -317,11 +332,12 @@ pub(crate) fn stack_if_push(
     };
     let command: ResolvedCommand =
         resolve_forwarded_command(&context, environment, arguments.as_slice(), start.path());
-    let (lfs, hook_warning, lfs_settings, configured): (
+    let (lfs, hook_warning, lfs_settings, configured, snapshot): (
         bool,
         String,
         Option<Vec<(String, String)>>,
         ConfiguredPush,
+        Option<ConfigSnapshot>,
     ) = needs_lfs_upload(&command, real_git.as_path(), overlay.as_slice(), start);
     let stderr_with_warning: String = format!("{stderr}{hook_warning}");
     let stacked_already: bool = environment_value(environment, STACKED_PUSH_MARKER).is_some();
@@ -355,11 +371,35 @@ pub(crate) fn stack_if_push(
             String::new()
         };
         let global_prefix: &[OsString] = &command.arguments[..command.subcommand_index];
-        let working_directory: Option<PathBuf> = start
-            .path()
-            .map(|directory| return effective_directory(directory, global_prefix));
+        let working_directory: Option<PathBuf> = match start.path() {
+            Some(directory) => Some(effective_directory(directory, global_prefix)),
+            None => None,
+        };
         let starting: &Path = start.path().unwrap_or(Path::new("."));
         let repository_prefix: Vec<OsString> = after_the_directory_changes(starting, global_prefix);
+        let current_branch: Option<String> = if configured.sets_up_upstream {
+            match working_directory.as_ref() {
+                Some(cwd) => {
+                    let planning_git: PushGit = PushGit {
+                        real_git: real_git.clone(),
+                        cwd: cwd.clone(),
+                        environment: environment_with_overlay(environment, overlay.as_slice()),
+                        lfs: false,
+                        global_prefix: repository_prefix.clone(),
+                    };
+                    current_branch_of(&planning_git)
+                }
+                None => None,
+            }
+        } else {
+            None
+        };
+        let upstream = upstream_request(
+            command.region(),
+            configured,
+            snapshot.as_ref(),
+            current_branch.as_deref(),
+        );
         return Action::ForwardPush {
             forward: Box::new(PushForward {
                 real_git,
@@ -373,6 +413,7 @@ pub(crate) fn stack_if_push(
                 lfs_destination: push_destination,
                 stack,
                 held,
+                upstream,
                 // A command the caller could not name a directory for keeps the ending it always had.
                 start_directory: working_directory,
                 repository_prefix,

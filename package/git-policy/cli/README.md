@@ -958,9 +958,19 @@ run the real Git unchanged.
   and the report says so,
    naming the command that brings it to the merge from a checkout of that branch.
   A push that records an upstream (`--set-upstream`,
-   `push.autoSetupRemote`) runs once more after its branch follows the merge,
-   so Git records the upstream;
-   a push whose settings ask for none records none.
+   or `push.autoSetupRemote` for a branch that has none) has the same `branch.<name>.remote`,
+  `branch.<name>.merge`
+   and,
+  where `branch.autoSetupRebase` asks,
+  `branch.<name>.rebase` written locally for each branch it published,
+   also when the branch did not follow the merge and when options or settings left the judgement to Git;
+   no second push runs.
+   An upstream the branch already has changes only where Git's own push would change it:
+   `--set-upstream` overwrites it and `push.autoSetupRemote` does not.
+   When that write fails,
+   one line names Git's reason and a command that records the setting,
+   and the exit status stays the publication's.
+   A push whose settings ask for none records none.
   Forced,
   deleting,
   mirroring,
@@ -983,7 +993,10 @@ run the real Git unchanged.
    another remote,
    tags and forced pushes.
   A push that records an upstream (`--set-upstream`,
-   `push.autoSetupRemote`) runs once more so that Git records it.
+   or `push.autoSetupRemote` for a branch that has none)
+   has those settings written locally for each branch it published,
+   also when the destination already held what it sends,
+   and no second push runs.
   When the remote's value is an ancestor of what the push sends,
    the push is made again within the shared bound for a question put to a remote,
    and a push of several refs repeats only what was refused;

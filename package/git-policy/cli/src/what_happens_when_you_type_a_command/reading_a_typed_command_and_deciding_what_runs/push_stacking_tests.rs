@@ -7,6 +7,8 @@ use super::*;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in::PushForward;
 /// How a failed push is judged.
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_push::HeldJudgement;
+/// The upstream settings a typed push asks Git to record.
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in::UpstreamRequest;
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
@@ -246,6 +248,7 @@ fn stack(
         lfs_destination: None,
         stack: true,
         held: HeldJudgement::Judged,
+        upstream: UpstreamRequest::default(),
         start_directory: Some(race.local.clone()),
         repository_prefix: Vec::new(),
     };
@@ -271,14 +274,6 @@ fn stack(
             return (code, String::from_utf8_lossy(&err).into_owned());
         }
         BeforeTheIntegration::Integrating(integrating) => StackingState::Integrating(integrating),
-        // What: this helper states a push that records no upstream, so it is never asked to run again.
-        // Why:  A silent status would hide a defect of the fixture.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // throw new Error('a push that records no upstream is never run again');
-        // ```
-        BeforeTheIntegration::PushAgain => std::unreachable!("this push records no upstream"),
         BeforeTheIntegration::Repeat(_) => {
             std::unreachable!("this helper's remote is never behind the push")
         }
@@ -638,6 +633,7 @@ fn a_push_whose_git_a_signal_ended_keeps_the_signal() {
             lfs_destination: None,
             stack: false,
             held: HeldJudgement::LeftToGit,
+            upstream: UpstreamRequest::default(),
             start_directory: Some(root.clone()),
             repository_prefix: Vec::new(),
         };

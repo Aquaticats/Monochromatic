@@ -44,13 +44,13 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 /// What every line a run adds begins with,
 /// which the line about a push that sent nothing repeats.
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::words_and_limits_of_a_reconcile::run_line_prefix;
+/// The read-only query runner's argument builder.
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::words_and_limits_of_a_reconcile::argv;
 /// The failure a stop of the integration answers.
 use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::one_push_attempt_and_its_failure::SingleFlightError;
 /// The destination and object names the push would send.
 use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::one_pushed_ref_and_query_limits::PushUpdate;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward::run_forwarded_git;
-/// The argument builder of the reconcile words.
-use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::words_and_limits_of_a_reconcile::argv;
 /// Owned OS strings for Git arguments.
 /// What:
 ///  How a failed push is judged by what its destinations hold.
@@ -286,26 +286,6 @@ pub(crate) fn the_push_itself(
 }
 
 /// What:
-///  Run the typed push once more,
-///  with the same words and streams,
-///  and answer with its status.
-/// Why:
-///   Git records no upstream for a reference the destination refused,
-///  and does record it for one it finds up to date;
-///  the LFS objects went up before the first run.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function theSamePushAgain(forward, forcedArm): number
-/// ```
-pub(crate) fn the_same_push_again(
-    forward: &crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in::PushForward,
-    forced_arm: &dyn crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
-) -> i32 {
-    return the_push_again_with_arguments(forward, forward.arguments.as_slice(), forced_arm);
-}
-
-/// What:
 ///  Run the person's push again with the same streams and the arguments given.
 /// Why:
 ///   A push that repeats only its refused references keeps the settlement,
@@ -379,7 +359,9 @@ pub(crate) fn source_branch_ref(
     let arguments: Vec<OsString> = argv(&["rev-parse", "--symbolic-full-name", local_ref]);
     return match run_query(git, arguments.as_slice()) {
         Ok(answer) if answer.code == Some(0) => {
-            let printed: String = String::from_utf8_lossy(&answer.stdout).trim().to_owned();
+            let printed: String = String::from_utf8_lossy(answer.stdout.as_slice())
+                .trim()
+                .to_owned();
             if printed.starts_with("refs/heads/") {
                 Some(printed)
             } else {
