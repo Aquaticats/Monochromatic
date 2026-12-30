@@ -31,7 +31,7 @@ in `doc/troubleshooting/` and in the lane evidence files `doc/handover/cli-git-*
 The append-only log that preceded this page ends at commit `e10b8186bc`;
 `git show e10b8186bc:doc/handover/cli-git-rust-implementation.md` prints it.
 
-## Current state at 2026-12-30T00:11:00-05:00
+## Current state at 2026-12-30T01:20:00-05:00
 
 - Git wrapper.
   Release `0.6.1-alpha.152` is installed for the account and for root since 2026-12-29 20:26
@@ -51,8 +51,11 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   section "Mount /var/log before the flush",
   is installed too and works from the next boot on.
 - What goes into the next release so far:
-  a first push that is asked again records its upstream,
-  and a new worktree's Cargo look is handed over at once while the commit service relinks that worktree.
+  new worktrees are made in fewer steps,
+  a first push that the wrapper finished records its upstream without a second push,
+  a new worktree's Cargo look is handed over at once while the commit service relinks that worktree,
+  the commit service keeps the timing logs short,
+  and two Git steps at once each keep their own time in the timing record.
 - Release rule (WNR):
   only an alpha for a critical bug or speed fix goes out without the owner;
   every other release waits for the owner's yes.
@@ -103,7 +106,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Open work
 
 Task numbers are the session's task list.
-The items of the wrapper's releases hold the state of 2026-12-30T00:11:00-05:00.
+The items of the wrapper's releases hold the state of 2026-12-30T01:20:00-05:00.
 
 ### With authors
 
@@ -123,18 +126,16 @@ A change of ZFS code gets one run of the ZFS suite before.
   and a preflight that reads the tracked files once.
   The ZFS suite ran on the first three branch by branch;
   the rehearsal of the next release runs it on all of them together.
-- The next release waits for one repair:
-  a push the wrapper finished runs the person's push a second time to record the upstream,
-  and a branch switched meanwhile would be published instead
-  (found by an independent reading on 2026-12-30,
-  in no release;
-  branch `fix/git-policy-cli-the-upstream-is-recorded-without-a-second-push`).
-- The timing record gives overlapping Git steps each other's time
-  (branch `fix/git-policy-cli-two-git-steps-at-once-keep-their-own-time`).
-- The release gate runs its tests in shares on several GitHub machines
-  (branch `perf/git-policy-cli-the-release-gate-tests-run-in-shares-at-github`),
-  and builds its programs once
-  (branch `perf/git-policy-cli-the-release-check-builds-its-programs-once`).
+- The next release,
+  `0.6.1-alpha.153`,
+  waits for its rehearsal with both long checks,
+  and then for the owner's yes.
+- The release check runs in shares and builds its programs once
+  ([its times][release-check-at-github]);
+  a whole run with the checks on three machines has not been seen yet.
+- No unit test of the Pi driver may judge how fast the machine is:
+  three such tests turned `main` red in the night of 2026-12-30
+  (branch `test/pi-shared-subagent-driver-no-test-judges-the-speed-of-the-machine`).
 - The screen reader test of the nested session once missed the title of a dialog;
   the cause is not known
   ([what is ruled out](../troubleshooting/gtk4-dialog-screen-reader-test-once-missed-the-title.md)).
@@ -367,3 +368,4 @@ Each is the owner's and stays in force until the owner changes it.
 [git-push-defect]: ../troubleshooting/git-push-dry-run-with-push-options-ends-without-a-word.md
 [dirty-main]: ../decision/cli-git-zfs-dirty-main-restore-fallback-proof-window-and-slot.md
 [no-whole-run-first]: ../decision/a-change-goes-to-main-without-a-whole-github-run-first.md
+[release-check-at-github]: ../decision/the-git-wrappers-release-check-runs-at-github.md#how-long-the-check-takes
