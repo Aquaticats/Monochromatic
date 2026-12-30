@@ -192,6 +192,9 @@ fn start_the_unit(fixture: &Fixture) -> i32 {
             "--user",
             "--unit",
             THE_UNITS_NAME,
+            // The manager answers a unit of this type once its program runs,
+            // so the namespace and the working directory the phase reads are the program's own by then.
+            "--service-type=exec",
             "--property=PrivateMounts=yes",
             "--property=PrivateUsers=yes",
             "/usr/bin/sleep",
