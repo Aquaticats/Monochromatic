@@ -539,7 +539,10 @@ await describe({
             await using _waitSettled = {
               async [Symbol.asyncDispose](): Promise<void> {
                 await releaseTwo();
-                await Promise.allSettled([waiting]);
+                await Promise.allSettled([withinHangBound({
+                  what: 'the gate to end',
+                  attempt: waiting,
+                })]);
               },
             };
             // The first notice arrives once the grace before it passed, so the next timer is the far-off notice interval.
@@ -554,7 +557,10 @@ await describe({
             expect(notices[0]).toContain('slot 1');
             expect(notices[0]).toContain('slot 2');
             await releaseTwo();
-            await waiting;
+            await withinHangBound({
+              what: 'the gate to run in the released slot',
+              attempt: waiting,
+            });
             expect(started).toEqual([2]);
             // How long the release and the wake took depends on the host (each spawns probes and flushes the directory), so no
             // time is asserted: every look after the notice ended by a change, and only the last, which took the slot, was not
@@ -662,7 +668,10 @@ await describe({
             await using _waitSettled = {
               async [Symbol.asyncDispose](): Promise<void> {
                 await releaseHeld();
-                await Promise.allSettled([waiting]);
+                await Promise.allSettled([withinHangBound({
+                  what: 'the gate to end',
+                  attempt: waiting,
+                })]);
               },
             };
             await withinHangBound({
@@ -670,7 +679,10 @@ await describe({
               attempt: enoughNotices.promise,
             });
             await releaseHeld();
-            await waiting;
+            await withinHangBound({
+              what: 'the gate to run in the released slot',
+              attempt: waiting,
+            });
             const waitedMs = Date.now() - waitStarted;
             // The notices come one per interval while it waits; how many more depends on how long a loaded host took to run
             // the release, so the upper bound is taken from the measured wait.
@@ -748,7 +760,10 @@ await describe({
               attempt: enoughLooks.promise,
             });
             await releaseHeld();
-            await waiting;
+            await withinHangBound({
+              what: 'the gate to run in the released slot',
+              attempt: waiting,
+            });
             expect(looks).toBeGreaterThanOrEqual(wantedLooks);
             expect(mostOpen).toBe(1);
             expect(open).toBe(0);
