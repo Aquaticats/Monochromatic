@@ -211,13 +211,9 @@ async function findPublishRun({
     })
     : missingValue(failureReason(listing));
   if (lookup.found) {
-    /**
-     Branch the found run ran on, when GitHub named one.
-     */
-    const { headBranch } = lookup.value;
     return foundValue({
       run: lookup.value,
-      rehearsal: rehearsal || (headBranch === branch),
+      rehearsal,
     });
   }
   if (attempt >= options.attempts)
