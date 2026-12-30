@@ -41,8 +41,7 @@ fn windows_scratch_directory_lies_under_the_publisher_folder() {
 #[test]
 fn windows_takes_only_an_absolute_xdg_cache_home() {
     let local = "C:\\Users\\alice\\AppData\\Local";
-    let fallback =
-        "C:\\Users\\alice\\AppData\\Local\\monochromatic-dev\\monochromatic-lint";
+    let fallback = "C:\\Users\\alice\\AppData\\Local\\monochromatic-dev\\monochromatic-lint";
     for (xdg, expected) in [
         (
             "D:\\caches",
