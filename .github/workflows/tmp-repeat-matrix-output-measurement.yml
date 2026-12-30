@@ -1,0 +1,53 @@
+name: tmp-repeat-matrix-output-measurement
+on:
+  push:
+    branches: ['fix/monorepo-task-core-exec-a-repeated-leg-counts-in-the-status']
+    paths: ['.github/workflows/tmp-repeat-matrix-output-measurement.yml']
+jobs:
+  matrix-fail:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    outputs:
+      out-1: ${{ matrix.shard == 1 && steps.check.outcome || '' }}
+      out-2: ${{ matrix.shard == 2 && steps.check.outcome || '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - id: check
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: node -e "process.exit(process.env.SHARD === '1' ? (process.env.GITHUB_RUN_ATTEMPT === '1' ? 1 : 0) : 0)"
+  consumer-of-failing-job:
+    needs: matrix-fail
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULT: ${{ needs.matrix-fail.result }}
+          OUTPUTS: ${{ toJSON(needs.matrix-fail.outputs) }}
+        run: node -e "console.log('matrix-fail', process.env.RESULT, process.env.OUTPUTS)"
+  matrix-hidden:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    outputs:
+      out-1: ${{ matrix.shard == 1 && steps.check.outcome || '' }}
+      out-2: ${{ matrix.shard == 2 && steps.check.outcome || '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - id: check
+        continue-on-error: true
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: node -e "process.exit(process.env.SHARD === '1' ? (process.env.GITHUB_RUN_ATTEMPT === '1' ? 1 : 0) : 0)"
+  consumer-of-hidden-job:
+    needs: matrix-hidden
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULT: ${{ needs.matrix-hidden.result }}
+          OUTPUTS: ${{ toJSON(needs.matrix-hidden.outputs) }}
+        run: node -e "console.log('matrix-hidden', process.env.RESULT, process.env.OUTPUTS)"
