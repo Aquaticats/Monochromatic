@@ -327,11 +327,11 @@ pub fn run_the_gate_program<Ops: RemoteGateProgramOperations + ?Sized>(
     {
         console.stdout_line(sentence.as_str());
     }
-    if !environment.run_suite || fit.is_ok() {
-        if let Some((toolchain, request)) = clippy.take() {
-            clippy_toolchain = Some(toolchain);
-            stages.start(CLIPPY_STAGE, operations.container_job(request));
-        }
+    if (!environment.run_suite || fit.is_ok())
+        && let Some((toolchain, request)) = clippy.take()
+    {
+        clippy_toolchain = Some(toolchain);
+        stages.start(CLIPPY_STAGE, operations.container_job(request));
     }
     while let Some(ended) = stages.next_ended() {
         // A Clippy that waited for the suite starts before the suite's output is printed.

@@ -703,7 +703,7 @@ fn release_check_missing_or_red_stage_is_named_red() {
             "stage compile: 1 s, status 0",
             "stage compile: 1 s, status 1",
         )
-        .replace("stage base image: 1 s, status 0\n", "");
+        .replace("1798363000 stage base image: 1 s, status 0\n", "");
     write_share(scratch.path(), 1, log.as_str(), &list);
     let shares: String = scratch.path().to_string_lossy().into_owned();
     let checked = check_gate_shares(1, shares.as_str());
