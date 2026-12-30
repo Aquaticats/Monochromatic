@@ -247,12 +247,18 @@
         "dylint-link"
       ]
     },
+    // The GitHub release carries the Linux and macOS archive digests the dev-tools recipe checks downloads against,
+    // and cargo-binstall still installs the crate named by packageId.
     "cargo:cargo-nextest": {
-      "request": "cargo:cargo-nextest@latest",
+      "request": "github:nextest-rs/nextest@latest",
       "route": "cargo-binstall",
+      "packageId": "cargo-nextest",
       "bins": [
         "cargo-nextest"
-      ]
+      ],
+      "options": {
+        "tagPrefix": "cargo-nextest-"
+      }
     },
     "cargo:cargo-about": {
       "request": "cargo:cargo-about@latest",

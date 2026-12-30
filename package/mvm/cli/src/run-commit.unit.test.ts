@@ -432,6 +432,16 @@ function toolchainLockTextOf(): string {
   return JSON.stringify({
     tools: {
       'cargo:cargo-nextest': {
+        artifacts: {
+          'linux-arm64': {
+            sha256: '1'.repeat(64,),
+            url: 'https://example.invalid/cargo-nextest-arm64.tar.gz',
+          },
+          'linux-x64': {
+            sha256: '2'.repeat(64,),
+            url: 'https://example.invalid/cargo-nextest-x64.tar.gz',
+          },
+        },
         version: '9.9.9',
       },
       'cargo:monochromatic-cargo-shadow': {

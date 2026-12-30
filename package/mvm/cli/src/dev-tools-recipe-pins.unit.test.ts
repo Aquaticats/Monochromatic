@@ -7,7 +7,11 @@
  @module
  */
 
-import { readFile, } from 'node:fs/promises';
+import {
+  mkdtemp,
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
 import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
 import {
@@ -15,6 +19,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   DEV_TOOLS_CACHYOS_PACKAGES,
@@ -34,6 +39,119 @@ const GIT_POLICY_SRC = join(
   REPO_ROOT,
   'package/git-policy/cli.container-tests/src',
 );
+
+/**
+ Release word the stand-in lock records for `cargo-nextest`.
+ */
+const NEXTEST_LOCK_RELEASE = '0.9.100';
+
+/**
+ Sha256 the stand-in lock records for the x64 `cargo-nextest` archive.
+ */
+const NEXTEST_X64_SHA256 = '91'.repeat(32,);
+
+/**
+ Address the stand-in lock records for the x64 `cargo-nextest` archive.
+ */
+const NEXTEST_X64_URL = 'https://example.invalid/cargo-nextest-x64.tar.gz';
+
+/**
+ Sha256 the stand-in lock records for the Arm `cargo-nextest` archive.
+ */
+const NEXTEST_ARM64_SHA256 = '92'.repeat(32,);
+
+/**
+ Address the stand-in lock records for the Arm `cargo-nextest` archive.
+ */
+const NEXTEST_ARM64_URL = 'https://example.invalid/cargo-nextest-arm64.tar.gz';
+
+/**
+ Writes a temporary lock root whose `cargo-nextest` row records distinct
+ digests and addresses for x64 and Arm.
+
+ @returns folder holding the fixture `chromapm.lock.json`
+
+ @example
+ ```ts
+ const root = await rootWithNextestArtifacts();
+ ```
+ */
+async function rootWithNextestArtifacts(): Promise<string> {
+  /**
+   Folder holding the fixture lock.
+   */
+  const root = await mkdtemp(join(scratchRoot(), 'mvm-nextest-pins-lock-',),);
+  /**
+   Artifact rows the toolchain lock reader requires for both architectures.
+   */
+  const both = {
+    'linux-arm64': {
+      sha256: '7'.repeat(64,),
+      url: 'https://example.invalid/arm64',
+    },
+    'linux-x64': {
+      sha256: '8'.repeat(64,),
+      url: 'https://example.invalid/x64',
+    },
+  };
+  /**
+   Lock holding one release row of each kind the recipe reads.
+   */
+  const lock = {
+    tools: {
+      'android-sdk': {
+        artifacts: { 'linux-x64': { sha256: '66'.repeat(32,), url: 'https://example.invalid/android.zip', }, },
+        version: '35.0.0',
+      },
+      'cargo:cargo-nextest': {
+        artifacts: {
+          'linux-arm64': {
+            sha256: NEXTEST_ARM64_SHA256,
+            url: NEXTEST_ARM64_URL,
+          },
+          'linux-x64': {
+            sha256: NEXTEST_X64_SHA256,
+            url: NEXTEST_X64_URL,
+          },
+        },
+        version: NEXTEST_LOCK_RELEASE,
+      },
+      'cargo:monochromatic-cargo-shadow': {
+        artifacts: both,
+        version: '0.1.5-alpha.66',
+      },
+      'cargo:monochromatic-lint': {
+        artifacts: both,
+        version: '1.4.5',
+      },
+      java: {
+        artifacts: { 'linux-x64': { sha256: '55'.repeat(32,), url: 'https://example.invalid/java.tar.gz', }, },
+        version: '21.0.1',
+      },
+      node: {
+        artifacts: both,
+        version: '22.1.0',
+      },
+      pants: {
+        artifacts: both,
+        version: '2.30.0',
+      },
+      pnpm: {
+        artifacts: both,
+        version: '10.2.3',
+      },
+      rust: {
+        options: { rustComponents: ['clippy', 'rustfmt',], },
+        version: 'nightly-2026-12-22',
+      },
+    },
+  };
+  await writeFile(
+    join(root, 'chromapm.lock.json',),
+    JSON.stringify(lock,),
+  );
+  return root;
+}
 
 /**
  Collects the non-empty runs enclosed by one quote character.
@@ -324,6 +442,29 @@ await describe({
         },),).toEqual([...expected,].toSorted(function ordered(left, right,) {
           return left.localeCompare(right,);
         },),);
+      },
+    },),
+    it({
+      name: 'reads the cargo-nextest archive address and digest of each architecture from the lock row',
+      fn: async () => {
+        /**
+         Folder holding the fixture lock.
+         */
+        const root = await rootWithNextestArtifacts();
+        /**
+         x64 pins read from the fixture lock.
+         */
+        const x64 = await devToolsPinsOf({ architecture: 'x64', root, },);
+        /**
+         Arm pins read from the same fixture lock.
+         */
+        const arm64 = await devToolsPinsOf({ architecture: 'arm64', root, },);
+        expect(x64.nextest.release,).toBe(NEXTEST_LOCK_RELEASE,);
+        expect(x64.nextest.sha256,).toBe(NEXTEST_X64_SHA256,);
+        expect(x64.nextest.url,).toBe(NEXTEST_X64_URL,);
+        expect(arm64.nextest.release,).toBe(NEXTEST_LOCK_RELEASE,);
+        expect(arm64.nextest.sha256,).toBe(NEXTEST_ARM64_SHA256,);
+        expect(arm64.nextest.url,).toBe(NEXTEST_ARM64_URL,);
       },
     },),
   ],
