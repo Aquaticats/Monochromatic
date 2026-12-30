@@ -115,7 +115,7 @@ so their bump spans cannot be checked.
 The fault's own time on `2026-12-21` precedes the retained journal,
 so I could not run the search over the fault's own time.
 
-## Issue 7289: met and went well
+## Issue 7289: met only on the way of a commit
 
 The repair for `0.6.1-alpha.147`
 (`156c07e6319`,
@@ -132,10 +132,12 @@ for branch `<branch>` in `<worktree>`,
 so the lock was removed and the commit landed.
 The line is the commit service's landing path,
 not a merge or a forwarded command.
+The issue is about a merge and a `git add`,
+so its own case is not shown.
 The fault on `2026-12-25` at 19:55 (-05:00) precedes the journal,
 so I could not run the search over the fault's own time.
 
-## Issue 7290: met and went well
+## Issue 7290: the notice was written, and nobody has heard it
 
 The repair in `0.6.1-alpha.144` (`410b74dd6f4`,
 installed `2026-12-25T10:34:30Z`) makes a saved merge on a moved target again,
@@ -146,11 +148,16 @@ the notice file `<checkout>/.git/monochromatic-git-policy-cli/unmade-merge-notic
 `the merge of <branch> into <target>, saved for a later command, was not made again after <target> moved: the saved merge commit is signed, and it is not signed again without you. It is not in <target>. To land it, merge <target> into <branch> in the worktree of <branch>, settle what stands in the way, commit, and run `git merge -- <branch>` in the worktree of <target> again.`
 The notice still stands in the common Git directory,
 so no command in that branch's worktree has read and printed it.
+The branch is gone,
+so no worktree will read it.
+Nothing is lost:
+the change of that branch is on `main` since `2026-12-24` (`f50f53fb289`).
+A notice whose branch is gone is never told and never removed.
 No `made again` line for a saved merge appears in the retained logs.
 The fault on `2026-12-24` at 21:26 (-05:00) precedes the journal and the repair install,
 so I could not run the search over the fault's own time.
 
-## Issue 7298: met and went well
+## Issue 7298: only the words about a shallow repository were met
 
 The repair in `0.6.1-alpha.145` (`77784b0fa74`,
 `bb8372f289e`,
@@ -167,7 +174,8 @@ same version,
 the service wrote
 `no maintenance while the repository is shallow (<scratch clone>/.git/shallow cuts its history); `git fetch --unshallow` brings the whole history back`.
 Both lines come from a real shallow scratch clone.
-No line refuses a fetch or pull with a cutting option in the journal.
+No line refuses a fetch or pull with a cutting option in the journal,
+so the repair itself is not shown.
 The fault on `2026-12-24` at 23:42 (-05:00) precedes the journal and the install,
 so I could not run the refusal search over the fault's own time.
 
@@ -227,6 +235,12 @@ as the round left 97 housekeeping items for a later round
 after 46,118 ms of housekeeping.
 The same pattern appears from `2026-12-26T07:30:34Z` through the latest at `2026-12-30T00:08:21Z`,
 and every one read went well.
+Those two lines do not say how long a person waited.
+That was read on 2026-12-30 for the first ten worktrees made with `0.6.1-alpha.153`,
+by name:
+each was relinked between one and three seconds after its add had ended,
+from `2026-12-30T09:35:24Z` to `2026-12-30T10:38:33Z`,
+while housekeeping rounds of the same hours left items for later.
 No merge line saying the packages follow appeared in the journal,
 and no log line states how many items were claimed.
 The fault on `2026-12-25` at 03:53 to 04:05 (-05:00) precedes the journal and the install,
