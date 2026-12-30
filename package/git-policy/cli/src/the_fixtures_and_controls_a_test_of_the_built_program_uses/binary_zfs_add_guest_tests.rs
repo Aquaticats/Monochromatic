@@ -2811,8 +2811,8 @@ impl Fixture {
                 let age = entry
                     .metadata()
                     .ok()
-                    .and_then(|facts| facts.modified().ok())
-                    .and_then(|modified| now.duration_since(modified).ok());
+                    .and_then(|facts| return facts.modified().ok())
+                    .and_then(|modified| return now.duration_since(modified).ok());
                 let content = std::fs::read_to_string(path.as_path()).unwrap_or_default();
                 eprintln!(
                     "kept the try owed: {} age={age:?} content:\n{content}",
@@ -2829,8 +2829,8 @@ impl Fixture {
                 let age = entry
                     .metadata()
                     .ok()
-                    .and_then(|facts| facts.modified().ok())
-                    .and_then(|modified| now.duration_since(modified).ok());
+                    .and_then(|facts| return facts.modified().ok())
+                    .and_then(|modified| return now.duration_since(modified).ok());
                 let content = std::fs::read_to_string(path.as_path()).unwrap_or_default();
                 eprintln!(
                     "kept the try owed: {} age={age:?} content:\n{content}",
