@@ -78,8 +78,7 @@ fn committed_builtin_precompiled_matches_compiling_the_rules() {
             "the embedded BUILTIN_PRECOMPILED differs from compiling data/builtin-rules.txt first at byte {offset}; rebuild after regenerating with: {REGENERATE_COMMAND}",
         );
     }
-    if let Some(offset) =
-        first_different_byte(expected_names.as_bytes(), BUILTIN_NAMES.as_bytes())
+    if let Some(offset) = first_different_byte(expected_names.as_bytes(), BUILTIN_NAMES.as_bytes())
     {
         panic!(
             "the embedded BUILTIN_NAMES differs from compiling data/builtin-rules.txt first at byte {offset}; rebuild after regenerating with: {REGENERATE_COMMAND}",

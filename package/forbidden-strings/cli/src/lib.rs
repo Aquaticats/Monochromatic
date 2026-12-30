@@ -161,8 +161,7 @@ pub const BUILTIN_RULES: &str = include_str!("../data/builtin-rules.txt");
 ///    The blob is regenerated from `data/builtin-rules.txt` by
 ///           `pants --no-pantsd export-codegen //package/forbidden-strings/cli:generate.precompiled`;
 ///  the package's `builtin_precompiled` test fails when it is stale.
-pub const BUILTIN_PRECOMPILED: &[u8] =
-    include_bytes!("../data/builtin-rules-precompiled.bin");
+pub const BUILTIN_PRECOMPILED: &[u8] = include_bytes!("../data/builtin-rules-precompiled.bin");
 
 /// The builtin baseline's rule-name sidecar,
 ///  committed beside the rule text and embedded into the binary.
