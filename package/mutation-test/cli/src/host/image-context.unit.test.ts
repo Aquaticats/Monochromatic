@@ -34,7 +34,7 @@ import {
 
 import {
   createRuntimeImageContext,
-  runtimeImageBuildInputs,
+  runtimeImageBuildArguments,
   stageRuntimeImageContext,
 } from '../../dist/final/node/index.mjs';
 
@@ -539,13 +539,13 @@ await describe({
     it({
       name: 'builds from the staged context with the recipe path inside it',
       fn: async () => {
-        const inputs = runtimeImageBuildInputs({
+        const args = runtimeImageBuildArguments({
           contextDirectory: '/context',
           baseImage: 'docker.io/cachyos/cachyos-v4:latest',
           reference: 'localhost/mutation-test-runtime:fixture',
         },);
-        expect(inputs.containerfile,).toBe('/context/package/mutation-test/cli/runtime/Containerfile',);
-        expect(inputs.contextDirectory,).toBe('/context',);
+        expect(args[args.indexOf('--containerfile',) + 1],).toBe('/context/package/mutation-test/cli/runtime/Containerfile',);
+        expect(args[args.indexOf('--context',) + 1],).toBe('/context',);
       },
     },),
   ],
