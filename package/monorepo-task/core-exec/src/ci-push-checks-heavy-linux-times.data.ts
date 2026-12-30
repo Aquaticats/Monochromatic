@@ -32,16 +32,15 @@ export const HEAVY_LINUX_JOB_TARGET_MILLISECONDS = 600_000;
  Each check's time in milliseconds, by check id.
  */
 export const HEAVY_LINUX_CHECK_MILLISECONDS: Readonly<Record<string, number>> = {
-  'bash-poke-tui': 8_000,
   'build-logger-core': 2_000,
   'build-monochromatic-lint': 341_000,
   'build-p-map': 2_000,
   'build-toml-edit-core': 2_000,
   'cargo-shadow-suite': 333_000,
+  'expensive-unit-tests': 90_000,
   'logger-fuzz': 44_000,
   'rust-frozen-lockfile': 45_000,
   'toml-edit-fuzz': 111_000,
-  'tsrs-filter': 5_000,
   'unit-logger-core': 7_000,
   'unit-p-map': 5_000,
   'unit-toml-edit-core': 10_000,

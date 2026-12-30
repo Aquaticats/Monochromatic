@@ -164,12 +164,12 @@ jobs:
       check-cargo-shadow-suite-carry: ${{ steps.plan.outputs.check-cargo-shadow-suite-carry }}
       check-cargo-shadow-suite-fail: ${{ steps.plan.outputs.check-cargo-shadow-suite-fail }}
       check-cargo-shadow-suite-reason: ${{ steps.plan.outputs.check-cargo-shadow-suite-reason }}
-      check-bash-poke-tui-runs: ${{ steps.plan.outputs.check-bash-poke-tui-runs }}
-      check-bash-poke-tui-since: ${{ steps.plan.outputs.check-bash-poke-tui-since }}
-      check-bash-poke-tui-record: ${{ steps.plan.outputs.check-bash-poke-tui-record }}
-      check-bash-poke-tui-carry: ${{ steps.plan.outputs.check-bash-poke-tui-carry }}
-      check-bash-poke-tui-fail: ${{ steps.plan.outputs.check-bash-poke-tui-fail }}
-      check-bash-poke-tui-reason: ${{ steps.plan.outputs.check-bash-poke-tui-reason }}
+      check-expensive-unit-tests-runs: ${{ steps.plan.outputs.check-expensive-unit-tests-runs }}
+      check-expensive-unit-tests-since: ${{ steps.plan.outputs.check-expensive-unit-tests-since }}
+      check-expensive-unit-tests-record: ${{ steps.plan.outputs.check-expensive-unit-tests-record }}
+      check-expensive-unit-tests-carry: ${{ steps.plan.outputs.check-expensive-unit-tests-carry }}
+      check-expensive-unit-tests-fail: ${{ steps.plan.outputs.check-expensive-unit-tests-fail }}
+      check-expensive-unit-tests-reason: ${{ steps.plan.outputs.check-expensive-unit-tests-reason }}
       check-catalog-specifiers-runs: ${{ steps.plan.outputs.check-catalog-specifiers-runs }}
       check-catalog-specifiers-since: ${{ steps.plan.outputs.check-catalog-specifiers-since }}
       check-catalog-specifiers-record: ${{ steps.plan.outputs.check-catalog-specifiers-record }}
@@ -386,12 +386,6 @@ jobs:
       check-toolchain-lock-drift-carry: ${{ steps.plan.outputs.check-toolchain-lock-drift-carry }}
       check-toolchain-lock-drift-fail: ${{ steps.plan.outputs.check-toolchain-lock-drift-fail }}
       check-toolchain-lock-drift-reason: ${{ steps.plan.outputs.check-toolchain-lock-drift-reason }}
-      check-tsrs-filter-runs: ${{ steps.plan.outputs.check-tsrs-filter-runs }}
-      check-tsrs-filter-since: ${{ steps.plan.outputs.check-tsrs-filter-since }}
-      check-tsrs-filter-record: ${{ steps.plan.outputs.check-tsrs-filter-record }}
-      check-tsrs-filter-carry: ${{ steps.plan.outputs.check-tsrs-filter-carry }}
-      check-tsrs-filter-fail: ${{ steps.plan.outputs.check-tsrs-filter-fail }}
-      check-tsrs-filter-reason: ${{ steps.plan.outputs.check-tsrs-filter-reason }}
       check-unit-container-limit-core-runs: ${{ steps.plan.outputs.check-unit-container-limit-core-runs }}
       check-unit-container-limit-core-since: ${{ steps.plan.outputs.check-unit-container-limit-core-since }}
       check-unit-container-limit-core-record: ${{ steps.plan.outputs.check-unit-container-limit-core-record }}
@@ -529,9 +523,9 @@ jobs:
       - name: record cargo-shadow-suite ci-push-checks-cargo-shadow-suite-v1 ${{ steps.plan.outputs.check-cargo-shadow-suite-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-cargo-shadow-suite-carry != '' }}
         run: echo cargo-shadow-suite carried forward its last pass at this commit
-      - name: record bash-poke-tui ci-push-checks-bash-poke-tui-v1 ${{ steps.plan.outputs.check-bash-poke-tui-carry }}
-        if: ${{ !cancelled() && steps.plan.outputs.check-bash-poke-tui-carry != '' }}
-        run: echo bash-poke-tui carried forward its last pass at this commit
+      - name: record expensive-unit-tests ci-push-checks-expensive-unit-tests-v1 ${{ steps.plan.outputs.check-expensive-unit-tests-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-expensive-unit-tests-carry != '' }}
+        run: echo expensive-unit-tests carried forward its last pass at this commit
       - name: record catalog-specifiers ci-push-checks-manifests-v1 ${{ steps.plan.outputs.check-catalog-specifiers-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-catalog-specifiers-carry != '' }}
         run: echo catalog-specifiers carried forward its last pass at this commit
@@ -649,9 +643,6 @@ jobs:
       - name: record toolchain-lock-drift ci-push-checks-plan-lock-v1 ${{ steps.plan.outputs.check-toolchain-lock-drift-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-toolchain-lock-drift-carry != '' }}
         run: echo toolchain-lock-drift carried forward its last pass at this commit
-      - name: record tsrs-filter ci-push-checks-tsrs-filter-v1 ${{ steps.plan.outputs.check-tsrs-filter-carry }}
-        if: ${{ !cancelled() && steps.plan.outputs.check-tsrs-filter-carry != '' }}
-        run: echo tsrs-filter carried forward its last pass at this commit
       - name: record unit-container-limit-core ci-push-checks-task-v1 ${{ steps.plan.outputs.check-unit-container-limit-core-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-unit-container-limit-core-carry != '' }}
         run: echo unit-container-limit-core carried forward its last pass at this commit
@@ -1734,18 +1725,17 @@ jobs:
 # package/monorepo-task/core-exec/src/ci-push-checks-heavy-linux-times.data.ts, which a test holds to ten minutes per job.
 # It starts only for what the plan selected, whatever the plan job concluded: its if holds !cancelled(), so a failed
 # plan step skips no heavy job.
-    if: ${{ !cancelled() && (needs.plan.outputs.check-bash-poke-tui-runs == 'true' || needs.plan.outputs.check-build-logger-core-runs == 'true' || needs.plan.outputs.check-build-p-map-runs == 'true' || needs.plan.outputs.check-build-toml-edit-core-runs == 'true' || needs.plan.outputs.check-logger-fuzz-runs == 'true' || needs.plan.outputs.check-rust-frozen-lockfile-runs == 'true' || needs.plan.outputs.check-toml-edit-fuzz-runs == 'true' || needs.plan.outputs.check-tsrs-filter-runs == 'true' || needs.plan.outputs.check-unit-logger-core-runs == 'true' || needs.plan.outputs.check-unit-p-map-runs == 'true' || needs.plan.outputs.check-unit-toml-edit-core-runs == 'true') }}
+    if: ${{ !cancelled() && (needs.plan.outputs.check-build-logger-core-runs == 'true' || needs.plan.outputs.check-build-p-map-runs == 'true' || needs.plan.outputs.check-build-toml-edit-core-runs == 'true' || needs.plan.outputs.check-expensive-unit-tests-runs == 'true' || needs.plan.outputs.check-logger-fuzz-runs == 'true' || needs.plan.outputs.check-rust-frozen-lockfile-runs == 'true' || needs.plan.outputs.check-toml-edit-fuzz-runs == 'true' || needs.plan.outputs.check-unit-logger-core-runs == 'true' || needs.plan.outputs.check-unit-p-map-runs == 'true' || needs.plan.outputs.check-unit-toml-edit-core-runs == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
-      bash-poke-tui-outcome: ${{ steps.bash-poke-tui.outcome }}
       build-logger-core-outcome: ${{ steps.tasks.outputs.build-logger-core-outcome }}
       build-p-map-outcome: ${{ steps.tasks.outputs.build-p-map-outcome }}
       build-toml-edit-core-outcome: ${{ steps.tasks.outputs.build-toml-edit-core-outcome }}
+      expensive-unit-tests-outcome: ${{ steps.expensive-unit-tests.outcome }}
       logger-fuzz-outcome: ${{ steps.logger-fuzz.outcome }}
       rust-frozen-lockfile-outcome: ${{ steps.rust-frozen-lockfile.outcome }}
       toml-edit-fuzz-outcome: ${{ steps.toml-edit-fuzz.outcome }}
-      tsrs-filter-outcome: ${{ steps.tsrs-filter.outcome }}
       unit-logger-core-outcome: ${{ steps.tasks.outputs.unit-logger-core-outcome }}
       unit-p-map-outcome: ${{ steps.tasks.outputs.unit-p-map-outcome }}
       unit-toml-edit-core-outcome: ${{ steps.tasks.outputs.unit-toml-edit-core-outcome }}
@@ -1870,29 +1860,22 @@ jobs:
         with:
           path: .cache/cargo-shadow
           key: rust-catalog-trust-${{ hashFiles('package/**/Cargo.lock') }}
-      - name: Install tmux for the bash-poke terminal suite
+      - name: Install tmux and dbus for the expensive unit suites
 # Ubuntu 26.04's runner image installed-package list (actions/runner-images Ubuntu2604-Readme.md, read 2026-12-17) has no tmux.
 # The 2026-12-17 proof run (50088838082) found tmux 3.6a-2ubuntu0.2 already installed and this step upgraded it to .3 in 6 s.
-        if: ${{ !cancelled() && needs.plan.outputs.check-bash-poke-tui-runs == 'true' }}
+# The whole-path suite starts its own private dbus-daemon.
+        if: ${{ !cancelled() && needs.plan.outputs.check-expensive-unit-tests-runs == 'true' }}
         run: |
           node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts
-          sudo apt-get install --yes --no-install-recommends tmux
-      - name: Run the bash-poke terminal suite against a real Pi TUI
-        id: bash-poke-tui
-        if: ${{ !cancelled() && needs.plan.outputs.check-bash-poke-tui-runs == 'true' }}
+          sudo apt-get install --yes --no-install-recommends tmux dbus
+      - name: Run the expensive unit suites that need neither a rented machine nor an account
+        id: expensive-unit-tests
+        if: ${{ !cancelled() && needs.plan.outputs.check-expensive-unit-tests-runs == 'true' }}
         continue-on-error: true
-        run: pants --no-pantsd export-codegen //package/pi-plugin/bash-poke:test.tui
-      - name: record bash-poke-tui ci-push-checks-bash-poke-tui-v1
-        if: ${{ !cancelled() && needs.plan.outputs.check-bash-poke-tui-record == 'on-success' && needs.plan.outputs.check-bash-poke-tui-runs == 'true' && steps.bash-poke-tui.outcome == 'success' }}
-        run: echo bash-poke-tui passed at this commit
-      - name: Run the real-tsrs CLI integration tests of the tsrs wrapper
-        id: tsrs-filter
-        if: ${{ !cancelled() && needs.plan.outputs.check-tsrs-filter-runs == 'true' }}
-        continue-on-error: true
-        run: pants --no-pantsd export-codegen //package/monorepo-task/core-exec:test.tsrs-filter
-      - name: record tsrs-filter ci-push-checks-tsrs-filter-v1
-        if: ${{ !cancelled() && needs.plan.outputs.check-tsrs-filter-record == 'on-success' && needs.plan.outputs.check-tsrs-filter-runs == 'true' && steps.tsrs-filter.outcome == 'success' }}
-        run: echo tsrs-filter passed at this commit
+        run: pants --no-pantsd export-codegen //package/monorepo-task/core-exec:test.expensive-unit-tests
+      - name: record expensive-unit-tests ci-push-checks-expensive-unit-tests-v1
+        if: ${{ !cancelled() && needs.plan.outputs.check-expensive-unit-tests-record == 'on-success' && needs.plan.outputs.check-expensive-unit-tests-runs == 'true' && steps.expensive-unit-tests.outcome == 'success' }}
+        run: echo expensive-unit-tests passed at this commit
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
         env:

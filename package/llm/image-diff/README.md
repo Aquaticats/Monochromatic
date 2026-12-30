@@ -119,7 +119,8 @@ A maintainer holding both API keys runs this suite by hand before a change to th
 provider clients or their request shapes lands,
 and when a provider announces a new API version;
 no push check runs it,
-because every run spends money.
+because every run spends money;
+the push check `expensive-unit-tests` of `package/monorepo-task/core-exec` leaves it out for that reason.
 
 ## Usage
 

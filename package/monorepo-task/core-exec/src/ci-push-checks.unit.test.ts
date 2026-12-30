@@ -1504,46 +1504,25 @@ await describe({
             expect(SHARED_INPUT_PATTERNS,).toContain('.github/workflows/',);
             expect(SHARED_INPUT_PATTERNS,).toContain('chromapm.lock.json',);
           },
-        },),        it({
-          name: 'starts the bash-poke terminal suite when a push changes the package it reads',
-          fn: async () => {
-            const check = checkOfCatalogue('bash-poke-tui',);
-            expect(check.task,).toBe('//package/pi-plugin/bash-poke:test:tui',);
-            expect(check.reads,).toStrictEqual(['package/pi-plugin/bash-poke/',],);
-            expect(check.job,).toBe('heavy-linux',);
-            expect(check.wholeTree,).toBe(false,);
-            expect(check.alwaysRun,).toBe(false,);
-            for (const path of [
-              'package/pi-plugin/bash-poke/src/tui.expensive.unit.test.ts',
-              'package/pi-plugin/bash-poke/package.json',
-              'package/pi-plugin/bash-poke/README.md',
-            ]) {
-              expect(coverageOf({
-                check,
-                changed: rangeOf({ start: RECORDED, paths: [path,], }),
-                graph: GRAPH,
-              },).changeCount,).toBeGreaterThan(0,);
-            }
-            expect(coverageOf({
-              check,
-              changed: rangeOf({ start: RECORDED, paths: ['package/unrelated/core/src/index.ts',], }),
-              graph: GRAPH,
-            },).changeCount,).toBe(0,);
-          },
         },),
         it({
-          name: 'starts the real-tsrs integration suite when a push changes what it reads',
+          name: 'starts the expensive unit suites that need neither a rented machine nor an account, and none that does',
           fn: async () => {
-            const check = checkOfCatalogue('tsrs-filter',);
-            expect(check.task,).toBe('//package/monorepo-task/core-exec:test:tsrs-filter',);
-            expect(check.reads,).toStrictEqual(['package/monorepo-task/core-exec/',],);
+            const check = checkOfCatalogue('expensive-unit-tests',);
+            expect(check.task,).toBe('//package/monorepo-task/core-exec:test:expensive-unit-tests',);
+            expect(check.reads,).toStrictEqual([
+              'package/monorepo-task/core-exec/',
+              'package/pi-plugin/bash-poke/',
+              'package/desktop-notification/',
+            ],);
             expect(check.job,).toBe('heavy-linux',);
             expect(check.wholeTree,).toBe(false,);
             expect(check.alwaysRun,).toBe(false,);
             for (const path of [
               'package/monorepo-task/core-exec/src/tsrs-filter.expensive.unit.test.ts',
-              'package/monorepo-task/core-exec/BUILD',
-              'tsconfig.json',
+              'package/monorepo-task/core-exec/src/daily-update-whole-path.expensive.unit.test.ts',
+              'package/pi-plugin/bash-poke/src/tui.expensive.unit.test.ts',
+              'package/desktop-notification/c-library/Cargo.toml',
             ]) {
               expect(coverageOf({
                 check,
@@ -1551,11 +1530,18 @@ await describe({
                 graph: GRAPH,
               },).changeCount,).toBeGreaterThan(0,);
             }
-            expect(coverageOf({
-              check,
-              changed: rangeOf({ start: RECORDED, paths: ['package/unrelated/core/src/index.ts',], }),
-              graph: GRAPH,
-            },).changeCount,).toBe(0,);
+            for (const path of [
+              'package/mvm/cli/src/backend/hetzner/provision.expensive.unit.test.ts',
+              'package/mvm/cli/src/backend/ovh/provision.expensive.unit.test.ts',
+              'package/mvm/cli/src/backend/gcloud/provision.expensive.unit.test.ts',
+              'package/llm/image-diff/src/client.expensive.unit.test.ts',
+            ]) {
+              expect(coverageOf({
+                check,
+                changed: rangeOf({ start: RECORDED, paths: [path,], }),
+                graph: GRAPH,
+              },).changeCount,).toBe(0,);
+            }
           },
         },),
         it({

@@ -913,32 +913,20 @@ const HEAVY_LINUX_CHECKS: readonly PushCheck[] = [
     task: '//package/toml-edit/core.fuzz:fuzz',
   },
   {
-    id: 'bash-poke-tui',
-    title: 'run the bash-poke terminal suite against a real Pi TUI',
+    id: 'expensive-unit-tests',
+    title: 'run the expensive unit suites that need neither a rented machine nor an account',
     tier: 'heavy',
     platform: 'linux',
     job: 'heavy-linux',
-    marker: `${MARKER_MASTHEAD}-bash-poke-tui-v1`,
-    reads: [
-      'package/pi-plugin/bash-poke/',
-    ],
-    wholeTree: false,
-    alwaysRun: false,
-    task: '//package/pi-plugin/bash-poke:test:tui',
-  },
-  {
-    id: 'tsrs-filter',
-    title: 'run the real-tsrs CLI integration tests of the tsrs wrapper',
-    tier: 'heavy',
-    platform: 'linux',
-    job: 'heavy-linux',
-    marker: `${MARKER_MASTHEAD}-tsrs-filter-v1`,
+    marker: `${MARKER_MASTHEAD}-expensive-unit-tests-v1`,
     reads: [
       'package/monorepo-task/core-exec/',
+      'package/pi-plugin/bash-poke/',
+      'package/desktop-notification/',
     ],
     wholeTree: false,
     alwaysRun: false,
-    task: '//package/monorepo-task/core-exec:test:tsrs-filter',
+    task: '//package/monorepo-task/core-exec:test:expensive-unit-tests',
   },
 ];
 
