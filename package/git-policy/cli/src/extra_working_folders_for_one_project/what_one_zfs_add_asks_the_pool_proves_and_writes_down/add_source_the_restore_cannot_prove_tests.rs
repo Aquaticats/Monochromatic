@@ -491,7 +491,7 @@ fn measure_preflight_parts_on_sixty_thousand_files() {
         reasons.as_ref().ok().map(|found| found.len())
     ));
     let began = std::time::Instant::now();
-    let directory = a_directory_where_the_index_records_a_file(&source);
+    let directory = super::a_directory_where_the_index_records_a_file(&source);
     lines.push(format!(
         "directory_at_tracked_files={}ms (found={})",
         began.elapsed().as_millis(),
@@ -499,10 +499,12 @@ fn measure_preflight_parts_on_sixty_thousand_files() {
     ));
     let began = std::time::Instant::now();
     let base: &std::path::Path = std::path::Path::new("/sys/kernel/btf/vmlinux");
-    let layout = monochromatic_zfs_request_to_openzfs_kernel_device::check_module_layout(&monochromatic_zfs_request_to_openzfs_kernel_device::LayoutRequest {
-        base_btf: base,
-        module_btf: base,
-    });
+    let layout = monochromatic_zfs_request_to_openzfs_kernel_device::check_module_layout(
+        &monochromatic_zfs_request_to_openzfs_kernel_device::LayoutRequest {
+            base_btf: base,
+            module_btf: base,
+        },
+    );
     lines.push(format!(
         "module_layout_twice_vmlinux={}ms (ok={})",
         began.elapsed().as_millis(),
