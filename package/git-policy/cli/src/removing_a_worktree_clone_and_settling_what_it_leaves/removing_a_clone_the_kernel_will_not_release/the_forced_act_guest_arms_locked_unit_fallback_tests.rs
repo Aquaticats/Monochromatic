@@ -391,13 +391,14 @@ fn start_a_unit(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const words = ['--user', '--unit', name, '--property=PrivateMounts=yes', ...properties.map((p) => `--property=${p}`)];
+    // const words = ['--user', '--unit', name, '--property=PrivateMounts=yes', '--property=PrivateUsers=yes', ...properties.map((p) => `--property=${p}`)];
     // ```
     let mut words: Vec<String> = vec![
         String::from("--user"),
         String::from("--unit"),
         String::from(name),
         String::from("--property=PrivateMounts=yes"),
+        String::from("--property=PrivateUsers=yes"),
     ];
     for property in properties {
         words.push(format!("--property={property}"));

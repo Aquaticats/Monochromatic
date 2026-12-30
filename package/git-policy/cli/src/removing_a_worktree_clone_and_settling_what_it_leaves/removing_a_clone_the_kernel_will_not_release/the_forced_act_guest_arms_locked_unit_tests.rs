@@ -176,6 +176,8 @@ fn a_session_command(
 ///  The unit is the shape the owner's answer stops:
 ///  a service unit of the account's own manager with `PrivateMounts=yes`,
 ///  whose mount namespace the kernel then locks.
+///  `PrivateUsers=yes` asks for the user namespace that locks it:
+///  the manager of root adds one by itself under systemd 255 and not on every newer runner.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -190,6 +192,7 @@ fn start_the_unit(fixture: &Fixture) -> i32 {
             "--unit",
             THE_UNITS_NAME,
             "--property=PrivateMounts=yes",
+            "--property=PrivateUsers=yes",
             "/usr/bin/sleep",
             "infinity",
         ],
