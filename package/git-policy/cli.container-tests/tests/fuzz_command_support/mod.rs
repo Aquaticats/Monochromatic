@@ -329,8 +329,7 @@ impl NextestSnapshot for StandInNextestSnapshot {
             .working_directory
             .join("target/verification/nextest-cache");
         fs::create_dir_all(&cache).expect("nextest cache folder is created");
-        let archive: PathBuf =
-            cache.join(format!("cargo-nextest-{}-musl.tar.gz", release.version));
+        let archive: PathBuf = cache.join(format!("cargo-nextest-{}-musl.tar.gz", release.version));
         fs::write(&archive, b"fixture-archive\n").expect("fixture archive is written");
         let arguments: Vec<String> = vec![
             String::from("--extract"),

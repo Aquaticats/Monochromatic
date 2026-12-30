@@ -309,9 +309,9 @@ fn nextest_download_with_another_digest_is_refused_before_extraction() {
     );
     assert_eq!(error.name(), "NativeVerificationError");
     assert!(
-        error
-            .message()
-            .ends_with(format!("not the pinned {}; nothing was extracted.", release.sha256).as_str()),
+        error.message().ends_with(
+            format!("not the pinned {}; nothing was extracted.", release.sha256).as_str()
+        ),
         "{}",
         error.message()
     );

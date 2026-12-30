@@ -10,6 +10,16 @@
 //! ```
 
 /// What:
+///  `LOCK_FILE_NAME` is the repository toolchain lock file's name.
+/// Why:
+///  the image reads its cargo-nextest release from the checkout's own lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LOCK_FILE_NAME = 'chromapm.lock.json';
+/// ```
+use crate::container_image_base_image_constants::LOCK_FILE_NAME;
+/// What:
 ///  `path_text` renders a path as UTF-8 text and `resolve_lexically` resolves a relative path without the filesystem.
 /// Why:
 ///  The lock path and cache folder are spelled the same way every message and Node-compatible cache lookup expects.
@@ -22,16 +32,6 @@ use crate::fuzz_options_paths::{
     path_text,
     resolve_lexically,
 };
-/// What:
-///  `LOCK_FILE_NAME` is the repository toolchain lock file's name.
-/// Why:
-///  the image reads its cargo-nextest release from the checkout's own lock.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const LOCK_FILE_NAME = 'chromapm.lock.json';
-/// ```
-use crate::container_image_base_image_constants::LOCK_FILE_NAME;
 /// What:
 ///  `tool_artifact_in_lock_text` reads one tool's release and platform archive from lock text.
 /// Why:
@@ -185,7 +185,7 @@ pub fn nextest_release_from_lock_text(
 /// function nextestReleaseForWorkingDirectory({ workingDirectory }): NextestRelease { ... }
 /// ```
 pub fn nextest_release_for_working_directory(
-    working_directory: &Path,
+    working_directory: &Path
 ) -> Result<NextestRelease, SourceSnapshotError> {
     // Start from an absolute spelling of the working directory.
     let start: PathBuf = if working_directory.is_absolute() {

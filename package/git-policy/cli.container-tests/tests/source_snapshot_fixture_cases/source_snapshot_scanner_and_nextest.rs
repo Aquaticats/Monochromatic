@@ -258,7 +258,11 @@ fn nextest_snapshot_matches_captured_version_lines_and_refusals() {
         let case: &Value = named_case(&fixture, name);
         let scratch = scratch_dir("source-snapshot-nextest-");
         let root: PathBuf = scratch.path().to_path_buf();
-        write_mode(&root.join("chromapm.lock.json"), recorded_lock.as_str(), 0o644);
+        write_mode(
+            &root.join("chromapm.lock.json"),
+            recorded_lock.as_str(),
+            0o644,
+        );
         if let Some((text, mode)) = cached {
             let cache: PathBuf = root.join("target/verification/nextest-cache");
             mkdir_mode(&cache, 0o755);

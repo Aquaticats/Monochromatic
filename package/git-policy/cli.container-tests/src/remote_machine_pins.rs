@@ -323,15 +323,14 @@ pub fn tool_artifact_in_lock_text(
     url_names.push("url");
     let mut sha256_names: Vec<&str> = artifact_row.split('.').collect();
     sha256_names.push("sha256");
-    let release: Option<String> = non_empty_text_at(&lock, release_names.as_slice());
-    let tarball_url: Option<String> = non_empty_text_at(&lock, url_names.as_slice());
-    let tarball_sha256: Option<String> = non_empty_text_at(&lock, sha256_names.as_slice());
-    let (Some(release), Some(tarball_url), Some(tarball_sha256)) =
-        (release, tarball_url, tarball_sha256)
-    else {
-        return Err(PinsFailure::Refusal(RentedMachineError::new(
-            String::from(absent_sentence),
-        )));
+    let (Some(release), Some(tarball_url), Some(tarball_sha256)) = (
+        non_empty_text_at(&lock, release_names.as_slice()),
+        non_empty_text_at(&lock, url_names.as_slice()),
+        non_empty_text_at(&lock, sha256_names.as_slice()),
+    ) else {
+        return Err(PinsFailure::Refusal(RentedMachineError::new(String::from(
+            absent_sentence,
+        ))));
     };
     return Ok(RentedMachinePinArtifact {
         release,
