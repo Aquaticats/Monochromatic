@@ -368,4 +368,3 @@ Each is the owner's and stays in force until the owner changes it.
 [git-push-defect]: ../troubleshooting/git-push-dry-run-with-push-options-ends-without-a-word.md
 [dirty-main]: ../decision/cli-git-zfs-dirty-main-restore-fallback-proof-window-and-slot.md
 [no-whole-run-first]: ../decision/a-change-goes-to-main-without-a-whole-github-run-first.md
-[release-check-at-github]: ../decision/the-git-wrappers-release-check-runs-at-github.md#how-long-the-check-takes
