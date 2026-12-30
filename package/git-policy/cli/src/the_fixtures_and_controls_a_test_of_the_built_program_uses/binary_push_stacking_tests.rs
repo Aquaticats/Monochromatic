@@ -1665,7 +1665,7 @@ fn a_plain_push_with_auto_setup_remote_after_a_moved_remote_records_the_upstream
     let observed: Observed = run_wrapped(&fixture, race.repo.as_path(), &["push"]);
     let stderr: String = stderr_of(&observed);
     assert_eq!(observed.code, Some(0), "{stderr}");
-    let published: String = oid(&fixture, race.origin.as_path(), race.default.as_str());
+    let published: String = oid(&fixture, race.origin.as_path(), "main");
     assert!(
         reachable(&fixture, &race, local_tip.as_str(), published.as_str()),
         "the local commit is published: {stderr}"
@@ -1675,8 +1675,8 @@ fn a_plain_push_with_auto_setup_remote_after_a_moved_remote_records_the_upstream
         "the rival commit is kept: {stderr}"
     );
     assert_eq!(
-        upstream_of(&fixture, race.repo.as_path(), race.default.as_str()),
-        format!("refs/remotes/origin/{}", race.default),
+        upstream_of(&fixture, race.repo.as_path(), "main"),
+        format!("refs/remotes/origin/{}", "main"),
         "{stderr}"
     );
     remove(&fixture);
@@ -1697,11 +1697,11 @@ fn a_set_upstream_push_after_a_moved_remote_records_the_upstream() {
     let observed: Observed = run_wrapped(
         &fixture,
         race.repo.as_path(),
-        &["push", "--set-upstream", "origin", race.default.as_str()],
+        &["push", "--set-upstream", "origin", "main"],
     );
     let stderr: String = stderr_of(&observed);
     assert_eq!(observed.code, Some(0), "{stderr}");
-    let published: String = oid(&fixture, race.origin.as_path(), race.default.as_str());
+    let published: String = oid(&fixture, race.origin.as_path(), "main");
     assert!(
         reachable(&fixture, &race, local_tip.as_str(), published.as_str()),
         "the local commit is published: {stderr}"
@@ -1711,8 +1711,8 @@ fn a_set_upstream_push_after_a_moved_remote_records_the_upstream() {
         "the rival commit is kept: {stderr}"
     );
     assert_eq!(
-        upstream_of(&fixture, race.repo.as_path(), race.default.as_str()),
-        format!("refs/remotes/origin/{}", race.default),
+        upstream_of(&fixture, race.repo.as_path(), "main"),
+        format!("refs/remotes/origin/{}", "main"),
         "{stderr}"
     );
     remove(&fixture);
@@ -1736,11 +1736,11 @@ fn a_plain_push_asking_for_no_upstream_after_a_moved_remote_records_none() {
     let observed: Observed = run_wrapped(
         &fixture,
         race.repo.as_path(),
-        &["push", "origin", race.default.as_str()],
+        &["push", "origin", "main"],
     );
     let stderr: String = stderr_of(&observed);
     assert_eq!(observed.code, Some(0), "{stderr}");
-    let published: String = oid(&fixture, race.origin.as_path(), race.default.as_str());
+    let published: String = oid(&fixture, race.origin.as_path(), "main");
     assert!(
         reachable(&fixture, &race, local_tip.as_str(), published.as_str()),
         "the local commit is published: {stderr}"
@@ -1750,7 +1750,7 @@ fn a_plain_push_asking_for_no_upstream_after_a_moved_remote_records_none() {
         "the rival commit is kept: {stderr}"
     );
     assert_eq!(
-        upstream_of(&fixture, race.repo.as_path(), race.default.as_str()),
+        upstream_of(&fixture, race.repo.as_path(), "main"),
         "",
         "{stderr}"
     );
