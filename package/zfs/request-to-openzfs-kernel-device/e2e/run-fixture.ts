@@ -214,6 +214,7 @@ const sweepSteps: Record<string, (checked: Options) => unknown> = {
  */
 const {
   buildAddTestsArchiveHere,
+  buildLibraryTestsArchiveHere,
 } = await import('./building-the-add-tests-archive-here.ts');
 /**
  The this-machine plan, module and check steps, loaded here because they belong to the GitHub workflow and not to a guest run.
@@ -274,6 +275,7 @@ const commands: ReadonlyMap<string, (checked: Options) => Promise<void>> = new M
   ...sweepSteps,
   'zfs-add-build': buildZfsAddTestsStep,
   'zfs-add-archive': buildAddTestsArchiveHere,
+  'zfs-add-library-archive': buildLibraryTestsArchiveHere,
   'zfs-add-suite-plan': runThisMachineAddSuitePlan,
   'zfs-add-module': runThisMachineAddSuiteModule,
   'zfs-add-suite-check': runThisMachineAddSuiteCheck,
