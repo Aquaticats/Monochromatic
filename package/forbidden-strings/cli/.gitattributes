@@ -1,0 +1,4 @@
+# Both files are generated source embedded byte for byte in the scanner binary.
+# No line-ending conversion, diff, merge or filter (such as Git LFS) may touch them.
+data/builtin-rules-precompiled.bin -text -eol -diff -merge -filter
+data/builtin-rules-names.txt -text -eol -diff -merge -filter
