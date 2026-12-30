@@ -229,13 +229,15 @@ pub(super) fn check_claimed(
 ///  What the claim check of one look record answered.
 /// Why:
 ///   A service that claimed the look itself holds it;
-///  a live service that holds a relink of the same worktree holds the look behind it;
+///  a claimed relink of the same worktree,
+///  the service's or the add's own,
+///  holds the look back for the service that answers;
 ///  and any other answer leaves the look to the add.
 ///
 pub(super) enum LookClaim {
     /// The look record left `pending` and the service claimed it.
     Claimed,
-    /// The look record stays pending behind a relink claim of a live service.
+    /// The look record stays pending behind a claimed relink while a service answers.
     WaitingBehindRelink,
     /// No service took the look record or its relink claim,
     /// with the reason in words.
@@ -249,7 +251,7 @@ enum PendingLookState {
     Pending,
     /// A service claimed the look record.
     Claimed,
-    /// The look record waits behind a claimed relink of a live service.
+    /// The look record waits behind a claimed relink while a service answers.
     WaitingBehindRelink,
     /// A relink record of the worktree is claimed
     /// and no live process answers at the service address.

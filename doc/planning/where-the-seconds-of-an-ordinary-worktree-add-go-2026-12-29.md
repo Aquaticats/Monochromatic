@@ -1635,6 +1635,23 @@ because the timing record keeps only the steps of that thread.
 It can save at most the 313 ms of that step;
 no pair of old and new was measured.
 
+### The preflight reads the tracked files of a source once
+
+The preflight proves that every tracked file of the source is as the index says,
+and asks Git beside it for files Git does not know.
+When only those unknown files stood in the way,
+it read all tracked files again and walked them once more for folders.
+Now it keeps the first proof.
+On a rented machine with 60,000 tracked files in 7,500 folders the preflight took 679 to 711 ms before and 363 to 412 ms after,
+in turns,
+with a median difference of 325 ms in five pairs.
+A clean source and a source with changed tracked files ask what they asked before.
+
+The same work found a fault of the timing record:
+two Git steps awaited together can take each other's label.
+`git check-ignore` is recorded with a median of 246 ms in 26 adds and takes 2 to 4 ms;
+the time belongs to `git ls-files`.
+
 ### The conversion fence is not read earlier
 
 Candidate 2 reads the attributes and the sizes for the conversion fence beside the earlier steps of the fill.

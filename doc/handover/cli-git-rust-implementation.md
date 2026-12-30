@@ -31,7 +31,7 @@ in `doc/troubleshooting/` and in the lane evidence files `doc/handover/cli-git-*
 The append-only log that preceded this page ends at commit `e10b8186bc`;
 `git show e10b8186bc:doc/handover/cli-git-rust-implementation.md` prints it.
 
-## Current state at 2026-12-29T23:25:00-05:00
+## Current state at 2026-12-30T00:11:00-05:00
 
 - Git wrapper.
   Release `0.6.1-alpha.152` is installed for the account and for root since 2026-12-29 20:26
@@ -103,7 +103,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Open work
 
 Task numbers are the session's task list.
-The items of the wrapper's releases hold the state of 2026-12-29T23:25:00-05:00.
+The items of the wrapper's releases hold the state of 2026-12-30T00:11:00-05:00.
 
 ### With authors
 
@@ -119,19 +119,22 @@ A change of ZFS code gets one run of the ZFS suite before.
   On `main` and in no release:
   the capture and the proof on several threads,
   the unmount beside the repair,
-  and two listings asked at once.
-  The ZFS suite ran on each branch alone;
+  two listings asked at once,
+  and a preflight that reads the tracked files once.
+  The ZFS suite ran on the first three branch by branch;
   the rehearsal of the next release runs it on all of them together.
-  With an author:
-  the preflight
-  (branch `perf/git-policy-cli-the-preflight-of-a-zfs-add-is-quicker`).
-- A try of the commit service to settle an unfinished add once never came to an end in the ZFS suite,
-  and the cause is not known (task 325,
-  branch `fix/git-policy-cli-a-try-of-the-service-never-stays-away`).
+- The next release waits for one repair:
+  a push the wrapper finished runs the person's push a second time to record the upstream,
+  and a branch switched meanwhile would be published instead
+  (found by an independent reading on 2026-12-30,
+  in no release;
+  branch `fix/git-policy-cli-the-upstream-is-recorded-without-a-second-push`).
+- The timing record gives overlapping Git steps each other's time
+  (branch `fix/git-policy-cli-two-git-steps-at-once-keep-their-own-time`).
 - The release gate runs its tests in shares on several GitHub machines
-  (branch `perf/git-policy-cli-the-release-gate-tests-run-in-shares-at-github`).
-- Old timing logs and leftover folders of the wrapper in the common Git folder go by themselves
-  (branch `fix/git-policy-cli-old-timing-logs-and-leftover-folders-in-git-go`).
+  (branch `perf/git-policy-cli-the-release-gate-tests-run-in-shares-at-github`),
+  and builds its programs once
+  (branch `perf/git-policy-cli-the-release-check-builds-its-programs-once`).
 - The screen reader test of the nested session once missed the title of a dialog;
   the cause is not known
   ([what is ruled out](../troubleshooting/gtk4-dialog-screen-reader-test-once-missed-the-title.md)).
