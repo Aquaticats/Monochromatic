@@ -219,9 +219,12 @@ const WHOLE_TEMPLATE = 'a whole Windows dev tools template written by the stand-
 const LOCK_NODE_RELEASE = '99.1.2';
 
 /**
- Version word of the stand-in pnpm lock pin.
+ Version word of the pnpm lock pin, whose recorded Windows archive checksum
+ matches the lock.
  */
-const LOCK_PNPM_RELEASE = '98.3.4';
+const LOCK_PNPM_RELEASE = (JSON.parse(
+  await readFile(new URL('../../../../chromapm.lock.json', import.meta.url,), 'utf8',),
+) as { readonly tools: { readonly pnpm: { readonly version: string; }; }; }).tools.pnpm.version;
 
 /**
  Version word of the stand-in nextest lock pin.

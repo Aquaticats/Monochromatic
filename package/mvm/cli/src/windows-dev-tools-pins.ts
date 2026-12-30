@@ -9,14 +9,19 @@
  MinGW-w64) are not tools that manager installs at all. This module is therefore
  the one owner of the Windows addresses and digests: every digest was read from
  the bytes downloaded on 2026-12-23 or from the publisher's own checksum beside
- the release, except `cargo-nextest`, whose Windows archive is checked against
- the `.sha256` file of the release the lock names, so a moved pin changes that
- address together with the archive address.
- The guest paths shared with test stand-ins live in `windows-guest-paths.ts`.
+ the release, except `node`, whose Windows archive is checked against the
+ `SHASUMS256.txt` file the locked release publishes, `cargo-nextest`, whose
+ Windows archive is checked against the `.sha256` file of the release the lock
+ names, and `pnpm`, whose locked release's archive digest is recorded in
+ `windows-pnpm-win32-x64.sha256.json` by the daily update because pnpm publishes
+ no checksum file. A checksum fetched from the publisher at the same time as the
+ archive proves an unbroken download and no more. The guest paths shared with
+ test stand-ins live in `windows-guest-paths.ts`.
 
  @module
  */
 
+import pnpmWindowsArchiveChecksum from './windows-pnpm-win32-x64.sha256.json' with { type: 'json', };
 import { readToolchainPins, } from './backend/run-commit/toolchain-pins.ts';
 
 //region Paths
@@ -129,20 +134,6 @@ export const RUSTUP_WINDOWS_URL: string =
 export const RUSTUP_WINDOWS_SHA256: string = 'f6289656ce42e1099f3cbc6f10ef6321dfde54773faf599dd36fd3b1f07d9103';
 
 /**
- SHA-256 of the Node 26.15.1 Windows x64 archive, read from
- `https://nodejs.org/dist/v26.15.1/SHASUMS256.txt` on 2026-12-23 and from the
- downloaded bytes.
- */
-export const NODE_WINDOWS_SHA256: string = 'd2547f11d5f9b9d227c73ae32ce7c47ea9acfdf1fe77421268909c5e0c37de1e';
-
-/**
- SHA-256 of the pnpm 12.31.0 Windows x64 archive, GitHub's asset digest read on
- 2026-12-27; the lock moved pnpm past 12.30.1 whose digest was recorded on
- 2026-12-23.
- */
-export const PNPM_WINDOWS_SHA256: string = '2ea653d3624705a915eb0e3b142909c54fd0fd49ab0398e3e5fff78f464bff31';
-
-/**
  Microsoft Visual C++ 2015-2022 Redistributable x64 release, which
  `cargo-nextest.exe` needs for `VCRUNTIME140.dll`.
  */
@@ -204,7 +195,7 @@ export type WindowsDevToolsChecksumFileRelease = {
  Every release the Windows dev-tools layer holds.
  */
 export type WindowsDevToolsPins = {
-  readonly node: WindowsDevToolsRelease;
+  readonly node: WindowsDevToolsChecksumFileRelease;
   readonly pnpm: WindowsDevToolsRelease;
   readonly nextest: WindowsDevToolsChecksumFileRelease;
   readonly git: WindowsDevToolsRelease;
@@ -251,6 +242,24 @@ export async function windowsDevToolsPinsOf({ root, }: { readonly root: string; 
    Release asset name the Windows x64 `cargo-nextest` archive and its checksum file share.
    */
   const nextestReleaseName = `cargo-nextest-${nextestRelease}-x86_64-pc-windows-msvc`;
+  /**
+   Version the lock records for `node`.
+   */
+  const nodeRelease = pins.node
+    .release;
+  /**
+   Version the lock records for `pnpm`.
+   */
+  const pnpmRelease = pins.pnpm
+    .release;
+  if (pnpmWindowsArchiveChecksum.release !== pnpmRelease) {
+    throw new Error(
+      `windows-pnpm-win32-x64.sha256.json records the pnpm Windows archive checksum of release `
+        + `${pnpmWindowsArchiveChecksum.release}, but chromapm.lock.json names ${pnpmRelease}; run `
+        + '`node package/monorepo-task/core-exec/src/write-windows-pnpm-checksum.ts` to record the locked '
+        + 'release\'s GitHub asset digest',
+    );
+  }
   return {
     git: {
       release: GIT_WINDOWS_RELEASE,
@@ -268,19 +277,14 @@ export async function windowsDevToolsPinsOf({ root, }: { readonly root: string; 
       url: `https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-${nextestRelease}/${nextestReleaseName}.zip`,
     },
     node: {
-      release: pins.node
-        .release,
-      sha256: NODE_WINDOWS_SHA256,
-      url: `https://nodejs.org/dist/v${pins.node
-        .release}/node-v${pins.node
-          .release}-win-x64.zip`,
+      checksumUrl: `https://nodejs.org/dist/v${nodeRelease}/SHASUMS256.txt`,
+      release: nodeRelease,
+      url: `https://nodejs.org/dist/v${nodeRelease}/node-v${nodeRelease}-win-x64.zip`,
     },
     pnpm: {
-      release: pins.pnpm
-        .release,
-      sha256: PNPM_WINDOWS_SHA256,
-      url: `https://github.com/pnpm/pnpm/releases/download/v${pins.pnpm
-        .release}/pnpm-win32-x64.zip`,
+      release: pnpmRelease,
+      sha256: pnpmWindowsArchiveChecksum.sha256,
+      url: `https://github.com/pnpm/pnpm/releases/download/v${pnpmRelease}/pnpm-win32-x64.zip`,
     },
     powershell: {
       release: POWERSHELL_WINDOWS_RELEASE,

@@ -67,7 +67,7 @@ function vcRuntimeLinesOf(pins: WindowsDevToolsPins,): readonly string[] {
  */
 function nodeToolLinesOf(pins: WindowsDevToolsPins,): readonly string[] {
   return [
-    ...zipToolLinesOf({
+    ...zipToolWithPublishedChecksumLinesOf({
       executablePath: 'node.exe',
       pathRelative: '',
       release: pins.node,

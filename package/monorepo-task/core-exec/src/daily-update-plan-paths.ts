@@ -40,14 +40,15 @@ export const PLAYWRIGHT_DOCKERFILE = 'playwright.Dockerfile';
 
 /**
  The repository toolchain group's files: the lock, the plan it is resolved from, the Dylint library's toolchain file the
- generator writes from the lock's `rust` row, and the Playwright image file the generator writes the lock's `bun` row
- into.
+ generator writes from the lock's `rust` row, the Playwright image file the generator writes the lock's `bun` row into,
+ and the pnpm Windows archive checksum file the generator writes from the lock's `pnpm` row and GitHub's asset digest.
  */
 export const TOOLCHAIN_LOCK: PathSelector = {
   exact: [
     'chromapm.lock.json',
     'package/linter/monochromatic-lint-closure/rust-toolchain.toml',
     PLAYWRIGHT_DOCKERFILE,
+    'package/mvm/cli/src/windows-pnpm-win32-x64.sha256.json',
   ],
   suffixes: [],
 };

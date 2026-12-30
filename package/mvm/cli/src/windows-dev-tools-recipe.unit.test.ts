@@ -14,6 +14,7 @@
 import {
   mkdir,
   mkdtemp,
+  readFile,
   rm,
   stat,
   writeFile,
@@ -57,8 +58,6 @@ const {
   MINGW_WINDOWS_RELEASE,
   MINGW_WINDOWS_SHA256,
   MINGW_WINDOWS_URL,
-  NODE_WINDOWS_SHA256,
-  PNPM_WINDOWS_SHA256,
   POWERSHELL_WINDOWS_RELEASE,
   POWERSHELL_WINDOWS_SHA256,
   POWERSHELL_WINDOWS_URL,
@@ -81,11 +80,14 @@ const {
 //region Fixtures
 
 /**
- Pins the stand-in lock names, so the script and digest assertions never depend
- on the repository's changing lock.
+ Releases the stand-in lock names: node and nextest are made up, and pnpm is
+ the repository lock's release because its recorded Windows archive checksum
+ must match the lock.
  */
 const LOCK_NODE_RELEASE = '99.1.2';
-const LOCK_PNPM_RELEASE = '98.3.4';
+const LOCK_PNPM_RELEASE = (JSON.parse(
+  await readFile(new URL('../../../../chromapm.lock.json', import.meta.url,), 'utf8',),
+) as { readonly tools: { readonly pnpm: { readonly version: string; }; }; }).tools.pnpm.version;
 const LOCK_NEXTEST_RELEASE = '0.8.7';
 const LOCK_RUST_RELEASE = 'nightly-2099-01-02';
 /**
@@ -338,7 +340,6 @@ await describe({
         expect(pins.vcRedist.url,).toBe(VC_REDIST_WINDOWS_URL,);
         expect(await stat(templatePath,),).toBeDefined();
         for (const release of [
-          pins.node,
           pins.pnpm,
           pins.git,
           pins.powershell,
@@ -349,10 +350,9 @@ await describe({
           expect(isLowerHexOfLength({ length: SHA256_HEX_LENGTH, text: release.sha256, },),).toBe(true,);
           expect(release.url.startsWith('https://',),).toBe(true,);
         }
+        expect(pins.node.url.startsWith('https://',),).toBe(true,);
         expect(pins.nextest.url.startsWith('https://',),).toBe(true,);
         expect(pins.nextest.checksumUrl.startsWith('https://',),).toBe(true,);
-        expect(pins.node.sha256,).toBe(NODE_WINDOWS_SHA256,);
-        expect(pins.pnpm.sha256,).toBe(PNPM_WINDOWS_SHA256,);
         expect(pins.git.sha256,).toBe(GIT_WINDOWS_SHA256,);
         expect(pins.powershell.sha256,).toBe(POWERSHELL_WINDOWS_SHA256,);
         expect(pins.mingw.sha256,).toBe(MINGW_WINDOWS_SHA256,);
@@ -410,7 +410,6 @@ await describe({
         expect(script,).toContain('mvm dev tools: digest $Digest is already installed',);
         expect(script,).toContain('exit 0',);
         for (const release of [
-          pins.node,
           pins.pnpm,
           pins.git,
           pins.powershell,
@@ -421,6 +420,8 @@ await describe({
           expect(script,).toContain(release.url,);
           expect(script,).toContain(release.sha256,);
         }
+        expect(script,).toContain(pins.node.url,);
+        expect(script,).toContain(pins.node.checksumUrl,);
         expect(script,).toContain(pins.nextest.url,);
         expect(script,).toContain(pins.nextest.checksumUrl,);
         expect(script,).toContain('function Get-PublishedDigest {',);
@@ -484,7 +485,7 @@ await describe({
         },);
         const pins = await windowsDevToolsPinsOf({ root, },);
         const script = windowsDevToolsScriptTemplateOf(pins,);
-        const checksumUrl = (pins.node as unknown as { readonly checksumUrl?: string; }).checksumUrl;
+        const { checksumUrl, } = pins.node as unknown as { readonly checksumUrl: string; };
         expect(Object.hasOwn(pins.node, 'sha256',),).toBe(false,);
         expect(checksumUrl,).toBe(`https://nodejs.org/dist/v${LOCK_NODE_RELEASE}/SHASUMS256.txt`,);
         expect(script,).toContain(

@@ -57,6 +57,13 @@ export const GRADLE_CHECKSUMS_STEP_PROGRAM =
   'package/monorepo-task/core-exec/src/write-gradle-checksums-on-a-rented-machine.ts';
 
 /**
+ Repository-relative path of the step that writes the Windows pnpm archive checksum from the locked release's GitHub
+ asset digest.
+ */
+export const WINDOWS_PNPM_CHECKSUM_PROGRAM =
+  'package/monorepo-task/core-exec/src/write-windows-pnpm-checksum.ts';
+
+/**
  Repository-relative path of the step that moves Git branch catalog revisions to their branches' newest commit.
  */
 export const UPDATE_CATALOG_BRANCH_REVISIONS_PROGRAM =

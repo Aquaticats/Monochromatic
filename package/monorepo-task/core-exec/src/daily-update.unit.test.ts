@@ -330,6 +330,7 @@ const EVERY_COMMAND: readonly string[] = [
   'pants --no-pantsd run //:chromapm.install',
   'pants --no-pantsd export-codegen //:chromapm.rust-toolchain-file',
   'pants --no-pantsd export-codegen //:chromapm.playwright-dockerfile-bun-pin',
+  'node package/monorepo-task/core-exec/src/write-windows-pnpm-checksum.ts',
   'pants --no-pantsd run //:chromapm.update.global',
   'pants --no-pantsd run //:chromapm.install.global',
   'node package/monorepo-task/core-exec/src/write-gradle-checksums-on-a-rented-machine.ts',

@@ -754,6 +754,16 @@ section "The owner's answers on `playwright.Dockerfile`"),
 with the cost that option names:
 a merge of such a commit publishes a new image tag,
 because `playwright-image.yml` tags the image by the file's own digest.
+The repository toolchain group also writes the Windows pnpm archive checksum
+`package/mvm/cli/src/windows-pnpm-win32-x64.sha256.json`
+(`src/windows-pnpm-checksum.ts`):
+pnpm publishes no checksum file beside its release archives,
+only each GitHub release asset's digest,
+and `chromapm.lock.json` records no Windows archive row.
+When the file already records the locked pnpm release nothing is written and GitHub is not asked;
+when the lock moves pnpm the step fetches the locked release's `pnpm-win32-x64.zip` asset digest and writes it in
+the same commit,
+and a release whose digest cannot be read fails the step and leaves the file as it was.
 The dependency group also rewrites `sandbox-deps.json` after the lock and install are final,
 through `pants --no-pantsd export-codegen //package/monorepo-task/pants-build:write.sandbox-deps`,
 so the Pants sandbox manifest lands in the same commit
