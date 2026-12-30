@@ -31,19 +31,26 @@ in `doc/troubleshooting/` and in the lane evidence files `doc/handover/cli-git-*
 The append-only log that preceded this page ends at commit `e10b8186bc`;
 `git show e10b8186bc:doc/handover/cli-git-rust-implementation.md` prints it.
 
-## Current state at 2026-12-29T20:34:00-05:00
+## Current state at 2026-12-29T21:42:00-05:00
 
 - Git wrapper.
   Release `0.6.1-alpha.152` is installed for the account and for root since 2026-12-29 20:26
   ([the owner's answers][owner-answers-152]).
-  It went out through the publishing workflow at GitHub;
-  its long checks still run there
-  ([52651967936](https://github.com/Aquaticats/Monochromatic/actions/runs/52651967936)).
+  It went out through the publishing workflow at GitHub.
+  Of its long checks the ZFS suite was green,
+  and the release gate was red by four tests of the Cargo repair
+  ([52651967936](https://github.com/Aquaticats/Monochromatic/actions/runs/52651967936)):
+  they assumed that no `Cargo.toml` lies above their test folder,
+  and the program was right.
+  The tests are mended on `main`,
+  and the gate runs again on that commit
+  ([52660180820](https://github.com/Aquaticats/Monochromatic/actions/runs/52660180820)).
   The drop-in of [the silent journal's page][silent-journal],
   section "Mount /var/log before the flush",
   is installed too and works from the next boot on.
 - What goes into the next release so far:
-  a first push that is asked again records its upstream.
+  a first push that is asked again records its upstream,
+  and a new worktree's Cargo look is handed over at once while the commit service relinks that worktree.
 - Release rule (WNR):
   only an alpha for a critical bug or speed fix goes out without the owner;
   every other release waits for the owner's yes.
@@ -94,7 +101,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Open work
 
 Task numbers are the session's task list.
-The items of the wrapper's releases hold the state of 2026-12-29T20:34:00-05:00.
+The items of the wrapper's releases hold the state of 2026-12-29T21:42:00-05:00.
 
 ### With authors
 
@@ -105,27 +112,24 @@ and goes to `main` without a whole GitHub run first
 the run of `main` is the whole test.
 A change of ZFS code gets one run of the ZFS suite before.
 
-- The hand-over of the Cargo look to the commit service never works behind a relink,
-  so a new worktree takes longer than it has to
-  ([measured][add-seconds],
-  task 114,
-  branch `perf/git-policy-cli-the-cargo-look-is-handed-over-behind-a-relink`).
-- Two test changes are read and on their way to `main`:
-  the mount request of a killed add stays unanswered in its ZFS test
-  (branch `test/git-policy-cli-a-killed-adds-mount-request-stays-unanswered`),
-  and two more live tests of a removal run in the GitHub ZFS run
-  (branch `test/zfs-two-more-removal-tests-run-in-the-github-zfs-run`).
-  Seven library tests that need a real ZFS pool are then left that no workflow runs.
+- A new worktree is made faster (task 114,
+  [the steps of real adds][add-seconds]):
+  the capture and the proof of the clone read on several threads
+  (branch `perf/git-policy-cli-the-capture-and-the-clone-proof-read-on-several-threads`),
+  and the conversion fence is read beside the fill
+  (branch `perf/git-policy-cli-the-conversion-fence-is-read-beside-the-fill`).
+  Each is kept only when it is measured to be quicker.
+- A rehearsal of a wrapper release also runs the release gate and the ZFS suite,
+  and its wait names how each ended
+  (branch `fix/crate-release-cli-a-rehearsal-starts-the-long-checks-too`,
+  on its way to `main`).
+- The last seven library tests of a removal that need a real ZFS pool run in the GitHub ZFS run
+  (branch `test/zfs-seven-more-removal-tests-run-in-the-github-zfs-run`,
+  on its way to `main`).
 - The screen reader test of the nested session once missed the title of a dialog;
   the cause is not known
-  ([what is ruled out](../troubleshooting/gtk4-dialog-screen-reader-test-once-missed-the-title.md)),
-  and the test learns to print the events it got
-  (branch `test/nested-wayland-session-cli-a-missed-title-shows-its-events`).
-- A test of the music player hung for five minutes in one run of `main`
-  (branch `fix/music-player-desktop-app-a-start-from-the-file-never-hangs`).
-- The three videos in the README of `wfwc` are filmed again with PowerShell 7
-  (branch `docs/windows-firewall-command-app-the-videos-show-powershell-7`);
-  after that they are uploaded as a comment on issue 7260 and the links in the README change.
+  ([what is ruled out](../troubleshooting/gtk4-dialog-screen-reader-test-once-missed-the-title.md)).
+  When it fails again it prints the events it got.
 - Ten whole rounds with 32 tests at once on a GitHub-like machine are still needed
   before the push check runs two tests for each processor again;
   the wrapper holds one test for each processor until then
