@@ -66,7 +66,19 @@ async function rootWithFixedLock(): Promise<string> {
         },
         version: '35.0.0',
       },
-      'cargo:cargo-nextest': { version: '0.9.100', },
+      'cargo:cargo-nextest': {
+        artifacts: {
+          'linux-arm64': {
+            sha256: '88'.repeat(32,),
+            url: 'https://example.invalid/cargo-nextest-arm64.tar.gz',
+          },
+          'linux-x64': {
+            sha256: '89'.repeat(32,),
+            url: 'https://example.invalid/cargo-nextest-x64.tar.gz',
+          },
+        },
+        version: '0.9.100',
+      },
       'cargo:monochromatic-cargo-shadow': {
         artifacts: {
           'linux-x64': {

@@ -58,7 +58,6 @@ const {
   MINGW_WINDOWS_SHA256,
   MINGW_WINDOWS_URL,
   NODE_WINDOWS_SHA256,
-  NEXTEST_WINDOWS_SHA256,
   PNPM_WINDOWS_SHA256,
   POWERSHELL_WINDOWS_RELEASE,
   POWERSHELL_WINDOWS_SHA256,
@@ -322,6 +321,9 @@ await describe({
         expect(pins.nextest.url,).toBe(
           `https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-${LOCK_NEXTEST_RELEASE}/cargo-nextest-${LOCK_NEXTEST_RELEASE}-x86_64-pc-windows-msvc.zip`,
         );
+        expect(pins.nextest.checksumUrl,).toBe(
+          `https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-${LOCK_NEXTEST_RELEASE}/cargo-nextest-${LOCK_NEXTEST_RELEASE}-x86_64-pc-windows-msvc.sha256`,
+        );
         expect(pins.rust.release,).toBe(LOCK_RUST_RELEASE,);
         expect(pins.rust.components,).toEqual([...LOCK_RUST_COMPONENTS,],);
         expect(pins.git.release,).toBe(GIT_WINDOWS_RELEASE,);
@@ -338,7 +340,6 @@ await describe({
         for (const release of [
           pins.node,
           pins.pnpm,
-          pins.nextest,
           pins.git,
           pins.powershell,
           pins.mingw,
@@ -348,14 +349,40 @@ await describe({
           expect(isLowerHexOfLength({ length: SHA256_HEX_LENGTH, text: release.sha256, },),).toBe(true,);
           expect(release.url.startsWith('https://',),).toBe(true,);
         }
+        expect(pins.nextest.url.startsWith('https://',),).toBe(true,);
+        expect(pins.nextest.checksumUrl.startsWith('https://',),).toBe(true,);
         expect(pins.node.sha256,).toBe(NODE_WINDOWS_SHA256,);
         expect(pins.pnpm.sha256,).toBe(PNPM_WINDOWS_SHA256,);
-        expect(pins.nextest.sha256,).toBe(NEXTEST_WINDOWS_SHA256,);
         expect(pins.git.sha256,).toBe(GIT_WINDOWS_SHA256,);
         expect(pins.powershell.sha256,).toBe(POWERSHELL_WINDOWS_SHA256,);
         expect(pins.mingw.sha256,).toBe(MINGW_WINDOWS_SHA256,);
         expect(pins.rustup.sha256,).toBe(RUSTUP_WINDOWS_SHA256,);
         expect(pins.vcRedist.sha256,).toBe(VC_REDIST_WINDOWS_SHA256,);
+      },
+    },),
+
+    it({
+      name: 'checks the nextest archive against the checksum file of the release the lock names',
+      fn: async () => {
+        const { root, } = await writeProject({
+          nodeRelease: LOCK_NODE_RELEASE,
+          nodeReleaseForPnpm: LOCK_PNPM_RELEASE,
+          templateBytes: 'plain template\n',
+          templateName: 'template-windows.qcow2',
+        },);
+        const pins = await windowsDevToolsPinsOf({ root, },);
+        const script = windowsDevToolsScriptTemplateOf(pins,);
+        const releaseUrl = `https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-${LOCK_NEXTEST_RELEASE}/`;
+        expect(Object.hasOwn(pins.nextest, 'sha256',),).toBe(false,);
+        expect(pins.nextest.checksumUrl,).toBe(
+          `${releaseUrl}cargo-nextest-${LOCK_NEXTEST_RELEASE}-x86_64-pc-windows-msvc.sha256`,
+        );
+        expect(script,).toContain(
+          `Get-PublishedDigest -Text (Get-Content -LiteralPath $checksumFile -Raw) -Archive 'cargo-nextest-${LOCK_NEXTEST_RELEASE}-x86_64-pc-windows-msvc.zip'`,
+        );
+        expect(script,).toContain(
+          `Get-VerifiedDownload -Url '${releaseUrl}cargo-nextest-${LOCK_NEXTEST_RELEASE}-x86_64-pc-windows-msvc.zip' -Destination $archive -Sha256 $publishedSha256`,
+        );
       },
     },),
 
@@ -385,7 +412,6 @@ await describe({
         for (const release of [
           pins.node,
           pins.pnpm,
-          pins.nextest,
           pins.git,
           pins.powershell,
           pins.mingw,
@@ -395,6 +421,9 @@ await describe({
           expect(script,).toContain(release.url,);
           expect(script,).toContain(release.sha256,);
         }
+        expect(script,).toContain(pins.nextest.url,);
+        expect(script,).toContain(pins.nextest.checksumUrl,);
+        expect(script,).toContain('function Get-PublishedDigest {',);
         expect(script,).toContain('Get-FileHash -LiteralPath $Destination -Algorithm SHA256',);
         expect(script,).toContain([
           'mvm dev tools: SHA-256 mismatch for $',

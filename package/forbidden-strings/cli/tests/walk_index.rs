@@ -161,6 +161,14 @@ fn seed_repository(repository: &Path) {
 }
 
 /// What:
+///  `#[path = "walk_index/gitignore_scope_tests.rs"] mod
+///  gitignore_scope_tests;` registers the module covering where `.gitignore` applies.
+/// Why:
+///  A standalone directory must honor its `.gitignore`,
+///  and a repository scan must keep its earlier behavior.
+#[path = "walk_index/gitignore_scope_tests.rs"]
+mod gitignore_scope_tests;
+/// What:
 ///  `#[path = "walk_index/index_availability_tests.rs"] mod
 ///  index_availability_tests;` registers the module covering an index that is missing,
 ///  named by `GIT_INDEX_FILE`,

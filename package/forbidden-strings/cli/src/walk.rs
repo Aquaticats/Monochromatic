@@ -282,6 +282,10 @@ pub fn list_files(root: impl AsRef<std::path::Path>) -> Result<WorkingTreeListin
     //               We don't rely on `hidden(true)` to do this,
     //               because we need other dotdirs (`.github/`, etc.)
     //               to be visited.
+    //             - `require_git(require_git)`: when true (default), the
+    //               walker applies `.gitignore` only inside a repository
+    //               and stops at its root; when false, a directory with
+    //               no repository above it also honors `.gitignore`.
     //             - `build_parallel()`: returns a parallel walker
     //               that runs a callback across worker threads.
     // Why:      Replaces the previous `git ls-files` subprocess with
@@ -299,9 +303,43 @@ pub fn list_files(root: impl AsRef<std::path::Path>) -> Result<WorkingTreeListin
     // });
     // ```
     let root_path: &std::path::Path = root.as_ref();
+    // What:     `discover(root_path)` walks upward from the scanned root and
+    //           finds the Git working tree above it, no repository, or an
+    //           unusable `.git` entry.
+    // Why:      The walker needs that answer before configuring `.gitignore`
+    //           matching, and the tracked-file union below uses the same
+    //           discovery result instead of asking a second time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const discovery = discoverWorkingTree(rootPath);
+    // ```
+    let discovery = crate::git_working_tree::discover(root_path);
+    // What:     `require_git` is true unless discovery found no repository.
+    //           `&discovery` borrows the result here so the later match can
+    //           move it into the working-tree or unusable branch.
+    // Why:      Inside a repository or linked worktree the default keeps the
+    //           repository root as the `.gitignore` boundary, so parent
+    //           `.gitignore` files above it never add exclusions. With no
+    //           repository, `false` makes the walker honor the standalone
+    //           directory's `.gitignore`, which the `ignore` crate otherwise
+    //           ignores.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const requireGit = discovery.kind !== "no-repository";
+    // ```
+    let require_git: bool = match &discovery {
+        crate::git_working_tree::Discovery::NoRepository => false,
+        crate::git_working_tree::Discovery::WorkingTree(_)
+        | crate::git_working_tree::Discovery::Unusable {
+            ..
+        } => true,
+    };
     let walker = WalkBuilder::new(root_path)
         .hidden(false)
         .ignore(false)
+        .require_git(require_git)
         .filter_entry(is_not_version_control_directory)
         .build_parallel();
 
@@ -399,7 +437,7 @@ pub fn list_files(root: impl AsRef<std::path::Path>) -> Result<WorkingTreeListin
     // ```
     let mut union_gap: Option<UnionGap> = None;
     let mut working_tree: Option<crate::git_working_tree::GitWorkingTree> = None;
-    match crate::git_working_tree::discover(root_path) {
+    match discovery {
         crate::git_working_tree::Discovery::WorkingTree(tree) => working_tree = Some(tree),
         crate::git_working_tree::Discovery::NoRepository => {}
         crate::git_working_tree::Discovery::Unusable {
