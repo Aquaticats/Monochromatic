@@ -93,3 +93,13 @@ because it must print them
 after the command ends;
 its result keeps them.
 `mvm exec` and a Windows `run-commit` phase pass both streams to sinks and now keep no copy.
+
+## Linux machines under Hyper-V
+
+`runGuestSsh` in `package/mvm/cli/src/backend/hyper-v/guest-ssh.ts` kept both streams too.
+Since 2026-12-29 it does not keep standard output that a sink takes.
+Standard error is still kept whole:
+when the client ends with status 255,
+OpenSSH's own words in that stream tell a lost connection from the command's own status.
+A command that writes much to standard error therefore still grows this process.
+`package/mvm/cli/src/backend/hyper-v/guest-ssh-streams.unit.test.ts` holds both halves.

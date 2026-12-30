@@ -136,7 +136,9 @@ export type GuestSshRunAnswer = {
 
 /**
  Runs one guest SSH client to completion, writing optional stdin and collecting
- both streams as they come.
+ both streams as they come. Standard output handed to a sink is not collected;
+ standard error always is, because OpenSSH's own words in it tell a lost
+ connection from a command's status.
 
  @param alias - SSH alias of the host
 
@@ -148,7 +150,7 @@ export type GuestSshRunAnswer = {
 
  @param onStderr - stderr chunk sink, when any
 
- @param onStdout - stdout chunk sink, when any
+ @param onStdout - stdout chunk sink, when any; a stream it takes is not kept for the answer
 
  @param relay - live relay to the guest
 
@@ -228,7 +230,7 @@ export async function runGuestSsh({
     },
   );
   /**
-   Standard output pieces.
+   Standard output pieces, none when a sink takes them.
    */
   const stdout: Buffer[] = [];
   /**
@@ -241,8 +243,10 @@ export async function runGuestSsh({
     .on(
     'data',
     function got(chunk: Buffer,) {
-      stdout.push(chunk,);
-      onStdout?.(chunk,);
+      if (onStdout === undefined)
+        stdout.push(chunk,);
+      else
+        onStdout(chunk,);
     },
     );
   child.stderr
