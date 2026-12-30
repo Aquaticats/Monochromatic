@@ -1259,3 +1259,198 @@ fn an_index_lock_whose_holder_is_gone_is_served_as_a_dirty_source() {
     the_preflight_serves_a_held_index_lock(&route, &plan);
     remove(root.as_path());
 }
+
+/// What:
+///  A main checkout with one tracked file whose recorded time is older than the index.
+/// Why:
+///  The tracked proof can vouch for a file only when the index's second is later than the file's,
+///  so a control that needs a source with an untracked path and a passed tracked proof ages the file first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { root, route, plan } = aCheckoutWithAnAgedTrackedFile('preflight-aged');
+/// ```
+fn a_checkout_with_an_aged_tracked_file(name: &str) -> (PathBuf, RouteFacts, AddPlan) {
+    let (root, route, plan): (PathBuf, RouteFacts, AddPlan) = a_checkout_the_route_serves(name);
+    let tracked: PathBuf = route.source_root.join("tracked.txt");
+    std::fs::write(tracked.as_path(), b"first\n").expect("the tracked file");
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::age(tracked.as_path());
+    git(route.source_root.as_path(), &["add", "--", "tracked.txt"]);
+    git(
+        route.source_root.as_path(),
+        &["commit", "--quiet", "--message=tracked"],
+    );
+    return (root, route, plan);
+}
+
+/// What:
+///  Put both question counts of this thread back to zero before a control runs one preflight.
+/// Why:
+///  A control reads the counts of the questions its own preflight asked,
+///  and another test on the same thread must not leave its calls in them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// dirtySourceCalls = 0; directoryQuestionCalls = 0;
+/// ```
+fn reset_the_preflight_question_counts() {
+    crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean::DIRTY_SOURCE_CALLS.with(|count| count.set(0));
+    crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_source_the_restore_cannot_prove::DIRECTORY_QUESTION_CALLS.with(|count| count.set(0));
+}
+
+/// What:
+///  How many times this thread called `dirty_source`.
+/// Why:
+///  A control asserts this count instead of a duration.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const dirtySourceCalls = () => dirtySourceCallCount;
+/// ```
+fn dirty_source_calls() -> usize {
+    return crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean::DIRTY_SOURCE_CALLS.with(|count| return count.get());
+}
+
+/// What:
+///  How many times this thread asked whether a tracked path holds a directory.
+/// Why:
+///  A control asserts this count instead of a duration.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const directoryQuestionCalls = () => directoryQuestionCallCount;
+/// ```
+fn directory_question_calls() -> usize {
+    return crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_source_the_restore_cannot_prove::DIRECTORY_QUESTION_CALLS
+        .with(|count| return count.get());
+}
+
+/// What:
+///  A source whose only fault is an untracked path reuses the state its tracked proof read.
+/// Why:
+///  The tracked proof already passed every entry of the index and stat of every tracked file,
+///  so asking `dirty_source` for a second reading of the state and asking whether a tracked path is a directory
+///  are both questions whose answers the same add holds a moment earlier.
+///  A control that reads either count is red before the reuse exists.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFile('loose.txt', 'x'); expect(preflight().message).toBe(NO_DEVICE);
+/// expect(dirtySourceCalls()).toBe(0); expect(directoryQuestionCalls()).toBe(0);
+/// ```
+#[test]
+fn an_untracked_only_source_reuses_its_tracked_proof() {
+    let (root, route, plan): (PathBuf, RouteFacts, AddPlan) =
+        a_checkout_with_an_aged_tracked_file("preflight-untracked-reuses-proof");
+    std::fs::write(route.source_root.join("loose.txt"), b"x\n").expect("the untracked file");
+    reset_the_preflight_question_counts();
+    let refusal: StepRefusal = match preflight_the_add(&route, &plan, &git_context(), &no_device())
+    {
+        Ok(_) => panic!("the fixture reaches the device seam only"),
+        Err(refusal) => refusal,
+    };
+    assert_eq!(
+        refusal.message, NO_DEVICE,
+        "the untracked path is a source the preflight serves"
+    );
+    assert_eq!(
+        dirty_source_calls(),
+        0,
+        "the untracked-only source reuses the tracked proof instead of reading its state afresh"
+    );
+    assert_eq!(
+        directory_question_calls(),
+        0,
+        "the passed tracked proof already answered that no tracked path holds a directory"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A tracked change still reads the state and asks whether a tracked path holds a directory.
+/// Why:
+///  When the tracked proof refused,
+///  its answer says nothing about the other entries,
+///  so the restore still needs a fresh state and the directory question.
+///  A control that turned the reuse into a skip for every dirty source is red here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFile('tracked.txt', 'changed'); expect(preflight().message).toBe(NO_DEVICE);
+/// expect(dirtySourceCalls()).toBe(1); expect(directoryQuestionCalls()).toBe(1);
+/// ```
+#[test]
+fn a_tracked_change_still_reads_the_state_and_asks_for_a_directory() {
+    let (root, route, plan): (PathBuf, RouteFacts, AddPlan) =
+        a_checkout_with_an_aged_tracked_file("preflight-tracked-change-keeps-questions");
+    std::fs::write(route.source_root.join("tracked.txt"), b"changed\n").expect("the tracked edit");
+    reset_the_preflight_question_counts();
+    let refusal: StepRefusal = match preflight_the_add(&route, &plan, &git_context(), &no_device())
+    {
+        Ok(_) => panic!("the fixture reaches the device seam only"),
+        Err(refusal) => refusal,
+    };
+    assert_eq!(
+        refusal.message, NO_DEVICE,
+        "an ordinary tracked change is a source the preflight serves"
+    );
+    assert_eq!(
+        dirty_source_calls(),
+        1,
+        "a tracked refusal still reads the state afresh for the restore"
+    );
+    assert_eq!(
+        directory_question_calls(),
+        1,
+        "a tracked refusal still asks whether a tracked path holds a directory"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A directory where the index records a file is still a decline beside an untracked path.
+/// Why:
+///  The directory reason stands first in the restore's reasons,
+///  and an untracked path alone must not let the reuse drop it.
+///  A control that skipped the directory question for every dirty source is red here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// rmSync('tracked.txt'); mkdirSync('tracked.txt'); writeFile('loose.txt', 'x');
+/// expect(preflight().kind).toBe('declined'); expect(line).toContain('tracked.txt is a directory');
+/// expect(directoryQuestionCalls()).toBe(1);
+/// ```
+#[test]
+fn a_directory_at_a_tracked_path_is_named_beside_an_untracked_path() {
+    let (root, route, plan): (PathBuf, RouteFacts, AddPlan) =
+        a_checkout_with_an_aged_tracked_file("preflight-directory-beside-untracked");
+    let tracked: PathBuf = route.source_root.join("tracked.txt");
+    std::fs::remove_file(tracked.as_path()).expect("the file goes");
+    std::fs::create_dir(tracked.as_path()).expect("the directory takes its name");
+    std::fs::write(tracked.join("inside.txt"), b"inside\n").expect("a file inside it");
+    std::fs::write(route.source_root.join("loose.txt"), b"x\n").expect("the untracked file");
+    reset_the_preflight_question_counts();
+    let answered: Answered<Preflight> =
+        match preflight_the_add(&route, &plan, &git_context(), &no_device()) {
+            Ok(answered) => answered,
+            Err(refusal) => panic!(
+                "the route declines this source rather than failing the add: {}",
+                refusal.message
+            ),
+        };
+    let decline: Decline = match answered {
+        Answered::Declined(decline) => decline,
+        Answered::Served(_) => panic!("the fixture reaches no served route"),
+    };
+    let line: String = decline.line();
+    assert!(
+        line.contains("tracked.txt is a directory where the index records a file"),
+        "the directory reason survives beside the untracked path: {line}"
+    );
+    assert_eq!(
+        directory_question_calls(),
+        1,
+        "a tracked refusal still asks the directory question"
+    );
+    remove(root.as_path());
+}

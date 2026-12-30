@@ -36,7 +36,10 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content_attribute_sources::ConversionEnvironment;
-use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::CleanRefusal;
+use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::{
+    CleanRefusal,
+    CleanRefusalKind,
+};
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_state::CleanSource;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_state::{
     State,
@@ -55,6 +58,151 @@ use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_
     scan_for_untracked_file_awaiting,
 };
 use std::path::Path;
+
+// What:
+//  How many times this thread asked `dirty_source` to read the source's state afresh.
+// Why:
+//  A control of the preflight reads this count rather than a duration,
+//  so it shows that an untracked-only source reuses the tracked proof instead of reading the state again.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// let dirtySourceCalls = 0;
+// ```
+#[cfg(test)]
+thread_local! {
+    /// The calls this thread made.
+    pub(crate) static DIRTY_SOURCE_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// What:
+///  What the tracked proof and the untracked scan answered.
+/// Why:
+///  The ZFS preflight reads an untracked-only refusal with the clean source the tracked proof returned.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type CleanParts = [CleanSource | CleanRefusal, string | undefined | CleanRefusal];
+/// ```
+pub(crate) type CleanParts = (
+    Result<CleanSource, CleanRefusal>,
+    Result<Option<String>, CleanRefusal>,
+);
+
+/// What:
+///  The tracked proof's answer and the untracked scan's answer in the checks' old order.
+/// Why:
+///  A tracked refusal hides the untracked answer,
+///  and an untracked refusal alone keeps the clean source the tracked proof returned.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function cleanSourceOrRefusal(parts: CleanParts): CleanSource | [CleanRefusal, CleanSource | undefined]
+/// ```
+pub(crate) fn clean_source_or_refusal(
+    (tracked, untracked): CleanParts
+) -> Result<CleanSource, (CleanRefusal, Option<Box<CleanSource>>)> {
+    let clean: CleanSource = match tracked {
+        Ok(found) => found,
+        Err(refusal) => return Err((refusal, None)),
+    };
+    return match untracked {
+        Ok(None) => Ok(clean),
+        Ok(Some(name)) => Err((
+            CleanRefusal::new(
+                CleanRefusalKind::Untracked,
+                format!("{name} is untracked and not ignored"),
+            ),
+            Some(Box::new(clean)),
+        )),
+        Err(refusal) => Err((refusal, Some(Box::new(clean)))),
+    };
+}
+
+/// What:
+///  The clean source and refusal a source check hands the ladder or the ZFS preflight.
+/// Why:
+///  A source only the untracked scan refused keeps the clean source the tracked proof proved,
+///  and asks `dirty_source` only when the tracked proof refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function resolveCleanParts(parts: CleanParts, dirtyAllowed: boolean, gitDir: string, commonDir: string): [CleanSource, CleanRefusal | undefined, boolean]
+/// ```
+pub(crate) fn resolve_clean_parts(
+    parts: CleanParts,
+    dirty_allowed: bool,
+    git_dir: &Path,
+    common_dir: &Path,
+) -> Result<(CleanSource, Option<CleanRefusal>, bool), CleanRefusal> {
+    return match clean_source_or_refusal(parts) {
+        Ok(clean) => Ok((clean, None, false)),
+        Err((refusal, Some(clean))) if dirty_allowed && refusal.kind.restorable() => {
+            Ok((*clean, Some(refusal), true))
+        }
+        Err((refusal, _)) if dirty_allowed && refusal.kind.restorable() => {
+            let found = dirty_source(git_dir, common_dir, refusal)?;
+            Ok((found.source, Some(found.why), false))
+        }
+        Err((refusal, _)) => Err(refusal),
+    };
+}
+
+/// What:
+///  The two parts of `check_clean_awaiting` before they are read in their old order.
+/// Why:
+///  The untracked scan and the tracked proof run side by side,
+///  and the preflight needs the clean source the tracked proof returned beside an untracked refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function checkCleanPartsAwaiting(args): Promise<CleanParts>
+/// ```
+pub(crate) async fn check_clean_parts_awaiting(
+    context: &GitContext,
+    root: &Path,
+    git_dir: &Path,
+    common_dir: &Path,
+) -> CleanParts {
+    let (untracked, tracked): (
+        Result<Option<String>, CleanRefusal>,
+        Result<Result<CleanSource, CleanRefusal>, BlockingJobError>,
+    ) = tokio::join!(
+        scan_for_untracked_file_awaiting((context, root)),
+        run_a_job_or_in_turn(
+            (
+                root.to_path_buf(),
+                git_dir.to_path_buf(),
+                common_dir.to_path_buf()
+            ),
+            check_tracked_files_in_a_job
+        ),
+    );
+    let proof: Result<CleanSource, CleanRefusal> = match tracked {
+        Ok(verdict) => verdict,
+        Err(refused) => Err(a_refused_job_is_a_refusal(refused)),
+    };
+    return (proof, untracked);
+}
+
+/// What:
+///  The same two parts one after another on this thread.
+/// Why:
+///  A caller outside the runtime asks them in turn,
+///  so its verdict is the one the runtime gives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checkCleanPartsInTurn(args): CleanParts
+/// ```
+pub(crate) fn check_clean_parts_in_turn(
+    (context, root, git_dir, common_dir): (&GitContext, &Path, &Path, &Path)
+) -> CleanParts {
+    return (
+        check_tracked_files((root, git_dir, common_dir)),
+        scan_for_untracked_file((context, root)),
+    );
+}
 
 /// What:
 ///  The checks of `check_clean` that read no untracked file:
@@ -179,25 +327,12 @@ pub async fn check_clean_awaiting(
     git_dir: &Path,
     common_dir: &Path,
 ) -> Result<CleanSource, CleanRefusal> {
-    let (untracked, tracked): (
-        Result<Option<String>, CleanRefusal>,
-        Result<Result<CleanSource, CleanRefusal>, BlockingJobError>,
-    ) = tokio::join!(
-        scan_for_untracked_file_awaiting((context, root)),
-        run_a_job_or_in_turn(
-            (
-                root.to_path_buf(),
-                git_dir.to_path_buf(),
-                common_dir.to_path_buf()
-            ),
-            check_tracked_files_in_a_job
-        ),
-    );
-    let proof: Result<CleanSource, CleanRefusal> = match tracked {
-        Ok(verdict) => verdict,
-        Err(refused) => Err(a_refused_job_is_a_refusal(refused)),
+    return match clean_source_or_refusal(
+        check_clean_parts_awaiting(context, root, git_dir, common_dir).await,
+    ) {
+        Ok(clean) => Ok(clean),
+        Err((clean_refusal, _source)) => Err(clean_refusal),
     };
-    return the_clean_verdict((proof, untracked));
 }
 
 /// What:
@@ -234,10 +369,12 @@ pub fn check_clean(
                 )
                 .as_str(),
             );
-            the_clean_verdict((
-                check_tracked_files((root, git_dir, common_dir)),
-                scan_for_untracked_file((context, root)),
-            ))
+            match clean_source_or_refusal(check_clean_parts_in_turn((
+                context, root, git_dir, common_dir,
+            ))) {
+                Ok(clean) => Ok(clean),
+                Err((clean_refusal, _source)) => Err(clean_refusal),
+            }
         }
     };
 }
@@ -287,6 +424,15 @@ pub fn dirty_source(
     common_dir: &Path,
     why: CleanRefusal,
 ) -> Result<DirtySource, CleanRefusal> {
+    // What: count this call on this thread for a control, in a test build only.
+    // Why:  a control reads how often the preflight read the state afresh rather than timing it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (inTestBuild) dirtySourceCalls += 1;
+    // ```
+    #[cfg(test)]
+    DIRTY_SOURCE_CALLS.with(|count| count.set(count.get() + 1));
     if !why.kind.restorable() {
         return Err(why);
     }

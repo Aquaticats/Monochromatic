@@ -26,9 +26,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_workt
     begin_work,
     end_work,
 };
-use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean::check_clean;
-use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::CleanRefusal;
-use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_state::CleanSource;
+use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean::{
+    CleanParts,
+    check_clean_parts_in_turn,
+};
 use std::path::Path;
 
 /// The configuration key that turns a sparse checkout on;
@@ -103,10 +104,10 @@ pub(crate) async fn read_configuration_timed_awaiting(
     return read;
 }
 
-/// The cleanliness check of the source,
-/// which runs beside the two reads.
-pub(crate) fn clean_check_of_source(
+/// The two parts of the cleanliness check of the source,
+/// asked in turn beside the two reads.
+pub(crate) fn clean_parts_of_source(
     (context, root, git_dir, common_dir): (&GitContext, &Path, &Path, &Path)
-) -> Result<CleanSource, CleanRefusal> {
-    return check_clean(context, root, git_dir, common_dir);
+) -> CleanParts {
+    return check_clean_parts_in_turn((context, root, git_dir, common_dir));
 }
