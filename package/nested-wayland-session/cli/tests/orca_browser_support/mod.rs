@@ -8,6 +8,13 @@
 // Each test binary includes this module and uses only its own subset of helpers.
 #![allow(dead_code)]
 
+/// Shares the evidence builder every failed speech wait uses.
+#[path = "../real_orca_session/what_a_failed_session_leaves.rs"]
+mod what_a_failed_session_leaves;
+
+/// Imports the shared evidence builder for a failed session.
+use what_a_failed_session_leaves::speech_failure_evidence;
+
 /// Imports buffered reads and writes for the control socket.
 use std::{
     io::{
@@ -170,6 +177,23 @@ pub struct ChildGuard {
     pub child: Child,
     /// The file holding the session's stderr for failure messages.
     pub log_path: PathBuf,
+}
+
+/// Evidence that explains what one session saw when a speech wait fails.
+impl ChildGuard {
+    /// Builds the session,
+    /// Orca,
+    /// listener,
+    /// and process evidence for this child session.
+    pub fn failure_evidence(&self) -> String {
+        // The shared builder reads the log and Orca files while the session still runs.
+        let runtime: PathBuf = runtime_directory();
+        return speech_failure_evidence(
+            self.log_path.as_path(),
+            runtime.as_path(),
+            self.child.id(),
+        );
+    }
 }
 
 /// Stopping a session that is still running when the test ends.
@@ -426,6 +450,7 @@ pub fn wait_for_window_title(
 /// Fails when the speech bound passes or the control socket answers an unexpected error.
 pub fn read_speech_until(
     socket: &Path,
+    session: &ChildGuard,
     expected: &[&str],
 ) -> Result<String> {
     let deadline = Instant::now() + SPEECH_BOUND;
@@ -471,10 +496,16 @@ pub fn read_speech_until(
             && !reply.starts_with("err no application registered")
             && !reply.starts_with("err Orca screen reader is not ready yet")
         {
-            bail!("unexpected speech answer: {reply}");
+            bail!(
+                "unexpected speech answer: {reply};{}",
+                session.failure_evidence()
+            );
         }
         if Instant::now() >= deadline {
-            bail!("expected speech did not arrive; transcript: {transcript}; last answer: {reply}");
+            bail!(
+                "expected speech did not arrive; transcript: {transcript}; last answer: {reply};{}",
+                session.failure_evidence()
+            );
         }
         std::thread::sleep(POLL_INTERVAL);
     }

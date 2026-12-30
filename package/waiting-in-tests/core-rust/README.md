@@ -66,7 +66,7 @@ Nothing a user runs depends on this crate.
 
 Each wait and limit is tested on both sides.
 The failing side calls a crate-internal form with a short limit the test hands in,
-so no test waits five minutes:
+so no test waits the whole of `A_HANG`:
 the ordinary build's over-limit time passes,
 the optimized build's fails,
 and a wait that never sees its state fails naming what it waited for.

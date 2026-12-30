@@ -3508,3 +3508,186 @@ fn a_service_that_reads_the_wake_and_ends_without_relinking_answers_with_the_add
     );
     remove_settled(&fixture);
 }
+
+/// What:
+///  A worktree whose relink is running in the real commit service
+///  and whose Cargo workspaces build outside it,
+///  has its look handed over at once and is filled when the relink ends.
+/// Why:
+///  This is the shape measured on 2026-12-29:
+///  the service holds the relink claim,
+///  the look record cannot be claimed until the relink ends,
+///  and the add must say handed over without making the look itself.
+///  The pnpm stand-in holds the relink open until the control lets it go,
+///  so the order is the control's and not a duration's.
+#[test]
+fn cargo_look_behind_a_live_service_relink_is_handed_over_and_filled_after_it() {
+    // What: a fixture root outside the wrapper's own package folder.
+    // Why: the release gate keeps its fixtures under the package target, where a Cargo.toml stands above every
+    //  worktree and the add settles every group before the answer instead of handing the look over.
+    let holder: Fixture = fixture("cargo-look-behind-live-service-relink-holder");
+    let directory: PathBuf =
+        crate::support_fixture_service_start::short_runtime_directory(&holder).join("fixture-root");
+    std::fs::create_dir_all(directory.as_path()).expect("the fixture root parent");
+    let fixture: Fixture = crate::support_fixture_directories::fixture_in(
+        directory.as_path(),
+        crate::support_fixture_directories::run_fixture_root().as_path(),
+        "cargo-look-behind-live-service-relink",
+    );
+    let repo: PathBuf = repository_with_node_modules(&fixture);
+    for name in ["pkg-a", "pkg-b"] {
+        let package: PathBuf = repo.join(name);
+        std::fs::create_dir_all(package.as_path()).expect("a package directory");
+        std::fs::write(
+            package.join("Cargo.toml"),
+            format!("[package]\nname = \"{name}\"\nversion = \"0.1.0\"\n"),
+        )
+        .expect("a manifest");
+        let built: PathBuf = fixture.root.join("source-build").join(name);
+        std::fs::create_dir_all(built.join("debug").as_path()).expect("the source build state");
+        std::fs::write(built.join("debug/artifact"), b"built\n").expect("the source artifact");
+    }
+    std::fs::create_dir_all(fixture.root.join("outside-build").as_path())
+        .expect("the outside build parent");
+    std::fs::create_dir_all(repo.join(".cargo").as_path()).expect("the Cargo configuration");
+    std::fs::write(
+        repo.join(".cargo/config.toml"),
+        format!(
+            "[build]\nbuild-dir = {:?}\n",
+            fixture.root.join("outside-build").display().to_string()
+        ),
+    )
+    .expect("the Cargo configuration");
+    git(
+        &fixture,
+        repo.as_path(),
+        &[
+            "add",
+            "--",
+            ".cargo/config.toml",
+            "pkg-a/Cargo.toml",
+            "pkg-b/Cargo.toml",
+        ],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--message=two workspaces with an outside build",
+        ],
+    );
+    let started: PathBuf = fixture.root.join("pnpm-started");
+    let release: PathBuf = fixture.root.join("pnpm-release");
+    let pnpm_record: PathBuf = fixture.root.join("pnpm-record");
+    executable(
+        bin(&fixture).join("pnpm").as_path(),
+        format!(
+            "#!/bin/sh\nprintf '%s | %s\\n' \"$*\" \"$(pwd -P)\" >> '{}'\n: > '{}'\nn=0\nwhile [ ! -e '{}' ] && [ $n -lt 1200 ]; do sleep 0.05; n=$((n+1)); done\nexit 0\n",
+            pnpm_record.display(),
+            started.display(),
+            release.display(),
+        )
+        .as_bytes(),
+    );
+    let cargo_calls: PathBuf = fixture.root.join("cargo-calls");
+    let source_build: PathBuf = fixture.root.join("source-build");
+    let outside_build: PathBuf = fixture.root.join("outside-build");
+    executable(
+        bin(&fixture).join("cargo").as_path(),
+        format!(
+            "#!/bin/sh\nprintf '%s | %s\\n' \"$*\" \"$(pwd -P)\" >> '{}'\ncase \"$1\" in\n  metadata)\n    here=$(pwd -P)\n    case \"$here\" in\n      '{repo}'/*) base='{source_build}' ;;\n      *) base='{outside_build}' ;;\n    esac\n    build=\"$base/$(basename \"$here\")\"\n    printf '{{\"packages\":[{{\"name\":\"tiny\"}}],\"workspace_root\":\"%s\",\"build_directory\":\"%s\",\"target_directory\":\"%s/target\"}}\\n' \"$here\" \"$build\" \"$here\"\n    ;;\nesac\nexit 0\n",
+            cargo_calls.display(),
+            repo = repo.display(),
+            source_build = source_build.display(),
+            outside_build = outside_build.display(),
+        )
+        .as_bytes(),
+    );
+    let created: Observed = add_without_waiting_for_the_after_commit_work(
+        &fixture,
+        repo.as_path(),
+        &[],
+        "one",
+        "../one",
+    );
+    let printed: String = stderr_of(&created);
+    assert_eq!(created.code, Some(0), "{printed}");
+    let work: PathBuf =
+        git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(
+            repo.join(".git").as_path(),
+        );
+    let look_id: String = std::fs::read_dir(work.join("pending").as_path())
+        .expect("the pending folder")
+        .flatten()
+        .map(|entry| {
+            return entry.file_name().to_string_lossy().into_owned();
+        })
+        .find(|name| return name.starts_with("prewarm-"))
+        .expect("the look record stays pending while the relink is claimed");
+    assert!(
+        printed.contains("Cargo handed the look"),
+        "the add says the look was handed over:\n{printed}"
+    );
+    assert!(
+        printed.contains(look_id.as_str()),
+        "the add's line names the look record {look_id}:\n{printed}"
+    );
+    let claimed: Vec<String> = std::fs::read_dir(work.join("claimed").as_path())
+        .expect("the claimed folder")
+        .flatten()
+        .map(|entry| {
+            return entry.file_name().to_string_lossy().into_owned();
+        })
+        .collect();
+    assert!(
+        claimed
+            .iter()
+            .any(|name| return name.starts_with("relink-")),
+        "the real service holds the relink claim while the look stays pending: {claimed:?}"
+    );
+    let recorded: String = std::fs::read_to_string(cargo_calls.as_path()).unwrap_or_default();
+    let before: usize = recorded
+        .lines()
+        .filter(|line| return line.starts_with("metadata "))
+        .count();
+    assert_eq!(
+        before, 1,
+        "the add makes only the probe question and no look of its own: {recorded}"
+    );
+    let until: std::time::Instant = std::time::Instant::now() + SERVICE_WORK_PATIENCE;
+    while !started.exists() && std::time::Instant::now() < until {
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(
+        started.exists(),
+        "the service claimed the relink and its pnpm runs while the add answers"
+    );
+    std::fs::write(release.as_path(), b"go").expect("release the relink");
+    settle_service_work(repo.as_path());
+    for name in ["pkg-a", "pkg-b"] {
+        assert!(
+            fixture
+                .root
+                .join("outside-build")
+                .join(name)
+                .join("debug/artifact")
+                .exists(),
+            "the service filled the build directory of {name}"
+        );
+    }
+    let settled: Vec<String> = std::fs::read_dir(work.join("done").as_path())
+        .expect("the done folder")
+        .flatten()
+        .map(|entry| {
+            return entry.file_name().to_string_lossy().into_owned();
+        })
+        .collect();
+    assert!(
+        settled.iter().any(|name| return name == look_id.as_str()),
+        "the look record settles done after the relink: {settled:?}"
+    );
+    remove_settled(&fixture);
+    remove(&holder);
+}

@@ -49,12 +49,8 @@ use nested_wayland_session::wire_text::encode_text;
 /// Orca's logs and its process tree.
 mod what_a_failed_session_leaves;
 
-/// Imports the three readers a failure message is built from.
-use what_a_failed_session_leaves::{
-    orca_debug_log_evidence,
-    process_tree_evidence,
-    read_evidence_file,
-};
+/// Imports the one evidence builder every failed speech wait uses.
+use what_a_failed_session_leaves::speech_failure_evidence;
 
 /// How long a session gets to answer `ping` after it starts.
 const SESSION_START_TIMEOUT: Duration = Duration::from_secs(60);
@@ -244,20 +240,15 @@ impl RealOrcaSession {
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// failureEvidence(): string {
-    ///   return `\n--- session log: ${this.logPath} ---\n${readEvidenceFile(this.logPath)}`
-    ///     + `\n--- Orca debug log ---\n${orcaDebugLogEvidence(this.runtimeDirectory, this.processId)}`
-    ///     + `\n--- process tree of session ${this.processId} ---\n${processTreeEvidence(this.processId)}`;
+    ///   return speechFailureEvidence(this.logPath, this.runtimeDirectory, this.processId);
     /// }
     /// ```
     fn failure_evidence(&self) -> String {
-        // `format!` builds the one owned text every failure message appends.
-        return format!(
-            "\n--- session log: {} ---\n{}\n--- Orca debug log ---\n{}\n--- process tree of session {} ---\n{}",
-            self.log_path.display(),
-            read_evidence_file(&self.log_path),
-            orca_debug_log_evidence(&self.runtime_directory, self.process_id),
+        // The shared builder keeps every Orca test's failure message in one shape.
+        return speech_failure_evidence(
+            self.log_path.as_path(),
+            self.runtime_directory.as_path(),
             self.process_id,
-            process_tree_evidence(self.process_id),
         );
     }
 

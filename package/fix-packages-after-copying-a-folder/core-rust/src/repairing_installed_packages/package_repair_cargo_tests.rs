@@ -15,6 +15,9 @@
 use super::repair_cargo_awaiting;
 /// Import the tag the Cargo repair's lines carry.
 use crate::repairing_installed_packages::package_repair_cargo_one_workspace::TAG;
+/// Import the search for a manifest above the worktree,
+/// whose end a control names.
+use crate::repairing_installed_packages::package_repair_cargo_look_split::has_manifest_above_worktree;
 /// Import the report values and renderer these controls read.
 use crate::repairing_installed_packages::package_repair_report::{
     Finding,
@@ -412,6 +415,7 @@ fn run_cargo_repair(scene: &Scene) -> (Vec<Finding>, Vec<ASaidEvent>, String) {
         notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         workers: 2,
         cargo_build_environment_is_set: false,
+        last_folder_searched_for_a_manifest_above: None,
         start_directory: Ok(scene.root.clone()),
     };
     let request: RepairRequest<'_> = RepairRequest {
@@ -650,6 +654,32 @@ fn one_add_reports_the_copy_broken_package_and_passes_the_source_broken_one_over
         metadata_runs_in(calls.as_str(), source_healthy.as_path()),
         0,
         "a healthy package whose copy metadata succeeded asks the source nothing for this check: {calls}"
+    );
+    remove(scene.root.as_path());
+}
+
+/// A manifest above the last folder looked into is not seen,
+/// one in that folder is,
+/// and without a last folder the search goes on above it.
+#[test]
+fn the_search_for_a_manifest_above_ends_at_the_folder_a_control_names() {
+    let scene: Scene = cargo_repair_scene("cargo-repair-manifest-above", &[]);
+    let root: PathBuf = std::fs::canonicalize(scene.root.as_path()).expect("the canonical root");
+    let inner: PathBuf = root.join("inner");
+    let worktree: PathBuf = inner.join("worktree");
+    std::fs::create_dir_all(worktree.as_path()).expect("the worktree");
+    std::fs::write(root.join("Cargo.toml"), b"[workspace]\n").expect("the manifest above");
+    assert!(
+        !has_manifest_above_worktree(worktree.as_path(), Some(inner.as_path())),
+        "a manifest above the last folder is not looked for"
+    );
+    assert!(
+        has_manifest_above_worktree(worktree.as_path(), Some(root.as_path())),
+        "a manifest in the last folder is seen"
+    );
+    assert!(
+        has_manifest_above_worktree(worktree.as_path(), None),
+        "without a last folder the search goes on above it"
     );
     remove(scene.root.as_path());
 }

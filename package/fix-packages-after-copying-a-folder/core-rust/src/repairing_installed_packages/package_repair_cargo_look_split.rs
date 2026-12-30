@@ -99,12 +99,21 @@ pub(super) struct CargoLookSplit {
 /// Why:
 ///  A workspace root above the worktree can place a template or the default target outside for that workspace alone,
 ///  so the whole worktree is settled before the answer when such a manifest exists.
-fn has_manifest_above_worktree(canonical_worktree: &Path) -> bool {
+///  `last` is the last folder looked into;
+///  without it the search goes up to the root of the file system,
+///  as Cargo's does.
+pub(super) fn has_manifest_above_worktree(
+    canonical_worktree: &Path,
+    last: Option<&Path>,
+) -> bool {
     for ancestor in canonical_worktree.ancestors().skip(1) {
         match std::fs::metadata(ancestor.join(MANIFEST).as_path()) {
             Ok(_) => return true,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
             Err(_) => return true,
+        }
+        if last == Some(ancestor) {
+            return false;
         }
     }
     return false;
@@ -229,7 +238,13 @@ pub(super) async fn split_by_the_cargo_look_awaiting(
         };
     };
     if !is_rooted_without_parent(request.destination)
-        || has_manifest_above_worktree(canonical_worktree)
+        || has_manifest_above_worktree(
+            canonical_worktree,
+            request
+                .environment
+                .last_folder_searched_for_a_manifest_above
+                .as_deref(),
+        )
         || request.environment.cargo_build_environment_is_set
     {
         return CargoLookSplit {
