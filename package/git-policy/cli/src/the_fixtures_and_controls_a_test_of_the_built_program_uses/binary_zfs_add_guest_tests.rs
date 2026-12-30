@@ -132,6 +132,19 @@ pub(super) const SBIN_VARIABLE: &str = "CLI_GIT_ZFS_ADD_SBIN";
 /// The stop switch the kills use.
 const STOP_VARIABLE: &str = "CLI_GIT_TEST_ONLY_ZFS_ADD_STOP_AFTER";
 
+/// The seconds the control delays the add's own stop signal,
+/// so a stop falls into the gap between writing its request and ending itself.
+/// Why:
+///  the test's poll asks the handler every `POLL`,
+///  a tenth of a second,
+///  and this gives the old helper several passes to answer a request the stopped add must leave waiting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const STOP_GAP_SECONDS = 5;
+/// ```
+const STOP_GAP_SECONDS: u64 = 5;
+
 /// The folder the product installs its root half into.
 const INSTALLED_ROOT_HALF_FOLDER: &str = "/usr/libexec/monochromatic-git-policy-cli";
 
@@ -1055,20 +1068,89 @@ impl Fixture {
         self.run_the_real_handler();
     }
 
-    /// Serve the real handler until this test's add child ends.
+    /// What:
+    ///  Serve the real handler until this test's add child ends.
+    /// Why:
+    ///  an add started with no stop switch waits for the handler to answer its requests.
     pub(super) fn serve_the_real_handler_until_end(
         &self,
         child: &Child,
+    ) {
+        self.serve_the_real_handler_until_the_child_ends(child, None);
+    }
+
+    /// What:
+    ///  Serve the real handler until this test's add child ends,
+    ///  never answering a request the add wrote at its stop boundary.
+    /// Why:
+    ///  the stop switch ends the add right after it writes its request,
+    ///  and a handler pass in that gap would answer a request the stopped add's state must leave waiting;
+    ///  while the child stands still nothing it writes changes,
+    ///  so after freezing it this helper reads the waiting properties before it serves.
+    pub(super) fn serve_the_real_handler_until_end_at_stop(
+        &self,
+        child: &Child,
+        name: &str,
+        stop_after: &str,
+    ) {
+        self.serve_the_real_handler_until_the_child_ends(child, Some((name, stop_after)));
+    }
+
+    /// Serve the real handler until `child` ends,
+    /// leaving the stop's own request waiting when one is named.
+    fn serve_the_real_handler_until_the_child_ends(
+        &self,
+        child: &Child,
+        stop: Option<(&str, &str)>,
     ) {
         let started: Instant = Instant::now();
         while started.elapsed() < WAIT {
             if the_child_has_ended_without_reaping(child) {
                 return;
             }
-            self.run_the_real_handler_while_the_child_is_frozen(child);
+            self.run_the_real_handler_unless_a_stopped_request_waits(child, stop);
             std::thread::sleep(POLL);
         }
         panic!("the add did not end before the bound while the real handler served it");
+    }
+
+    /// Run one handler pass with `child` frozen,
+    /// unless the request its stop writes is waiting.
+    fn run_the_real_handler_unless_a_stopped_request_waits(
+        &self,
+        child: &Child,
+        stop: Option<(&str, &str)>,
+    ) {
+        // What: the child frozen across the handler pass and the look at its waiting properties.
+        // Why:  the look must see the same bytes the child left, and the guard continues it when this returns.
+        let _frozen: Option<ChildFrozenForTheRootHandler> =
+            freeze_the_child_for_the_root_handler(child);
+        if let Some((name, stop_after)) = stop
+            && self.the_stop_request_waits(name, stop_after)
+        {
+            return;
+        }
+        self.run_the_real_handler();
+    }
+
+    /// Whether the request the add writes just before `stop_after` is waiting on the slot's clone.
+    fn the_stop_request_waits(
+        &self,
+        name: &str,
+        stop_after: &str,
+    ) -> bool {
+        let clone: String = self.clone(name);
+        if !self.dataset_stands(clone.as_str()) {
+            return false;
+        }
+        if stop_after == "mount-intent" {
+            return self.intent_value(clone.as_str()).ends_with(":mount");
+        }
+        if stop_after == "origin-snapshot-mount-request" {
+            let request: String = self.zfs_value(ORIGIN_SNAPSHOT_REQUEST_PROPERTY, clone.as_str());
+            return request.split('|').nth(2) == Some("mount");
+        }
+        return false;
     }
 
     /// Serve the real handler until the add writes a new waiting marker or ends.
@@ -1654,6 +1736,60 @@ impl Fixture {
         command.args(["--profile", profile, "--"]);
         command.arg(self.bin_folder().join("git"));
         command.args(arguments);
+        return command;
+    }
+
+    /// What:
+    ///  One add's command under `strace`,
+    ///  with its first `tgkill` delayed so the stop switch's signal falls after the last step's request.
+    /// Why:
+    ///  the stop switch sends itself `SIGKILL` the line after it writes its request,
+    ///  and that gap is too short for the arm's poll to see;
+    ///  delaying the signal makes the request wait in the open for a handler pass,
+    ///  as a slow host leaves it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const command = straceAdd(addCommand(name, stopAfter), trace, 5);
+    /// ```
+    fn add_command_with_the_stop_delayed(
+        &self,
+        name: &str,
+        stop_after: &str,
+        trace: &Path,
+    ) -> Command {
+        // What: the add's command before the tracer wraps it.
+        // Why:  the tracer needs the same words, directory and environment the add starts with.
+        let inner: Command = self.add_command(name, Some(stop_after));
+        // What: the installed `strace`,
+        //  which delays the add's own first signal in the test build.
+        // Why:  the guest's package list installs it, and no other tracer reaches the request-write gap.
+        let tracer: PathBuf = super::strace::strace_program().expect("strace is installed");
+        // What: the traced add command.
+        // Why:  its `--inject` line holds the `tgkill` call that the stop switch sends itself.
+        let mut command: Command = Command::new(tracer);
+        command
+            .arg("--quiet")
+            .arg(format!("--output={}", trace.display()))
+            .arg("--trace=tgkill")
+            .arg(format!(
+                "--inject=tgkill:delay_enter={STOP_GAP_SECONDS}s:when=1"
+            ))
+            .arg(inner.get_program())
+            .args(inner.get_args());
+        // What: the outer command starts with no inherited variables,
+        //  and the inner command's own variables are copied onto it.
+        // Why:  the add's hermetic environment must reach the wrapper unchanged through the tracer.
+        command.env_clear();
+        for (key, setting) in inner.get_envs() {
+            if let Some(value) = setting {
+                command.env(key, value);
+            }
+        }
+        if let Some(directory) = inner.get_current_dir() {
+            command.current_dir(directory);
+        }
+        command.stdout(Stdio::piped()).stderr(Stdio::piped());
         return command;
     }
 
@@ -2762,7 +2898,7 @@ fn the_next_command_settles_an_add_ended_at(
     fixture.clear_the_slot(name.as_str());
     let mut command: Command = fixture.add_command(name.as_str(), Some(step));
     let child: Child = spawn_owned(&mut command).expect("the add starts");
-    fixture.serve_the_real_handler_until_end(&child);
+    fixture.serve_the_real_handler_until_end_at_stop(&child, name.as_str(), step);
     let killed: Output = output_of_the_started_child(child);
     assert_eq!(
         killed.status.signal(),
@@ -5801,7 +5937,7 @@ fn an_add_stopped_before_its_mount_record_compares_with_its_origin_snapshot() {
             fixture.clear_the_slot(name.as_str());
             let mut command: Command = fixture.add_command(name.as_str(), Some(stop));
             let child: Child = spawn_owned(&mut command).expect("the add starts");
-            fixture.serve_the_real_handler_until_end(&child);
+            fixture.serve_the_real_handler_until_end_at_stop(&child, name.as_str(), stop);
             let killed: Output = output_of_the_started_child(child);
             assert_eq!(
                 killed.status.signal(),

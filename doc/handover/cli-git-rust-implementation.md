@@ -31,21 +31,19 @@ in `doc/troubleshooting/` and in the lane evidence files `doc/handover/cli-git-*
 The append-only log that preceded this page ends at commit `e10b8186bc`;
 `git show e10b8186bc:doc/handover/cli-git-rust-implementation.md` prints it.
 
-## Current state at 2026-12-29T19:17:42-05:00
+## Current state at 2026-12-29T20:34:00-05:00
 
 - Git wrapper.
-  Release `0.6.1-alpha.151` is installed for the account since the morning of 2026-12-29.
-  It went out through the publishing workflow at GitHub,
-  which tests,
-  checks and publishes in one run.
-  The next release,
-  `0.6.1-alpha.152`,
-  has the owner's yes of 2026-12-29 ([the answers][owner-answers-152]);
-  its release was started that evening at 20:04.
-  Root's half is still `0.6.1-alpha.149` and needs one touch of the owner's security key,
-  which the owner agreed to the same evening.
-  The same touch also installs the drop-in of [the silent journal's page][silent-journal],
-  section "Mount /var/log before the flush".
+  Release `0.6.1-alpha.152` is installed for the account and for root since 2026-12-29 20:26
+  ([the owner's answers][owner-answers-152]).
+  It went out through the publishing workflow at GitHub;
+  its long checks still run there
+  ([52651967936](https://github.com/Aquaticats/Monochromatic/actions/runs/52651967936)).
+  The drop-in of [the silent journal's page][silent-journal],
+  section "Mount /var/log before the flush",
+  is installed too and works from the next boot on.
+- What goes into the next release so far:
+  a first push that is asked again records its upstream.
 - Release rule (WNR):
   only an alpha for a critical bug or speed fix goes out without the owner;
   every other release waits for the owner's yes.
@@ -58,8 +56,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   and runs the controls that ask for Btrfs on a Btrfs folder;
   tests that took a minute take seconds,
   and the Git packages of the push checks come from a cache.
-- The run of `main` that tests version `0.6.1-alpha.152` is green since 2026-12-29 18:28.
-  Every ZFS guest test that had no program to start it has one now:
+- Every ZFS guest test that had no program to start it has one now:
   the workflow runs the joined modules,
   and its restart job runs the two that need a restart.
   The four live tests of a worktree removal run there too,
@@ -97,7 +94,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Open work
 
 Task numbers are the session's task list.
-The items of the wrapper's releases hold the state of 2026-12-29T19:17:42-05:00.
+The items of the wrapper's releases hold the state of 2026-12-29T20:34:00-05:00.
 
 ### With authors
 
@@ -108,17 +105,27 @@ and goes to `main` without a whole GitHub run first
 the run of `main` is the whole test.
 A change of ZFS code gets one run of the ZFS suite before.
 
-- A first push the program makes a second time records its upstream
-  (branch `fix/git-policy-cli-a-first-push-asked-again-records-its-upstream`).
-- Two checks that were red in that nightly run are mended:
-  the screen reader test of the nested session hears no dialog
-  (branch `fix/nested-wayland-session-cli-the-screen-reader-test-hears-the-dialog`),
-  and a rescan of the music player once kept a deleted file
-  (branch `fix/music-player-desktop-app-a-rescan-sees-a-file-that-just-went`).
-- The mount request of a killed add stays unanswered in its ZFS test
-  (branch `test/git-policy-cli-a-killed-adds-mount-request-stays-unanswered`).
-- Nine more library tests that need a real ZFS pool are run by no workflow yet;
-  the job that builds the library's test program for the GitHub ZFS run can carry them.
+- The hand-over of the Cargo look to the commit service never works behind a relink,
+  so a new worktree takes longer than it has to
+  ([measured][add-seconds],
+  task 114,
+  branch `perf/git-policy-cli-the-cargo-look-is-handed-over-behind-a-relink`).
+- Two test changes are read and on their way to `main`:
+  the mount request of a killed add stays unanswered in its ZFS test
+  (branch `test/git-policy-cli-a-killed-adds-mount-request-stays-unanswered`),
+  and two more live tests of a removal run in the GitHub ZFS run
+  (branch `test/zfs-two-more-removal-tests-run-in-the-github-zfs-run`).
+  Seven library tests that need a real ZFS pool are then left that no workflow runs.
+- The screen reader test of the nested session once missed the title of a dialog;
+  the cause is not known
+  ([what is ruled out](../troubleshooting/gtk4-dialog-screen-reader-test-once-missed-the-title.md)),
+  and the test learns to print the events it got
+  (branch `test/nested-wayland-session-cli-a-missed-title-shows-its-events`).
+- A test of the music player hung for five minutes in one run of `main`
+  (branch `fix/music-player-desktop-app-a-start-from-the-file-never-hangs`).
+- The three videos in the README of `wfwc` are filmed again with PowerShell 7
+  (branch `docs/windows-firewall-command-app-the-videos-show-powershell-7`);
+  after that they are uploaded as a comment on issue 7260 and the links in the README change.
 - Ten whole rounds with 32 tests at once on a GitHub-like machine are still needed
   before the push check runs two tests for each processor again;
   the wrapper holds one test for each processor until then
@@ -157,10 +164,9 @@ Each repair is in the installed release and has not been seen at work yet:
 - a killed removal finishes after a reboot (task 321);
 - a mounted worktree is never called unmounted (task 343).
 
-The touch of the key comes first for those that need root's half;
-afterwards run `doctor`,
-look into the audit log for refusals of the profile `zed`,
-and make one real add.
+Root's half has the same version since 2026-12-29 20:26:
+one real add and one removal went well right after,
+and AppArmor refused nothing of the profile `zed`.
 
 ### `mvm`
 
