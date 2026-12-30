@@ -32,6 +32,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  createProviderRecordStore,
   createUtmRunCommitPort,
   devToolsLockRoot,
   devToolsRecipeOf,
@@ -67,6 +68,9 @@ const HOST_ALIAS = 'mac-host';
 
 await mkdir(join(homedir(), 'temp', 'agent',), { recursive: true, },);
 const ROOT = await mkdtemp(join(homedir(), 'temp', 'agent', 'utmd-',),);
+const RECORDS = createProviderRecordStore({
+  dir: join(ROOT, 'provider-records',),
+},);
 const STATE = join(ROOT, 'state',);
 const HOST_ROOT = join(ROOT, 'host-root',);
 const DATA_DIR = join(ROOT, 'data',);
@@ -552,6 +556,7 @@ await describe({
               port,
               provider: 'utm',
             },],
+            records: RECORDS,
             root: fixture.work,
             validateName: () => {},
           },);
@@ -569,9 +574,11 @@ await describe({
         const childScript = `
 const mod = await import(process.env.MVM_PROBE_ENTRY);
 const port = mod.createUtmRunCommitPort({ host: process.env.MVM_PROBE_HOST });
+const records = mod.createProviderRecordStore({ dir: process.env.MVM_PROBE_RECORDS });
 await mod.runCommitWithPorts({
   args: { memoryGiB: 1, quietReport: true, vcpus: 1, words: ['long-marker'] },
   attemptsFor: () => [{ create: { memoryGiB: 1, vcpus: 1 }, port, provider: 'utm' }],
+  records,
   root: process.env.MVM_PROBE_WORK,
   validateName: () => {},
 });
@@ -585,6 +592,7 @@ await mod.runCommitWithPorts({
               ...envOf({ MVM_GUEST_SSH_LONG_MARKER: 'long-marker', },),
               MVM_PROBE_ENTRY: join(import.meta.dirname, '../../../dist/final/node/index.mjs',),
               MVM_PROBE_HOST: HOST_ALIAS,
+              MVM_PROBE_RECORDS: RECORDS.dir,
               MVM_PROBE_WORK: longFixture.work,
             },
             stdio: ['ignore', 'pipe', 'pipe',],

@@ -16,12 +16,18 @@
  @module
  */
 
+import {
+  mkdtemp,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   ovhClone,
@@ -31,6 +37,7 @@ import {
   ovhExec,
   ovhList,
   ovhRun,
+  PROVIDER_RECORDS_DIR_ENV,
   SERVER_TYPE_FLAG,
   walkCreateRegions,
   type OvhRegionStep,
@@ -55,6 +62,11 @@ import {
   withEnv,
 } from './fixture.ovh-api-stand-in.ts';
 import type { Logger, } from '@monochromatic-dev/logger-core/ts';
+
+process.env[PROVIDER_RECORDS_DIR_ENV] = await mkdtemp(join(
+  scratchRoot(),
+  'mvm-ovh-lifecycle-records-',
+),);
 
 //region Stand-in answers
 

@@ -166,7 +166,7 @@ await describe({
           records: givenStore,
           root: work,
           validateName: () => {},
-        } as Parameters<typeof runCommitWithPorts>[0] & { readonly records: typeof givenStore; },);
+        },);
         expect(outcome.exitCode,).toBe(0,);
         expect(seen,).toEqual([{
           default: [],
@@ -193,7 +193,7 @@ await describe({
          */
         const withoutIsolation: string[] = [];
         for (const file of files) {
-          if (!file.endsWith('.unit.test.ts',)
+          if ((!file.endsWith('.unit.test.ts',))
             || file.includes('.expensive.',)
             || (file === THIS_FILE_NAME))
             continue;

@@ -6,6 +6,7 @@
  */
 
 import type { DevToolsArchitecture, } from '../../dev-tools-recipe-systems.ts';
+import type { ProviderRecordStore, } from '../provider-records.ts';
 import type { RunCommitAttempt, } from './port.ts';
 import type {
   RunCommitArguments,
@@ -25,6 +26,11 @@ export type WhatARunCommitCallIsGiven = {
     input: RunCommitAttemptsInput,
   ) => readonly RunCommitAttempt[] | Promise<readonly RunCommitAttempt[]>;
   readonly logName?: string;
+  /**
+   Store the run-owned machine record is written into, defaulting to this
+   account's record folder when omitted.
+   */
+  readonly records?: ProviderRecordStore;
   readonly recordedSize?: RecordedSizeReader;
   readonly root?: string;
   readonly validateName: (name: string,) => void;
