@@ -451,7 +451,7 @@ pub fn run(arguments: &[String]) -> i32 {
             context.journal.as_path(),
             instance,
         )
-        && let Some(runtime) = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_host_of_a_worktree::runtime_directory_of_a_service_address(&address)
+        && let Some(runtime) = crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::runtime_folder_of_a_service_address::runtime_folder_of_a_service_address(&address)
     {
         settings.account_folders = Some((runtime, state));
     }

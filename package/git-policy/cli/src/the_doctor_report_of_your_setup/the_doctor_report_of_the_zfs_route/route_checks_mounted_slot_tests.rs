@@ -310,7 +310,6 @@ fn a_missing_recorded_slot_with_nothing_left_says_so_and_needs_nobody() {
     };
     assert!(detail.starts_with(GONE_WITH_NOTHING_LEFT), "{detail}");
     assert!(detail.contains("no clone"), "{detail}");
-    assert!(detail.contains("no snapshot"), "{detail}");
     assert!(detail.contains("no registration"), "{detail}");
     assert!(detail.contains("no mount"), "{detail}");
     assert!(detail.contains("Nothing needs doing"), "{detail}");

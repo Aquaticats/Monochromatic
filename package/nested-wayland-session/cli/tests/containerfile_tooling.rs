@@ -141,3 +141,89 @@ fn containerfile_installs_the_screen_reader_test_packages() {
         );
     }
 }
+
+/// What:
+/// `include_str!` pastes the package's Pants task file into the program as text while it compiles,
+/// and `../BUILD` is that file one folder above `tests/`.
+/// Why:
+/// The image build and every container test task are declared there,
+/// so the test reads the exact file Pants runs without depending on the working directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const build: string = readFileSync(new URL('../BUILD', import.meta.url), 'utf8');
+/// ```
+const BUILD: &str = include_str!("../BUILD");
+
+/// What:
+/// The file name of the shared image builder every package uses to build a container image.
+/// Why:
+/// That builder mounts the `pacman` wrapper that tries another mirror,
+/// so one mirror that lacks a file cannot turn the image build red.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SHARED_IMAGE_BUILDER = 'container-image-build-if-inputs-changed.ts';
+/// ```
+const SHARED_IMAGE_BUILDER: &str = "container-image-build-if-inputs-changed.ts";
+
+/// What:
+/// The exact call a task script uses when it runs `podman build` itself.
+/// Why:
+/// A task that keeps this call passes the mirror-retrying `pacman` wrapper by.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DIRECT_PODMAN_BUILD = "execFileSync('podman', ['build'";
+/// ```
+const DIRECT_PODMAN_BUILD: &str = "execFileSync('podman', ['build'";
+
+/// What:
+/// The option prefix the shared image builder receives for one bounding flag.
+/// Why:
+/// Without it the shared builder applies its own default memory and CPU bound,
+/// and this image's build must keep the 2 GiB and 2 CPU bound it had.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const IMAGE_BUILD_BOUNDING_FLAG = '--bounding-flag=';
+/// ```
+const IMAGE_BUILD_BOUNDING_FLAG: &str = "--bounding-flag=";
+
+/// The image build and container tasks use the shared image builder with the existing build bound.
+#[test]
+fn image_build_uses_the_shared_image_builder() {
+    // What: Whether any task still starts `podman build` directly.
+    // Why: A direct build skips the `pacman` wrapper, so a mirror missing a file stops the build.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(!BUILD.includes(DIRECT_PODMAN_BUILD), 'a task still runs podman build directly');
+    // ```
+    assert!(
+        !BUILD.contains(DIRECT_PODMAN_BUILD),
+        "a task in BUILD still runs podman build directly instead of the shared image builder"
+    );
+    // What: Whether BUILD names the shared image builder at all.
+    // Why: Without it the image is built directly and a bad mirror turns the container tests red.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(BUILD.includes(SHARED_IMAGE_BUILDER), 'BUILD names no shared image builder');
+    // ```
+    assert!(
+        BUILD.contains(SHARED_IMAGE_BUILDER),
+        "BUILD names no shared image builder"
+    );
+    // What: Whether the shared builder call carries the memory and CPU bounding option.
+    // Why: The image build must keep the 2 GiB and 2 CPU bound it had instead of the shared default.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(BUILD.includes(IMAGE_BUILD_BOUNDING_FLAG), 'the shared image build has no bound');
+    // ```
+    assert!(
+        BUILD.contains(IMAGE_BUILD_BOUNDING_FLAG),
+        "the shared image builder gets no bounding flag, so the build takes its default bound"
+    );
+}

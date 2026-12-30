@@ -827,7 +827,6 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   where no binding,
   no live claim and no Git registration holds the name;
   a recorded folder that is gone with no clone,
-  no snapshot,
   no registration,
   no mount and no clone record of it left,
   under its own line,
@@ -7524,6 +7523,8 @@ clone,
 snapshot,
 registration,
 mount or folder behind it;
+an `<slot>.attempt` that says how an add ended is no such record,
+and is neither removed nor written over before a `git worktree` command has told it;
 it publishes `<slot>.swept` in place of the records it takes,
 then those records go with one line each saying so,
 and the line says when the empty slot folder went too,

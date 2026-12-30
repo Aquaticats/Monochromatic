@@ -445,38 +445,6 @@ pub(crate) fn runtime_directory_of_this_session() -> Option<PathBuf> {
     return runtime_directory(named.as_deref(), home.as_deref());
 }
 
-/// What:
-///  The runtime folder a service listens in,
-///  read from its address when that is a path under the socket folder,
-///  else from this session's places.
-/// Why:
-///  A service started with `--path` by its tests or its wrapper has its runtime folder in that path,
-///  while the manager starts one with the session's `XDG_RUNTIME_DIR`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function runtimeDirectoryOfServiceAddress(address, session): string | undefined
-/// ```
-pub(crate) fn runtime_directory_of_a_service_address(
-    address: &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind
-) -> Option<PathBuf> {
-    // What: `if let` takes the path out of the address, and `?` leaves when a parent lacks.
-    // Why:  only an address that is a socket file under `SOCKET_DIRECTORY` names a runtime folder.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (address.kind === 'path' && basename(dirname(address.path)) === SOCKET_DIRECTORY) return dirname(dirname(address.path));
-    // ```
-    if let crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind::Path(socket) = address
-        && let Some(folder) = socket.parent()
-        && folder.file_name() == Some(std::ffi::OsStr::new(SOCKET_DIRECTORY))
-        && let Some(runtime) = folder.parent()
-    {
-        return Some(runtime.to_path_buf());
-    }
-    return runtime_directory_of_this_session();
-}
-
 /// Controls of the derived paths stay out of the release executable.
 #[cfg(test)]
 #[path = "service_host_of_a_worktree_tests.rs"]
