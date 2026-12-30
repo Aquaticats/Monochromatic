@@ -940,12 +940,20 @@ fn a_start_from_the_file_measures_a_new_file_and_not_one_with_a_saved_level() {
         select: None,
         play: false,
     });
+    // Wait for the look first: it may finish before the saved-list poll runs,
+    // so the saved-list wait accepts the saved track while the new file is already listed.
+    //
+    // In TS you would write (pseudocode):
+    // ```ts
+    // waitLookDone(controller, 0);
+    // waitUntil(controller, (state) => state.queue.tracks().includes(savedTrack), "the saved list");
+    // ```
+    wait_look_done(&mut controller, 0);
     wait_until(
         &mut controller,
-        |state| return state.queue.tracks().len() == 1,
+        |state| return state.queue.tracks().contains(&root.join("a.flac")),
         "the saved list",
     );
-    wait_look_done(&mut controller, 0);
     let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while crate::decode::audio_opens() == 0 && Instant::now() < deadline {
         controller.poll_music_folder_events();
