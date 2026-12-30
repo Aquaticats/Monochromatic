@@ -3,24 +3,26 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { imageBuildLimitArguments, } from '@monochromatic-dev/container-limit-core/ts';
+import { CACHYOS_IMAGE_BUILD_ARGUMENT_NAME, } from '@monochromatic-dev/test-harness-core-matrix/ts';
 
 import {
   RUNTIME_IMAGE_BUILD_LIMITS,
-  runtimeImageBuildArguments,
+  runtimeImageBuildInputs,
 } from '../../dist/final/node/index.mjs';
 
 /**
- The argument vector of a fixture image build.
+ The inputs of a fixture image build.
 
- @returns the arguments after `podman`
+ @returns the inputs the shared image builder receives
 
  @example
  ```ts
- const args = fixtureArguments();
+ const inputs = fixtureInputs();
  ```
  */
-function fixtureArguments(): readonly string[] {
-  return runtimeImageBuildArguments({
+function fixtureInputs() {
+  return runtimeImageBuildInputs({
     contextDirectory: '/context',
     baseImage: 'docker.io/cachyos/cachyos-v4:latest',
     reference: 'localhost/mutation-test-runtime:fixture',
@@ -28,39 +30,45 @@ function fixtureArguments(): readonly string[] {
 }
 
 await describe({
-  name: runtimeImageBuildArguments.name,
+  name: runtimeImageBuildInputs.name,
   children: [
     it({
-      name: 'bounds the memory and the CFS quota of the runtime image build',
+      name: 'passes the memory and the CPU bounds as bounding flags',
       fn: async () => {
-        const args = fixtureArguments();
-        expect(args,).toContain(`--memory=${RUNTIME_IMAGE_BUILD_LIMITS.memory}`,);
-        expect(args.some((argument,) => argument.startsWith('--cpu-period=',),),).toBe(true,);
-        expect(args.some((argument,) => argument.startsWith('--cpu-quota=',),),).toBe(true,);
+        const inputs = fixtureInputs();
+        expect(inputs.boundingFlags,).toEqual(
+          imageBuildLimitArguments(RUNTIME_IMAGE_BUILD_LIMITS,),
+        );
+        expect(inputs.boundingFlags,).toContain(`--memory=${RUNTIME_IMAGE_BUILD_LIMITS.memory}`,);
+        expect(inputs.boundingFlags.some((argument,) => argument.startsWith('--cpu-quota=',),),).toBe(true,);
       },
     },),
     it({
       name: 'carries no option `podman build` lacks',
       fn: async () => {
-        const args = fixtureArguments();
-        expect(args.some((argument,) => argument.startsWith('--blkio-weight',),),).toBe(false,);
-        expect(args.some((argument,) => argument.startsWith('--pids-limit',),),).toBe(false,);
+        const inputs = fixtureInputs();
+        expect(inputs.boundingFlags.some((argument,) => argument.startsWith('--blkio-weight',),),).toBe(false,);
+        expect(inputs.boundingFlags.some((argument,) => argument.startsWith('--pids-limit',),),).toBe(false,);
       },
     },),
     it({
-      name: 'keeps the build command, the base image argument and the context',
+      name: 'passes the base image only as the CACHYOS_IMAGE build argument',
       fn: async () => {
-        const args = fixtureArguments();
-        expect(args[0],).toBe('build',);
-        expect(args,).toContain('--tag',);
-        expect(args.at(-1,),).toBe('/context',);
+        const inputs = fixtureInputs();
+        expect(inputs.buildArguments,).toEqual([
+          '--build-arg',
+          `${CACHYOS_IMAGE_BUILD_ARGUMENT_NAME}=docker.io/cachyos/cachyos-v4:latest`,
+        ],);
+        expect(inputs.baseImages,).toEqual([],);
       },
     },),
     it({
-      name: 'puts every bound before the context',
+      name: 'uses the staged context and the recipe inside it with the image reference',
       fn: async () => {
-        const args = fixtureArguments();
-        expect(args.findIndex((argument,) => argument.startsWith('--memory=',),),).toBeLessThan(args.length - 1,);
+        const inputs = fixtureInputs();
+        expect(inputs.image,).toBe('localhost/mutation-test-runtime:fixture',);
+        expect(inputs.contextDirectory,).toBe('/context',);
+        expect(inputs.containerfile,).toBe('/context/package/mutation-test/cli/runtime/Containerfile',);
       },
     },),
   ],
