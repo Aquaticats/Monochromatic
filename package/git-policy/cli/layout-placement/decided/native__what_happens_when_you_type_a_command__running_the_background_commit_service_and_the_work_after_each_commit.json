@@ -34,5 +34,17 @@
     "folder": "running_the_background_commit_service_and_the_work_after_each_commit",
     "file": "service_open_file_limit",
     "why": "It raises the service's soft limit of open files to the hard one at the service's start and hands every child the old soft limit back, which the service's start does."
+  },
+  "native/what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/runtime_folder_of_a_service_address.rs": {
+    "crate": "cli",
+    "folder": "running_the_background_commit_service_and_the_work_after_each_commit",
+    "file": "runtime_folder_of_a_service_address",
+    "why": "It reads the runtime folder a serving service belongs to from its address, which only the start of the service asks."
+  },
+  "native/what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/runtime_folder_of_a_service_address_tests.rs": {
+    "crate": "cli",
+    "folder": "running_the_background_commit_service_and_the_work_after_each_commit",
+    "file": "runtime_folder_of_a_service_address_tests",
+    "why": "It holds the controls of the runtime folder read from an address."
   }
 }
