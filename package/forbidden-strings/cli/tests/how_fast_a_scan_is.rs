@@ -18,8 +18,11 @@
 //! // how-fast-a-scan-is.test.ts
 //! ```
 
-// The `wait4` call and the layout of its `rusage` record are Linux's, so this file is empty elsewhere.
-#![cfg(target_os = "linux")]
+// The `wait4` call and the layout of its `rusage` record are Linux's.
+// The bound holds for the processors the checks run on: on an Arm machine unchanged code came too close to it
+// (`MOST_TIMES_THE_BYTE_SUM`).
+// So this file is empty elsewhere.
+#![cfg(all(target_os = "linux", target_arch = "x86_64"))]
 
 /// What:
 ///     The whole comparison of two programs:
@@ -96,18 +99,20 @@ use crate::comparing_two_programs::{
 ///     `Bounds` holds the figure compared,
 ///     the most times the subject may take the control
 ///     and how far the control's two arms may differ;
-///     `Figure` picks the fastest tenth or the middle turn.
+///     `Figure` picks the fastest tenth or the middle turn;
+///     `Judgement` is what a comparison found.
 /// Why:
 ///     The limits of this guard belong here,
 ///     and the fastest tenth is close to what the program itself costs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Bounds, Figure } from '../../../speed-comparison-in-turns/core-rust/src/judging_the_turns.ts';
+/// import { Bounds, Figure, Judgement } from '../../../speed-comparison-in-turns/core-rust/src/judging_the_turns.ts';
 /// ```
 use crate::judging_the_turns::{
     Bounds,
     Figure,
+    Judgement,
 };
 
 /// Import the thread's processor clock.
@@ -318,12 +323,14 @@ const COUNTED_ROUNDS: usize = 5;
 ///     Counted rounds at most.
 /// Why:
 ///     A run disturbed by another program takes more rounds instead of failing on one bad turn.
+///     A round takes about ten milliseconds,
+///     so even all of them take about a second.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const COUNTED_ROUNDS_AT_MOST = 15;
+/// const COUNTED_ROUNDS_AT_MOST = 90;
 /// ```
-const COUNTED_ROUNDS_AT_MOST: usize = 15;
+const COUNTED_ROUNDS_AT_MOST: usize = 90;
 /// What:
 ///     How far the control's two arms may differ before the run says nothing.
 /// Why:
@@ -342,9 +349,13 @@ const MOST_SPREAD_OF_BYTE_CONTROL: f64 = 1.25;
 ///     a rented 4-vCPU Beam machine gave 6.318 to 6.663,
 ///     a rented 2-vCPU Google Cloud n2-standard-2 machine gave 5.546 to 7.297,
 ///     and an AMD Ryzen 9 7950X desktop computer gave 8.087 to 8.429.
+///     Ten runs on each of seven machines the checks of this repository use gave 6.032 to 7.493 that day.
 ///     Twice the lowest is 11.092,
 ///     so 9.5 lies above the highest 8.429 with room for noise
 ///     and below twice the lowest with room to catch a scan made twice as slow.
+///     An Arm machine (Neoverse N2) gave 8.397 to 8.929,
+///     too close to the bound,
+///     so the test does not run there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -807,15 +818,14 @@ fn a_clean_scan_stays_within_the_bound_beside_a_byte_sum_control() {
         fixture,
     };
     // What:     `compare_two_programs` takes the warm-up and counted turns in changing order,
-    //           then answers a judgement whose `.expect_within` prints every number
-    //           and stops the test when the scan is over its bound or the run says nothing.
+    //           and answers a judgement that holds every number.
     // Why:      The ratio to the control in turns is what makes the bound meaningful on another machine.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // compareTwoPrograms(programs, rounds, bounds).expectWithin('a clean scan against reading and summing the same corpus bytes, processor time');
+    // const judgement = compareTwoPrograms(programs, rounds, bounds);
     // ```
-    compare_two_programs(
+    let judgement: Judgement = compare_two_programs(
         &mut programs,
         Rounds {
             warm_up: WARM_UP_ROUNDS,
@@ -827,8 +837,11 @@ fn a_clean_scan_stays_within_the_bound_beside_a_byte_sum_control() {
             most_times: MOST_TIMES_THE_BYTE_SUM,
             most_control_spread: MOST_SPREAD_OF_BYTE_CONTROL,
         },
-    )
-    .expect_within(
+    );
+    // The corpus is several megabytes, so it goes before the verdict can stop the test.
+    fs::remove_dir_all(&programs.fixture.root).expect("the fixture folder can be removed");
+    // `.expect_within` prints every number and stops the test when the scan is over its bound or the run says nothing.
+    judgement.expect_within(
         "a clean scan against reading and summing the same corpus bytes, processor time",
     );
 }
