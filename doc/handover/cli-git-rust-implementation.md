@@ -61,8 +61,8 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   Every ZFS guest test that had no program to start it has one now:
   the workflow runs the joined modules,
   and its restart job runs the two that need a restart.
-  The removal-lineage library arms are being added to the GitHub ZFS run by branch
-  `test/zfs-the-removal-arms-run-in-the-github-zfs-run`.
+  The four live tests of a worktree removal run there too,
+  built in a job of their own.
   Both fuzz tasks of `cli.fuzz` were green in the nightly run of 2026-12-29
   ([52520269677](https://github.com/Aquaticats/Monochromatic/actions/runs/52520269677)).
 - `mvm`.
@@ -109,19 +109,15 @@ A change of ZFS code gets one run of the ZFS suite before.
 
 - A first push the program makes a second time records its upstream
   (branch `fix/git-policy-cli-a-first-push-asked-again-records-its-upstream`).
-- Three checks that were red in that nightly run are mended:
-  the image of the mutation tests misses a listed file
-  (branch `fix/mutation-test-cli-the-image-gets-every-listed-file`),
+- Two checks that were red in that nightly run are mended:
   the screen reader test of the nested session hears no dialog
   (branch `fix/nested-wayland-session-cli-the-screen-reader-test-hears-the-dialog`),
   and a rescan of the music player once kept a deleted file
   (branch `fix/music-player-desktop-app-a-rescan-sees-a-file-that-just-went`).
-- The type check of `logger/core.fuzz` that fails now and then inside the daily update (issue 7119)
-  is looked into
-  (branch `fix/logger-core-fuzz-types-hold-inside-the-daily-update`).
-- The removal-lineage library arms run in the GitHub ZFS run
-  (branch `test/zfs-the-removal-arms-run-in-the-github-zfs-run`);
-  the branch builds the crate's library test target in a job of its own.
+- The mount request of a killed add stays unanswered in its ZFS test
+  (branch `test/git-policy-cli-a-killed-adds-mount-request-stays-unanswered`).
+- Nine more library tests that need a real ZFS pool are run by no workflow yet;
+  the job that builds the library's test program for the GitHub ZFS run can carry them.
 - Ten whole rounds with 32 tests at once on a GitHub-like machine are still needed
   before the push check runs two tests for each processor again;
   the wrapper holds one test for each processor until then
@@ -173,9 +169,6 @@ and make one real add.
 
 - Machines on the Windows computer (task 170):
   Linux machines without a network under Hyper-V.
-  Linux machines without a network under Hyper-V,
-  and a long command that keeps its whole output in memory;
-  a long command streams its output in branch `fix/mvm-cli-a-long-windows-command-streams-its-output`.
 - Machines on the Mac (task 171):
   a Windows base for Arm that needs no click,
   and `run-commit` as a measured check.
