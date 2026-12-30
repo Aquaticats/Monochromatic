@@ -1204,8 +1204,7 @@ The removal-lineage library arms (`the_removal_lineage_guest_arms`,
 `the_removal_resume_guest_arms`,
 `the_removal_destruction_guest_arms`,
 `the_removal_completion_guest_arms`,
-`the_cancel_command_guest_arms` and
-`the_removal_finish_pass_guest_arms`)
+`the_cancel_command_guest_arms` and `the_removal_finish_pass_guest_arms`)
 come from the crate's `lib` test target and are built and listed by a library build job of their own
 beside the present one.
 The library share waits for that library build job only,
