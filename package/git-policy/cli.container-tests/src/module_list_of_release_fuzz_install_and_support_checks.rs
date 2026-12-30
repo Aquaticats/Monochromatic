@@ -24,6 +24,10 @@ pub mod root_part_changed_source_tree;
 #[path = "root_part_changed_git.rs"]
 pub mod root_part_changed_git;
 
+/// The manifest comparison that leaves out outside library version requirements.
+#[path = "root_part_changed_manifest.rs"]
+pub mod root_part_changed_manifest;
+
 /// The answer to the root-part release question and its printed lines.
 #[path = "root_part_changed_report.rs"]
 pub mod root_part_changed_report;
