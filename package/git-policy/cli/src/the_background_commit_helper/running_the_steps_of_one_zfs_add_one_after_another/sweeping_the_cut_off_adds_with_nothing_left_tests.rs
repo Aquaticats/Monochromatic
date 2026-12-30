@@ -154,6 +154,7 @@ fn a_slot_whose_only_record_is_an_ask_and_a_released_claim_is_cleared() {
     let root: PathBuf = fixture("sweep-cut-off-asked-only");
     let common: PathBuf = common_directory_in(root.as_path());
     let home: PathBuf = home_folder(common.as_path());
+    std::fs::create_dir_all(home.as_path()).expect("the record folder");
     let slot: &str = "asked-without-an-add";
     // What: every Linux process number is below the largest value of the number's type,
     //  so no running process answers to this one.
