@@ -23,7 +23,6 @@ import {
   stat,
 } from 'node:fs/promises';
 import {
-  homedir,
   // oxlint-disable-next-line no-restricted-syntax/no-system-tmpdir -- this package reads the system temporary directory only to keep the scratch parent outside it; see README.md.
   tmpdir,
 } from 'node:os';
@@ -34,6 +33,7 @@ import {
   relative,
 } from 'node:path';
 
+import { toolFolders, } from '@monochromatic-dev/fs-path-tool-folders/ts';
 import {
   findNodeModulesUp,
   NO_NODE_MODULES_FOUND,
@@ -102,44 +102,6 @@ async function ensureWritableDirectory(directory: string,): Promise<void> {
 }
 
 /**
- The user cache directory: an absolute `XDG_CACHE_HOME`,
- else `.cache` in the home directory.
- The XDG Base Directory Specification says a relative value is invalid,
- and an empty value names no directory either.
-
- @param home - home directory the fallback is built from
-
- @param environment - runtime path overrides
-
- @returns absolute path of the user cache directory, which may not exist yet
-
- @example
- ```ts
- userCacheDirectory({ home: '~', environment: {} });
- // '~/.cache'
- ```
- */
-function userCacheDirectory({
-  home,
-  environment,
-}: {
-  readonly home: string;
-  readonly environment: Readonly<NodeJS.ProcessEnv>;
-},): string {
-  /**
-   Configured `XDG_CACHE_HOME`, absent when unset.
-   */
-  const configuredCacheHome = environment
-    .XDG_CACHE_HOME;
-  if ((configuredCacheHome !== undefined) && isAbsolute(configuredCacheHome,))
-    return configuredCacheHome;
-  return join(
-    home,
-    '.cache',
-  );
-}
-
-/**
  Whether a directory lies inside the system temporary directory.
 
  Reads the system temporary directory only to keep scratch out of it; see
@@ -175,10 +137,10 @@ async function liesInSystemTemporaryDirectory(path: string,): Promise<boolean> {
 /**
  Directory that holds one tool's scratch: `name` under the nearest ancestor
  `node_modules/.monochromatic` when that directory can be written, or under
- the user cache directory when the working directory is outside any project,
- when that `node_modules` lies inside the system temporary directory, or when
- the project directory cannot be created or written (for example on a
- read-only project).
+ the user cache folder `toolFolders` gives for the tool when the working
+ directory is outside a project, when that `node_modules` lies inside the
+ system temporary directory, or when the project directory cannot be created
+ or written (for example on a read-only project).
  Never the system temporary directory,
  whose backing device is unknowable.
 
@@ -213,28 +175,16 @@ export async function scratchParent({
     join,
   },);
   /**
-   User cache directory, the fallback when no enclosing project names a
-   usable `node_modules`.
-   */
-  const cacheHome = userCacheDirectory({
-    home: homedir(),
-    environment: process.env,
-  },);
-  /**
    Whether the project's `node_modules` is itself inside the system temporary
    directory, as in a Pants sandbox rooted there.
    */
   const projectLiesInSystemTemporary = (nodeModules !== NO_NODE_MODULES_FOUND)
     && await liesInSystemTemporaryDirectory(nodeModules,);
   /**
-   This tool's own scratch parent under the user cache directory, which is
-   the fallback when the project candidate cannot be written.
+   This tool's own scratch parent under the user cache folder, which is the
+   fallback when the project candidate cannot be written.
    */
-  const cacheParent = join(
-    cacheHome,
-    'monochromatic-dev',
-    name,
-  );
+  const cacheParent = toolFolders({ tool: name, },).cache;
   if ((nodeModules !== NO_NODE_MODULES_FOUND) && (!projectLiesInSystemTemporary)) {
     /**
      This tool's own scratch parent under the nearest project's `node_modules`.
@@ -256,7 +206,7 @@ export async function scratchParent({
       }
       catch (cacheError: unknown) {
         throw new Error(
-          `cannot create scratch directory "${name}": project path ${projectParent} failed (${String(projectError,)}); user cache path ${cacheParent} failed (${String(cacheError,)}). Make one of those directories writable or set XDG_CACHE_HOME to a writable absolute directory`,
+          `cannot create scratch directory "${name}": project path ${projectParent} failed (${String(projectError,)}); user cache path ${cacheParent} failed (${String(cacheError,)}). Make one of those directories writable or set XDG_CACHE_HOME (or LOCALAPPDATA on Windows) to a writable absolute directory`,
           { cause: cacheError, },
         );
       }

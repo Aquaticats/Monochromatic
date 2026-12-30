@@ -5560,6 +5560,9 @@ importers:
 
   package/scratch/parent:
     dependencies:
+      '@monochromatic-dev/fs-path-tool-folders':
+        specifier: workspace:*
+        version: link:../../fs-path/tool-folders
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core

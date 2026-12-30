@@ -15,6 +15,7 @@
     "./ts/*": "./src/*"
   },
   "dependencies": {
+    "@monochromatic-dev/fs-path-tool-folders": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*"
   },
   "devDependencies": {
