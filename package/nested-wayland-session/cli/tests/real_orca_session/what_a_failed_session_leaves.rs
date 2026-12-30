@@ -543,8 +543,7 @@ fn listener_before_activation_summary(lines: &[String]) -> String {
 /// Builds the session-log lines that show GTK listener registration and window focus and activation.
 ///
 /// What:
-///     `fn session_focus_and_listener_trace(session_log: &Path) -> String`
-///  keeps the fixture trace,
+///     `fn session_focus_and_listener_trace(session_log: &Path) -> String` keeps the fixture trace,
 ///     GTK accessibility debug lines,
 ///     and the session's own focus lines,
 ///  prefixed with the derived listener-before-activation answer.
@@ -581,8 +580,7 @@ pub(super) fn session_focus_and_listener_trace(session_log: &Path) -> String {
 /// Orca debug-log fragments that name a focus or activation event and what Orca did with it.
 ///
 /// What:
-///     `const ORCA_FOCUS_ACTIVATION_MARKERS: [&str; 6]`
-///  holds the event,
+///     `const ORCA_FOCUS_ACTIVATION_MARKERS: [&str; 6]` holds the event,
 ///     queue,
 ///     focus-manager,
 ///     and speech markers kept from Orca's debug log.

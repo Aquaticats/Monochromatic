@@ -47,16 +47,7 @@ fn write_orca_debug_log(
 /// A listener line before the fixture's activation line makes the message say so.
 ///
 /// The Orca lines are copied from the captured failing run at
-/// `doc/troubleshooting/orca-51-2-focused-before-active-evidence-2026-12-22/orca-debug-log.txt`
-/// lines 428,
-/// 692,
-/// 715,
-/// 722,
-/// 734,
-/// 883,
-/// 909,
-/// 1098,
-/// and 1119.
+/// `doc/troubleshooting/orca-51-2-focused-before-active-evidence-2026-12-22/orca-debug-log.txt`.
 #[test]
 fn speech_failure_evidence_carries_the_listener_order_and_orca_events_with_times() -> Result<()> {
     // What: the test's own scratch folder, removed below after its files were read.
