@@ -430,13 +430,11 @@ fn the_arm(
 }
 
 #[test]
+#[ignore = "live: needs the mvm guest fixture; run it through the package's e2e recipe"]
 fn the_cancel_command_guest_arms() {
     let Some(fixture): Option<LivePoolFixture> =
-        LivePoolFixture::from_environment("cancel", &variables())
+        LivePoolFixture::from_environment("the_cancel_command_guest_arms", &variables())
     else {
-        println!(
-            "SKIPPED: {GUEST_VARIABLE} is not set, so this arm runs only in the throwaway guest"
-        );
         return;
     };
     the_arm(&fixture, false);
