@@ -251,6 +251,15 @@ pub(crate) fn stage_the_named_files(
     if selection.mode != TransactionMode::ExplicitPath {
         return Ok(StagedNamedFiles::none());
     }
+    // Red probe: force the named files through git add as the earlier release did.
+    crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_selection_staging::add_selected_paths(
+        context,
+        cwd,
+        worktree_root,
+        indexes,
+        selection,
+    )?;
+    return Ok(StagedNamedFiles::none());
     let Selected::Items(items) = selection_items(selection) else {
         // What: a selection this reader cannot take as elements is staged by the start that staged it before, whole.
         // Why:  a pathspec file Git must read, and an empty one, are the caller's own words and only Git reads them,
