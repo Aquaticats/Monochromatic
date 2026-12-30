@@ -290,3 +290,72 @@ fn the_finish_says_the_line_after_the_repair_and_never_fails_the_add_for_it() {
         "the comparison answers a line for the person and no refusal, so a run of it cannot change the add's status"
     );
 }
+
+/// What:
+///  The finish forms the unmount request before it starts the repair thread,
+///  runs the repair beside that unmount,
+///  and records the unmount's line before it writes the filled phase.
+/// Why:
+///  A request the proofs refuse ends the add before any repair writes into the worktree,
+///  and the answer comes after both the repair and the unmount have settled.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(code.indexOf('prepare_origin_snapshot_unmount(')).toBeLessThan(code.indexOf('run_beside_caller('));
+/// expect(code.slice(prepare, beside)).toContain('?;');
+/// expect(code).toContain('ask_the_prepared_unmount(');
+/// expect(beside).toBeLessThan(left); expect(left).toBeLessThan(watch); expect(watch).toBeLessThan(phase);
+/// ```
+#[test]
+fn the_finish_prepares_the_unmount_before_the_repair_thread_and_waits_for_both() {
+    let code: String = the_code_of_a_file(include_str!("add_route_run_end.rs"));
+    let prepare: usize = code
+        .find("prepare_origin_snapshot_unmount(")
+        .expect("the finish forms the unmount request before starting the repair");
+    let beside: usize = code
+        .find("run_beside_caller(")
+        .expect("the repair runs on a scoped thread beside the unmount");
+    assert!(
+        prepare < beside,
+        "the unmount request is formed before the repair starts, so its refusal leaves the worktree unwritten"
+    );
+    assert!(
+        code[prepare..beside].contains("?;") || code[prepare..beside].contains("?,"),
+        "the prepared unmount is checked with the question mark that stops the add before the repair runs"
+    );
+    assert!(
+        code.contains("ask_the_prepared_unmount("),
+        "the calling thread asks the helper for the unmount the finish prepared"
+    );
+    let left: usize = code
+        .find("UnmountAskEnd::Left")
+        .expect("the finish keeps the line an unmount that stayed gives the person");
+    let watch: usize = code
+        .find("the_line_about_the_watches(steps.route.destination.as_path(),record.slot_identity)")
+        .expect("the finish still asks the watches comparison for its line");
+    let phase: usize = code
+        .find("record.phase=Phase::Filled")
+        .expect("the finish writes the record's last phase");
+    assert!(
+        beside < left && left < watch && watch < phase,
+        "the repair and the unmount both settle before the watches line and the filled record"
+    );
+}
+
+/// What:
+///  The finish starts an unmount only when the attempt left one pending and the mount folder still stands.
+/// Why:
+///  A resumed add or an add with no mounted snapshot asked no unmount before this change and must ask none now.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(code).toContain('ifunmount_pending&&origin_snapshot_mount_path(record.nonce.as_str()).is_dir()');
+/// ```
+#[test]
+fn the_finish_asks_no_unmount_when_the_attempt_left_none_pending() {
+    let code: String = the_code_of_a_file(include_str!("add_route_run_end.rs"));
+    assert!(
+        code.contains("ifunmount_pending&&origin_snapshot_mount_path(record.nonce.as_str()).is_dir()"),
+        "the unmount runs only for a pending request whose mount folder still stands"
+    );
+}
