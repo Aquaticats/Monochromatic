@@ -335,3 +335,8 @@ pub(crate) async fn hand_the_look_over(
     steps.note("cargoLookHandOver", began.elapsed());
     return answer;
 }
+
+/// Controls of the look hand-over stay out of the release executable.
+#[cfg(test)]
+#[path = "package_repair_cargo_look_hand_over_tests.rs"]
+mod tests;
