@@ -31,7 +31,7 @@ in `doc/troubleshooting/` and in the lane evidence files `doc/handover/cli-git-*
 The append-only log that preceded this page ends at commit `e10b8186bc`;
 `git show e10b8186bc:doc/handover/cli-git-rust-implementation.md` prints it.
 
-## Current state at 2026-12-30T15:47:42-05:00
+## Current state at 2026-12-30T18:06:36-05:00
 
 - Git wrapper.
   Release `0.6.1-alpha.153` is installed for the account since 2026-12-30 04:34:58;
@@ -95,7 +95,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Open work
 
 Task numbers are the session's task list.
-The items of the wrapper's releases hold the state of 2026-12-30T15:47:42-05:00.
+The items of the wrapper's releases hold the state of 2026-12-30T18:06:36-05:00.
 
 ### With authors
 
@@ -173,9 +173,8 @@ A change of ZFS code gets one run of the ZFS suite before.
   because five forms of rule files are refused now.
   The dry run of its release was green on 2026-12-30,
   and the owner is asked.
-  A check that turns red when a scan gets slower is being written
-  ([issue 228](https://github.com/Aquaticats/Monochromatic/issues/228));
-  the release does not wait for it.
+  A test turns red since `ed4e96f873d` when a scan takes about twice as long
+  ([issue 228](https://github.com/Aquaticats/Monochromatic/issues/228)).
 - The tests of the music player on Windows and macOS runners use the locked `cargo-nextest` since `dcae60db0c3`.
   Its Flatpak job got the same change and shows it at the next release of the player.
 - [What TypeScript unit tests write into the home of whoever runs them](../audit/which-unit-tests-write-into-the-home-of-their-runner-2026-12-30.md) is measured:
