@@ -41,10 +41,6 @@ use std::ffi::{
     OsString,
 };
 use std::os::unix::ffi::OsStrExt;
-use std::sync::atomic::{
-    AtomicBool,
-    Ordering,
-};
 
 /// The word an origin snapshot's name begins with,
 /// before the nonce.
@@ -242,51 +238,6 @@ pub fn request_of(
 /// ```ts
 /// type Stops = { after?: string };
 /// ```
-/// Whether one service process has already used the hold switches of the command that started it.
-static SERVICE_TRIED_A_HELD_LOOK: AtomicBool = AtomicBool::new(false);
-
-/// The hold switches this process environment arms.
-fn hold_switches_from_environment() -> Stops {
-    // The hold switches a control of the add arms, which a release build never reads.
-    let hold_step: Option<String> = match crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(HOLD_STEP_VARIABLE) {
-        Some(value) => value.into_string().ok(),
-        None => None,
-    };
-    let hold_until: Option<std::path::PathBuf> =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(HOLD_UNTIL_VARIABLE)
-            .map(std::path::PathBuf::from);
-    let hold_consume: bool =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(HOLD_CONSUME_VARIABLE)
-            .is_some();
-    return Stops {
-        step: None,
-        hold_step,
-        hold_until,
-        hold_consume,
-    };
-}
-
-/// What:
-///  The switches one service try uses,
-///  with the hold switches given to the first try only.
-/// Why:
-///  A control hold belongs to the try that asked for it;
-///  a later try of the same service runs for another ask.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const used = aServiceUsesItsHoldSwitchesOnce(consumed, switches);
-/// ```
-fn a_service_uses_its_hold_switches_once(
-    consumed: &AtomicBool,
-    switches: Stops,
-) -> Stops {
-    if consumed.swap(true, Ordering::SeqCst) {
-        return Stops::none();
-    }
-    return switches;
-}
-
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Stops {
     /// The step whose boundary kills this run,
@@ -321,30 +272,23 @@ impl Stops {
             };
             return Stops::named(text.as_str());
         }
-        return Ok(hold_switches_from_environment());
-    }
-
-    /// What:
-    ///  The switches one commit service try reads from the service environment.
-    /// Why:
-    ///  A service inherits the switches of the command that started it.
-    ///  They describe that command own held try,
-    ///  so only the first try uses them:
-    ///  a stale service left by an earlier control must not hold later commands tries.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// const stops = Stops.forAServiceTry();
-    /// ```
-    pub(crate) fn for_a_service_try() -> Result<Stops, String> {
-        let switches: Stops = hold_switches_from_environment();
-        if switches.hold_step.is_none() && switches.hold_until.is_none() && !switches.hold_consume {
-            return Ok(switches);
-        }
-        return Ok(a_service_uses_its_hold_switches_once(
-            &SERVICE_TRIED_A_HELD_LOOK,
-            switches,
-        ));
+        // The hold switches a control of the add arms, which a release build never reads.
+        let hold_step: Option<String> = match crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(HOLD_STEP_VARIABLE) {
+            Some(value) => value.into_string().ok(),
+            None => None,
+        };
+        let hold_until: Option<std::path::PathBuf> =
+            crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(HOLD_UNTIL_VARIABLE)
+                .map(std::path::PathBuf::from);
+        let hold_consume: bool =
+            crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::value(HOLD_CONSUME_VARIABLE)
+                .is_some();
+        return Ok(Stops {
+            step: None,
+            hold_step,
+            hold_until,
+            hold_consume,
+        });
     }
 
     /// A switch that stops after `step`.
