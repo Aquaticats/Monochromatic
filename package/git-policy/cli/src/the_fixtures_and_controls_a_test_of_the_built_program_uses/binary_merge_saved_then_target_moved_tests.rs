@@ -1096,10 +1096,15 @@ fn a_notice_of_a_gone_branch_is_told_once_and_removed_in_the_targets_worktree() 
     let before: &str = value["newOid"].as_str().expect("the saved commit");
     std::fs::write(record.as_path(), written.replace(before, oid.as_str())).expect("the record");
     release_held_lock(repo.as_path());
-    let _moved: String = commit_of_another_session(&fixture, repo.as_path(), "moved.txt", "moved\n");
+    let _moved: String =
+        commit_of_another_session(&fixture, repo.as_path(), "moved.txt", "moved\n");
     let first: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     assert!(first.contains("is signed"), "{first}");
-    assert_eq!(notices_of(repo.as_path()).len(), 1, "the notice is left: {first}");
+    assert_eq!(
+        notices_of(repo.as_path()).len(),
+        1,
+        "the notice is left: {first}"
+    );
     let still_there: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     assert!(
         !still_there.contains("no longer exists") && notices_of(repo.as_path()).len() == 1,
