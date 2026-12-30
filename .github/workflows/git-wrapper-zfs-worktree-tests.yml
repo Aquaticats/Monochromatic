@@ -86,7 +86,7 @@ jobs:
             present=true
           else
             case "$SUITE_ONLY" in
-              *the_removal_lineage_guest_arms*|*the_removal_resume_guest_arms*|*the_removal_destruction_guest_arms*|*the_removal_completion_guest_arms*|*the_cancel_command_guest_arms*|*the_removal_finish_pass_guest_arms*|*the_propagation_guest_arm_tests*|*the_deferred_origin_guest_arms*|*the_forced_act_guest_arm_tests*|*the_forced_act_guest_arm_release_tests*|*snapshot_batch_arm_one_request_destroys_the_whole_set*|*snapshot_batch_arm_a_hold_names_one_and_leaves_the_others_unsettled*|*snapshot_batch_arm_a_budget_splits_the_set_across_requests*)
+              *the_removal_lineage_guest_arms*|*the_removal_resume_guest_arms*|*the_removal_destruction_guest_arms*|*the_removal_completion_guest_arms*|*the_cancel_command_guest_arms*|*the_removal_finish_pass_guest_arms*|*the_propagation_guest_arm_tests*|*the_deferred_origin_guest_arms*|*the_forced_act_guest_arm_release_tests*|*snapshot_batch_arm_one_request_destroys_the_whole_set*|*snapshot_batch_arm_a_hold_names_one_and_leaves_the_others_unsettled*|*snapshot_batch_arm_a_budget_splits_the_set_across_requests*)
                 library=true ;;
               *)
                 present=true ;;
