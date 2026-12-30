@@ -26,7 +26,7 @@ use git_policy_cli_container_tests::fuzz_command_process::{
 };
 use git_policy_cli_container_tests::fuzz_command_runtime::FuzzCommandRuntime;
 use git_policy_cli_container_tests::fuzz_verification_inputs::VERIFICATION_CRATE_ENTRIES;
-use git_policy_cli_container_tests::source_snapshot_nextest::NEXTEST_VERSION;
+use git_policy_cli_container_tests::source_snapshot_nextest::nextest_release_for_working_directory;
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::env;
@@ -127,6 +127,36 @@ pub struct DisposableProject {
 pub fn load_fixture() -> Value {
     let text: &str = include_str!("../../fixtures/fuzz-command/fuzz-command.json");
     return serde_json::from_str(text).expect("the fuzz command fixture is JSON");
+}
+
+/// Build a lock with the recorded cargo-nextest row so the captured archive names stay old.
+pub fn recorded_nextest_lock_text() -> String {
+    let text: &str = include_str!("../../fixtures/snapshot-files/nextest.json");
+    let fixture: Value = serde_json::from_str(text).expect("the recorded nextest fixture is JSON");
+    let version: &str = fixture["nextestVersion"]
+        .as_str()
+        .expect("recorded nextest version is text");
+    let message: &str = fixture["cases"]
+        .as_array()
+        .expect("recorded nextest cases are a list")
+        .iter()
+        .find(|case| return case["name"].as_str() == Some("checksum-mismatch-refusal"))
+        .expect("checksum mismatch case exists")["outcome"]["error"]["message"]
+        .as_str()
+        .expect("checksum mismatch message is text");
+    let checksum: &str = message
+        .split("not the pinned ")
+        .nth(1)
+        .expect("checksum mismatch message names the pinned digest")
+        .split(';')
+        .next()
+        .expect("checksum ends before the semicolon");
+    let url: String = format!(
+        "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-{version}/cargo-nextest-{version}-x86_64-unknown-linux-musl.tar.gz"
+    );
+    return format!(
+        "{{\"tools\":{{\"cargo:cargo-nextest\":{{\"version\":\"{version}\",\"artifacts\":{{\"linux-x64-musl\":{{\"url\":\"{url}\",\"sha256\":\"{checksum}\"}}}}}}}}}}"
+    );
 }
 
 fn write_fixture_file(
@@ -230,6 +260,10 @@ pub fn make_project(prefix: &str) -> DisposableProject {
     )
     .expect("runtime folder is private");
     materialize_package_tree(root.as_path());
+    write_fixture_file(
+        root.join("chromapm.lock.json").as_path(),
+        recorded_nextest_lock_text().as_str(),
+    );
     install_stand_ins(bin.as_path());
     let source: PathBuf = root.join("package/git-policy/cli.fuzz");
     return DisposableProject {
@@ -289,11 +323,13 @@ impl NextestSnapshot for StandInNextestSnapshot {
         runtime: &mut FuzzCommandRuntime<'_>,
         context: &Path,
     ) -> Result<(), FuzzCommandError> {
+        let release = nextest_release_for_working_directory(runtime.working_directory)
+            .expect("the project lock names the nextest release");
         let cache: PathBuf = runtime
             .working_directory
             .join("target/verification/nextest-cache");
         fs::create_dir_all(&cache).expect("nextest cache folder is created");
-        let archive: PathBuf = cache.join(format!("cargo-nextest-{NEXTEST_VERSION}-musl.tar.gz"));
+        let archive: PathBuf = cache.join(format!("cargo-nextest-{}-musl.tar.gz", release.version));
         fs::write(&archive, b"fixture-archive\n").expect("fixture archive is written");
         let arguments: Vec<String> = vec![
             String::from("--extract"),

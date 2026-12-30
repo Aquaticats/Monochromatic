@@ -25,13 +25,13 @@ use crate::fuzz_command_process::{
 use crate::fuzz_command_runtime::FuzzCommandRuntime;
 /// Import the real download of the pinned archive.
 use crate::nextest_archive_over_https::HttpsNextestArchive;
-/// Import the pinned release and its checked download,
+/// Import the locked release reader and its checked download,
 /// which the gate snapshot uses too.
 use crate::source_snapshot_nextest::{
-    NEXTEST_SHA256,
-    NEXTEST_VERSION,
     NextestArchiveSource,
+    NextestRelease,
     download_verified_archive,
+    nextest_release_for_working_directory,
 };
 /// Import filesystem calls for the cache and extraction.
 use std::fs;
@@ -54,14 +54,14 @@ const CONTEXT_FILE_NAME: &str = "cargo-nextest";
 /// What:
 ///  File name of the cached archive below `target/verification/nextest-cache`.
 /// Why:
-///  The cache key includes the pinned version and its musl target.
+///  The cache key includes the locked version and its musl target.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const archiveName = `cargo-nextest-${nextestVersion}-musl.tar.gz`;
+/// const archiveName = `cargo-nextest-${release.version}-musl.tar.gz`;
 /// ```
-fn archive_file_name() -> String {
-    return format!("cargo-nextest-{NEXTEST_VERSION}-musl.tar.gz");
+fn archive_file_name(release: &NextestRelease) -> String {
+    return format!("cargo-nextest-{}-musl.tar.gz", release.version);
 }
 
 /// What:
@@ -163,6 +163,8 @@ impl NextestSnapshot for VerifiedNextestSnapshot<'_> {
         runtime: &mut FuzzCommandRuntime<'_>,
         context: &Path,
     ) -> Result<(), FuzzCommandError> {
+        let release: NextestRelease =
+            nextest_release_for_working_directory(runtime.working_directory)?;
         let cache: PathBuf = runtime
             .working_directory
             .join("target/verification/nextest-cache");
@@ -172,7 +174,7 @@ impl NextestSnapshot for VerifiedNextestSnapshot<'_> {
                 message: error.to_string(),
             });
         }
-        let archive_name: String = archive_file_name();
+        let archive_name: String = archive_file_name(&release);
         let archive: PathBuf = cache.join(archive_name.as_str());
         let mut cached: Option<Vec<u8>> = None;
         if let Ok(entries) = fs::read_dir(&cache) {
@@ -185,11 +187,11 @@ impl NextestSnapshot for VerifiedNextestSnapshot<'_> {
             }
         }
         let cache_matches: bool = match cached.as_ref() {
-            Some(bytes) => sha256_hex(bytes.as_slice()) == NEXTEST_SHA256,
+            Some(bytes) => sha256_hex(bytes.as_slice()) == release.sha256,
             None => false,
         };
         if !cache_matches {
-            download_verified_archive(archive.as_path(), self.source)?;
+            download_verified_archive(archive.as_path(), self.source, &release)?;
         }
         let arguments: Vec<String> = vec![
             String::from("--extract"),

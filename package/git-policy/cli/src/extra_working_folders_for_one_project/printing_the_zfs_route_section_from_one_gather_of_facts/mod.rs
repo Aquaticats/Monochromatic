@@ -13,6 +13,11 @@
 //!   the slots the account's records name and any refused listings.
 //! - `the_owed_destruction_notes.rs`:
 //!   the owed destructions doctor lists from the plan folder.
+//! - `the_missing_slots_with_nothing_left.rs`:
+//!   the recorded slots whose folder is gone with no clone,
+//!   snapshot,
+//!   registration,
+//!   mount or clone record left.
 //! - `the_managed_worktrees_read.rs`:
 //!   per-clone evidence and ordinary Git registrations.
 //! - `the_machine_route_facts_checks.rs`:
@@ -41,6 +46,8 @@
 mod the_delegation_read;
 /// Per-clone checks and ordinary Git registrations.
 mod the_managed_worktrees_read;
+/// The recorded slots whose folder is gone with nothing else left.
+mod the_missing_slots_with_nothing_left;
 /// Account-owned record names,
 /// without interpreting their contents.
 mod the_names_in_the_clone_record_folder;

@@ -18,6 +18,7 @@ use super::super::unfinished_add_attempts::{
     settle_the_unfinished_adds_no_command_waits_for,
     settle_the_unfinished_adds_with_nudge,
 };
+use super::super::unfinished_add_notices::what_a_command_elsewhere_says;
 use super::super::unfinished_add_recovery_result::RecoveryEnd;
 use super::super::unfinished_add_settling_one_slot::settle_one;
 use super::recover_unfinished_adds_before_a_command;
@@ -452,6 +453,45 @@ fn a_try_that_cannot_succeed_is_made_once_until_something_changes() {
     )
     .expect_err("an add that cannot be settled stops a command inside its worktree");
     assert!(inside.contains("cannot be settled ("), "{inside}");
+    remove(root.as_path());
+}
+
+/// What:
+///  Asking about an add that ended between the list and the ask leaves no attempt record.
+/// Why:
+///  A command that read the binding before a rollback or removal took it must not write an ask note
+///  that would stand with no add behind it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const meeting = meetingsFor([common])[0];
+/// unlink(join(home, bindingName(meeting.slot)));
+/// const said = whatACommandElsewhereSays(meeting, ...);
+/// expect(said).toBeUndefined();
+/// expect(exists(join(home, attemptName(meeting.slot)))).toBe(false);
+/// ```
+#[test]
+fn an_ask_read_before_the_add_ended_leaves_no_attempt_record() {
+    let (root, common, _slot) =
+        a_repository_beside_an_add_that_cannot_finish("unfinished-add-stale-ask");
+    let home: PathBuf = home_folder(common.as_path());
+    let found = meetings_for(std::slice::from_ref(&common), &[], &mut Vec::new())
+        .expect("the unfinished add is listed");
+    let (meeting_common, meeting_slot, meeting_record) = &found[0];
+    let meeting: Meeting<'_> = Meeting {
+        common_dir: meeting_common.as_path(),
+        slot: meeting_slot.as_str(),
+        record: meeting_record,
+    };
+    // The add ends between the listing and this ask.
+    std::fs::remove_file(home.join(binding_name(meeting_slot.as_str()))).expect("the binding goes");
+    let said: Option<String> =
+        what_a_command_elsewhere_says(&meeting, Path::new("/nonexistent-real-git"), &[]);
+    assert_eq!(said, None, "an add that ended is not asked about");
+    assert!(
+        !home.join(format!("{meeting_slot}.attempt")).exists(),
+        "no ask record stands for an add that ended"
+    );
     remove(root.as_path());
 }
 

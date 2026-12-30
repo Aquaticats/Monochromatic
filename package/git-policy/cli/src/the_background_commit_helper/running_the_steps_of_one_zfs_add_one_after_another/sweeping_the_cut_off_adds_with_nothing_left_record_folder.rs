@@ -55,8 +55,17 @@ pub(super) fn add_record_names(slot: &str) -> Vec<String> {
 
 /// The slot whose add record a file name is,
 /// or nothing for another file such as a claim or a retirement receipt.
+/// An attempt record counts as an add record too,
+/// so the sweep reaches a slot an ended add left only its ask note at.
 fn slot_of_add_record(name: &str) -> Option<String> {
-    let suffixes: [&str; 15] = [
+    // What: the suffixes of the files one add leaves in the record folder, as a slice.
+    // Why:  a fixed array length would need editing when one suffix is added.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const suffixes: string[] = ['.binding', '.capture', ...];
+    // ```
+    let suffixes: &[&str] = &[
         ".binding",
         ".capture",
         ".capture.passed",
@@ -68,6 +77,7 @@ fn slot_of_add_record(name: &str) -> Option<String> {
         ".restore-changes",
         ".clone-written",
         ".clean-removes",
+        ".attempt",
         ".capture.pending",
         ".compare-clone",
         ORIGIN_INVENTORY_SUFFIX,

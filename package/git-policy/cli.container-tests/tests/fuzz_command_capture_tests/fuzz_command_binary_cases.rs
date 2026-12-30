@@ -85,14 +85,12 @@ fn binary_reports_a_failed_nextest_download_and_cleans_its_context() {
     let output = command.output().expect("run_fuzz_container binary starts");
     assert_eq!(output.status.code(), Some(1));
     let stderr = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    let release = git_policy_cli_container_tests::source_snapshot_nextest::nextest_release_for_working_directory(
+        project.source.as_path(),
+    )
+    .expect("the project lock names the nextest release");
     assert!(
-        stderr.contains(
-            format!(
-                "Error: Downloading {} failed: ",
-                git_policy_cli_container_tests::source_snapshot_nextest::nextest_url()
-            )
-            .as_str()
-        ),
+        stderr.contains(format!("Error: Downloading {} failed: ", release.url).as_str()),
         "stderr was: {stderr}"
     );
     let scratch = project

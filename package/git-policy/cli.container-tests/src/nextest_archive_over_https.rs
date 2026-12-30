@@ -36,21 +36,22 @@ use crate::source_snapshot_nextest::{
 use std::time::Duration;
 
 /// What:
-///  The size of the pinned archive in bytes.
+///  `ARCHIVE_BYTES` is the largest archive body accepted from the server,
+///  64 MiB,
+///  the package's capture limit.
 ///  `u64` and not `usize`,
 ///  because the HTTP client counts body bytes in `u64` on every platform.
 /// Why:
-///  A longer body cannot match the pinned digest,
-///  so reading stops there.
-///  Measured 2026-12-22:
-///  the `content-length` GitHub gives for the 0.9.148 musl asset.
-///  Change it together with the version and digest in `source_snapshot_nextest.rs`.
+///  A longer body cannot match the locked digest,
+///  so reading stops there;
+///  the locked musl archive measured 10,046,701 bytes on 2026-12-30,
+///  and the shared bound leaves room for later releases.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const archiveBytes = 9_761_574;
+/// const archiveBytes = 67_108_864;
 /// ```
-const ARCHIVE_BYTES: u64 = 9_761_574;
+const ARCHIVE_BYTES: u64 = crate::fuzz_command_process::CAPTURE_LIMIT_BYTES as u64;
 
 /// What:
 ///  How long the server may stay silent before the download counts as failed.
