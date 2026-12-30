@@ -67,6 +67,10 @@ export {
   type SourceImport,
 } from './import-specifiers-in-source.ts';
 export {
+  type SourceToken,
+  tokenizeSource,
+} from './import-specifier-tokenizer.ts';
+export {
   type DependencySpecifiers,
   type PackageFileSet,
   type PackageManifest,

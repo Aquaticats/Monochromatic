@@ -314,7 +314,8 @@ so a host that asked this question first and found a file still repairs damage i
 Without the override,
 the scanner uses `$XDG_CACHE_HOME` or `$HOME/.cache` on XDG-oriented Unix,
 `$HOME/Library/Caches` on macOS,
-and `%LOCALAPPDATA%` on Windows.
+and `%LOCALAPPDATA%\monochromatic-dev` on Windows,
+where a `$XDG_CACHE_HOME` set to an absolute path wins too.
 
 ```sh
 # explicit path

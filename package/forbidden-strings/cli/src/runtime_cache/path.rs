@@ -13,6 +13,9 @@ use std::path::{
 
 /// Fixed application directory below selected platform cache root.
 const APPLICATION_DIRECTORY: &str = "forbidden-strings";
+/// Folder that holds every tool of this publisher below a Windows root,
+///  as Windows programs keep their files below the publisher's name.
+const WINDOWS_PUBLISHER_DIRECTORY: &str = "monochromatic-dev";
 /// Fixed artifact filename below content digest directory.
 const ARTIFACT_FILENAME: &str = "rules.bin";
 
@@ -138,6 +141,23 @@ fn dot_cache_under(home: PathBuf) -> PathBuf {
     return home.join(".cache");
 }
 
+/// This publisher's directory under a Windows root.
+fn windows_publisher_directory_under(root: PathBuf) -> PathBuf {
+    return root.join(WINDOWS_PUBLISHER_DIRECTORY);
+}
+
+/// The Windows root for caches:
+///  an XDG cache folder set to an absolute Windows path,
+///  else the local application-data folder.
+fn windows_root(environment: &CacheEnvironment) -> Result<PathBuf, CacheRootError> {
+    if let Some(xdg_cache_home) = &environment.xdg_cache_home
+        && let Ok(path) = platform_absolute_path(xdg_cache_home, HostPlatform::Windows)
+    {
+        return Ok(path);
+    }
+    return environment_absolute_path(environment.local_app_data.as_ref(), HostPlatform::Windows);
+}
+
 /// Resolves base cache root from settled explicit-override and native-platform policy.
 pub(super) fn resolve_cache_root(
     environment: &CacheEnvironment,
@@ -147,7 +167,7 @@ pub(super) fn resolve_cache_root(
         return platform_absolute_path(override_root, platform).map_err(override_not_absolute);
     }
     if platform == HostPlatform::Windows {
-        return environment_absolute_path(environment.local_app_data.as_ref(), platform);
+        return windows_root(environment).map(windows_publisher_directory_under);
     }
     if platform == HostPlatform::Macos {
         return environment_absolute_path(environment.home.as_ref(), platform)
