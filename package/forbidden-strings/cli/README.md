@@ -61,10 +61,6 @@ including a dotfile:
 Findings in several files can come in a different order each time;
 [Output](#output) shows how to sort them.
 
-**Known issue** with `--all`:
-outside a Git repository it also scans files that `.gitignore` names
-([issue 7198](https://github.com/Aquaticats/Monochromatic/issues/7198)).
-
 Build the rules cache ahead of time,
 then scan without the cache warning:
 
@@ -1120,6 +1116,13 @@ instead of scanning a name that names no file.
    `.npmrc` ARE scanned),
    `.ignore(false)` (the `.ignore` file is NOT consulted;
    `.gitignore` stays enabled).
+  Inside a repository or linked worktree `require_git` stays at its default,
+  so Git-ignore matching stops at the repository root
+  and a `.gitignore` above that root adds no exclusions.
+  When no repository is found above the walked directory,
+  `src/walk.rs` sets `require_git(false)`,
+  so `.gitignore` files in and above the walked directory are honored there,
+  along with the global Git ignore the `ignore` crate reads when no repository is required.
    Files force-added past `.gitignore` (`git add -f`) are recovered via an in-process `gix-index` read of
   the index belonging to the walked working tree,
    which `src/git_working_tree.rs` finds by walking up from the scanned directory:
@@ -1284,8 +1287,8 @@ and crash-reproduction guidance.
    files then fan out across the rayon thread pool for the parallel scan.
 - `ignore` crate walker + in-process gix-index union.
   `--all` uses `ignore::WalkBuilder`
-  (honouring `.gitignore`,
-   `.git/info/exclude`,
+  (honouring `.gitignore` inside and outside a repository,
+   `.git/info/exclude` inside a repository,
    and global excludes) and unions the result
   with an in-process `gix_index::File` read of `.git/index` so `git add -f` files are still discovered.
    See `src/walk.rs`.
