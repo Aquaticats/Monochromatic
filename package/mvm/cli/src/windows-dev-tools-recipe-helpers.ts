@@ -7,6 +7,7 @@
 
 import {
   WINDOWS_DEV_TOOLS_ROOT,
+  type WindowsDevToolsChecksumFileRelease,
   type WindowsDevToolsRelease,
 } from './windows-dev-tools-pins.ts';
 
@@ -152,6 +153,101 @@ export function verifiedDownloadLinesOf({
 }
 
 /**
+ Lines downloading one archive and checking it against the digest recorded for
+ its archive name in the checksum file the release publishes beside it.
+
+ @param archiveName - file name of the archive inside the guest's downloads folder
+
+ @param checksumFileName - file name of the release's checksum file
+
+ @param release - URL, checksum URL and version of the release
+
+ @returns PowerShell lines
+
+ @example
+ ```ts
+ publishedChecksumDownloadLinesOf({ archiveName: 'cargo-nextest.zip', checksumFileName: 'cargo-nextest.sha256', release: pins.nextest });
+ ```
+ */
+export function publishedChecksumDownloadLinesOf({
+  archiveName,
+  checksumFileName,
+  release,
+}: {
+  readonly archiveName: string;
+  readonly checksumFileName: string;
+  readonly release: WindowsDevToolsChecksumFileRelease;
+},): readonly string[] {
+  return [
+    `$checksumFile = Join-Path $Downloads ${psQuoted(checksumFileName,)}`,
+    `Invoke-MvmNative -Name 'download' -FilePath 'curl.exe' -Arguments @('--fail', '--silent', '--show-error', '--location', '--retry', '5', '--retry-all-errors', '--output', $checksumFile, ${psQuoted(release.checksumUrl,)})`,
+    `$publishedSha256 = Get-PublishedDigest -Text (Get-Content -LiteralPath $checksumFile -Raw) -Archive ${psQuoted(archiveName,)}`,
+    `$archive = Join-Path $Downloads ${psQuoted(archiveName,)}`,
+    `Get-VerifiedDownload -Url ${psQuoted(release.url,)} -Destination $archive -Sha256 $publishedSha256`,
+  ];
+}
+
+/**
+ Lines putting one extracted zip tool's folder on the machine Path and proving
+ the program runs.
+
+ @param executablePath - executable path relative to the tool folder
+
+ @param pathRelative - folder relative to the tool folder added to the machine Path
+
+ @param release - release word of the tool
+
+ @param stripComponents - leading archive folders to strip
+
+ @param tool - folder name under the tools root
+
+ @param variable - PowerShell variable word holding the tool folder
+
+ @returns PowerShell lines
+
+ @example
+ ```ts
+ zipToolFolderLinesOf({ executablePath: 'node.exe', pathRelative: '', release: '26.15.1', stripComponents: 1, tool: TOOL_FOLDER.node, variable: 'node' });
+ ```
+ */
+function zipToolFolderLinesOf({
+  executablePath,
+  pathRelative,
+  release,
+  stripComponents,
+  tool,
+  variable,
+}: {
+  readonly executablePath: string;
+  readonly pathRelative: string;
+  readonly release: string;
+  readonly stripComponents: number;
+  readonly tool: string;
+  readonly variable: string;
+},): readonly string[] {
+  /**
+   PowerShell variable holding the tool's folder.
+   */
+  const folderVariable = `$${variable}Dir`;
+  /**
+   PowerShell expression naming the folder added to the machine Path.
+   */
+  const toolPathExpression = pathRelative === ''
+    ? folderVariable
+    : `(Join-Path ${folderVariable} ${psQuoted(pathRelative,)})`;
+  return [
+    `${folderVariable} = ${psQuoted(toolFolderOf({
+      release,
+      tool,
+    },),)}`,
+    `Expand-ArchiveTo -Archive $archive -Destination ${folderVariable} -StripComponents ${String(stripComponents,)}`,
+    `Invoke-MvmNative -Name ${psQuoted(tool,)} -FilePath (Join-Path ${folderVariable} ${psQuoted(executablePath,)}) -Arguments @('--version')`,
+    `Use-ToolPath ${toolPathExpression}`,
+    doneStepLineOf(tool,),
+  ];
+}
+
+/**
  Lines installing one zip tool, calling its executable to prove it runs, and
  adding its executable folder to the machine Path.
 
@@ -196,16 +292,6 @@ export function zipToolLinesOf({
     .split('/',)
     .at(-1,)
     ?? `${tool}.zip`;
-  /**
-   PowerShell variable holding the tool's folder.
-   */
-  const folderVariable = `$${variable}Dir`;
-  /**
-   PowerShell expression naming the folder added to the machine Path.
-   */
-  const toolPathExpression = pathRelative === ''
-    ? folderVariable
-    : `(Join-Path ${folderVariable} ${psQuoted(pathRelative,)})`;
   return [
     startStepLineOf(tool,),
     `Write-Output ${psQuoted(`mvm dev tools: installing ${tool} ${release.release}`,)}`,
@@ -213,14 +299,86 @@ export function zipToolLinesOf({
       archiveName,
       release,
     },),
-    `${folderVariable} = ${psQuoted(toolFolderOf({
+    ...zipToolFolderLinesOf({
+      executablePath,
+      pathRelative,
       release: release.release,
+      stripComponents,
       tool,
-    },),)}`,
-    `Expand-ArchiveTo -Archive $archive -Destination ${folderVariable} -StripComponents ${String(stripComponents,)}`,
-    `Invoke-MvmNative -Name ${psQuoted(tool,)} -FilePath (Join-Path ${folderVariable} ${psQuoted(executablePath,)}) -Arguments @('--version')`,
-    `Use-ToolPath ${toolPathExpression}`,
-    doneStepLineOf(tool,),
+      variable,
+    },),
+  ];
+}
+
+/**
+ Lines installing one zip tool whose archive is checked against the checksum
+ file the release publishes beside it, calling its executable to prove it runs,
+ and adding its executable folder to the machine Path.
+
+ @param executablePath - executable path relative to the tool folder
+
+ @param pathRelative - folder relative to the tool folder added to the machine Path
+
+ @param release - release, archive address and checksum-file address
+
+ @param stripComponents - leading archive folders to strip
+
+ @param tool - folder name under the tools root
+
+ @param variable - PowerShell variable word holding the tool folder
+
+ @returns PowerShell lines
+
+ @example
+ ```ts
+ zipToolWithPublishedChecksumLinesOf({ executablePath: 'cargo-nextest.exe', pathRelative: '', release: pins.nextest, stripComponents: 0, tool: TOOL_FOLDER.nextest, variable: 'nextest' });
+ ```
+ */
+export function zipToolWithPublishedChecksumLinesOf({
+  executablePath,
+  pathRelative,
+  release,
+  stripComponents,
+  tool,
+  variable,
+}: {
+  readonly executablePath: string;
+  readonly pathRelative: string;
+  readonly release: WindowsDevToolsChecksumFileRelease;
+  readonly stripComponents: number;
+  readonly tool: string;
+  readonly variable: string;
+},): readonly string[] {
+  /**
+   File name of the downloaded archive.
+   */
+  const archiveName = new URL(release.url,).pathname
+    .split('/',)
+    .at(-1,)
+    ?? `${tool}.zip`;
+  /**
+   File name of the release's checksum file.
+   */
+  const checksumFileName = new URL(release.checksumUrl,).pathname
+    .split('/',)
+    .at(-1,)
+    ?? `${archiveName}.sha256`;
+  return [
+    startStepLineOf(tool,),
+    `Write-Output ${psQuoted(`mvm dev tools: installing ${tool} ${release.release}`,)}`,
+    ...publishedChecksumDownloadLinesOf({
+      archiveName,
+      checksumFileName,
+      release,
+    },),
+    ...zipToolFolderLinesOf({
+      executablePath,
+      pathRelative,
+      release: release.release,
+      stripComponents,
+      tool,
+      variable,
+    },),
   ];
 }
 

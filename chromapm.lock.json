@@ -603,15 +603,39 @@
       "artifacts": {}
     },
     "cargo:cargo-nextest": {
-      "request": "cargo:cargo-nextest@latest",
+      "request": "github:nextest-rs/nextest@latest",
       "version": "0.9.155",
       "route": "cargo-binstall",
+      "packageId": "cargo-nextest",
       "bins": [
         "cargo-nextest"
       ],
       "env": {},
-      "options": {},
-      "artifacts": {}
+      "options": {
+        "tagPrefix": "cargo-nextest-"
+      },
+      "artifacts": {
+        "linux-arm64": {
+          "url": "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.155/cargo-nextest-0.9.155-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "5465383920850ab756b0f60e7fabac597413be404d0dc06eb1019553d8f579e5"
+        },
+        "linux-arm64-musl": {
+          "url": "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.155/cargo-nextest-0.9.155-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "b85cfb34a2c4cd6abfff0fdc7d0fab7e27cbaeddf689e8271cf2578243c6d4a8"
+        },
+        "linux-x64": {
+          "url": "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.155/cargo-nextest-0.9.155-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "57a03a92e0777006803c182d1008645f63970ee1a6ccba205f06ae9971d3ded3"
+        },
+        "linux-x64-musl": {
+          "url": "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.155/cargo-nextest-0.9.155-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "1fa5aff4abf87311a070010485aed1d71758181e6d520b9077558b0b2474ea64"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.155/cargo-nextest-0.9.155-universal-apple-darwin.tar.gz",
+          "sha256": "af610191a52cf5a939385b49f5bdb2eea2800235a19ec71ea2a0e4e34fe0fec2"
+        }
+      }
     },
     "cargo:cargo-about": {
       "request": "cargo:cargo-about@latest",
@@ -1810,5 +1834,5 @@
       }
     }
   },
-  "digest": "sha256:0039d1128d294fa2a149c99b125c1864424e578462b030fc37119a406cd53cb3"
+  "digest": "sha256:595a74e34ee11c842ab8d650b7ff595c20ac253ff957ac1789fe24b0a398d9fa"
 }

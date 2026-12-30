@@ -20,6 +20,7 @@ import {
   verifiedDownloadLinesOf,
   WINDOWS_DEV_TOOLS_DIGEST_PLACEHOLDER,
   zipToolLinesOf,
+  zipToolWithPublishedChecksumLinesOf,
 } from './windows-dev-tools-recipe-helpers.ts';
 import { preludeLinesOf, } from './windows-dev-tools-recipe-prelude-lines.ts';
 
@@ -82,7 +83,7 @@ function nodeToolLinesOf(pins: WindowsDevToolsPins,): readonly string[] {
       tool: TOOL_FOLDER.pnpm,
       variable: 'pnpm',
     },),
-    ...zipToolLinesOf({
+    ...zipToolWithPublishedChecksumLinesOf({
       executablePath: 'cargo-nextest.exe',
       pathRelative: '',
       release: pins.nextest,
