@@ -31,9 +31,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 import {
   CACHYOS_IMAGE_BUILD_ARGUMENT_NAME,
-  ensureContainerImage,
   resolveBaseImage,
-  type ContainerImageInputs,
 } from '@monochromatic-dev/test-harness-core-matrix/ts';
 
 import {
@@ -85,6 +83,17 @@ const CONTAINER_IGNOREFILE = RUNTIME_IMAGE_CONTAINER_IGNOREFILE;
  Tag hash length keeping references short yet distinct.
  */
 const TAG_HEX_LENGTH = 12;
+
+/**
+ Path of the repository's shared image builder program relative to the repository root.
+ */
+const SHARED_IMAGE_BUILDER_PATH = 'package/test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts';
+
+/**
+ Build temporary directory on tmpfs, so Buildah's build-context overlay mounts on a guest whose root is overlayfs
+ (doc/troubleshooting/podman-build-context-overlay-mount-fails-on-an-overlay-root.md).
+ */
+const RUNTIME_IMAGE_BUILD_TEMP_DIRECTORY = '/dev/shm';
 
 //endregion Image constants
 
@@ -263,7 +272,7 @@ async function imageExists(reference: string,): Promise<boolean> {
 //region Build arguments
 
 /**
- Inputs the shared image builder needs to build the runtime image.
+ Arguments the repository's shared image builder receives to build the runtime image.
 
 The staged context already applies `containerignore`, so the builder needs no separate ignore file. The base image is
 only the `CACHYOS_IMAGE` build argument: naming it as a local base image would digest the base image's id, which changes
@@ -275,14 +284,14 @@ when a first build pulls the remote base image and would make the second unchang
 
  @param reference - content-derived tag of the image
 
- @returns shared image builder inputs with the memory and CFS bounds
+ @returns shared image builder arguments with the memory and CFS bounds
 
  @example
  ```ts
- const inputs = runtimeImageBuildInputs({ contextDirectory: '/context', baseImage: 'docker.io/cachyos/cachyos-v4:latest', reference: 'localhost/x:1' });
+ const args = runtimeImageBuildArguments({ contextDirectory: '/context', baseImage: 'docker.io/cachyos/cachyos-v4:latest', reference: 'localhost/x:1' });
  ```
  */
-export function runtimeImageBuildInputs({
+export function runtimeImageBuildArguments({
   contextDirectory,
   baseImage,
   reference,
@@ -290,20 +299,43 @@ export function runtimeImageBuildInputs({
   readonly contextDirectory: string;
   readonly baseImage: string;
   readonly reference: string;
-},): ContainerImageInputs {
-  return {
-    image: reference,
-    containerfile: join(
+},): readonly string[] {
+  return [
+    '--image',
+    reference,
+    '--containerfile',
+    join(
       contextDirectory,
       CONTAINERFILE,
     ),
+    '--context',
     contextDirectory,
-    buildArguments: [
-      '--build-arg',
-      `${CACHYOS_IMAGE_BUILD_ARGUMENT_NAME}=${baseImage}`,
-    ],
-    boundingFlags: imageBuildLimitArguments(RUNTIME_IMAGE_BUILD_LIMITS,),
-    baseImages: [],
+    ...imageBuildLimitArguments(RUNTIME_IMAGE_BUILD_LIMITS,)
+      .map(function asBoundingFlag(flag,): string {
+        return `--bounding-flag=${flag}`;
+      },),
+    '--',
+    '--build-arg',
+    `${CACHYOS_IMAGE_BUILD_ARGUMENT_NAME}=${baseImage}`,
+  ];
+}
+
+/**
+ Environment the shared image builder runs with, so its `podman build` scaffolding stays on tmpfs.
+
+ @param environment - the caller's environment
+
+ @returns the caller's environment with `TMPDIR` on tmpfs
+
+ @example
+ ```ts
+ const environment = runtimeImageBuildEnvironment(process.env);
+ ```
+ */
+export function runtimeImageBuildEnvironment(environment: ForeignBorrowed<NodeJS.ProcessEnv>,): NodeJS.ProcessEnv {
+  return {
+    ...environment,
+    TMPDIR: RUNTIME_IMAGE_BUILD_TEMP_DIRECTORY,
   };
 }
 
@@ -368,14 +400,26 @@ export async function ensureRuntimeImage(options: {
    Staged build context, disposed after the build ends.
    */
   await using context = await createRuntimeImageContext({ repoRoot: options.repoRoot, },);
-  await ensureContainerImage({
-    inputs: runtimeImageBuildInputs({
-      contextDirectory: context.path,
-      baseImage: base.image,
-      reference,
-    },),
-    l: rl,
-  },);
+  await spawn(
+    process.execPath,
+    [
+      join(
+        options.repoRoot,
+        SHARED_IMAGE_BUILDER_PATH,
+      ),
+      ...runtimeImageBuildArguments({
+        contextDirectory: context.path,
+        baseImage: base.image,
+        reference,
+      },),
+    ],
+    {
+      cwd: options.repoRoot,
+      env: runtimeImageBuildEnvironment(process.env,),
+      stdout: 'inherit',
+      stderr: 'inherit',
+    },
+  );
   return reference;
 }
 
