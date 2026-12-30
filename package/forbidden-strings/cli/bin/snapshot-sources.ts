@@ -43,7 +43,6 @@ const scannerPackage: SourcePackage = {
   files: [
     'Cargo.toml',
     'Cargo.lock',
-    'build.rs',
     'src',
     'tests',
     'data',

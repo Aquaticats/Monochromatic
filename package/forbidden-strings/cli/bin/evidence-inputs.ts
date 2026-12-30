@@ -46,7 +46,6 @@ const repositoryInputs: readonly string[] = [
 const scannerInputs: readonly string[] = [
   'Cargo.toml',
   'Cargo.lock',
-  'build.rs',
   'src',
   'tests',
   'data',

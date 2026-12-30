@@ -31,7 +31,7 @@ in `doc/troubleshooting/` and in the lane evidence files `doc/handover/cli-git-*
 The append-only log that preceded this page ends at commit `e10b8186bc`;
 `git show e10b8186bc:doc/handover/cli-git-rust-implementation.md` prints it.
 
-## Current state at 2026-12-30T06:14:00-05:00
+## Current state at 2026-12-30T07:01:00-05:00
 
 - Git wrapper.
   Release `0.6.1-alpha.153` is installed for the account since 2026-12-30 04:34:58;
@@ -95,7 +95,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Open work
 
 Task numbers are the session's task list.
-The items of the wrapper's releases hold the state of 2026-12-30T06:14:00-05:00.
+The items of the wrapper's releases hold the state of 2026-12-30T07:01:00-05:00.
 
 ### With authors
 
@@ -110,22 +110,22 @@ A change of ZFS code gets one run of the ZFS suite before.
   [the steps of real adds][add-seconds]).
   The first adds with `0.6.1-alpha.153` took between 3.2 and 5.0 seconds against a median of 6.1 before;
   the median of a day of use is still to be read.
-- The compiled built-in rules of `forbidden-strings` lie ready in the repository (task 467,
-  branch `perf/forbidden-strings-cli-the-compiled-rules-lie-ready`).
-  Today every Cargo workspace that depends on the package compiles them in its build step,
-  with 4.1 GB of memory and 100 seconds of processor time.
-  Six of these steps at once stood beside a killed build on a machine with 32 GB
-  ([52727029901](https://github.com/Aquaticats/Monochromatic/actions/runs/52727029901)).
-  The log of the job says since `6ce19ed32ec` whether a crate was killed for lack of memory;
-  when that line names a kill again,
-  the memory one crate reserves (`package/monorepo-task/core-exec/src/ci-push-checks-rust-crates-at-once.ts`) is the next place.
-- A notice about a saved merge whose branch no longer exists is never told and never removed (task 468,
-  branch `fix/git-policy-cli-a-notice-of-a-gone-branch-is-told-and-goes`;
-  [the notice that was found](../audit/which-commit-and-push-repairs-real-use-has-met-2026-12-30.md)).
+- The compiled built-in rules of `forbidden-strings` are a committed file since `0f3fd3639c5`
+  ([the decision](../decision/the-compiled-baseline-rules-of-forbidden-strings-are-a-committed-file.md)).
+  Its first whole run of `main` is [52742875886](https://github.com/Aquaticats/Monochromatic/actions/runs/52742875886).
+- A notice about a saved merge whose branch is gone is told once and removed since `0b12eaa4a80`;
+  it reaches the account with the next version of the wrapper.
+- The checksum of `cargo-nextest` in `mvm` is typed by hand and was wrong from the daily update of 2026-12-30
+  until `9615725f070`,
+  so no rented machine could be prepared anew.
+  Its cause is being removed (task 471,
+  branch `fix/mvm-cli-a-new-nextest-release-brings-its-own-checksum`).
 - Which TypeScript unit tests write into the home of whoever runs them,
   and which fail with an empty one,
   is being measured (task 470,
   branch `docs/audit-which-unit-tests-write-into-the-home-of-their-runner`).
+  A first run was ended before it kept its results:
+  85 of 2772 files wrote there.
   Only the measurement runs;
   the change waits for the discussion of
   [issue 7374](https://github.com/Aquaticats/Monochromatic/issues/7374).

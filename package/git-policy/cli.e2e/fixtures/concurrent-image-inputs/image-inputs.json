@@ -74,12 +74,16 @@
       "path": "package/git-policy/cli/src/main.rs"
     },
     {
-      "requiredBy": "the forbidden-strings build script",
-      "path": "package/forbidden-strings/cli/build.rs"
-    },
-    {
       "requiredBy": "the forbidden-strings embedded builtin rules",
       "path": "package/forbidden-strings/cli/data/builtin-rules.txt"
+    },
+    {
+      "requiredBy": "the forbidden-strings embedded precompiled builtin rules",
+      "path": "package/forbidden-strings/cli/data/builtin-rules-precompiled.bin"
+    },
+    {
+      "requiredBy": "the forbidden-strings embedded builtin rule-name sidecar",
+      "path": "package/forbidden-strings/cli/data/builtin-rules-names.txt"
     },
     {
       "requiredBy": "the starting-and-watching-programs embedded restart manager",

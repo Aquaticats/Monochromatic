@@ -304,17 +304,6 @@ panic = "unwind"
 overflow-checks = true
 strip = "symbols"
 
-# The scanner's `build.rs` precompiles its embedded baseline through the forbidden-regex
-# build-dependency, which Cargo builds at `opt-level = 0` by default.
-# Profiles are read only from this workspace root, so the scanner manifest's own build-override
-# does not reach this crate; see ../../forbidden-strings/cli/Cargo.toml for the measurement
-# (390.8s unoptimized against 98.5s at `opt-level = 3`, identical output).
-[profile.release.build-override]
-opt-level = 3
-
-[profile.dev.build-override]
-opt-level = 3
-
 # Development and test builds trade debug detail for disk, and the package table below gives this crate's own units
 # their incremental data back. Measured 2026-11-13 on this package, one clean tree at a time, running the build and
 # the two test compiles an agent of this package runs, under a scope capped at 600% CPU, 12G of memory and

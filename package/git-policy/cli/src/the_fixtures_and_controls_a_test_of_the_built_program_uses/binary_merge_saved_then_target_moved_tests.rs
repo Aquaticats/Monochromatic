@@ -285,6 +285,24 @@ fn waiting_markers_of(repo: &Path) -> Vec<PathBuf> {
 }
 
 /// What:
+///  The notices left for the worktrees of branches whose saved merge was not made again.
+/// Why:
+///  A notice is a file of its own,
+///  and no notice may stay after its branch is gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const notices = readdirSync('.git/monochromatic-git-policy-cli/unmade-merge-notices');
+/// ```
+fn notices_of(repo: &Path) -> Vec<PathBuf> {
+    let folder: PathBuf = repo.join(".git/monochromatic-git-policy-cli/unmade-merge-notices");
+    let Ok(entries) = std::fs::read_dir(folder.as_path()) else {
+        return Vec::new();
+    };
+    return entries.flatten().map(|entry| return entry.path()).collect();
+}
+
+/// What:
 ///  The command printed in one line after the given introduction.
 /// Why:
 ///  The test runs exactly the words the person was told to type.
@@ -1026,6 +1044,91 @@ fn a_saved_merge_that_was_signed_is_not_made_again() {
         "{text}"
     );
     assert!(text.contains("is signed"), "{text}");
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A notice of a saved merge whose branch was deleted is told once and removed
+///  by the next command in the worktree that has the target branch checked out,
+///  and the line says plainly that the branch no longer exists.
+/// Why:
+///  No worktree will check out a branch that is gone,
+///  so its notice would stand unread for ever (issue 7290).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// branchDeleted(); await status(); expect(says('no longer exists')).toBe(true); expect(notices()).toEqual([]);
+/// ```
+#[test]
+fn a_notice_of_a_gone_branch_is_told_once_and_removed_in_the_targets_worktree() {
+    let fixture: Fixture = fixture("merge-notice-gone-branch");
+    let repo: PathBuf = diverged(&fixture, "repo");
+    save_behind_a_held_lock(&fixture, repo.as_path());
+    let side_ref: String = kept_refs(&fixture, repo.as_path());
+    let raw: String = git_text(
+        &fixture,
+        repo.as_path(),
+        &["cat-file", "commit", side_ref.as_str()],
+    );
+    let signed: String = raw.replacen("\n\n", "\ngpgsig stand-in\n\n", 1);
+    let file: PathBuf = fixture.root.join("signed-commit");
+    std::fs::write(file.as_path(), signed.as_bytes()).expect("the signed commit");
+    let oid: String = answer(
+        &fixture,
+        repo.as_path(),
+        &[
+            "hash-object",
+            "-t",
+            "commit",
+            "-w",
+            "--",
+            file.to_str().expect("a UTF-8 fixture path"),
+        ],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["update-ref", side_ref.as_str(), oid.as_str()],
+    );
+    let record: PathBuf = records_of(repo.as_path())[0].clone();
+    let written: String = std::fs::read_to_string(record.as_path()).expect("the record");
+    let value: serde_json::Value = serde_json::from_str(written.as_str()).expect("record JSON");
+    let before: &str = value["newOid"].as_str().expect("the saved commit");
+    std::fs::write(record.as_path(), written.replace(before, oid.as_str())).expect("the record");
+    release_held_lock(repo.as_path());
+    let _moved: String =
+        commit_of_another_session(&fixture, repo.as_path(), "moved.txt", "moved\n");
+    let first: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert!(first.contains("is signed"), "{first}");
+    assert_eq!(
+        notices_of(repo.as_path()).len(),
+        1,
+        "the notice is left: {first}"
+    );
+    let still_there: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert!(
+        !still_there.contains("no longer exists") && notices_of(repo.as_path()).len() == 1,
+        "the notice waits while its branch exists: {still_there}"
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["branch", "--delete", "--force", "feature"],
+    );
+    let told: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert!(
+        told.contains("the branch feature no longer exists"),
+        "the line says the branch is gone: {told}"
+    );
+    assert!(
+        notices_of(repo.as_path()).is_empty(),
+        "the notice is removed once told: {told}"
+    );
+    let again: String = said(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert!(
+        !again.contains("no longer exists") && !again.contains("was not made again"),
+        "the notice is told once: {again}"
+    );
     remove_settled(&fixture);
 }
 

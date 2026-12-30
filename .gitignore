@@ -113,6 +113,9 @@ target/
 *.tsbuildinfo
 .bin/
 *.bin
+# The scanner's precompiled builtin baseline is committed generated source, not build output;
+# the blanket `*.bin` ignore must not hide it.
+!/package/forbidden-strings/cli/data/builtin-rules-precompiled.bin
 jniLibs/
 # What a Qt build writes for the QML language server beside the package,
 # also where a merge moved the package and left this file at its old place.
