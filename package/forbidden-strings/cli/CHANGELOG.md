@@ -4,6 +4,49 @@ What changes for users of the `forbidden-strings` crate,
 newest first,
 for every version published on crates.io.
 
+## Unreleased
+
+`--all` now honors `.gitignore` in a directory with no Git repository above it,
+instead of scanning files the ignore file excludes.
+With no `--rules` or `FORBIDDEN_STRINGS_RULES`,
+a repository root holding `forbidden-strings.append.txt` now loads that file and,
+when present,
+`forbidden-strings.append.local.txt`,
+instead of `forbidden-strings.local.txt`;
+if you keep the old single file beside a shared appendix,
+pass it explicitly or move its rules into the appendix pair.
+
+A tail-format section whose several significant lines hold a `/PATTERN/FLAGS` line,
+or are all plain text,
+now fails to load with exit 2 and names the line,
+instead of joining into a pattern that matches nothing.
+Give each rule its own `==> name <==` header;
+inside one multi-line pattern,
+write a leading `/` as `[/]`,
+and for one long literal over lines,
+put part of it in a `(?:...)` group.
+
+A one-line `/PATTERN/` with a plain space or raw tab,
+or with a `#` comment after its closing slash,
+now fails to load with exit 2 and names the line,
+instead of matching something other than what was written or never running.
+Write `[ ]` or `\ ` for a space,
+`\t` for a tab,
+and put comments on a line of their own;
+a space beside `&` or `|` is still allowed.
+The refusals are checked before the runtime cache is read,
+so an artifact cached for the file does not bypass them.
+
+Compiling a rule file now compiles the whole set first and tries single rules only to name a failing one,
+so the 259-rule baseline takes 13.8 s instead of 103.3 s on eight processors (2026-12-30).
+Building the crate no longer runs a build script that compiles the built-in rules,
+which removes that script's 4.1 GB memory and 16.7 s on eight processors (2026-12-30).
+
+The README now documents installing from crates.io and from the release archives,
+including checksum and attestation verification;
+its out-of-crate links work on docs.rs,
+and the published crate ships this changelog.
+
 ## 0.7.0
 
 Unreadable inputs and rule files now fail the scan instead of being skipped,
