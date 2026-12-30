@@ -54,7 +54,51 @@ and no issue was closed or commented on.
   commit `ddd5358b4c1`,
   `2026-12-28T12:59:49Z`.
 
-## Issue 7264: met and went wrong
+## How long the adds of each version took
+
+Read from the same timing record,
+finished adds only.
+
+- `0.6.1-alpha.144`:
+  132 adds,
+  median 214.6 s,
+  slowest 3,912.5 s,
+  104 over a minute.
+- `0.6.1-alpha.146`:
+  153 adds,
+  median 75.0 s,
+  slowest 1,237.8 s,
+  89 over a minute.
+- `0.6.1-alpha.148`:
+  245 adds,
+  median 65.5 s,
+  slowest 1,060.7 s,
+  133 over a minute.
+- `0.6.1-alpha.149`:
+  322 adds,
+  median 19.6 s,
+  slowest 972.3 s,
+  103 over a minute.
+- `0.6.1-alpha.150`:
+  116 adds,
+  median 8.4 s,
+  slowest 589.5 s,
+  21 over a minute.
+- `0.6.1-alpha.151`:
+  105 adds,
+  median 6.5 s,
+  slowest 61.2 s,
+  one over a minute.
+- `0.6.1-alpha.152`:
+  43 adds,
+  median 6.1 s,
+  slowest 13.9 s.
+- `0.6.1-alpha.153`:
+  4 adds,
+  median 4.0 s,
+  slowest 5.0 s.
+
+## Issue 7264: met and went wrong first, then better, and not met since 2026-12-27
 
 The repair in `0.6.1-alpha.144` (`71a8b8689ce`,
 merged by `8aee3d700fe`) asked the pool which objects changed before walking change times.
@@ -67,9 +111,18 @@ Its `"zfsProofObjectsUnavailable"` said:
 `the pool refused a temporary snapshot of the copy (Operation not permitted (os error 1))`.
 A restarted add therefore took 20.9 minutes,
 not seconds.
-A second record at `2026-12-25T14:24:53.013Z`,
-same version,
-ended with status 0 after `"totalMs":1106726.234` and took `zfsProofFallback`.
+Every restarted add up to `2026-12-26T00:51:24` says the same.
+
+The account got the missing `diff` permission in that night.
+From `2026-12-26T01:07:13` on,
+no restarted add names the refusal and none walks the change times;
+asking the pool took between 0.1 and 72.4 s.
+The last restarted add of the record is `2026-12-27T06:19:04`,
+`0.6.1-alpha.148`,
+143.8 s in all,
+of which asking the pool took 0.1 s.
+No add of a later version had to start again,
+so a restart in seconds has not been shown.
 
 ## Issue 7276: met and went well
 
