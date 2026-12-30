@@ -2,8 +2,10 @@
 //! ported from the TypeScript tool's `lockfile-diff` cases.
 
 use crate::lockfile::{
+    LockedPackage,
     LockedVersion,
     added_versions,
+    parse_locked_packages,
     parse_registry_versions,
     registry_versions,
 };
@@ -98,6 +100,34 @@ fn direct_dependencies_are_the_names_the_sourceless_packages_depend_on() {
 }
 
 /// Review finding (registry identity):
+/// Every `[[package]]` is read with its dependency texts,
+/// including workspace members and path packages,
+/// because a requiring chain can pass through either.
+#[test]
+fn every_package_and_its_dependency_entries_are_read() {
+    let text: &str = "version = 4\n\n[[package]]\nname = \"member\"\nversion = \"0.1.0\"\ndependencies = [\"dep 1.0.0 (registry+x)\", \"other\"]\n\n[[package]]\nname = \"dep\"\nversion = \"1.0.0\"\nsource = \"registry+x\"\n";
+
+    let packages: Vec<LockedPackage> = parse_locked_packages(text).expect("parses");
+
+    assert_eq!(
+        packages,
+        vec![
+            LockedPackage {
+                name: "member".to_string(),
+                version: "0.1.0".to_string(),
+                source: String::new(),
+                dependencies: vec!["dep 1.0.0 (registry+x)".to_string(), "other".to_string(),],
+            },
+            LockedPackage {
+                name: "dep".to_string(),
+                version: "1.0.0".to_string(),
+                source: "registry+x".to_string(),
+                dependencies: Vec::new(),
+            },
+        ]
+    );
+}
+
 /// a package from any registry other than crates.io must be refused by name,
 /// because every lookup goes to crates.io and would approve an unrelated crate of the same name and version.
 #[test]
