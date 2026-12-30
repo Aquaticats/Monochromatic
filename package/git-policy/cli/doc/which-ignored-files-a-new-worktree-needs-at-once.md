@@ -628,6 +628,16 @@ A command in another worktree never makes it.
 
 `package_repair_prewarm.rs` and `package_repair_prewarm_job.rs` fill `~/.cargo/build` directories in the service;
 `package_repair_relink.rs` and `package_repair_relink_job.rs` relink pnpm and the toolchain.
+The Cargo look is a `prewarm`-kind record too,
+and the service does not claim it while a relink record of its worktree is pending,
+claimed or recovering.
+`package_repair_cargo_look_hand_over.rs` hands the look over at once when a live service holds a relink claim of the same worktree:
+the look record stays pending,
+the add waits for no claim of it and makes no look itself,
+and the service looks and fills when the relink has ended,
+whether it succeeded or failed.
+When no service answers or no live service holds the relink claim,
+the add makes the look itself before it answers and leaves no record for a second look.
 Both prove the directory is still this repository's registration before each step
 (`package_repair_relink_job_worktree_proof.rs`,
 `package_repair_prewarm_job.rs`),

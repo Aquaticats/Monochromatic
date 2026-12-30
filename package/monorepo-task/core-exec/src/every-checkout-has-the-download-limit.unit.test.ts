@@ -297,6 +297,16 @@ function scorecardProblemsOf({
           ? []
           : [`${path} job ${jobId} runs beside the Scorecard action and sets an env, which the Scorecard API refuses`,];
         /**
+         The steps with a command of their own, which the Scorecard API refuses too.
+         */
+        const commands = (job.steps ?? [])
+          .filter(function hasNoAction(step: CheckoutStep,): boolean {
+            return step.uses === undefined;
+          },)
+          .map(function problemOf(): string {
+            return `${path} job ${jobId} has a step without uses, and the Scorecard API refuses the results of such a job`;
+          },);
+        /**
          The checkouts without the limit of their own.
          */
         const unlimited = checkoutsOf(job,)
@@ -309,6 +319,7 @@ function scorecardProblemsOf({
           },);
         return [
           ...onJob,
+          ...commands,
           ...unlimited,
         ];
       },),
@@ -516,7 +527,7 @@ await describe({
       },
     },),
     it({
-      name: 'wants the limit of a Scorecard workflow on its checkout step, and no env at its top level',
+      name: 'wants the limit of a Scorecard workflow on its checkout step, no env at its top level and no step without an action',
       fn: async () => {
         /**
          A Scorecard workflow with the two lines at its top level, as every other workflow has them.
@@ -535,6 +546,13 @@ await describe({
          */
         const onTheStep = scorecardJobs(linesOnTheStep,);
         expect(reportedFor(onTheStep,),).toStrictEqual([],);
+        /**
+         The same workflow with a command between its two actions.
+         */
+        const withACommand = scorecardJobs(`${linesOnTheStep}      - run: git sparse-checkout set package\n`,);
+        expect(reportedFor(withACommand,),).toStrictEqual([
+          '.github/workflows/a.yml job analysis has a step without uses, and the Scorecard API refuses the results of such a job',
+        ],);
       },
     },),
     it({

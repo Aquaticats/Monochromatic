@@ -271,6 +271,15 @@ pub struct RepairEnvironment {
     ///  any of those variables could place the build directory elsewhere,
     ///  so a set variable settles every group before the add answers.
     pub cargo_build_environment_is_set: bool,
+    /// What:
+    ///  The last folder looked into when a manifest above the worktree is searched for.
+    /// Why:
+    ///  Cargo searches up to the root of the file system,
+    ///  so the program names no folder here.
+    ///  A control names its fixture:
+    ///  whether the fixture itself lies inside a crate depends on where the tests run,
+    ///  and the release gate puts its fixtures into the wrapper's own package.
+    pub last_folder_searched_for_a_manifest_above: Option<PathBuf>,
     /// The directory the process that repairs was started in,
     ///  read where the program builds that request,
     ///  once per repair environment;

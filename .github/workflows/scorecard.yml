@@ -45,9 +45,12 @@ jobs:
         GIT_HTTP_LOW_SPEED_TIME: '60'
       with:
         persist-credentials: false
-
-    - name: Leave local games out of the files Scorecard reads
-      run: git sparse-checkout set --no-cone '/*' '!/package/game/'
+        # Leaves the local games out of the files Scorecard reads. An input of this step and not a command of its own,
+        # because the Scorecard API refuses the results of a job that has a `run` step (run 52556692228).
+        sparse-checkout: |
+          /*
+          !/package/game/
+        sparse-checkout-cone-mode: false
 
     - name: 'Run analysis'
       uses: ossf/scorecard-action@f49aabe0b5af0936a0987cfb85d86b75731b0186 # v2.4.1

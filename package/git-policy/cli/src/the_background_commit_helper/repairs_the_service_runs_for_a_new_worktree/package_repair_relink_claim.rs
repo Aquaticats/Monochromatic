@@ -124,7 +124,7 @@ pub(crate) enum QueuedBack {
 const RENEWALS_PER_LEASE: u32 = 3;
 
 /// How long the hand-over waits between looks at whether the service claimed its record.
-const CLAIM_POLL_PAUSE: Duration = Duration::from_millis(25);
+pub(crate) const CLAIM_POLL_PAUSE: Duration = Duration::from_millis(25);
 
 /// How often a held claim is renewed,
 /// a third of the lease the service uses.

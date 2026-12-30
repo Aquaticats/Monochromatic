@@ -48,35 +48,81 @@ pub(crate) fn filling_waits_for_relink(
     id: &str,
     work_dir: &Path,
 ) -> bool {
-    if !id.starts_with(format!("{}-", WorkKind::Prewarm.name()).as_str()) {
+    let Some(repository) = repository_of_a_pending_filling(id, work_dir) else {
         return false;
-    }
-    let text: String = match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(state_directory(work_dir, PENDING).join(id).as_path()) {
-        Ok(text) => text,
-        Err(_unreadable) => return false,
     };
-    let item: WorkItem = match WorkItem::decode(text.as_str()) {
-        Ok(decoded) => decoded,
-        Err(_refused) => return false,
-    };
-    return relink_record_stands_for(work_dir, item.repository.as_path());
+    return relink_record_stands_for_states(
+        work_dir,
+        repository.as_path(),
+        &[PENDING, CLAIMED, RECOVERING],
+    );
 }
 
 /// What:
-///  Whether any relink record of `repository` is pending,
-///  claimed or being recovered.
+///  Whether the pending filling `id` waits behind a relink record of its worktree that is claimed
+///  or being recovered.
 /// Why:
-///  A filling leaves its record where it is while a relink of the same worktree can still run.
+///  The hand-over of a Cargo look tells that wait apart from a service that took nothing,
+///  and a relink record merely pending is no claim a live service holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const relinkStands = (workDir, repository) => ['pending', 'claimed', 'recovering'].some((state) => entriesOf(workDir, state).some((name) => name.startsWith('relink-') && decode(read(join(workDir, state, name))).repository === repository));
+/// const waitsBehindClaim = (id, workDir) => { const repository = repositoryOf(id, workDir); return repository !== undefined && relinkRecordStands(workDir, repository, ['claimed', 'recovering']); };
 /// ```
-fn relink_record_stands_for(
+pub(crate) fn filling_waits_behind_a_claimed_relink(
+    id: &str,
+    work_dir: &Path,
+) -> bool {
+    let Some(repository) = repository_of_a_pending_filling(id, work_dir) else {
+        return false;
+    };
+    return relink_record_stands_for_states(work_dir, repository.as_path(), &[CLAIMED, RECOVERING]);
+}
+
+/// What:
+///  The worktree a pending filling record names,
+///  or nothing for another kind or an unreadable record.
+/// Why:
+///  Both answers about a relink of the same worktree start from the repository the filling names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const repositoryOf = (id, workDir) => { if (!id.startsWith('prewarm-')) return undefined; const item = decode(read(join(workDir, 'pending', id))); return item?.repository; };
+/// ```
+fn repository_of_a_pending_filling(
+    id: &str,
+    work_dir: &Path,
+) -> Option<PathBuf> {
+    if !id.starts_with(format!("{}-", WorkKind::Prewarm.name()).as_str()) {
+        return None;
+    }
+    let text: String = match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(state_directory(work_dir, PENDING).join(id).as_path()) {
+        Ok(text) => text,
+        Err(_unreadable) => return None,
+    };
+    let item: WorkItem = match WorkItem::decode(text.as_str()) {
+        Ok(decoded) => decoded,
+        Err(_refused) => return None,
+    };
+    return Some(item.repository);
+}
+
+/// What:
+///  Whether any relink record of `repository` stands in one of `states`.
+/// Why:
+///  A filling leaves its record where it is while a relink of the same worktree can still run;
+///  the caller states which states count as a relink still ahead of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const relinkStands = (workDir, repository, states) => states.some((state) => entriesOf(workDir, state).some((name) => name.startsWith('relink-') && decode(read(join(workDir, state, name))).repository === repository));
+/// ```
+fn relink_record_stands_for_states(
     work_dir: &Path,
     repository: &Path,
+    states: &[&str],
 ) -> bool {
-    for state in [PENDING, CLAIMED, RECOVERING] {
+    for &state in states {
         for (name, _modified) in entries_oldest_first(work_dir, state) {
             // The temporary file of a cut-off recovery is no record of a relink.
             if !name.starts_with(format!("{}-", WorkKind::Relink.name()).as_str())
