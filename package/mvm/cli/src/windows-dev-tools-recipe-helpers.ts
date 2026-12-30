@@ -153,6 +153,40 @@ export function verifiedDownloadLinesOf({
 }
 
 /**
+ Lines downloading one archive and checking it against a digest taken from a
+ published answer.
+
+ @param archiveName - file name of the archive inside the guest's downloads folder
+
+ @param checksumFileName - file name the published answer is saved under
+
+ @param digestLine - PowerShell line assigning `$publishedSha256` from the answer
+
+ @param release - URL, answer URL and version of the release
+
+ @returns PowerShell lines
+ */
+function publishedDownloadLinesOf({
+  archiveName,
+  checksumFileName,
+  digestLine,
+  release,
+}: {
+  readonly archiveName: string;
+  readonly checksumFileName: string;
+  readonly digestLine: string;
+  readonly release: WindowsDevToolsChecksumFileRelease;
+},): readonly string[] {
+  return [
+    `$checksumFile = Join-Path $Downloads ${psQuoted(checksumFileName,)}`,
+    `Invoke-MvmNative -Name 'download' -FilePath 'curl.exe' -Arguments @('--fail', '--silent', '--show-error', '--location', '--retry', '5', '--retry-all-errors', '--output', $checksumFile, ${psQuoted(release.checksumUrl,)})`,
+    digestLine,
+    `$archive = Join-Path $Downloads ${psQuoted(archiveName,)}`,
+    `Get-VerifiedDownload -Url ${psQuoted(release.url,)} -Destination $archive -Sha256 $publishedSha256`,
+  ];
+}
+
+/**
  Lines downloading one archive and checking it against the digest recorded for
  its archive name in the checksum file the release publishes beside it.
 
@@ -178,13 +212,50 @@ export function publishedChecksumDownloadLinesOf({
   readonly checksumFileName: string;
   readonly release: WindowsDevToolsChecksumFileRelease;
 },): readonly string[] {
-  return [
-    `$checksumFile = Join-Path $Downloads ${psQuoted(checksumFileName,)}`,
-    `Invoke-MvmNative -Name 'download' -FilePath 'curl.exe' -Arguments @('--fail', '--silent', '--show-error', '--location', '--retry', '5', '--retry-all-errors', '--output', $checksumFile, ${psQuoted(release.checksumUrl,)})`,
-    `$publishedSha256 = Get-PublishedDigest -Text (Get-Content -LiteralPath $checksumFile -Raw) -Archive ${psQuoted(archiveName,)}`,
-    `$archive = Join-Path $Downloads ${psQuoted(archiveName,)}`,
-    `Get-VerifiedDownload -Url ${psQuoted(release.url,)} -Destination $archive -Sha256 $publishedSha256`,
-  ];
+  return publishedDownloadLinesOf({
+    archiveName,
+    checksumFileName,
+    digestLine: `$publishedSha256 = Get-PublishedDigest -Text (Get-Content -LiteralPath $checksumFile -Raw) -Archive ${psQuoted(archiveName,)}`,
+    release,
+  },);
+}
+
+/**
+ Lines downloading one archive and checking it against the SHA-256 digest of the
+ asset named after it in GitHub's release answer.
+
+ @param archiveName - file name of the archive inside the guest's downloads folder
+
+ @param checksumFileName - file name the GitHub release answer is saved under
+
+ @param release - URL, answer URL and version of the release
+
+ @param tool - tool name the refusal names
+
+ @returns PowerShell lines
+
+ @example
+ ```ts
+ publishedGitHubAssetDigestDownloadLinesOf({ archiveName: 'pnpm-win32-x64.zip', checksumFileName: 'v12.31.0', release: pins.pnpm, tool: TOOL_FOLDER.pnpm });
+ ```
+ */
+export function publishedGitHubAssetDigestDownloadLinesOf({
+  archiveName,
+  checksumFileName,
+  release,
+  tool,
+}: {
+  readonly archiveName: string;
+  readonly checksumFileName: string;
+  readonly release: WindowsDevToolsChecksumFileRelease;
+  readonly tool: string;
+},): readonly string[] {
+  return publishedDownloadLinesOf({
+    archiveName,
+    checksumFileName,
+    digestLine: `$publishedSha256 = Get-GitHubAssetDigest -Text (Get-Content -LiteralPath $checksumFile -Raw) -Archive ${psQuoted(archiveName,)} -Tool ${psQuoted(tool,)} -Release ${psQuoted(release.release,)}`,
+    release,
+  },);
 }
 
 /**
@@ -311,6 +382,79 @@ export function zipToolLinesOf({
 }
 
 /**
+ Lines installing one zip tool whose archive is checked against a published
+ answer, calling its executable to prove it runs, and adding its executable
+ folder to the machine Path.
+
+ @param downloadLinesOf - lines that download the archive and check it
+
+ @param executablePath - executable path relative to the tool folder
+
+ @param pathRelative - folder relative to the tool folder added to the machine Path
+
+ @param release - release, archive address and answer address
+
+ @param stripComponents - leading archive folders to strip
+
+ @param tool - folder name under the tools root
+
+ @param variable - PowerShell variable word holding the tool folder
+
+ @returns PowerShell lines
+ */
+function zipToolWithPublishedLinesOf({
+  downloadLinesOf,
+  executablePath,
+  pathRelative,
+  release,
+  stripComponents,
+  tool,
+  variable,
+}: {
+  readonly downloadLinesOf: (names: {
+    readonly archiveName: string;
+    readonly checksumFileName: string;
+  },) => readonly string[];
+  readonly executablePath: string;
+  readonly pathRelative: string;
+  readonly release: WindowsDevToolsChecksumFileRelease;
+  readonly stripComponents: number;
+  readonly tool: string;
+  readonly variable: string;
+},): readonly string[] {
+  /**
+   File name of the downloaded archive.
+   */
+  const archiveName = new URL(release.url,).pathname
+    .split('/',)
+    .at(-1,)
+    ?? `${tool}.zip`;
+  /**
+   File name the release's published answer is saved under.
+   */
+  const checksumFileName = new URL(release.checksumUrl,).pathname
+    .split('/',)
+    .at(-1,)
+    ?? `${archiveName}.sha256`;
+  return [
+    startStepLineOf(tool,),
+    `Write-Output ${psQuoted(`mvm dev tools: installing ${tool} ${release.release}`,)}`,
+    ...downloadLinesOf({
+      archiveName,
+      checksumFileName,
+    },),
+    ...zipToolFolderLinesOf({
+      executablePath,
+      pathRelative,
+      release: release.release,
+      stripComponents,
+      tool,
+      variable,
+    },),
+  ];
+}
+
+/**
  Lines installing one zip tool whose archive is checked against the checksum
  file the release publishes beside it, calling its executable to prove it runs,
  and adding its executable folder to the machine Path.
@@ -349,37 +493,85 @@ export function zipToolWithPublishedChecksumLinesOf({
   readonly tool: string;
   readonly variable: string;
 },): readonly string[] {
-  /**
-   File name of the downloaded archive.
-   */
-  const archiveName = new URL(release.url,).pathname
-    .split('/',)
-    .at(-1,)
-    ?? `${tool}.zip`;
-  /**
-   File name of the release's checksum file.
-   */
-  const checksumFileName = new URL(release.checksumUrl,).pathname
-    .split('/',)
-    .at(-1,)
-    ?? `${archiveName}.sha256`;
-  return [
-    startStepLineOf(tool,),
-    `Write-Output ${psQuoted(`mvm dev tools: installing ${tool} ${release.release}`,)}`,
-    ...publishedChecksumDownloadLinesOf({
+  return zipToolWithPublishedLinesOf({
+    downloadLinesOf: function checksumFileLinesOf({
       archiveName,
       checksumFileName,
-      release,
-    },),
-    ...zipToolFolderLinesOf({
-      executablePath,
-      pathRelative,
-      release: release.release,
-      stripComponents,
-      tool,
-      variable,
-    },),
-  ];
+    },) {
+      return publishedChecksumDownloadLinesOf({
+        archiveName,
+        checksumFileName,
+        release,
+      },);
+    },
+    executablePath,
+    pathRelative,
+    release,
+    stripComponents,
+    tool,
+    variable,
+  },);
+}
+
+/**
+ Lines installing one zip tool whose archive is checked against the SHA-256
+ digest of the asset named after it in GitHub's release answer, calling its
+ executable to prove it runs, and adding its executable folder to the machine
+ Path.
+
+ @param executablePath - executable path relative to the tool folder
+
+ @param pathRelative - folder relative to the tool folder added to the machine Path
+
+ @param release - release, archive address and release-answer address
+
+ @param stripComponents - leading archive folders to strip
+
+ @param tool - folder name under the tools root
+
+ @param variable - PowerShell variable word holding the tool folder
+
+ @returns PowerShell lines
+
+ @example
+ ```ts
+ zipToolWithPublishedGitHubAssetDigestLinesOf({ executablePath: 'pnpm.exe', pathRelative: '', release: pins.pnpm, stripComponents: 0, tool: TOOL_FOLDER.pnpm, variable: 'pnpm' });
+ ```
+ */
+export function zipToolWithPublishedGitHubAssetDigestLinesOf({
+  executablePath,
+  pathRelative,
+  release,
+  stripComponents,
+  tool,
+  variable,
+}: {
+  readonly executablePath: string;
+  readonly pathRelative: string;
+  readonly release: WindowsDevToolsChecksumFileRelease;
+  readonly stripComponents: number;
+  readonly tool: string;
+  readonly variable: string;
+},): readonly string[] {
+  return zipToolWithPublishedLinesOf({
+    downloadLinesOf: function githubAssetDigestLinesOf({
+      archiveName,
+      checksumFileName,
+    },) {
+      return publishedGitHubAssetDigestDownloadLinesOf({
+        archiveName,
+        checksumFileName,
+        release,
+        tool,
+      },);
+    },
+    executablePath,
+    pathRelative,
+    release,
+    stripComponents,
+    tool,
+    variable,
+  },);
 }
 
 //endregion Helpers

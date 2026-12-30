@@ -71,8 +71,11 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
   },
   {
     folder: 'package/mvm/cli',
-    needs: ['own-control-group',],
-    reason: 'its libvirt placement tests read `/proc/<pid>/cgroup` and refuse a listener whose control group is the root group `/`, which is the group every process stands in on a Namespace machine',
+    needs: [
+      'own-control-group',
+      'tool:pwsh',
+    ],
+    reason: 'its libvirt placement tests read `/proc/<pid>/cgroup` and refuse a listener whose control group is the root group `/`, which is the group every process stands in on a Namespace machine, and its Windows recipe tests run a function of the recipe in pwsh',
   },
   {
     folder: 'package/monorepo-task/core-exec',

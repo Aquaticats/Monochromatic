@@ -367,6 +367,27 @@ await describe({
           },
         },),
         it({
+          name: 'verbose flag calls one matched file a file and two files',
+          fn: async () => {
+            const fixtures = setup();
+            const { cliPath, srcDir, outDir, markerPath, } = fixtures;
+            /**
+             The command whose verbose lines are read, run once for each number of source files.
+             */
+            const command = `node ${cliPath} -v -s "${srcDir}/**" -o "${outDir}/**" -- ${writeMarkerCmd(markerPath,)}`;
+
+            touch({ path: join(srcDir, 'a.ts',), },);
+            const one = await execAsync(command,);
+            expect(one.stderr,).toContain('matched 1 file\n',);
+
+            touch({ path: join(srcDir, 'b.ts',), },);
+            const two = await execAsync(command,);
+            expect(two.stderr,).toContain('matched 2 files\n',);
+
+            teardown(fixtures,);
+          },
+        },),
+        it({
           name: 'verbose flag logs up-to-date message when skipping',
           fn: async () => {
             const fixtures = setup();
