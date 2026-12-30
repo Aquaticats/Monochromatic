@@ -164,11 +164,15 @@ export {
   createPacmanMirrorRetryWrapper,
   PACMAN_MIRROR_RETRY_COUNT,
   PACMAN_MIRROR_RETRY_MOUNT_DESTINATION,
+  PACMAN_MIRROR_RETRY_WRAPPER_FILE_NAME,
   pacmanMirrorRetryScript,
+  pacmanMirrorRetryVolumeArgument,
+  writePacmanMirrorRetryWrapper,
 } from './pacman-mirror-retry.ts';
 export type {
   PacmanMirrorRetryScriptOptions,
   PacmanMirrorRetryWrapper,
+  PacmanMirrorRetryWrapperPlacement,
 } from './pacman-mirror-retry.ts';
 export {
   LOCK_FILE_NAME,

@@ -46,9 +46,9 @@ export const PACMAN_MIRROR_RETRY_COUNT = 3;
 export const PACMAN_MIRROR_RETRY_MOUNT_DESTINATION = '/usr/local/bin/pacman';
 
 /**
- Name of the wrapper file in its mounted directory.
+ Name of the wrapper file in its mounted directory and in the directory a caller asks the wrapper command to write it into.
  */
-const WRAPPER_FILE_NAME = 'pacman';
+export const PACMAN_MIRROR_RETRY_WRAPPER_FILE_NAME = 'pacman';
 
 /**
  Permissions of the wrapper file: readable and executable by the build container's user.
@@ -253,6 +253,73 @@ done
 //region Wrapper directory
 
 /**
+ Names that place one wrapper file in a build directory and mount it into a container.
+ */
+export type PacmanMirrorRetryWrapperPlacement = {
+  /**
+   Name of the wrapper file inside the directory the caller says to write it into.
+   */
+  readonly fileName: string;
+  /**
+   Path inside the build container the wrapper file is mounted at.
+   */
+  readonly mountDestination: string;
+};
+
+/**
+ Builds the `--volume` value that mounts one wrapper file at {@link PACMAN_MIRROR_RETRY_MOUNT_DESTINATION} read-only.
+
+ @param scriptPath - absolute path of the wrapper file on the host
+
+ @returns the podman volume word `<scriptPath>:<mount destination>:ro`
+
+ @example
+ ```ts
+ pacmanMirrorRetryVolumeArgument('/tmp/pacman'); // '/tmp/pacman:/usr/local/bin/pacman:ro'
+ ```
+ */
+export function pacmanMirrorRetryVolumeArgument(scriptPath: string,): string {
+  return `${scriptPath}:${PACMAN_MIRROR_RETRY_MOUNT_DESTINATION}:ro`;
+}
+
+/**
+ Writes the executable `pacman` wrapper into one existing directory for a build to mount.
+
+ This lets another language's build place the same wrapper without copying its script text.
+
+ @param directory - directory the wrapper file is written into
+
+ @returns the wrapper's file name and the path a container mounts it at
+
+ @throws Error when the wrapper file cannot be written
+
+ @example
+ ```ts
+ await writePacmanMirrorRetryWrapper({ directory: '/tmp/context' });
+ // { fileName: 'pacman', mountDestination: '/usr/local/bin/pacman' }
+ ```
+ */
+export async function writePacmanMirrorRetryWrapper(
+  { directory, }: { readonly directory: string; },
+): Promise<PacmanMirrorRetryWrapperPlacement> {
+  await writeFile(
+    join(
+      directory,
+      PACMAN_MIRROR_RETRY_WRAPPER_FILE_NAME,
+    ),
+    pacmanMirrorRetryScript(),
+    {
+      encoding: 'utf8',
+      mode: WRAPPER_FILE_MODE,
+    },
+  );
+  return {
+    fileName: PACMAN_MIRROR_RETRY_WRAPPER_FILE_NAME,
+    mountDestination: PACMAN_MIRROR_RETRY_MOUNT_DESTINATION,
+  };
+}
+
+/**
  A wrapper directory removed when its scope ends.
  */
 export type PacmanMirrorRetryWrapper = AsyncDisposable & {
@@ -314,7 +381,7 @@ export async function createPacmanMirrorRetryWrapper(
    */
   const scriptPath = join(
     directory,
-    WRAPPER_FILE_NAME,
+    PACMAN_MIRROR_RETRY_WRAPPER_FILE_NAME,
   );
   try {
     await writeFile(

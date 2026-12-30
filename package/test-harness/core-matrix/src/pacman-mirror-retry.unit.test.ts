@@ -14,6 +14,7 @@ import {
 import {
   mkdir,
   readFile,
+  stat,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -28,7 +29,11 @@ import {
 
 import {
   PACMAN_MIRROR_RETRY_COUNT,
+  PACMAN_MIRROR_RETRY_MOUNT_DESTINATION,
+  PACMAN_MIRROR_RETRY_WRAPPER_FILE_NAME,
   pacmanMirrorRetryScript,
+  pacmanMirrorRetryVolumeArgument,
+  writePacmanMirrorRetryWrapper,
 } from '../dist/final/node/index.mjs';
 
 //region Fixtures
@@ -714,6 +719,33 @@ await describe({
         expect(result.exitCode,).toBe(0,);
         expect(await pacmanCallCount(fixture.statePath,),).toBe(2,);
         expect(`${result.stdout}${result.stderr}`,).toContain(RETRY_MESSAGE,);
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: writePacmanMirrorRetryWrapper.name,
+  children: [
+    it({
+      name: 'writes the wrapper script into the given directory and names its file and mount destination',
+      fn: async () => {
+        await using directory = await usingTempDirectory({ prefix: 'pacman-mirror-retry-', },);
+        /**
+         File name and mount destination the wrapper writer answered.
+         */
+        const placement = await writePacmanMirrorRetryWrapper({ directory: directory.path, },);
+        expect(placement.fileName,).toBe(PACMAN_MIRROR_RETRY_WRAPPER_FILE_NAME,);
+        expect(placement.mountDestination,).toBe(PACMAN_MIRROR_RETRY_MOUNT_DESTINATION,);
+        /**
+         Path of the written wrapper file.
+         */
+        const scriptPath = join(directory.path, placement.fileName,);
+        expect(await readFile(scriptPath, 'utf8',),).toBe(pacmanMirrorRetryScript(),);
+        expect((await stat(scriptPath,)).mode & 0o777,).toBe(0o755,);
+        expect(pacmanMirrorRetryVolumeArgument(scriptPath,),).toBe(
+          `${scriptPath}:${PACMAN_MIRROR_RETRY_MOUNT_DESTINATION}:ro`,
+        );
       },
     },),
   ],

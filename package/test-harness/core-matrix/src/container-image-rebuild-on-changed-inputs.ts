@@ -28,7 +28,7 @@ import {
 
 import {
   createPacmanMirrorRetryWrapper,
-  PACMAN_MIRROR_RETRY_MOUNT_DESTINATION,
+  pacmanMirrorRetryVolumeArgument,
 } from './pacman-mirror-retry.ts';
 
 /**
@@ -424,7 +424,7 @@ export async function buildContainerImage({
     ...boundingFlagsOf(inputs.boundingFlags,),
     ...inputs.buildArguments,
     '--volume',
-    `${pacmanWrapper.scriptPath}:${PACMAN_MIRROR_RETRY_MOUNT_DESTINATION}:ro`,
+    pacmanMirrorRetryVolumeArgument(pacmanWrapper.scriptPath,),
     '--label',
     `${IMAGE_BUILD_INPUTS_LABEL_NAME}=${digest}`,
     '--tag',
