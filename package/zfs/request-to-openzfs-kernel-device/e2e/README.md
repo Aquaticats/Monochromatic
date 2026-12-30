@@ -1209,6 +1209,7 @@ The removal-lineage library arms
 `the_removal_finish_pass_guest_arms`,
 `the_propagation_guest_arm_tests`,
 `the_deferred_origin_guest_arms`,
+`the_forced_act_guest_arm_tests`,
 `the_forced_act_guest_arm_release_tests`,
 `snapshot_batch_arm_one_request_destroys_the_whole_set`,
 `snapshot_batch_arm_a_hold_names_one_and_leaves_the_others_unsettled` and
@@ -1234,15 +1235,9 @@ prefix and root variables,
 with the propagation arm taking a checkout path and the three snapshot arms taking their guest and
 sbin plus their own pool and root variables.
 No two arms share a pool name or a fixture folder,
-so all twelve can run on one machine.
+so all thirteen can run on one machine.
 The snapshot arms build and tear down their own pools there,
 as the other arms do.
-`the_forced_act_guest_arm_tests` is left out of the library share:
-its locked-unit phase asks the account's user manager over `/run/user/0/bus`,
-which the GitHub library share does not start,
-and in run 52660372227 it failed at `locked-holder-stopped-through-its-unit` with
-`Failed to connect to user scope bus via local transport: No such file or directory`.
-The release arm `the_forced_act_guest_arm_release_tests` runs there.
 Each joined module gets one fresh runner share of its own,
 prepared the way its cli.e2e driver prepares its guest;
 the Sanoid,

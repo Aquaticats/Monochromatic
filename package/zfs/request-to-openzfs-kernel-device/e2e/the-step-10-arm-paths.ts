@@ -154,6 +154,10 @@ const PROPAGATION_CHECKOUT: string = '/var/lib/zfs-step-18-propagation-fixture/c
  */
 const DEFERRED_ORIGIN_ROOT: string = '/var/lib/zfs-step-18-deferred-origin-fixture';
 /**
+ The forced-act arm's fixture root.
+ */
+const FORCED_ACT_MAIN_ROOT: string = '/var/lib/zfs-step-18-forced-act-main-fixture';
+/**
  The forced-act release phase's fixture root.
  */
 const FORCED_ACT_RELEASE_ROOT: string = '/var/lib/zfs-step-18-forced-act-release-fixture';
@@ -321,6 +325,10 @@ export function otherGuestEnvironmentWords({
     `CLI_GIT_ZFS_DEFERRED_ORIGIN_POOL=zfsstep18deferredorigin`,
     `CLI_GIT_ZFS_DEFERRED_ORIGIN_PREFIX=${OPENZFS_PREFIX}`,
     `CLI_GIT_ZFS_DEFERRED_ORIGIN_ROOT=${DEFERRED_ORIGIN_ROOT}`,
+    `CLI_GIT_ZFS_FORCED_ACT_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_FORCED_ACT_POOL=zfsstep18forcedactmain`,
+    `CLI_GIT_ZFS_FORCED_ACT_PREFIX=${OPENZFS_PREFIX}`,
+    `CLI_GIT_ZFS_FORCED_ACT_ROOT=${FORCED_ACT_MAIN_ROOT}`,
     `CLI_GIT_ZFS_FORCED_ACT_RELEASE_GUEST=${hostname}`,
     `CLI_GIT_ZFS_FORCED_ACT_RELEASE_POOL=zfsstep18forcedactrelease`,
     `CLI_GIT_ZFS_FORCED_ACT_RELEASE_PREFIX=${OPENZFS_PREFIX}`,
