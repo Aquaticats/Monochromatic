@@ -9,10 +9,16 @@
  */
 
 import {
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import { summaryLinesOf, } from '../dist/final/node/ci-push-checks-package-testing.mjs';
 import {
@@ -77,6 +83,99 @@ const PASSING = [
   '────────────',
   '     Summary [   0.012s] 1 test run: 1 passed, 0 skipped',
 ].join('\n',);
+
+/**
+ Recorded `memory.events` of a cgroup v2 scope, captured from the cgroup of the development session's command scope on
+ 2026-12-30. Cases raise its `oom_kill` count for the state after a red crate.
+ */
+const RECORDED_MEMORY_EVENTS = `${[
+  'low 0',
+  'high 0',
+  'max 0',
+  'oom 0',
+  'oom_kill 0',
+  'oom_group_kill 0',
+  'sock_throttled 0',
+].join('\n',)}\n`;
+
+/**
+ Recorded `memory.peak` of the same cgroup v2 scope, captured with its `memory.events` on 2026-12-30, in bytes.
+ */
+const RECORDED_MEMORY_PEAK = '459038720\n';
+
+/**
+ The `oom_kill` line captured from `/proc/vmstat` on 2026-12-30; the file's other lines are not read.
+ */
+const RECORDED_VMSTAT_OOM_KILL = 'oom_kill 0\n';
+
+/**
+ The recorded `memory.events` with its `oom_kill` counter set to one state.
+
+ @param kills - value of the `oom_kill` counter
+
+ @returns the file text
+
+ @example
+ ```ts
+ recordedMemoryEventsWithKills(1);
+ ```
+ */
+function recordedMemoryEventsWithKills(kills: number,): string {
+  return RECORDED_MEMORY_EVENTS.replace('oom_kill 0', `oom_kill ${String(kills,)}`,);
+}
+
+/**
+ The recorded `/proc/vmstat` excerpt with its `oom_kill` counter set to one state.
+
+ @param kills - value of the `oom_kill` counter
+
+ @returns the file text
+
+ @example
+ ```ts
+ recordedVmstatWithKills(2);
+ ```
+ */
+function recordedVmstatWithKills(kills: number,): string {
+  return RECORDED_VMSTAT_OOM_KILL.replace('oom_kill 0', `oom_kill ${String(kills,)}`,);
+}
+
+/**
+ Writes recorded control-group files with the given `oom_kill` count.
+
+ @param directory - control-group directory to write
+
+ @param kills - value of the `oom_kill` counter
+
+ @example
+ ```ts
+ await writeRecordedControlGroup({ directory, kills: 0 });
+ ```
+ */
+async function writeRecordedControlGroup({
+  directory,
+  kills,
+}: {
+  readonly directory: string;
+  readonly kills: number;
+},): Promise<void> {
+  await writeFile(
+    join(
+      directory,
+      'memory.events',
+    ),
+    recordedMemoryEventsWithKills(kills,),
+    'utf8',
+  );
+  await writeFile(
+    join(
+      directory,
+      'memory.peak',
+    ),
+    RECORDED_MEMORY_PEAK,
+    'utf8',
+  );
+}
 
 /**
  `cargo nextest run --filter-expr 'test(matches_nothing_at_all)'`, which ended with status 4.
@@ -264,6 +363,211 @@ await describe({
     describe({
       name: testCrates.name,
       children: [
+        it({
+          name: 'prints a red crate\'s memory kill count, job peak and machine memory from recorded control group files',
+          fn: async () => {
+            await using directory = await usingTempDirectory({ prefix: 'rust-tests-memory-kill-', },);
+            await writeRecordedControlGroup({
+              directory: directory.path,
+              kills: 0,
+            },);
+            /**
+             The lines printed on standard error.
+             */
+            const errors: string[] = [];
+            /**
+             What became of the crate.
+             */
+            const outcomes = await testCrates({
+              folders: ['package/a/core-rust',],
+              cwd: '/nowhere',
+              processors: NAMESPACE_RUNNER_PROCESSORS,
+              totalMemoryBytes: NAMESPACE_RUNNER_MEMORY_BYTES,
+              controlGroupDirectory: directory.path,
+              machineOomCounterPath: join(
+                directory.path,
+                'vmstat',
+              ),
+              fetch: async function fetch() {
+                return {
+                  status: 0,
+                  stdout: '',
+                  stderr: '',
+                };
+              },
+              runTest: async function runTest() {
+                await writeRecordedControlGroup({
+                  directory: directory.path,
+                  kills: 1,
+                },);
+                return {
+                  status: 100,
+                  output: FAILING,
+                };
+              },
+              print: function quiet() {},
+              printError: function record(line: string,): void {
+                errors.push(line,);
+              },
+            },);
+            expect(outcomes[0]?.verdict,).toBe('failed',);
+            expect(errors,).toHaveLength(2,);
+            expect(errors[0],).toContain('::error::package/a/core-rust is red:',);
+            expect(errors[1],).toBe([
+              'package/a/core-rust: the kernel killed 1 process for lack of memory while the crates ran;',
+              'the job\'s peak memory was 437.8 MiB (459038720 bytes) of the machine\'s 32.0 GiB (34359738368 bytes)',
+            ].join(' ',),);
+          },
+        },),
+        it({
+          name: 'says no process was killed for lack of memory when the counter did not move',
+          fn: async () => {
+            await using directory = await usingTempDirectory({ prefix: 'rust-tests-memory-none-', },);
+            await writeRecordedControlGroup({
+              directory: directory.path,
+              kills: 0,
+            },);
+            /**
+             The lines printed on standard error.
+             */
+            const errors: string[] = [];
+            await testCrates({
+              folders: ['package/a/core-rust',],
+              cwd: '/nowhere',
+              processors: NAMESPACE_RUNNER_PROCESSORS,
+              totalMemoryBytes: NAMESPACE_RUNNER_MEMORY_BYTES,
+              controlGroupDirectory: directory.path,
+              machineOomCounterPath: join(
+                directory.path,
+                'vmstat',
+              ),
+              fetch: async function fetch() {
+                return {
+                  status: 0,
+                  stdout: '',
+                  stderr: '',
+                };
+              },
+              runTest: async function runTest() {
+                return {
+                  status: 100,
+                  output: FAILING,
+                };
+              },
+              print: function quiet() {},
+              printError: function record(line: string,): void {
+                errors.push(line,);
+              },
+            },);
+            expect(errors,).toHaveLength(2,);
+            expect(errors[1],).toBe('package/a/core-rust: no process was killed for lack of memory while the crates ran',);
+          },
+        },),
+        it({
+          name: 'says the machine does not tell when neither control group nor machine counter can be read',
+          fn: async () => {
+            await using directory = await usingTempDirectory({ prefix: 'rust-tests-memory-unknown-', },);
+            /**
+             The lines printed on standard error.
+             */
+            const errors: string[] = [];
+            await testCrates({
+              folders: ['package/a/core-rust',],
+              cwd: '/nowhere',
+              ...ONE_AT_A_TIME,
+              controlGroupDirectory: join(
+                directory.path,
+                'absent-control-group',
+              ),
+              machineOomCounterPath: join(
+                directory.path,
+                'absent-vmstat',
+              ),
+              fetch: async function fetch() {
+                return {
+                  status: 0,
+                  stdout: '',
+                  stderr: '',
+                };
+              },
+              runTest: async function runTest() {
+                return {
+                  status: 100,
+                  output: FAILING,
+                };
+              },
+              print: function quiet() {},
+              printError: function record(line: string,): void {
+                errors.push(line,);
+              },
+            },);
+            expect(errors,).toHaveLength(2,);
+            expect(errors[1],).toBe(
+              'package/a/core-rust: the machine does not tell how many processes were killed for lack of memory while the crates ran',
+            );
+          },
+        },),
+        it({
+          name: 'reads the machine\'s vmstat oom_kill counter when the job control group is absent',
+          fn: async () => {
+            await using directory = await usingTempDirectory({ prefix: 'rust-tests-memory-vmstat-', },);
+            /**
+             The machine counter file.
+             */
+            const vmstatPath = join(
+              directory.path,
+              'vmstat',
+            );
+            await writeFile(
+              vmstatPath,
+              recordedVmstatWithKills(0,),
+              'utf8',
+            );
+            /**
+             The lines printed on standard error.
+             */
+            const errors: string[] = [];
+            await testCrates({
+              folders: ['package/a/core-rust',],
+              cwd: '/nowhere',
+              processors: NAMESPACE_RUNNER_PROCESSORS,
+              totalMemoryBytes: NAMESPACE_RUNNER_MEMORY_BYTES,
+              controlGroupDirectory: join(
+                directory.path,
+                'absent-control-group',
+              ),
+              machineOomCounterPath: vmstatPath,
+              fetch: async function fetch() {
+                return {
+                  status: 0,
+                  stdout: '',
+                  stderr: '',
+                };
+              },
+              runTest: async function runTest() {
+                await writeFile(
+                  vmstatPath,
+                  recordedVmstatWithKills(2,),
+                  'utf8',
+                );
+                return {
+                  status: 100,
+                  output: FAILING,
+                };
+              },
+              print: function quiet() {},
+              printError: function record(line: string,): void {
+                errors.push(line,);
+              },
+            },);
+            expect(errors,).toHaveLength(2,);
+            expect(errors[1],).toBe([
+              'package/a/core-rust: the kernel killed 2 processes for lack of memory while the crates ran;',
+              'this machine does not tell the job\'s peak memory;',
+              'the machine\'s memory was 32.0 GiB (34359738368 bytes)',
+            ].join(' ',),);
+          },
+        },),
         it({
           name: 'starts a crate test task once more after Pants lost a digest before its program began, and prints that it did',
           fn: async () => {

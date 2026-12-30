@@ -31,12 +31,13 @@ in `doc/troubleshooting/` and in the lane evidence files `doc/handover/cli-git-*
 The append-only log that preceded this page ends at commit `e10b8186bc`;
 `git show e10b8186bc:doc/handover/cli-git-rust-implementation.md` prints it.
 
-## Current state at 2026-12-30T04:41:00-05:00
+## Current state at 2026-12-30T05:39:00-05:00
 
 - Git wrapper.
   Release `0.6.1-alpha.153` is installed for the account since 2026-12-30 04:34:58;
   root keeps `0.6.1-alpha.152`,
-  because nothing root's code reaches has changed
+  because nothing root's code reaches has changed;
+  `//package/git-policy/cli:native.release.root-part` answers that question for two versions
   ([the owner's answer and the measurement][owner-answer-153]).
   Its ZFS suite and its release check are green.
   A rehearsal of a release runs both long checks since 2026-12-29 21:43,
@@ -94,7 +95,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Open work
 
 Task numbers are the session's task list.
-The items of the wrapper's releases hold the state of 2026-12-30T04:41:00-05:00.
+The items of the wrapper's releases hold the state of 2026-12-30T05:39:00-05:00.
 
 ### With authors
 
@@ -107,17 +108,21 @@ A change of ZFS code gets one run of the ZFS suite before.
 
 - A new worktree is made faster (task 114,
   [the steps of real adds][add-seconds]).
-  The first two with `0.6.1-alpha.153` took 3.9 and 3.2 seconds against a median of 6.1 before;
+  The first adds with `0.6.1-alpha.153` took between 3.2 and 5.0 seconds against a median of 6.1 before;
   the median of a day of use is still to be read.
-- The release tool says whether root's part changed between two versions (task 463,
-  branch `feat/git-policy-cli-the-release-says-whether-roots-part-changed`).
-- The wait for a release ends when the release is out (task 359,
-  branch `fix/git-policy-cli-the-wait-for-a-release-ends-when-the-release-is-out`):
-  on 2026-12-30 it took the real release for a rehearsal and waited for the long checks.
-- Issue 1770:
-  its three cases pass with the wrapper since `0.6.1-alpha.152` at the latest;
-  a test is to hold that (task 464,
-  branch `fix/git-policy-cli-a-scoped-commit-leaves-an-unrelated-staged-large-file-alone`).
+- The compiled built-in rules of `forbidden-strings` lie ready in the repository (task 467,
+  branch `perf/forbidden-strings-cli-the-compiled-rules-lie-ready`).
+  Today every Cargo workspace that depends on the package compiles them in its build step,
+  with 4.1 GB of memory and 100 seconds of processor time.
+  Six of these steps at once stood beside a killed build on a machine with 32 GB
+  ([52727029901](https://github.com/Aquaticats/Monochromatic/actions/runs/52727029901)).
+  The log of the job says since `6ce19ed32ec` whether a crate was killed for lack of memory;
+  when that line names a kill again,
+  the memory one crate reserves (`package/monorepo-task/core-exec/src/ci-push-checks-rust-crates-at-once.ts`) is the next place.
+- Which repairs real use has met is read from the logs (task 466):
+  the [worktree repairs](../audit/which-worktree-repairs-real-use-has-met-2026-12-30.md) are read,
+  the commit and push repairs and those of `mvm` are with investigators
+  (branches `docs/audit-which-commit-and-push-repairs-real-use-has-met` and `docs/audit-which-mvm-repairs-real-use-has-met`).
 - The screen reader test of the nested session once missed the title of a dialog;
   the cause is not known
   ([what is ruled out](../troubleshooting/gtk4-dialog-screen-reader-test-once-missed-the-title.md)).
@@ -194,7 +199,6 @@ Each repair is in the installed release and has not been seen at work yet:
   7294 (a leftover worktree registration),
   7297 (a run-commit on local-beam-gcloud),
   7298 (one shallow fetch cuts history),
-  7310 (a refused clone is compared entry by entry),
   7313 (conflict markers in untouched files),
   7315 (commit service housekeeping) and 7333 (a Beam command may not start).
 - Daily update and Pi:
