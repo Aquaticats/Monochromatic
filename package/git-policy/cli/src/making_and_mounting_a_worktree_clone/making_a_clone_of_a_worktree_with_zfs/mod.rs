@@ -5,7 +5,9 @@
 //! each using only files listed before it:
 //!
 //! - `add_capture_tree.rs`:
-//!   one descriptor-relative walk of tracked paths.
+//!   one descriptor-relative path read of tracked paths and the walker's contract.
+//! - `add_capture_tree_parallel_walk.rs`:
+//!   one walk of many tracked paths on several threads within the process's budget.
 //! - `add_capture.rs`:
 //!   the frozen capture's facts and the walk that takes them.
 //! - `add_capture_record_bound.rs`:
@@ -112,8 +114,10 @@ pub mod add_route_stop_after_variable;
 /// Where the capture and the proof's marker live.
 pub mod add_capture_store;
 
-/// One descriptor-relative walk of many tracked paths.
+/// One descriptor-relative path read of many tracked paths and the walker's contract.
 pub mod add_capture_tree;
+/// One descriptor-relative walk of many tracked paths on several threads within the process's budget.
+pub(crate) mod add_capture_tree_parallel_walk;
 /// Taking a slot's claim and asking a running try to let go while it looks again.
 pub(crate) mod taking_the_slot_claim_over_a_try_to_settle;
 /// The record of who tries to settle an unfinished add and what came of it,

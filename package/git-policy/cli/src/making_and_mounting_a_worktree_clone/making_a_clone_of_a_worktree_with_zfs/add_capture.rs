@@ -31,6 +31,13 @@
 //! const capture = captureTheSource({ sourceRoot, indexBytes, hashLength, nonce, ... });
 //! ```
 
+use super::add_capture_tree::FoundFacts;
+use super::add_capture_tree::FoundKind;
+use super::add_capture_tree::PathWalk;
+use super::add_capture_tree_parallel_walk::{
+    walk_paths_through_visitor,
+    walk_paths_through_visitor_with_workers,
+};
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_file_at;
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_stat_fields::{coarse_tick_nanos, is_racy, matches_stored_exactly};
 use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
@@ -259,15 +266,22 @@ pub type CaptureRefusal = String;
 /// a folder on the way cannot be opened without following a link,
 /// a path is not a plain name,
 /// or one read of the source failed.
-struct CaptureWalk<'a, 'b> {
-    input: &'a CaptureInput<'b>,
-    captured: &'a mut Vec<CapturedEntry>,
-    digests: &'a mut Vec<CapturedDigest>,
+struct CaptureWalk {
+    index_mtime: (i64, u32),
     tick: Option<u64>,
 }
 
-impl super::add_capture_tree::PathWalk for CaptureWalk<'_, '_> {
+/// What one slice of a capture owns while it reads its entries,
+/// and answers its caller once they are read.
+struct CapturedSlice {
+    entries: Vec<CapturedEntry>,
+    digests: Vec<CapturedDigest>,
+}
+
+impl PathWalk for CaptureWalk {
     type Item = crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::StatEntry;
+    type Slice = CapturedSlice;
+    type Output = CapturedSlice;
 
     fn path_of<'a>(
         &self,
@@ -276,11 +290,19 @@ impl super::add_capture_tree::PathWalk for CaptureWalk<'_, '_> {
         return entry.path.as_slice();
     }
 
+    fn new_slice(&self) -> CapturedSlice {
+        return CapturedSlice {
+            entries: Vec::new(),
+            digests: Vec::new(),
+        };
+    }
+
     fn visit(
-        &mut self,
+        &self,
+        slice: &mut CapturedSlice,
         entry: &Self::Item,
         path: &Path,
-        found: &super::add_capture_tree::FoundFacts,
+        found: &FoundFacts,
         parent: Option<&std::fs::File>,
         name: &OsStr,
     ) -> Result<(), String> {
@@ -295,21 +317,21 @@ impl super::add_capture_tree::PathWalk for CaptureWalk<'_, '_> {
         // What stands on disk is recorded as it is, also when it is not what the index's mode says:
         // nothing at all, a file where a link is tracked, or a link where a file is tracked.
         // The proof compares the clone with this record, and the fill's restore writes what the commit holds.
+        let kind: CapturedKind = match found.kind {
+            FoundKind::Link => CapturedKind::Link,
+            FoundKind::Absent => CapturedKind::Absent,
+            FoundKind::Regular => CapturedKind::Regular,
+        };
         let captured_entry: CapturedEntry = CapturedEntry {
             path: entry.path.clone(),
-            kind: match found.kind {
-                super::add_capture_tree::FoundKind::Link => CapturedKind::Link,
-                super::add_capture_tree::FoundKind::Absent => CapturedKind::Absent,
-                super::add_capture_tree::FoundKind::Regular => CapturedKind::Regular,
-            },
+            kind,
             size: found.size,
             mtime: found.mtime,
             ctime: found.ctime,
             executable: found.executable,
             link_target: found.link_target.clone(),
         };
-        let kind: CapturedKind = captured_entry.kind;
-        self.captured.push(captured_entry);
+        slice.entries.push(captured_entry);
         if kind == CapturedKind::Absent {
             return Ok(());
         }
@@ -322,7 +344,7 @@ impl super::add_capture_tree::PathWalk for CaptureWalk<'_, '_> {
             Some(fields) => matches_stored_exactly(fields, &entry.stored),
             None => false,
         };
-        if vouched && !is_racy(&entry.stored, self.input.index_mtime, self.tick) {
+        if vouched && !is_racy(&entry.stored, self.index_mtime, self.tick) {
             return Ok(());
         }
         let digest: [u8; 32] = match kind {
@@ -330,11 +352,18 @@ impl super::add_capture_tree::PathWalk for CaptureWalk<'_, '_> {
             CapturedKind::Link => sha256(found.link_target.as_deref().unwrap_or_default()),
             CapturedKind::Absent => return Ok(()),
         };
-        self.digests.push(CapturedDigest {
+        slice.digests.push(CapturedDigest {
             path: entry.path.clone(),
             digest,
         });
         return Ok(());
+    }
+
+    fn finish(
+        &self,
+        slice: CapturedSlice,
+    ) -> CapturedSlice {
+        return slice;
     }
 }
 
@@ -356,6 +385,14 @@ fn the_walk_refusal_with_the_next_command(reason: String) -> String {
 }
 
 pub fn capture_the_source(input: &CaptureInput<'_>) -> Result<Capture, CaptureRefusal> {
+    return capture_the_source_with(input, None);
+}
+
+/// Take the frozen capture with an explicit worker count when one is given.
+fn capture_the_source_with(
+    input: &CaptureInput<'_>,
+    workers: Option<usize>,
+) -> Result<Capture, CaptureRefusal> {
     let Some(entries): Option<Vec<crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::StatEntry>> =
         stored_stats(input.index_bytes, input.hash_length)
     else {
@@ -364,12 +401,8 @@ pub fn capture_the_source(input: &CaptureInput<'_>) -> Result<Capture, CaptureRe
         ));
     };
     let tick: Option<u64> = coarse_tick_nanos();
-    let mut captured: Vec<CapturedEntry> = Vec::with_capacity(entries.len());
-    let mut digests: Vec<CapturedDigest> = Vec::new();
-    let mut walk = CaptureWalk {
-        input,
-        captured: &mut captured,
-        digests: &mut digests,
+    let walk = CaptureWalk {
+        index_mtime: input.index_mtime,
         tick,
     };
     // What:     `.map_err(|reason| ...)` rewrites the error of a failed walk, and `?` returns it to the caller.
@@ -380,12 +413,23 @@ pub fn capture_the_source(input: &CaptureInput<'_>) -> Result<Capture, CaptureRe
     // ```ts
     // try { walk(); } catch (reason) { throw new Error(`${reason}. Once that is mended, ...`); }
     // ```
-    super::add_capture_tree::walk_paths_through_visitor(
-        input.source_root,
-        entries.iter(),
-        &mut walk,
-    )
-    .map_err(the_walk_refusal_with_the_next_command)?;
+    let walked = match workers {
+        Some(workers) => walk_paths_through_visitor_with_workers(
+            input.source_root,
+            entries,
+            walk,
+            workers,
+        ),
+        None => walk_paths_through_visitor(input.source_root, entries, walk),
+    };
+    let slices: Vec<CapturedSlice> =
+        walked.map_err(the_walk_refusal_with_the_next_command)?;
+    let mut captured: Vec<CapturedEntry> = Vec::new();
+    let mut digests: Vec<CapturedDigest> = Vec::new();
+    for slice in slices {
+        captured.extend(slice.entries);
+        digests.extend(slice.digests);
+    }
     return Ok(Capture {
         nonce: input.nonce.clone(),
         repository: input.repository.as_os_str().as_bytes().to_vec(),

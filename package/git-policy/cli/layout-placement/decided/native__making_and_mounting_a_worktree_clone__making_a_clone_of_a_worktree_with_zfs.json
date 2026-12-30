@@ -34,5 +34,11 @@
     "folder": "making_a_clone_of_a_worktree_with_zfs",
     "file": "taking_the_slot_claim_over_a_try_to_settle",
     "why": "It takes a slot's claim and asks the commit service's running try to settle an unfinished add to let go, which the add and the removal both call."
+  },
+  "native/making_and_mounting_a_worktree_clone/making_a_clone_of_a_worktree_with_zfs/add_capture_tree_parallel_walk.rs": {
+    "crate": "cli",
+    "folder": "making_a_clone_of_a_worktree_with_zfs",
+    "file": "add_capture_tree_parallel_walk",
+    "why": "It reads the capture's and the proof's tracked paths in contiguous slices on the process's blocking budget and keeps their entries' order and first refusal."
   }
 }

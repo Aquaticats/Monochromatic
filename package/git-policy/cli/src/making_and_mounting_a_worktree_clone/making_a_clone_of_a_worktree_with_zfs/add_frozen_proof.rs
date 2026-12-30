@@ -27,18 +27,22 @@
 
 use super::add_capture::{
     Capture,
-    CapturedDigest,
     CapturedEntry,
     CapturedKind,
 };
 use super::add_capture_tree::{
     FoundFacts,
+    PathWalk,
+};
+use super::add_capture_tree_parallel_walk::{
     walk_paths_through_visitor,
+    walk_paths_through_visitor_with_workers,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::open_regular_file;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_file_at;
 use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
 use sha2::Digest as _;
+use std::collections::HashMap;
 use std::ffi::OsStr;
 use std::io::Read as _;
 use std::path::{
@@ -62,6 +66,28 @@ use std::path::{
 pub fn prove_the_clone(
     capture: &Capture,
     clone_root: &Path,
+) -> Result<(), String> {
+    return prove_the_clone_with_worker_count(capture, clone_root, None);
+}
+
+/// What:
+///  Prove one clone with the worker count a control names.
+/// Why:
+///  The controls prove the same clone on one worker and on several and compare the refusals and order.
+#[cfg(test)]
+pub(super) fn prove_the_clone_with_workers(
+    capture: &Capture,
+    clone_root: &Path,
+    workers: usize,
+) -> Result<(), String> {
+    return prove_the_clone_with_worker_count(capture, clone_root, Some(workers));
+}
+
+/// Prove one clone with an explicit worker count when one is given.
+fn prove_the_clone_with_worker_count(
+    capture: &Capture,
+    clone_root: &Path,
+    workers: Option<usize>,
 ) -> Result<(), String> {
     let index: PathBuf = clone_root.join(".git").join("index");
     let file: std::fs::File = match open_regular_file(index.as_path()) {
@@ -113,18 +139,41 @@ pub fn prove_the_clone(
             hexadecimal(capture.index.digest.as_slice())
         ));
     }
-    let mut walk = ProofWalk {
-        capture,
+    let mut digests: HashMap<Vec<u8>, [u8; 32]> =
+        HashMap::with_capacity(capture.digests.len());
+    for digest in &capture.digests {
+        if !digests.contains_key(digest.path.as_slice()) {
+            digests.insert(digest.path.clone(), digest.digest);
+        }
+    }
+    let walk = ProofWalk {
+        digests,
     };
-    return walk_paths_through_visitor(clone_root, capture.entries.iter(), &mut walk);
+    let entries: Vec<CapturedEntry> = capture.entries.clone();
+    let walked = match workers {
+        Some(workers) => {
+            walk_paths_through_visitor_with_workers(clone_root, entries, walk, workers)
+        }
+        None => walk_paths_through_visitor(clone_root, entries, walk),
+    };
+    let _slices: Vec<()> = walked?;
+    return Ok(());
 }
 
-struct ProofWalk<'a> {
-    capture: &'a Capture,
+/// What:
+///  The proof's walker:
+///  each path's digest looked up by its own path.
+/// Why:
+///  A lookup by path compares each digested path with its own digest,
+///  and does not read the list from its front for every tracked path.
+struct ProofWalk {
+    digests: HashMap<Vec<u8>, [u8; 32]>,
 }
 
-impl super::add_capture_tree::PathWalk for ProofWalk<'_> {
+impl PathWalk for ProofWalk {
     type Item = CapturedEntry;
+    type Slice = ();
+    type Output = ();
 
     fn path_of<'a>(
         &self,
@@ -133,8 +182,13 @@ impl super::add_capture_tree::PathWalk for ProofWalk<'_> {
         return entry.path.as_slice();
     }
 
+    fn new_slice(&self) -> () {
+        return ();
+    }
+
     fn visit(
-        &mut self,
+        &self,
+        _slice: &mut (),
         entry: &Self::Item,
         path: &Path,
         found: &FoundFacts,
@@ -148,7 +202,11 @@ impl super::add_capture_tree::PathWalk for ProofWalk<'_> {
         let Some(folder) = parent else {
             return Ok(());
         };
-        return compare_digest(self.capture, entry, found, folder, name, path);
+        return compare_digest(&self.digests, entry, found, folder, name, path);
+    }
+
+    fn finish(&self, _slice: ()) -> () {
+        return ();
     }
 }
 
@@ -165,21 +223,14 @@ impl super::add_capture_tree::PathWalk for ProofWalk<'_> {
 /// The file cannot be read,
 /// or its digest differs from the captured one.
 fn compare_digest(
-    capture: &Capture,
+    digests: &HashMap<Vec<u8>, [u8; 32]>,
     entry: &CapturedEntry,
     found: &FoundFacts,
     parent: &std::fs::File,
     name: &OsStr,
     path: &Path,
 ) -> Result<(), String> {
-    let mut found_digest: Option<&CapturedDigest> = None;
-    for digest in &capture.digests {
-        if digest.path == entry.path {
-            found_digest = Some(digest);
-            break;
-        }
-    }
-    let Some(captured) = found_digest else {
+    let Some(captured) = digests.get(entry.path.as_slice()) else {
         return Ok(());
     };
     let digest: [u8; 32] = match entry.kind {
@@ -187,14 +238,14 @@ fn compare_digest(
         CapturedKind::Link => sha256(found.link_target.as_deref().unwrap_or_default()),
         CapturedKind::Absent => return Ok(()),
     };
-    if digest == captured.digest {
+    if digest == *captured {
         return Ok(());
     }
     return Err(format!(
         "{} differs in its content: the clone holds bytes with SHA-256 {}, and the capture recorded SHA-256 {}. Ways forward: this add settles the refused attempt and proves a new snapshot at this slot, or finishes the worktree with Git's own checkout",
         String::from_utf8_lossy(entry.path.as_slice()),
         hexadecimal(digest.as_slice()),
-        hexadecimal(captured.digest.as_slice())
+        hexadecimal(captured.as_slice())
     ));
 }
 
