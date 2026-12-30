@@ -82,12 +82,18 @@ What it brings:
   Until now they could stay on this computer until the next `git commit`.
 - A new worktree says nothing about a package that is broken in the main folder too.
 
-What is known and not mended:
+What is known,
+and version 151 has it too:
 typing `git merge` for a commit the program kept behind a lock was refused once in a test,
-because a file stood as changed that nobody had changed.
-The same test passed when it was repeated.
-An agent looks for the cause;
-whether version 151 does it too is not known yet.
+because files stood as changed that nobody had changed.
+They were the merge's own files:
+the program's background service took Git's lock in the middle of the merge.
+No work is lost by it.
+The service no longer does that for a commit it cannot put on the branch;
+that mend is on `main` since 2026-12-29 18:56.
+Another program that takes the lock at that moment can still cause it,
+and an agent mends that too.
+The release does not wait for it.
 
 Choices:
 
