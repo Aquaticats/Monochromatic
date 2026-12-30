@@ -11,6 +11,7 @@ import { stat, } from 'node:fs/promises';
 import { Readable, } from 'node:stream';
 import { pipeline, } from 'node:stream/promises';
 
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { formatBytes, } from '@monochromatic-dev/numeric-format-core/ts';
 
 //region Display constants
@@ -56,13 +57,8 @@ async function pollProgress({
   const POLL_INTERVAL_MS = 500;
 
   while (!signal.aborted) {
-    // oxlint-disable-next-line no-await-in-loop, promise/avoid-new -- deliberate serial polling loop
-    await new Promise(function pollDelay(resolve,) {
-      setTimeout(
-        resolve,
-        POLL_INTERVAL_MS,
-      );
-    },);
+    // oxlint-disable-next-line no-await-in-loop -- deliberate serial polling loop
+    await wait(POLL_INTERVAL_MS,);
     if (signal.aborted)
       break;
     try {
