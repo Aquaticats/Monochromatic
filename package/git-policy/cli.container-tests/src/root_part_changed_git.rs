@@ -235,6 +235,34 @@ fn command_refusal(
     );
 }
 
+/// Read one file's text at one commit,
+/// or nothing when that commit does not hold the file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function fileTextAt({ git, repository, commit, path }): Promise<string | undefined>
+/// ```
+pub fn file_text_at(
+    git: &dyn GitQueries,
+    repository: &str,
+    commit: &str,
+    path: &str,
+) -> Option<String> {
+    // What: Git names one object at a commit with `<commit>:<path>`.
+    // Why:  a manifest may be added or removed between the two commits.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const spec = `${commit}:${path}`;
+    // ```
+    let spec: String = format!("{commit}:{path}");
+    let outcome: GitQueryOutcome = git.query(repository, &["show", spec.as_str()]);
+    if outcome.status != 0 {
+        return None;
+    }
+    return Some(outcome.stdout);
+}
+
 /// Read one commit's crate manifest and `.rs` files through a temporary archive.
 ///
 /// In TS you'd write (pseudocode):
