@@ -356,6 +356,16 @@ The install step:
   which wins everywhere).
   The release age and the trust policy both apply to those versions,
   on the local and the frozen path.
+  When no older release of the refused crate resolves,
+  the set-aside goes up the `Cargo.lock` chain that requires it to the nearest crate that was locked at an older version before this run,
+  sets that crate back to its locked version,
+  and says in the warning which crate was held back,
+  for which refused release,
+  and why.
+  Only when the chain has no such crate does the refusal stand.
+  The final check still judges every locked version the policy covers,
+  so no refused release is ever locked,
+  and a lockfile that already holds one is judged as before.
 - To go back from a young release already in a committed lockfile
   (including an indirect dependency that `cargo update --package <name> --precise` refuses),
   set `CARGO_SHADOW_TRUST_BASE` to a commit whose `Cargo.lock` does not hold it
@@ -834,6 +844,9 @@ Each flag maps to the nearest pnpm behavior:
   and a version the policy refuses is set aside for the newest older release in the same caret class that passes
    (`cargo update --package <name>@<version> --precise <candidate>`,
   in at most five rounds).
+  When no older release of the refused crate resolves,
+  the nearest crate requiring it that was locked at an older version before the run goes back to that locked version;
+  only a refusal whose requiring chain has no such crate stands.
   Everything is kept only when nothing is refused;
   otherwise every lockfile is restored.
 - `cargo update <name>` or `-p <name>` is `pnpm update <name>`:

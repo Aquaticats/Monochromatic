@@ -117,6 +117,74 @@ impl LockedVersion {
 }
 
 /// What:
+/// `struct LockedPackage { name, version, source, dependencies }` is one `[[package]]` entry of a `Cargo.lock`.
+/// Why:
+/// Following the chain that requires a refused release needs each package's `dependencies` edges,
+/// including workspace and path packages,
+/// which `parse_registry_versions` leaves out because only registry packages are checked by the policy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type LockedPackage = { name: string; version: string; source: string; dependencies: string[] };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct LockedPackage {
+    /// The crate name.
+    pub name: String,
+    /// The exact locked version.
+    pub version: String,
+    /// The `source` text,
+    /// empty for workspace members and path dependencies.
+    pub source: String,
+    /// The dependency entries exactly as `Cargo.lock` writes them.
+    pub dependencies: Vec<String>,
+}
+
+/// What:
+/// `pub fn parse_locked_packages(source: &str) -> Result<Vec<LockedPackage>, String>` returns every `[[package]]` of a
+/// `Cargo.lock` with its raw dependency texts.
+/// Why:
+/// The requiring chain of a refused release is read from these entries,
+/// so every package counts and not only registry ones;
+/// a workspace member or path package can sit in the chain too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function parseLockedPackages(source: string): LockedPackage[]  // throws on invalid TOML
+/// ```
+pub fn parse_locked_packages(source: &str) -> Result<Vec<LockedPackage>, String> {
+    let document: DocumentMut = source.parse::<DocumentMut>().map_err(text_of)?;
+    let mut packages: Vec<LockedPackage> = Vec::new();
+    let package_tables = match document.get("package").and_then(Item::as_array_of_tables) {
+        Some(found) => found,
+        None => return Ok(packages),
+    };
+    for package in package_tables.iter() {
+        let name: Option<&str> = package.get("name").and_then(Item::as_str);
+        let version: Option<&str> = package.get("version").and_then(Item::as_str);
+        let source_text: &str = package.get("source").and_then(Item::as_str).unwrap_or("");
+        let (Some(found_name), Some(found_version)) = (name, version) else {
+            continue;
+        };
+        let mut dependencies: Vec<String> = Vec::new();
+        if let Some(entries) = package.get("dependencies").and_then(Item::as_array) {
+            for entry in entries.iter() {
+                if let Some(text) = entry.as_str() {
+                    dependencies.push(text.to_string());
+                }
+            }
+        }
+        packages.push(LockedPackage {
+            name: found_name.to_string(),
+            version: found_version.to_string(),
+            source: source_text.to_string(),
+            dependencies,
+        });
+    }
+    return Ok(packages);
+}
+
+/// What:
 /// `pub fn parse_registry_versions(source: &str) -> Result<Vec<LockedVersion>, String>` returns every `[[package]]` whose
 /// `source` starts with `registry+`.
 /// Why:

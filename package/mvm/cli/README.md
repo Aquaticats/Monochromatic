@@ -5689,8 +5689,12 @@ The layer installs:
   size and install time,
   and what an MSVC job does instead.
 
-Every archive download is checked against its recorded sha256 before it is extracted,
-and the layer writes a marker at `C:\mvm-dev-tools\manifest` naming the digest
+Every archive download is checked against its SHA-256 before it is extracted:
+Node and `cargo-nextest` against the checksum file their locked release publishes,
+pnpm against the `sha256` digest GitHub's release answer names for its archive,
+and the fixed releases against the digest recorded in `windows-dev-tools-pins.ts`.
+A checksum fetched from the publisher at the same time as the archive proves an unbroken download and no more.
+The layer writes a marker at `C:\mvm-dev-tools\manifest` naming the digest
 and every release,
 so a second run for the same digest changes nothing.
 Each tool folder is on the machine `Path` for Administrator and the desktop `user`,

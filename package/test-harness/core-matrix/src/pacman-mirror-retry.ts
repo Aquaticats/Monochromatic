@@ -1,13 +1,17 @@
 /**
- A `pacman` wrapper that retries a database refresh with the next mirror first when the mirror handed out a database
- list whose signature is invalid.
+ A `pacman` wrapper that tries the next mirror first when a mirror handed out a database list whose signature is
+ invalid, or did not hand out a package file or its signature.
 
  Pacman downloads each database list and its `.sig` from the same mirror and checks the signature after every download
- has finished, so an invalid signature ends `alpm_db_update` without asking another server. The images this repository
- builds start from CachyOS, whose mirrorlist holds many servers. The wrapper reads the mirrorlist files in
- `/etc/pacman.d`, moves each first active `Server` line after the last one, and runs pacman again a small fixed number of
- times. Signature checking stays in force: the wrapper never changes `/etc/pacman.conf`, never accepts an invalid
- signature and never retries a failure that is not an invalid database signature after a refresh.
+ has finished, so an invalid signature ends `alpm_db_update` without asking another server. Pacman retries a package
+ file from another server on an HTTP error, but creates the `.sig` payload from the URL that delivered the package and
+ gives that payload no server list, so a missing signature ends the transaction without asking another server. The
+ images this repository builds start from CachyOS, whose mirrorlist holds many servers. The wrapper reads the
+ mirrorlist files in `/etc/pacman.d`, moves each first active `Server` line after the last one, and runs pacman again a
+ small fixed number of times. A retry carries two extra `--refresh` flags, so pacman reads every sync database again
+ from the new mirror instead of keeping one mirror's databases beside another's packages. Signature checking stays in
+ force: the wrapper never changes `/etc/pacman.conf`, never accepts an invalid signature and never retries a failure
+ whose output does not name a mirror response that did not hand out files.
 
  See `doc/troubleshooting/pacman-refresh-invalid-database-signature-does-not-try-another-mirror.md`.
  */
@@ -28,7 +32,8 @@ import {
 //region Constants
 
 /**
- How many times a refresh with an invalid database signature is made again after the first attempt.
+ How many times a failed mirror attempt is made again after the first, for an invalid database signature or a package
+ file or signature a mirror did not hand out.
 
  Three retries give four attempts in all, enough to step past a broken mirror while keeping a build that meets only bad
  mirrors bounded.
@@ -164,6 +169,15 @@ has_invalid_signature_sync_failure() {
   return 0
 }
 
+has_mirror_retrieval_failure() {
+  printf '%s\n' "$1" | grep --quiet -- \
+    'failed retrieving file .* from .* : The requested URL returned error: [0-9][0-9][0-9]' || return 1
+  if printf '%s\n' "$1" | grep --quiet -- 'failed to retrieve some files'; then
+    return 0
+  fi
+  printf '%s\n' "$1" | grep --quiet -- 'failed to synchronize all databases'
+}
+
 rotate_one_mirror_list() {
   target_mirror_file=$1
   rotated_text=$(awk '
@@ -208,22 +222,28 @@ while :; do
   if [ "$status" -eq 0 ]; then
     exit 0
   fi
-  if ! requested_refresh "$@"; then
-    exit "$status"
-  fi
-  if ! has_invalid_signature_sync_failure "$output"; then
+  if has_invalid_signature_sync_failure "$output"; then
+    if ! requested_refresh "$@"; then
+      exit "$status"
+    fi
+    failure_reason='refresh failed with an invalid signature'
+  elif has_mirror_retrieval_failure "$output"; then
+    failure_reason='could not retrieve files from a mirror'
+  else
     exit "$status"
   fi
   if [ "$retries" -ge "$mirror_retry_limit" ]; then
     exit "$status"
   fi
   if ! rotate_mirror_lists; then
-    printf 'pacman refresh failed with an invalid signature, and no mirror list has another server to try\n' >&2
+    printf 'pacman %s, and no mirror list has another server to try\n' "$failure_reason" >&2
     exit "$status"
   fi
   retries=$((retries + 1))
-  printf 'pacman refresh failed with an invalid signature; retrying with another mirror first (retry %s of %s)\n' \
-    "$retries" "$mirror_retry_limit" >&2
+  printf 'pacman %s; retrying with another mirror first (retry %s of %s)\n' \
+    "$failure_reason" "$retries" "$mirror_retry_limit" >&2
+  # Two refresh flags force pacman to read every sync database again from the next mirror.
+  set -- --refresh --refresh "$@"
 done
 `;
 }

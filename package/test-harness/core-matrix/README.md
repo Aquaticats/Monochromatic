@@ -391,11 +391,17 @@ A malformed or unreadable lock stops the build.
   1 when the build fails,
   2 for a malformed command line.
   The build mounts a `pacman` wrapper at `/usr/local/bin/pacman`.
-  When a refresh ends with an invalid database signature,
-  it moves the first `Server` line of each `/etc/pacman.d/*mirrorlist` file after the last one and retries up to three times,
+  When a mirror hands out a database list whose signature is invalid,
+  or answers 404 or 572 for a package file or its signature,
+  it moves the first `Server` line of each `/etc/pacman.d/*mirrorlist` file after the last one,
+  adds two `--refresh` flags so the retry reads every database again from the new mirror,
+  and retries up to `PACMAN_MIRROR_RETRY_COUNT` times,
   printing a line that says so.
-  It leaves `SigLevel` alone and does not retry any other failure;
-  see [pacman refresh invalid database signature](../../../doc/troubleshooting/pacman-refresh-invalid-database-signature-does-not-try-another-mirror.md).
+  It leaves `SigLevel` alone and does not retry a full disk,
+  a conflict,
+  a target no repository holds,
+  or any failure whose output names no mirror HTTP refusal;
+  see [pacman mirror retry](../../../doc/troubleshooting/pacman-refresh-invalid-database-signature-does-not-try-another-mirror.md).
 
 ## Mounting the shared pnpm store
 

@@ -21,6 +21,7 @@ import {
   WINDOWS_DEV_TOOLS_DIGEST_PLACEHOLDER,
   zipToolLinesOf,
   zipToolWithPublishedChecksumLinesOf,
+  zipToolWithPublishedGitHubAssetDigestLinesOf,
 } from './windows-dev-tools-recipe-helpers.ts';
 import { preludeLinesOf, } from './windows-dev-tools-recipe-prelude-lines.ts';
 
@@ -67,7 +68,7 @@ function vcRuntimeLinesOf(pins: WindowsDevToolsPins,): readonly string[] {
  */
 function nodeToolLinesOf(pins: WindowsDevToolsPins,): readonly string[] {
   return [
-    ...zipToolLinesOf({
+    ...zipToolWithPublishedChecksumLinesOf({
       executablePath: 'node.exe',
       pathRelative: '',
       release: pins.node,
@@ -75,7 +76,7 @@ function nodeToolLinesOf(pins: WindowsDevToolsPins,): readonly string[] {
       tool: TOOL_FOLDER.node,
       variable: 'node',
     },),
-    ...zipToolLinesOf({
+    ...zipToolWithPublishedGitHubAssetDigestLinesOf({
       executablePath: 'pnpm.exe',
       pathRelative: '',
       release: pins.pnpm,

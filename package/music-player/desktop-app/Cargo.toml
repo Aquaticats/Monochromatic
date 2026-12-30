@@ -381,7 +381,7 @@ wayland-protocols = ">=0.32.13"
 windows = ">=0.101.0"
 windows-core = ">=0.101.0"
 winresource = ">=0.1.34"
-zbus = ">=6.9.0"
+zbus = ">=6.10.0"
 
 # Declares the cfg name of `#[cfg_attr(dylint_lib = ..)]` suppressions, enforced by file-enforcer.
 [lints.rust.unexpected_cfgs]
