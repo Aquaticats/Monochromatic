@@ -1043,13 +1043,13 @@ which the published crates do not use.
 ### Open
 
 - The `bootc-image-builder` run and the rootful build in `vm-builder` have the new argument lists and unit tests,
-  and have not been run:
-  both need `sudo`,
-  and no root step was taken.
-  Owner decision needed:
-  run `mise run //package/vm-builder/cli:run` as root once,
-  to see that `--pids-limit=2048`,
-  `--memory=12g` and `--cpus=8` do not stop `osbuild`.
+  and have not been run.
+  The package is paused since 2026-12-26 and stands at `package-paused/vm-builder/cli`,
+  so nobody runs them now.
+  When it is taken up again,
+  one run in a throwaway virtual machine made with `mvm` shows whether `--pids-limit=2048`,
+  `--memory=12g` and `--cpus=8` stop `osbuild`
+  ([issue 6366](https://github.com/Aquaticats/Monochromatic/issues/6366)).
 - The workflow flags ran on a hosted runner in `ide-release` dry run 42448765561,
   which succeeded on `08c50b0bbb`,
   the commit with the disk-weight fix.
