@@ -56,6 +56,9 @@ Package management and dependency resolution problems:
 - [Pi update allowScripts warnings](pi-update-allow-scripts.md)
 - [Rootless Podman 6.2.1 reports `invalid internal status` when it cannot join or create its pause process](rootless-podman-invalid-internal-status-when-pause-process-status-is-read.md),
   and `podman system migrate` replaces the pause process
+- [A limit one rootless Podman container writes in `/proc/sys/user` holds for every other container too](rootless-podman-containers-share-the-limits-in-proc-sys-user.md):
+  since a trial wrote `0`,
+  no program in any container could watch a file
 - [Buildah context mounts can keep a ZFS worktree busy](buildah-context-overlay-keeps-a-zfs-worktree-busy.md).
 
 ### [Performance Optimization](performance.md)

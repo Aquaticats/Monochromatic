@@ -66,10 +66,6 @@ so the word `built` does not appear:
 </picture>
 </a>
 
-Known issue:
-the verbose glob line says `matched 1 files` for one matching file
-([issue 7244](https://github.com/Aquaticats/Monochromatic/issues/7244)).
-
 Read the daily update's state from the service manager and the repository's history.
 The command prints nothing when all is well;
 otherwise it says what is wrong and how to repair it.
