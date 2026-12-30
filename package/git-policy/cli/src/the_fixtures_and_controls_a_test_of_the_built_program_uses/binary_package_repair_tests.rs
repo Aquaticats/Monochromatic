@@ -3645,6 +3645,10 @@ fn cargo_look_behind_a_live_service_relink_is_handed_over_and_filled_after_it() 
         before, 1,
         "the add makes only the probe question and no look of its own: {recorded}"
     );
+    let until: std::time::Instant = std::time::Instant::now() + SERVICE_WORK_PATIENCE;
+    while !started.exists() && std::time::Instant::now() < until {
+        std::thread::sleep(Duration::from_millis(5));
+    }
     assert!(
         started.exists(),
         "the service claimed the relink and its pnpm runs while the add answers"

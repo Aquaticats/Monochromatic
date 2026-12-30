@@ -56,8 +56,6 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     Verdict,
     WorkKind,
 };
-/// Import the hand-over under test.
-use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_cargo_look_hand_over::hand_the_look_over;
 /// Import the real program's own part of a repair.
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_hand_over::the_repair_served_by_this_program;
 /// Import the service's slow-lane drain and its handler trait.
@@ -84,7 +82,6 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 };
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_step_times::StepTimesMeasured;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::{
-    TakingBackTheRecord,
     TheProgramsOwnPartOfARepair,
     WhatTheCargoLookCameTo,
 };
@@ -365,7 +362,7 @@ fn hand_over(
 ) -> WhatTheCargoLookCameTo {
     let ask: CommonDirectoryAskedAtMostOnce = common_directory(scene.common.as_path());
     let env: RepairEnvironment = environment(scene.root.as_path(), bin);
-    let manifest_directories: Option<Result<&[PathBuf], String>> = Some(Ok(directories));
+    let manifest_directories: Option<Result<&[PathBuf], &str>> = Some(Ok(directories));
     let request: RepairRequest<'_> = RepairRequest {
         manifest_directories,
         common_directory: &ask,
@@ -692,7 +689,7 @@ fn cargo_look_record_stays_queued_when_the_service_ends_during_the_relink() {
 fn cargo_look_without_a_live_relink_claim_is_left_to_the_add() {
     in_a_child_with_runtime(
         "cargo_look_without_a_live_relink_claim_is_left_to_the_add",
-        |runtime| {
+        |_runtime| {
             let scene: LookScene = scene("cargo-look-dead-relink-claim");
             let relink: WorkItem = relink_item(scene.common.as_path(), scene.destination.as_path());
             enqueue(scene.work.as_path(), &relink).expect("the relink record is written");
