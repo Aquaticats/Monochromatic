@@ -129,6 +129,8 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
     Check,
     CheckReport,
 };
+/// The pool and store facts that decide which missing slots have nothing left.
+use super::the_missing_slots_with_nothing_left::missing_slots_facts;
 /// The checkout record the route's boot gate reads,
 /// as one read of its own path answered it.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::checkout_record_checks::CheckoutRecordFacts;
@@ -329,6 +331,19 @@ pub(crate) fn the_machines_route_facts(
         store: reads.store,
         unread: &mut unread,
     });
+    // What:     the pool and store facts that decide which missing slots have nothing left.
+    // Why:      a missing folder is counted only when the pool answered and no clone or record holds it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const missing = missingSlotsFacts(datasets, store.store, layout.parentDataset, unread);
+    // ```
+    let missing_slots = missing_slots_facts(
+        datasets.as_slice(),
+        &store.store,
+        layout.parent_dataset.as_str(),
+        unread.as_slice(),
+    );
     let handler: TheHandlerPaths = the_handler_paths_read(places, &mut unread);
     let readiness: crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_readiness::ReadinessFacts =
         the_readiness_facts(reads.readiness);
@@ -364,7 +379,13 @@ pub(crate) fn the_machines_route_facts(
         the_protection_of_the_covered_entry(layout.checkout.as_path(), reads.entry, &mut unread);
     let cancel_command = the_cancel_command();
     let backup = the_saved_backup_job(places, &mounts.rows);
-    let worktrees = the_worktrees_read(&mounts, places.the_cache_or_why());
+    let worktrees = the_worktrees_read(
+        &mounts,
+        places.the_cache_or_why(),
+        missing_slots.store_slots.as_slice(),
+        &missing_slots.clone_slots,
+        missing_slots.pool_listing_known,
+    );
     let sanoid = the_sanoid_coverage_read(places, &mounts.rows, tree);
     // What:     the one record the route's boot gate reads, read at the path the places name.
     // Why:      A boot with no such record mounts no nested dataset, and the report answers that state from the gate's own reader.
