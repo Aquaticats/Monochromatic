@@ -44,7 +44,7 @@ use std::time::Duration;
 /// Why:
 ///  A longer body cannot match the locked digest,
 ///  so reading stops there;
-///  the locked 0.9.155 musl archive measured 10,046,701 bytes on 2026-12-30,
+///  the locked musl archive measured 10,046,701 bytes on 2026-12-30,
 ///  and the shared bound leaves room for later releases.
 ///
 /// In TS you'd write (pseudocode):

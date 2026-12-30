@@ -317,11 +317,15 @@ pub fn tool_artifact_in_lock_text(
     };
     let release_row: String = format!("tools.{row}");
     let artifact_row: String = format!("tools.{row}.artifacts.{platform}");
-    let release: Option<String> = non_empty_text_at(&lock, &[release_row.as_str(), "version"]);
-    let tarball_url: Option<String> =
-        non_empty_text_at(&lock, &[artifact_row.as_str(), "url"]);
-    let tarball_sha256: Option<String> =
-        non_empty_text_at(&lock, &[artifact_row.as_str(), "sha256"]);
+    let mut release_names: Vec<&str> = release_row.split('.').collect();
+    release_names.push("version");
+    let mut url_names: Vec<&str> = artifact_row.split('.').collect();
+    url_names.push("url");
+    let mut sha256_names: Vec<&str> = artifact_row.split('.').collect();
+    sha256_names.push("sha256");
+    let release: Option<String> = non_empty_text_at(&lock, release_names.as_slice());
+    let tarball_url: Option<String> = non_empty_text_at(&lock, url_names.as_slice());
+    let tarball_sha256: Option<String> = non_empty_text_at(&lock, sha256_names.as_slice());
     let (Some(release), Some(tarball_url), Some(tarball_sha256)) =
         (release, tarball_url, tarball_sha256)
     else {
