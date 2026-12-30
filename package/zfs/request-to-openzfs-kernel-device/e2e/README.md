@@ -1200,13 +1200,25 @@ and by hand with `suite-only=joined-modules`;
 an ordinary manual run keeps the add family and the removal-lineage library arms.
 The present GitHub build job builds and lists only the present `native_binary` archive,
 as before the removal-lineage arms joined it.
-The removal-lineage library arms (`the_removal_lineage_guest_arms`,
+The removal-lineage library arms
+(`the_removal_lineage_guest_arms`,
 `the_removal_resume_guest_arms`,
 `the_removal_destruction_guest_arms`,
 `the_removal_completion_guest_arms`,
-`the_cancel_command_guest_arms` and `the_removal_finish_pass_guest_arms`)
+`the_cancel_command_guest_arms`,
+`the_removal_finish_pass_guest_arms`,
+`the_propagation_guest_arm_tests`,
+`the_deferred_origin_guest_arms`,
+`the_forced_act_guest_arm_tests`,
+`the_forced_act_guest_arm_release_tests`,
+`snapshot_batch_arm_one_request_destroys_the_whole_set`,
+`snapshot_batch_arm_a_hold_names_one_and_leaves_the_others_unsettled` and
+`snapshot_batch_arm_a_budget_splits_the_set_across_requests`)
 come from the crate's `lib` test target and are built and listed by a library build job of their own
 beside the present one.
+One `select` job asks once whether the suite-only word names one of those arms and gives its
+`library` and `present` answers to the build and share jobs,
+so the workflow has no repeated list of arm names.
 The library share waits for that library build job only,
 and the present shares wait for the present build job only.
 The ordinary manual run and the nightly run build both programs;
@@ -1217,9 +1229,15 @@ it is red when the library build plan,
 the library share log or one of their test rows is missing or red,
 also when the library job never started.
 The library share is labelled `removal_lineage_arms` and prepares the OpenZFS guest only:
-each arm builds its own file-backed pool under its root and reads its guest,
+each arm builds its own file-backed pool under its own root and reads its guest,
 pool,
-prefix and root variables.
+prefix and root variables,
+with the propagation arm taking a checkout path and the three snapshot arms taking their guest and
+sbin plus their own pool and root variables.
+No two arms share a pool name or a fixture folder,
+so all thirteen can run on one machine.
+The snapshot arms build and tear down their own pools there,
+as the other arms do.
 Each joined module gets one fresh runner share of its own,
 prepared the way its cli.e2e driver prepares its guest;
 the Sanoid,
@@ -1523,18 +1541,29 @@ in `removing_a_worktree_clone_and_settling_what_it_leaves`.
 - `zfs-batch-teardown` destroys the pool and records what is left,
   and `zfs-batch-record` writes the versions and pulls the logs.
 
-The arms read these variables,
-which only this step sets:
+The arms read these variables:
 
 - `MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_GUEST`:
   the guest's hostname.
   The arm destroys snapshots,
   so it refuses to run anywhere else and prints `SKIP` when the variable is unset.
-- `MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_POOL`:
-  `zfsstep16`.
 - `MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_SBIN`:
   the guest's OpenZFS `sbin`,
   which the arm runs `zfs` from.
+- `MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_ONE_REQUEST_POOL` and `..._ONE_REQUEST_ROOT`:
+  `zfsstep16onerequest` and `/var/lib/zfs-step-16-one-request-fixture`,
+  the pool and image folder the one-request arm builds and tears down.
+- `MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_A_HOLD_POOL` and `..._A_HOLD_ROOT`:
+  `zfsstep16ahold` and `/var/lib/zfs-step-16-a-hold-fixture`,
+  the pool and image folder the hold arm builds and tears down.
+- `MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_A_BUDGET_POOL` and `..._A_BUDGET_ROOT`:
+  `zfsstep16abudget` and `/var/lib/zfs-step-16-a-budget-fixture`,
+  the pool and image folder the budget arm builds and tears down.
+
+The older `zfs-batch-pool` step still makes `zfsstep16` and `zfs-batch-arm` still sets the guest and sbin variables.
+The arms no longer read that pool variable:
+with the three per-arm pool and root variables unset they build and tear down the three pools above,
+and the removal-lineage library share sets those variables explicitly.
 
 The three arms and what each proves:
 

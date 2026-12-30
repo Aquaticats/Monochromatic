@@ -40,6 +40,7 @@
 
 use super::the_forced_act_guest_fixture::{
     Fixture,
+    variables,
     SLOT,
     a_row,
     end_now,
@@ -488,7 +489,8 @@ fn destroy_the_clone(fixture: &Fixture) -> bool {
 #[test]
 #[ignore = "live: needs the mvm guest fixture; run it through the package's e2e recipe"]
 fn the_forced_act_guest_arm_tests() {
-    let Some(fixture) = Fixture::from_environment("the_forced_act_guest_arm_tests") else {
+    let Some(fixture) = Fixture::from_environment("the_forced_act_guest_arm_tests", &variables())
+    else {
         return;
     };
     println!("FORCEDACT {}", the_versions(&fixture));

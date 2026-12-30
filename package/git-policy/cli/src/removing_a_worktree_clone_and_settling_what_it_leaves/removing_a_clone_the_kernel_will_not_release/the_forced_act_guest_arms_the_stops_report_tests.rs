@@ -30,7 +30,10 @@ use super::the_forced_act_guest_arms::{
     a_job_of_the_callers_session,
     mount_the_checkout,
 };
-use super::the_forced_act_guest_fixture::Fixture;
+use super::the_forced_act_guest_fixture::{
+    Fixture,
+    variables,
+};
 use super::the_forced_act_guest_fixture::{
     SLOT,
     holds_the_copy_at,
@@ -629,9 +632,9 @@ pub(crate) fn the_stops_the_report_names_phase(fixture: &Fixture) -> String {
 /// ```
 #[test]
 fn the_stops_report_phase_alone() {
-    let Some(fixture): Option<Fixture> = Fixture::from_environment("the_stops_report_phase_alone")
+    let Some(fixture): Option<Fixture> =
+        Fixture::from_environment("the_stops_report_phase_alone", &variables())
     else {
-        println!("SKIPPED the arm's guest variable names no guest");
         return;
     };
     let line: String = the_stops_the_report_names_phase(&fixture);

@@ -50,11 +50,45 @@ use std::time::Duration;
 /// The variable that names the guest the recipe made.
 const GUEST_VARIABLE: &str = "MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_GUEST";
 
-/// The variable that names the recipe's pool.
-const POOL_VARIABLE: &str = "MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_POOL";
-
 /// The variable that names the directory holding the guest's `zfs` and `zpool`.
 const SBIN_VARIABLE: &str = "MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_SBIN";
+
+/// The pool and folder variables one snapshot arm reads,
+/// with its defaults.
+struct SnapshotVariables {
+    /// The variable naming the arm's pool.
+    pool_variable: &'static str,
+    /// The variable naming the folder holding the arm's pool image.
+    root_variable: &'static str,
+    /// The pool the arm builds when its variable is unset.
+    default_pool: &'static str,
+    /// The folder the arm uses when its variable is unset.
+    default_root: &'static str,
+}
+
+/// The variables the one-request arm reads.
+const ONE_REQUEST_VARIABLES: SnapshotVariables = SnapshotVariables {
+    pool_variable: "MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_ONE_REQUEST_POOL",
+    root_variable: "MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_ONE_REQUEST_ROOT",
+    default_pool: "zfsstep16onerequest",
+    default_root: "/var/lib/zfs-step-16-one-request-fixture",
+};
+
+/// The variables the hold arm reads.
+const A_HOLD_VARIABLES: SnapshotVariables = SnapshotVariables {
+    pool_variable: "MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_A_HOLD_POOL",
+    root_variable: "MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_A_HOLD_ROOT",
+    default_pool: "zfsstep16ahold",
+    default_root: "/var/lib/zfs-step-16-a-hold-fixture",
+};
+
+/// The variables the budget arm reads.
+const A_BUDGET_VARIABLES: SnapshotVariables = SnapshotVariables {
+    pool_variable: "MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_A_BUDGET_POOL",
+    root_variable: "MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_A_BUDGET_ROOT",
+    default_pool: "zfsstep16abudget",
+    default_root: "/var/lib/zfs-step-16-a-budget-fixture",
+};
 
 /// The tag one arm holds a snapshot with.
 const ARM_HOLD_TAG: &str = "snapshot-batch-arm";
@@ -66,24 +100,31 @@ const ARM_HOLD_TAG: &str = "snapshot-batch-arm";
 const A_HARNESSES_COMMAND_DEADLINE: Duration = Duration::from_secs(30);
 
 /// The guest arms' fixture:
-/// the recipe's pool and the guest's OpenZFS programs.
+/// the arm's own pool,
+/// its folder and the guest's OpenZFS programs.
 struct Guest {
-    /// The pool the recipe made and owns.
+    /// The pool the arm builds and owns.
     pool: String,
+    /// The folder the arm's pool image lives under.
+    root: PathBuf,
     /// The directory the guest's `zfs` and `zpool` live in.
     sbin: PathBuf,
 }
 
 /// What:
 ///  The run's guest,
-/// its pool and its OpenZFS userspace,
+/// its pool,
+/// its folder and its OpenZFS userspace,
 /// or `None` on a run that is not inside the guest.
 /// Why:
 ///  These arms destroy snapshots,
 /// so a run anywhere else must return rather
 ///  than touch a machine nobody offered;
 /// the `SKIP` line is what the recipe fails on.
-fn in_the_guest(test: &str) -> Option<Guest> {
+fn in_the_guest(
+    test: &str,
+    variables: &SnapshotVariables,
+) -> Option<Guest> {
     let Some(named) = std::env::var_os(GUEST_VARIABLE) else {
         println!("SKIP {test}: {GUEST_VARIABLE} is unset, so this is not the recipe's guest");
         return None;
@@ -101,20 +142,82 @@ fn in_the_guest(test: &str) -> Option<Guest> {
     let euid: libc::uid_t = unsafe { libc::geteuid() };
     assert_eq!(
         euid, 0,
-        "these arms make and destroy snapshots of the recipe's pool, so they run as root and not as {euid}"
+        "these arms make and destroy snapshots of their own pools, so they run as root and not as {euid}"
     );
-    let pool: String = std::env::var(POOL_VARIABLE).expect("the pool is named");
+    let pool: String = std::env::var(variables.pool_variable)
+        .unwrap_or_else(|_| return String::from(variables.default_pool));
+    let root: PathBuf = PathBuf::from(
+        std::env::var(variables.root_variable)
+            .unwrap_or_else(|_| return String::from(variables.default_root)),
+    );
     let sbin: PathBuf = PathBuf::from(
         std::env::var_os(SBIN_VARIABLE).expect("the OpenZFS userspace directory is named"),
     );
     return Some(Guest {
         pool,
+        root,
         sbin,
     });
 }
 
 /// The methods of `Guest`.
 impl Guest {
+    /// What:
+    ///  Build the arm's own pool with the checkout,
+    /// its base snapshot and the clone parent.
+    /// Why:
+    ///  Every arm runs on one machine beside the others,
+    /// so each one makes and owns its own pool under its own folder rather than sharing the recipe's.
+    fn build(&self) {
+        std::fs::create_dir_all(self.root.as_path()).expect("the fixture root");
+        let image: PathBuf = self.root.join("pool.img");
+        if image.exists() {
+            let _destroyed: bool =
+                self.program_succeeds("zpool", &["destroy", "-f", self.pool.as_str()]);
+            std::fs::remove_file(image.as_path()).expect("the earlier image goes");
+        }
+        let file: std::fs::File =
+            std::fs::File::create(image.as_path()).expect("the pool image is made");
+        file.set_len(1 << 30)
+            .expect("the pool image is one gibibyte");
+        self.program(
+            "zpool",
+            &[
+                "create",
+                "-f",
+                self.pool.as_str(),
+                image.to_str().expect("the image path is text"),
+            ],
+        );
+        let checkout: String = format!("{}/checkout", self.pool);
+        let clones: String = format!("{}/clones", self.pool);
+        for dataset in [checkout.as_str(), clones.as_str()] {
+            self.program(
+                "zfs",
+                &[
+                    "create",
+                    "-o",
+                    "mountpoint=legacy",
+                    "-o",
+                    "canmount=off",
+                    dataset,
+                ],
+            );
+        }
+        self.program(
+            "zfs",
+            &["snapshot", format!("{checkout}@batch-base").as_str()],
+        );
+    }
+
+    /// Tear the arm's pool down,
+    /// whatever it left.
+    fn teardown(&self) {
+        let _destroyed: bool =
+            self.program_succeeds("zpool", &["destroy", "-f", self.pool.as_str()]);
+        let _removed: std::io::Result<()> = std::fs::remove_file(self.root.join("pool.img"));
+        let _folder: std::io::Result<()> = std::fs::remove_dir(self.root.as_path());
+    }
     /// Run one OpenZFS program and return its standard output.
     ///
     /// # Panics
@@ -308,9 +411,11 @@ fn answered(
 fn snapshot_batch_arm_one_request_destroys_the_whole_set() {
     let Some(guest) = in_the_guest(
         "removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_arm_tests::snapshot_batch_arm_one_request_destroys_the_whole_set",
+        &ONE_REQUEST_VARIABLES,
     ) else {
         return;
     };
+    guest.build();
     let clone: String = guest.make_clone("one-request");
     let names: Vec<String> = guest.snapshots(clone.as_str(), &["s1", "s2", "s3", "s4", "s5"]);
     let budget: RequestBudget = guest.budget_for(names.as_slice());
@@ -347,6 +452,7 @@ fn snapshot_batch_arm_one_request_destroys_the_whole_set() {
         guest.program_succeeds("zfs", &["list", "-H", "-o", "name", clone.as_str()]),
         "the clone itself stands while its own snapshots are gone"
     );
+    guest.teardown();
 }
 
 /// A held name is refused and only the live inventory reveals whether earlier names survived.
@@ -355,9 +461,11 @@ fn snapshot_batch_arm_one_request_destroys_the_whole_set() {
 fn snapshot_batch_arm_a_hold_names_one_and_leaves_the_others_unsettled() {
     let Some(guest) = in_the_guest(
         "removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_arm_tests::snapshot_batch_arm_a_hold_names_one_and_leaves_the_others_unsettled",
+        &A_HOLD_VARIABLES,
     ) else {
         return;
     };
+    guest.build();
     let clone: String = guest.make_clone("held");
     let names: Vec<String> = guest.snapshots(clone.as_str(), &["s1", "s2", "s3", "s4"]);
     let held: String = names[1].clone();
@@ -421,6 +529,7 @@ fn snapshot_batch_arm_a_hold_names_one_and_leaves_the_others_unsettled() {
         "the hold the refusal named is still the arm's own"
     );
     guest.program("zfs", &["release", ARM_HOLD_TAG, held.as_str()]);
+    guest.teardown();
 }
 
 /// A set over the caller's budget is destroyed by several requests.
@@ -429,9 +538,11 @@ fn snapshot_batch_arm_a_hold_names_one_and_leaves_the_others_unsettled() {
 fn snapshot_batch_arm_a_budget_splits_the_set_across_requests() {
     let Some(guest) = in_the_guest(
         "removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_arm_tests::snapshot_batch_arm_a_budget_splits_the_set_across_requests",
+        &A_BUDGET_VARIABLES,
     ) else {
         return;
     };
+    guest.build();
     let clone: String = guest.make_clone("split");
     let names: Vec<String> = guest.snapshots(clone.as_str(), &["s1", "s2", "s3", "s4", "s5", "s6"]);
     let mut sorted: Vec<String> = names.clone();
@@ -474,4 +585,5 @@ fn snapshot_batch_arm_a_budget_splits_the_set_across_requests() {
         plan.name_count(),
         budget.input_bytes()
     );
+    guest.teardown();
 }

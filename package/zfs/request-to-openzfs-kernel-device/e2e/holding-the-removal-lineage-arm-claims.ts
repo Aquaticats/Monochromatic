@@ -359,28 +359,38 @@ function eachArmHasItsOwnPoolAndFolder(): boolean {
      Where the variable name ends and its value starts.
      */
     const equals = word.indexOf('=',);
-    values.set(word.slice(0, equals,), word.slice(equals + 1,),);
+    /**
+     The variable name before the equals sign.
+     */
+    const name = word.slice(
+      0,
+      equals,
+    );
+    /**
+     The assigned value after the equals sign.
+     */
+    const value = word.slice(
+      equals + 1,
+    );
+    values.set(
+      name,
+      value,
+    );
   }
   /**
    The pool values of every arm.
    */
-  const pools = [...values.entries(),]
-    .filter(function poolOf([name,]: readonly [string, string],): boolean {
-      return name.endsWith('_POOL',);
-    },)
-    .map(function valueOf([, value,]: readonly [string, string],): string {
-      return value;
-    },);
+  const pools: string[] = [];
   /**
    The folder values of every arm.
    */
-  const folders = [...values.entries(),]
-    .filter(function folderOf([name,]: readonly [string, string],): boolean {
-      return name.endsWith('_ROOT',) || name.endsWith('_CHECKOUT',);
-    },)
-    .map(function valueOf([, value,]: readonly [string, string],): string {
-      return value;
-    },);
+  const folders: string[] = [];
+  for (const [name, value,] of values) {
+    if (name.endsWith('_POOL',))
+      pools.push(value,);
+    if (name.endsWith('_ROOT',) || name.endsWith('_CHECKOUT',))
+      folders.push(value,);
+  }
   return (pools.length === REMOVAL_LINEAGE_ARM_NAMES.length)
     && (folders.length === REMOVAL_LINEAGE_ARM_NAMES.length)
     && (new Set(pools,).size === pools.length)

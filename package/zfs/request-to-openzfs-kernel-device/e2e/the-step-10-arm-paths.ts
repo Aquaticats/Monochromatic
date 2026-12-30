@@ -145,6 +145,34 @@ const REMOVAL_CANCEL_ROOT: string = '/var/lib/zfs-step-17-cancel-fixture';
  The finish-pass arm's fixture root.
  */
 const REMOVAL_FINISH_ROOT: string = '/var/lib/zfs-step-16-finish-fixture';
+/**
+ The propagation arm's checkout path.
+ */
+const PROPAGATION_CHECKOUT: string = '/var/lib/zfs-step-18-propagation-fixture/checkout';
+/**
+ The deferred-origin arm's fixture root.
+ */
+const DEFERRED_ORIGIN_ROOT: string = '/var/lib/zfs-step-18-deferred-origin-fixture';
+/**
+ The forced-act arm's fixture root.
+ */
+const FORCED_ACT_MAIN_ROOT: string = '/var/lib/zfs-step-18-forced-act-main-fixture';
+/**
+ The forced-act release phase's fixture root.
+ */
+const FORCED_ACT_RELEASE_ROOT: string = '/var/lib/zfs-step-18-forced-act-release-fixture';
+/**
+ The snapshot batch one-request arm's fixture root.
+ */
+const SNAPSHOT_BATCH_ONE_REQUEST_ROOT: string = '/var/lib/zfs-step-16-one-request-fixture';
+/**
+ The snapshot batch hold arm's fixture root.
+ */
+const SNAPSHOT_BATCH_A_HOLD_ROOT: string = '/var/lib/zfs-step-16-a-hold-fixture';
+/**
+ The snapshot batch budget arm's fixture root.
+ */
+const SNAPSHOT_BATCH_A_BUDGET_ROOT: string = '/var/lib/zfs-step-16-a-budget-fixture';
 
 //endregion The step 10 arm's own paths
 
@@ -289,6 +317,30 @@ export function otherGuestEnvironmentWords({
     `CLI_GIT_ZFS_REMOVAL_FINISH_POOL=zfsstep16finish`,
     `CLI_GIT_ZFS_REMOVAL_FINISH_PREFIX=${OPENZFS_PREFIX}`,
     `CLI_GIT_ZFS_REMOVAL_FINISH_ROOT=${REMOVAL_FINISH_ROOT}`,
+    `CLI_GIT_ZFS_PROPAGATION_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_PROPAGATION_POOL=zfsstep18propagation`,
+    `CLI_GIT_ZFS_PROPAGATION_CHECKOUT=${PROPAGATION_CHECKOUT}`,
+    `CLI_GIT_ZFS_PROPAGATION_PREFIX=${OPENZFS_PREFIX}`,
+    `CLI_GIT_ZFS_DEFERRED_ORIGIN_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_DEFERRED_ORIGIN_POOL=zfsstep18deferredorigin`,
+    `CLI_GIT_ZFS_DEFERRED_ORIGIN_PREFIX=${OPENZFS_PREFIX}`,
+    `CLI_GIT_ZFS_DEFERRED_ORIGIN_ROOT=${DEFERRED_ORIGIN_ROOT}`,
+    `CLI_GIT_ZFS_FORCED_ACT_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_FORCED_ACT_POOL=zfsstep18forcedactmain`,
+    `CLI_GIT_ZFS_FORCED_ACT_PREFIX=${OPENZFS_PREFIX}`,
+    `CLI_GIT_ZFS_FORCED_ACT_ROOT=${FORCED_ACT_MAIN_ROOT}`,
+    `CLI_GIT_ZFS_FORCED_ACT_RELEASE_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_FORCED_ACT_RELEASE_POOL=zfsstep18forcedactrelease`,
+    `CLI_GIT_ZFS_FORCED_ACT_RELEASE_PREFIX=${OPENZFS_PREFIX}`,
+    `CLI_GIT_ZFS_FORCED_ACT_RELEASE_ROOT=${FORCED_ACT_RELEASE_ROOT}`,
+    `MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_GUEST=${hostname}`,
+    `MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_SBIN=${OPENZFS_PREFIX}/sbin`,
+    `MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_ONE_REQUEST_POOL=zfsstep16onerequest`,
+    `MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_ONE_REQUEST_ROOT=${SNAPSHOT_BATCH_ONE_REQUEST_ROOT}`,
+    `MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_A_HOLD_POOL=zfsstep16ahold`,
+    `MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_A_HOLD_ROOT=${SNAPSHOT_BATCH_A_HOLD_ROOT}`,
+    `MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_A_BUDGET_POOL=zfsstep16abudget`,
+    `MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_A_BUDGET_ROOT=${SNAPSHOT_BATCH_A_BUDGET_ROOT}`,
     `CLI_GIT_ZFS_REMOVAL_REFUSAL_GUEST=${hostname}`,
     `CLI_GIT_ZFS_REMOVAL_SLOT_UNMOUNT_GUEST=${hostname}`,
     `CLI_GIT_ZFS_SCAN_GUEST=${hostname}`,
