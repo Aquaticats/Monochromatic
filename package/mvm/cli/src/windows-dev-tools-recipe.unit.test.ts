@@ -474,6 +474,47 @@ await describe({
     },),
 
     it({
+      name: 'takes the node checksum from the checksum file its locked release publishes',
+      fn: async () => {
+        const { root, } = await writeProject({
+          nodeRelease: LOCK_NODE_RELEASE,
+          nodeReleaseForPnpm: LOCK_PNPM_RELEASE,
+          templateBytes: 'plain template\n',
+          templateName: 'template-windows.qcow2',
+        },);
+        const pins = await windowsDevToolsPinsOf({ root, },);
+        const script = windowsDevToolsScriptTemplateOf(pins,);
+        const checksumUrl = (pins.node as unknown as { readonly checksumUrl?: string; }).checksumUrl;
+        expect(Object.hasOwn(pins.node, 'sha256',),).toBe(false,);
+        expect(checksumUrl,).toBe(`https://nodejs.org/dist/v${LOCK_NODE_RELEASE}/SHASUMS256.txt`,);
+        expect(script,).toContain(
+          `Get-PublishedDigest -Text (Get-Content -LiteralPath $checksumFile -Raw) -Archive 'node-v${LOCK_NODE_RELEASE}-win-x64.zip'`,
+        );
+      },
+    },),
+
+    it({
+      name: 'refuses a pnpm archive checksum recorded for another release than the lock names',
+      fn: async () => {
+        const { root, } = await writeProject({
+          nodeRelease: LOCK_NODE_RELEASE,
+          nodeReleaseForPnpm: '98.3.5',
+          templateBytes: 'plain template\n',
+          templateName: 'template-windows.qcow2',
+        },);
+        let caught: unknown;
+        try {
+          await windowsDevToolsPinsOf({ root, },);
+        }
+        catch (error) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(Error,);
+        expect((caught as Error).message,).toContain('98.3.5',);
+      },
+    },),
+
+    it({
       name: 'digests the pins, the script and the plain template name and size',
       fn: async () => {
         const first = await writeProject({
