@@ -23,6 +23,7 @@ import {
   host,
 } from './host-commands.ts';
 import {
+  addSuiteLibraryListFilterset,
   addSuiteListFilterset,
 } from './the-add-suite-selected-modules.ts';
 import {
@@ -60,20 +61,44 @@ const NEXTEST_RUNNER_MODE = 0o755;
 export const THE_TARGET_FOLDER_LINE = `export CARGO_TARGET_DIR="\${CARGO_TARGET_DIR:-target}"`;
 
 /**
- Build the nextest archive and its test list on this machine, in the checkout the commit names.
+ One archive build's step name, Cargo target selection, list filterset, log name and finished sentence.
 
- @param options - run options naming the build folder and the wrapper checkout
+ */
+type ArchiveBuildRequest = {
+  readonly options: Options;
+  readonly stepName: string;
+  readonly targets: string;
+  readonly listFilterset: string;
+  readonly logName: string;
+  readonly finished: string;
+};
+
+/**
+ Build the nextest archive and its test list on this machine for one test program.
+
+ @param request - the step's selection, filterset and log name
 
  @throws Error when no build folder is named or the build or list fails
 
  @example
  ```ts
- await buildAddTestsArchiveHere(options);
+ await buildAnArchiveHere({ options, stepName: 'zfs-add-archive', targets: '--test native_binary', listFilterset: addSuiteListFilterset(), logName: 'zfs-add-archive.log', finished: 'zfs add archive: built and listed the add tests archive' });
  ```
  */
-export async function buildAddTestsArchiveHere(options: Options,): Promise<void> {
+async function buildAnArchiveHere(request: ArchiveBuildRequest,): Promise<void> {
+  /**
+   The step's selection, filterset, log name and finished sentence.
+   */
+  const {
+    options,
+    stepName,
+    targets,
+    listFilterset,
+    logName,
+    finished,
+  } = request;
   if (options.addTestsBuildDir === undefined)
-    throw new Error('step \'zfs-add-archive\' needs --add-tests-build-dir <directory>',);
+    throw new Error(`step '${stepName}' needs --add-tests-build-dir <directory>`,);
   /**
    Where the archive, its list and the local nextest copy are written by this GitHub job.
    */
@@ -127,8 +152,8 @@ export async function buildAddTestsArchiveHere(options: Options,): Promise<void>
     'set -eu',
     THE_TARGET_FOLDER_LINE,
     `rm --force ${shellQuote(archivePath,)}`,
-    `cargo nextest archive --release --locked --features test-only-switches --test native_binary --archive-file ${shellQuote(archivePath,)}`,
-    `cargo nextest list --release --locked --features test-only-switches --test native_binary --run-ignored all --filterset ${shellQuote(addSuiteListFilterset(),)} --message-format json > ${shellQuote(listPath,)}`,
+    `cargo nextest archive --release --locked --features test-only-switches ${targets} --archive-file ${shellQuote(archivePath,)}`,
+    `cargo nextest list --release --locked --features test-only-switches ${targets} --run-ignored all --filterset ${shellQuote(listFilterset,)} --message-format json > ${shellQuote(listPath,)}`,
     `cp "$(command -v cargo-nextest)" ${shellQuote(nextestPath,)}`,
     `cp Cargo.toml ${shellQuote(join(
       workspaceDirectory,
@@ -147,7 +172,7 @@ export async function buildAddTestsArchiveHere(options: Options,): Promise<void>
       '-ec',
       script,
     ],
-    log: 'zfs-add-archive.log',
+    log: logName,
     timeoutMs: ZFS_ADD_TESTS_BUILD_TIMEOUT_MS,
     workingFolder: crateDirectory,
   },);
@@ -156,7 +181,57 @@ export async function buildAddTestsArchiveHere(options: Options,): Promise<void>
     NEXTEST_RUNNER_MODE,
   );
   await requireCompleteZfsAddTestsBuild(buildDirectory,);
-  console.log(`zfs add archive: built and listed the add tests archive into ${buildDirectory}`,);
+  console.log(`${finished} into ${buildDirectory}`,);
+}
+
+/**
+ Build the nextest archive and its test list for the present native_binary program on this machine.
+
+ The archive and list hold the present add suite only, as before the removal-lineage library arms joined.
+
+ @param options - run options naming the build folder and the wrapper checkout
+
+ @throws Error when no build folder is named or the build or list fails
+
+ @example
+ ```ts
+ await buildAddTestsArchiveHere(options);
+ ```
+ */
+export async function buildAddTestsArchiveHere(options: Options,): Promise<void> {
+  await buildAnArchiveHere({
+    options,
+    stepName: 'zfs-add-archive',
+    targets: '--test native_binary',
+    listFilterset: addSuiteListFilterset(),
+    logName: 'zfs-add-archive.log',
+    finished: 'zfs add archive: built and listed the add tests archive',
+  },);
+}
+
+/**
+ Build the nextest archive and its test list for the removal-lineage library arms on this machine.
+
+ The archive and list hold the library test program only, so it is built in a job of its own.
+
+ @param options - run options naming the build folder and the wrapper checkout
+
+ @throws Error when no build folder is named or the build or list fails
+
+ @example
+ ```ts
+ await buildLibraryTestsArchiveHere(options);
+ ```
+ */
+export async function buildLibraryTestsArchiveHere(options: Options,): Promise<void> {
+  await buildAnArchiveHere({
+    options,
+    stepName: 'zfs-add-library-archive',
+    targets: '--lib',
+    listFilterset: addSuiteLibraryListFilterset(),
+    logName: 'zfs-add-library-archive.log',
+    finished: 'zfs add library archive: built and listed the library tests archive',
+  },);
 }
 
 //endregion Making the archive

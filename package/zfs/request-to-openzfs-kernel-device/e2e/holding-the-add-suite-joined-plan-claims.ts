@@ -18,10 +18,10 @@ import {
 } from './the-claims-a-check-holds.ts';
 
 /**
- How many module cache key lines the workflow holds: the module job's restore and save, one share's restore and
- save, and the restart job's restore and save.
+ How many module cache key lines the workflow holds: the module job's restore and save, the present shares' restore
+ and save, one library share's restore and save, and the restart job's restore and save.
  */
-const EXPECTED_CACHE_KEY_LINES = 6;
+const EXPECTED_CACHE_KEY_LINES = 8;
 
 /**
  The full nextest name of the step 22 measurement test.
