@@ -225,6 +225,7 @@ pub(crate) fn prepared_image_of<Ops: RemoteGateProgramOperations + ?Sized>(
 /// and name every stage that never began.
 pub(crate) fn end_without_containers(
     mut stages: RunningStages,
+    environment: &GateProgramEnvironment,
     not_prepared: NotPrepared,
     console: &mut dyn RemoteGateConsole,
 ) -> Result<i32, RemoteVerdictError> {
@@ -293,7 +294,13 @@ pub(crate) fn end_without_containers(
                 Err(error),
             ),
         };
-    for name in never_began {
+    for &name in never_began {
+        if name == SUITE_STAGE && !environment.run_suite {
+            continue;
+        }
+        if name == CLIPPY_STAGE && !environment.run_clippy {
+            continue;
+        }
         console.stdout_line(never_began_line_of(name, reason.as_str()).as_str());
     }
     return answered;

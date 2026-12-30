@@ -2,6 +2,11 @@
 
 use git_policy_cli_container_tests::gate_verdict_check_answer_names::answers_directory_of;
 use git_policy_cli_container_tests::gate_verdict_constants::RECORDED_CHECK_TASKS;
+use git_policy_cli_container_tests::github_release_check_checks::{
+    CHECKS_TASK_PARTS,
+    check_checks_parts,
+    checks_tasks_of_part,
+};
 use git_policy_cli_container_tests::github_release_check_shares::{
     GATE_LOG_FILE_NAME,
     GATE_SHARE_ARTIFACT_PREFIX,
@@ -17,9 +22,11 @@ use git_policy_cli_container_tests::github_release_check_verdict::{
 };
 use git_policy_cli_container_tests::remote_prepare_gate_prepare_script::GATE_PREPARATION_ALREADY_LINE;
 use git_policy_cli_container_tests::remote_prepare_gate_runner_scripts::{
+    checks_script_on_a_runner_for_tasks_of,
     checks_script_on_a_runner_of,
     gate_script_on_a_runner_of,
     gate_script_on_a_runner_with_suite_partition_of,
+    gate_script_on_a_runner_without_suite_of,
 };
 use git_policy_cli_container_tests::remote_prepare_gate_script_words::{
     CHECK_END_MARK,
@@ -450,6 +457,19 @@ fn write_share(
     fs::write(folder.join(GATE_LOG_FILE_NAME), log_text).expect("share log");
     let listed: Vec<String> = list.iter().map(|name| return format!("{name}\n")).collect();
     fs::write(folder.join(GATE_TEST_LIST_FILE_NAME), listed.concat()).expect("share list");
+    let beside_folder: std::path::PathBuf = shares.join("gate-beside");
+    if !beside_folder.join(GATE_LOG_FILE_NAME).is_file() {
+        write_beside(
+            shares,
+            beside_log(&[
+                ("base image", "0"),
+                ("compile", "0"),
+                ("pid-namespace controls", "0"),
+                ("clippy", "0"),
+            ])
+            .as_str(),
+        );
+    }
 }
 
 fn share_gate_log(
@@ -458,16 +478,9 @@ fn share_gate_log(
     exit_status: i32,
 ) -> String {
     let mut text: String = String::new();
-    for stage in [
-        "base image",
-        "compile",
-        "pid-namespace controls",
-        "clippy",
-        "suite",
-    ] {
+    for stage in ["base image", "compile", "suite"] {
         text.push_str(format!("1798363000 stage {stage}: 1 s, status 0\n").as_str());
     }
-    text.push_str("1798363001 PID NAMESPACE CONTROLS RAN: 4 of 4\n");
     text.push_str(
         "1798363002 GATE-PODMAN-SHADOW=/x RESOLVED=/x/podman-shadow VERSION=1 PODMAN_VERSION=2\n",
     );
@@ -686,7 +699,10 @@ fn release_check_missing_or_red_stage_is_named_red() {
     let scratch = scratch_dir("shares-stage-");
     let list: [&str; 1] = ["module::one"];
     let log: String = share_gate_log(&["module::one"], "", 0)
-        .replace("stage clippy: 1 s, status 0", "stage clippy: 1 s, status 1")
+        .replace(
+            "stage compile: 1 s, status 0",
+            "stage compile: 1 s, status 1",
+        )
         .replace("stage base image: 1 s, status 0\n", "");
     write_share(scratch.path(), 1, log.as_str(), &list);
     let shares: String = scratch.path().to_string_lossy().into_owned();
@@ -704,7 +720,7 @@ fn release_check_missing_or_red_stage_is_named_red() {
         checked
             .problems
             .iter()
-            .any(|line| return line.contains("stage clippy") && line.contains("status 0")),
+            .any(|line| return line.contains("stage compile") && line.contains("status 0")),
         "{:?}",
         checked.problems
     );
@@ -859,7 +875,10 @@ fn beside_log(statuses: &[(&str, &str)]) -> String {
     return text;
 }
 
-fn write_beside(shares: &Path, log_text: &str) {
+fn write_beside(
+    shares: &Path,
+    log_text: &str,
+) {
     let folder: std::path::PathBuf = shares.join("gate-beside");
     fs::create_dir_all(folder.as_path()).expect("beside folder");
     fs::write(folder.join(GATE_LOG_FILE_NAME), log_text).expect("beside log");
@@ -926,6 +945,7 @@ fn release_check_beside_log_missing_or_red_stage_is_named_beside_the_shares() {
         share_log_without_once_stages(&["module::one"]).as_str(),
         &list,
     );
+    let _ = fs::remove_dir_all(scratch.path().join("gate-beside"));
     let shares: String = scratch.path().to_string_lossy().into_owned();
     let missing = check_gate_shares(1, shares.as_str());
     assert_eq!(missing.status, 1);
@@ -976,18 +996,13 @@ fn release_check_checks_parts_merge_into_one_checks_log() {
         (1, &RECORDED_CHECK_TASKS[..3]),
         (2, &RECORDED_CHECK_TASKS[3..]),
     ] {
-        let folder: std::path::PathBuf =
-            scratch.path().join(format!("checks-part-{part}"));
+        let folder: std::path::PathBuf = scratch.path().join(format!("checks-part-{part}"));
         fs::create_dir_all(folder.as_path()).expect("part folder");
         let mut text: String = format!("1798363010 CHECKS-COMMIT: {commit}\n");
         for (index, task) in tasks.iter().enumerate() {
             let name: String = check_source_name_of(task);
             text.push_str(
-                format!(
-                    "{} {CHECK_END_MARK} {name} 0\n",
-                    1_796_363_100 + index
-                )
-                .as_str(),
+                format!("{} {CHECK_END_MARK} {name} 0\n", 1_796_363_100 + index).as_str(),
             );
         }
         fs::write(folder.join("rented-checks.log"), text).expect("part log");
@@ -1022,4 +1037,210 @@ fn release_check_checks_parts_merge_into_one_checks_log() {
             "missing {name} in {merged}"
         );
     }
+}
+
+/// What:
+///  the beside job's script skips only the suite stage and still runs its controls and Clippy.
+/// Why:
+///  the once-only stages must not be skipped in the job that owes them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(script).toContain('--without-suite');
+/// expect(script).not.toContain('--without-clippy');
+/// ```
+#[test]
+fn release_check_beside_script_runs_the_once_only_stages() {
+    let script: String = gate_script_on_a_runner_without_suite_of(Some("/ready/program"), "runner");
+    assert!(script.contains("--without-suite"), "{script}");
+    assert!(
+        !script.contains("--without-pid-namespace-controls"),
+        "{script}"
+    );
+    assert!(!script.contains("--without-clippy"), "{script}");
+    assert!(!script.contains("--suite-partition"), "{script}");
+}
+
+/// What:
+///  every recorded check stands in exactly one of the two checks parts.
+/// Why:
+///  a missing or repeated task in the split would leave a check unrun or run twice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(parts.flat()).toEqual(recordedCheckTasks);
+/// ```
+#[test]
+fn release_check_checks_parts_cover_each_recorded_check_once() {
+    let all: Vec<&str> = checks_tasks_of_part(1, 1).expect("one part holds all tasks");
+    assert_eq!(all, RECORDED_CHECK_TASKS);
+    let mut seen: std::collections::BTreeMap<&str, usize> = std::collections::BTreeMap::new();
+    for (index, part) in CHECKS_TASK_PARTS.iter().enumerate() {
+        let tasks: Vec<&str> =
+            checks_tasks_of_part(index + 1, CHECKS_TASK_PARTS.len()).expect("part tasks");
+        assert_eq!(tasks, *part);
+        for task in tasks {
+            assert!(
+                seen.insert(task, index + 1).is_none(),
+                "{task} appears twice"
+            );
+        }
+    }
+    for &task in RECORDED_CHECK_TASKS {
+        assert!(seen.contains_key(task), "{task} is in no part");
+    }
+    assert!(checks_tasks_of_part(3, 2).is_err());
+}
+
+/// What:
+///  one checks part's script starts and requires only that part's tasks.
+/// Why:
+///  each checks job runs its own subset on its own machine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(script).toContain(task);
+/// expect(script).not.toContain(otherTask);
+/// ```
+#[test]
+fn release_check_checks_part_script_runs_only_its_part() {
+    let script: String =
+        checks_script_on_a_runner_for_tasks_of(900, "deadbeef", "runner", CHECKS_TASK_PARTS[0]);
+    for task in CHECKS_TASK_PARTS[0] {
+        let name: String = check_source_name_of(task);
+        assert!(script.contains(task), "missing task {task}");
+        assert!(
+            script.contains(format!("{CHECK_END_MARK} {name} 0$").as_str()),
+            "missing mark check for {name}"
+        );
+    }
+    for task in CHECKS_TASK_PARTS[1] {
+        assert!(!script.contains(task), "other part's task {task} ran here");
+    }
+    assert!(script.contains("CHECKS-COMMIT:"));
+    assert!(script.contains("'deadbeef'"));
+}
+
+fn write_checks_part_log(
+    root: &Path,
+    part: usize,
+    text: &str,
+) {
+    let folder: std::path::PathBuf = root.join(format!("checks-part-{part}"));
+    fs::create_dir_all(folder.as_path()).expect("part folder");
+    fs::write(folder.join("rented-checks.log"), text).expect("part log");
+}
+
+fn part_statuses<'a>(
+    tasks: &'a [&'a str],
+    status: &'a str,
+) -> Vec<(&'a str, &'a str)> {
+    let mut statuses: Vec<(&str, &str)> = Vec::new();
+    for task in tasks {
+        statuses.push((*task, status));
+    }
+    return statuses;
+}
+
+/// What:
+///  missing,
+///  red,
+///  duplicated and wrong-commit checks parts are all red and name the fault.
+/// Why:
+///  the merge must never let an absent or red check read green.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(checkChecksParts(2, dir, commit).status).toBe(1);
+/// ```
+#[test]
+fn release_check_checks_parts_missing_red_and_duplicate_are_named() {
+    let scratch = scratch_dir("checks-parts-missing-");
+    let commit: &str = "deadbeef";
+    let first: Vec<(&str, &str)> = part_statuses(CHECKS_TASK_PARTS[0], "0");
+    write_checks_part_log(
+        scratch.path(),
+        1,
+        checks_log_for(commit, first.as_slice()).as_str(),
+    );
+    let shares: String = scratch.path().to_string_lossy().into_owned();
+    let missing = check_checks_parts(2, shares.as_str(), commit);
+    assert_eq!(missing.status, 1);
+    assert!(
+        missing
+            .problems
+            .iter()
+            .any(|line| return line.contains("checks part 2") && line.contains("missing")),
+        "{:?}",
+        missing.problems
+    );
+
+    let scratch = scratch_dir("checks-parts-red-");
+    let mut red_statuses: Vec<(&str, &str)> = part_statuses(CHECKS_TASK_PARTS[0], "0");
+    red_statuses[0] = (red_statuses[0].0, "1");
+    let second: Vec<(&str, &str)> = part_statuses(CHECKS_TASK_PARTS[1], "0");
+    write_checks_part_log(
+        scratch.path(),
+        1,
+        checks_log_for(commit, red_statuses.as_slice()).as_str(),
+    );
+    write_checks_part_log(
+        scratch.path(),
+        2,
+        checks_log_for(commit, second.as_slice()).as_str(),
+    );
+    let shares: String = scratch.path().to_string_lossy().into_owned();
+    let red = check_checks_parts(2, shares.as_str(), commit);
+    assert_eq!(red.status, 1);
+    assert!(
+        red.problems
+            .iter()
+            .any(|line| return line.contains("exited 1 in checks part 1")),
+        "{:?}",
+        red.problems
+    );
+
+    let scratch = scratch_dir("checks-parts-duplicate-");
+    let all: Vec<(&str, &str)> = part_statuses(RECORDED_CHECK_TASKS, "0");
+    write_checks_part_log(
+        scratch.path(),
+        1,
+        checks_log_for(commit, all.as_slice()).as_str(),
+    );
+    let repeated: Vec<(&str, &str)> = part_statuses(&RECORDED_CHECK_TASKS[..1], "0");
+    write_checks_part_log(
+        scratch.path(),
+        2,
+        checks_log_for(commit, repeated.as_slice()).as_str(),
+    );
+    let shares: String = scratch.path().to_string_lossy().into_owned();
+    let duplicate = check_checks_parts(2, shares.as_str(), commit);
+    assert_eq!(duplicate.status, 1);
+    assert!(
+        duplicate
+            .problems
+            .iter()
+            .any(|line| return line.contains("answered more than once")),
+        "{:?}",
+        duplicate.problems
+    );
+
+    let scratch = scratch_dir("checks-parts-commit-");
+    write_checks_part_log(
+        scratch.path(),
+        1,
+        checks_log_for("other", all.as_slice()).as_str(),
+    );
+    write_checks_part_log(scratch.path(), 2, checks_log_for(commit, &[]).as_str());
+    let shares: String = scratch.path().to_string_lossy().into_owned();
+    let wrong_commit = check_checks_parts(2, shares.as_str(), commit);
+    assert_eq!(wrong_commit.status, 1);
+    assert!(
+        wrong_commit
+            .problems
+            .iter()
+            .any(|line| return line.contains("checked commit other")),
+        "{:?}",
+        wrong_commit.problems
+    );
 }

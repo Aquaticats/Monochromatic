@@ -71,6 +71,18 @@ pub mod github_release_check_verdict;
 #[path = "github_release_check_shares.rs"]
 pub mod github_release_check_shares;
 
+/// The split checks parts and the one checks log their merge makes.
+#[path = "github_release_check_checks.rs"]
+pub mod github_release_check_checks;
+
+/// The nextest row reader and de-duplicating line appender of the share check.
+#[path = "github_release_check_log_lines.rs"]
+pub mod github_release_check_log_lines;
+
+/// The work of the GitHub release check's runner command line.
+#[path = "github_release_check_commands.rs"]
+pub mod github_release_check_commands;
+
 /// The list of tests a gate suite runs,
 /// read from nextest JSON and kept in a file.
 #[path = "suite_test_list.rs"]

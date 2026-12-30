@@ -121,13 +121,34 @@ pub fn checks_start_lines_of(
     checks_process: &str,
     checks_deadline_seconds: u64,
 ) -> Vec<String> {
+    return checks_start_lines_for_tasks_of(
+        checks_process,
+        checks_deadline_seconds,
+        RENTED_GATE_CHECK_TASKS,
+    );
+}
+
+/// What:
+///  `checks_start_lines_for_tasks_of` returns the detached start lines for the named checks.
+/// Why:
+///  one GitHub checks job runs one part of the recorded checks on its own machine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checksStartLinesForTasksOf({ checksProcess, checksDeadlineSeconds, tasks }): string[]
+/// ```
+pub fn checks_start_lines_for_tasks_of(
+    checks_process: &str,
+    checks_deadline_seconds: u64,
+    tasks: &[&str],
+) -> Vec<String> {
     let mut lines: Vec<String> = vec![
         format!(": > {RENTED_GATE_CHECKS_LOG}"),
         format!("{checks_process}=''"),
     ];
     // `path_assignment` puts the repository's package commands first on each check's search path.
     let path_assignment: String = check_path_assignment();
-    for &task in RENTED_GATE_CHECK_TASKS {
+    for &task in tasks {
         let source_name: String = check_source_name_of(task);
         let mut words: Vec<&str> = CHECK_PROGRAM_WORDS.to_vec();
         words.push(task);

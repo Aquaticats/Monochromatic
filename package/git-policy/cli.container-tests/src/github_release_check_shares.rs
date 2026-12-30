@@ -13,10 +13,18 @@
 
 /// Import the marker the merged log ends with.
 use crate::gate_verdict_constants::GATE_EXIT_STATUS_MARKER;
-/// Import the gate verdict reader that checks controls,
+/// Import the nextest row reader and de-duplicating line appender.
+use crate::github_release_check_log_lines::{
+    nextest_result_row_of,
+    push_once,
+};
+/// Import the gate verdict readers that check controls,
 /// shadow,
 /// shells and btrfs skips.
-use crate::github_release_check_verdict::gate_final_status_of;
+use crate::github_release_check_verdict::{
+    gate_final_status_of,
+    gate_final_status_without_controls_of,
+};
 /// Import the stamped-line reader.
 use crate::rented_options_log_lines::timed_lines_of;
 /// Import the list reader that a share's list file is checked with.
@@ -35,14 +43,77 @@ pub const GATE_SHARE_ARTIFACT_PREFIX: &str = "gate-share-";
 pub const GATE_LOG_FILE_NAME: &str = "rented-gate.log";
 /// Name of the full test list file in a share artifact.
 pub const GATE_TEST_LIST_FILE_NAME: &str = "rented-gate-test-list.txt";
-/// Every stage a share's gate log must report with status zero.
-const REQUIRED_GATE_STAGES: &[&str] = &[
-    "base image",
-    "compile",
-    "pid-namespace controls",
-    "suite",
-    "clippy",
+/// Folder the beside job's log artifact is downloaded into under the shares folder.
+pub const GATE_BESIDE_FOLDER_NAME: &str = "gate-beside";
+
+/// Which job of the release check owes one gate stage.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum GateStageOwner {
+    /// Every suite share job owes it.
+    EveryShare,
+    /// The one job that runs the stages not divided among the shares owes it.
+    BesideTheShares,
+}
+
+/// One gate stage and the jobs that owe it.
+struct RequiredGateStage {
+    /// The stage name its line carries.
+    name: &'static str,
+    /// Every job that must report it green.
+    owners: &'static [GateStageOwner],
+}
+
+/// Every stage a gate log must report with status zero and the job that owes it.
+const REQUIRED_GATE_STAGES: &[RequiredGateStage] = &[
+    RequiredGateStage {
+        name: "base image",
+        owners: &[GateStageOwner::EveryShare, GateStageOwner::BesideTheShares],
+    },
+    RequiredGateStage {
+        name: "compile",
+        owners: &[GateStageOwner::EveryShare, GateStageOwner::BesideTheShares],
+    },
+    RequiredGateStage {
+        name: "pid-namespace controls",
+        owners: &[GateStageOwner::BesideTheShares],
+    },
+    RequiredGateStage {
+        name: "suite",
+        owners: &[GateStageOwner::EveryShare],
+    },
+    RequiredGateStage {
+        name: "clippy",
+        owners: &[GateStageOwner::BesideTheShares],
+    },
 ];
+
+/// Check the stages one job owes and name each missing or red one.
+fn check_stages_of(
+    role: &str,
+    owner: GateStageOwner,
+    texts: &[&str],
+    problems: &mut Vec<String>,
+) {
+    for required in REQUIRED_GATE_STAGES {
+        if !required.owners.contains(&owner) {
+            continue;
+        }
+        let stage: &str = required.name;
+        let prefix: String = format!("stage {stage}: ");
+        let found: Option<&&str> = texts
+            .iter()
+            .rev()
+            .find(|text| return text.starts_with(prefix.as_str()));
+        match found {
+            None => problems.push(format!("{role}: missing stage {stage}")),
+            Some(text) => {
+                if !text.ends_with("status 0") {
+                    problems.push(format!("{role}: stage {stage} is not status 0: {text}"));
+                }
+            }
+        }
+    }
+}
 
 /// The answer of checking every share.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -55,75 +126,6 @@ pub struct ShareGateCheck {
     /// Every fault found,
     /// in share order.
     pub problems: Vec<String>,
-}
-
-/// Whether one status word is a nextest result row tag.
-fn is_result_status(status: &str) -> bool {
-    if matches!(
-        status,
-        "PASS" | "FAIL" | "SKIP" | "UNRUN" | "LEAK" | "TIMEOUT"
-    ) {
-        return true;
-    }
-    return status.starts_with("SIG")
-        && status.len() > 3
-        && status[3..].chars().all(|character| {
-            return character.is_ascii_uppercase()
-                || character.is_ascii_digit()
-                || character == '_';
-        });
-}
-
-/// Parse one nextest result row into its status word and test name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function nextestResultRowOf(line: string): { status: string; name: string } | undefined
-/// ```
-fn nextest_result_row_of(line: &str) -> Option<(String, String)> {
-    let trimmed: &str = line.trim_start();
-    let bracket_at: usize = trimmed.find(" [")?;
-    let status: &str = &trimmed[..bracket_at];
-    if !is_result_status(status) {
-        return None;
-    }
-    let after_open: &str = &trimmed[bracket_at + 2..];
-    let close: usize = after_open.find(']')?;
-    let mut after: &str = &after_open[close + 1..];
-    if !after.starts_with(' ') {
-        return None;
-    }
-    after = &after[1..];
-    if after.starts_with('(') {
-        let progress_end: usize = after.find(')')?;
-        after = &after[progress_end + 1..];
-        if !after.starts_with(' ') {
-            return None;
-        }
-        after = &after[1..];
-    }
-    if after.contains('\r') {
-        return None;
-    }
-    let mut parts = after.splitn(2, ' ');
-    let suite: &str = parts.next()?;
-    let name: &str = parts.next()?.trim();
-    if suite.is_empty() || name.is_empty() {
-        return None;
-    }
-    return Some((status.to_string(), name.to_string()));
-}
-
-/// Add one line to the merged log only once.
-fn push_once(
-    lines: &mut Vec<String>,
-    seen: &mut BTreeSet<String>,
-    line: &str,
-) {
-    let owned: String = line.trim_end().to_string();
-    if seen.insert(owned.clone()) {
-        lines.push(owned);
-    }
 }
 
 /// Check every share's log and list and build the merged gate log.
@@ -200,7 +202,7 @@ pub fn check_gate_shares(
                 "share {index}: missing {GATE_EXIT_STATUS_MARKER} line"
             )),
             Some(status) => {
-                if gate_final_status_of(log.as_str(), status) != 0 {
+                if gate_final_status_without_controls_of(log.as_str(), status) != 0 {
                     problems.push(format!(
                         "share {index}: gate verdict is not green (gate-exit-status {status})"
                     ));
@@ -209,23 +211,12 @@ pub fn check_gate_shares(
         }
         let timed = timed_lines_of(log.as_str());
         let texts: Vec<&str> = timed.iter().map(|line| return line.text.as_str()).collect();
-        for stage in REQUIRED_GATE_STAGES {
-            let prefix: String = format!("stage {stage}: ");
-            let found: Option<&&str> = texts
-                .iter()
-                .rev()
-                .find(|text| return text.starts_with(prefix.as_str()));
-            match found {
-                None => problems.push(format!("share {index}: missing stage {stage}")),
-                Some(text) => {
-                    if !text.ends_with("status 0") {
-                        problems.push(format!(
-                            "share {index}: stage {stage} is not status 0: {text}"
-                        ));
-                    }
-                }
-            }
-        }
+        check_stages_of(
+            format!("share {index}").as_str(),
+            GateStageOwner::EveryShare,
+            texts.as_slice(),
+            &mut problems,
+        );
         for text in &texts {
             if text.starts_with("stage ") || text.contains("Summary [") {
                 push_once(&mut merged_lines, &mut merged_seen, text);
@@ -252,6 +243,48 @@ pub fn check_gate_shares(
         for name in &share_failed {
             problems.push(format!("share {index}: failed test {name}"));
         }
+    }
+    let beside_path: std::path::PathBuf = Path::new(shares_dir)
+        .join(GATE_BESIDE_FOLDER_NAME)
+        .join(GATE_LOG_FILE_NAME);
+    match std::fs::read_to_string(beside_path.as_path()) {
+        Ok(log) => {
+            let mut raw_status: Option<i32> = None;
+            for line in log.lines() {
+                if let Some(rest) = line.trim().strip_prefix(GATE_EXIT_STATUS_MARKER) {
+                    raw_status = rest.trim().parse::<i32>().ok();
+                }
+            }
+            match raw_status {
+                None => problems.push(format!(
+                    "beside job: missing {GATE_EXIT_STATUS_MARKER} line"
+                )),
+                Some(status) => {
+                    if gate_final_status_of(log.as_str(), status) != 0 {
+                        problems.push(format!(
+                            "beside job: gate verdict is not green (gate-exit-status {status})"
+                        ));
+                    }
+                }
+            }
+            let timed = timed_lines_of(log.as_str());
+            let texts: Vec<&str> = timed.iter().map(|line| return line.text.as_str()).collect();
+            check_stages_of(
+                "beside job",
+                GateStageOwner::BesideTheShares,
+                texts.as_slice(),
+                &mut problems,
+            );
+            for text in &texts {
+                if text.starts_with("stage ") || text.contains("Summary [") {
+                    push_once(&mut merged_lines, &mut merged_seen, text);
+                }
+            }
+        }
+        Err(error) => problems.push(format!(
+            "beside job: missing gate log {}: {error}",
+            beside_path.display()
+        )),
     }
     for name in &expected_names {
         match ran_by.get(name) {
@@ -293,33 +326,4 @@ pub fn check_gate_shares(
         log_text,
         problems,
     };
-}
-
-/// Check the shares,
-/// print the faults and write the merged gate log.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function writeCheckedShares(shareCount: number, sharesDir: string, gateLogPath: string): number
-/// ```
-pub fn write_checked_shares(
-    share_count: usize,
-    shares_dir: &str,
-    gate_log_path: &str,
-) -> i32 {
-    let checked: ShareGateCheck = check_gate_shares(share_count, shares_dir);
-    for problem in &checked.problems {
-        println!("error {problem}");
-    }
-    if let Some(parent) = Path::new(gate_log_path).parent()
-        && let Err(error) = std::fs::create_dir_all(parent)
-    {
-        eprintln!("the gate log folder could not be made: {error}");
-        return 1;
-    }
-    if let Err(error) = std::fs::write(gate_log_path, checked.log_text.as_str()) {
-        eprintln!("the merged gate log {gate_log_path} could not be written: {error}");
-        return 1;
-    }
-    return checked.status;
 }

@@ -19,7 +19,7 @@ use crate::remote_prepare_downloaded_release_constants::{
 /// Import the sampler,
 /// marks and check-start lines.
 use crate::remote_prepare_gate_check_lines::{
-    checks_start_lines_of,
+    checks_start_lines_for_tasks_of,
     mark_line_of,
     sampler_lines_of,
 };
@@ -82,14 +82,14 @@ pub fn gate_script_on_a_runner_of(
     ready_program: Option<&str>,
     account: &str,
 ) -> String {
-    return gate_script_on_a_runner_with_suite_partition_of(ready_program, account, None);
+    return gate_script_on_a_runner_with_choices_of(ready_program, account, None, false);
 }
 
 /// What:
 ///  `gate_script_on_a_runner_with_suite_partition_of` returns the gate script of one suite share.
 /// Why:
-///  The share runs the same gate stages and bounds its suite container to one nextest hash partition,
-///  and writes the image's full test list beside its log for the last check.
+///  The share runs the image stages and its suite partition,
+///  and skips the PID-namespace controls and Clippy that one other job runs once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -99,6 +99,33 @@ pub fn gate_script_on_a_runner_with_suite_partition_of(
     ready_program: Option<&str>,
     account: &str,
     suite_partition: Option<&str>,
+) -> String {
+    return gate_script_on_a_runner_with_choices_of(ready_program, account, suite_partition, false);
+}
+
+/// What:
+///  `gate_script_on_a_runner_without_suite_of` returns the script of the job that runs the once-only stages.
+/// Why:
+///  The PID-namespace controls and Clippy run in one job beside the shares,
+///  not in every share.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gateScriptOnARunnerWithoutSuiteOf(readyProgram, account): string
+/// ```
+pub fn gate_script_on_a_runner_without_suite_of(
+    ready_program: Option<&str>,
+    account: &str,
+) -> String {
+    return gate_script_on_a_runner_with_choices_of(ready_program, account, None, true);
+}
+
+/// Build the gate script with the chosen suite stage and the stages run once elsewhere skipped.
+fn gate_script_on_a_runner_with_choices_of(
+    ready_program: Option<&str>,
+    account: &str,
+    suite_partition: Option<&str>,
+    without_suite: bool,
 ) -> String {
     let mut lines: Vec<String> = vec![
         String::from("set -eu"),
@@ -157,13 +184,14 @@ pub fn gate_script_on_a_runner_with_suite_partition_of(
         mark_line_of(PROGRAM_START_MARK),
     ]);
     lines.extend(gate_program_lines_of(ready_program, RENTED_GATE_LOG));
-    let gate_call: String = match suite_partition {
-        Some(partition) => format!(
-            "\"$gate_program\" --suite-partition {} --suite-test-list-file {} 2>&1",
+    let gate_call: String = match (suite_partition, without_suite) {
+        (Some(partition), _) => format!(
+            "\"$gate_program\" --without-pid-namespace-controls --without-clippy --suite-partition {} --suite-test-list-file {} 2>&1",
             shell_quote(partition),
             shell_quote(RENTED_GATE_TEST_LIST)
         ),
-        None => String::from("\"$gate_program\" 2>&1"),
+        (None, true) => String::from("\"$gate_program\" --without-suite 2>&1"),
+        (None, false) => String::from("\"$gate_program\" 2>&1"),
     };
     lines.extend(vec![
         mark_line_of("gate-start"),
@@ -206,6 +234,29 @@ pub fn checks_script_on_a_runner_of(
     commit: &str,
     account: &str,
 ) -> String {
+    return checks_script_on_a_runner_for_tasks_of(
+        checks_deadline_seconds,
+        commit,
+        account,
+        crate::remote_prepare_gate_script_words::RENTED_GATE_CHECK_TASKS,
+    );
+}
+
+/// What:
+///  `checks_script_on_a_runner_for_tasks_of` returns the checks script for one part of the recorded checks.
+/// Why:
+///  two GitHub checks jobs each run part of the checks on a machine of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checksScriptOnARunnerForTasksOf(checksDeadlineSeconds, commit, account, tasks): string
+/// ```
+pub fn checks_script_on_a_runner_for_tasks_of(
+    checks_deadline_seconds: u64,
+    commit: &str,
+    account: &str,
+    tasks: &[&str],
+) -> String {
     let mut lines: Vec<String> = vec![
         String::from("set -eu"),
         String::from("export CONTAINER_LIMIT_DISK_WEIGHT=off"),
@@ -241,9 +292,10 @@ pub fn checks_script_on_a_runner_of(
     lines.push(step_wait_line_of("podman-shadow-proof"));
     lines.push(mark_line_of("install-end"));
     lines.push(mark_line_of("checks-start"));
-    lines.extend(checks_start_lines_of(
+    lines.extend(checks_start_lines_for_tasks_of(
         "checks_process",
         checks_deadline_seconds,
+        tasks,
     ));
     lines.push(format!(
         "printf '%s {CHECKS_COMMIT_MARK} %s\\n' \"$(date +%s)\" {} >> {RENTED_GATE_CHECKS_LOG}",
@@ -253,7 +305,7 @@ pub fn checks_script_on_a_runner_of(
         String::from("for checks_pid in $checks_process; do wait \"$checks_pid\" || true; done"),
         String::from("checks_failed=0"),
     ]);
-    for &task in crate::remote_prepare_gate_script_words::RENTED_GATE_CHECK_TASKS {
+    for &task in tasks {
         let source_name: String = check_source_name_of(task);
         lines.push(format!(
             "if ! grep --quiet ' {CHECK_END_MARK} {source_name} 0$' {RENTED_GATE_CHECKS_LOG}; then checks_failed=1; fi"

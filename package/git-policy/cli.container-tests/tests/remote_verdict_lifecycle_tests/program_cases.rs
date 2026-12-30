@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 
+use git_policy_cli_container_tests::container_image_containerfile::RUN_ARGUMENTS;
 use git_policy_cli_container_tests::guest_script_host_paths::basename_posix;
 use git_policy_cli_container_tests::remote_verdict_program::{
     GateProgramEnvironment,
@@ -37,6 +38,9 @@ fn run_program(
         image_tag: Some(String::from("custom-tag")),
         suite_partition: None,
         suite_test_list_file: None,
+        run_pid_namespace_controls: true,
+        run_suite: true,
+        run_clippy: true,
     };
     let crate_directory: PathBuf = scratch_dir("program-crate").path().join("cli");
     let mut console = RecordingConsole::new(step_clock(), 0);
@@ -223,6 +227,9 @@ fn release_check_gate_program_with_partition_lists_and_partitions_the_suite() {
         image_tag: Some(String::from("custom-tag")),
         suite_partition: Some(String::from("hash:1/4")),
         suite_test_list_file: Some(list_text.clone()),
+        run_pid_namespace_controls: true,
+        run_suite: true,
+        run_clippy: true,
     };
     let crate_directory: PathBuf = scratch_dir("program-partition-crate").path().join("cli");
     let mut console = RecordingConsole::new(step_clock(), 0);
@@ -248,13 +255,136 @@ fn release_check_gate_program_with_partition_lists_and_partitions_the_suite() {
                 .any(|word| return word.ends_with("-suite"));
         })
         .expect("suite command");
+    let image_at: usize = suite
+        .args
+        .iter()
+        .position(|word| return word == "sha256:image-id")
+        .expect("the image argument");
+    let command_words: Vec<&str> = suite.args[image_at + 1..]
+        .iter()
+        .map(String::as_str)
+        .collect();
+    let mut expected: Vec<&str> = RUN_ARGUMENTS.to_vec();
+    expected.extend(["--partition", "hash:1/4"]);
+    assert_eq!(command_words, expected);
+}
+
+/// What:
+///  a share skips the PID-namespace controls and Clippy,
+///  and the beside job skips the suite.
+/// Why:
+///  those stages run once in the whole release check,
+///  not once in every share.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(calls.order).not.toContain('pid-controls-job');
+///
+/// ```
+#[test]
+fn release_check_gate_program_runs_only_the_stages_its_job_owes() {
+    let scratch = scratch_dir("program-share-stages");
+    let share = FakeProgram::default();
+    let environment = GateProgramEnvironment {
+        image_tag: Some(String::from("custom-tag")),
+        suite_partition: None,
+        suite_test_list_file: None,
+        run_pid_namespace_controls: false,
+        run_suite: true,
+        run_clippy: false,
+    };
+    let crate_directory: PathBuf = scratch_dir("program-share-crate").path().join("cli");
+    let mut console = RecordingConsole::new(step_clock(), 0);
+    let status: i32 = run_the_gate_program(
+        &share,
+        &environment,
+        crate_directory.as_path(),
+        scratch.path(),
+        &mut console,
+    )
+    .expect("program returns");
+    assert_eq!(status, 0);
+    let calls = share.calls.borrow();
+    assert!(!calls.order.contains(&String::from("pid-controls-job")));
+    assert!(!calls.order.contains(&String::from("clippy-toolchain")));
+    assert!(!calls.order.contains(&String::from("clippy-job")));
+    assert!(calls.order.contains(&String::from("suite-job")));
     assert!(
-        suite
-            .args
-            .windows(2)
-            .any(|pair| return pair[0] == "--partition" && pair[1] == "hash:1/4"),
-        "{:?}",
-        suite.args
+        !console
+            .stdout
+            .iter()
+            .any(|line| return line.starts_with("stage pid-namespace controls:"))
+    );
+    assert!(
+        !console
+            .stdout
+            .iter()
+            .any(|line| return line.starts_with("stage clippy:"))
+    );
+    assert!(
+        console
+            .stdout
+            .iter()
+            .any(|line| return line.starts_with("stage suite:"))
+    );
+}
+
+/// What:
+///  the beside job runs the PID-namespace controls and Clippy and skips the suite.
+/// Why:
+///  no share repeats these two stages,
+///  and the beside job builds no suite container.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(calls.order).toContain('pid-controls-job');
+/// expect(calls.order).toContain('clippy-job');
+/// expect(calls.order).not.toContain('suite-job');
+/// ```
+#[test]
+fn release_check_gate_program_without_suite_runs_controls_and_clippy() {
+    let scratch = scratch_dir("program-beside-stages");
+    let beside = FakeProgram::default();
+    let environment = GateProgramEnvironment {
+        image_tag: Some(String::from("custom-tag")),
+        suite_partition: None,
+        suite_test_list_file: None,
+        run_pid_namespace_controls: true,
+        run_suite: false,
+        run_clippy: true,
+    };
+    let crate_directory: PathBuf = scratch_dir("program-beside-crate").path().join("cli");
+    let mut console = RecordingConsole::new(step_clock(), 0);
+    let status: i32 = run_the_gate_program(
+        &beside,
+        &environment,
+        crate_directory.as_path(),
+        scratch.path(),
+        &mut console,
+    )
+    .expect("program returns");
+    assert_eq!(status, 0);
+    let calls = beside.calls.borrow();
+    assert!(calls.order.contains(&String::from("pid-controls-job")));
+    assert!(calls.order.contains(&String::from("clippy-job")));
+    assert!(!calls.order.contains(&String::from("suite-job")));
+    assert!(
+        console
+            .stdout
+            .iter()
+            .any(|line| return line.starts_with("stage pid-namespace controls:"))
+    );
+    assert!(
+        console
+            .stdout
+            .iter()
+            .any(|line| return line.starts_with("stage clippy:"))
+    );
+    assert!(
+        !console
+            .stdout
+            .iter()
+            .any(|line| return line.starts_with("stage suite:"))
     );
 }
 
@@ -340,6 +470,9 @@ fn program_starts_no_test_when_the_image_does_not_say_its_git() {
         image_tag: None,
         suite_partition: None,
         suite_test_list_file: None,
+        run_pid_namespace_controls: true,
+        run_suite: true,
+        run_clippy: true,
     };
     let mut console = RecordingConsole::new(step_clock(), 0);
     let refusal = run_the_gate_program(
