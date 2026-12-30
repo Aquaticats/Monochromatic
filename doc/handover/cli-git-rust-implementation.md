@@ -31,47 +31,40 @@ in `doc/troubleshooting/` and in the lane evidence files `doc/handover/cli-git-*
 The append-only log that preceded this page ends at commit `e10b8186bc`;
 `git show e10b8186bc:doc/handover/cli-git-rust-implementation.md` prints it.
 
-## Current state at 2026-12-28 18:56
+## Current state at 2026-12-29T19:17:42-05:00
 
 - Git wrapper.
-  Release `0.6.1-alpha.150` is installed for the account since the morning of 2026-12-28.
+  Release `0.6.1-alpha.151` is installed for the account since the morning of 2026-12-29.
   It went out through the publishing workflow at GitHub,
   which tests,
   checks and publishes in one run.
+  The next release,
+  `0.6.1-alpha.152`,
+  is ready and waits only for the owner's yes ([questions for the owner][owner-questions]).
   Root's half is still `0.6.1-alpha.149` and needs one touch of the owner's security key,
-  asked and not answered.
+  asked on 2026-12-28 and 2026-12-29 and not answered.
   The same touch also installs the drop-in of [the silent journal's page][silent-journal],
   section "Mount /var/log before the flush".
 - Release rule (WNR):
   only an alpha for a critical bug or speed fix goes out without the owner;
   every other release waits for the owner's yes.
-- `cargo-shadow` `0.1.5-alpha.72` is out.
-  On `main` and not yet released:
-  its cleanup judges build folders inside a checkout by age.
-  It works on the owner's computer after its next release.
-- On `main` since `0.6.1-alpha.150`,
-  for the next release:
-  a typed push of a branch that is not checked out merges by itself,
-  and that branch follows the merge (task 378);
-  a forced clean deletes a nested repository and logs it (task 377);
-  a kept worktree is named once for one reason (task 379);
-  a typed push asks again when the remote moved (task 258);
-  the relink tools of a new worktree run side by side,
-  and the add waits a quarter of a second for a busy commit service in place of two seconds (task 114);
-  the relink has a lane of its own in the commit service,
-  so no housekeeping stands before it,
-  and a stopping service says that it takes no work in place of closing without a word (task 369);
-  `cancel-worktree-removal` no longer calls a removal cancelled that never was,
-  a fault since `0.6.1-alpha.149` that the first run of an unused test found (task 362).
-  For the checks:
+- `cargo-shadow` `0.1.5-alpha.73` is out and installed on 2026-12-29;
+  its cleanup also clears old build intermediates inside a checkout by their age.
+- For the checks:
   a try on a rented machine runs the second test package too,
+  adds the tests of changed Rust source files,
+  checks every changed Rust package's format and Clippy,
+  and runs the controls that ask for Btrfs on a Btrfs folder;
   tests that took a minute take seconds,
   and the Git packages of the push checks come from a cache.
-- The push check of `main` is green since 2026-12-28 14:13.
-  Every ZFS guest test that had no program to start it has one now,
-  except eleven modules that need a service,
-  a reboot or an archive of the library.
-  The nightly run has to show that the two fuzz tasks of `cli.fuzz` are green again (task 355).
+- The run of `main` that tests version `0.6.1-alpha.152` is green since 2026-12-29 18:28.
+  Every ZFS guest test that had no program to start it has one now:
+  the workflow runs the joined modules,
+  and its restart job runs the two that need a restart.
+  The four live tests of a worktree removal run there too,
+  built in a job of their own.
+  Both fuzz tasks of `cli.fuzz` were green in the nightly run of 2026-12-29
+  ([52520269677](https://github.com/Aquaticats/Monochromatic/actions/runs/52520269677)).
 - `mvm`.
   `auto` is the combined provider of this computer,
   Beam,
@@ -90,20 +83,20 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   7191,
   7243 and 6556 have not been met since their repair;
   6996 was met again on 2026-12-24.
-  The owner's four answers of 2026-12-24 stand in [their record][owner-answers-2026-12-24].
+  The owner's four answers of 2026-12-24 stand in [their record][owner-answers-2026-12-24],
+  and the answers of 2026-12-29 stand in [their record][owner-answers-2026-12-29].
 - Filings ready for review:
   `ivpn/desktop-app#719` with pull request `#720`,
   and `evilsocket/opensnitch#1727` with pull request `#1728`.
   A maintainer's reply is the owner's to answer.
-- Unchanged earlier:
-  branch `fix/a-value-under-the-empty-key-can-be-read-and-deleted` stands unmerged on `origin`;
+- Earlier notes:
   `@monochromatic-dev/type-guard-core` is not on npm;
   the unit `github-refusal-watch-20261218` stands in [what to check after the owner's next reboot][next-reboot].
 
 ## Open work
 
 Task numbers are the session's task list.
-The items of the wrapper's releases hold the state of 2026-12-28 18:56.
+The items of the wrapper's releases hold the state of 2026-12-29T19:17:42-05:00.
 
 ### With authors
 
@@ -114,30 +107,34 @@ and goes to `main` without a whole GitHub run first
 the run of `main` is the whole test.
 A change of ZFS code gets one run of the ZFS suite before.
 
-- A commit helper that takes over from a killed one waits for the Git its predecessor started,
-  and does not call a landed commit "moved"
-  (task 363,
-  branch `test/git-policy-cli-a-stand-in-takes-the-service-a-command-started`).
-  Afterwards ten whole rounds with 32 tests at once decide whether GitHub runs that many
+- A first push the program makes a second time records its upstream
+  (branch `fix/git-policy-cli-a-first-push-asked-again-records-its-upstream`).
+- Two checks that were red in that nightly run are mended:
+  the screen reader test of the nested session hears no dialog
+  (branch `fix/nested-wayland-session-cli-the-screen-reader-test-hears-the-dialog`),
+  and a rescan of the music player once kept a deleted file
+  (branch `fix/music-player-desktop-app-a-rescan-sees-a-file-that-just-went`).
+- The mount request of a killed add stays unanswered in its ZFS test
+  (branch `test/git-policy-cli-a-killed-adds-mount-request-stays-unanswered`).
+- Nine more library tests that need a real ZFS pool are run by no workflow yet;
+  the job that builds the library's test program for the GitHub ZFS run can carry them.
+- Ten whole rounds with 32 tests at once on a GitHub-like machine are still needed
+  before the push check runs two tests for each processor again;
+  the wrapper holds one test for each processor until then
   (`package/git-policy/cli/doc/where-the-tests-spend-their-time.md`,
   "More tests at once").
-- A landed worktree whose tip another branch took over is removed,
-  and a fresh one that was only updated from `origin/main` stays
-  (task 382,
-  branch `fix/git-policy-cli-a-branch-that-made-its-tip-is-swept-after-a-fast-forward`).
-- Five more groups of ZFS guest tests start from the workflow
-  (task 362,
-  branch `test/zfs-request-to-openzfs-kernel-device-five-more-test-modules-start-from-the-workflow`).
-  Six are left;
-  four of them need a restart of the machine.
 
 ### For the owner, asked when the owner is there
 
 - Whether the relink may go on after the add has answered
   (task 114,
-  with new numbers after task 369).
-- The next releases of the wrapper and of `cargo-shadow`.
-- The touch of the key.
+  with new numbers after task 369;
+  [where the seconds of an ordinary worktree add go][add-seconds] records the steps and the candidates,
+  and the owner has chosen none).
+- The yes for `0.6.1-alpha.152`,
+  in [questions for the owner][owner-questions].
+- The touch of the key,
+  asked in [questions for the owner][owner-questions] on 2026-12-28 and 2026-12-29.
 
 ### Write rounds
 
@@ -158,11 +155,9 @@ Each repair is in the installed release and has not been seen at work yet:
   and a commit left out of a held batch says so (task 310);
 - two commands that meet one saved merge finish it (task 298),
   and an open merge that Git resolved itself blocks nothing (task 356);
-- the commit service never runs out of open files (task 317);
 - a stale list of Git refuses nothing (task 320),
   and an index lock whose writer was killed half way goes on proof (task 322);
 - a killed removal finishes after a reboot (task 321);
-- the build folder of a new worktree stays small (task 330);
 - a mounted worktree is never called unmounted (task 343).
 
 The touch of the key comes first for those that need root's half;
@@ -173,8 +168,7 @@ and make one real add.
 ### `mvm`
 
 - Machines on the Windows computer (task 170):
-  Linux machines without a network under Hyper-V,
-  and a long command that keeps its whole output in memory.
+  Linux machines without a network under Hyper-V.
 - Machines on the Mac (task 171):
   a Windows base for Arm that needs no click,
   and `run-commit` as a measured check.
@@ -182,8 +176,6 @@ and make one real add.
   and each job gets the processors it uses (task 181):
   what is left is one measured day.
 - The image with the dev tools stays in the cloud for a day (task 27).
-- The fuzz smoke check fits into 16 GiB (task 227):
-  the nightly run shows it.
 
 ### Small things nobody has met
 
@@ -209,8 +201,7 @@ and make one real add.
   7298 (one shallow fetch cuts history),
   7310 (a refused clone is compared entry by entry),
   7313 (conflict markers in untouched files),
-  7315 (commit service housekeeping,
-  task 369) and 7333 (a Beam command may not start).
+  7315 (commit service housekeeping) and 7333 (a Beam command may not start).
 - Daily update and Pi:
   7118 (pnpm lock update fails on an unused weval patch),
   7119 (`logger-core.fuzz` lint:types inside the daily update),
@@ -334,6 +325,8 @@ Each is the owner's and stays in force until the owner changes it.
 [judgment]: ../decision/wrapper-merges-and-publishes-do-not-wait-for-reviews-or-mutation-runs.md
 [alpha-checks]: ../decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md
 [owner-answers-2026-12-24]: ../decision/owner-answers-of-2026-12-24-on-the-file-index-containers-test-builds-and-the-report-to-git.md
+[owner-answers-2026-12-29]: ../decision/owner-answers-of-2026-12-29-on-two-releases-three-issues-and-the-backup-of-branches.md
+[add-seconds]: ../planning/where-the-seconds-of-an-ordinary-worktree-add-go-2026-12-29.md
 [buildah]: ../troubleshooting/buildah-context-overlay-keeps-a-zfs-worktree-busy.md
 [aws-plan]: ../planning/mvm-aws-backend-what-it-needs-and-what-the-owner-decides.md
 [add-cost]: ../../package/git-policy/cli/doc/what-the-steps-of-a-worktree-add-cost-after-alpha-143.md

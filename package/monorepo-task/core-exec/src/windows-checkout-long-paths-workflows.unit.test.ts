@@ -429,6 +429,11 @@ const DYNAMIC_MATRIX_ROWS: ReadonlyMap<string, readonly MatrixRow[]> = new Map<s
     'needs.build.outputs.matrix',
     [],
   ],
+  // The share of the library's own ZFS tests takes its splits from the job that builds the library, on the same label.
+  [
+    'needs.library-build.outputs.matrix',
+    [],
+  ],
   // Its test, publish and release jobs take a matrix too, and every one of them runs on a fixed Linux label.
   [
     'needs.detect.outputs.crate_tests',
