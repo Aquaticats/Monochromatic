@@ -108,6 +108,24 @@ use crate::judging_the_turns::{
     Figure,
 };
 
+/// Import the thread's processor clock.
+/// What:
+///     `ClockId::ThreadCPUTime` picks the clock that counts only this thread's processor time,
+///     `clock_gettime` reads it,
+///     and `Timespec` is its seconds-and-nanoseconds record.
+/// Why:
+///     The byte-passing control runs in this test's own thread,
+///     and its time must leave out waiting for a free processor on a busy computer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: process.threadCpuUsage()
+/// ```
+use rustix::time::{
+    ClockId,
+    Timespec,
+    clock_gettime,
+};
 /// Import the file functions.
 /// What:
 ///     `fs` is the part of the standard library that reads,
@@ -115,13 +133,25 @@ use crate::judging_the_turns::{
 ///     creates and removes files and folders.
 /// Why:
 ///     The test writes its rules and corpus files into a disposable folder
-///     and removes them when it is done.
+///     and removes them when it is done,
+///     and the byte-passing control reads the same corpus files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+/// import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 /// ```
 use std::fs;
+/// Import the hiding of a value from the optimiser.
+/// What:
+///     `black_box(x)` returns `x` while telling the compiler to assume it is used.
+/// Why:
+///     The control's byte computation must not be removed as dead code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No 1:1 equivalent: TypeScript has no such compiler hint.
+/// ```
+use std::hint::black_box;
 /// Import the owned path type.
 /// What:
 ///     `PathBuf` owns a path's text and may be appended to;
@@ -587,31 +617,52 @@ fn processor_time_of_a_turn(command: &mut ProcessCommand) -> Duration {
 }
 
 /// What:
-///     The two arms that take turns:
-///     a clean scan of the corpus and the same program's `--version` answer.
+///     The control one measurement compares the scan against.
 /// Why:
-///     Both arms start the same built program with the same environment and folder,
-///     so a busy computer's scheduling touches both alike.
+///     One fixture measures the version control and both byte-passing controls in the same run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type AScanAndVersion = Fixture;
+/// type ControlKind = 'version' | 'byteSum' | 'byteScalar';
 /// ```
-struct AScanAndVersion {
-    /// The fixture whose rules and corpus the scan reads.
-    fixture: Fixture,
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ControlKind {
+    /// The same binary's `--version` answer.
+    Version,
+    /// Reading the corpus files and summing each file's bytes with one `black_box` at the end.
+    ByteSum,
+    /// Reading the corpus files and summing each byte through `black_box` on every byte.
+    ByteScalar,
 }
 
 /// What:
-///     `impl TimeASide for AScanAndVersion` gives the comparison the one method it asks for.
+///     The two arms that take turns:
+///     a clean scan of the corpus and one of the controls.
+/// Why:
+///     Both arms use the same fixture,
+///     so a candidate control is judged against the same scan in the same run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AScanAndControl = Fixture;
+/// ```
+struct AScanAndControl {
+    /// The fixture whose rules and corpus the scan reads.
+    fixture: Fixture,
+    /// Which control takes the control turns.
+    control: ControlKind,
+}
+
+/// What:
+///     `impl TimeASide for AScanAndControl` gives the comparison the one method it asks for.
 /// Why:
 ///     The comparison lets each side take turns through this method.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // AScanAndVersion implements TimeASide
+/// // AScanAndControl implements TimeASide
 /// ```
-impl TimeASide for AScanAndVersion {
+impl TimeASide for AScanAndControl {
     /// What:
     ///     Runs one turn of the subject scan or the control's `--version` answer and answers its processor time.
     /// Why:
@@ -662,18 +713,94 @@ impl TimeASide for AScanAndVersion {
                 command.arg(file);
             }
         } else {
-            // What:     `.arg("--version")` asks the same program to print its version and exit before loading rules.
-            // Why:      This is the control: the same program's start and argument parsing, without scanning.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // command.arg('--version');
-            // ```
-            command.arg("--version");
+            return match self.control {
+                ControlKind::Version => {
+                    // What:     `.arg("--version")` asks the same program to print its version and exit before loading rules.
+                    // Why:      This is the old control: the same program's start and argument parsing, without scanning.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // command.arg('--version');
+                    // ```
+                    command.arg("--version");
+                    processor_time_of_a_turn(&mut command)
+                }
+                ControlKind::ByteSum => read_and_sum_each_file(&self.fixture.files),
+                ControlKind::ByteScalar => read_and_sum_each_byte(&self.fixture.files),
+            };
         }
-        // The turn's processor time.
+        // The subject turn's processor time.
         return processor_time_of_a_turn(&mut command);
     }
+}
+
+/// What:
+///     Reads the thread's processor time as a duration.
+/// Why:
+///     The in-process controls are timed on the measuring thread's own processor time,
+///     so waiting for a processor is not counted.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function threadProcessorTime(): number
+/// ```
+fn thread_processor_time() -> Duration {
+    let now: Timespec = clock_gettime(ClockId::ThreadCPUTime);
+    let nanoseconds: u32 = u32::try_from(now.tv_nsec)
+        .expect("a clock reading holds less than a thousand million nanoseconds");
+    return Duration::new(now.tv_sec.unsigned_abs(), nanoseconds);
+}
+
+/// What:
+///     Reads every corpus file and sums its bytes,
+///     hiding one sum from the optimiser,
+///     and answers the thread processor time that took.
+/// Why:
+///     This is a candidate control that does work of the scan's own kind without calling any scanner code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readAndSumEachFile(files: string[]): Duration
+/// ```
+fn read_and_sum_each_file(files: &[PathBuf]) -> Duration {
+    let started: Duration = thread_processor_time();
+    let mut total: u64 = u64::default();
+    for file in files {
+        let bytes: Vec<u8> = fs::read(file).expect("read a corpus file for the byte control");
+        let mut sum: u64 = u64::default();
+        for byte in &bytes {
+            sum = sum.wrapping_add(u64::from(*byte));
+        }
+        total = total.wrapping_add(black_box(sum));
+    }
+    black_box(total);
+    return thread_processor_time().saturating_sub(started);
+}
+
+/// What:
+///     Reads every corpus file and adds each byte through `black_box`,
+///     and answers the thread processor time that took.
+/// Why:
+///     This candidate control keeps every byte addition opaque so the loop cannot vectorise,
+///     showing whether that follows the machine better than the end-only `black_box`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readAndSumEachByte(files: string[]): Duration
+/// ```
+fn read_and_sum_each_byte(files: &[PathBuf]) -> Duration {
+    let started: Duration = thread_processor_time();
+    let mut total: u64 = u64::default();
+    for file in files {
+        let bytes: Vec<u8> = fs::read(file).expect("read a corpus file for the byte control");
+        let mut sum: u64 = u64::default();
+        for byte in &bytes {
+            sum = black_box(sum.wrapping_add(u64::from(*byte)));
+        }
+        total = total.wrapping_add(sum);
+    }
+    black_box(total);
+    return thread_processor_time().saturating_sub(started);
 }
 
 /// What:
@@ -735,8 +862,9 @@ fn a_clean_scan_stays_within_the_bound_beside_the_same_binarys_version() {
         "the regex rule did not match the planted line: {stderr}"
     );
     // The value the comparison asks for turns.
-    let mut programs: AScanAndVersion = AScanAndVersion {
+    let mut programs: AScanAndControl = AScanAndControl {
         fixture,
+        control: ControlKind::Version,
     };
     // What:     `compare_two_programs` takes the warm-up and counted turns in changing order,
     //           then answers a judgement whose `.expect_within` prints every number
@@ -761,4 +889,55 @@ fn a_clean_scan_stays_within_the_bound_beside_the_same_binarys_version() {
         },
     )
     .expect_within("a clean scan against the same binary's --version, processor time");
+}
+
+/// What:
+///     A bound above every measured candidate ratio,
+///     so a candidate measurement never fails on its bound.
+/// Why:
+///     Temporary probe measurements only read the ratio;
+///     the final test uses its chosen bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PROBE_BOUND = 1000.0;
+/// ```
+const PROBE_BOUND: f64 = 1_000.0;
+
+/// What:
+///     Measures every candidate control against the scan in the same run and prints each ratio.
+/// Why:
+///     The candidate whose ratios lie closest together across machines is the one to keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('measures the control candidates', () => { ... });
+/// ```
+#[test]
+fn measure_control_candidates() {
+    for (label, control) in [
+        ("candidate_a_version", ControlKind::Version),
+        ("candidate_b_byte_sum", ControlKind::ByteSum),
+        ("candidate_c_byte_scalar", ControlKind::ByteScalar),
+    ] {
+        let fixture: Fixture = write_fixture(label);
+        let mut programs: AScanAndControl = AScanAndControl {
+            fixture,
+            control,
+        };
+        let judged = compare_two_programs(
+            &mut programs,
+            Rounds {
+                warm_up: WARM_UP_ROUNDS,
+                at_least: COUNTED_ROUNDS,
+                at_most: COUNTED_ROUNDS_AT_MOST,
+            },
+            Bounds {
+                figure: Figure::NearFastest,
+                most_times: PROBE_BOUND,
+                most_control_spread: MOST_SPREAD_OF_VERSION,
+            },
+        );
+        judged.expect_within(label);
+    }
 }
