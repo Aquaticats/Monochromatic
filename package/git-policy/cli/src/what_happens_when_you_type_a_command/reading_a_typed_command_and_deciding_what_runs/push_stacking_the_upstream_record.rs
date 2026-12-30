@@ -87,9 +87,7 @@ fn last_text(
 ) -> Option<String> {
     for entry in snapshot.entries().iter().rev() {
         if entry.key == key {
-            let Some(bytes) = entry.value.as_deref() else {
-                return None;
-            };
+            let bytes = entry.value.as_deref()?;
             return Some(String::from_utf8_lossy(bytes).trim().to_owned());
         }
     }
@@ -183,12 +181,8 @@ fn auto_branch_of(
     if !configured.sets_up_upstream {
         return None;
     }
-    let Some(branch) = current_branch else {
-        return None;
-    };
-    let Some(shape) = push_shape(region) else {
-        return None;
-    };
+    let branch = current_branch?;
+    let shape = push_shape(region)?;
     if !shape.refspecs.is_empty() || shape.branches || shape.tags || shape.mirror || shape.deletes {
         return None;
     }
@@ -229,7 +223,7 @@ pub(crate) fn upstream_request(
         return UpstreamRequest::default();
     };
     let explicit: bool = is_enabled(&parsed, SET_UPSTREAM);
-    let Some(snapshot) = snapshot else {
+    let Some(available) = snapshot else {
         return UpstreamRequest {
             explicit,
             auto_branch: None,
@@ -237,14 +231,14 @@ pub(crate) fn upstream_request(
         };
     };
     let setup_rebase: bool = matches!(
-        last_text(snapshot, "branch.autosetuprebase").as_deref(),
+        last_text(available, "branch.autosetuprebase").as_deref(),
         Some(value)
             if value.eq_ignore_ascii_case("always") || value.eq_ignore_ascii_case("remote")
     );
     let auto_branch: Option<String> = if explicit {
         None
     } else {
-        auto_branch_of(region, configured, snapshot, current_branch)
+        auto_branch_of(region, configured, available, current_branch)
     };
     return UpstreamRequest {
         explicit,
@@ -273,10 +267,7 @@ pub(crate) fn current_branch_of(git: &PushGit) -> Option<String> {
     let full: String = String::from_utf8_lossy(answer.stdout.as_slice())
         .trim()
         .to_owned();
-    return match full.strip_prefix("refs/heads/") {
-        Some(name) => Some(name.to_owned()),
-        None => None,
-    };
+    return full.strip_prefix("refs/heads/").map(str::to_owned);
 }
 
 /// What:

@@ -280,6 +280,24 @@ fn configured_push(snapshot: &ConfigSnapshot) -> ConfiguredPush {
 }
 
 /// What:
+///  The directory the typed push's Git works in,
+///  after its global options that change directory.
+/// Why:
+///  The push and the questions before it name the same repository through this directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function workingDirectoryOf(start, globalPrefix): string | undefined
+/// ```
+fn working_directory_of(
+    start: &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory,
+    global_prefix: &[OsString],
+) -> Option<PathBuf> {
+    let directory = start.path()?;
+    return Some(effective_directory(directory, global_prefix));
+}
+
+/// What:
 ///  Turn the forward of a plain push that may be integrated into a run that can integrate it,
 ///  and put the Git LFS upload in front of every push that publishes.
 /// Why:
@@ -371,10 +389,7 @@ pub(crate) fn stack_if_push(
             String::new()
         };
         let global_prefix: &[OsString] = &command.arguments[..command.subcommand_index];
-        let working_directory: Option<PathBuf> = match start.path() {
-            Some(directory) => Some(effective_directory(directory, global_prefix)),
-            None => None,
-        };
+        let working_directory: Option<PathBuf> = working_directory_of(start, global_prefix);
         let starting: &Path = start.path().unwrap_or(Path::new("."));
         let repository_prefix: Vec<OsString> = after_the_directory_changes(starting, global_prefix);
         let current_branch: Option<String> = if configured.sets_up_upstream {
