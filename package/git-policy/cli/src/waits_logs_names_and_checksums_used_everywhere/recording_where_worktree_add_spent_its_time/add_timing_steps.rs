@@ -105,6 +105,7 @@ pub struct EnteredStep {
 
 impl EnteredStep {
     /// Whether a recording took this step.
+    #[cfg(test)]
     pub(crate) fn is_recorded(self) -> bool {
         return self.frame.is_some();
     }
