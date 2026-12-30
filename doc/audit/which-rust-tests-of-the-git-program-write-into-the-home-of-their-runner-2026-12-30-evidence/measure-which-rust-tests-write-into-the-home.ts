@@ -29,6 +29,7 @@ const RUNNER_RELATIVE =
   'doc/audit/which-rust-tests-of-the-git-program-write-into-the-home-of-their-runner-2026-12-30-evidence/runner-that-gives-one-rust-test-a-fresh-home.ts';
 const CRATE_RELATIVE = 'package/git-policy/cli';
 const LOG_TAIL_LINES = 60;
+const FIXTURE_ROOT = '/f';
 
 /**
  One shell word quoted for POSIX sh.
@@ -133,15 +134,22 @@ function prepareFolders(runner: string): { readonly gid: number; readonly uid: n
   const account = ordinaryAccountOf();
   mkdirSync('/h', { mode: 0o755, recursive: true });
   mkdirSync('/r', { mode: 0o755, recursive: true });
+  mkdirSync(FIXTURE_ROOT, { mode: 0o755, recursive: true });
   mkdirSync('/root/measure', { mode: 0o755, recursive: true });
   mkdirSync('/root/.cargo', { mode: 0o755, recursive: true });
   mkdirSync('/home/ubuntu', { mode: 0o755, recursive: true });
   mkdirSync('/home/ubuntu/temp/agent', { mode: 0o755, recursive: true });
   chmodSync('/root', 0o755);
+  chmodSync(FIXTURE_ROOT, 0o755);
+  chmodSync('/home/ubuntu/temp', 0o755);
+  chmodSync('/home/ubuntu/temp/agent', 0o755);
   chownSync('/h', account.uid, account.gid);
   chownSync('/r', account.uid, account.gid);
+  chownSync(FIXTURE_ROOT, account.uid, account.gid);
   chownSync('/root/measure', account.uid, account.gid);
   chownSync('/home/ubuntu', account.uid, account.gid);
+  chownSync('/home/ubuntu/temp', account.uid, account.gid);
+  chownSync('/home/ubuntu/temp/agent', account.uid, account.gid);
   chmodSync(runner, 0o755);
   const chownStatus: number = statusOf(
     'chown',
@@ -167,6 +175,7 @@ const environmentWords: readonly string[] = [
   `CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER=${runner}`,
   `RUST_HOME_AUDIT_RESULTS=${options.results}`,
   'RUST_HOME_AUDIT_ORDINARY_HOME=/home/ubuntu',
+  `CLI_GIT_TEST_ROOT=${FIXTURE_ROOT}`,
   'CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1',
   'CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1',
   'CLI_GIT_REQUIRE_REAL_GIT_LFS=1',
