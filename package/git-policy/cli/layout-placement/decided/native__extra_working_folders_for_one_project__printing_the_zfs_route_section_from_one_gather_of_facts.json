@@ -22,5 +22,11 @@
     "folder": "printing_the_zfs_route_section_from_one_gather_of_facts",
     "file": "the_machine_route_facts_checks",
     "why": "It reads whether the clone inventory is complete and empty and names the check one report belongs to for the sort and dedup."
+  },
+  "native/extra_working_folders_for_one_project/printing_the_zfs_route_section_from_one_gather_of_facts/the_missing_slots_with_nothing_left.rs": {
+    "crate": "cli",
+    "folder": "printing_the_zfs_route_section_from_one_gather_of_facts",
+    "file": "the_missing_slots_with_nothing_left",
+    "why": "It finds the recorded slots whose folder is gone with no clone, snapshot, registration, mount or clone record left, and reads the pool and store facts that decide them."
   }
 }

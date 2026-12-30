@@ -420,6 +420,19 @@ pub(super) fn recorded_slot_explanation(
                 ),
             ));
         }
+        // What:     a folder with no clone, snapshot, registration, mount or clone record left.
+        // Why:      nothing of it can be restored or removed, so the short report counts it as needing nobody.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (recordsLeft.nothingLeft.has(slot.slot)) return finding(walk.component, `${GONE_WITH_NOTHING_LEFT}. Keep the record. Nothing needs doing.`);
+        // ```
+        if records_left.nothing_left.contains(&slot.slot) {
+            return Some(finding(
+                walk.component.clone(),
+                format!("{GONE_WITH_NOTHING_LEFT}. Keep the record. Nothing needs doing."),
+            ));
+        }
         // The field already names this path. Give the full instructions on the first such finding.
         if !std::mem::take(give_missing_slot_advice) {
             return Some(finding(

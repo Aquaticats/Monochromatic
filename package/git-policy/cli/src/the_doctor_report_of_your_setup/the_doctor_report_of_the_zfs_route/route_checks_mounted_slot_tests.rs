@@ -285,8 +285,7 @@ fn a_swept_cut_off_add_is_no_finding_and_says_nothing_was_left() {
 ///  A recorded slot missing with no clone,
 ///  snapshot,
 ///  registration,
-///  mount or clone record left
-///  is a finding whose own words name what is gone and say nothing needs doing.
+///  mount or clone record left is a finding whose own words name what is gone and say nothing needs doing.
 /// Why:
 ///  The short report counts it by those words,
 ///  and a person reading the long report must still see the slot and why it asks nothing.

@@ -8,12 +8,13 @@
 //! test('a record accounts only for a slot nothing holds');
 //! ```
 
-/// The functions under control and the names they read.
-use super::{
-    SlotNames,
+/// The functions under control.
+use super::super::the_missing_slots_with_nothing_left::{
     slots_with_nothing_left,
     the_records_left,
 };
+/// The slot names reader the controls use.
+use super::SlotNames;
 /// The mount row parser,
 /// so a planted mount has the kernel's own shape.
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::parse_mount_table;

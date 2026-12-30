@@ -6,6 +6,11 @@
 //! Verify that case in both directions against the same checkout and mount table.
 //! All reads run as the calling account and never take a lock or start a helper.
 
+use super::the_missing_slots_with_nothing_left::{
+    add_nothing_left,
+    nothing_stands,
+    the_records_left,
+};
 use super::the_names_in_the_clone_record_folder::{
     SlotNames,
     entries,
@@ -225,96 +230,13 @@ fn inspect_unbound(
     }
 }
 
-/// Whether no entry of any kind stands at a path;
-/// a path that cannot be read counts as standing.
-fn nothing_stands(path: &Path) -> bool {
-    return matches!(
-        std::fs::symlink_metadata(path),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound
-    );
-}
-
-/// What:
-///  The slots whose records account for a folder that is not there.
-/// Why:
-///  A slot Git still registers,
-///  a slot with a binding and a slot a process claims are each still in use,
-///  so no record speaks for them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const left = recordsThatAccountForAGoneFolder(slots, commonGitDirectory);
-/// ```
-fn the_records_left(
-    slots: &SlotNames,
-    common: &Path,
-) -> RecordsLeft {
-    // What:     `default` builds the value with both sets empty.
-    // Why:      the loop below fills them.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const left = { finishedRemovals: new Set<string>(), cutOffAdds: new Set<string>() };
-    // ```
-    let mut left: RecordsLeft = RecordsLeft::default();
-    // `union` and `extend` gather captured, swept and retired names once in order of precedence.
-    let mut names: BTreeSet<&String> = slots.captured.union(&slots.swept_cut_off_adds).collect();
-    names.extend(slots.retired.iter());
-    for slot in names {
-        if slots.bindings.contains(slot)
-            || slots.claimed.contains(slot)
-            || !nothing_stands(&common.join("worktrees").join(slot))
-        {
-            continue;
-        }
-        // A capture outlasts an earlier swept mark or receipt: the name was added again and that add was cut off.
-        if slots.captured.contains(slot) {
-            left.cut_off_adds.insert(slot.clone());
-        } else if slots.swept_cut_off_adds.contains(slot) {
-            left.swept_cut_off_adds.insert(slot.clone());
-        } else {
-            left.finished_removals.insert(slot.clone());
-        }
-    }
-    return left;
-}
-
-/// What:
-///  The recorded slots whose folder is gone and of which nothing else is left.
-/// Why:
-///  A missing folder with no clone,
-///  snapshot,
-///  registration,
-///  mount or clone record cannot be restored or removed,
-///  so `doctor` counts it as needing nobody.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const gone = slotsWithNothingLeft(storeSlots, slots, common, parent, rows, cloneSlots, poolListingKnown);
-/// ```
-pub(super) fn slots_with_nothing_left(
-    _store_slots: &[String],
-    _slots: &SlotNames,
-    _common: &Path,
-    _parent: &Path,
-    _rows: &[MountFacts],
-    _clone_slots: &BTreeSet<String>,
-    _pool_listing_known: bool,
-) -> BTreeSet<String> {
-    // What:     an empty set until the classification lands in the next commit.
-    // Why:      it lets the failing controls compile against this signature.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return new Set<string>();
-    // ```
-    return BTreeSet::new();
-}
-
 /// Read the live pool only when the account actually has clone bindings.
 pub(super) fn the_worktrees_read(
     mounts: &MountCheckFacts,
     cache: Result<PathBuf, String>,
+    store_slots: &[String],
+    clone_slots: &BTreeSet<String>,
+    pool_listing_known: bool,
 ) -> WorktreesRead {
     let checkout = mounts.checkout_path.as_path();
     let rows = mounts.rows.as_slice();
@@ -338,8 +260,25 @@ pub(super) fn the_worktrees_read(
     let common = checkout.join(".git");
     let parent = checkout.join(WORKTREES_PARENT_NAMES.iter().collect::<PathBuf>());
     let mut slots = names_in(checkout, &common);
-    let records_left: RecordsLeft = the_records_left(&slots, &common);
+    let mut records_left: RecordsLeft = the_records_left(&slots, &common);
     inspect_unbound(checkout, &common, &parent, rows, &mut slots, &records_left);
+    // What:     add the recorded slots whose folder has nothing left of it.
+    // Why:      doctor counts them as needing nobody while every other missing record stays a finding.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // addNothingLeft(recordsLeft, storeSlots, slots, common, parent, rows, cloneSlots, poolListingKnown);
+    // ```
+    add_nothing_left(
+        &mut records_left,
+        store_slots,
+        &slots,
+        &common,
+        &parent,
+        rows,
+        clone_slots,
+        pool_listing_known,
+    );
     let mut clones = Vec::new();
     let cache_error: Option<String> = match cache {
         Ok(folder) => {
