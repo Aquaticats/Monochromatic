@@ -180,6 +180,7 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
 /// The local upstream writes a published push ends in.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::push_stacking_the_upstream_record::{
     record_upstreams,
+    target_for,
     targets_of_updates,
 };
 
@@ -275,7 +276,30 @@ fn before_the_integration(
             TAG,
             "every destination of the failed push already holds the object it sends, so nothing is left to push",
         );
-        let targets = targets_of_updates(&git, updates.as_slice(), &forward.upstream);
+        let mut targets = targets_of_updates(&git, updates.as_slice(), &forward.upstream);
+        if targets.is_empty()
+            && let Some(destination) = probed.destination.as_ref()
+        {
+            for remote_ref in &probed.targets {
+                let Some(short) = remote_ref.strip_prefix("refs/heads/") else {
+                    continue;
+                };
+                let Some(full_local) = source_branch_ref(&git, short) else {
+                    continue;
+                };
+                let Some(local_branch) = full_local.strip_prefix("refs/heads/") else {
+                    continue;
+                };
+                if let Some(target) = target_for(
+                    &forward.upstream,
+                    local_branch,
+                    destination.remote_name(),
+                    remote_ref.as_str(),
+                ) {
+                    targets.push(target);
+                }
+            }
+        }
         record_upstreams(&git, &forward.upstream, targets.as_slice(), stderr);
         say_the_remote_holds_it(stderr);
         return BeforeTheIntegration::Ended(0);

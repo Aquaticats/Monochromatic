@@ -549,6 +549,20 @@ pub(crate) fn held_judgement(
             return HeldJudgement::LeftToGit;
         }
     }
+    if !is_enabled(&parsed, SET_UPSTREAM) && !configured.sets_up_upstream {
+        return HeldJudgement::Judged;
+    }
+    for id in [FORCE, FORCE_WITH_LEASE, MIRROR, DELETE, PRUNE] {
+        if is_enabled(&parsed, id) {
+            return HeldJudgement::LeftToGit;
+        }
+    }
+    for index in positional_tokens(&parsed, region.len()) {
+        let first: Option<&u8> = region[index].as_encoded_bytes().first();
+        if first == Some(&b'+') || (first == Some(&b':') && region[index].len() > 1) {
+            return HeldJudgement::LeftToGit;
+        }
+    }
     return HeldJudgement::Judged;
 }
 
