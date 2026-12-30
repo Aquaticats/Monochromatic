@@ -15,7 +15,6 @@ import { spawnSync, } from 'node:child_process';
 import {
   mkdir,
   mkdtemp,
-  readFile,
   rm,
   stat,
   writeFile,
@@ -85,9 +84,7 @@ const {
  depend on the repository's changing lock.
  */
 const LOCK_NODE_RELEASE = '99.1.2';
-const LOCK_PNPM_RELEASE = (JSON.parse(
-  await readFile(new URL('../../../../chromapm.lock.json', import.meta.url,), 'utf8',),
-) as { readonly tools: { readonly pnpm: { readonly version: string; }; }; }).tools.pnpm.version;
+const LOCK_PNPM_RELEASE = '98.3.4';
 const LOCK_NEXTEST_RELEASE = '0.8.7';
 const LOCK_RUST_RELEASE = 'nightly-2099-01-02';
 /**
@@ -505,9 +502,8 @@ await describe({
         }
         expect(script,).toContain(pins.node.url,);
         expect(script,).toContain(pins.node.checksumUrl,);
-        const { checksumUrl: pnpmAnswerUrl, } = pins.pnpm as unknown as { readonly checksumUrl: string; };
         expect(script,).toContain(pins.pnpm.url,);
-        expect(script,).toContain(pnpmAnswerUrl,);
+        expect(script,).toContain(pins.pnpm.checksumUrl,);
         expect(script,).toContain(pins.nextest.url,);
         expect(script,).toContain(pins.nextest.checksumUrl,);
         expect(script,).toContain('function Get-PublishedDigest {',);
@@ -572,7 +568,7 @@ await describe({
         },);
         const pins = await windowsDevToolsPinsOf({ root, },);
         const script = windowsDevToolsScriptTemplateOf(pins,);
-        const { checksumUrl, } = pins.node as unknown as { readonly checksumUrl: string; };
+        const { checksumUrl, } = pins.node;
         expect(Object.hasOwn(pins.node, 'sha256',),).toBe(false,);
         expect(checksumUrl,).toBe(`https://nodejs.org/dist/v${LOCK_NODE_RELEASE}/SHASUMS256.txt`,);
         expect(script,).toContain(
@@ -592,7 +588,7 @@ await describe({
         },);
         const pins = await windowsDevToolsPinsOf({ root, },);
         const script = windowsDevToolsScriptTemplateOf(pins,);
-        const { checksumUrl, } = pins.pnpm as unknown as { readonly checksumUrl: string; };
+        const { checksumUrl, } = pins.pnpm;
         expect(Object.hasOwn(pins.pnpm, 'sha256',),).toBe(false,);
         expect(checksumUrl,).toBe(
           `https://api.github.com/repos/pnpm/pnpm/releases/tags/v${LOCK_PNPM_RELEASE}`,
