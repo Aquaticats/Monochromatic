@@ -23,10 +23,13 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git_awaiting::run_git_awaiting;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
+    GitOutput,
     GitRequest,
 };
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_ladder_target::{
     Target,
     checkout_environment,
@@ -90,6 +93,48 @@ pub(super) fn arguments_in_stage(
 }
 
 /// What:
+///  The request one stage read runs.
+/// Why:
+///  Both faces run the same request,
+///  whose index is named in the request itself and the environment,
+///  so the in-process readers and the started Git agree on the private index.
+fn request_for(
+    target: &Target,
+    work_tree: &Path,
+    arguments: &[&str],
+) -> GitRequest {
+    return GitRequest {
+        cwd: work_tree.to_path_buf(),
+        arguments: arguments.iter().copied().map(OsString::from).collect(),
+        without_prefix: true,
+        index: target.index.clone(),
+        environment: checkout_environment(target.admin.as_path(), work_tree),
+        ..GitRequest::default()
+    };
+}
+
+/// What:
+///  The code and output of one stage Git start,
+///  or the reason it could not start.
+/// Why:
+///  Both faces word a failed start the same way.
+fn answer_of(
+    arguments: &[&str],
+    outcome: std::io::Result<GitOutput>,
+) -> Result<(Option<i32>, Vec<u8>), String> {
+    let output: GitOutput = match outcome {
+        Ok(finished) => finished,
+        Err(error) => {
+            return Err(format!(
+                "`git {}` could not start ({error})",
+                arguments.join(" ")
+            ));
+        }
+    };
+    return Ok((output.code, output.stdout));
+}
+
+/// What:
 ///  Run one captured Git read in the stage under the new worktree's Git directory.
 /// Why:
 ///   The proof reads the stage the way the restore wrote it,
@@ -105,28 +150,23 @@ pub(crate) fn ask(
     work_tree: &Path,
     arguments: &[&str],
 ) -> Result<(Option<i32>, Vec<u8>), String> {
-    // The index is named through the request's own field as well as the
-    // environment, so the wrapper's in-process readers answer from the same file
-    // the started Git reads (`GitRequest::index`), which is what makes the
-    // private name the one file every reader of a restore agrees on.
-    let request: GitRequest = GitRequest {
-        cwd: work_tree.to_path_buf(),
-        arguments: arguments.iter().copied().map(OsString::from).collect(),
-        without_prefix: true,
-        index: target.index.clone(),
-        environment: checkout_environment(target.admin.as_path(), work_tree),
-        ..GitRequest::default()
-    };
-    let output = match run_git(context, &request) {
-        Ok(finished) => finished,
-        Err(error) => {
-            return Err(format!(
-                "`git {}` could not start ({error})",
-                arguments.join(" ")
-            ));
-        }
-    };
-    return Ok((output.code, output.stdout));
+    let request: GitRequest = request_for(target, work_tree, arguments);
+    return answer_of(arguments, run_git(context, &request));
+}
+
+/// What:
+///  `ask` with the child awaited on the runtime.
+/// Why:
+///  Two stage listings run at once as tasks of the runtime,
+///  which a synchronous start cannot do.
+async fn ask_awaiting(
+    context: &GitContext,
+    target: &Target,
+    work_tree: &Path,
+    arguments: &[&str],
+) -> Result<(Option<i32>, Vec<u8>), String> {
+    let request: GitRequest = request_for(target, work_tree, arguments);
+    return answer_of(arguments, run_git_awaiting(context, &request).await);
 }
 
 /// The words of the query that lists the untracked paths the clean removes,
@@ -140,21 +180,19 @@ const UNTRACKED_WORDS: &[&str] = &[
     "-z",
 ];
 
+/// The untracked and ignored paths of the stage,
+/// each either its list or the refusal.
+type StageListings = (Result<Vec<Vec<u8>>, String>, Result<Vec<Vec<u8>>, String>);
+
 /// What:
-///  The untracked paths of the stage that `git clean --force -d` removes,
+///  The untracked paths one `-z` listing names,
 ///  with a whole untracked directory collapsed to its path.
 /// Why:
-///  The add writes them down before the clean,
-///  so a rollback accepts their absence as the clean's own removal.
-///
-/// # Errors
-/// Git could not list them.
-pub(crate) fn listed_untracked(
-    context: &GitContext,
-    target: &Target,
-    stage: &Path,
+///  Solving both faces' answer once keeps the failure words and path handling the same.
+fn untracked_paths_of(
+    answer: Result<(Option<i32>, Vec<u8>), String>
 ) -> Result<Vec<Vec<u8>>, String> {
-    let (listed, names) = ask(context, target, stage, UNTRACKED_WORDS)?;
+    let (listed, names) = answer?;
     if listed != Some(0) {
         return Err(String::from(
             "Git could not list the untracked files of the snapshot",
@@ -168,6 +206,26 @@ pub(crate) fn listed_untracked(
         }
     }
     return Ok(paths);
+}
+
+/// What:
+///  The ignored paths one `-z` listing names.
+/// Why:
+///  A failed listing ends the rung with the same words for both faces.
+fn ignored_paths_of(
+    answer: Result<(Option<i32>, Vec<u8>), String>
+) -> Result<Vec<Vec<u8>>, String> {
+    let (listed, names) = answer?;
+    if listed != Some(0) {
+        return Err(String::from(
+            "Git could not list the ignored files of the snapshot",
+        ));
+    }
+    return Ok(names
+        .split(is_nul_byte)
+        .filter(is_nonempty_name)
+        .map(<[u8]>::to_vec)
+        .collect());
 }
 
 /// What:
@@ -188,15 +246,51 @@ pub(crate) fn listed_ignored(
     target: &Target,
     stage: &Path,
 ) -> Result<Vec<Vec<u8>>, String> {
-    let (listed, names) = ask(context, target, stage, IGNORED_WORDS)?;
-    if listed != Some(0) {
-        return Err(String::from(
-            "Git could not list the ignored files of the snapshot",
-        ));
+    return ignored_paths_of(ask(context, target, stage, IGNORED_WORDS));
+}
+
+/// The stage's untracked and ignored paths asked at the same time on the runtime.
+/// When no runtime can be entered they run one after the other in today's order.
+pub(crate) fn listed_untracked_and_ignored(
+    context: &GitContext,
+    target: &Target,
+    stage: &Path,
+) -> StageListings {
+    return match run_on_runtime(listed_both_awaiting(context, target, stage)) {
+        Ok(answers) => answers,
+        Err(_) => listed_in_turn(context, target, stage),
+    };
+}
+
+/// What:
+///  Both stage listings as one join of runtime tasks.
+/// Why:
+///  Each awaits its own Git child and neither waits on the other.
+async fn listed_both_awaiting(
+    context: &GitContext,
+    target: &Target,
+    stage: &Path,
+) -> StageListings {
+    let (untracked, ignored) = tokio::join!(
+        ask_awaiting(context, target, stage, UNTRACKED_WORDS),
+        ask_awaiting(context, target, stage, IGNORED_WORDS)
+    );
+    return (untracked_paths_of(untracked), ignored_paths_of(ignored));
+}
+
+/// What:
+///  The two stage listings one after the other.
+/// Why:
+///  A caller with no runtime keeps today's order and stops at the first failure.
+fn listed_in_turn(
+    context: &GitContext,
+    target: &Target,
+    stage: &Path,
+) -> StageListings {
+    let untracked: Result<Vec<Vec<u8>>, String> =
+        untracked_paths_of(ask(context, target, stage, UNTRACKED_WORDS));
+    if untracked.is_err() {
+        return (untracked, Ok(Vec::new()));
     }
-    return Ok(names
-        .split(is_nul_byte)
-        .filter(is_nonempty_name)
-        .map(<[u8]>::to_vec)
-        .collect());
+    return (untracked, listed_ignored(context, target, stage));
 }
