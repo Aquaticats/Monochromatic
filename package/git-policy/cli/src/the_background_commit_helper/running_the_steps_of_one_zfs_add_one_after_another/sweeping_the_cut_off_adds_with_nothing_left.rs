@@ -30,6 +30,7 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
     read_attempt,
     write_attempt,
 };
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_record_names::attempt_name;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::{
@@ -54,6 +55,7 @@ use std::path::{
     PathBuf,
 };
 use super::sweeping_the_cut_off_adds_with_nothing_left_record_folder::add_record_names;
+use super::sweeping_the_cut_off_adds_with_nothing_left_record_folder::an_untold_end_stands;
 use super::sweeping_the_cut_off_adds_with_nothing_left_record_folder::slot_still_has_an_add_record;
 use super::sweeping_the_cut_off_adds_with_nothing_left_record_folder::slots_to_look_at;
 
@@ -285,7 +287,16 @@ fn leave_the_mark_and_remove_the_records(
         ));
     }
     remove_capture(home, slot);
+    // The word that the add ended stays until a command has told it.
+    let untold: Option<String> = if an_untold_end_stands(home, slot) {
+        Some(attempt_name(slot))
+    } else {
+        None
+    };
     for name in add_record_names(slot) {
+        if untold.as_ref() == Some(&name) {
+            continue;
+        }
         let path: PathBuf = home.join(name.as_str());
         let _removed: std::io::Result<()> = std::fs::remove_file(path.as_path());
     }
@@ -295,7 +306,8 @@ fn leave_the_mark_and_remove_the_records(
 
 /// Record why the sweep could not settle one slot,
 /// once for the slot,
-/// where `doctor` shows it.
+/// where `doctor` shows it;
+/// the word that the add ended is never written over before somebody was told.
 fn note_why(
     home: &Path,
     slot: &str,
@@ -303,7 +315,10 @@ fn note_why(
     why: &str,
 ) {
     let same: bool = match read_attempt(home, slot, None) {
-        Some(attempt) => attempt.state == AttemptState::Stays && attempt.said == why,
+        Some(attempt) => {
+            attempt.state == AttemptState::Done
+                || (attempt.state == AttemptState::Stays && attempt.said == why)
+        }
         None => false,
     };
     if same {
