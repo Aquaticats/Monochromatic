@@ -79,13 +79,30 @@ use std::collections::{
 /// ```
 pub const SOURCE_PATH_PREFIX: &str = "package/git-policy/cli/src/";
 
-/// The folder of this crate that holds the code root's modes start in.
+/// The folders of this crate that hold the code root's modes start in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const rootFolder = 'removing_a_worktree_clone_and_settling_what_it_leaves/running_the_root_handler_and_the_sweep_it_begins';
+/// const rootFolders = ['removing_a_worktree_clone_and_settling_what_it_leaves/running_the_root_handler_and_the_sweep_it_begins', 'the_parts_that_run_as_root_and_the_scans_they_make'];
 /// ```
-pub const ROOT_HANDLER_FOLDER: &str = "removing_a_worktree_clone_and_settling_what_it_leaves/running_the_root_handler_and_the_sweep_it_begins";
+pub const ROOT_FOLDERS: [&str; 2] = [
+    "removing_a_worktree_clone_and_settling_what_it_leaves/running_the_root_handler_and_the_sweep_it_begins",
+    "the_parts_that_run_as_root_and_the_scans_they_make",
+];
+
+/// What:
+///  The program's entry file.
+/// Why:
+///  It chooses root's modes,
+///  so its own text is root's code;
+///  what it starts for the account is not,
+///  so its paths are not followed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const entryFile = 'main.rs';
+/// ```
+pub const ENTRY_FILE: &str = "main.rs";
 
 /// The prefix of another crate of this repository that root's code may name.
 ///
@@ -123,6 +140,35 @@ pub struct Reach {
     pub files: BTreeSet<String>,
     /// Every other project crate root's code names.
     pub other_crates: BTreeSet<String>,
+    /// The repository folder of each of those crates,
+    /// ending in a slash.
+    pub other_packages: BTreeSet<String>,
+}
+
+/// The repository folder of one path dependency this crate's manifest lists.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function packageFolderOf(manifest: string, crateName: string): string | undefined
+/// ```
+fn package_folder_of(
+    manifest: &str,
+    crate_name: &str,
+) -> Option<String> {
+    let dependency: String = crate_name.replace('_', "-");
+    for line in manifest.lines() {
+        let Some(rest) = line.trim().strip_prefix(dependency.as_str()) else {
+            continue;
+        };
+        if !rest.trim_start().starts_with('=') {
+            continue;
+        }
+        let (_, after) = rest.split_once("path = \"")?;
+        let (relative, _) = after.split_once('"')?;
+        let folder: &str = relative.strip_prefix("../../")?;
+        return Some(format!("package/{folder}/"));
+    }
+    return None;
 }
 
 /// The repository path of one source file under this crate's `src` folder.
@@ -232,21 +278,32 @@ pub fn reach_of(tree: &CrateTree) -> Result<Reach, String> {
         scans: &scans,
         crate_names: crate_names.as_slice(),
     };
-    let folder_prefix: String = format!("{ROOT_HANDLER_FOLDER}/");
-    // What: `reached` begins with every release file in root's own folder.
-    // Why:  root's modes start in that folder and any of its files is root's own code.
+    // What: `reached` begins with every release file in root's own folders.
+    // Why:  root's modes start in those folders and any of their files is root's own code.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const reached = new Set([...releaseFiles].filter((file) => file.startsWith(`${rootFolder}/`)));
+    // const reached = new Set([...releaseFiles].filter((file) => rootFolders.some((folder) => file.startsWith(`${folder}/`))));
     // ```
     let mut reached: BTreeSet<String> = BTreeSet::new();
-    for file in &release_files {
-        if file.starts_with(folder_prefix.as_str()) {
-            let _ = reached.insert(file.clone());
+    for folder in ROOT_FOLDERS {
+        let folder_prefix: String = format!("{folder}/");
+        for file in &release_files {
+            if file.starts_with(folder_prefix.as_str()) {
+                let _ = reached.insert(file.clone());
+            }
         }
     }
     let mut pending: Vec<String> = reached.iter().cloned().collect();
+    if pending.is_empty() {
+        return Err(format!(
+            "no file stands in {}, where root's code starts, so whether root's code changed cannot be said",
+            ROOT_FOLDERS.join(" or in ")
+        ));
+    }
+    if release_files.contains(ENTRY_FILE) {
+        let _ = reached.insert(String::from(ENTRY_FILE));
+    }
     // What: `other_crates` collects project crate names used outside this package.
     // Why:  the answer must name them without claiming root reaches into them.
     //
@@ -289,8 +346,13 @@ pub fn reach_of(tree: &CrateTree) -> Result<Reach, String> {
             }
         }
     }
+    let other_packages: BTreeSet<String> = other_crates
+        .iter()
+        .filter_map(|name| return package_folder_of(tree.manifest.as_str(), name.as_str()))
+        .collect();
     return Ok(Reach {
         files: reached,
         other_crates,
+        other_packages,
     });
 }

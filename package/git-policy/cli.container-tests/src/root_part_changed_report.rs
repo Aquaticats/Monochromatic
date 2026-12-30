@@ -20,10 +20,9 @@ use crate::rented_commit_git_query::GitQueries;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import { changedPaths, crateTreeAt, CRATE_PATH_PREFIX, CRATE_SOURCE_PATH, resolveCommit } from './root-part-changed-git.ts';
+/// // import { changedPaths, crateTreeAt, CRATE_SOURCE_PATH, resolveCommit } from './root-part-changed-git.ts';
 /// ```
 use crate::root_part_changed_git::{
-    CRATE_PATH_PREFIX,
     CRATE_SOURCE_PATH,
     changed_paths,
     crate_tree_at,
@@ -65,21 +64,24 @@ pub struct RootPartAnswer {
     pub to_commit: String,
     /// Every changed source path root's code reaches.
     pub reached_changed: Vec<String>,
-    /// Changed files in other packages,
-    /// whose reach into root's code is not checked.
+    /// Changed source files and manifests of the packages root's code uses.
+    /// Which of them it reaches is not checked.
     pub other_package_changes: Vec<String>,
     /// Other project crates root's code names.
     pub other_crates: Vec<String>,
 }
 
-/// Whether a changed path is a test file the answer leaves out.
+/// Whether a changed path of another package is code or a manifest and no test.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const isTestPath = (path: string) => path.endsWith('_tests.rs') || path.endsWith('_test.rs') || path.includes('/tests/');
+/// const isCodePath = (path: string) => path.endsWith('/Cargo.toml') || (path.endsWith('.rs') && !path.endsWith('_tests.rs') && !path.endsWith('_test.rs') && !path.includes('/tests/'));
 /// ```
-fn is_test_path(path: &str) -> bool {
-    return path.ends_with("_tests.rs") || path.ends_with("_test.rs") || path.contains("/tests/");
+fn is_code_path(path: &str) -> bool {
+    if path.ends_with("_tests.rs") || path.ends_with("_test.rs") || path.contains("/tests/") {
+        return false;
+    }
+    return path.ends_with(".rs") || path.ends_with("/Cargo.toml");
 }
 
 /// Build the answer between two versions or commits.
@@ -139,19 +141,24 @@ pub fn root_part_answer_of(
         to_commit.as_str(),
         "package/",
     )?;
-    // What: `other_package_changes` holds changed non-test files outside this crate.
-    // Why:  the answer lists them plainly without claiming root's code reaches them.
+    // What: `other_package_changes` holds the changed code of the packages root's code uses.
+    // Why:  a change there can change what root runs,
+    //       and a change in any other package cannot.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const otherPackageChanges = packageChanges.filter((path) => !path.startsWith(cratePrefix) && !isTestPath(path)).sort();
+    // const otherPackageChanges = packageChanges.filter((path) => isCodePath(path) && usedPackages.some((folder) => path.startsWith(folder))).sort();
     // ```
     let mut other_package_changes: Vec<String> = Vec::new();
     for path in package_changes {
-        if path.starts_with(CRATE_PATH_PREFIX) || is_test_path(path.as_str()) {
-            continue;
+        let used: bool = from_reach
+            .other_packages
+            .iter()
+            .chain(to_reach.other_packages.iter())
+            .any(|folder| return path.starts_with(folder.as_str()));
+        if used && is_code_path(path.as_str()) {
+            other_package_changes.push(path);
         }
-        other_package_changes.push(path);
     }
     other_package_changes.sort();
     // What: `other_crates` joins both commits' named crate sets.
@@ -184,10 +191,10 @@ pub fn root_part_answer_of(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const exitStatusOf = (answer: RootPartAnswer) => answer.reachedChanged.length === 0 ? 0 : 1;
+/// const exitStatusOf = (answer: RootPartAnswer) => answer.reachedChanged.length === 0 && answer.otherPackageChanges.length === 0 ? 0 : 1;
 /// ```
 pub fn exit_status_of(answer: &RootPartAnswer) -> i32 {
-    if answer.reached_changed.is_empty() {
+    if answer.reached_changed.is_empty() && answer.other_package_changes.is_empty() {
         return 0;
     }
     return 1;
@@ -226,7 +233,7 @@ pub fn lines_of(answer: &RootPartAnswer) -> Vec<String> {
         "between {} ({}) and {} ({})",
         answer.from, answer.from_commit, answer.to, answer.to_commit
     );
-    if answer.reached_changed.is_empty() {
+    if exit_status_of(answer) == 0 {
         // What: `format!` builds the no-change sentence naming both versions.
         // Why:  the person reads whether root's copy needs replacing.
         //
@@ -235,26 +242,25 @@ pub fn lines_of(answer: &RootPartAnswer) -> Vec<String> {
         // lines.push(`no file root's code can reach changed ${span}`);
         // ```
         lines.push(format!("no file root's code can reach changed {span}"));
-    } else {
+    }
+    if !answer.reached_changed.is_empty() {
         lines.push(format!("files root's code reaches that changed {span}:"));
         for path in &answer.reached_changed {
             lines.push(format!("  {path}"));
         }
     }
-    lines.push(format!(
-        "other crate names root's code mentions outside this package: {}",
-        names_or_none(answer.other_crates.as_slice())
-    ));
-    lines.push(String::from(
-        "changed files in other packages (not checked whether root's code reaches them):",
-    ));
-    if answer.other_package_changes.is_empty() {
-        lines.push(String::from("  none"));
-    } else {
+    if !answer.other_package_changes.is_empty() {
+        lines.push(format!(
+            "files that changed {span} in packages root's code uses (not checked whether root's code reaches them):"
+        ));
         for path in &answer.other_package_changes {
             lines.push(format!("  {path}"));
         }
     }
+    lines.push(format!(
+        "crates of this repository root's code uses: {}",
+        names_or_none(answer.other_crates.as_slice())
+    ));
     lines.push(String::from(
         "not checked: Cargo.lock changes (a changed lockfile may change what root's code runs)",
     ));

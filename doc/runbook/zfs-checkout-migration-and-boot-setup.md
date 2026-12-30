@@ -1993,17 +1993,15 @@ ask whether the source files root's modes reach changed between the version root
 pants --no-pantsd run //package/git-policy/cli:native.release.root-part -- <from version or commit> <to version or commit>
 ```
 
-It exits 0 when it prints that no file root's code can reach changed,
-and exits 1 and names each changed file root's code reaches when one changed.
-It exits 2 when an argument or a Git read could not be answered.
-Its output names changed files in other packages without checking whether root's code reaches them,
-and it says plainly that it does not compare `Cargo.lock` or the compiler version.
-Replace root's copy only when it names a file.
-
-Unapproved and non-final:
-written by Claude;
-checked by the command's tests;
-what the replacement needs beyond this check is open.
+It exits 0 when it prints that no file root's code can reach changed.
+It exits 1 and names the files when root's code reaches a changed one,
+or when the code of another package of this repository that root's code uses changed.
+It exits 2 when it cannot say,
+for example when the folders root's code starts in are not there.
+It does not compare `Cargo.lock` or the compiler version,
+and its output says so.
+Replace root's copy only when it names a file
+([the owner's answer](../decision/owner-answer-of-2026-12-30-on-version-153-and-the-part-that-runs-as-root.md)).
 
 The release whose removal unmounts a clone at its slot needs the checkout's mount shared.
 The [standing authorization for Codex][handler-authorization] covers replacing the root handler

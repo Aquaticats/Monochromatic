@@ -78,14 +78,6 @@ pub const RELEASE_TAG_PREFIX: &str = "monochromatic-git-policy-cli-v";
 /// ```
 const TAR_PROGRAM: &str = "tar";
 
-/// The crate folder inside the repository.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const cratePrefix = 'package/git-policy/cli/';
-/// ```
-pub const CRATE_PATH_PREFIX: &str = "package/git-policy/cli/";
-
 /// The crate source folder inside the repository.
 ///
 /// In TS you'd write (pseudocode):

@@ -18,10 +18,13 @@ use super::{
 /// Import the crate tree and reach reader.
 use crate::root_part_changed_source_tree::{
     CrateTree,
+    ROOT_FOLDERS,
     reach_of,
 };
 /// Import the ordered map type for fixture files.
 use std::collections::BTreeMap;
+/// Import the path type for the look at this repository's own folders.
+use std::path::Path;
 
 /// The fixture crate manifest with the library root.
 const FIXTURE_MANIFEST: &str = "[lib]\nname = \"git_policy_cli\"\npath = \"src/lib.rs\"\n";
@@ -188,6 +191,100 @@ fn the_printed_lines_state_what_is_not_checked() {
     assert!(printed.contains("not checked: Cargo.lock"), "{printed}");
     assert!(
         printed.contains("not checked: compiler or toolchain version"),
+        "{printed}"
+    );
+}
+
+/// A tree without root's folders is refused instead of answered with no change.
+#[test]
+fn a_tree_without_roots_code_is_refused() {
+    let refusal: String = reach_of(&tree_of(&[
+        ("lib.rs", "pub mod shared;\n"),
+        ("shared.rs", ""),
+    ]))
+    .expect_err("nothing says where root's code starts");
+    for folder in ROOT_FOLDERS {
+        assert!(refusal.contains(folder), "{refusal}");
+    }
+}
+
+/// Every folder the reach starts in stands in this repository,
+/// so a renamed one turns this test red instead of shrinking the answer.
+#[test]
+fn every_folder_the_reach_starts_in_stands_in_this_repository() {
+    let source: &Path = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../cli/src"));
+    for folder in ROOT_FOLDERS {
+        let index = source.join(folder).join("mod.rs");
+        assert!(index.is_file(), "{} is not there", index.display());
+    }
+}
+
+/// The second root folder starts the reach too,
+/// and the entry file is root's code without what it starts for the account.
+#[test]
+fn the_second_folder_and_the_entry_file_belong_to_root() {
+    let mut tree: CrateTree = tree_of(&[
+        (
+            "lib.rs",
+            "pub mod the_parts_that_run_as_root_and_the_scans_they_make;\npub mod shared;\npub mod unused;\n",
+        ),
+        (
+            "main.rs",
+            "use git_policy_cli::unused::other;\nfn main() {}\n",
+        ),
+        (
+            "the_parts_that_run_as_root_and_the_scans_they_make/mod.rs",
+            "use crate::shared::called;\n",
+        ),
+        ("shared.rs", "pub fn called() {}\n"),
+        ("unused.rs", "pub fn other() {}\n"),
+    ]);
+    tree.manifest
+        .push_str("[[bin]]\nname = \"program\"\npath = \"src/main.rs\"\n");
+    let reach = reach_of(&tree).expect("the fixture reach reads");
+    assert!(reach.files.contains("shared.rs"), "{:?}", reach.files);
+    assert!(reach.files.contains("main.rs"), "{:?}", reach.files);
+    assert!(!reach.files.contains("unused.rs"), "{:?}", reach.files);
+}
+
+/// The folder of a crate root's code uses is read from the manifest,
+/// and a change there asks for a new copy.
+#[test]
+fn a_package_roots_code_uses_counts_as_changed() {
+    let mut tree: CrateTree = tree_of(&[
+        (
+            "lib.rs",
+            "pub mod removing_a_worktree_clone_and_settling_what_it_leaves;\n",
+        ),
+        (
+            PARENT_MODULE,
+            "pub mod running_the_root_handler_and_the_sweep_it_begins;\n",
+        ),
+        (ROOT_MODULE, "use monochromatic_used_by_root::called;\n"),
+    ]);
+    tree.manifest.push_str(
+        "[dependencies]\nmonochromatic-used-by-root = { path = \"../../used/core-rust\", version = \"=0.1.0\" }\nmonochromatic-other = { path = \"../../other/core-rust\", version = \"=0.1.0\" }\n",
+    );
+    let reach = reach_of(&tree).expect("the fixture reach reads");
+    let folders: Vec<&str> = reach
+        .other_packages
+        .iter()
+        .map(|folder| return folder.as_str())
+        .collect();
+    assert_eq!(folders, ["package/used/core-rust/"]);
+    let answer: RootPartAnswer = RootPartAnswer {
+        from: String::from("0.1.0"),
+        to: String::from("0.2.0"),
+        from_commit: String::from("a"),
+        to_commit: String::from("b"),
+        reached_changed: Vec::new(),
+        other_package_changes: vec![String::from("package/used/core-rust/src/lib.rs")],
+        other_crates: vec![String::from("monochromatic_used_by_root")],
+    };
+    assert_eq!(exit_status_of(&answer), 1);
+    let printed: String = lines_of(&answer).join("\n");
+    assert!(
+        !printed.contains("no file root's code can reach changed"),
         "{printed}"
     );
 }
