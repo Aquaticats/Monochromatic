@@ -364,11 +364,11 @@ sha1 = ">=0.11.0"
 sha2 = ">=0.11.3"
 similar = { version = ">=3.3.0", default-features = false }
 tempfile = ">=3.27.0"
-tokio = ">=1.55.0"
+tokio = ">=1.55.1"
 tower-service = ">=0.3.3"
 tracing = ">=0.1.45"
 webpki-roots = ">=1.0.12"
-zbus = { version = ">=6.9.0", default-features = false }
+zbus = { version = ">=6.10.0", default-features = false }
 
 # Declares the cfg name of `#[cfg_attr(dylint_lib = ..)]` suppressions, enforced by file-enforcer.
 [lints.rust.unexpected_cfgs]
