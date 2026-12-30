@@ -123,7 +123,7 @@ export {
  */
 export {
   RUNTIME_IMAGE_BUILD_LIMITS,
-  runtimeImageBuildArguments,
+  runtimeImageBuildInputs,
 } from './host/image.ts';
 /**
  Staged runtime image build context, exported so built-artifact tests can check what it copies.

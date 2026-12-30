@@ -135,7 +135,7 @@ export async function stageRuntimeImageContext({
  @example
  ```ts
  await using context = await createRuntimeImageContext({ repoRoot });
- const args = runtimeImageBuildArguments({ contextDirectory: context.path, baseImage, reference });
+ const inputs = runtimeImageBuildInputs({ contextDirectory: context.path, baseImage, reference });
  ```
  */
 export async function createRuntimeImageContext({

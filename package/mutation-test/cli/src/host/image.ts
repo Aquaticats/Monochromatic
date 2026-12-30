@@ -31,7 +31,9 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 import {
   CACHYOS_IMAGE_BUILD_ARGUMENT_NAME,
+  ensureContainerImage,
   resolveBaseImage,
+  type ContainerImageInputs,
 } from '@monochromatic-dev/test-harness-core-matrix/ts';
 
 import {
@@ -261,7 +263,11 @@ async function imageExists(reference: string,): Promise<boolean> {
 //region Build arguments
 
 /**
- Arguments after `podman` that build the runtime image.
+ Inputs the shared image builder needs to build the runtime image.
+
+The staged context already applies `containerignore`, so the builder needs no separate ignore file. The base image is
+only the `CACHYOS_IMAGE` build argument: naming it as a local base image would digest the base image's id, which changes
+when a first build pulls the remote base image and would make the second unchanged build rebuild.
 
  @param contextDirectory - absolute path of the staged build context
 
@@ -269,14 +275,14 @@ async function imageExists(reference: string,): Promise<boolean> {
 
  @param reference - content-derived tag of the image
 
- @returns `build` with its memory and CFS bound ahead of the build arguments
+ @returns shared image builder inputs with the memory and CFS bounds
 
  @example
  ```ts
- const args = runtimeImageBuildArguments({ contextDirectory: '/context', baseImage: 'docker.io/cachyos/cachyos-v4:latest', reference: 'localhost/x:1' });
+ const inputs = runtimeImageBuildInputs({ contextDirectory: '/context', baseImage: 'docker.io/cachyos/cachyos-v4:latest', reference: 'localhost/x:1' });
  ```
  */
-export function runtimeImageBuildArguments({
+export function runtimeImageBuildInputs({
   contextDirectory,
   baseImage,
   reference,
@@ -284,26 +290,21 @@ export function runtimeImageBuildArguments({
   readonly contextDirectory: string;
   readonly baseImage: string;
   readonly reference: string;
-},): readonly string[] {
-  return [
-    'build',
-    ...imageBuildLimitArguments(RUNTIME_IMAGE_BUILD_LIMITS,),
-    '--build-arg',
-    `${CACHYOS_IMAGE_BUILD_ARGUMENT_NAME}=${baseImage}`,
-    '--file',
-    join(
+},): ContainerImageInputs {
+  return {
+    image: reference,
+    containerfile: join(
       contextDirectory,
       CONTAINERFILE,
     ),
-    '--ignorefile',
-    join(
-      contextDirectory,
-      CONTAINER_IGNOREFILE,
-    ),
-    '--tag',
-    reference,
     contextDirectory,
-  ];
+    buildArguments: [
+      '--build-arg',
+      `${CACHYOS_IMAGE_BUILD_ARGUMENT_NAME}=${baseImage}`,
+    ],
+    boundingFlags: imageBuildLimitArguments(RUNTIME_IMAGE_BUILD_LIMITS,),
+    baseImages: [],
+  };
 }
 
 //endregion Build arguments
@@ -354,33 +355,27 @@ export async function ensureRuntimeImage(options: {
     baseImage: base.image,
   },);
 
-  if (await imageExists(reference,)) {
-    rl.info(`reusing image ${reference}`,);
-    return reference;
+  if (options.skipImageBuild) {
+    if (await imageExists(reference,)) {
+      rl.info(`reusing image ${reference}`,);
+      return reference;
+    }
+    throw new Error(`image ${reference} missing and --skip-image-build was set`,);
   }
 
-  if (options.skipImageBuild)
-    throw new Error(`image ${reference} missing and --skip-image-build was set`,);
-
-  rl.info(`building image ${reference}`,);
+  rl.info(`ensuring image ${reference}`,);
   /**
    Staged build context, disposed after the build ends.
    */
   await using context = await createRuntimeImageContext({ repoRoot: options.repoRoot, },);
-  await spawn(
-    'podman',
-    [
-      ...runtimeImageBuildArguments({
-        contextDirectory: context.path,
-        baseImage: base.image,
-        reference,
-      },),
-    ],
-    {
-      stdout: 'inherit',
-      stderr: 'inherit',
-    },
-  );
+  await ensureContainerImage({
+    inputs: runtimeImageBuildInputs({
+      contextDirectory: context.path,
+      baseImage: base.image,
+      reference,
+    },),
+    l: rl,
+  },);
   return reference;
 }
 
