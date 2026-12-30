@@ -249,13 +249,13 @@ pub fn check_gate_shares(
         .join(GATE_LOG_FILE_NAME);
     match std::fs::read_to_string(beside_path.as_path()) {
         Ok(log) => {
-            let mut raw_status: Option<i32> = None;
+            let mut beside_status: Option<i32> = None;
             for line in log.lines() {
                 if let Some(rest) = line.trim().strip_prefix(GATE_EXIT_STATUS_MARKER) {
-                    raw_status = rest.trim().parse::<i32>().ok();
+                    beside_status = rest.trim().parse::<i32>().ok();
                 }
             }
-            match raw_status {
+            match beside_status {
                 None => problems.push(format!(
                     "beside job: missing {GATE_EXIT_STATUS_MARKER} line"
                 )),
@@ -267,15 +267,18 @@ pub fn check_gate_shares(
                     }
                 }
             }
-            let timed = timed_lines_of(log.as_str());
-            let texts: Vec<&str> = timed.iter().map(|line| return line.text.as_str()).collect();
+            let beside_timed = timed_lines_of(log.as_str());
+            let beside_texts: Vec<&str> = beside_timed
+                .iter()
+                .map(|line| return line.text.as_str())
+                .collect();
             check_stages_of(
                 "beside job",
                 GateStageOwner::BesideTheShares,
-                texts.as_slice(),
+                beside_texts.as_slice(),
                 &mut problems,
             );
-            for text in &texts {
+            for text in &beside_texts {
                 if text.starts_with("stage ") || text.contains("Summary [") {
                     push_once(&mut merged_lines, &mut merged_seen, text);
                 }

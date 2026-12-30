@@ -1155,16 +1155,16 @@ fn part_statuses<'a>(
 /// ```
 #[test]
 fn release_check_checks_parts_missing_red_and_duplicate_are_named() {
-    let scratch = scratch_dir("checks-parts-missing-");
     let commit: &str = "deadbeef";
+    let scratch_missing = scratch_dir("checks-parts-missing-");
     let first: Vec<(&str, &str)> = part_statuses(CHECKS_TASK_PARTS[0], "0");
     write_checks_part_log(
-        scratch.path(),
+        scratch_missing.path(),
         1,
         checks_log_for(commit, first.as_slice()).as_str(),
     );
-    let shares: String = scratch.path().to_string_lossy().into_owned();
-    let missing = check_checks_parts(2, shares.as_str(), commit);
+    let shares_missing: String = scratch_missing.path().to_string_lossy().into_owned();
+    let missing = check_checks_parts(2, shares_missing.as_str(), commit);
     assert_eq!(missing.status, 1);
     assert!(
         missing
@@ -1175,22 +1175,22 @@ fn release_check_checks_parts_missing_red_and_duplicate_are_named() {
         missing.problems
     );
 
-    let scratch = scratch_dir("checks-parts-red-");
+    let scratch_red = scratch_dir("checks-parts-red-");
     let mut red_statuses: Vec<(&str, &str)> = part_statuses(CHECKS_TASK_PARTS[0], "0");
     red_statuses[0] = (red_statuses[0].0, "1");
     let second: Vec<(&str, &str)> = part_statuses(CHECKS_TASK_PARTS[1], "0");
     write_checks_part_log(
-        scratch.path(),
+        scratch_red.path(),
         1,
         checks_log_for(commit, red_statuses.as_slice()).as_str(),
     );
     write_checks_part_log(
-        scratch.path(),
+        scratch_red.path(),
         2,
         checks_log_for(commit, second.as_slice()).as_str(),
     );
-    let shares: String = scratch.path().to_string_lossy().into_owned();
-    let red = check_checks_parts(2, shares.as_str(), commit);
+    let shares_red: String = scratch_red.path().to_string_lossy().into_owned();
+    let red = check_checks_parts(2, shares_red.as_str(), commit);
     assert_eq!(red.status, 1);
     assert!(
         red.problems
@@ -1200,21 +1200,21 @@ fn release_check_checks_parts_missing_red_and_duplicate_are_named() {
         red.problems
     );
 
-    let scratch = scratch_dir("checks-parts-duplicate-");
+    let scratch_duplicate = scratch_dir("checks-parts-duplicate-");
     let all: Vec<(&str, &str)> = part_statuses(RECORDED_CHECK_TASKS, "0");
     write_checks_part_log(
-        scratch.path(),
+        scratch_duplicate.path(),
         1,
         checks_log_for(commit, all.as_slice()).as_str(),
     );
     let repeated: Vec<(&str, &str)> = part_statuses(&RECORDED_CHECK_TASKS[..1], "0");
     write_checks_part_log(
-        scratch.path(),
+        scratch_duplicate.path(),
         2,
         checks_log_for(commit, repeated.as_slice()).as_str(),
     );
-    let shares: String = scratch.path().to_string_lossy().into_owned();
-    let duplicate = check_checks_parts(2, shares.as_str(), commit);
+    let shares_duplicate: String = scratch_duplicate.path().to_string_lossy().into_owned();
+    let duplicate = check_checks_parts(2, shares_duplicate.as_str(), commit);
     assert_eq!(duplicate.status, 1);
     assert!(
         duplicate
@@ -1225,15 +1225,19 @@ fn release_check_checks_parts_missing_red_and_duplicate_are_named() {
         duplicate.problems
     );
 
-    let scratch = scratch_dir("checks-parts-commit-");
+    let scratch_commit = scratch_dir("checks-parts-commit-");
     write_checks_part_log(
-        scratch.path(),
+        scratch_commit.path(),
         1,
         checks_log_for("other", all.as_slice()).as_str(),
     );
-    write_checks_part_log(scratch.path(), 2, checks_log_for(commit, &[]).as_str());
-    let shares: String = scratch.path().to_string_lossy().into_owned();
-    let wrong_commit = check_checks_parts(2, shares.as_str(), commit);
+    write_checks_part_log(
+        scratch_commit.path(),
+        2,
+        checks_log_for(commit, &[]).as_str(),
+    );
+    let shares_commit: String = scratch_commit.path().to_string_lossy().into_owned();
+    let wrong_commit = check_checks_parts(2, shares_commit.as_str(), commit);
     assert_eq!(wrong_commit.status, 1);
     assert!(
         wrong_commit
