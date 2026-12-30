@@ -285,7 +285,7 @@ pub(crate) fn tell_the_notices<W: Write + ?Sized>(
             let typed: &str = source.strip_prefix("refs/heads/").unwrap_or(source);
             let branch: &str = target.strip_prefix("refs/heads/").unwrap_or(target);
             let _noted = out.write_all(line.as_bytes());
-            let _noted = writeln!(
+            let _ending = writeln!(
                 out,
                 "monochromatic-git-policy-cli: the branch {typed} no longer exists, so whether its change reached {branch} cannot be checked."
             );
