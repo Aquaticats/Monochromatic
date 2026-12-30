@@ -6,6 +6,13 @@
 //!  then checks that Orca's debug log is kept and that a `SIGKILL` of the session leaves no
 //!  helper or Orca process behind.
 
+/// Shares the evidence builder every failed speech wait uses.
+#[path = "real_orca_session/what_a_failed_session_leaves.rs"]
+mod what_a_failed_session_leaves;
+
+/// Imports the shared evidence builder for a failed session.
+use what_a_failed_session_leaves::speech_failure_evidence;
+
 /// Imports the parent table used to walk one process's descendant tree.
 use std::collections::HashMap;
 
@@ -277,6 +284,23 @@ struct ChildGuard {
     log_path: PathBuf,
 }
 
+/// Evidence that explains what one session saw when a speech wait fails.
+impl ChildGuard {
+    /// Builds the session,
+    /// Orca,
+    /// listener,
+    /// and process evidence for this child session.
+    fn failure_evidence(&self) -> String {
+        // The shared builder reads the log and Orca files while the session still runs.
+        let runtime: PathBuf = runtime_directory();
+        return speech_failure_evidence(
+            self.log_path.as_path(),
+            runtime.as_path(),
+            self.child.id(),
+        );
+    }
+}
+
 /// Stops a session that is still running when the test ends.
 impl Drop for ChildGuard {
     /// Kills and reaps the child.
@@ -405,6 +429,7 @@ fn wait_for_focused_button(
 /// Reads recorded speech after `since` until `predicate` sees the expected texts or the deadline passes.
 fn read_speech_until(
     socket: &Path,
+    session: &ChildGuard,
     initial_since: u64,
     predicate: impl Fn(&str) -> bool,
 ) -> Result<(u64, String)> {
@@ -440,10 +465,16 @@ fn read_speech_until(
             && !reply.starts_with("err no application registered")
             && !reply.starts_with("err Orca screen reader is not ready yet")
         {
-            bail!("unexpected speech answer: {reply}");
+            bail!(
+                "unexpected speech answer: {reply};{}",
+                session.failure_evidence()
+            );
         }
         if Instant::now() >= deadline {
-            bail!("expected speech did not arrive; transcript: {transcript}; last answer: {reply}");
+            bail!(
+                "expected speech did not arrive; transcript: {transcript}; last answer: {reply};{}",
+                session.failure_evidence()
+            );
         }
         std::thread::sleep(Duration::from_millis(100));
     }
@@ -498,7 +529,7 @@ fn a_real_orca_speaks_a_gtk4_dialog_and_no_helper_outlives_the_session() -> Resu
     // Read speech before polling `a11y`: an early accessibility read of a toolkit still
     // mapping its first window can hold the compositor thread to the read budget while the
     // toolkit waits for Wayland events, which stalls Orca's event handling too.
-    let (mut speech_cursor, transcript) = read_speech_until(&socket, 0, |text| {
+    let (mut speech_cursor, transcript) = read_speech_until(&socket, &session, 0, |text| {
         return text.contains("Question%20dialogue") && text.contains("Yes%20button");
     })?;
     let tree = wait_for_dialog_tree(&socket)?;
@@ -523,7 +554,7 @@ fn a_real_orca_speaks_a_gtk4_dialog_and_no_helper_outlives_the_session() -> Resu
     // Pressing Insert+v runs Orca's own toggle_verbosity shortcut through the keyboard monitor.
     assert_eq!(control(&socket, "key insert+v")?, "ok");
     let (shortcut_cursor, shortcut_transcript) =
-        read_speech_until(&socket, speech_cursor, |text| {
+        read_speech_until(&socket, &session, speech_cursor, |text| {
             return text.contains("Verbosity%20level%3A%20brief");
         })?;
     speech_cursor = shortcut_cursor;
@@ -536,9 +567,10 @@ fn a_real_orca_speaks_a_gtk4_dialog_and_no_helper_outlives_the_session() -> Resu
         control(&socket, "orca command SpeechPresenter ToggleVerbosity")?,
         "ok"
     );
-    let (command_cursor, command_transcript) = read_speech_until(&socket, speech_cursor, |text| {
-        return text.contains("Verbosity%20level%3A%20verbose");
-    })?;
+    let (command_cursor, command_transcript) =
+        read_speech_until(&socket, &session, speech_cursor, |text| {
+            return text.contains("Verbosity%20level%3A%20verbose");
+        })?;
     speech_cursor = command_cursor;
     assert!(
         command_transcript.contains("Verbosity%20level%3A%20verbose"),

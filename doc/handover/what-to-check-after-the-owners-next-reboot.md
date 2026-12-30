@@ -37,10 +37,8 @@ The cause was reproduced in a guest on 2026-12-28:
 journald opens its file before ZFS mounts `/var/log`,
 and then writes behind the mount.
 The remedy is the drop-in in section "Mount /var/log before the flush" of the page named in this section.
-It is not installed:
-it needs root,
-and the owner is asked for it together with the root half of `0.6.1-alpha.150`.
-A boot without it can be silent again.
+It is installed since 2026-12-29 20:26,
+and the next boot is the first one that uses it.
 Within a few minutes of the next boot,
 read `sudo journalctl --system --boot --lines=+1 --no-pager`.
 When it prints `-- No entries --`,

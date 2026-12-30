@@ -137,6 +137,14 @@ const REMOVAL_DESTRUCTION_ROOT: string = '/var/lib/zfs-step-15-destruction-fixtu
  The completion arm's fixture root.
  */
 const REMOVAL_COMPLETION_ROOT: string = '/var/lib/zfs-step-16-completion-fixture';
+/**
+ The cancel arm's fixture root.
+ */
+const REMOVAL_CANCEL_ROOT: string = '/var/lib/zfs-step-17-cancel-fixture';
+/**
+ The finish-pass arm's fixture root.
+ */
+const REMOVAL_FINISH_ROOT: string = '/var/lib/zfs-step-16-finish-fixture';
 
 //endregion The step 10 arm's own paths
 
@@ -273,6 +281,14 @@ export function otherGuestEnvironmentWords({
     `CLI_GIT_ZFS_REMOVAL_COMPLETION_POOL=zfsstep16completion`,
     `CLI_GIT_ZFS_REMOVAL_COMPLETION_PREFIX=${OPENZFS_PREFIX}`,
     `CLI_GIT_ZFS_REMOVAL_COMPLETION_ROOT=${REMOVAL_COMPLETION_ROOT}`,
+    `CLI_GIT_ZFS_CANCEL_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_CANCEL_POOL=zfsstep17cancel`,
+    `CLI_GIT_ZFS_CANCEL_PREFIX=${OPENZFS_PREFIX}`,
+    `CLI_GIT_ZFS_CANCEL_ROOT=${REMOVAL_CANCEL_ROOT}`,
+    `CLI_GIT_ZFS_REMOVAL_FINISH_GUEST=${hostname}`,
+    `CLI_GIT_ZFS_REMOVAL_FINISH_POOL=zfsstep16finish`,
+    `CLI_GIT_ZFS_REMOVAL_FINISH_PREFIX=${OPENZFS_PREFIX}`,
+    `CLI_GIT_ZFS_REMOVAL_FINISH_ROOT=${REMOVAL_FINISH_ROOT}`,
     `CLI_GIT_ZFS_REMOVAL_REFUSAL_GUEST=${hostname}`,
     `CLI_GIT_ZFS_REMOVAL_SLOT_UNMOUNT_GUEST=${hostname}`,
     `CLI_GIT_ZFS_SCAN_GUEST=${hostname}`,

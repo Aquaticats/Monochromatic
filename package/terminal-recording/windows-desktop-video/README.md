@@ -37,6 +37,10 @@ A `click` names a point of the guest's 1024 by 768 screen;
 the pointer goes there at a pace a viewer can follow,
 rests and clicks through the guest's own mouse,
 which programs that refuse made-up clicks accept too.
+Before the scenario's commands run,
+the recorder turns the notices of Windows off for the person signed in
+(`src/quiet-windows-notices.ts`):
+toast notifications are turned off and the Windows Backup task that raised a toast across the terminal is disabled.
 A player shows the first picture of a video until someone presses play,
 so the video opens for one frame with the picture shown at `posterAtMs`.
 An empty `sentences` list is refused.

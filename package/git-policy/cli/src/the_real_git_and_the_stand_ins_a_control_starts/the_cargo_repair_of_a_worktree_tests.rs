@@ -693,6 +693,9 @@ fn package_repair_environment(
         notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         workers: 2,
         cargo_build_environment_is_set: false,
+        last_folder_searched_for_a_manifest_above: Some(
+            std::fs::canonicalize(root).expect("the canonical fixture"),
+        ),
         start_directory: Ok(root.to_path_buf()),
     };
 }

@@ -347,29 +347,23 @@ pub(super) fn process_tree_evidence(root: u32) -> String {
     return bounded_evidence_text(&lines.join("\n"));
 }
 
-/// Builds the bounded text of a session's Orca debug and error logs.
+/// Finds the kept Orca log directories of one session process under the runtime directory.
 ///
 /// What:
-///     `fn orca_debug_log_evidence(runtime: &Path, session_process: u32) -> String`
-///  finds the `nws-orca-log-<session process>-*` directories under the runtime directory
-///  and appends the bounded content of `orca-debug.log` and `orca-stderr.log` from each.
+///     `fn orca_log_directory_entries(runtime: &Path, session_process: u32)`
+///  lists and sorts the `nws-orca-log-<session process>-*` directories under `runtime`.
 /// Why:
-///     The session log names the debug path on the rented machine,
-///  and that path is gone when the machine is destroyed.
+///     The timeline summary and the full log reader must select the same directories.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function orcaDebugLogEvidence(runtime: string, sessionProcess: number): string {
-///   const prefix = `nws-orca-log-${sessionProcess}-`;
-///   const directories = readdirSync(runtime).filter(n => n.startsWith(prefix)).sort();
-///   return directories.flatMap(dir => ["orca-debug.log", "orca-stderr.log"].map(file =>
-///     `--- ${join(runtime, dir, file)} ---\n${readEvidenceFile(join(runtime, dir, file))}`)).join("\n");
-/// }
+/// const orcaLogDirectories = (runtime: string, sessionProcess: number): string[] =>
+///   readdirSync(runtime).filter(n => n.startsWith(`nws-orca-log-${sessionProcess}-`)).sort();
 /// ```
-pub(super) fn orca_debug_log_evidence(
+fn orca_log_directory_entries(
     runtime: &Path,
     session_process: u32,
-) -> String {
+) -> Result<Vec<PathBuf>, String> {
     // What:     `format!("nws-orca-log-{session_process}-")` builds the directory-name prefix
     //           the session's `OrcaLayout` uses.
     // Why:      The prefix ties this session's logs to its own process number.
@@ -380,7 +374,10 @@ pub(super) fn orca_debug_log_evidence(
     // ```
     let prefix = format!("nws-orca-log-{session_process}-");
     let Ok(entries) = fs::read_dir(runtime) else {
-        return format!("(could not list runtime directory {})", runtime.display());
+        return Err(format!(
+            "(could not list runtime directory {})",
+            runtime.display()
+        ));
     };
     let mut directories: Vec<PathBuf> = Vec::new();
     for entry in entries.flatten() {
@@ -394,11 +391,41 @@ pub(super) fn orca_debug_log_evidence(
     }
     directories.sort();
     if directories.is_empty() {
-        return format!(
+        return Err(format!(
             "(no Orca log directory named {prefix}* in {})",
             runtime.display()
-        );
+        ));
     }
+    return Ok(directories);
+}
+
+/// Builds the bounded text of a session's Orca debug and error logs.
+///
+/// What:
+///     `fn orca_debug_log_evidence(runtime: &Path, session_process: u32) -> String`
+///  finds the `nws-orca-log-<session process>-*` directories under the runtime directory
+///  and appends the bounded content of `orca-debug.log` and `orca-stderr.log` from each.
+/// Why:
+///     The session log names the debug path on the rented machine,
+///  and that path is gone when the machine is destroyed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function orcaDebugLogEvidence(runtime: string, sessionProcess: number): string {
+///   const directories = orcaLogDirectories(runtime, sessionProcess);
+///   return directories.flatMap(dir => ["orca-debug.log", "orca-stderr.log"].map(file =>
+///     `--- ${join(runtime, dir, file)} ---\n${readEvidenceFile(join(runtime, dir, file))}`)).join("\n");
+/// }
+/// ```
+pub(super) fn orca_debug_log_evidence(
+    runtime: &Path,
+    session_process: u32,
+) -> String {
+    // The shared directory reader names why it has no directories.
+    let directories: Vec<PathBuf> = match orca_log_directory_entries(runtime, session_process) {
+        Ok(found) => found,
+        Err(message) => return message,
+    };
     let mut sections: Vec<String> = Vec::new();
     for directory in directories {
         for file_name in ["orca-debug.log", "orca-stderr.log"] {
@@ -417,4 +444,270 @@ pub(super) fn orca_debug_log_evidence(
         return format!("(no Orca log files under {})", runtime.display());
     }
     return sections.join("\n");
+}
+
+/// Session lines that name a window,
+/// its focus,
+/// or GTK's accessibility listener state.
+///
+/// What:
+///     `const SESSION_WINDOW_TRACE_MARKERS: [&str; 12]`
+///  holds the message fragments the focused failure summary keeps from the session log.
+/// Why:
+///     The fixture's own signal handlers,
+///     GTK's accessibility debug lines,
+///  and the session's focus logs share one log file;
+///  this list keeps exactly those timing lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SESSION_WINDOW_TRACE_MARKERS = [
+///   "NWS_GTK4_DIALOG",
+///   "Registering event listener",
+///   "Connected to the a11y registry",
+///   "keyboard focus moved to a toplevel",
+///   "giving first keyboard focus",
+///   "re-sending keyboard focus",
+/// ];
+/// ```
+const SESSION_WINDOW_TRACE_MARKERS: [&str; 12] = [
+    "NWS_GTK4_DIALOG",
+    "Registering event listener",
+    "Connected to the a11y registry",
+    "Registering (",
+    "Using ATSPI bus address",
+    "Orca is ready and its speech capture is running",
+    "spawned hosted client",
+    "scheduled the readiness-gated first keyboard focus",
+    "the named accessible toplevel appeared on the accessibility bus",
+    "giving first keyboard focus",
+    "re-sending keyboard focus",
+    "keyboard focus moved to a toplevel",
+];
+
+/// Whether one session log line belongs in the window and listener timing summary.
+fn is_window_or_listener_trace_line(line: &str) -> bool {
+    for marker in SESSION_WINDOW_TRACE_MARKERS {
+        if line.contains(marker) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// States,
+/// in one line,
+/// whether the application saw an accessibility listener before activating.
+///
+/// What:
+///     `fn listener_before_activation_summary(lines: &[String]) -> String`
+///  compares the first GTK listener registration line with the first fixture activation line.
+/// Why:
+///     A reader must see at once whether GTK could emit its active event to any listener.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function listenerBeforeActivationSummary(lines: string[]): string {
+///   const listener = lines.findIndex(line => line.includes("Registering event listener"));
+///   const active = lines.findIndex(line => line.includes("NWS_GTK4_DIALOG")
+///     && line.includes("event=notify_is_active_enter") && line.includes("active=true"));
+///   return `listener seen before activation: ${listener >= 0 && active >= 0 ? (listener < active ? "yes" : "no") : "unknown"}`;
+/// }
+/// ```
+fn listener_before_activation_summary(lines: &[String]) -> String {
+    let first_listener: Option<usize> = lines
+        .iter()
+        .position(|line| return line.contains("Registering event listener"));
+    let first_activation: Option<usize> = lines.iter().position(|line| {
+        return line.contains("NWS_GTK4_DIALOG")
+            && line.contains("event=notify_is_active_enter")
+            && line.contains("active=true");
+    });
+    return match (first_listener, first_activation) {
+        (Some(listener), Some(activation)) => {
+            let order = if listener < activation { "yes" } else { "no" };
+            format!("listener seen before activation: {order}")
+        }
+        (Some(_), None) => {
+            String::from("listener seen before activation: unknown (no fixture activation line)")
+        }
+        (None, Some(_)) => {
+            String::from("listener seen before activation: no (no GTK listener registration line)")
+        }
+        (None, None) => String::from(
+            "listener seen before activation: unknown (no listener registration or fixture activation line)",
+        ),
+    };
+}
+
+/// Builds the session-log lines that show GTK listener registration and window focus and activation.
+///
+/// What:
+///     `fn session_focus_and_listener_trace(session_log: &Path) -> String` keeps the fixture trace,
+///     GTK accessibility debug lines,
+///     and the session's own focus lines,
+///  prefixed with the derived listener-before-activation answer.
+/// Why:
+///     The failure message must show the order and times without a reader filtering a large log.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sessionFocusAndListenerTrace(log: string): string {
+///   const lines = readFileSync(log, "utf8").split("\n").filter(isWindowOrListenerTraceLine);
+///   return listenerBeforeActivationSummary(lines) + "\n" + boundedEvidenceText(lines.join("\n"));
+/// }
+/// ```
+pub(super) fn session_focus_and_listener_trace(session_log: &Path) -> String {
+    // What:     `fs::read_to_string(session_log)` returns the log text or an error.
+    // Why:      A session that failed before writing its log still needs a readable answer.
+    let Ok(text) = fs::read_to_string(session_log) else {
+        return format!("(could not read session log {})", session_log.display());
+    };
+    let lines: Vec<String> = text
+        .lines()
+        .filter(|line| return is_window_or_listener_trace_line(line))
+        .map(str::to_owned)
+        .collect();
+    let summary: String = listener_before_activation_summary(&lines);
+    if lines.is_empty() {
+        return format!(
+            "{summary}\n(no fixture, GTK accessibility, or session focus lines in session log)"
+        );
+    }
+    return format!("{summary}\n{}", bounded_evidence_text(&lines.join("\n")));
+}
+
+/// Orca debug-log fragments that name a focus or activation event and what Orca did with it.
+///
+/// What:
+///     `const ORCA_FOCUS_ACTIVATION_MARKERS: [&str; 6]` holds the event,
+///     queue,
+///     focus-manager,
+///     and speech markers kept from Orca's debug log.
+/// Why:
+///     These are the lines that tell which event Orca took first and whether it spoke the title.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ORCA_FOCUS_ACTIVATION_MARKERS = [
+///   "object:state-changed:active",
+///   "object:state-changed:focused",
+///   "window:activate",
+///   "window:deactivate",
+///   "FOCUS MANAGER",
+///   "SPEECH OUTPUT",
+/// ];
+/// ```
+const ORCA_FOCUS_ACTIVATION_MARKERS: [&str; 6] = [
+    "object:state-changed:active",
+    "object:state-changed:focused",
+    "window:activate",
+    "window:deactivate",
+    "FOCUS MANAGER",
+    "SPEECH OUTPUT",
+];
+
+/// Whether one Orca debug-log line names a focus or activation event or its handling.
+fn is_orca_focus_or_activation_line(line: &str) -> bool {
+    for marker in ORCA_FOCUS_ACTIVATION_MARKERS {
+        if line.contains(marker) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// Builds the Orca debug-log lines that show the focus and activation events Orca took.
+///
+/// What:
+///     `fn orca_focus_activation_timeline_evidence(runtime: &Path, session_process: u32) -> String`
+///  reads each of the session's Orca debug logs and keeps the event,
+///     queue,
+///     focus-manager,
+///  and speech lines with their own timestamps.
+/// Why:
+///     The failure message must show which focus and activation events Orca took and what it did,
+///  even when the full debug log is cut by the evidence budget.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function orcaFocusActivationTimelineEvidence(runtime: string, sessionProcess: number): string {
+///   const files = orcaLogDirectories(runtime, sessionProcess).map(dir => join(dir, "orca-debug.log"));
+///   return files.map(file => `--- ${file} ---\n` + boundedEvidenceText(
+///     readFileSync(file, "utf8").split("\n").filter(isOrcaFocusOrActivationLine).join("\n"))).join("\n");
+/// }
+/// ```
+pub(super) fn orca_focus_activation_timeline_evidence(
+    runtime: &Path,
+    session_process: u32,
+) -> String {
+    let directories: Vec<PathBuf> = match orca_log_directory_entries(runtime, session_process) {
+        Ok(found) => found,
+        Err(message) => return message,
+    };
+    let mut sections: Vec<String> = Vec::new();
+    for directory in directories {
+        let path: PathBuf = directory.join("orca-debug.log");
+        if !path.is_file() {
+            continue;
+        }
+        let Ok(text) = fs::read_to_string(&path) else {
+            continue;
+        };
+        let lines: Vec<String> = text
+            .lines()
+            .filter(|line| return is_orca_focus_or_activation_line(line))
+            .map(str::to_owned)
+            .collect();
+        sections.push(format!(
+            "--- {} ---\n{}",
+            path.display(),
+            bounded_evidence_text(&lines.join("\n"))
+        ));
+    }
+    if sections.is_empty() {
+        return format!("(no Orca debug log under {})", runtime.display());
+    }
+    return sections.join("\n");
+}
+
+/// Builds every evidence section a failed speech wait appends to its message.
+///
+/// What:
+///     `pub(crate) fn speech_failure_evidence(session_log: &Path, runtime: &Path, session_process: u32) -> String`
+///  joins the listener and focus summary,
+///     Orca's focus and activation timeline,
+///  the full session log,
+///     the full Orca debug log,
+///     and the process tree.
+/// Why:
+///     Every Orca test's speech wait shows the same cause evidence from its own session.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function speechFailureEvidence(sessionLog: string, runtime: string, sessionProcess: number): string {
+///   return `\n--- session focus, listener and fixture trace: ${sessionLog} ---\n`
+///     + sessionFocusAndListenerTrace(sessionLog)
+///     + `\n--- Orca focus and activation timeline ---\n${orcaFocusActivationTimelineEvidence(runtime, sessionProcess)}`
+///     + `\n--- session log: ${sessionLog} ---\n${readEvidenceFile(sessionLog)}`
+///     + `\n--- Orca debug log ---\n${orcaDebugLogEvidence(runtime, sessionProcess)}`
+///     + `\n--- process tree of session ${sessionProcess} ---\n${processTreeEvidence(sessionProcess)}`;
+/// }
+/// ```
+pub(crate) fn speech_failure_evidence(
+    session_log: &Path,
+    runtime: &Path,
+    session_process: u32,
+) -> String {
+    return format!(
+        "\n--- session focus, listener and fixture trace: {} ---\n{}\n--- Orca focus and activation timeline ---\n{}\n--- session log: {} ---\n{}\n--- Orca debug log ---\n{}\n--- process tree of session {} ---\n{}",
+        session_log.display(),
+        session_focus_and_listener_trace(session_log),
+        orca_focus_activation_timeline_evidence(runtime, session_process),
+        session_log.display(),
+        read_evidence_file(session_log),
+        orca_debug_log_evidence(runtime, session_process),
+        session_process,
+        process_tree_evidence(session_process),
+    );
 }
