@@ -1125,10 +1125,10 @@ impl Fixture {
         // Why:  the look must see the same bytes the child left, and the guard continues it when this returns.
         let _frozen: Option<ChildFrozenForTheRootHandler> =
             freeze_the_child_for_the_root_handler(child);
-        if let Some((name, stop_after)) = stop {
-            if self.the_stop_request_waits(name, stop_after) {
-                return;
-            }
+        if let Some((name, stop_after)) = stop
+            && self.the_stop_request_waits(name, stop_after)
+        {
+            return;
         }
         self.run_the_real_handler();
     }
@@ -1781,8 +1781,8 @@ impl Fixture {
         //  and the inner command's own variables are copied onto it.
         // Why:  the add's hermetic environment must reach the wrapper unchanged through the tracer.
         command.env_clear();
-        for (key, value) in inner.get_envs() {
-            if let Some(value) = value {
+        for (key, setting) in inner.get_envs() {
+            if let Some(value) = setting {
                 command.env(key, value);
             }
         }
