@@ -1308,7 +1308,7 @@ fn reset_the_preflight_question_counts() {
 /// const dirtySourceCalls = () => dirtySourceCallCount;
 /// ```
 fn dirty_source_calls() -> usize {
-    return crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean::DIRTY_SOURCE_CALLS.with(|count| count.get());
+    return crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean::DIRTY_SOURCE_CALLS.with(|count| return count.get());
 }
 
 /// What:
@@ -1322,7 +1322,7 @@ fn dirty_source_calls() -> usize {
 /// ```
 fn directory_question_calls() -> usize {
     return crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_source_the_restore_cannot_prove::DIRECTORY_QUESTION_CALLS
-        .with(|count| count.get());
+        .with(|count| return count.get());
 }
 
 /// What:

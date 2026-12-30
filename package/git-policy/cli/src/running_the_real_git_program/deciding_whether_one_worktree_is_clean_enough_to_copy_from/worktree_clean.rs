@@ -101,7 +101,7 @@ pub(crate) type CleanParts = (
 /// ```
 pub(crate) fn clean_source_or_refusal(
     (tracked, untracked): CleanParts
-) -> Result<CleanSource, (CleanRefusal, Option<CleanSource>)> {
+) -> Result<CleanSource, (CleanRefusal, Option<Box<CleanSource>>)> {
     let clean: CleanSource = match tracked {
         Ok(found) => found,
         Err(refusal) => return Err((refusal, None)),
@@ -113,9 +113,9 @@ pub(crate) fn clean_source_or_refusal(
                 CleanRefusalKind::Untracked,
                 format!("{name} is untracked and not ignored"),
             ),
-            Some(clean),
+            Some(Box::new(clean)),
         )),
-        Err(refusal) => Err((refusal, Some(clean))),
+        Err(refusal) => Err((refusal, Some(Box::new(clean)))),
     };
 }
 
@@ -138,7 +138,7 @@ pub(crate) fn resolve_clean_parts(
     return match clean_source_or_refusal(parts) {
         Ok(clean) => Ok((clean, None, false)),
         Err((refusal, Some(clean))) if dirty_allowed && refusal.kind.restorable() => {
-            Ok((clean, Some(refusal), true))
+            Ok((*clean, Some(refusal), true))
         }
         Err((refusal, _)) if dirty_allowed && refusal.kind.restorable() => {
             let found = dirty_source(git_dir, common_dir, refusal)?;
@@ -331,7 +331,7 @@ pub async fn check_clean_awaiting(
         check_clean_parts_awaiting(context, root, git_dir, common_dir).await,
     ) {
         Ok(clean) => Ok(clean),
-        Err((refusal, _source)) => Err(refusal),
+        Err((clean_refusal, _source)) => Err(clean_refusal),
     };
 }
 
@@ -373,7 +373,7 @@ pub fn check_clean(
                 context, root, git_dir, common_dir,
             ))) {
                 Ok(clean) => Ok(clean),
-                Err((refusal, _source)) => Err(refusal),
+                Err((clean_refusal, _source)) => Err(clean_refusal),
             }
         }
     };
