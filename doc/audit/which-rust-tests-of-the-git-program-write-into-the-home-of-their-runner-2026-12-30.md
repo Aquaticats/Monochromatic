@@ -64,7 +64,7 @@ The full list of the 429 tests that left a file or symlink,
 each with the one written path the measurement kept,
 is in the evidence file grouped by that path.
 The compact counts,
-the grouped list and the four rerun outcomes are in the evidence file:
+the grouped list and the outcomes of the rerun are in the evidence file:
 [the evidence file](which-rust-tests-of-the-git-program-write-into-the-home-of-their-runner-2026-12-30-evidence.json).
 
 ## How it was measured
