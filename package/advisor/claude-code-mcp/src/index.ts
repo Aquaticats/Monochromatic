@@ -14,6 +14,7 @@ import { realpath, } from 'node:fs/promises';
 import { resolve, } from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import {
+  createDiagnosticLogger,
   serve,
   type McpServerHandle,
 } from '@monochromatic-dev/mcp-stdio/ts';
@@ -69,7 +70,7 @@ const ADVISOR_REVIEWER_EFFORT = 'xhigh';
 /**
  Logger root for the advisor MCP entry point.
  */
-const advisorMcpLogger = tagged({ tag: 'advisor-mcp', },);
+const advisorMcpLogger = createDiagnosticLogger({ tag: 'advisor-mcp', },);
 
 /**
  Module logger.

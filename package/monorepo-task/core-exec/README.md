@@ -492,14 +492,20 @@ A Rust panic from `tsrs` writes `thread 'tsrs' ... panicked at ...` to standard 
 the wrapper keeps that status (see `doc/troubleshooting/tsrs-rust-panic-exits-as-not-implemented.md`).
 `test:tsrs-failure` verifies the built wrapper through disposable compiler processes,
 including a simulated Rust panic that creates no actual thread pressure.
-`test:tsrs-filter` runs the real-`tsrs` CLI integration tests,
+`test:tsrs-filter` runs the real-`tsrs` CLI integration tests alone,
 excluded from `test:unit` by `.expensive.` because they spawn real compiler processes
 and can be flaky under parallel load.
-The push check `tsrs-filter` runs it when a push changes what the package reads:
+The push check `expensive-unit-tests` runs it in the list `src/expensive-unit-test-files.ts` names,
+with the bash-poke terminal suite and the whole daily update path,
+when a push changes what those packages read and on the daily schedule:
 
 ```sh
-pants --no-pantsd export-codegen //package/monorepo-task/core-exec:test.tsrs-filter
+pants --no-pantsd export-codegen //package/monorepo-task/core-exec:test.expensive-unit-tests
 ```
+
+The explicit list names no file under `package/mvm/cli` or `package/llm/image-diff`:
+the three billed machines those files rent and the paid embedding APIs that one calls stay off a GitHub runner,
+and each active expensive file the check leaves out stands there with its reason.
 
 ```sh
 # Default: runs tsrs --build with filtering
@@ -1024,7 +1030,8 @@ That suite posts to the notification package's recording service,
 so it needs Cargo,
 `dbus-daemon` and that package built.
 The whole-path suite is opt-in,
-so a plain `test:unit` skips it.
+so a plain `test:unit` skips it,
+and the push check `expensive-unit-tests` runs it with the other slow suites on every daily schedule.
 
 ```sh
 # Repository root
@@ -2201,10 +2208,10 @@ no reviewer from another vendor has read it.
   The macOS and Windows semantic bridge jobs run `ci-push-checks-semantic-bridge-host.ts`,
   a direct Node program,
   because Pants has no Windows archive and the setup action installs it on Linux only.
-  The `tsrs-filter` check runs the real-`tsrs` integration suite as its own step,
-  and the `bash-poke-tui` check installs `tmux` (Ubuntu 26.04's runner image package
-  list names none) and runs the bash-poke terminal suite as its own step,
-  each with its own record step.
+  The `expensive-unit-tests` check runs the explicit slow suites of `src/expensive-unit-test-files.ts`
+  as its own step,
+  and installs `tmux` and `dbus` before it starts,
+  with its own record step.
   The `cargo-shadow-suite` job runs its check alone:
   it installs `pkg-config`,
   gives the job a lingering user manager,
@@ -6818,10 +6825,8 @@ and the id in the step's name is what tells their records apart:
   a `v1` record was written by a check that did not run the memory-retention guard.
 - `ci-push-checks-toml-edit-fuzz-v1`:
   `toml-edit-fuzz`.
-- `ci-push-checks-bash-poke-tui-v1`:
-  `bash-poke-tui`.
-- `ci-push-checks-tsrs-filter-v1`:
-  `tsrs-filter`.
+- `ci-push-checks-expensive-unit-tests-v1`:
+  `expensive-unit-tests`.
 - `ci-push-checks-cargo-shadow-suite-v1`:
   `cargo-shadow-suite`.
 - `ci-push-checks-semantic-bridge-v3`:

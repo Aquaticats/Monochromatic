@@ -1,0 +1,30 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/fs-path-tool-folders",
+  "description": "Resolves where one monochromatic tool keeps its configuration, state, data and cache folders on Linux, macOS and Windows from the system, environment and home folder.",
+  "type": "module",
+  "private": true,
+  "version": "0.0.1",
+  "exports": {
+    "./ts": "./src/index.ts",
+    "./ts/*": "./src/*"
+  },
+  "files": [
+    "src",
+    "LICENSES",
+    "README.md"
+  ],
+  "dependencies": {},
+  "devDependencies": {
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@types/node": "catalog:"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/fs-path/tool-folders"
+  },
+  "sideEffects": false,
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/fs-path/tool-folders"
+}

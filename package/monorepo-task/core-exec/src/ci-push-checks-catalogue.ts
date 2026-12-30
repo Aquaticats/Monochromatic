@@ -25,7 +25,7 @@ export {
 
  @example
  ```ts
- recordStepNameOf({ check: CHECK_CATALOGUE[0] }); // 'record bash-poke-tui ci-push-checks-bash-poke-tui-v1'
+ recordStepNameOf({ check: CHECK_CATALOGUE[0] }); // 'record browser-tests ci-push-checks-browser-tests-v1'
  ```
  */
 export function recordStepNameOf({ check, }: {

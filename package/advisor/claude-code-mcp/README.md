@@ -301,6 +301,11 @@ A cancelled call's reply is withheld by the transport.
 
 The settings live in one global file at `~/.config/monochromatic-dev/advisor/claude-code.jsonc`,
 or under an absolute `XDG_CONFIG_HOME` in `monochromatic-dev/advisor/claude-code.jsonc`.
+On Windows they live in `%APPDATA%\monochromatic-dev\advisor\claude-code.jsonc`,
+or under an absolute `XDG_CONFIG_HOME` on Windows too.
+When that file is absent on Windows,
+the earlier version's settings file under `%USERPROFILE%\.config\monochromatic-dev\advisor\claude-code.jsonc`
+is read instead and that fallback is logged once.
 There is no project file.
 
 `readAdvisorSettings` returns the defaults when the file is absent:
@@ -328,6 +333,9 @@ and its `filePath` and optional `key` fields carry the same facts.
 
 Every call appends one line to `~/.local/state/monochromatic-dev/advisor/calls.jsonl`,
 or under an absolute `XDG_STATE_HOME` in `monochromatic-dev/advisor/calls.jsonl`.
+On Windows it appends to `%LOCALAPPDATA%\monochromatic-dev\advisor\calls.jsonl`,
+or under an absolute `XDG_STATE_HOME` on Windows too;
+the earlier version's ledger under `%USERPROFILE%\.local\state` is not read.
 The writer creates the folder when it is absent.
 Each line is a JSON object with:
 
@@ -661,6 +669,7 @@ comments and trailing commas,
 partial settings,
 every refusal branch with the file and key named,
 path resolution with and without absolute XDG folders,
+the Windows folders and the earlier Windows settings location,
 ledger folder creation,
 torn last line skipping and recovery,
 malformed complete lines,

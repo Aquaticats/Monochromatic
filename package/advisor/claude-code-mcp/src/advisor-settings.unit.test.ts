@@ -8,11 +8,18 @@
  */
 
 import {
+  spawn,
+} from 'node:child_process';
+import {
+  once,
+} from 'node:events';
+import {
   mkdir,
   mkdtempDisposable,
   writeFile,
 } from 'node:fs/promises';
-import { dirname, join, } from 'node:path';
+import { dirname, join, resolve, } from 'node:path';
+import { pathToFileURL, } from 'node:url';
 
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
@@ -28,6 +35,25 @@ import {
   parseAdvisorSettings,
   readAdvisorSettings,
 } from '../dist/final/node/index.mjs';
+
+//region Constants
+
+/**
+ Fixture Windows APPDATA folder used by the Windows fallback tests.
+ */
+const WINDOWS_APPDATA = String.raw`C:\Users\example\AppData\Roaming`;
+
+/**
+ Built package URL imported by the child that counts the fallback warning.
+ */
+const DIST_ENTRY_URL = pathToFileURL(
+  resolve(
+    import.meta.dirname,
+    '../dist/final/node/index.mjs',
+  ),
+).href;
+
+//endregion Constants
 
 //region Fixtures
 
@@ -545,6 +571,110 @@ await describe({
             expect(error.cause,).toBeDefined();
           },
         },),
+        it({
+          name: 'reads settings from the earlier Windows location when the new one has none',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(join(
+              scratchRoot(),
+              'advisor-settings-windows-legacy-',
+            ),);
+            await writeSettings({
+              home: directory.path,
+              text: '{ "enabled": false, "reviewerModels": ["opus"] }',
+            },);
+            /**
+             Settings read on Windows from the earlier home configuration location.
+             */
+            const settings = await readAdvisorSettings({
+              home: directory.path,
+              environment: { APPDATA: WINDOWS_APPDATA, },
+              platform: 'win32',
+            },);
+            expect(settings.enabled,).toBe(false,);
+            expect(settings.reviewerModels,).toEqual(['opus',],);
+          },
+        },),
+        it({
+          name: 'logs the earlier Windows settings location once across two reads',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(join(
+              scratchRoot(),
+              'advisor-settings-windows-legacy-log-',
+            ),);
+            await writeSettings({
+              home: directory.path,
+              text: '{ "enabled": false }',
+            },);
+            /**
+             Options passed to both readings in the child process.
+             */
+            const options = {
+              home: directory.path,
+              environment: { APPDATA: WINDOWS_APPDATA, },
+              platform: 'win32',
+            };
+            /**
+             Child module script reading twice and reporting both results.
+             */
+            const script = `const { readAdvisorSettings } = await import(${JSON.stringify(DIST_ENTRY_URL,)});\n`
+              + `const options = ${JSON.stringify(options,)};\n`
+              + 'const first = await readAdvisorSettings(options);\n'
+              + 'const second = await readAdvisorSettings(options);\n'
+              + 'process.stdout.write(JSON.stringify({ first, second }));\n';
+            /**
+             Child process running the two settings reads.
+             */
+            const child = spawn(
+              process.execPath,
+              [
+                '--input-type=module',
+                '--eval',
+                script,
+              ],
+              {
+                env: {
+                  HOME: directory.path,
+                  MONOCHROMATIC_LOG_CONSOLE: 'stderr',
+                  MONOCHROMATIC_LOG_FILE: 'off',
+                  PATH: process.env.PATH ?? '',
+                },
+                stdio: ['ignore', 'pipe', 'pipe',],
+              },
+            );
+            /**
+             Standard output text of the child.
+             */
+            let stdout = '';
+            /**
+             Standard error text carrying the warning.
+             */
+            let stderr = '';
+            child.stdout.setEncoding('utf8',);
+            child.stdout.on('data', function onStdout(chunk: string,) {
+              stdout += chunk;
+            },);
+            child.stderr.setEncoding('utf8',);
+            child.stderr.on('data', function onStderr(chunk: string,) {
+              stderr += chunk;
+            },);
+            await once(child, 'close',);
+            expect(child.exitCode,).toBe(0,);
+            /**
+             Both settings results reported by the child.
+             */
+            const reported = JSON.parse(stdout,) as {
+              readonly first: { readonly enabled: boolean; };
+              readonly second: { readonly enabled: boolean; };
+            };
+            expect(reported.first.enabled,).toBe(false,);
+            expect(reported.second.enabled,).toBe(false,);
+            /**
+             Parts the warning leaves when it appears once in the child's standard error.
+             */
+            const warningParts = stderr.split('earlier Windows settings location',);
+            expect(warningParts,).toHaveLength(2,);
+          },
+        },),
       ],
     },),
     describe({
@@ -627,6 +757,36 @@ await describe({
               },),).toBe('/fixture/home/.config/monochromatic-dev/advisor/claude-code.jsonc',);
             },
           },);
+        },),
+        it({
+          name: 'names the Linux settings path',
+          fn: async () => {
+            expect(advisorSettingsFilePath({
+              home: '/fixture/home',
+              environment: {},
+              platform: 'linux',
+            },),).toBe('/fixture/home/.config/monochromatic-dev/advisor/claude-code.jsonc',);
+          },
+        },),
+        it({
+          name: 'names the macOS settings path',
+          fn: async () => {
+            expect(advisorSettingsFilePath({
+              home: '/fixture/home',
+              environment: {},
+              platform: 'darwin',
+            },),).toBe('/fixture/home/.config/monochromatic-dev/advisor/claude-code.jsonc',);
+          },
+        },),
+        it({
+          name: 'names the Windows settings path under APPDATA',
+          fn: async () => {
+            expect(advisorSettingsFilePath({
+              home: String.raw`C:\Users\example`,
+              environment: { APPDATA: WINDOWS_APPDATA, },
+              platform: 'win32',
+            },),).toBe(String.raw`C:\Users\example\AppData\Roaming\monochromatic-dev\advisor\claude-code.jsonc`,);
+          },
         },),
       ],
     },),

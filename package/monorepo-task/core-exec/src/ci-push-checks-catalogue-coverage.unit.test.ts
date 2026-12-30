@@ -231,12 +231,6 @@ const DECLARED_AND_NOT_READ_BY: Readonly<Record<string, readonly string[]>> = {
     'pnpm-workspace.yaml',
     'unit_test_exempt_packages.json',
   ],
-  // The one suite it runs writes its own throwaway TypeScript project and reads no other package.
-  'tsrs-filter': [
-    'package/test-fixture/',
-    'package/*/*/package.json',
-    EXCLUDE_GAMES,
-  ],
 };
 
 //endregion What a task declares and no check reads

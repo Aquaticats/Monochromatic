@@ -224,6 +224,12 @@
       "reason": "its cost is the caller's: the speed test of package/css/cli runs through it."
     }
   },
+  "package/fs-path/tool-folders": {
+    "covered-by": {
+      "package": "package/advisor/claude-code-mcp",
+      "reason": "its cost is the caller's: the advisor MCP server's startup speed test loads the server that resolves its paths through this shared code."
+    }
+  },
   "package/function-arity/core": {
     "nothing-takes-time": "it returns a wrapper that forwards one or two positional arguments to the wrapped function and calls it once per invocation, so nothing in it grows with an input."
   },

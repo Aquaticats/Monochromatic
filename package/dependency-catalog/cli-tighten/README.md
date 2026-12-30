@@ -45,11 +45,6 @@ The same command tightens `rust-catalog.toml` from the consuming crates' lockfil
 </picture>
 </a>
 
-### Known issue
-
-`catalog-tighten` reports writing tightened floors to `rust-catalog.toml` while an entry with a quoted TOML key stays unchanged
-([issue 7203](https://github.com/Aquaticats/Monochromatic/issues/7203)).
-
 The recordings use invented package names,
 versions and addresses,
 and a stand-in `pnpm` that answers `node_modules`.
@@ -212,8 +207,11 @@ so for Cargo the lockfile is the resolved-version source.
 - Git pins and every named-catalog entry are `SKIP`ped:
    named catalogs hold bounded requirements by design.
 - The tool never writes lockfiles.
-- Both double-quoted and literal-quoted TOML requirements are rewritten;
-  a token the line walk cannot address stops the run with an error naming the entries,
+- Catalog names may be bare,
+  single-quoted,
+  or double-quoted (escapes included);
+  both double-quoted and literal-quoted TOML requirements are rewritten.
+  A missing entry or an unaddressable requirement token stops the run with an error naming the entries,
   instead of reporting a write that changed nothing.
    Run the recursive Cargo update first,
    so each crate's lockfile already holds the newest releases,

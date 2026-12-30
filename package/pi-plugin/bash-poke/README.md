@@ -242,8 +242,10 @@ fail it.
 
 The fake-terminal suite drives a real Pi TUI inside `tmux` and is excluded from the default run.
 Its own task runs it,
-and the push check `bash-poke-tui` runs the task when a push changes files under this package
-(installing `tmux` on the Linux runner when its image lacks it):
+and the push check `expensive-unit-tests` runs the file in its explicit list
+when a push changes files under this package and on the daily schedule.
+It installs `tmux` on the Linux runner when its image lacks it,
+beside `dbus` for the whole-path suite:
 
 ```sh
 pants --no-pantsd export-codegen //package/pi-plugin/bash-poke:test.tui

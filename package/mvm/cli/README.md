@@ -7049,6 +7049,8 @@ pants --no-pantsd export-codegen //package/mvm/cli:test.ovh
 ## Live billed tests without what they need
 
 The three tests that make a billed machine are `src/backend/{hetzner,gcloud,ovh}/provision.expensive.unit.test.ts`.
+The push check `expensive-unit-tests` of `package/monorepo-task/core-exec` leaves all three out with that reason
+and selects no expensive file by a pattern.
 Each asks first for a person's permission in a variable of its own,
 because a key in the encrypted store is there for every run on the computer,
 and a run that starts every `*.unit.test.ts` file of the package would make billed machines with it.

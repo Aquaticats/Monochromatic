@@ -631,6 +631,9 @@ importers:
       '@monochromatic-dev/claude-code-plugin-session-transcript':
         specifier: workspace:*
         version: link:../../claude-code-plugin/session-transcript
+      '@monochromatic-dev/fs-path-tool-folders':
+        specifier: workspace:*
+        version: link:../../fs-path/tool-folders
       '@monochromatic-dev/jsonc-edit-core-ts':
         specifier: workspace:*
         version: link:../../jsonc-edit/core-ts
@@ -2930,6 +2933,18 @@ importers:
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.66.1
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+
+  package/fs-path/tool-folders:
+    devDependencies:
+      '@monochromatic-dev/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      '@monochromatic-dev/test-harness-core':
+        specifier: workspace:*
+        version: link:../../test-harness/core
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -5545,6 +5560,9 @@ importers:
 
   package/scratch/parent:
     dependencies:
+      '@monochromatic-dev/fs-path-tool-folders':
+        specifier: workspace:*
+        version: link:../../fs-path/tool-folders
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core

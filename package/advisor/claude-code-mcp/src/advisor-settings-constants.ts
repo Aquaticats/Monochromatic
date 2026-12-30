@@ -4,10 +4,9 @@
  @module
  */
 
-import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { createDiagnosticLogger, } from '@monochromatic-dev/mcp-stdio/ts';
 import type { Logger, } from '@monochromatic-dev/logger-core/ts/types.ts';
 
-import { diagnosticLogger, } from './diagnostic-logger.ts';
 import type { AdvisorSettings, } from './advisor-settings-types.ts';
 
 //region Constants
@@ -61,7 +60,9 @@ export const VALID_SETTINGS_TEXT: string = `one JSON object holding "enabled" ($
 /**
  Module logger root for settings reads and parsing.
  */
-export const settingsLogger: Logger = tagged({ tag: 'advisor-claude-code-mcp/advisor-settings', },);
+export const settingsLogger: Logger = createDiagnosticLogger({
+  tag: 'advisor-claude-code-mcp/advisor-settings',
+},);
 
 /**
  Default settings returned when the settings file is absent.
