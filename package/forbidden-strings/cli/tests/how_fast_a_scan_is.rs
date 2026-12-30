@@ -20,21 +20,20 @@
 #![cfg(unix)]
 
 /// What:
-///     `#[path = "..."] mod ...;` compiles the named file as a module of this test program,
-///     as if its text stood here.
-///     These three files are the whole library of `package/speed-comparison-in-turns/core-rust`.
+///     The whole comparison of two programs:
+///     the subject takes one turn in each round and the control two.
 /// Why:
-///     This crate goes to crates.io and cannot list that unpublished package among its development dependencies,
-///     the same reason `tests/time_grows_linearly.rs` reads the growth package this way.
+///     One call takes the warm-up rounds,
+///     the counted rounds and the verdict.
 ///     `#[allow(dead_code)]` lets parts of the included file this test does not use stand unused.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import * as speedComparison from '../../../speed-comparison-in-turns/core-rust/src/index.ts';
+/// import * as comparing from '../../../speed-comparison-in-turns/core-rust/src/comparing_two_programs.ts';
 /// ```
-#[path = "../../../speed-comparison-in-turns/core-rust/src/taking_turns.rs"]
+#[path = "../../../speed-comparison-in-turns/core-rust/src/comparing_two_programs.rs"]
 #[allow(dead_code)]
-mod taking_turns;
+mod comparing_two_programs;
 /// What:
 ///     The judge of counted turns:
 ///     whether the subject is within its bound,
@@ -52,20 +51,21 @@ mod taking_turns;
 #[allow(dead_code)]
 mod judging_the_turns;
 /// What:
-///     The whole comparison of two programs:
-///     the subject takes one turn in each round and the control two.
+///     `#[path = "..."] mod ...;` compiles the named file as a module of this test program,
+///     as if its text stood here.
+///     These three files are the whole library of `package/speed-comparison-in-turns/core-rust`.
 /// Why:
-///     One call takes the warm-up rounds,
-///     the counted rounds and the verdict.
+///     This crate goes to crates.io and cannot list that unpublished package among its development dependencies,
+///     the same reason `tests/time_grows_linearly.rs` reads the growth package this way.
 ///     `#[allow(dead_code)]` lets parts of the included file this test does not use stand unused.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import * as comparing from '../../../speed-comparison-in-turns/core-rust/src/comparing_two_programs.ts';
+/// import * as speedComparison from '../../../speed-comparison-in-turns/core-rust/src/index.ts';
 /// ```
-#[path = "../../../speed-comparison-in-turns/core-rust/src/comparing_two_programs.rs"]
+#[path = "../../../speed-comparison-in-turns/core-rust/src/taking_turns.rs"]
 #[allow(dead_code)]
-mod comparing_two_programs;
+mod taking_turns;
 
 /// Import the comparison of the scan and its control.
 /// What:
@@ -442,9 +442,8 @@ fn write_fixture(label: &str) -> Fixture {
     // ```ts
     // const plantedText = `ordinary line\n${MADE_UP_LITERAL} and ${MADE_UP_REGEX_TEXT}\n`;
     // ```
-    let planted_text: String = format!(
-        "ordinary line\n{MADE_UP_LITERAL} and {MADE_UP_REGEX_TEXT}\n"
-    );
+    let planted_text: String =
+        format!("ordinary line\n{MADE_UP_LITERAL} and {MADE_UP_REGEX_TEXT}\n");
     // The path of the planted file.
     let planted: PathBuf = root.join("planted.txt");
     // Write the planted file.
@@ -530,7 +529,8 @@ fn processor_time_of_a_turn(command: &mut ProcessCommand) -> Duration {
     // assert(waited === pid);
     // ```
     assert_eq!(
-        waited, pid,
+        waited,
+        pid,
         "wait4 failed: {}",
         std::io::Error::last_os_error()
     );
