@@ -490,6 +490,95 @@ void test(
 );
 
 void test(
+  'an unexpected baseline answer prints the end of the test output and says when it cut it',
+  async () => {
+    using fixture = makeSource({
+      [GUARD_FILE]: 'alpha\n'
+    });
+    const cutMarker = 'the first line that is cut away';
+    const panicText = "thread 'guards::case_one' panicked at src/guard.rs:12:5:\nassertion `left == right` failed\n  left: 1\n right: 2";
+    const longOutput = `${cutMarker}\n${'an earlier output line\n'.repeat(1000)}${panicText}\n`;
+    const captured = await captureStdout(async () => runGuardCases({
+      cases: [oneCase()],
+      source: fixture.source,
+      runTest: async () => failedWith(longOutput)
+    }));
+    const log = captured.lines.join('\n');
+    assert.equal(captured.result.exitStatus, FAIL_STATUS);
+    assert.equal(captured.result.verdicts[0]?.verdict, 'red');
+    assert.equal(captured.result.verdicts[0]?.reason, BASELINE_REASON);
+    assert.ok(log.includes('case-one'));
+    assert.ok(log.includes('guards::case_one'));
+    assert.ok(log.includes('phase baseline'));
+    assert.ok(log.includes(panicText));
+    assert.equal(log.includes(cutMarker), false);
+    assert.ok(log.includes('showing the last'));
+  }
+);
+
+void test(
+  'unexpected answers in later phases print their test output and expected answers print none',
+  async () => {
+    using fixture = makeSource({
+      [GUARD_FILE]: 'alpha\nbeta\n'
+    });
+    const baselineOutput = 'baseline expected output';
+    const acceptedRemovalText = 'the accepted removal output';
+    const staysGreenOutput = 'test result: ok. the removal stayed green';
+    const restoredFailure = 'thread restored panicked: still red';
+    const cases = [
+      oneCase({
+        name: 'case-stays-green',
+        before: 'alpha',
+        after: 'ALPHA',
+        failure: 'never checked'
+      }),
+      oneCase({
+        name: 'case-restored-red',
+        test: 'guards::case_restored',
+        before: 'beta',
+        after: 'BETA',
+        failure: acceptedRemovalText
+      })
+    ];
+    const captured = await captureStdout(async () => runGuardCases({
+      cases,
+      source: fixture.source,
+      runTest: async ({ item, phase }) => {
+        if (phase === 'baseline') return {
+          ...passed,
+          output: baselineOutput
+        };
+        if (item.name === 'case-stays-green') return {
+          ...passed,
+          output: staysGreenOutput
+        };
+        if (phase === 'removed') return failedWith(acceptedRemovalText);
+        return failedWith(restoredFailure);
+      }
+    }));
+    const log = captured.lines.join('\n');
+    assert.equal(captured.result.exitStatus, FAIL_STATUS);
+    assert.deepEqual(
+      captured.result.verdicts.map(verdict => [verdict.guardCase, verdict.reason]),
+      [
+        ['case-stays-green', STAYS_GREEN_REASON],
+        ['case-restored-red', RESTORED_RED_REASON]
+      ]
+    );
+    assert.equal(log.split('got an unexpected answer').length - 1, 2);
+    assert.ok(log.includes('case-stays-green'));
+    assert.ok(log.includes('phase removed'));
+    assert.ok(log.includes(staysGreenOutput));
+    assert.ok(log.includes('case-restored-red'));
+    assert.ok(log.includes('phase restored'));
+    assert.ok(log.includes(restoredFailure));
+    assert.equal(log.includes(baselineOutput), false);
+    assert.equal(log.includes(acceptedRemovalText), false);
+  }
+);
+
+void test(
   'nextest observations tell one test from no test and several',
   () => {
     assert.deepEqual(
