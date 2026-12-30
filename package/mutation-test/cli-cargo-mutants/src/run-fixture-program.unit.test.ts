@@ -12,9 +12,10 @@ import { createFakePodman } from './fake-podman-fixture.ts';
 import { runShellCommand } from './run-fixture-program.ts';
 
 /**
- Longest a test waits for a process to appear or to be gone.
+ Longest a test waits for a process to appear or to be gone, in milliseconds. It only bounds a hang: a slow machine makes
+ the process appear or leave later, never red.
  */
-const waitMilliseconds = 10_000;
+const processChangeHangBoundMilliseconds = 60_000;
 
 /**
  Make a sleep duration that no other process on the host has, so that `ps` finds exactly the processes of one test.
@@ -68,7 +69,7 @@ async function sleepersReach(duration: string, wanted: number): Promise<number> 
   return await sleepersReachBefore({
     duration,
     wanted,
-    deadline: Date.now() + waitMilliseconds,
+    deadline: Date.now() + processChangeHangBoundMilliseconds,
   });
 }
 

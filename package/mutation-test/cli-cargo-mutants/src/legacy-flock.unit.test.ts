@@ -65,6 +65,12 @@ async function fakeFlock({
   return path;
 }
 
+/**
+ Longest the swapped-file case may take before its hang bound ends it, in milliseconds. It only bounds a hang: the probes
+ and the stand-in holder run on the machine's own schedule, so a slow one makes the case later, never wrong.
+ */
+const swappedLockHangBoundMilliseconds = 120_000;
+
 await describe({
   name: probeLegacyLock.name,
   children: [
@@ -156,6 +162,13 @@ await describe({
               '',
             );
             const replacements: OldHolder[] = [];
+            await using _stopReplacements = {
+              async [Symbol.asyncDispose](): Promise<void> {
+                await Promise.all(replacements.map(async function stop(replacement) {
+                  await replacement.kill();
+                }));
+              },
+            };
             const standing = await probeLegacyLock({
               path,
               retireWhenFree: true,
@@ -168,11 +181,8 @@ await describe({
             });
             expect(standing).toBe('held');
             expect((await lstat(path)).isFile()).toBe(true);
-            await Promise.all(replacements.map(async function stop(replacement) {
-              await replacement.kill();
-            }));
           },
-          timeout: 30_000,
+          timeout: swappedLockHangBoundMilliseconds,
         }),
         it({
           name: 'keeps a file nothing holds when asked only to probe',

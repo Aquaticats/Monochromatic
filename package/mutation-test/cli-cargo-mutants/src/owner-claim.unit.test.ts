@@ -65,6 +65,12 @@ const ancientMs = 100 * 3_600_000;
 const noSuchBirth = 'linux:1@not-a-boot';
 
 /**
+ Longest the named-pipe case may take before its hang bound ends it, in milliseconds. It only bounds a hang: the read is
+ non-blocking, so a slow machine makes the call later, never wrong.
+ */
+const namedPipeHangBoundMilliseconds = 60_000;
+
+/**
  Take the held claim of an outcome.
 
  @param outcome - what the attempt came to
@@ -379,7 +385,7 @@ await describe({
             expect(caught).toBeInstanceOf(CargoMutantsToolingError);
             expect(String(caught)).toContain('is not a claim file');
           },
-          timeout: 15_000,
+          timeout: namedPipeHangBoundMilliseconds,
         }),
         it({
           name: 'retries instead of failing when another claimant removed the generation it published before it could withdraw it',

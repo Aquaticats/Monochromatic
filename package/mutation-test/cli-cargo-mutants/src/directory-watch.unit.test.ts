@@ -17,9 +17,10 @@ import { watchDirectoryChanges } from './directory-watch.ts';
 const quietMs = 300;
 
 /**
- Longest a test waits for the kernel to report a change, in milliseconds.
+ Longest a test waits for the kernel to report a change, in milliseconds. It only bounds a hang: a slow machine makes
+ the event arrive later, never red.
  */
-const eventWaitMs = 10_000;
+const eventWaitMs = 60_000;
 
 /**
  Race a watch against a timer.

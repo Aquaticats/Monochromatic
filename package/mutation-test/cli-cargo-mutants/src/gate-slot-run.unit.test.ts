@@ -39,7 +39,6 @@ import {
 } from './gate-slot-run.ts';
 import {
   flockProgram,
-  noticeGraceMs,
   slotConflictExitCode,
 } from './constants.ts';
 import { CargoMutantsToolingError } from './error.ts';
@@ -120,14 +119,49 @@ const claimModule = join(
 const slotCount = 2;
 
 /**
- Longest a case waits for a gate that must wake, in milliseconds.
+ Longest a case waits for an event it drives toward, in milliseconds. It only bounds a hang: a slow machine makes the event
+ arrive later, never red.
  */
-const wakeBudgetMs = 10_000;
+const eventHangBoundMs = 60_000;
 
 /**
  Milliseconds that count as "did not happen yet" when a case checks that a gate is still waiting.
  */
 const stillWaitingMs = 400;
+
+/**
+ Wait for an event or work to settle, bounded by {@link eventHangBoundMs}.
+
+ @param what - what is waited for, named in the timeout error
+ @param attempt - the event or work that ends the wait
+ @returns what the attempt resolved to
+ @throws Error when the hang bound passed first
+ @example
+ ```ts
+ await withinHangBound({ what: 'the first notice', attempt: firstNotice.promise });
+ ```
+ */
+async function withinHangBound<Answer>({
+  what,
+  attempt,
+}: {
+  readonly what: string;
+  readonly attempt: Promise<Answer>;
+}): Promise<Answer> {
+  const timeout = Promise.withResolvers<never>();
+  const timer = setTimeout(function giveUp() {
+    timeout.reject(new Error(`timed out waiting for ${what}`));
+  }, eventHangBoundMs);
+  using _cleanup = {
+    [Symbol.dispose](): void {
+      clearTimeout(timer);
+    },
+  };
+  return await Promise.race([
+    attempt,
+    timeout.promise,
+  ]);
+}
 
 /**
  Settings for a case: two slots in a disposable directory, a fallback re-check so long that only a wake can explain a quick
@@ -453,8 +487,10 @@ await describe({
             const two = await takeAnySlot({ options });
             if ((one.kind !== 'taken') || (two.kind !== 'taken'))
               throw new Error('The holders could not be set up.');
+            const heldTwo: SlotTaken = two;
             const started: number[] = [];
             const notices: string[] = [];
+            const firstNotice = Promise.withResolvers<void>();
             /**
              Each watch the gate opened after its notice, with whether it had fired by the time the gate closed it. Such a look can end
              only by a directory change, because the timers that could end it are far off.
@@ -468,6 +504,8 @@ await describe({
               },
               write: (text) => {
                 notices.push(text);
+                if (notices.length > 0)
+                  firstNotice.resolve();
               },
               watchDirectory: (watched) => {
                 const watch = watchDirectoryChanges(watched);
@@ -490,17 +528,39 @@ await describe({
                 };
               },
             });
-            // Past the grace before the first notice, so the next timer is the far-off notice interval, not a short wait.
-            await sleep(noticeGraceMs + stillWaitingMs);
+            let releasedTwo = false;
+            async function releaseTwo(): Promise<void> {
+              if (releasedTwo)
+                return;
+              releasedTwo = true;
+              await heldTwo.legacyLock[Symbol.asyncDispose]();
+              await heldTwo.claim.release();
+            }
+            await using _waitSettled = {
+              async [Symbol.asyncDispose](): Promise<void> {
+                await releaseTwo();
+                await Promise.allSettled([withinHangBound({
+                  what: 'the gate to end',
+                  attempt: waiting,
+                })]);
+              },
+            };
+            // The first notice arrives once the grace before it passed, so the next timer is the far-off notice interval.
+            await withinHangBound({
+              what: 'the first waiting notice',
+              attempt: firstNotice.promise,
+            });
             expect(started).toEqual([]);
             expect(notices).toHaveLength(1);
             expect(notices[0]).toContain('waiting for a free slot');
             expect(notices[0]).toContain(String(process.pid));
             expect(notices[0]).toContain('slot 1');
             expect(notices[0]).toContain('slot 2');
-            await two.legacyLock[Symbol.asyncDispose]();
-            await two.claim.release();
-            await waiting;
+            await releaseTwo();
+            await withinHangBound({
+              what: 'the gate to run in the released slot',
+              attempt: waiting,
+            });
             expect(started).toEqual([2]);
             // How long the release and the wake took depends on the host (each spawns probes and flushes the directory), so no
             // time is asserted: every look after the notice ended by a change, and only the last, which took the slot, was not
@@ -569,21 +629,27 @@ await describe({
           name: 'writes a notice at a steady pace while it waits, not one per wake and not a tight poll',
           fn: async () => {
             await using directory = await gateDirectory('gate-notices-');
+            const noticeIntervalMs = 100;
+            const observedNoticeCount = 5;
             const options = gateOptions({
               lockDirectory: directory.path,
-              noticeIntervalMs: 100,
+              noticeIntervalMs,
               slotCount: 1,
             });
             const held = await takeAnySlot({ options });
             if (held.kind !== 'taken')
               throw new Error('The holder could not be set up.');
+            const heldSlot: SlotTaken = held;
             const notices: string[] = [];
+            const enoughNotices = Promise.withResolvers<void>();
             let watches = 0;
             const waiting = runInSlot({
               options,
               runCommand: async () => 0,
               write: (text) => {
                 notices.push(text);
+                if (notices.length >= observedNoticeCount)
+                  enoughNotices.resolve();
               },
               watchDirectory: (watched) => {
                 watches += 1;
@@ -591,15 +657,37 @@ await describe({
               },
             });
             const waitStarted = Date.now();
-            await sleep(1_050);
-            await held.legacyLock[Symbol.asyncDispose]();
-            await held.claim.release();
-            await waiting;
+            let releasedHeld = false;
+            async function releaseHeld(): Promise<void> {
+              if (releasedHeld)
+                return;
+              releasedHeld = true;
+              await heldSlot.legacyLock[Symbol.asyncDispose]();
+              await heldSlot.claim.release();
+            }
+            await using _waitSettled = {
+              async [Symbol.asyncDispose](): Promise<void> {
+                await releaseHeld();
+                await Promise.allSettled([withinHangBound({
+                  what: 'the gate to end',
+                  attempt: waiting,
+                })]);
+              },
+            };
+            await withinHangBound({
+              what: `${String(observedNoticeCount)} waiting notices`,
+              attempt: enoughNotices.promise,
+            });
+            await releaseHeld();
+            await withinHangBound({
+              what: 'the gate to run in the released slot',
+              attempt: waiting,
+            });
             const waitedMs = Date.now() - waitStarted;
-            // The first notice and at least one repeat; how many more depends on how long a loaded host took to run the
-            // release, so the upper bound is taken from the measured wait: one per interval, a few more for the boundaries.
-            expect(notices.length).toBeGreaterThanOrEqual(2);
-            expect(notices.length).toBeLessThanOrEqual(Math.floor(waitedMs / 100) + 3);
+            // The notices come one per interval while it waits; how many more depends on how long a loaded host took to run
+            // the release, so the upper bound is taken from the measured wait.
+            expect(notices.length).toBeGreaterThanOrEqual(observedNoticeCount);
+            expect(notices.length).toBeLessThanOrEqual(Math.floor(waitedMs / noticeIntervalMs) + 3);
             expect(notices[0]).toContain('waiting for a free slot');
             expect(notices.slice(1).every((notice) => notice.includes('still waiting'))).toBe(true);
             // One look per notice, plus a few at the release, which writes a private file, renames it and flushes the directory
@@ -620,9 +708,12 @@ await describe({
             const held = await takeAnySlot({ options });
             if (held.kind !== 'taken')
               throw new Error('The holder could not be set up.');
+            const heldSlot: SlotTaken = held;
+            const wantedLooks = 4;
             let open = 0;
             let mostOpen = 0;
             let looks = 0;
+            const enoughLooks = Promise.withResolvers<void>();
             const waiting = runInSlot({
               options,
               runCommand: async () => 0,
@@ -630,6 +721,8 @@ await describe({
               watchDirectory: (watched) => {
                 const watch = watchDirectoryChanges(watched);
                 looks += 1;
+                if (looks >= wantedLooks)
+                  enoughLooks.resolve();
                 open += 1;
                 mostOpen = Math.max(
                   mostOpen,
@@ -648,11 +741,30 @@ await describe({
                 };
               },
             });
-            await sleep(stillWaitingMs);
-            await held.legacyLock[Symbol.asyncDispose]();
-            await held.claim.release();
-            await waiting;
-            expect(looks).toBeGreaterThan(3);
+            let releasedHeld = false;
+            async function releaseHeld(): Promise<void> {
+              if (releasedHeld)
+                return;
+              releasedHeld = true;
+              await heldSlot.legacyLock[Symbol.asyncDispose]();
+              await heldSlot.claim.release();
+            }
+            await using _waitSettled = {
+              async [Symbol.asyncDispose](): Promise<void> {
+                await releaseHeld();
+                await Promise.allSettled([waiting]);
+              },
+            };
+            await withinHangBound({
+              what: `${String(wantedLooks)} looks at the slots`,
+              attempt: enoughLooks.promise,
+            });
+            await releaseHeld();
+            await withinHangBound({
+              what: 'the gate to run in the released slot',
+              attempt: waiting,
+            });
+            expect(looks).toBeGreaterThanOrEqual(wantedLooks);
             expect(mostOpen).toBe(1);
             expect(open).toBe(0);
           },
