@@ -35,6 +35,14 @@
 //!   `write_merge_state()` and `prepare_to_commit()` write
 //!   `MERGE_HEAD`,
 //!   `MERGE_MODE` and `MERGE_MSG` only after a strategy succeeded.
+//! - After a strategy succeeded `finish_automerge()` calls `write_tree_trivial()`,
+//!   which asks for the index lock once more in `cache-tree.c` `write_index_as_tree()`.
+//!   It asks without `LOCK_DIE_ON_ERROR`,
+//!   so a lock another program holds there stops nothing:
+//!   the tree is computed and only the index's own cache of it stays unwritten.
+//!   Git 2.56.1 and older die there with the merge's result staged and no `MERGE_HEAD`,
+//!   and the rerun then calls the merge's own files local changes
+//!   (GitHub run 52630554518).
 //! - `refs/stash` is written only by `builtin/stash.c` `do_store_stash()` (`stash push` and `stash store`);
 //!   `create_stash()` and `do_create_stash()` never store it,
 //!   so a merge before an index lock refusal cannot write it,

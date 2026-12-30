@@ -49,6 +49,11 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_push::HeldJudgement;
 /// The read-only query runner and its argument builder.
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::words_and_limits_of_a_reconcile::argv;
+/// What every line a run adds begins with.
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::words_and_limits_of_a_reconcile::run_line_prefix;
+/// The person's standard error,
+/// which the line about a missing upstream goes to.
+use std::io::Write;
 /// The coordinator's Git query runner.
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::run_query;
 /// The plan of the push the person typed.
@@ -359,6 +364,7 @@ impl UpstreamRecording {
         branch_ref: Option<&str>,
         code: i32,
         forced_arm: &dyn TheHoldersAForceEnds,
+        stderr: &mut dyn Write,
     ) -> i32 {
         if !self.records_upstream || code != 0 {
             return code;
@@ -372,8 +378,37 @@ impl UpstreamRecording {
         if !branch_is_at(git, named_branch, merge_oid) {
             return code;
         }
-        return the_same_push_again(&self.forward, forced_arm);
+        return the_push_that_records_the_upstream(&self.forward, forced_arm, stderr);
     }
+}
+
+/// What:
+///  Run the typed push once more so that Git records the upstream,
+///  and answer with success whatever that push answers.
+/// Why:
+///   What the person pushed is at the remote already.
+///  Somebody else can push between the two,
+///  and Git then refuses the second push:
+///  the command says that the upstream is missing and does not call the published commits a failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function thePushThatRecordsTheUpstream(forward, forcedArm, stderr): 0
+/// ```
+fn the_push_that_records_the_upstream(
+    forward: &PushForward,
+    forced_arm: &dyn TheHoldersAForceEnds,
+    stderr: &mut dyn Write,
+) -> i32 {
+    if the_same_push_again(forward, forced_arm) != 0 {
+        // Terminal output error: the report is advisory; the exit status already carries the result.
+        let _written = writeln!(
+            stderr,
+            "{}what this push sends is published. Git recorded no upstream for the branch, because it refused the second push that records it; the same push typed again records it.",
+            run_line_prefix("push")
+        );
+    }
+    return 0;
 }
 
 /// What:
@@ -392,9 +427,10 @@ pub(crate) fn record_upstream_after_repeat(
     forward: &PushForward,
     code: i32,
     forced_arm: &dyn TheHoldersAForceEnds,
+    stderr: &mut dyn Write,
 ) -> i32 {
     if code != 0 || forward.held != HeldJudgement::JudgedThenPushedAgain {
         return code;
     }
-    return the_same_push_again(forward, forced_arm);
+    return the_push_that_records_the_upstream(forward, forced_arm, stderr);
 }

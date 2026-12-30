@@ -414,6 +414,7 @@ fn continue_the_integration(
                 integrating.reconciling.plan.branch_ref.as_deref(),
                 code,
                 forced_arm,
+                stderr,
             );
             StackingStep::Done(recorded)
         }
@@ -487,7 +488,7 @@ pub(crate) fn stacking_step(
                                 forced_arm,
                             );
                         let recorded: i32 =
-                            record_upstream_after_repeat(&forward, code, forced_arm);
+                            record_upstream_after_repeat(&forward, code, forced_arm, stderr);
                         StackingStep::Done(recorded)
                     }
                     BeforeTheIntegration::Integrating(integrating) => {

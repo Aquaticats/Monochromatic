@@ -1753,3 +1753,47 @@ fn a_plain_push_asking_for_no_upstream_after_a_moved_remote_records_none() {
     );
     remove(&fixture);
 }
+
+/// What:
+///  A push whose merge was published ends with success and says that the upstream is missing,
+///  when somebody else pushed before the second push that records the upstream.
+/// Why:
+///  The person's commits are at the remote,
+///  so a refusal of the second push is no failure of theirs.
+#[test]
+fn a_push_whose_upstream_is_not_recorded_after_its_merge_was_published_still_succeeds() {
+    let fixture: Fixture = fixture("stack-upstream-refused");
+    let race: Race = race(&fixture, 0);
+    git(
+        &fixture,
+        race.repo.as_path(),
+        &["config", "push.autoSetupRemote", "true"],
+    );
+    let hook: PathBuf = race.origin.join("hooks").join("post-receive");
+    let script: &str = "#!/bin/sh\n\
+         real() { env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_QUARANTINE_PATH /usr/bin/git -c user.name=later -c user.email=later@example.invalid \"$@\"; }\n\
+         tip=$(real rev-parse refs/heads/main)\n\
+         later=$(real commit-tree \"$tip^{tree}\" -p \"$tip\" -m later)\n\
+         real update-ref refs/heads/main \"$later\" \"$tip\"\n";
+    std::fs::write(&hook, script).expect("hook source");
+    std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).expect("hook mode");
+    let local_tip: String = oid(&fixture, race.repo.as_path(), "HEAD");
+    let observed: Observed = run_wrapped(&fixture, race.repo.as_path(), &["push"]);
+    let stderr: String = stderr_of(&observed);
+    assert_eq!(observed.code, Some(0), "{stderr}");
+    let published: String = oid(&fixture, race.origin.as_path(), "main");
+    assert!(
+        reachable(&fixture, &race, local_tip.as_str(), published.as_str()),
+        "the local commit is published: {stderr}"
+    );
+    assert_eq!(
+        upstream_of(&fixture, race.repo.as_path(), "main"),
+        "",
+        "{stderr}"
+    );
+    assert!(
+        stderr.contains("Git recorded no upstream for the branch"),
+        "{stderr}"
+    );
+    remove(&fixture);
+}
