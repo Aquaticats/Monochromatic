@@ -41,6 +41,9 @@ import {
   pointerEventsAt,
   pointerPath,
 } from './pointer.ts';
+import {
+  QUIET_WINDOWS_NOTICES,
+} from './quiet-windows-notices.ts';
 import type {
   Scenario,
 } from './scenario.ts';
@@ -278,6 +281,7 @@ export async function recordScenarioToVideo(options: {
     },);
   }
   for (const command of [
+    QUIET_WINDOWS_NOTICES,
     WRITE_TERMINAL_SETTINGS,
     ...scenario.commands ?? [],
   ]) {

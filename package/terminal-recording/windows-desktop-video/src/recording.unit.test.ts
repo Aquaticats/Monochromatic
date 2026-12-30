@@ -8,6 +8,7 @@ import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scr
 import { LIMITS, type RecordingEnvironment, } from './host.ts';
 import { namedKeyOf, typeKeyOf, } from './keys.ts';
 import { pointerEventsAt, pointerPath, } from './pointer.ts';
+import { QUIET_WINDOWS_NOTICES, } from './quiet-windows-notices.ts';
 import { frameShownAt, recordScenarioToVideo, } from './recording.ts';
 import { WRITE_TERMINAL_SETTINGS, } from './terminal-settings.ts';
 
@@ -100,6 +101,45 @@ await describe({
         await expect(recordScenarioToVideo({ scenario, scenarioPath: path, outputPath: join(scratch.path, SCENARIO.replace('.scenario.ts', '.mp4'),), repositoryRoot: scratch.path, environment, },),).rejects.toThrow('outdated:',);
         expect(called.created,).toBe(false,);
         expect(called.listed,).toBe(false,);
+      },
+    },),
+    it({
+      name: 'runs the quieting of Windows notices before it writes the terminal settings and the scenario commands',
+      fn: async () => {
+        expect(QUIET_WINDOWS_NOTICES,).toContain('ToastEnabled',);
+        expect(QUIET_WINDOWS_NOTICES,).toContain(`-TaskName 'Backup'`,);
+        await using scratch = await usingTempDirectory({ prefix: 'video-notices-', },);
+        const scenarioPath = join(scratch.path, SCENARIO,);
+        await mkdir(join(scratch.path, 'package/demo/cli/src',), { recursive: true, },);
+        await mkdir(join(scratch.path, 'package/demo/cli/asset/readme/videos',), { recursive: true, },);
+        await writeFile(join(scratch.path, 'package/demo/cli/src/tool.ts',), `export const text = '${SENTENCE}';`, 'utf8',);
+        const scenario = { name: 'demo', sentences: [SENTENCE,], sourceFolder: 'package/demo/cli/src', posterAtMs: 0, commands: ['bad',], steps: [], };
+        await writeFile(scenarioPath, `export default ${JSON.stringify(scenario,)}`, 'utf8',);
+        const commands: string[] = [];
+        const environment: RecordingEnvironment = {
+          listGuestNames: async () => [],
+          createGuest: async () => {},
+          destroyGuest: async () => {},
+          exec: async (command) => {
+            commands.push(command,);
+            return { exitCode: command === 'bad' ? 3 : 0, stdout: '', stderr: '', };
+          },
+          pushFile: async () => {},
+          sendKey: async () => {},
+          sendPointerEvents: async () => {},
+          screenshot: async () => {},
+        };
+        await expect(recordScenarioToVideo({
+          scenario,
+          scenarioPath,
+          outputPath: join(scratch.path, 'out.mp4',),
+          repositoryRoot: scratch.path,
+          environment,
+        },),).rejects.toThrow('preparation command failed with exit code 3: bad',);
+        const quiet = commands.indexOf(QUIET_WINDOWS_NOTICES,);
+        expect(quiet,).toBeGreaterThanOrEqual(0,);
+        expect(quiet,).toBeLessThan(commands.indexOf(WRITE_TERMINAL_SETTINGS,),);
+        expect(commands.indexOf(WRITE_TERMINAL_SETTINGS,),).toBeLessThan(commands.indexOf('bad',),);
       },
     },),
     it({
