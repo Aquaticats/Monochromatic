@@ -8,6 +8,9 @@ import {
   spawn,
 } from 'node:child_process';
 import {
+  once,
+} from 'node:events';
+import {
   chmod,
   mkdir,
   mkdtempDisposable,
@@ -247,8 +250,10 @@ async function writeCheckout({
  Runs the repository's shared image builder for one fixture build plan.
 
  @param plan - build plan of one fixture checkout
+
  @param podmanDirectory - directory holding the fake podman first on PATH
- * @param stateFile - JSON state the fake podman reads and writes
+
+ @param stateFile - JSON state the fake podman reads and writes
  */
 async function runSharedBuilder({
   plan,
@@ -306,32 +311,13 @@ async function runSharedBuilder({
       output.push(chunk,);
     },
   );
-  /**
-   Outcome of the builder child.
-   */
-  const outcome = Promise.withResolvers<{
-    readonly code: number | null;
-  }>();
-  child.once(
-    'error',
-    function onError(error,): void {
-      outcome.resolve({ code: null, },);
-      output.push(String(error,),);
-    },
-  );
-  child.once(
+  await once(
+    child,
     'close',
-    function onClose(code,): void {
-      outcome.resolve({ code, },);
-    },
   );
-  /**
-   Finished builder child.
-   */
-  const finished = await outcome.promise;
-  if (finished.code !== 0) {
+  if (child.exitCode !== 0) {
     throw new Error(
-      `shared image builder failed with status ${String(finished.code,)}: ${output.join('',)}`,
+      `shared image builder failed with status ${String(child.exitCode,)}: ${output.join('',)}`,
     );
   }
 }
@@ -423,14 +409,12 @@ await describe({
              Images the fake podman recorded, by tag.
              */
             const state = JSON.parse(
-              await readFile(stateFile, 'utf8',),
+              await readFile(
+                stateFile,
+                'utf8',
+              ),
             ) as {
-              readonly images: Readonly<Record<
-                string,
-                {
-                  readonly id: string
-                }
-              >>
+              readonly images: Readonly<Record<string, { readonly id: string }>>
             };
             expect(Object.hasOwn(state.images, firstPlan.reference,),).toBe(true,);
             expect(Object.hasOwn(state.images, secondPlan.reference,),).toBe(true,);
