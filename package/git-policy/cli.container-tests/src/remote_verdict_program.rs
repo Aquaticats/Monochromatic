@@ -275,7 +275,6 @@ pub fn run_the_gate_program<Ops: RemoteGateProgramOperations + ?Sized>(
             }
         }
     }
-    let mut suite_job: Option<StageJob> = None;
     if environment.run_suite {
         let mut suite_words: Vec<String> = vec![String::from("run")];
         suite_words.extend(gate_container_arguments_of(run_id.as_str(), SUITE_STAGE));
@@ -283,7 +282,7 @@ pub fn run_the_gate_program<Ops: RemoteGateProgramOperations + ?Sized>(
         suite_words.extend(fixture_root_arguments());
         suite_words.extend(suite_pwsh_arguments());
         suite_words.push(String::from(image));
-        suite_job = Some(match environment.suite_partition.as_deref() {
+        let suite_job: StageJob = match environment.suite_partition.as_deref() {
             None => operations.container_job(container_request_of(suite_words)),
             Some(partition) => {
                 let listed: Result<(), String> = match environment.suite_test_list_file.as_deref() {
@@ -302,8 +301,9 @@ pub fn run_the_gate_program<Ops: RemoteGateProgramOperations + ?Sized>(
                 };
                 match listed {
                     Ok(()) => {
-                        suite_words
-                            .extend(RUN_ARGUMENTS.iter().map(|word| return (*word).to_string()));
+                        for word in RUN_ARGUMENTS {
+                            suite_words.push(word.to_string());
+                        }
                         suite_words.push(String::from("--partition"));
                         suite_words.push(partition.to_string());
                         operations.container_job(container_request_of(suite_words))
@@ -311,10 +311,8 @@ pub fn run_the_gate_program<Ops: RemoteGateProgramOperations + ?Sized>(
                     Err(message) => failed_stage_job(message),
                 }
             }
-        });
-        if let Some(job) = suite_job.take() {
-            stages.start(SUITE_STAGE, job);
-        }
+        };
+        stages.start(SUITE_STAGE, suite_job);
     }
     let fit: Result<(), String> = both_containers_fit(
         prepared.bounds.suite_memory.as_str(),
