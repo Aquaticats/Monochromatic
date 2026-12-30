@@ -1,8 +1,9 @@
 /**
  Reads how many processes the kernel killed for lack of memory while a shard's crates ran, and the job's peak memory.
 
- On a Namespace machine the job runs in its own control group at `/sys/fs/cgroup/github-job/worker` with the memory
- controller on, so `memory.events` holds `oom_kill` and `memory.peak` the job's peak. A machine without that group uses
+ On a Namespace machine the job runs below its own control group `/sys/fs/cgroup/github-job` with the memory controller
+ on, so `memory.events` holds `oom_kill` and `memory.peak` the job's peak. Both count every group below it too: the one
+ the job's processes were moved into, and those a test makes beside it. A machine without that group uses
  the `oom_kill` counter of `/proc/vmstat`, which counts for the whole machine and records no per-job peak. A reading
  that cannot be taken answers that the machine does not tell, and never fails the job.
 
@@ -17,9 +18,9 @@ import { join, } from 'node:path';
 //region Paths and constants
 
 /**
- Control-group directory the Namespace setup moves a job's processes into.
+ Control-group directory the Namespace setup makes for the whole job.
  */
-export const JOB_CGROUP_DIRECTORY = '/sys/fs/cgroup/github-job/worker';
+export const JOB_CGROUP_DIRECTORY = '/sys/fs/cgroup/github-job';
 
 /**
  The control-group file holding its memory event counters.
@@ -193,7 +194,7 @@ function byteCountOf(text: string,): number | typeof ABSENT_BYTE_COUNT {
 
  @example
  ```ts
- await jobMemorySnapshotOf({ controlGroupDirectory: '/sys/fs/cgroup/github-job/worker' });
+ await jobMemorySnapshotOf({ controlGroupDirectory: '/sys/fs/cgroup/github-job' });
  ```
  */
 export async function jobMemorySnapshotOf({
