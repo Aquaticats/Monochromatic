@@ -345,9 +345,9 @@ fn environment(
 fn common_directory(path: &Path) -> CommonDirectoryAskedAtMostOnce {
     let directory: PathBuf = path.to_path_buf();
     return CommonDirectoryAskedAtMostOnce::of(Box::new(move || {
-        let directory: PathBuf = directory.clone();
+        let answer: PathBuf = directory.clone();
         return Box::pin(async move {
-            return Ok(directory);
+            return Ok(answer);
         });
     }));
 }
@@ -403,7 +403,9 @@ fn require_held(
             ..
         } => panic!(
             "the look record {} was not handed over to the commit service: {reason}",
-            pending_look_id(work).unwrap_or_else(|| String::from("(no pending look)"))
+            pending_look_id(work).unwrap_or_else(|| {
+                return String::from("(no pending look)");
+            })
         ),
     };
     let id: String = pending_look_id(work).expect("the look record stays pending");
@@ -708,7 +710,7 @@ fn cargo_look_without_a_live_relink_claim_is_left_to_the_add() {
             let directories: Vec<PathBuf> = manifests(scene.destination.as_path());
             let outcome: WhatTheCargoLookCameTo =
                 hand_over(&scene, scene.root.as_path(), directories.as_slice());
-            let queued = match outcome {
+            let taken_back = match outcome {
                 WhatTheCargoLookCameTo::NotHeld {
                     reason,
                     queued,
@@ -723,7 +725,7 @@ fn cargo_look_without_a_live_relink_claim_is_left_to_the_add() {
                     "the look was not handed over while its relink claim has no live service"
                 ),
             };
-            let queued = queued.expect("the add takes back the record after its own look");
+            let queued = taken_back.expect("the add takes back the record after its own look");
             run_on_runtime(queued.take_back(Some(String::from("the add looked"))))
                 .expect("the record is given back");
             assert!(
