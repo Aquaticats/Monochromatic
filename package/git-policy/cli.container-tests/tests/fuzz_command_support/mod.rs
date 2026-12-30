@@ -129,6 +129,36 @@ pub fn load_fixture() -> Value {
     return serde_json::from_str(text).expect("the fuzz command fixture is JSON");
 }
 
+/// Build a lock with the recorded cargo-nextest row so the captured archive names stay old.
+pub fn recorded_nextest_lock_text() -> String {
+    let text: &str = include_str!("../../fixtures/snapshot-files/nextest.json");
+    let fixture: Value = serde_json::from_str(text).expect("the recorded nextest fixture is JSON");
+    let version: &str = fixture["nextestVersion"]
+        .as_str()
+        .expect("recorded nextest version is text");
+    let message: &str = fixture["cases"]
+        .as_array()
+        .expect("recorded nextest cases are a list")
+        .iter()
+        .find(|case| return case["name"].as_str() == Some("checksum-mismatch-refusal"))
+        .expect("checksum mismatch case exists")["outcome"]["error"]["message"]
+        .as_str()
+        .expect("checksum mismatch message is text");
+    let checksum: &str = message
+        .split("not the pinned ")
+        .nth(1)
+        .expect("checksum mismatch message names the pinned digest")
+        .split(';')
+        .next()
+        .expect("checksum ends before the semicolon");
+    let url: String = format!(
+        "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-{version}/cargo-nextest-{version}-x86_64-unknown-linux-musl.tar.gz"
+    );
+    return format!(
+        "{{\"tools\":{{\"cargo:cargo-nextest\":{{\"version\":\"{version}\",\"artifacts\":{{\"linux-x64-musl\":{{\"url\":\"{url}\",\"sha256\":\"{checksum}\"}}}}}}}}}}"
+    );
+}
+
 fn write_fixture_file(
     path: &Path,
     text: &str,
@@ -230,6 +260,10 @@ pub fn make_project(prefix: &str) -> DisposableProject {
     )
     .expect("runtime folder is private");
     materialize_package_tree(root.as_path());
+    write_fixture_file(
+        root.join("chromapm.lock.json").as_path(),
+        recorded_nextest_lock_text().as_str(),
+    );
     install_stand_ins(bin.as_path());
     let source: PathBuf = root.join("package/git-policy/cli.fuzz");
     return DisposableProject {

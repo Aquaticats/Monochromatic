@@ -309,6 +309,51 @@ fn nextest_download_with_another_digest_is_refused_before_extraction() {
     );
 }
 
+struct RefusedStatusSource;
+
+impl NextestArchiveSource for RefusedStatusSource {
+    fn fetch(
+        &self,
+        _url: &str,
+    ) -> Result<NextestFetchResponse, String> {
+        return Ok(NextestFetchResponse {
+            ok: false,
+            status: 503,
+            bytes: Vec::new(),
+        });
+    }
+}
+
+#[test]
+fn verified_nextest_snapshot_reads_the_lock_of_its_checkout() {
+    let project = make_project("verified-nextest-lock");
+    let url: &str = "https://example.invalid/cargo-nextest-9.8.7-musl.tar.gz";
+    let lock_text: String = format!(
+        "{{\"tools\":{{\"cargo:cargo-nextest\":{{\"version\":\"9.8.7\",\"artifacts\":{{\"linux-x64-musl\":{{\"url\":\"{url}\",\"sha256\":\"fixture-sha256\"}}}}}}}}}}"
+    );
+    std::fs::write(project.root.join("chromapm.lock.json"), lock_text)
+        .expect("project lock is written");
+    let environment = environment_for(&project, &Value::Null);
+    let mut output = BufferedOutput::default();
+    let mut runtime = FuzzCommandRuntime {
+        environment: &environment,
+        working_directory: project.source.as_path(),
+        output: &mut output,
+    };
+    let context = project.root.join("context");
+    std::fs::create_dir_all(&context).expect("context exists");
+    let error = VerifiedNextestSnapshot {
+        source: &RefusedStatusSource,
+    }
+    .copy_nextest(&mut runtime, context.as_path())
+    .expect_err("the refused status is an error");
+    assert_eq!(error.name(), "NativeVerificationError");
+    assert_eq!(
+        error.message(),
+        format!("Downloading {url} failed with status 503.")
+    );
+}
+
 #[test]
 fn base_image_resolution_refuses_non_x64_without_alpine_variant() {
     let project = make_project("arch-refusal");
