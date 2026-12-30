@@ -3828,6 +3828,8 @@ is removed by itself with one line in the service journal,
 leaving its `<slot>.swept` mark in place of the records it took;
 a slot folder holding any entry or a symbolic link stays with its records and its reason,
 and the line that removes an empty folder says that the empty folder went too;
+that includes a slot whose only record is `<slot>.attempt` with an ask of a command that ended,
+with no add behind it;
 `doctor` then passes that slot with what the sweep proved instead of reporting a missing folder;
 the next add that registers the slot name removes that mark,
 whichever way it copies the worktree;

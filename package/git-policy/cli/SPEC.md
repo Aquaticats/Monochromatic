@@ -7518,6 +7518,12 @@ whose slot folder comes last and is either absent or a real folder with no entry
 and whose slot claim no living command holds:
 an empty slot folder goes only after those four proofs hold,
 and a slot folder holding any entry or a symbolic link stays with its reason;
+a slot whose only record is its `<slot>.attempt` note counts as such a record too,
+an ask of a command that ended with no binding,
+clone,
+snapshot,
+registration,
+mount or folder behind it;
 it publishes `<slot>.swept` in place of the records it takes,
 then those records go with one line each saying so,
 and the line says when the empty slot folder went too,

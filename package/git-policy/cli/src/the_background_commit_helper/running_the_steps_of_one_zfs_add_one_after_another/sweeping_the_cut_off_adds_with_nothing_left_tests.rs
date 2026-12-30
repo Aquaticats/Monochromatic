@@ -17,8 +17,10 @@ use crate::converting_the_main_checkout::single_owner_claim::{
     take_claim,
 };
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::{
+    Attempt,
     AttemptState,
     read_attempt,
+    write_attempt,
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
@@ -130,6 +132,98 @@ fn each_real_record_form_whose_five_proofs_hold_goes_with_one_line() {
         );
         remove(root.as_path());
     }
+}
+
+/// What:
+///  A slot whose only record is an ask of a command that ended,
+///  with its claim released,
+///  loses that record and gains the sweep's mark.
+/// Why:
+///  No add stands behind such a record,
+///  so it must neither keep `doctor` reporting an unknown record for ever
+///  nor leave the slot unclear after the sweep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeAttempt(home, slot, nonce, { state: 'asked', pid: endedPid, ... });
+/// claim.release();
+/// const lines = sweepCutOffAddsWithNothingLeft(common, emptyPool());
+/// expect(lines.length).toBe(1);
+/// expect(exists(attempt)).toBe(false);
+/// expect(exists(mark)).toBe(true);
+/// ```
+#[test]
+fn a_slot_whose_only_record_is_an_ask_and_a_released_claim_is_cleared() {
+    let root: PathBuf = fixture("sweep-cut-off-asked-only");
+    let common: PathBuf = common_directory_in(root.as_path());
+    let home: PathBuf = home_folder(common.as_path());
+    std::fs::create_dir_all(home.as_path()).expect("the record folder");
+    let slot: &str = "asked-without-an-add";
+    // What: every Linux process number is below the largest value of the number's type,
+    //  so no running process answers to this one.
+    // Why:  the recorded asking command is one that has ended.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const endedPid = Number.MAX_SAFE_INTEGER;
+    // ```
+    let ended_pid: u32 = u32::MAX;
+    // What: an attempt record whose asking command ended and that tried nothing yet.
+    // Why:  this is the only record the slot holds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const asked = { state: 'asked', pid: endedPid, seen: '', said: '', tries: 0 };
+    // ```
+    let asked: Attempt = Attempt {
+        state: AttemptState::Asked,
+        pid: ended_pid,
+        seen: String::new(),
+        said: String::new(),
+        tries: 0,
+    };
+    write_attempt(home.as_path(), slot, "asked-without-an-add-nonce", &asked)
+        .expect("the ask record writes");
+    let prefix: std::ffi::OsString = claim_prefix(slot);
+    // What: the slot's claim, released as a command that ended leaves it.
+    // Why:  a released claim keeps its generation file beside the records.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const claim = takeClaim(home, claimPrefix(slot));
+    // await claim.release();
+    // ```
+    let mut claim = match take_claim(home.as_path(), prefix.as_os_str()).expect("the slot claim") {
+        ClaimOutcome::Held(claim) => claim,
+        ClaimOutcome::Busy(_) => panic!("the slot started free"),
+    };
+    claim.release().expect("the claim releases");
+    let lines: Vec<String> = sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert!(lines[0].contains(slot), "{lines:?}");
+    assert!(
+        !home.join(format!("{slot}.attempt")).exists(),
+        "the ask record is gone"
+    );
+    assert!(
+        home.join(format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"))
+            .exists(),
+        "the sweep left its mark in place of the record"
+    );
+    let claim_prefix_text: String = format!("{slot}.claim.");
+    let released_claim: bool = std::fs::read_dir(home.as_path())
+        .expect("the record folder")
+        .flatten()
+        .any(|entry| {
+            let name: String = entry.file_name().to_string_lossy().into_owned();
+            return name.starts_with(claim_prefix_text.as_str())
+                && std::fs::read_to_string(entry.path())
+                    .is_ok_and(|text| return text.contains("released"));
+        });
+    assert!(released_claim, "a released claim stays after the sweep");
+    let again: Vec<String> = sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
+    assert!(again.is_empty(), "no second line: {again:?}");
+    remove(root.as_path());
 }
 
 /// The five proofs each missing in turn keep the record and write one reason for doctor.
