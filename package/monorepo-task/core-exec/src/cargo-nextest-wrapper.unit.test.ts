@@ -208,6 +208,43 @@ async function runWrapper({
   return { ...base, signal: run.signal, };
 }
 
+/**
+ The whole number that stands between two pieces of a text.
+ @param options - text and the pieces around the number
+ @returns number between the first `before` and the next `after`
+ @throws When no whole number stands there.
+
+ @example
+ ```ts
+ numberBetween({ text: 'period = "60s"', before: 'period = "', after: 's"', }); // 60
+ ```
+ */
+function numberBetween({
+  text,
+  before,
+  after,
+}: {
+  readonly text: string;
+  readonly before: string;
+  readonly after: string;
+},): number {
+  /**
+   The text that follows the piece, empty when the piece is missing.
+   */
+  const [, behind = '',] = text.split(before,);
+  /**
+   The digits, empty when nothing stands there.
+   */
+  const [digits = '',] = behind.split(after,);
+  if (digits === '') throw new Error(`the text holds no number behind ${before}`,);
+  /**
+   The number as a count.
+   */
+  const count = Number(digits,);
+  if (!Number.isInteger(count,)) throw new Error(`no whole number stands behind ${before}`,);
+  return count;
+}
+
 await describe({
   name: 'cargo-nextest wrapper',
   children: [
@@ -397,6 +434,36 @@ await describe({
         },);
         expect(result.status,).toBe(0,);
         expect(result.recorded,).toStrictEqual(['nextest', 'run', '--no-fail-fast', ...HANGING_TEST_LIMIT,],);
+      },
+    },),
+    it({
+      name: 'gives a hanging wait the time to say what it waited for before the test is ended',
+      fn: async function hangingWaitSpeaksFirst() {
+        /**
+         The limit of a test, as the wrapper hands it to nextest.
+         */
+        const limit = await readFile(new URL('cargo-nextest-wrapper-ends-a-hanging-test.toml', import.meta.url,), 'utf8',);
+        /**
+         The waits every Rust test shares.
+         */
+        const waits = await readFile(
+          new URL('../../../waiting-in-tests/core-rust/src/waits_and_time_limits.rs', import.meta.url,),
+          'utf8',
+        );
+        /**
+         The seconds after which the runner ends a test.
+         */
+        const endedAfter = numberBetween({ text: limit, before: 'slow-timeout = { period = "', after: 's"', },)
+          * numberBetween({ text: limit, before: 'terminate-after = ', after: ' }', },);
+        /**
+         The seconds after which a wait gives up and names what never came.
+         */
+        const speaksAfter = numberBetween({
+          text: waits,
+          before: 'pub const A_HANG: Duration = Duration::from_secs(',
+          after: ')',
+        },);
+        expect(speaksAfter,).toBeLessThan(endedAfter,);
       },
     },),
     it({

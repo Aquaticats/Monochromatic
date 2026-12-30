@@ -10,7 +10,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export const A_HANG = 300_000;
+//! export const A_HANG = 240_000;
 //! export function waitUntil(what: string, holds: () => boolean): void;
 //! export function waitFor<T>(what: string, look: () => T | undefined): T;
 //! export function returnsWithinAHang<T>(what: string, action: () => T): T;
@@ -51,13 +51,17 @@ use std::time::{
 /// Why:
 /// it only ends a test that would wait for ever,
 /// so it is far beyond the sixty seconds that were once too short and says nothing about how fast a crate is.
+/// It ends a minute before the runner of the Rust tests ends a test (`cargo-nextest-wrapper-ends-a-hanging-test.toml`),
+/// because a test the runner ends cannot say what it waited for:
+/// with both at five minutes,
+/// a hanging test of the music player ended without a word in run 52650405478.
 /// A test that checks that nothing comes has a short wait of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export const A_HANG = 300_000; // milliseconds
+/// export const A_HANG = 240_000; // milliseconds
 /// ```
-pub const A_HANG: Duration = Duration::from_secs(300);
+pub const A_HANG: Duration = Duration::from_secs(240);
 
 /// How long one wait sleeps between two looks.
 /// Why:
@@ -99,7 +103,7 @@ pub fn wait_until(
 /// `wait_until_within` is `wait_until` with the limit given,
 /// so a test of the wait can hand in a short one.
 /// Why:
-/// the failing side is tested in milliseconds instead of five minutes.
+/// the failing side is tested in milliseconds and not after the whole of `A_HANG`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -147,7 +151,7 @@ pub fn wait_for<T>(
 /// `wait_for_within` is `wait_for` with the limit given,
 /// so its failing side is tested in milliseconds.
 /// Why:
-/// no test of the wait waits five minutes for its failure.
+/// no test of the wait waits the whole of `A_HANG` for its failure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -197,7 +201,7 @@ pub fn returns_within_a_hang<T: Send + 'static>(
 /// `returns_within_a_hang_within` is `returns_within_a_hang` with the limit given,
 /// so its failing side is tested in milliseconds.
 /// Why:
-/// no test of this wait waits five minutes for its failure.
+/// no test of this wait waits the whole of `A_HANG` for its failure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -253,7 +257,7 @@ pub fn returns_while_held<T>(
 /// `returns_while_held_within` is `returns_while_held` with the limit given,
 /// so its failing side is tested in milliseconds.
 /// Why:
-/// no test of this wait waits five minutes for its failure.
+/// no test of this wait waits the whole of `A_HANG` for its failure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
