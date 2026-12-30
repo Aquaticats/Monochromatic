@@ -56,7 +56,6 @@ const CRATE_PATH_READER = 'package/container-limit/core/src';
 export const COMPILED_INPUTS: Readonly<Record<string, string>> = {
   [`${SCANNER}/Cargo.toml`]: '[package]\nname = "stand-in"\n',
   [`${SCANNER}/Cargo.lock`]: 'stand-in lock\n',
-  [`${SCANNER}/build.rs`]: 'fn main() {}\n',
   [`${SCANNER}/src/lib.rs`]: '// stand-in scanner\n',
   [`${SCANNER}/tests/sample.rs`]: '// stand-in test\n',
   [`${SCANNER}/data/sample.txt`]: 'stand-in data\n',

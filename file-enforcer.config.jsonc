@@ -209,33 +209,6 @@
         { "absentPath": ["profile", "dev"], "text": { "file": ".config/file-enforcer/cargo-profile-fuzz-dev.toml" } },
       ],
     },
-    // Build scripts run at `opt-level = 3` in every profile: a scanner's `build.rs` compiles its baseline there,
-    // and the dev override covers `cargo check`, clippy and debug builds (doc/planning/cargo-toml-file-enforcer.md).
-    // Only crates that already declare a build-override table are owned; the guard keeps the table's absence theirs.
-    {
-      "kind": "toml-keys",
-      "id": "cargo-profile-build-scripts",
-      "manifests": ["package/*/*/Cargo.toml"],
-      "onlyDirs": [
-        "package/forbidden-strings/cli",
-        "package/forbidden-strings/cli.fuzz",
-        "package/git-policy/cli",
-        "package/git-policy/cli.fuzz",
-      ],
-      "edits": [
-        {
-          "guard": ["profile", "release", "build-override"],
-          "path": ["profile", "release", "build-override", "opt-level"],
-          "value": 3,
-        },
-        {
-          "guard": ["profile", "dev", "build-override"],
-          "path": ["profile", "dev", "build-override", "opt-level"],
-          "value": 3,
-        },
-      ],
-      "blocks": [],
-    },
     // Shadowed installers: optimized and stripped binaries that abort on panic, so a failed check exits rather
     // than unwinding (chromapm and the Cargo, pnpm, podman and search shadows).
     {

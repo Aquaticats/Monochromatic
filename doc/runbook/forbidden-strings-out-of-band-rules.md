@@ -14,8 +14,9 @@ Three layers feed the scanner,
 and only one of them is a checked-in rules file:
 
 - The betterleaks-ported baseline ships inside the `forbidden-strings` binary.
-  `package/forbidden-strings/cli/build.rs` precompiles
-  `package/forbidden-strings/cli/data/builtin-rules.txt` into a serialized `RegexSet` at build time,
+  `package/forbidden-strings/cli/data/builtin-rules.txt` is compiled into the committed file
+  `package/forbidden-strings/cli/data/builtin-rules-precompiled.bin` by
+  `pants --no-pantsd export-codegen //package/forbidden-strings/cli:generate.precompiled`,
   and every scan activates it with the `--builtin-rules` flag.
   There is no baseline file to place on disk.
 - The committed shared appendix `forbidden-strings.append.txt` at the repository root holds non-sensitive,

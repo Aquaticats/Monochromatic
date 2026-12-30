@@ -144,6 +144,8 @@ and the engine can do that:
 `load_precompiled` rebuilds a serialized `RegexSet` without recompiling,
 and `build.rs` already uses it,
 compiling the ported baseline once at build time into `OUT_DIR/builtin-rules-precompiled.bin`.
+(Since 2026-12-30 there is no `build.rs`:
+[the compiled baseline is a committed file](the-compiled-baseline-rules-of-forbidden-strings-are-a-committed-file.md).)
 
 BUT THE PRECOMPILED SLOT IS NOT REACHABLE FOR USER RULES.
 `package/forbidden-strings/cli/src/frx_load.rs` states the split in its own module note:

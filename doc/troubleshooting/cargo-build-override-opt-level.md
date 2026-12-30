@@ -4,6 +4,15 @@ A `cargo build --release` of `forbidden-strings` spent most of its time
 in a build script that ran unoptimized engine code,
 even though the release profile asks for `opt-level = 3`.
 
+Since 2026-12-30,
+`forbidden-strings` no longer has `build.rs`:
+its precompiled baseline and rule-name sidecar are committed files of the package,
+regenerated from `data/builtin-rules.txt` by
+`pants --no-pantsd export-codegen //package/forbidden-strings/cli:generate.precompiled`,
+so a Cargo build of the scanner or its dependents compiles no rules
+and the repository no longer sets `build-override` tables for it.
+The rest of this page records the earlier Cargo behavior and measurements.
+
 ## Symptom
 
 `mise run //package/forbidden-strings/cli:build` (`cargo build --release`)
@@ -275,6 +284,9 @@ and `mise run //package/forbidden-strings/cli:build -- --timings --verbose`.
 ## Verified workarounds
 
 ### Set `build-override` in the workspace root manifest
+
+This workaround is no longer used by this repository after the scanner's build script was removed on 2026-12-30;
+the steps below record what was needed while it existed.
 
 ```toml
 # package/forbidden-strings/cli/Cargo.toml

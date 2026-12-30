@@ -250,7 +250,9 @@ Later that day the same cgroup was killed at 17:07:01,
 17:08:23 and 17:09:39.
 It was at its `memory.max` of 8000000000 bytes,
 and its largest processes were other sessions' builds:
-two `forbidden-strings` build scripts held about 4.4 GB and 2.1 GB resident.
+two `forbidden-strings` build scripts held about 4.4 GB and 2.1 GB resident,
+and the scanner's build script was removed on 2026-12-30,
+so no build runs it now.
 Every command of this session died with them,
 including the restore meant to stop the orphaned emulator.
 Run as its own user unit,

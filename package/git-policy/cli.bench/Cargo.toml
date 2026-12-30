@@ -27,14 +27,6 @@ rustix = { workspace = true, features = ["process", "fs"] }
 serde_json = { workspace = true, features = ["float_roundtrip"] }
 toml = { workspace = true }
 
-# Match the subject's build-script optimization. The forbidden-strings scanner
-# compiles its baseline at build time, as measured in package/forbidden-strings/cli/Cargo.toml.
-[profile.dev.build-override]
-opt-level = 3
-
-[profile.release.build-override]
-opt-level = 3
-
 # Canonical lint policy, enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }
