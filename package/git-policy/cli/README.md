@@ -3842,7 +3842,9 @@ leaving its `<slot>.swept` mark in place of the records it took;
 a slot folder holding any entry or a symbolic link stays with its records and its reason,
 and the line that removes an empty folder says that the empty folder went too;
 that includes a slot whose only record is `<slot>.attempt` with an ask of a command that ended,
-with no add behind it;
+with no add behind it,
+and never the `<slot>.attempt` that says how an add ended:
+it stays until a `git worktree` command has told it;
 `doctor` then passes that slot with what the sweep proved instead of reporting a missing folder;
 the next add that registers the slot name removes that mark,
 whichever way it copies the worktree;
@@ -4202,7 +4204,6 @@ including one an earlier release left,
 can still stand after its worktree folder has gone.
 `doctor --every-line` lists every missing path.
 The short report counts a missing folder with no clone,
-no snapshot,
 no registration,
 no mount and no clone record of it left,
 because nothing of it can be brought back or removed.

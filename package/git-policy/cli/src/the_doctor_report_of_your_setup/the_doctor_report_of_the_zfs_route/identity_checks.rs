@@ -310,9 +310,10 @@ pub(crate) const HIDDEN_BY_ITS_OWN_MOUNTED_CLONE: &str =
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const GONE_WITH_NOTHING_LEFT = 'The recorded folder is missing, and no clone, no snapshot, no registration and no mount is left';
+/// const GONE_WITH_NOTHING_LEFT = 'The recorded folder is missing, and no clone, no registration and no mount is left';
 /// ```
-pub(crate) const GONE_WITH_NOTHING_LEFT: &str = "The recorded folder is missing, and no clone, no snapshot, no registration and no mount is left";
+pub(crate) const GONE_WITH_NOTHING_LEFT: &str =
+    "The recorded folder is missing, and no clone, no registration and no mount is left";
 
 /// What:
 ///  The slot names whose records in the clone record folder say what became of a missing folder.
