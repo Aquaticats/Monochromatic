@@ -328,10 +328,13 @@ fn run_the_route(
     if resumed_trash.is_none() {
         continue_the_phase(&steps, &mut record)?;
     }
-    let trash: Option<PendingTrash> = match resumed_trash {
-        Some(trash) => trash,
+    let (trash, unmount_pending): (Option<PendingTrash>, bool) = match resumed_trash {
+        Some(trash) => (trash, false),
         None => match run_proof_attempts(&steps, &mut record)? {
-            AttemptEnd::Filled(trash) => trash,
+            AttemptEnd::Filled {
+                trash,
+                unmount_pending,
+            } => (trash, unmount_pending),
             AttemptEnd::FellBack(lines) => {
                 ask_for_the_set_aside_clones(&steps, &record);
                 return served_lines_after_the_claim(
@@ -345,7 +348,7 @@ fn run_the_route(
     };
     end_step_with(
         begin_step("zfsFinish"),
-        finish_the_add(&steps, trash, &mut record),
+        finish_the_add(&steps, trash, unmount_pending, &mut record),
     )?;
     // The worktree stands, so the service may look through what this add set aside without reading the disk beside it.
     ask_for_the_set_aside_clones(&steps, &record);

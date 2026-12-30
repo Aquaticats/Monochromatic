@@ -355,7 +355,9 @@ fn the_finish_prepares_the_unmount_before_the_repair_thread_and_waits_for_both()
 fn the_finish_asks_no_unmount_when_the_attempt_left_none_pending() {
     let code: String = the_code_of_a_file(include_str!("add_route_run_end.rs"));
     assert!(
-        code.contains("ifunmount_pending&&origin_snapshot_mount_path(record.nonce.as_str()).is_dir()"),
+        code.contains(
+            "ifunmount_pending&&origin_snapshot_mount_path(record.nonce.as_str()).is_dir()"
+        ),
         "the unmount runs only for a pending request whose mount folder still stands"
     );
 }

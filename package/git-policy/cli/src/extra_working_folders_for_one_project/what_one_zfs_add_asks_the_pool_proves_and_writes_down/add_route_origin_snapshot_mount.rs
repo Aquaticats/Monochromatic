@@ -28,6 +28,7 @@ use super::add_route_steps_facts_and_refusal::StepRefusal;
 use super::add_route_steps_facts_and_refusal::Steps;
 
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::the_mount_wait;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::whether_the_pool_or_the_root_half_still_works::the_pool_of_a_clone_dataset;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::CloneMountReceipt;
@@ -38,15 +39,16 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_request::OriginSnapshotMountRequest;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_request::root_half_does_not_know_request;
 
-use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity;
-
+use std::path::Path;
 use std::path::PathBuf;
 
 use super::add_route_origin_snapshot_receipts::ReceiptLook;
 use super::add_route_origin_snapshot_receipts::installed_root_half_names_the_request;
 use super::add_route_origin_snapshot_receipts::origin_snapshot_mount_path;
+use super::add_route_origin_snapshot_receipts::request_of;
 use super::add_route_origin_snapshot_receipts::standing_receipt_text;
 use super::add_route_origin_snapshot_receipts::wait_for_the_receipt;
+use super::add_zfs::OpenedDevice;
 
 /// What the add does about the origin snapshot mount.
 /// Why:
@@ -73,65 +75,6 @@ pub(crate) enum OriginSnapshotAccess {
         /// The full refusal words for the journal and the timing record.
         detail: String,
     },
-}
-
-/// The origin snapshot mount request one add writes on its clone.
-/// Why:
-///  The root half proves every field from the pool and from the process table,
-///  so the account writes the identities it already recorded and its own process.
-fn request_of(
-    steps: &Steps<'_>,
-    record: &BindingRecord,
-    operation: MountOperation,
-) -> Result<OriginSnapshotMountRequest, StepRefusal> {
-    let account: u32 = match std::fs::metadata(steps.route.source_root.as_path()) {
-        Ok(metadata) => std::os::unix::fs::MetadataExt::uid(&metadata),
-        Err(error) => {
-            return Err(StepRefusal::refused(format!(
-                "the account that owns the checkout {} cannot be read ({error}), so no origin snapshot mount can be asked for",
-                steps.route.source_root.display()
-            )));
-        }
-    };
-    let pid: i64 = i64::from(std::process::id());
-    let birth: String = match process_birth_identity(pid) {
-        Ok(Some(birth)) => birth,
-        Ok(None) => {
-            return Err(StepRefusal::refused(format!(
-                "the process {pid} has no birth identity the root half can prove, so it cannot ask for its origin snapshot to be mounted"
-            )));
-        }
-        Err(error) => {
-            return Err(StepRefusal::refused(format!(
-                "the birth identity of process {pid} cannot be read ({error}), so it cannot ask for its origin snapshot to be mounted"
-            )));
-        }
-    };
-    let Some(clone_guid) = record.clone_guid else {
-        return Err(StepRefusal::refused(String::from(
-            "the record names no clone GUID, so no origin snapshot mount request can name the clone it is written on",
-        )));
-    };
-    let Some(snapshot_guid) = record.origin_snapshot_guid else {
-        return Err(StepRefusal::refused(String::from(
-            "the record names no origin snapshot GUID, so no origin snapshot mount request can name the snapshot it asks for",
-        )));
-    };
-    let Some(snapshot_createtxg) = record.origin_snapshot_createtxg else {
-        return Err(StepRefusal::refused(String::from(
-            "the record names no creation transaction group of the origin snapshot, so no origin snapshot mount request can name it",
-        )));
-    };
-    return Ok(OriginSnapshotMountRequest {
-        operation,
-        nonce: record.nonce.clone(),
-        dataset_guid: clone_guid,
-        snapshot_guid,
-        snapshot_createtxg,
-        account,
-        owner_pid: pid,
-        owner_birth: birth,
-    });
 }
 
 /// What the add's ask for the origin snapshot mount ended with.
@@ -277,6 +220,105 @@ pub(crate) enum UnmountAskEnd {
     Left(String),
 }
 
+/// What:
+///  The origin snapshot unmount request formed before anything runs beside it.
+/// Why:
+///  The finish forms it on the calling thread first,
+///  so a missing proof stops the add before the repair thread writes into the worktree,
+///  and the scoped-thread job then asks the same helper with the same fields.
+pub(crate) struct PreparedOriginSnapshotUnmount {
+    /// The proved request the root half reads.
+    request: OriginSnapshotMountRequest,
+    /// The clone GUID the receipt is filed under.
+    clone_guid: DatasetGuid,
+    /// The clone dataset the request property is written on.
+    clone_dataset: String,
+    /// The add's nonce the answer must name.
+    nonce: String,
+    /// The origin snapshot's name the person's line names.
+    origin_snapshot: String,
+}
+
+/// What:
+///  Form the origin snapshot unmount request from the record and its proofs.
+/// Why:
+///  `unmount_the_origin_snapshot` and the finish both call this,
+///  so a settle and a finish ask the same helper with the same proofs,
+///  and a refusal here stops the add before any repair starts.
+pub(crate) fn prepare_origin_snapshot_unmount(
+    source_root: &Path,
+    record: &BindingRecord,
+) -> Result<PreparedOriginSnapshotUnmount, StepRefusal> {
+    let request: OriginSnapshotMountRequest =
+        request_of(source_root, record, MountOperation::Unmount)?;
+    let Some(clone_guid) = record.clone_guid else {
+        return Err(StepRefusal::refused(String::from(
+            "the record names no clone GUID, so no origin snapshot mount request can name the clone it is written on",
+        )));
+    };
+    return Ok(PreparedOriginSnapshotUnmount {
+        request,
+        clone_guid,
+        clone_dataset: record.clone_dataset.clone(),
+        nonce: record.nonce.as_str().to_string(),
+        origin_snapshot: record.origin_snapshot.clone(),
+    });
+}
+
+/// What:
+///  Ask the root half to take the prepared origin snapshot mount away and read its answer.
+/// Why:
+///  A failed or unanswered unmount never refuses the add that already has its worktree;
+///  its one line names what answered and says the mount may stay until the next sweep.
+pub(crate) fn ask_the_prepared_unmount(
+    device: &OpenedDevice,
+    prepared: &PreparedOriginSnapshotUnmount,
+) -> UnmountAskEnd {
+    let previous: Option<String> = standing_receipt_text(prepared.clone_guid);
+    if let Err(error) =
+        device.request_the_origin_snapshot_mount(prepared.clone_dataset.as_str(), &prepared.request)
+    {
+        return UnmountAskEnd::Left(format!(
+            "the origin snapshot unmount request for {} could not be written ({error}), so the mount may stay until the next sweep",
+            prepared.origin_snapshot
+        ));
+    }
+    let answer: ReceiptLook = wait_for_the_receipt(
+        the_pool_of_a_clone_dataset(prepared.clone_dataset.as_str()),
+        prepared.clone_guid,
+        prepared.nonce.as_str(),
+        MountOperation::Unmount,
+        previous.as_deref(),
+    );
+    return match answer {
+        ReceiptLook::Answered(receipt) if receipt.outcome == ReceiptOutcome::Done => {
+            UnmountAskEnd::Gone
+        }
+        ReceiptLook::Answered(receipt) => UnmountAskEnd::Left(format!(
+            "the root half answered the origin snapshot unmount request for {} with `{}`{}, so the mount may stay until the next sweep",
+            prepared.origin_snapshot,
+            receipt.outcome.word(),
+            match receipt.said.as_deref() {
+                Some(said) => format!(" ({said})"),
+                None => String::new(),
+            }
+        )),
+        ReceiptLook::Foreign(said) => UnmountAskEnd::Left(format!(
+            "the origin snapshot unmount answer for {} cannot be read ({said}), so the mount may stay until the next sweep",
+            prepared.origin_snapshot
+        )),
+        ReceiptLook::None => UnmountAskEnd::Left(format!(
+            "the root half did not answer the origin snapshot unmount request for {} within {} milliseconds, so the mount may stay until the next sweep",
+            prepared.origin_snapshot,
+            the_mount_wait().as_millis()
+        )),
+        ReceiptLook::AtTheCeiling(why) => UnmountAskEnd::Left(format!(
+            "the origin snapshot unmount request for {} reached the wait ceiling ({why}), so the mount may stay until the next sweep; the filed request stays on the clone and a later sweep may act on it. Inspect it with `git monochromatic-git-policy-cli doctor`.",
+            prepared.origin_snapshot
+        )),
+    };
+}
+
 /// Ask the root half to unmount the origin snapshot when a mount was asked for.
 /// Why:
 ///  The snapshot mount is not needed once the capture and the proof are read,
@@ -285,54 +327,9 @@ pub(crate) fn unmount_the_origin_snapshot(
     steps: &Steps<'_>,
     record: &BindingRecord,
 ) -> Result<UnmountAskEnd, StepRefusal> {
-    let request: OriginSnapshotMountRequest = request_of(steps, record, MountOperation::Unmount)?;
-    let Some(clone_guid) = record.clone_guid else {
-        return Ok(UnmountAskEnd::Gone);
-    };
-    let previous: Option<String> = standing_receipt_text(clone_guid);
-    if let Err(error) = steps
-        .device
-        .request_the_origin_snapshot_mount(record.clone_dataset.as_str(), &request)
-    {
-        return Ok(UnmountAskEnd::Left(format!(
-            "the origin snapshot unmount request for {} could not be written ({error}), so the mount may stay until the next sweep",
-            record.origin_snapshot
-        )));
-    }
-    let answer: ReceiptLook = wait_for_the_receipt(
-        the_pool_of_a_clone_dataset(record.clone_dataset.as_str()),
-        clone_guid,
-        record.nonce.as_str(),
-        MountOperation::Unmount,
-        previous.as_deref(),
-    );
-    return match answer {
-        ReceiptLook::Answered(receipt) if receipt.outcome == ReceiptOutcome::Done => {
-            Ok(UnmountAskEnd::Gone)
-        }
-        ReceiptLook::Answered(receipt) => Ok(UnmountAskEnd::Left(format!(
-            "the root half answered the origin snapshot unmount request for {} with `{}`{}, so the mount may stay until the next sweep",
-            record.origin_snapshot,
-            receipt.outcome.word(),
-            match receipt.said.as_deref() {
-                Some(said) => format!(" ({said})"),
-                None => String::new(),
-            }
-        ))),
-        ReceiptLook::Foreign(said) => Ok(UnmountAskEnd::Left(format!(
-            "the origin snapshot unmount answer for {} cannot be read ({said}), so the mount may stay until the next sweep",
-            record.origin_snapshot
-        ))),
-        ReceiptLook::None => Ok(UnmountAskEnd::Left(format!(
-            "the root half did not answer the origin snapshot unmount request for {} within {} milliseconds, so the mount may stay until the next sweep",
-            record.origin_snapshot,
-            the_mount_wait().as_millis()
-        ))),
-        ReceiptLook::AtTheCeiling(why) => Ok(UnmountAskEnd::Left(format!(
-            "the origin snapshot unmount request for {} reached the wait ceiling ({why}), so the mount may stay until the next sweep; the filed request stays on the clone and a later sweep may act on it. Inspect it with `git monochromatic-git-policy-cli doctor`.",
-            record.origin_snapshot
-        ))),
-    };
+    let prepared: PreparedOriginSnapshotUnmount =
+        prepare_origin_snapshot_unmount(steps.route.source_root.as_path(), record)?;
+    return Ok(ask_the_prepared_unmount(steps.device, &prepared));
 }
 
 /// Ask for the origin snapshot mount or say why today's order goes on.
@@ -343,7 +340,11 @@ pub(crate) fn ask_for_the_origin_snapshot_mount(
     steps: &Steps<'_>,
     record: &BindingRecord,
 ) -> Result<OriginSnapshotAccess, StepRefusal> {
-    let request: OriginSnapshotMountRequest = request_of(steps, record, MountOperation::Mount)?;
+    let request: OriginSnapshotMountRequest = request_of(
+        steps.route.source_root.as_path(),
+        record,
+        MountOperation::Mount,
+    )?;
     return match ask_for_the_mount(steps, record, &request)? {
         MountAskEnd::Mounted(root) => Ok(OriginSnapshotAccess::Mounted(root)),
         MountAskEnd::Unproved => Ok(OriginSnapshotAccess::Unproved),

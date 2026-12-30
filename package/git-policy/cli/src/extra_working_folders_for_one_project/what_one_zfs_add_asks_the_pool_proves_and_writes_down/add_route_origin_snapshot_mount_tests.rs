@@ -289,8 +289,7 @@ fn a_receipt_of_another_operation_is_no_answer_yet() {
 /// ```
 #[test]
 fn the_unmount_uses_the_shared_request_builder_and_the_same_ask() {
-    let mount: String =
-        the_code_of_a_file(include_str!("add_route_origin_snapshot_mount.rs"));
+    let mount: String = the_code_of_a_file(include_str!("add_route_origin_snapshot_mount.rs"));
     let receipts: String =
         the_code_of_a_file(include_str!("add_route_origin_snapshot_receipts.rs"));
     assert!(
