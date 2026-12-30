@@ -184,7 +184,7 @@ export async function scratchParent({
    This tool's own scratch parent under the user cache folder, which is the
    fallback when the project candidate cannot be written.
    */
-  const cacheParent = toolFolders({ tool: name, },).cache;
+  const { cache: cacheParent, } = toolFolders({ tool: name, },);
   if ((nodeModules !== NO_NODE_MODULES_FOUND) && (!projectLiesInSystemTemporary)) {
     /**
      This tool's own scratch parent under the nearest project's `node_modules`.
