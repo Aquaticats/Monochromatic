@@ -32,7 +32,7 @@
     },
     "bin": {
       "request": "github:marcosnils/bin@latest",
-      "version": "0.30.4",
+      "version": "0.30.2",
       "route": "archive",
       "bins": [
         "bin"
@@ -45,16 +45,16 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/marcosnils/bin/releases/download/v0.30.4/bin_0.30.4_linux_arm64",
-          "sha256": "5fbfdf370f189affaa590c269f1126f53532b5b1ce3653f6fadb233b17694e15"
+          "url": "https://github.com/marcosnils/bin/releases/download/v0.30.2/bin_0.30.2_linux_arm64",
+          "sha256": "4c6251405c805fb59f02fd18708392f4a3bb2ce6ef0fb9068f1202870b6d7a61"
         },
         "linux-x64": {
-          "url": "https://github.com/marcosnils/bin/releases/download/v0.30.4/bin_0.30.4_linux_amd64",
-          "sha256": "dffc6467cdc9ff65d924512af46a62ed4f17a72c25e7e518b70eff04a3cf685b"
+          "url": "https://github.com/marcosnils/bin/releases/download/v0.30.2/bin_0.30.2_linux_amd64",
+          "sha256": "989793820a5e27b738b7da0c4a61d28820f96059192be208d381560d5637649b"
         },
         "macos-arm64": {
-          "url": "https://github.com/marcosnils/bin/releases/download/v0.30.4/bin_0.30.4_darwin_arm64",
-          "sha256": "8cedf2d4f3a771540a2894821d3866198dabb27b6d56407c23faac2c1f8f51e1"
+          "url": "https://github.com/marcosnils/bin/releases/download/v0.30.2/bin_0.30.2_darwin_arm64",
+          "sha256": "486f7fe78c0f2c949791af7e9bd26bb5f5d6f63594b671a19ff872de0a62cb2b"
         }
       }
     },
@@ -237,7 +237,7 @@
     },
     "harper-cli": {
       "request": "github:Automattic/harper@latest",
-      "version": "3.5.0",
+      "version": "3.4.0",
       "route": "bin-sourced",
       "bins": [
         "harper-cli"
@@ -248,24 +248,24 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/Automattic/harper/releases/download/v3.5.0/harper-cli-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "f14e04b5c3167911d86e417d576c13d06cd752773fa0d6d26dfc532d16af6b56"
+          "url": "https://github.com/Automattic/harper/releases/download/v3.4.0/harper-cli-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "fa074c772b43f95c9e99192d85db7ca543b439e04efe23acca0fc5c7a5d2e4e0"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/Automattic/harper/releases/download/v3.5.0/harper-cli-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "13367397c8daa6a7ca01ad327eb42234df3496e250df936f4773b53e3dd54f5d"
+          "url": "https://github.com/Automattic/harper/releases/download/v3.4.0/harper-cli-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "a9737811534bcc8630b6817db1703e69d86ed1801e853f30e7621d7f179ca4fc"
         },
         "linux-x64": {
-          "url": "https://github.com/Automattic/harper/releases/download/v3.5.0/harper-cli-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "bef71a6c298dae4deffebfd4bc3ff6ddedbd024a18c56584ce58d3aaa0581828"
+          "url": "https://github.com/Automattic/harper/releases/download/v3.4.0/harper-cli-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "7e6770372e3cb8add29c7923c0c2b8bec95ccb43fcbb5eadf7684caa53c2b98b"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/Automattic/harper/releases/download/v3.5.0/harper-cli-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "a3e04a270c869e684df2ed22f6459c1c7155e67db52db6843e51143f1cd93e60"
+          "url": "https://github.com/Automattic/harper/releases/download/v3.4.0/harper-cli-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "efb4c3c532fd974bd7332f148eea0dabd7ff2239b7bfc9d6d65d20740cfbb605"
         },
         "macos-arm64": {
-          "url": "https://github.com/Automattic/harper/releases/download/v3.5.0/harper-cli-aarch64-apple-darwin.tar.gz",
-          "sha256": "78560507c222a3d67b6ac5637219ea28cd9737870727482eec590f9922e73055"
+          "url": "https://github.com/Automattic/harper/releases/download/v3.4.0/harper-cli-aarch64-apple-darwin.tar.gz",
+          "sha256": "e69d900b99db2af761f640e0a5dc5c4fa7c40e0c69846c76e95e40b5ac454800"
         }
       }
     },
@@ -502,10 +502,10 @@
     },
     "rust": {
       "request": "rust@nightly",
-      "version": "nightly-2026-12-30",
+      "version": "nightly-2026-12-29",
       "route": "rustup-toolchain",
       "manager": "rustup",
-      "packageId": "nightly-2026-12-30",
+      "packageId": "nightly-2026-12-29",
       "bins": [
         "cargo",
         "cargo-clippy",
@@ -519,7 +519,7 @@
         "rustfmt"
       ],
       "env": {
-        "RUSTUP_TOOLCHAIN": "nightly-2026-12-30"
+        "RUSTUP_TOOLCHAIN": "nightly-2026-12-29"
       },
       "options": {
         "rustComponents": [
@@ -582,7 +582,7 @@
     },
     "cargo:cargo-dylint": {
       "request": "cargo:cargo-dylint@latest",
-      "version": "6.8.0",
+      "version": "6.7.0",
       "route": "cargo-binstall",
       "bins": [
         "cargo-dylint"
@@ -593,7 +593,7 @@
     },
     "cargo:dylint-link": {
       "request": "cargo:dylint-link@latest",
-      "version": "6.8.0",
+      "version": "6.7.0",
       "route": "cargo-binstall",
       "bins": [
         "dylint-link"
@@ -604,7 +604,7 @@
     },
     "cargo:cargo-nextest": {
       "request": "cargo:cargo-nextest@latest",
-      "version": "0.9.155",
+      "version": "0.9.154",
       "route": "cargo-binstall",
       "bins": [
         "cargo-nextest"
@@ -1189,7 +1189,7 @@
     },
     "rumdl": {
       "request": "github:rvben/rumdl@latest",
-      "version": "0.4.5",
+      "version": "0.4.4",
       "route": "bin-sourced",
       "bins": [
         "rumdl"
@@ -1198,24 +1198,24 @@
       "options": {},
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/rvben/rumdl/releases/download/v0.4.5/rumdl-v0.4.5-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "b43172ec282dbdde1c63099bcd4f98dfa16f8d3f06c4e0b3e68b6a00b8196d59"
+          "url": "https://github.com/rvben/rumdl/releases/download/v0.4.4/rumdl-v0.4.4-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "3da7d55102f93641d27953b262a2f8dd4a7b6b56101744d5cad55d0bf80cb9a9"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/rvben/rumdl/releases/download/v0.4.5/rumdl-v0.4.5-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "c3343408caa76247b6d04e58e09456daa08d36d0dddfec4b871ee184b90bc60a"
+          "url": "https://github.com/rvben/rumdl/releases/download/v0.4.4/rumdl-v0.4.4-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "d7ac186cd48b5f7740c985f1106a4f1be761e852d273aa1d1bd2d6b29547b45a"
         },
         "linux-x64": {
-          "url": "https://github.com/rvben/rumdl/releases/download/v0.4.5/rumdl-v0.4.5-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "a1122005179e4b12838d07b0efeb567cd9e554efd584b32817213b151270a9bf"
+          "url": "https://github.com/rvben/rumdl/releases/download/v0.4.4/rumdl-v0.4.4-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "ca0b6e1508e57ff0dfb370ac6567e08a969a8e89354b31ab41bbf3554e68388e"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/rvben/rumdl/releases/download/v0.4.5/rumdl-v0.4.5-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "cd9ed81739ea8d076383b9d70a3e13a760dd6ff26332e00a4298416cf19e31cf"
+          "url": "https://github.com/rvben/rumdl/releases/download/v0.4.4/rumdl-v0.4.4-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "790ee6380c6dc5488f66eb8bfdcf0148132641cd797db89f2b7ad75a950f88c0"
         },
         "macos-arm64": {
-          "url": "https://github.com/rvben/rumdl/releases/download/v0.4.5/rumdl-v0.4.5-aarch64-apple-darwin.tar.gz",
-          "sha256": "6fa044a4852e8d7c0df8c157c81074e4c06fc60b6699faa0f13d3ba80ddd35c1"
+          "url": "https://github.com/rvben/rumdl/releases/download/v0.4.4/rumdl-v0.4.4-aarch64-apple-darwin.tar.gz",
+          "sha256": "6ee1a1063538cc8d999634d050540ce52f9dc4b166fc667d140d5703bfd0ff92"
         }
       }
     },
@@ -1245,7 +1245,7 @@
     },
     "zizmor": {
       "request": "github:zizmorcore/zizmor@latest",
-      "version": "1.34.0",
+      "version": "1.33.1",
       "route": "bin-sourced",
       "bins": [
         "zizmor"
@@ -1254,16 +1254,16 @@
       "options": {},
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/zizmorcore/zizmor/releases/download/v1.34.0/zizmor-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "c150b694fae62a0e7f543dfac0ddb3d2662a2016d3948e5fb7c15ac28212f75f"
+          "url": "https://github.com/zizmorcore/zizmor/releases/download/v1.33.1/zizmor-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "aa487c792a7cbbe86e4f8dccd3b66de33b3b51813c090aaa0842d7ea08a3fc35"
         },
         "linux-x64": {
-          "url": "https://github.com/zizmorcore/zizmor/releases/download/v1.34.0/zizmor-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "00033f081cb32597a3b65c1eb127d463fa2ea3a568ff3f0c0a0b7eeb4c0fed50"
+          "url": "https://github.com/zizmorcore/zizmor/releases/download/v1.33.1/zizmor-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43"
         },
         "macos-arm64": {
-          "url": "https://github.com/zizmorcore/zizmor/releases/download/v1.34.0/zizmor-aarch64-apple-darwin.tar.gz",
-          "sha256": "11900d0d5422481b8991367e94ae4951f351060948e3ba8cd5d7436c6bc8ae0d"
+          "url": "https://github.com/zizmorcore/zizmor/releases/download/v1.33.1/zizmor-aarch64-apple-darwin.tar.gz",
+          "sha256": "68516d45723aac36e9c87c47d56e8418009fcb919c6ceb44514d85b9d0c1c011"
         }
       }
     },
@@ -1810,5 +1810,5 @@
       }
     }
   },
-  "digest": "sha256:4f0b944f2e682b04cc19e3bef14f6d1dc64391c0ec7bb47047b0c8d1b973b85b"
+  "digest": "sha256:00a4f7ee7eff516ba4436a823fd5b1f6fef7398957fbd532506a36207c5da84b"
 }
