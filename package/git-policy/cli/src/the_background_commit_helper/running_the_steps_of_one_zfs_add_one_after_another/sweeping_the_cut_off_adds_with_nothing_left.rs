@@ -4,7 +4,8 @@
 //!  no snapshot in the pool,
 //!  no Git registration,
 //!  no mount at its slot,
-//!  and no folder at its slot.
+//!  and no folder at its slot,
+//!  or only an empty real folder which the sweep removes last with `rmdir`.
 //! Why:
 //!  Such a record names an add that can neither be resumed nor rolled back:
 //!  every object it would speak of is gone,

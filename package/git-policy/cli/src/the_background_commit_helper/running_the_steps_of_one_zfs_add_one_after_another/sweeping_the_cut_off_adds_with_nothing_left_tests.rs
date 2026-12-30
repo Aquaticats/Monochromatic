@@ -2,7 +2,8 @@
 //!  Controls of the sweep that removes a cut-off add record whose clone,
 //!  snapshot,
 //!  registration,
-//!  mount and folder are all gone.
+//!  mount and folder are all gone,
+//!  and of a slot holding only an empty folder the sweep removes with `rmdir`.
 //! Why:
 //!  The real pool is the guest arms' subject;
 //!  these controls prove the five proofs,
