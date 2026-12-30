@@ -38,6 +38,20 @@ const execFileAsync = promisifyExecFile(execFile,);
 const WAIT_COMMAND = new URL('wait-for-a-github-run.ts', import.meta.url,).pathname;
 
 /**
+ The deadline of a command that is to end by itself.
+ It only bounds a hang: no test waits for it, and a slow machine must not reach it.
+ It also serves as the time between two asks of GitHub,
+ because the command calls a list abandoned after a few of those,
+ and a list a test wrote before a slow start must not be called that.
+ */
+const COMMAND_DEADLINE_SECONDS = 60;
+
+/**
+ When a command that did not even keep its own deadline is killed.
+ */
+const COMMAND_KILL_MILLISECONDS = 2 * COMMAND_DEADLINE_SECONDS * 1_000;
+
+/**
  The folder of saved excerpts beside this test.
  */
 const FIXTURES = new URL('github-run-failure-fixtures/', import.meta.url,).pathname;
@@ -282,7 +296,7 @@ async function runWaiterWithWords({
         STAND_IN_GH_LOG: fixture.ghLog,
       },
       encoding: 'utf8',
-      timeout: 15_000,
+      timeout: COMMAND_KILL_MILLISECONDS,
       killSignal: 'SIGKILL',
     },);
     return { status: 0, stdout: done.stdout, stderr: done.stderr, };
@@ -324,9 +338,9 @@ async function runWaiter({
     words: [
       `--run=${String(runId,)}`,
       `--file=${fixture.list}`,
-      '--deadline-seconds=5',
+      `--deadline-seconds=${String(COMMAND_DEADLINE_SECONDS,)}`,
       '--period-seconds=0.02',
-      '--seconds-between-asks=1',
+      `--seconds-between-asks=${String(COMMAND_DEADLINE_SECONDS,)}`,
     ],
   },);
 }
@@ -365,31 +379,33 @@ function listLineOf({
 }
 
 /**
- Waits for a condition to come true inside a bound.
+ Waits for something a running command does, and ends when the command ended without doing it.
 
- @param request - what to wait for, how long and what to name when the bound passes
+ The command has its own deadline, so this wait has none:
+ a machine that starts the command slowly makes the test slower and not red.
+
+ @param request - what the command is to do, how to see it and the running command
  @returns nothing once the condition came true
- @throws Error naming the condition when the bound passed without it
+ @throws Error naming the condition and the command's answer when the command ended without it
  */
-async function waitUntil({
+async function waitUntilTheCommandDid({
   what,
   condition,
-  timeoutMilliseconds = 5_000,
+  command,
 }: {
   readonly what: string;
   readonly condition: () => Promise<boolean>;
-  readonly timeoutMilliseconds?: number;
+  readonly command: Promise<Readonly<Record<string, unknown>>>;
 },): Promise<void> {
-  const deadline = Date.now() + timeoutMilliseconds;
-  /* oxlint-disable eslint/no-await-in-loop -- one condition, a short pause, then the next look at a file the command writes. */
+  /* oxlint-disable eslint/no-await-in-loop -- one short pause, then the next look at a file the command writes. */
   for (;;) {
+    const answer = await Promise.race([command, wait(10,),],);
     if (await condition()) {
       return;
     }
-    if (Date.now() >= deadline) {
-      throw new Error(`the test timed out waiting for ${what}`,);
+    if (answer !== undefined) {
+      throw new Error(`the command ended without ${what}: ${JSON.stringify(answer,)}`,);
     }
-    await wait(10,);
   }
   /* oxlint-enable eslint/no-await-in-loop */
 }
@@ -504,9 +520,9 @@ function commitWaitWords({
   return [
     `--commit=${commit}`,
     `--file=${fixture.list}`,
-    '--deadline-seconds=5',
+    `--deadline-seconds=${String(COMMAND_DEADLINE_SECONDS,)}`,
     '--period-seconds=0.02',
-    '--seconds-between-asks=1',
+    `--seconds-between-asks=${String(COMMAND_DEADLINE_SECONDS,)}`,
     ...extra,
   ];
 }
@@ -853,15 +869,15 @@ await describe({
               fixture,
               words: commitWaitWords({ fixture, commit, },),
             },);
-            await waitUntil({
-              what: 'the commit wait to ask GitHub about run 100',
+            await waitUntilTheCommandDid({
+              what: 'asking GitHub about run 100',
+              command: waiting,
               condition: async () => {
                 const log = await readFile(fixture.ghLog, 'utf8',);
                 return log.split('\n',).some(function isRunCheck(line,) {
                   return line === 'api repos/Aquaticats/Monochromatic/actions/runs/100';
                 },);
               },
-              timeoutMilliseconds: 2_000,
             },);
             await writeList({ fixture, lines: [secondAttempt,], },);
             const ran = await waiting;
@@ -1141,7 +1157,7 @@ await describe({
                 `--file=${fixture.list}`,
                 '--deadline-seconds=0.15',
                 '--period-seconds=0.03',
-                '--seconds-between-asks=1',
+                `--seconds-between-asks=${String(COMMAND_DEADLINE_SECONDS,)}`,
               ],
             },);
             expect(ran.status,).toBe(3,);
@@ -1174,7 +1190,7 @@ await describe({
                 '--run=100',
                 '--commit=abcdef123456',
                 `--file=${fixture.list}`,
-                '--deadline-seconds=5',
+                `--deadline-seconds=${String(COMMAND_DEADLINE_SECONDS,)}`,
               ],
             },);
             expect(ran.status,).not.toBe(0,);
@@ -1189,7 +1205,7 @@ await describe({
               fixture,
               words: [
                 `--file=${fixture.list}`,
-                '--deadline-seconds=5',
+                `--deadline-seconds=${String(COMMAND_DEADLINE_SECONDS,)}`,
               ],
             },);
             expect(ran.status,).not.toBe(0,);
