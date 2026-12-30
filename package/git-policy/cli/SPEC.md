@@ -7311,6 +7311,10 @@ and every step reads the state a kill at the step before it leaves:
 - The add records any cleanup,
   requests package repair and then wakes the service for cleanup.
   The service can finish that work after the command returns.
+- The origin snapshot mount is asked to go beside the package repair,
+  after its request is formed from the record and its proofs and before the repair starts;
+  the add waits for both the unmount's answer and the repair before it answers,
+  and an unmount that stays prints its one line.
 
 A record at `phase=filled` means the slot is a whole worktree,
 so a second `git worktree add` at it refuses and prints the slot's state,
@@ -11321,8 +11325,12 @@ of which the two that rewrite link layouts in place are the service's work whene
   claimed or recovering;
   a filling writes inside its worktree,
   and so do the relink's tool installs.
-  When the service read the wake and a live service holds the claim of a relink of the same worktree,
-  the add treats the look as handed over at once:
+  When the service read the wake,
+  a relink of the same worktree is claimed and a service answers,
+  the add treats the look as handed over at once.
+  The claim is the service's,
+  or the add's own when the service took the relink record too late and the add relinks itself;
+  in both cases nothing may fill beside the relink:
   the look record stays pending,
   the add waits for no claim of it,
   and the add makes no look itself,
@@ -11333,7 +11341,7 @@ of which the two that rewrite link layouts in place are the service's work whene
   whether the relink succeeded or failed,
   without another command and without another wake from a person's command.
   When no service answers,
-  or the relink is not claimed by a live service,
+  or no relink is claimed and the service claims no look in time,
   the add makes the look itself before it answers,
   as it does for the relink record,
   and settles or removes the record after its own look,
@@ -30652,6 +30660,10 @@ When the add has a cleanup job,
 The first covers recording the job and trying to hold it.
 The second covers the wake or the diagnostic.
 The package repair between those intervals keeps its own timings.
+The unmount of the origin snapshot runs on a thread of its own beside that repair,
+so its time stands under `work` as `originSnapshotUnmount` and is part of `zfsFinish`;
+an attempt that ends without a filled worktree unmounts on the add's own thread,
+in the step `zfsOriginSnapshotUnmount`.
 
 The time in `zfsFill` excludes its nested steps.
 They read the saved capture (`zfsReadCapture`),
@@ -31126,6 +31138,9 @@ never on the path of the command that rotated the log,
 because it was measured at a median of 369 ms and a 99th percentile of 432 ms where every generation pinned,
 against 385 us and 580 us for the rotation that schedules it
 (`src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/log_rotation_cost_measurement_tests.rs`).
+A command that ends before that thread has finished ends the pass with it,
+and the generations stay.
+So the commit service runs the same pass over the commit timing and the worktree-add timing log in its upkeep after a landed commit.
 The audit measurement,
 the derivation of the 32 MiB and the choice
 (a pick the coordinator made under the owner's delegation,

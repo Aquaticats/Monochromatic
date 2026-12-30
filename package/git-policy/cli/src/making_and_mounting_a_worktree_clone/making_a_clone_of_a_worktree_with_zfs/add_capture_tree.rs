@@ -35,8 +35,6 @@ use std::ffi::{
     OsStr,
     OsString,
 };
-#[cfg(test)]
-use std::marker::PhantomData;
 use std::os::unix::ffi::OsStrExt as _;
 use std::os::unix::fs::MetadataExt as _;
 use std::path::{
@@ -102,175 +100,141 @@ pub(super) struct FoundFacts {
 
 /// What:
 ///  What one walk asks of its caller:
-///  each item's path and what to do with each item found.
+///  each item's path,
+///  a state each slice of entries owns,
+///  what to do with each item found,
+///  and how a slice's state becomes its answer.
 /// Why:
-///  The capture and the proof share one walk without each passing closures.
+///  The capture and the proof share one walk without each passing closures,
+///  and a slice of entries on another thread owns its state and answers it for the caller to join in order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// interface PathWalk { pathOf(item): Uint8Array; visit(item, path, found, parent, name): void }
+/// interface PathWalk { pathOf(item): Uint8Array; newSlice(): S; visit(slice, item, path, found, parent, name): void; finish(slice): O }
 /// ```
-pub(super) trait PathWalk {
+pub(super) trait PathWalk: Send + Sync {
     /// One tracked entry's type.
-    type Item;
+    type Item: Send + Sync + 'static;
+    /// The state one slice of entries owns while it reads its entries.
+    type Slice;
+    /// What one slice answers once every entry of it was read.
+    type Output: Send + 'static;
     /// The path bytes one item names.
     fn path_of<'a>(
         &self,
         item: &'a Self::Item,
     ) -> &'a [u8];
+    /// A fresh state for one slice of entries.
+    fn new_slice(&self) -> Self::Slice;
     /// What one item found on disk does.
     /// What:
+    ///     `slice: &mut Self::Slice` is the state this slice of entries owns,
     ///     `parent: Option<&std::fs::File>` is the open folder the path stands in,
     ///     lent for this call,
     ///     or `None` when that folder is not there.
     /// Why:
-    ///     A folder that is gone cannot be opened,
-    ///     and every path below it is absent,
-    ///     so there is nothing to read through it.
+    ///     Each slice keeps its own captured facts and its own cached folder,
+    ///     and a folder that is gone cannot be opened,
+    ///     so every path below it is absent and there is nothing to read through it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// visit(item, path, found, parent: FolderHandle | undefined, name): void
+    /// visit(slice, item, path, found, parent: FolderHandle | undefined, name): void
     /// ```
     fn visit(
-        &mut self,
+        &self,
+        slice: &mut Self::Slice,
         item: &Self::Item,
         path: &Path,
         found: &FoundFacts,
         parent: Option<&std::fs::File>,
         name: &OsStr,
     ) -> Result<(), String>;
-}
-
-/// What:
-///  Walk one item per tracked path,
-///  below a held handle of `root_path`.
-/// Why:
-///  The caller gives the items,
-///  their paths and what to do with each,
-///  so the capture and the proof share this walk and neither reads a path its own way.
-///
-/// # Errors
-/// A path is not a plain relative path,
-/// a folder on the way cannot be opened without a link,
-/// or the caller's visit refused.
-pub(super) fn walk_paths_through_visitor<'a, V: PathWalk>(
-    root_path: &Path,
-    items: impl IntoIterator<Item = &'a V::Item>,
-    visitor: &mut V,
-) -> Result<(), String>
-where
-    V::Item: 'a,
-{
-    let root: std::fs::File = match open_root(root_path) {
-        Ok(root) => root,
-        Err(error) => {
-            return Err(format!(
-                "the root {} cannot be opened without a link ({error})",
-                root_path.display()
-            ));
-        }
-    };
-    // The inner `None` is a folder that is not there, held so its other paths are not opened again.
-    let mut cached: Option<(PathBuf, Option<std::fs::File>)> = None;
-    for item in items {
-        let path: PathBuf = PathBuf::from(OsStr::from_bytes(visitor.path_of(item)));
-        let names: Vec<OsString> = plain_names(path.as_path())?;
-        let Some((name, parents)) = names.split_last() else {
-            return Err(format!(
-                "the tracked path {} names the root itself",
-                path.display()
-            ));
-        };
-        let parent_path: PathBuf = parents.iter().collect();
-        let moved: bool = match cached.as_ref() {
-            Some((cached_path, _file)) => cached_path != &parent_path,
-            None => true,
-        };
-        if moved {
-            cached = Some((parent_path, open_below(&root, parents, path.as_path())?));
-        }
-        let Some((_cached_path, parent)) = cached.as_ref() else {
-            return Err(format!("the folder of {} is not open", path.display()));
-        };
-        // The cached parent stays open through both calls. Each visitor borrows the same directory.
-        // What: `parent.as_ref()` lends the open folder if there is one, and `match` reads which it is.
-        // Why:  below a folder that is not there nothing can be read, and nothing stands.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const found = parent ? readFacts(parent, name, path) : nothingStands();
-        // ```
-        let found: FoundFacts = match parent.as_ref() {
-            Some(folder) => read_facts(folder, name.as_os_str(), path.as_path())?,
-            None => nothing_stands(),
-        };
-        visitor.visit(
-            item,
-            path.as_path(),
-            &found,
-            parent.as_ref(),
-            name.as_os_str(),
-        )?;
-    }
-    return Ok(());
-}
-
-/// The two caller closures as one visitor.
-#[cfg(test)]
-struct ClosureWalk<T, F, V> {
-    item: PhantomData<fn(&T)>,
-    path_of: F,
-    visit: V,
-}
-
-#[cfg(test)]
-impl<T, F, V> PathWalk for ClosureWalk<T, F, V>
-where
-    F: for<'a> Fn(&'a T) -> &'a [u8],
-    V: FnMut(&T, &Path, &FoundFacts, Option<&std::fs::File>, &OsStr) -> Result<(), String>,
-{
-    type Item = T;
-
-    fn path_of<'a>(
+    /// The answer one completed slice gives its caller.
+    fn finish(
         &self,
-        item: &'a Self::Item,
-    ) -> &'a [u8] {
-        return (self.path_of)(item);
-    }
-
-    fn visit(
-        &mut self,
-        item: &Self::Item,
-        path: &Path,
-        found: &FoundFacts,
-        parent: Option<&std::fs::File>,
-        name: &OsStr,
-    ) -> Result<(), String> {
-        return (self.visit)(item, path, found, parent, name);
-    }
+        slice: Self::Slice,
+    ) -> Self::Output;
 }
 
 /// What:
-///  Walk one item per tracked path,
-///  below a held handle of `root_path`,
-///  with one closure for an item's path and one for its visit.
+///  Open the held root of a walk without following a link.
 /// Why:
-///  The controls call this form directly,
-///  while the capture and the proof name a visitor type.
-#[cfg(test)]
-pub(super) fn walk_paths<'a, T: 'a>(
-    root_path: &Path,
-    items: impl IntoIterator<Item = &'a T>,
-    path_of: impl for<'i> Fn(&'i T) -> &'i [u8],
-    visit: impl FnMut(&T, &Path, &FoundFacts, Option<&std::fs::File>, &OsStr) -> Result<(), String>,
-) -> Result<(), String> {
-    let mut visitor = ClosureWalk {
-        item: PhantomData,
-        path_of,
-        visit,
+///  The serial walk,
+///  its controls and the parallel slices all refuse a root that cannot be held in the same words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const root = openRoot(rootPath); // throws "the root ... cannot be opened without a link (...)"
+/// ```
+pub(super) fn open_walk_root(root_path: &Path) -> Result<std::fs::File, String> {
+    return match open_root(root_path) {
+        Ok(root) => Ok(root),
+        Err(error) => Err(format!(
+            "the root {} cannot be opened without a link ({error})",
+            root_path.display()
+        )),
     };
-    return walk_paths_through_visitor(root_path, items, &mut visitor);
+}
+
+/// What:
+///  Read one tracked path's facts below its slice's held root and cached folder,
+///  and lend them to `at`.
+/// Why:
+///  The serial walk,
+///  its controls and the parallel slices share every path parse,
+///  folder open and fact read,
+///  so they refuse a path in the same words and follow no link.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const path = pathFromBytes(rawPath); const { name, parents } = splitLast(path); const parent = openOrCache(parents); return at(path, readFacts(parent, name), parent, name);
+/// ```
+pub(super) fn examine_one_path<S, R>(
+    root: &std::fs::File,
+    cached: &mut Option<(PathBuf, Option<std::fs::File>)>,
+    raw_path: &[u8],
+    state: S,
+    at: fn(S, &Path, &FoundFacts, Option<&std::fs::File>, &OsStr) -> R,
+) -> Result<R, String> {
+    let path: PathBuf = PathBuf::from(OsStr::from_bytes(raw_path));
+    let names: Vec<OsString> = plain_names(path.as_path())?;
+    let Some((name, parents)) = names.split_last() else {
+        return Err(format!(
+            "the tracked path {} names the root itself",
+            path.display()
+        ));
+    };
+    let parent_path: PathBuf = parents.iter().collect();
+    let moved: bool = match cached.as_ref() {
+        Some((cached_path, _file)) => cached_path != &parent_path,
+        None => true,
+    };
+    if moved {
+        *cached = Some((parent_path, open_below(root, parents, path.as_path())?));
+    }
+    let Some((_cached_path, parent)) = cached.as_ref() else {
+        return Err(format!("the folder of {} is not open", path.display()));
+    };
+    // The cached parent stays open through both calls. Each visitor borrows the same directory.
+    // What: `parent.as_ref()` lends the open folder if there is one, and `match` reads which it is.
+    // Why:  below a folder that is not there nothing can be read, and nothing stands.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const found = parent ? readFacts(parent, name, path) : nothingStands();
+    // ```
+    let found: FoundFacts = match parent.as_ref() {
+        Some(folder) => read_facts(folder, name.as_os_str(), path.as_path())?,
+        None => nothing_stands(),
+    };
+    return Ok(at(
+        state,
+        path.as_path(),
+        &found,
+        parent.as_ref(),
+        name.as_os_str(),
+    ));
 }
 
 /// The plain names of one tracked path,

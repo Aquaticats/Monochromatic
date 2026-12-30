@@ -1094,3 +1094,46 @@ fn an_add_waits_for_one_folder_of_a_try_and_not_for_the_whole_try() {
     claim.release().expect("the add finishes");
     remove(root.as_path());
 }
+
+/// What:
+///  The filled attempt answers success without asking the origin snapshot unmount yet,
+///  and the route hands that pending unmount to the finish,
+///  so the finish can run it beside the package repair.
+/// Why:
+///  Asking the unmount before the success return made the person wait for its receipt before the repair began;
+///  an error or retry still settles the unmount before its own answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(attempts.indexOf('Some(Ok(trash))=>')).toBeLessThan(attempts.indexOf('begin_step("zfsOriginSnapshotUnmount")'));
+/// expect(attempts).toContain('unmount_pending:true');
+/// expect(run).toContain('AttemptEnd::Filled{trash,unmount_pending}');
+/// expect(run).toContain('finish_the_add(&steps,trash,unmount_pending,&mutrecord)');
+/// ```
+#[test]
+fn the_filled_attempt_leaves_the_unmount_for_the_finish_to_run_beside_the_repair() {
+    let attempts: String = the_code_of_a_file(include_str!("add_proof_attempts.rs"));
+    let run: String = the_code_of_a_file(include_str!("add_route_run.rs"));
+    let success: usize = attempts
+        .find("Some(Ok(trash))=>")
+        .expect("the filled success branch answers before the error branches");
+    let unmount: usize = attempts
+        .find("begin_step(\"zfsOriginSnapshotUnmount\")")
+        .expect("the error path still settles the origin snapshot unmount");
+    assert!(
+        success < unmount,
+        "the filled success leaves the unmount pending for the finish, instead of settling it before the repair begins"
+    );
+    assert!(
+        attempts.contains("unmount_pending:true"),
+        "the filled attempt says its unmount is still to be settled by the finish"
+    );
+    assert!(
+        run.contains("AttemptEnd::Filled{trash,unmount_pending"),
+        "the route reads the pending unmount from the filled attempt"
+    );
+    assert!(
+        run.contains("finish_the_add(&steps,trash,unmount_pending,&mutrecord)"),
+        "the route hands the pending unmount to the finish"
+    );
+}

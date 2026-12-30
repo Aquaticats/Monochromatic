@@ -1591,5 +1591,70 @@ which opens each folder and examines each tracked path on the calling thread.
 `compare_digest` (`add_frozen_proof.rs`) also searches the list of digests from its start for every path.
 Both only read,
 so several threads can share the paths.
-That is being built on the branch `perf/git-policy-cli-the-capture-and-the-clone-proof-read-on-several-threads`
-and is measured old against new in turns before it is kept.
+It is on `main`:
+contiguous parts of the ordered paths are read side by side,
+and the first refused path in their order is the one named.
+Run [52668760920](https://github.com/Aquaticats/Monochromatic/actions/runs/52668760920) measured old and new in turns,
+three times each,
+on a tree of 60,496 tracked files in 7,557 folders on a GitHub machine.
+The proof took a median of 1,004 ms before and 419 ms after.
+The snapshot step,
+which held the capture on that machine,
+and the proof took 1,405 ms together before and 620 ms after.
+Its run of the ZFS suite was red in one test,
+in which a try of the commit service to settle an interrupted add did not end within a minute
+([52671849017](https://github.com/Aquaticats/Monochromatic/actions/runs/52671849017)).
+The same test then passed eight times of eight with the change
+([52674691477](https://github.com/Aquaticats/Monochromatic/actions/runs/52674691477))
+and eight times of eight without it
+([52674694599](https://github.com/Aquaticats/Monochromatic/actions/runs/52674694599)).
+The service does not run the changed code:
+only `run_a_zfs_add` reaches the capture and the proof,
+and only a typed add calls it.
+The cause of the red test is not known.
+
+### Two listings of the restore are asked at once
+
+Before the restore cleans and resets the clone,
+it asks Git for the untracked and for the ignored paths,
+one after the other.
+Neither needs the answer of the other.
+In a worktree of this repository the two took 377 to 423 ms in turn and 190 to 209 ms together,
+in each of seven rounds on 2026-12-29.
+The change is on `main`,
+together with the next one.
+
+### The origin snapshot is unmounted beside the package repair
+
+`zfsOriginSnapshotUnmount` waits for the answer of root's half,
+which the add looks for every 50 ms,
+and nothing in the finish needs the snapshot to be gone.
+So the unmount is asked on a thread of its own while the repair runs.
+The repair stays on the calling thread,
+because the timing record keeps only the steps of that thread.
+It can save at most the 313 ms of that step;
+no pair of old and new was measured.
+
+### The preflight reads the tracked files of a source once
+
+The preflight proves that every tracked file of the source is as the index says,
+and asks Git beside it for files Git does not know.
+When only those unknown files stood in the way,
+it read all tracked files again and walked them once more for folders.
+Now it keeps the first proof.
+On a rented machine with 60,000 tracked files in 7,500 folders the preflight took 679 to 711 ms before and 363 to 412 ms after,
+in turns,
+with a median difference of 325 ms in five pairs.
+A clean source and a source with changed tracked files ask what they asked before.
+
+The same work found a fault of the timing record:
+two Git steps awaited together can take each other's label.
+`git check-ignore` is recorded with a median of 246 ms in 26 adds and takes 2 to 4 ms;
+the time belongs to `git ls-files`.
+
+### The conversion fence is not read earlier
+
+Candidate 2 reads the attributes and the sizes for the conversion fence beside the earlier steps of the fill.
+In the sixteen adds the time of `git check-attr` and `git ls-tree` had a median of 239 ms together,
+which is the most it can save.
+A draft took 855 more lines than it removed and was given up.

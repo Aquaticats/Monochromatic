@@ -9,8 +9,13 @@ use super::{
     CapturedDigest,
     CapturedKind,
     capture_the_source,
+    capture_the_source_with,
 };
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_record::encode_capture;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::PARALLEL_BREAK_EVEN_ENTRIES;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
+use std::ffi::OsStr;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
@@ -393,4 +398,139 @@ fn an_index_this_reader_does_not_know_refuses() {
     let refusal: String = capture_the_source(&input).expect_err("the bytes are no index");
     assert!(refusal.contains("not one this reader knows"), "{refusal}");
     remove(root.as_path());
+}
+
+/// A committed repository with `folders * files_per_folder` tracked files,
+/// one file changed after the commit so the capture digests it,
+/// and the tracked paths in the index's order.
+fn a_wide_repository(
+    name: &str,
+    folders: usize,
+    files_per_folder: usize,
+) -> (PathBuf, Vec<Vec<u8>>) {
+    let root: PathBuf = fixture(name);
+    git(
+        root.as_path(),
+        &["init", "--quiet", "--initial-branch=main"],
+    );
+    let mut paths: Vec<Vec<u8>> = Vec::new();
+    for folder in 0..folders {
+        let directory: PathBuf = root.join(format!("g{folder:02}"));
+        std::fs::create_dir(directory.as_path()).expect("the folder");
+        for file in 0..files_per_folder {
+            let relative: String = format!("g{folder:02}/f{file:02}.txt");
+            std::fs::write(root.join(relative.as_str()), b"x\n").expect("the file");
+            paths.push(relative.into_bytes());
+        }
+    }
+    paths.sort();
+    git(root.as_path(), &["add", "."]);
+    git(
+        root.as_path(),
+        &[
+            "-c",
+            "user.name=Fixture",
+            "-c",
+            "user.email=fixture@example.invalid",
+            "commit",
+            "--quiet",
+            "-m",
+            "one",
+        ],
+    );
+    let changed: &Vec<u8> = paths.first().expect("one tracked path");
+    std::fs::write(
+        root.join(OsStr::from_bytes(changed.as_slice())),
+        b"changed\n",
+    )
+    .expect("the changed file");
+    return (root, paths);
+}
+
+#[test]
+fn the_capture_from_one_worker_and_from_several_is_the_same_bytes_in_the_same_order() {
+    let folders: usize = 4;
+    let files_per_folder: usize = (PARALLEL_BREAK_EVEN_ENTRIES / folders) * 2;
+    let (root, expected) = a_wide_repository("capture-same-race", folders, files_per_folder);
+    let index: Vec<u8> = std::fs::read(root.join(".git").join("index")).expect("the index");
+    let metadata: std::fs::Metadata =
+        std::fs::metadata(root.join(".git").join("index")).expect("the metadata");
+    let nonce: RequestNonce = RequestNonce::fresh().expect("a nonce");
+    let input: CaptureInput<'_> = CaptureInput {
+        source_root: root.as_path(),
+        repository: &root.join(".git"),
+        index_bytes: index.as_slice(),
+        // A second after the index was written, so no file shares its clock tick:
+        // the capture digests every file that does, and a quick machine writes them all in one tick.
+        index_mtime: (
+            std::os::unix::fs::MetadataExt::mtime(&metadata) + 1,
+            std::os::unix::fs::MetadataExt::mtime_nsec(&metadata) as u32,
+        ),
+        hash_length: 20,
+        nonce: &nonce,
+        head: String::from("1111111111111111111111111111111111111111"),
+        source_head: String::from("1111111111111111111111111111111111111111"),
+        checkout_guid: DatasetGuid::parse("7").expect("the guid"),
+    };
+    let one: Capture =
+        capture_the_source_with(&input, Some(1)).expect("one worker captures the tree");
+    let many: Capture =
+        capture_the_source_with(&input, Some(folders)).expect("several workers capture the tree");
+    assert_eq!(
+        one, many,
+        "the capture is the same value on one worker and on several"
+    );
+    assert_eq!(
+        encode_capture(&one),
+        encode_capture(&many),
+        "the capture record is the same bytes on one worker and on several"
+    );
+    let captured_paths: Vec<Vec<u8>> = one
+        .entries
+        .iter()
+        .map(|entry| return entry.path.clone())
+        .collect();
+    assert_eq!(
+        captured_paths, expected,
+        "the entries keep the index's order"
+    );
+    let changed: &Vec<u8> = expected.first().expect("one tracked path");
+    assert_eq!(
+        one.digests.len(),
+        1,
+        "the changed file is the one the capture digests"
+    );
+    assert_eq!(one.digests[0].path, *changed);
+    remove(root.as_path());
+}
+
+/// The thread count of this process,
+/// from its own `/proc` record.
+fn threads_of_this_process() -> usize {
+    let status: String =
+        std::fs::read_to_string("/proc/self/status").expect("this process's status");
+    let line: &str = status
+        .lines()
+        .find(|line| return line.starts_with("Threads:"))
+        .expect("a Threads line");
+    return line
+        .trim_start_matches("Threads:")
+        .trim()
+        .parse()
+        .expect("a thread count");
+}
+
+#[test]
+fn a_small_capture_starts_no_thread() {
+    run_the_body_in_a_child_of_its_own(module_path!(), "a_small_capture_starts_no_thread", || {
+        let root: PathBuf = a_repository("capture-small-no-thread");
+        let before: usize = threads_of_this_process();
+        let _capture: Capture = capture_of(root.as_path());
+        let after: usize = threads_of_this_process();
+        remove(root.as_path());
+        assert_eq!(
+            after, before,
+            "a tree below the break-even starts no thread"
+        );
+    });
 }

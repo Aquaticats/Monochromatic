@@ -31,7 +31,15 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discarded_prune::prune;
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::reading_the_limits_of_the_saved_copies::discarded_prune_limits::Limits;
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::finding_and_reading_the_settings_file::load_repository_config;
+use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::{
+    COMMIT_TIMING_LOG,
+    WORKTREE_ADD_TIMING_LOG,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::AFTER_COMMIT_STATE_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::log_generations_kept_to_a_bound::{
+    UNPINNED_LOG,
+    trim_generations,
+};
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::{
     TheAnswerOfAJobAwaited,
     run_a_job_awaited_no_longer_than,
@@ -189,6 +197,34 @@ fn prune_the_saved_copies((worktree, common): (std::path::PathBuf, std::path::Pa
     }
 }
 
+/// What:
+///  Brings the timing logs of commits and of worktree adds under their history bound.
+/// Why:
+///  A rotation starts the same pass on a thread of the command that logged,
+///  and a command that ends first ends the thread,
+///  so these two logs grew far beyond the bound.
+///  The service outlives the pass.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function trimTheTimingLogs(common: string): void;
+/// ```
+fn trim_the_timing_logs(common: &std::path::Path) {
+    for log in [COMMIT_TIMING_LOG.current, WORKTREE_ADD_TIMING_LOG.current] {
+        if let Err(error) = trim_generations(common.join(log).as_path(), &UNPINNED_LOG) {
+            warn(format!("the old files of {log} could not be listed: {error}").as_str());
+        }
+    }
+}
+
+/// Removes what the limits of the timing logs and of the saved copies let go,
+/// as one job,
+/// because both only list and remove in the common Git folder while no command waits.
+fn prune_the_timing_logs_and_the_saved_copies(folders: (std::path::PathBuf, std::path::PathBuf)) {
+    trim_the_timing_logs(folders.1.as_path());
+    prune_the_saved_copies(folders);
+}
+
 pub(crate) fn maintenance(
     handlers: &GitHandlers,
     item: &WorkItem,
@@ -248,16 +284,20 @@ pub(crate) fn maintenance_awaiting<'a>(
         match run_a_job_awaited_no_longer_than(
             AFTER_COMMIT_STATE_CEILING,
             (item.repository.clone(), common.clone()),
-            prune_the_saved_copies,
+            prune_the_timing_logs_and_the_saved_copies,
         )
         .await
         {
             TheAnswerOfAJobAwaited::Ran(()) => {}
             TheAnswerOfAJobAwaited::NotRun => {
-                warn("no saved copy was removed: no place of the blocking pool came in time");
+                warn(
+                    "no saved copy and no old timing log was removed: no place of the blocking pool came in time",
+                );
             }
             TheAnswerOfAJobAwaited::NoAnswer => {
-                warn("the pass over the saved copies goes on beside the upkeep");
+                warn(
+                    "the pass over the timing logs and the saved copies goes on beside the upkeep",
+                );
             }
         }
         for line in crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::finish_the_removal_plans_live_and_watch(

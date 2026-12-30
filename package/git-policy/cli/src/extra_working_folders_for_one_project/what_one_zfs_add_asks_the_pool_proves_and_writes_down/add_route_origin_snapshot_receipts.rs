@@ -1,8 +1,10 @@
 //! What:
-//!  The receipt wait and root half request check of an add's origin snapshot mount.
+//!  The receipt wait and root half request check of an add's origin snapshot mount,
+//!  and the proved request both the mount and the unmount write.
 //! Why:
 //!  The ask reads the installed root half's help and waits for the receipt it files,
-//!  apart from the mount decision.
+//!  apart from the mount decision;
+//!  the request fields are built once here so the unmount asks the same helper with the same proofs.
 
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::installed_root_copy_version::ROOT_COPY_PATH;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::POLL_INTERVAL;
@@ -21,7 +23,11 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder_refusals::ReceiptsRefusal;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_places::ORIGIN_SNAPSHOT_MOUNTS_FOLDER;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_places::ORIGIN_SNAPSHOT_RECEIPTS_FOLDER;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_request::OriginSnapshotMountRequest;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_request::root_half_help_names_the_request;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::StepRefusal;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity;
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use std::path::Path;
@@ -32,6 +38,68 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 
 /// The argument that makes a root copy print the help text naming its requests.
 const HELP_ARGUMENT: &str = "--help";
+
+/// What:
+///  The origin snapshot mount or unmount request one add writes on its clone.
+/// Why:
+///  The root half proves every field from the pool and from the process table,
+///  so the account writes the identities it already recorded and its own process.
+///  Both the mount and the unmount call this,
+///  so the unmount reaches the helper with the same proofs.
+pub(super) fn request_of(
+    source_root: &Path,
+    record: &BindingRecord,
+    operation: MountOperation,
+) -> Result<OriginSnapshotMountRequest, StepRefusal> {
+    let account: u32 = match std::fs::metadata(source_root) {
+        Ok(metadata) => std::os::unix::fs::MetadataExt::uid(&metadata),
+        Err(error) => {
+            return Err(StepRefusal::refused(format!(
+                "the account that owns the checkout {} cannot be read ({error}), so no origin snapshot mount can be asked for",
+                source_root.display()
+            )));
+        }
+    };
+    let pid: i64 = i64::from(std::process::id());
+    let birth: String = match process_birth_identity(pid) {
+        Ok(Some(birth)) => birth,
+        Ok(None) => {
+            return Err(StepRefusal::refused(format!(
+                "the process {pid} has no birth identity the root half can prove, so it cannot ask for its origin snapshot to be mounted"
+            )));
+        }
+        Err(error) => {
+            return Err(StepRefusal::refused(format!(
+                "the birth identity of process {pid} cannot be read ({error}), so it cannot ask for its origin snapshot to be mounted"
+            )));
+        }
+    };
+    let Some(clone_guid) = record.clone_guid else {
+        return Err(StepRefusal::refused(String::from(
+            "the record names no clone GUID, so no origin snapshot mount request can name the clone it is written on",
+        )));
+    };
+    let Some(snapshot_guid) = record.origin_snapshot_guid else {
+        return Err(StepRefusal::refused(String::from(
+            "the record names no origin snapshot GUID, so no origin snapshot mount request can name the snapshot it asks for",
+        )));
+    };
+    let Some(snapshot_createtxg) = record.origin_snapshot_createtxg else {
+        return Err(StepRefusal::refused(String::from(
+            "the record names no creation transaction group of the origin snapshot, so no origin snapshot mount request can name it",
+        )));
+    };
+    return Ok(OriginSnapshotMountRequest {
+        operation,
+        nonce: record.nonce.clone(),
+        dataset_guid: clone_guid,
+        snapshot_guid,
+        snapshot_createtxg,
+        account,
+        owner_pid: pid,
+        owner_birth: birth,
+    });
+}
 
 /// Whether the installed root half's help text names the origin snapshot mount request.
 /// Why:

@@ -30,8 +30,9 @@ use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_workt
     end_work,
 };
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean::{
-    check_clean_awaiting,
-    dirty_source,
+    CleanParts,
+    check_clean_parts_awaiting,
+    resolve_clean_parts,
 };
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::CleanRefusal;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_state::CleanSource;
@@ -42,7 +43,7 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source_cheap_refusals::snapshot_refusal;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source_cheap_refusals::worktree_of;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source_reads::{
-    clean_check_of_source,
+    clean_parts_of_source,
     configuration_refusal,
     read_configuration_timed,
     read_configuration_timed_awaiting,
@@ -266,7 +267,10 @@ pub fn source_refusal(
     context: &GitContext,
     identity: &WorktreeIdentity,
 ) -> Result<SnapshotSource, Refusal> {
-    return checked_source(context, identity, false);
+    return match checked_source(context, identity, false) {
+        Ok((source, _tracked_proof_passed)) => Ok(source),
+        Err(refusal) => Err(refusal),
+    };
 }
 
 /// What:
@@ -290,11 +294,31 @@ pub fn source_or_dirty(
     context: &GitContext,
     identity: &WorktreeIdentity,
 ) -> Result<SnapshotSource, Refusal> {
+    return match checked_source(context, identity, true) {
+        Ok((source, _tracked_proof_passed)) => Ok(source),
+        Err(refusal) => Err(refusal),
+    };
+}
+
+/// What:
+///  `source_or_dirty` that also says whether the source's tracked proof passed.
+/// Why:
+///  The ZFS preflight asks whether a tracked path holds a directory only when that proof refused,
+///  so it must know which of the two ways the source check took.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sourceOrDirtyWithTrackedProof(context: GitContext, identity: WorktreeIdentity): [SnapshotSource, boolean];
+/// ```
+pub(crate) fn source_or_dirty_with_tracked_proof(
+    context: &GitContext,
+    identity: &WorktreeIdentity,
+) -> Result<(SnapshotSource, bool), Refusal> {
     return checked_source(context, identity, true);
 }
 
 /// What the trash-location read and the cleanliness check found.
-type TrashAndCleanVerdicts = (bool, Result<CleanSource, CleanRefusal>);
+type TrashAndCleanVerdicts = (bool, CleanParts);
 
 /// What:
 ///  `read whether the trash location is ignored` and `check the cleanliness of the source` on a task of the runtime:
@@ -312,7 +336,7 @@ async fn check_trash_and_cleanliness_awaiting(
 ) -> TrashAndCleanVerdicts {
     return tokio::join!(
         trash_location_ignored_timed_awaiting((context, root, git_dir, common_dir)),
-        check_clean_awaiting(context, root, git_dir, common_dir)
+        check_clean_parts_awaiting(context, root, git_dir, common_dir)
     );
 }
 
@@ -358,8 +382,7 @@ fn the_checks_of_the_source_in_turn(
 ) -> (Option<ConfigSnapshot>, TrashAndCleanVerdicts) {
     let read_config: Option<ConfigSnapshot> = read_configuration_timed((context, root));
     let trash_ignored: bool = trash_location_ignored_timed((context, root, git_dir, common_dir));
-    let checked: Result<CleanSource, CleanRefusal> =
-        clean_check_of_source((context, root, git_dir, common_dir));
+    let checked: CleanParts = clean_parts_of_source((context, root, git_dir, common_dir));
     return (read_config, (trash_ignored, checked));
 }
 
@@ -369,7 +392,7 @@ fn checked_source(
     context: &GitContext,
     identity: &WorktreeIdentity,
     allow_dirty: bool,
-) -> Result<SnapshotSource, Refusal> {
+) -> Result<(SnapshotSource, bool), Refusal> {
     let (root, git_dir, common_dir): (&PathBuf, &PathBuf, &PathBuf) =
         worktree_of(identity).map_err(Refusal::unsupported)?;
     if git_dir.join("info/sparse-checkout").exists()
@@ -420,11 +443,16 @@ fn checked_source(
     if let Some(reason) = configuration_refusal(snapshot.entries()) {
         return Err(Refusal::unsupported(reason));
     }
-    let (clean, dirty): (CleanSource, Option<ChangedPaths>) = match checked {
-        Ok(found) => (found, None),
-        Err(why) if allow_dirty && restorable_here(identity) && why.kind.restorable() => {
-            let found =
-                dirty_source(git_dir.as_path(), common_dir.as_path(), why).map_err(unclean)?;
+    let (clean, why_for_log, tracked_proof_passed): (CleanSource, Option<CleanRefusal>, bool) =
+        resolve_clean_parts(
+            checked,
+            allow_dirty && restorable_here(identity),
+            git_dir.as_path(),
+            common_dir.as_path(),
+        )
+        .map_err(unclean)?;
+    let dirty: Option<ChangedPaths> = match why_for_log {
+        Some(why) => {
             // A source whose files Git finds equal to the commit is snapshotted too: the stat data was all that kept it from being clean.
             let changed: ChangedPaths =
                 changed_paths(context, root.as_path()).map_err(status_failed)?;
@@ -433,21 +461,24 @@ fn checked_source(
                     "a .gitattributes file is among the uncommitted changes, and its rules could change how the restore writes other files",
                 ));
             }
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug("sourceOrDirty", format!("{} is snapshotted with {} uncommitted paths, the first {:?}; the restore follows ({})", root.display(), changed.count, changed.first, found.why).as_str());
-            (found.source, Some(changed))
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug("sourceOrDirty", format!("{} is snapshotted with {} uncommitted paths, the first {:?}; the restore follows ({})", root.display(), changed.count, changed.first, why).as_str());
+            Some(changed)
         }
-        Err(why) => return Err(unclean(why)),
+        None => None,
     };
-    return Ok(SnapshotSource {
-        root: root.clone(),
-        git_dir: git_dir.clone(),
-        common_dir: common_dir.clone(),
-        clean,
-        nested,
-        config: snapshot,
-        trash_ignored,
-        dirty,
-    });
+    return Ok((
+        SnapshotSource {
+            root: root.clone(),
+            git_dir: git_dir.clone(),
+            common_dir: common_dir.clone(),
+            clean,
+            nested,
+            config: snapshot,
+            trash_ignored,
+            dirty,
+        },
+        tracked_proof_passed,
+    ));
 }
 
 /// What:

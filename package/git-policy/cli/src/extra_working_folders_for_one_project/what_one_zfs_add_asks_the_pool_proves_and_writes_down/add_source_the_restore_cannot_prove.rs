@@ -58,6 +58,22 @@ use std::path::Path;
 /// Tag used for diagnostics from this module.
 const TAG: &str = "addSourceTheRestoreCannotProve";
 
+// What:
+//  How many times this thread asked whether a tracked path holds a directory.
+// Why:
+//  A control of the preflight reads this count rather than a duration,
+//  so it shows that a source whose tracked proof passed asks this question no second time.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// let directoryQuestionCalls = 0;
+// ```
+#[cfg(test)]
+thread_local! {
+    /// The calls this thread made.
+    pub(crate) static DIRECTORY_QUESTION_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 /// What:
 ///  Every reason the fill's restore could not prove a copy of this source,
 ///  or why one of the questions could not be asked.
@@ -74,6 +90,25 @@ const TAG: &str = "addSourceTheRestoreCannotProve";
 /// function reasonsTheRestoreCannotProve(source): string[]; // throws when a question cannot be asked
 /// ```
 pub fn reasons_the_restore_cannot_prove(source: &SnapshotSource) -> Result<Vec<String>, String> {
+    return reasons_the_restore_cannot_prove_when(source, false);
+}
+
+/// What:
+///  `reasons_the_restore_cannot_prove` told whether the source's tracked proof passed.
+/// Why:
+///  A passed tracked proof already compared every index entry with its file's type and stat data,
+///  so asking whether a tracked path holds a directory would be the same walk a second time.
+///  Every other source asks that question exactly as before,
+///  and the reasons stay in the same order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function reasonsTheRestoreCannotProveWhen(source: SnapshotSource, trackedProofPassed: boolean): string[]
+/// ```
+pub(crate) fn reasons_the_restore_cannot_prove_when(
+    source: &SnapshotSource,
+    tracked_proof_passed: bool,
+) -> Result<Vec<String>, String> {
     let mut reasons: Vec<String> = Vec::new();
     // What: `let Some(changes) = ... else` takes the status listing out of the source, and leaves where there is none.
     // Why:  only a source with uncommitted changes has one, and only such a source is restored.
@@ -85,7 +120,8 @@ pub fn reasons_the_restore_cannot_prove(source: &SnapshotSource) -> Result<Vec<S
     let Some(changes) = source.dirty.as_ref() else {
         return Ok(reasons);
     };
-    if let Some(path) = a_directory_where_the_index_records_a_file(source)? {
+    if !tracked_proof_passed && let Some(path) = a_directory_where_the_index_records_a_file(source)?
+    {
         reasons.push(format!("{} is a directory where the index records a file, so the restored worktree could not equal Git's own checkout", shown(path.as_slice())));
     }
     let mut kept: Vec<String> =
@@ -130,6 +166,15 @@ fn shown(path: &[u8]) -> String {
 fn a_directory_where_the_index_records_a_file(
     source: &SnapshotSource
 ) -> Result<Option<Vec<u8>>, String> {
+    // What: count this call on this thread for a control, in a test build only.
+    // Why:  a control reads how often the preflight asked this question rather than timing it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (inTestBuild) directoryQuestionCalls += 1;
+    // ```
+    #[cfg(test)]
+    DIRECTORY_QUESTION_CALLS.with(|count| count.set(count.get() + 1));
     let Some(entries) = stored_stats(
         source.clean.index_bytes.as_slice(),
         source.clean.hash_length,
