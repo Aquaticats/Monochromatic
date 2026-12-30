@@ -635,6 +635,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/git-policy/cli.container-tests/src/fuzz_command_process.rs',
     'package/git-policy/cli.container-tests/src/gate_checks_test_base_layers.rs',
     'package/git-policy/cli.container-tests/src/gate_checks_test_base_layers_tests.rs',
+    // Names the podman build option in an error sentence while mounting the shared wrapper; it starts nothing.
+    'package/git-policy/cli.container-tests/src/pacman_mirror_retry_wrapper_mount.rs',
     'package/git-policy/cli.container-tests/src/gate_child_container_id_file.rs',
     'package/git-policy/cli.container-tests/src/gate_live_build_image_cleanup.rs',
     'package/git-policy/cli.container-tests/src/gate_live_build_types.rs',
