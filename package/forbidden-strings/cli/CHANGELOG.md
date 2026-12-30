@@ -42,10 +42,10 @@ so the 259-rule baseline takes 13.8 s instead of 103.3 s on eight processors (20
 Building the crate no longer runs a build script that compiles the built-in rules,
 which removes that script's 4.1 GB memory and 16.7 s on eight processors (2026-12-30).
 
-The README now documents installing from crates.io and from the release archives,
+The README's links outside the crate now use absolute URLs that work on docs.rs,
+and the README documents installing from crates.io and from the release archives,
 including checksum and attestation verification;
-its out-of-crate links work on docs.rs,
-and the published crate ships this changelog.
+the crate package includes this changelog.
 
 ## 0.7.0
 
