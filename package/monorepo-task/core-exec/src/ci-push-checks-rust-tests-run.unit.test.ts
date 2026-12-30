@@ -88,7 +88,7 @@ const PASSING = [
  Recorded `memory.events` of a cgroup v2 scope, captured from the cgroup of the development session's command scope on
  2026-12-30. Cases raise its `oom_kill` count for the state after a red crate.
  */
-const RECORDED_MEMORY_EVENTS = [
+const RECORDED_MEMORY_EVENTS = `${[
   'low 0',
   'high 0',
   'max 0',
@@ -96,7 +96,7 @@ const RECORDED_MEMORY_EVENTS = [
   'oom_kill 0',
   'oom_group_kill 0',
   'sock_throttled 0',
-].join('\n',) + '\n';
+].join('\n',)}\n`;
 
 /**
  Recorded `memory.peak` of the same cgroup v2 scope, captured with its `memory.events` on 2026-12-30, in bytes.
@@ -367,6 +367,10 @@ await describe({
           name: 'prints a red crate\'s memory kill count, job peak and machine memory from recorded control group files',
           fn: async () => {
             await using directory = await usingTempDirectory({ prefix: 'rust-tests-memory-kill-', },);
+            await writeRecordedControlGroup({
+              directory: directory.path,
+              kills: 0,
+            },);
             /**
              The lines printed on standard error.
              */
@@ -377,7 +381,8 @@ await describe({
             const outcomes = await testCrates({
               folders: ['package/a/core-rust',],
               cwd: '/nowhere',
-              ...ONE_AT_A_TIME,
+              processors: NAMESPACE_RUNNER_PROCESSORS,
+              totalMemoryBytes: NAMESPACE_RUNNER_MEMORY_BYTES,
               controlGroupDirectory: directory.path,
               machineOomCounterPath: join(
                 directory.path,
@@ -408,10 +413,10 @@ await describe({
             expect(outcomes[0]?.verdict,).toBe('failed',);
             expect(errors,).toHaveLength(2,);
             expect(errors[0],).toContain('::error::package/a/core-rust is red:',);
-            expect(errors[1],).toBe(
-              'package/a/core-rust: the kernel killed 1 process for lack of memory while the crates ran; '
-              + 'the job\'s peak memory was 437.8 MiB (459038720 bytes) of the machine\'s 32.0 GiB (34359738368 bytes)',
-            );
+            expect(errors[1],).toBe([
+              'package/a/core-rust: the kernel killed 1 process for lack of memory while the crates ran;',
+              'the job\'s peak memory was 437.8 MiB (459038720 bytes) of the machine\'s 32.0 GiB (34359738368 bytes)',
+            ].join(' ',),);
           },
         },),
         it({
@@ -429,7 +434,8 @@ await describe({
             await testCrates({
               folders: ['package/a/core-rust',],
               cwd: '/nowhere',
-              ...ONE_AT_A_TIME,
+              processors: NAMESPACE_RUNNER_PROCESSORS,
+              totalMemoryBytes: NAMESPACE_RUNNER_MEMORY_BYTES,
               controlGroupDirectory: directory.path,
               machineOomCounterPath: join(
                 directory.path,
@@ -524,7 +530,8 @@ await describe({
             await testCrates({
               folders: ['package/a/core-rust',],
               cwd: '/nowhere',
-              ...ONE_AT_A_TIME,
+              processors: NAMESPACE_RUNNER_PROCESSORS,
+              totalMemoryBytes: NAMESPACE_RUNNER_MEMORY_BYTES,
               controlGroupDirectory: join(
                 directory.path,
                 'absent-control-group',
@@ -554,11 +561,11 @@ await describe({
               },
             },);
             expect(errors,).toHaveLength(2,);
-            expect(errors[1],).toBe(
-              'package/a/core-rust: the kernel killed 2 processes for lack of memory while the crates ran; '
-              + 'this machine does not tell the job\'s peak memory; '
-              + 'the machine\'s memory was 32.0 GiB (34359738368 bytes)',
-            );
+            expect(errors[1],).toBe([
+              'package/a/core-rust: the kernel killed 2 processes for lack of memory while the crates ran;',
+              'this machine does not tell the job\'s peak memory;',
+              'the machine\'s memory was 32.0 GiB (34359738368 bytes)',
+            ].join(' ',),);
           },
         },),
         it({

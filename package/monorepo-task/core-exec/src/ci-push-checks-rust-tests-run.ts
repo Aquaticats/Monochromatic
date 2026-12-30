@@ -44,6 +44,12 @@ import {
   runCratesInBoundedPool,
 } from './ci-push-checks-rust-crates-at-once.ts';
 import {
+  JOB_CGROUP_DIRECTORY,
+  jobMemorySnapshotOf,
+  MACHINE_OOM_COUNTER_PATH,
+  memoryLineOfRedCrate,
+} from './ci-push-checks-job-memory.ts';
+import {
   fetchCrate,
   outcomeOfCrate,
   type CrateFetcher,
@@ -202,6 +208,10 @@ export function startOrderOf({
 
  @param totalMemoryBytes - the machine's memory in bytes, read from the machine at run time
 
+ @param controlGroupDirectory - directory holding the job's control-group memory files
+
+ @param machineOomCounterPath - machine counters file used when the job control group is absent
+
  @param fetch - fetches one crate's dependencies
 
  @param needs - the needs data
@@ -233,6 +243,8 @@ export async function testCrates({
   now = Date.now,
   processors = availableParallelism(),
   totalMemoryBytes = totalmem(),
+  controlGroupDirectory = JOB_CGROUP_DIRECTORY,
+  machineOomCounterPath = MACHINE_OOM_COUNTER_PATH,
   fetch = fetchCrate,
   needs = CRATE_TEST_RUNNER_NEEDS,
   prerequisites = RUST_JOB_PREREQUISITES,
@@ -250,6 +262,8 @@ export async function testCrates({
   readonly now?: () => number;
   readonly processors?: number;
   readonly totalMemoryBytes?: number;
+  readonly controlGroupDirectory?: string;
+  readonly machineOomCounterPath?: string;
   readonly fetch?: CrateFetcher;
   readonly needs?: readonly PackageRunnerNeed[];
   readonly prerequisites?: Readonly<Record<string, RustJobPrerequisite>>;
@@ -280,6 +294,17 @@ export async function testCrates({
       needs,
     },);
   /**
+   The memory counters before the first crate starts.
+   */
+  const memoryBefore = await jobMemorySnapshotOf({
+    controlGroupDirectory,
+    machineOomCounterPath,
+  },);
+  /**
+   The memory line each red crate prints beside its own red line.
+   */
+  const memoryLineByFolder = new Map<string, string>();
+  /**
    What became of each crate, in that order.
    */
   const outcomes = await runCratesInBoundedPool<Omit<CrateTestOutcome, 'milliseconds'>>({
@@ -294,7 +319,10 @@ export async function testCrates({
       folder,
       write,
     },) {
-      return await outcomeOfCrate({
+      /**
+       What became of this crate.
+       */
+      const outcome = await outcomeOfCrate({
         folder,
         cwd,
         fetch,
@@ -308,6 +336,25 @@ export async function testCrates({
         runTest,
         write,
       },);
+      if (outcome.verdict === 'failed') {
+        /**
+         The memory counters after this red crate ended.
+         */
+        const memoryAfter = await jobMemorySnapshotOf({
+          controlGroupDirectory,
+          machineOomCounterPath,
+        },);
+        memoryLineByFolder.set(
+          folder,
+          memoryLineOfRedCrate({
+            folder,
+            before: memoryBefore,
+            after: memoryAfter,
+            totalMemoryBytes,
+          },),
+        );
+      }
+      return outcome;
     },
     measuredTimeOf: {
       list: measuredTime.MEASURED_TIME_LISTS
@@ -326,7 +373,14 @@ export async function testCrates({
       milliseconds,
     },) {
       if (outcome.verdict === 'passed') print(`Passed ${folder} in ${measuredTime.secondsTextOf(milliseconds,)}`,);
-      else printError(`::error::${folder} is red: ${outcome.reason} (after ${measuredTime.secondsTextOf(milliseconds,)})`,);
+      else {
+        printError(`::error::${folder} is red: ${outcome.reason} (after ${measuredTime.secondsTextOf(milliseconds,)})`,);
+        /**
+         The memory line read after this red crate, when there is one.
+         */
+        const memoryLine = memoryLineByFolder.get(folder,);
+        if (memoryLine !== undefined) printError(memoryLine,);
+      }
     },
     print,
     printError,
