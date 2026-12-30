@@ -1,6 +1,10 @@
 /**
- Disposable pi host machinery for gated verification.
+ Disposable pi host inputs for gated verification.
 
+ The run itself, the throwaway home, and the probe line reader come from
+ `@monochromatic-dev/pi-shared-extension-verification`. This file holds what
+ model retirement states to them: the home prefix, the fixture models file, the
+ probe marker, and the shape of the snapshot the probe reports.
  Split out of `verify-host.ts` so the assertion file stays inside the line budget.
  Everything here is verification-only: pi loads `verify-probe.ts` directly from source,
  and the package entry never imports this module.
@@ -8,28 +12,19 @@
  @module
  */
 
-import { spawn, } from 'node:child_process';
 import {
-  mkdir,
-  rm,
-  writeFile,
-} from 'node:fs/promises';
-import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import {
-  dirname,
-  join,
-} from 'node:path';
-import { text, } from 'node:stream/consumers';
-import { fileURLToPath, } from 'node:url';
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+  createDisposableHome as createSharedDisposableHome,
+  readProbeSnapshots,
+  type DisposablePiHome,
+} from '@monochromatic-dev/pi-shared-extension-verification/ts';
 import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 
 //region Constants
 
 /**
- Wall-clock bound for one disposable host run.
+ Prefix of the throwaway root this plugin's host runs in.
  */
-const HOST_TIMEOUT_MS = 120_000;
+const HOME_PREFIX = 'pi-model-retirement-host-';
 
 /**
  Context window the disposable host overrides, which is this test's own input.
@@ -101,34 +96,6 @@ export type Snapshot = {
   readonly providersWithConfig: readonly string[];
 };
 
-/**
- Outcome of parsing one stderr line.
- */
-type LineParse = {
-  /**
-   Parsed record, when the line was JSON.
-   */
-  readonly record?: unknown;
-  /**
-   Text of the parse failure, when the line was not JSON.
-   */
-  readonly malformed?: string;
-};
-
-/**
- Output one disposable host run produced.
- */
-export type HostRun = {
-  /**
-   Everything the host wrote to stdout.
-   */
-  readonly stdout: string;
-  /**
-   Everything the host wrote to stderr.
-   */
-  readonly stderr: string;
-};
-
 //endregion Types
 
 //region Host setup
@@ -176,28 +143,6 @@ export function modelsJsonFixture(
 }
 
 /**
- Resolve the installed pi CLI entry from the package's own bin metadata layout.
-
- @returns absolute path of pi's bundled CLI script
-
- @example
- ```typescript
- piCliPath(); // '/.../pi-coding-agent/dist/bundle/cli.js'
- ```
- */
-export function piCliPath(): string {
-  /**
-   Package entry the resolver reports, which sits beside the bundled CLI.
-   */
-  const packageEntry = fileURLToPath(import.meta.resolve('@earendil-works/pi-coding-agent'),);
-  return join(
-    dirname(packageEntry,),
-    'bundle',
-    'cli.js',
-  );
-}
-
-/**
  Create one throwaway home with an agent directory holding the fixture models file.
 
  @param modelsJson - contents of the host's `models.json`
@@ -209,110 +154,22 @@ export function piCliPath(): string {
  const host = await createDisposableHome({ modelsJson });
  ```
  */
-export async function createDisposableHome(
+export function createDisposableHome(
   {
     modelsJson,
   }: {
     readonly modelsJson: string;
   },
-): Promise<{
-  readonly root: string;
-  readonly home: string;
-  readonly agentDir: string;
-}> {
-  /**
-   Throwaway root holding everything this run writes, owned from creation so
-   failed setup removes it.
-   */
-  const directory = await usingTempDirectory({ prefix: 'pi-model-retirement-host-', },);
-  /**
-   Owned disposables, disarmed once setup succeeds because the caller removes
-   the root by path.
-   */
-  await using cleanup = new AsyncDisposableStack();
-  cleanup.use(directory,);
-  /**
-   Home the host process sees.
-   */
-  const home = join(
-    directory.path,
-    'home',
-  );
-  /**
-   Agent directory the host reads settings and models from.
-   */
-  const agentDir = join(
-    home,
-    '.pi',
-    'agent',
-  );
-  await mkdir(
-    agentDir,
-    { recursive: true, },
-  );
-  await writeFile(
-    join(
-      agentDir,
-      'models.json',
-    ),
-    modelsJson,
-  );
-  cleanup.move();
-  return {
-    root: directory.path,
-    home,
-    agentDir,
-  };
-}
-
-/**
- Delete a throwaway root, ignoring a directory that is already gone.
-
- @param root - directory to remove
-
- @example
- ```typescript
- await removeDisposableHome({ root });
- ```
- */
-export async function removeDisposableHome(
-  {
-    root,
-  }: {
-    readonly root: string;
-  },
-): Promise<void> {
-  await rm(
-    root,
-    {
-      recursive: true,
-      force: true,
-    },
-  );
+): Promise<DisposablePiHome> {
+  return createSharedDisposableHome({
+    prefix: HOME_PREFIX,
+    files: { 'models.json': modelsJson, },
+  },);
 }
 
 //endregion Host setup
 
 //region Output parsing
-/**
- Parse one stderr line, keeping the failure text instead of discarding it.
-
- @param line - one line of host stderr
-
- @returns the parsed record, or the reason the line was not JSON
-
- @example
- ```typescript
- parseJsonLine({ line: '{}' }); // { record: {} }
- ```
- */
-function parseJsonLine({ line, }: { readonly line: string; },): LineParse {
-  try {
-    return { record: JSON.parse(line,) as unknown, };
-  } catch (error) {
-    return { malformed: caughtValueText(error,), };
-  }
-}
 
 /**
  Test whether an unknown value is one chat model the probe reported.
@@ -386,87 +243,11 @@ function isSnapshot(value: unknown,): value is Snapshot {
  ```
  */
 export function readSnapshots({ stderr, }: { readonly stderr: string; },): Snapshot[] {
-  /**
-   Snapshots collected so far.
-   */
-  const snapshots: Snapshot[] = [];
-  for (const line of stderr.split('\n',)) {
-    if (!line.includes(PROBE_MARKER,))
-      continue;
-    /**
-     Parse outcome for this line.
-     */
-    const parsed = parseJsonLine({ line, },);
-    if (isSnapshot(parsed.record,))
-      snapshots.push(parsed.record,);
-  }
-  return snapshots;
+  return readProbeSnapshots({
+    stderr,
+    marker: PROBE_MARKER,
+    isSnapshot,
+  },);
 }
 
 //endregion Output parsing
-
-//region Host run
-
-/**
- Run one disposable pi host with its stdin closed.
-
- Closing stdin is what makes RPC mode start a session and then exit on its own, since an
- idle pipe would hold the host open until the watchdog fired. Both output streams are
- consumed to end of file, which is when the child has exited.
-
- @param args - pi CLI arguments following the node executable
-
- @param cwd - directory the host runs in
-
- @param env - environment the host sees
-
- @returns everything the host wrote to both streams
-
- @example
- ```typescript
- await runDisposableHost({ args, cwd, env });
- ```
- */
-export async function runDisposableHost(
-  {
-    args,
-    cwd,
-    env,
-  }: {
-    readonly args: readonly string[];
-    readonly cwd: string;
-    readonly env: NodeJS.ProcessEnv;
-  },
-): Promise<HostRun> {
-  /**
-   Host child process, killed by the watchdog signal when it overruns.
-   */
-  const child = spawn(
-    process.execPath,
-    args,
-    {
-      cwd,
-      env,
-      signal: AbortSignal.timeout(HOST_TIMEOUT_MS,),
-    },
-  );
-  /**
-   Captured output, started before stdin closes so nothing is missed.
-   */
-  const outputs = Promise.all([
-    text(child.stdout,),
-    text(child.stderr,),
-  ],);
-  child.stdin
-    .end();
-  /**
-   Both streams read to end of file.
-   */
-  const [stdout, stderr,] = await outputs;
-  return {
-    stdout,
-    stderr,
-  };
-}
-
-//endregion Host run
