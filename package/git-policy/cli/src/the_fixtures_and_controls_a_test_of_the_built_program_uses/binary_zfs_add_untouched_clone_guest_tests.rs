@@ -897,7 +897,7 @@ fn a_rollback_waits_for_the_mount_a_killed_add_asked_for() {
     let mut command: Command =
         fixture.add_command_with_the_stop_delayed(name, "mount-intent", trace.as_path());
     let child: Child = spawn_owned(&mut command).expect("the add starts");
-    fixture.serve_the_real_handler_until_end(&child);
+    fixture.serve_the_real_handler_until_end_at_stop(&child, name, "mount-intent");
     let killed: Output = output_of_the_started_child(child);
     assert_eq!(killed.status.signal(), Some(libc::SIGKILL));
     assert!(

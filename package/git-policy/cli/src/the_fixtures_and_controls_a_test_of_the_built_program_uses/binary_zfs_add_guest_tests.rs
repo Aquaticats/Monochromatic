@@ -1068,20 +1068,89 @@ impl Fixture {
         self.run_the_real_handler();
     }
 
-    /// Serve the real handler until this test's add child ends.
+    /// What:
+    ///  Serve the real handler until this test's add child ends.
+    /// Why:
+    ///  an add started with no stop switch waits for the handler to answer its requests.
     pub(super) fn serve_the_real_handler_until_end(
         &self,
         child: &Child,
+    ) {
+        self.serve_the_real_handler_until_the_child_ends(child, None);
+    }
+
+    /// What:
+    ///  Serve the real handler until this test's add child ends,
+    ///  never answering a request the add wrote at its stop boundary.
+    /// Why:
+    ///  the stop switch ends the add right after it writes its request,
+    ///  and a handler pass in that gap would answer a request the stopped add's state must leave waiting;
+    ///  while the child stands still nothing it writes changes,
+    ///  so after freezing it this helper reads the waiting properties before it serves.
+    pub(super) fn serve_the_real_handler_until_end_at_stop(
+        &self,
+        child: &Child,
+        name: &str,
+        stop_after: &str,
+    ) {
+        self.serve_the_real_handler_until_the_child_ends(child, Some((name, stop_after)));
+    }
+
+    /// Serve the real handler until `child` ends,
+    /// leaving the stop's own request waiting when one is named.
+    fn serve_the_real_handler_until_the_child_ends(
+        &self,
+        child: &Child,
+        stop: Option<(&str, &str)>,
     ) {
         let started: Instant = Instant::now();
         while started.elapsed() < WAIT {
             if the_child_has_ended_without_reaping(child) {
                 return;
             }
-            self.run_the_real_handler_while_the_child_is_frozen(child);
+            self.run_the_real_handler_unless_a_stopped_request_waits(child, stop);
             std::thread::sleep(POLL);
         }
         panic!("the add did not end before the bound while the real handler served it");
+    }
+
+    /// Run one handler pass with `child` frozen,
+    /// unless the request its stop writes is waiting.
+    fn run_the_real_handler_unless_a_stopped_request_waits(
+        &self,
+        child: &Child,
+        stop: Option<(&str, &str)>,
+    ) {
+        // What: the child frozen across the handler pass and the look at its waiting properties.
+        // Why:  the look must see the same bytes the child left, and the guard continues it when this returns.
+        let _frozen: Option<ChildFrozenForTheRootHandler> =
+            freeze_the_child_for_the_root_handler(child);
+        if let Some((name, stop_after)) = stop {
+            if self.the_stop_request_waits(name, stop_after) {
+                return;
+            }
+        }
+        self.run_the_real_handler();
+    }
+
+    /// Whether the request the add writes just before `stop_after` is waiting on the slot's clone.
+    fn the_stop_request_waits(
+        &self,
+        name: &str,
+        stop_after: &str,
+    ) -> bool {
+        let clone: String = self.clone(name);
+        if !self.dataset_stands(clone.as_str()) {
+            return false;
+        }
+        if stop_after == "mount-intent" {
+            return self.intent_value(clone.as_str()).ends_with(":mount");
+        }
+        if stop_after == "origin-snapshot-mount-request" {
+            let request: String = self.zfs_value(ORIGIN_SNAPSHOT_REQUEST_PROPERTY, clone.as_str());
+            return request.split('|').nth(2) == Some("mount");
+        }
+        return false;
     }
 
     /// Serve the real handler until the add writes a new waiting marker or ends.
@@ -2829,7 +2898,7 @@ fn the_next_command_settles_an_add_ended_at(
     fixture.clear_the_slot(name.as_str());
     let mut command: Command = fixture.add_command(name.as_str(), Some(step));
     let child: Child = spawn_owned(&mut command).expect("the add starts");
-    fixture.serve_the_real_handler_until_end(&child);
+    fixture.serve_the_real_handler_until_end_at_stop(&child, name.as_str(), step);
     let killed: Output = output_of_the_started_child(child);
     assert_eq!(
         killed.status.signal(),
@@ -5868,7 +5937,7 @@ fn an_add_stopped_before_its_mount_record_compares_with_its_origin_snapshot() {
             fixture.clear_the_slot(name.as_str());
             let mut command: Command = fixture.add_command(name.as_str(), Some(stop));
             let child: Child = spawn_owned(&mut command).expect("the add starts");
-            fixture.serve_the_real_handler_until_end(&child);
+            fixture.serve_the_real_handler_until_end_at_stop(&child, name.as_str(), stop);
             let killed: Output = output_of_the_started_child(child);
             assert_eq!(
                 killed.status.signal(),
