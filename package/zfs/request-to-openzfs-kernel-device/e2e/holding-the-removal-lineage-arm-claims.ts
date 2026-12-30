@@ -34,13 +34,15 @@ import {
 //region Constants
 
 /**
- The four removal-lineage library arm names, copied from `package/git-policy/cli.e2e/fixtures/guest-removal-lineage/arms.json`, `table` (captureRevision `6e6ed82e785153f75c33eebc1f583f51b9fa46b2`).
+ The removal-lineage library arm names, copied from `package/git-policy/cli.e2e/fixtures/guest-removal-lineage/arms.json`, `table` (captureRevision `6e6ed82e785153f75c33eebc1f583f51b9fa46b2`).
  */
 const REMOVAL_LINEAGE_ARM_NAMES: readonly string[] = [
   'removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_guest_arm_tests::the_removal_lineage_guest_arms',
   'removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_resume_guest_arm_tests::the_removal_resume_guest_arms',
   'removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms',
   'removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_guest_arm_tests::the_removal_completion_guest_arms',
+  'removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_cancel_command_guest_arm_tests::the_cancel_command_guest_arms',
+  'removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::pass_guest_arm_tests::the_removal_finish_pass_guest_arms',
 ];
 
 /**
@@ -93,7 +95,7 @@ const CAPTURED_LIBRARY_PASS_ROW = `        PASS [   0.003s] (2/3) monochromatic-
 const LINEAGE_SKIPPED_LINE = 'SKIPPED the_removal_lineage_guest_arms: CLI_GIT_ZFS_REMOVAL_LINEAGE_GUEST is not set, so this machine has no guest fixture and no live arm ran';
 
 /**
- The environment words every removal-lineage arm reads, from the cli.e2e driver's arm script and the four tests' defaults.
+ The environment words every removal-lineage arm reads, from the cli.e2e driver's arm script and the tests' defaults.
  */
 const REMOVAL_LINEAGE_ENVIRONMENT_WORDS: readonly string[] = [
   'CLI_GIT_ZFS_REMOVAL_LINEAGE_GUEST=a-guest',
@@ -112,6 +114,14 @@ const REMOVAL_LINEAGE_ENVIRONMENT_WORDS: readonly string[] = [
   'CLI_GIT_ZFS_REMOVAL_COMPLETION_POOL=zfsstep16completion',
   'CLI_GIT_ZFS_REMOVAL_COMPLETION_PREFIX=/opt/openzfs-2.4.4',
   'CLI_GIT_ZFS_REMOVAL_COMPLETION_ROOT=/var/lib/zfs-step-16-completion-fixture',
+  'CLI_GIT_ZFS_CANCEL_GUEST=a-guest',
+  'CLI_GIT_ZFS_CANCEL_POOL=zfsstep17cancel',
+  'CLI_GIT_ZFS_CANCEL_PREFIX=/opt/openzfs-2.4.4',
+  'CLI_GIT_ZFS_CANCEL_ROOT=/var/lib/zfs-step-17-cancel-fixture',
+  'CLI_GIT_ZFS_REMOVAL_FINISH_GUEST=a-guest',
+  'CLI_GIT_ZFS_REMOVAL_FINISH_POOL=zfsstep16finish',
+  'CLI_GIT_ZFS_REMOVAL_FINISH_PREFIX=/opt/openzfs-2.4.4',
+  'CLI_GIT_ZFS_REMOVAL_FINISH_ROOT=/var/lib/zfs-step-16-finish-fixture',
 ];
 
 //endregion Constants
@@ -121,7 +131,7 @@ const REMOVAL_LINEAGE_ENVIRONMENT_WORDS: readonly string[] = [
 /**
  Whether every removal-lineage test name is in the list and the plan of the ordinary manual run.
 
- @returns whether the list, plan and share take in all four names
+ @returns whether the list, plan and share take in every removal-lineage name
 
  @example
  ```ts
@@ -210,7 +220,7 @@ function suiteOnlyWordSelectsOneRemovalArm(): boolean {
 /**
  Whether the shared selection names and filterset take in every removal-lineage arm.
 
- @returns whether names, filterset and measured keys cover all four
+ @returns whether names, filterset and measured keys cover every removal-lineage arm
 
  @example
  ```ts
@@ -254,18 +264,16 @@ function selectionTakesRemovalArms(): boolean {
  ```
  */
 function aSuiteOnlyWordPicksItsProgram(): boolean {
-  /**
-   The first removal-lineage library arm's full name.
-   */
-  const [firstArm = '',] = REMOVAL_LINEAGE_ARM_NAMES;
-  /**
-   The short function name of one removal-lineage library arm.
-   */
-  const armName = firstArm.slice(firstArm.lastIndexOf('::',) + 2,);
-  return suiteOnlySelectsLibraryProgram('',)
+  return REMOVAL_LINEAGE_ARM_NAMES.every(function armWordPicksTheLibrary(name: string,): boolean {
+    /**
+     The short function name of one removal-lineage library arm.
+     */
+    const armName = name.slice(name.lastIndexOf('::',) + 2,);
+    return suiteOnlySelectsLibraryProgram(armName,)
+      && (!suiteOnlySelectsPresentProgram(armName,));
+  },)
+    && suiteOnlySelectsLibraryProgram('',)
     && suiteOnlySelectsPresentProgram('',)
-    && suiteOnlySelectsLibraryProgram(armName,)
-    && (!suiteOnlySelectsPresentProgram(armName,))
     && (!suiteOnlySelectsLibraryProgram('joined-modules',))
     && suiteOnlySelectsPresentProgram('joined-modules',);
 }
@@ -357,7 +365,7 @@ export async function holdTheRemovalLineageArmClaims({
   readonly folder: string;
 },): Promise<void> {
   hold({
-    claim: 'the archive list, ordinary plan and one share take in the four removal-lineage library arms',
+    claim: 'the archive list, ordinary plan and one share take in every removal-lineage library arm',
     holds: ordinaryPlanHoldsRemovalArms(),
   },);
   hold({
@@ -373,7 +381,7 @@ export async function holdTheRemovalLineageArmClaims({
     holds: aSuiteOnlyWordPicksItsProgram(),
   },);
   hold({
-    claim: 'the removal-lineage share is given the guest, pool, prefix and root of all four arms',
+    claim: 'the removal-lineage share is given the guest, pool, prefix and root of every removal-lineage arm',
     holds: environmentCarriesRemovalArms(),
   },);
   hold({
