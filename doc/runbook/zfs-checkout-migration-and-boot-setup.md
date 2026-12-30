@@ -1998,7 +1998,9 @@ It exits 1 and names the files when root's code reaches a changed one,
 or when the code of another package of this repository that root's code uses changed.
 It exits 2 when it cannot say,
 for example when the folders root's code starts in are not there.
-It does not compare `Cargo.lock` or the compiler version,
+It does not compare `Cargo.lock`,
+the compiler version,
+or the version requirements of outside libraries in the manifests of packages root's code uses,
 and its output says so.
 Replace root's copy only when it names a file
 ([the owner's answer](../decision/owner-answer-of-2026-12-30-on-version-153-and-the-part-that-runs-as-root.md)).
