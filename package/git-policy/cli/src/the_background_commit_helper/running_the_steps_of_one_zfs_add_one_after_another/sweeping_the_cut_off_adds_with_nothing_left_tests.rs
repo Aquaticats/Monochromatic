@@ -189,13 +189,12 @@ fn a_slot_whose_only_record_is_an_ask_and_a_released_claim_is_cleared() {
     // const claim = takeClaim(home, claimPrefix(slot));
     // await claim.release();
     // ```
-    let claim = match take_claim(home.as_path(), prefix.as_os_str()).expect("the slot claim") {
+    let mut claim = match take_claim(home.as_path(), prefix.as_os_str()).expect("the slot claim") {
         ClaimOutcome::Held(claim) => claim,
         ClaimOutcome::Busy(_) => panic!("the slot started free"),
     };
     claim.release().expect("the claim releases");
-    let lines: Vec<String> =
-        sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
+    let lines: Vec<String> = sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
     assert_eq!(lines.len(), 1, "{lines:?}");
     assert!(lines[0].contains(slot), "{lines:?}");
     assert!(
@@ -210,8 +209,7 @@ fn a_slot_whose_only_record_is_an_ask_and_a_released_claim_is_cleared() {
     let claim_text: String = std::fs::read_to_string(home.join(format!("{slot}.claim.1")))
         .expect("the released claim stays");
     assert!(claim_text.contains("released"), "{claim_text}");
-    let again: Vec<String> =
-        sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
+    let again: Vec<String> = sweep_cut_off_adds_with_nothing_left(common.as_path(), &empty_pool());
     assert!(again.is_empty(), "no second line: {again:?}");
     remove(root.as_path());
 }
