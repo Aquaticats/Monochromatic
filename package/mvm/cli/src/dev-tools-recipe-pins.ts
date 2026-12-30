@@ -169,63 +169,12 @@ export const RUSTUP_INIT_SHA256 = 'b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df81
 export const RUSTUP_INIT_ARM64_SHA256 = '9f608c142e0e38a78957d0661ba1dfaf0b6fb37184cfaa4b9a0aa57af6184282';
 
 /**
- `cargo-nextest` archive sha256 for the locked release: the tarball
- `https://get.nexte.st/<release>/linux` downloaded into scratch on 2026-12-23,
- whose bytes `sha256sum` hashed as this value. The lock row has no artifact
- digest, so this record is what the recipe checks each download against.
- */
-export const NEXTEST_TARBALL_SHA256 = '4168dffaa1d41dd9490c7027e4f59fe654d0a139cebcc96bf418d42c7c4b0e31';
-
-/**
- `cargo-nextest` Arm Linux archive sha256: hashed from the release asset named
- beside the URL in {@link nextestReleaseOf}.
- */
-export const NEXTEST_ARM64_TARBALL_SHA256 = '991bd6d0abb41769429936b95e3ae3f925e61a6098cc205d73aca3b1bffabe80';
-
-/**
  Target triple of the Rust toolchain for each architecture.
  */
 export const RUST_TARGET_OF: Readonly<Record<DevToolsArchitecture, string>> = {
   arm64: 'aarch64-unknown-linux-gnu',
   x64: 'x86_64-unknown-linux-gnu',
 };
-
-/**
- `cargo-nextest` release asset for one architecture: the redirector for x64,
- which serves only x86_64, and GitHub's own asset for Arm.
-
- @param release - nextest release word
-
- @param architecture - target architecture
-
- @returns address and sha256 of the archive
-
- @example
- ```ts
- nextestReleaseOf({ architecture: 'arm64', release: '0.9.154' });
- ```
- */
-function nextestArchiveOf({
-  architecture,
-  release,
-}: {
-  readonly architecture: DevToolsArchitecture;
-  readonly release: string;
-},): {
-  readonly sha256: string;
-  readonly url: string;
-} {
-  if (architecture === 'x64') {
-    return {
-      sha256: NEXTEST_TARBALL_SHA256,
-      url: `https://get.nexte.st/${release}/linux`,
-    };
-  }
-  return {
-    sha256: NEXTEST_ARM64_TARBALL_SHA256,
-    url: `https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-${release}/cargo-nextest-${release}-aarch64-unknown-linux-gnu.tar.gz`,
-  };
-}
 
 //endregion Releases
 
@@ -317,20 +266,17 @@ export async function devToolsPinsOf({
    */
   const artifact = LOCK_ARTIFACT_OF[architecture];
   /**
-   Parsed lock, read only when an artifact other than x64 is needed.
+   Parsed lock, read for the artifact rows of the chosen architecture.
    */
-  const lock: unknown = (architecture === 'x64')
-    ? null
-    : JSON.parse(lockText ?? await readFile(
-      join(
-        root,
-        TOOLCHAIN_LOCK_FILE_NAME,
-      ),
-      'utf8',
-    ),);
+  const lock: unknown = JSON.parse(lockText ?? await readFile(
+    join(
+      root,
+      TOOLCHAIN_LOCK_FILE_NAME,
+    ),
+    'utf8',
+  ),);
   /**
-   One lock download row for the chosen architecture, read only when the
-   architecture is not x64.
+   One lock download row for the chosen architecture.
 
    @param row - row name under `tools`
 
@@ -352,17 +298,13 @@ export async function devToolsPinsOf({
     ...((lockText === undefined) ? {} : { lockText, }),
   },);
   /**
-   Nextest archive for the chosen architecture, with the lock's release word.
-   */
-  const nextest = nextestArchiveOf({
-    architecture,
-    release: pins.nextest
-      .release,
-  },);
-  /**
    Release of each lock row, x64 from the toolchain pins and other architectures
    from the lock itself.
    */
+  /**
+   Nextest archive of the chosen architecture, with its digest from the lock.
+   */
+  const nextest = lockReleaseOf('cargo:cargo-nextest',);
   /**
    Node release of the chosen architecture.
    */
@@ -398,13 +340,7 @@ export async function devToolsPinsOf({
       url: GIT_MANPAGES_TARBALL_URL,
     },
     linter,
-    nextest: {
-      release: pins.nextest
-        .release,
-      sha256: (architecture === 'x64') ? NEXTEST_TARBALL_SHA256 : nextest.sha256,
-      url: (architecture === 'x64') ? pins.nextest
-        .url : nextest.url,
-    },
+    nextest,
     node,
     openssh: {
       release: OPENSSH_RELEASE,

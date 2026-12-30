@@ -9,8 +9,9 @@
  MinGW-w64) are not tools that manager installs at all. This module is therefore
  the one owner of the Windows addresses and digests: every digest was read from
  the bytes downloaded on 2026-12-23 or from the publisher's own checksum beside
- the release, and each URL is built from the release word in the lock or the
- constant here, so a moved pin changes the address and asks for its digest.
+ the release, except `cargo-nextest`, whose Windows archive is checked against
+ the `.sha256` file of the release the lock names, so a moved pin changes that
+ address together with the archive address.
  The guest paths shared with test stand-ins live in `windows-guest-paths.ts`.
 
  @module
@@ -142,12 +143,6 @@ export const NODE_WINDOWS_SHA256: string = 'd2547f11d5f9b9d227c73ae32ce7c47ea9ac
 export const PNPM_WINDOWS_SHA256: string = '2ea653d3624705a915eb0e3b142909c54fd0fd49ab0398e3e5fff78f464bff31';
 
 /**
- SHA-256 of the `cargo-nextest` 0.9.154 Windows x64 archive, GitHub's asset
- digest and the downloaded bytes on 2026-12-23.
- */
-export const NEXTEST_WINDOWS_SHA256: string = '5e12f72b603894c6e0a2b2b8c4421e1a3009633ff6ef49be8c85be61f43a9e83';
-
-/**
  Microsoft Visual C++ 2015-2022 Redistributable x64 release, which
  `cargo-nextest.exe` needs for `VCRUNTIME140.dll`.
  */
@@ -187,12 +182,31 @@ export type WindowsDevToolsRelease = {
 };
 
 /**
+ One release whose Windows archive is checked against the checksum file the
+ release publishes beside it, because the lock records no Windows artifact row.
+ */
+export type WindowsDevToolsChecksumFileRelease = {
+  /**
+   Version word the marker lists for the release.
+   */
+  readonly release: string;
+  /**
+   Address the archive is downloaded from.
+   */
+  readonly url: string;
+  /**
+   Address of the release's published checksum file.
+   */
+  readonly checksumUrl: string;
+};
+
+/**
  Every release the Windows dev-tools layer holds.
  */
 export type WindowsDevToolsPins = {
   readonly node: WindowsDevToolsRelease;
   readonly pnpm: WindowsDevToolsRelease;
-  readonly nextest: WindowsDevToolsRelease;
+  readonly nextest: WindowsDevToolsChecksumFileRelease;
   readonly git: WindowsDevToolsRelease;
   readonly powershell: WindowsDevToolsRelease;
   readonly mingw: WindowsDevToolsRelease;
@@ -228,6 +242,15 @@ export async function windowsDevToolsPinsOf({ root, }: { readonly root: string; 
    Pins the repository's lock file owns.
    */
   const { pins, } = await readToolchainPins({ root, },);
+  /**
+   Version the lock records for `cargo-nextest`.
+   */
+  const nextestRelease = pins.nextest
+    .release;
+  /**
+   Release asset name the Windows x64 `cargo-nextest` archive and its checksum file share.
+   */
+  const nextestReleaseName = `cargo-nextest-${nextestRelease}-x86_64-pc-windows-msvc`;
   return {
     git: {
       release: GIT_WINDOWS_RELEASE,
@@ -240,12 +263,9 @@ export async function windowsDevToolsPinsOf({ root, }: { readonly root: string; 
       url: MINGW_WINDOWS_URL,
     },
     nextest: {
-      release: pins.nextest
-        .release,
-      sha256: NEXTEST_WINDOWS_SHA256,
-      url: `https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-${pins.nextest
-        .release}/cargo-nextest-${pins.nextest
-          .release}-x86_64-pc-windows-msvc.zip`,
+      checksumUrl: `https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-${nextestRelease}/${nextestReleaseName}.sha256`,
+      release: nextestRelease,
+      url: `https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-${nextestRelease}/${nextestReleaseName}.zip`,
     },
     node: {
       release: pins.node
