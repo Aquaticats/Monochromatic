@@ -184,7 +184,7 @@ await describe({
           .join('\n',);
         expect(printed,).toContain('pants --no-pantsd export-codegen //:sync.files',);
       },
-    },
+    },),
 
     it({
       name: 'writes tightened floors for bare, single-quoted, and double-quoted names',
