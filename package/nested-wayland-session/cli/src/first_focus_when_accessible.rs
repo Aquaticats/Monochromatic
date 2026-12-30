@@ -38,7 +38,7 @@ use std::{
 };
 /// Structured logging.
 use tracing::{
-    debug,
+    info,
     warn,
 };
 
@@ -307,6 +307,11 @@ pub fn schedule_mapped_focus(
         }
     };
     let deadline = Instant::now() + WINDOW_READINESS_BOUND;
+    info!(
+        expected_title = ?expected_title,
+        has_accessibility_probe = probe.is_some(),
+        "scheduled the readiness-gated first keyboard focus for a mapped window"
+    );
     state.pending_focus = Some(PendingMappedFocus {
         surface,
         probe,
@@ -370,10 +375,11 @@ fn on_initial_focus_timer(
             .and_then(|keyboard| return keyboard.current_focus());
         if late_activation_is_due(pending.focused_before_ready, pending.probe.as_ref()) {
             if currently_focused.as_ref() == Some(&surface) {
-                debug!("re-sending keyboard focus after the named accessible toplevel appeared");
+                info!("re-sending keyboard focus after the named accessible toplevel appeared");
                 refocus_surface(state, surface);
             }
         } else if currently_focused.as_ref() != Some(&surface) {
+            info!("giving first keyboard focus after the named accessible toplevel appeared");
             focus_surface(state, surface);
         }
         return TimeoutAction::Drop;
@@ -385,7 +391,7 @@ fn on_initial_focus_timer(
             .probe
             .as_ref()
             .and_then(|probe| return probe.error());
-        debug!(
+        info!(
             ?probe_error,
             "giving first keyboard focus at the readiness bound before the named accessible toplevel appeared"
         );

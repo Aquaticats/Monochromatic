@@ -33,8 +33,11 @@ use anyhow::{
     Result,
 };
 
-/// Imports structured logging for worker failures.
-use tracing::debug;
+/// Imports structured logging for worker failures and the matched toplevel.
+use tracing::{
+    debug,
+    info,
+};
 
 /// Imports the bounded D-Bus step and connection builder.
 use zbus::connection::Builder;
@@ -216,6 +219,10 @@ fn run_probe(
                 guard.error = None;
                 if matched {
                     guard.ready = true;
+                    info!(
+                        expected_name = ?expected_name,
+                        "the named accessible toplevel appeared on the accessibility bus"
+                    );
                     return;
                 }
             }
