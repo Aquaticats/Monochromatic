@@ -121,7 +121,7 @@ fn manifest_change_answer(
     // ```
     let from_text: Option<String> = file_text_at(git, repository, from_commit, path);
     let to_text: Option<String> = file_text_at(git, repository, to_commit, path);
-    let (Some(from_text), Some(to_text)) = (from_text, to_text) else {
+    let (Some(from_manifest), Some(to_manifest)) = (from_text, to_text) else {
         return (true, Vec::new());
     };
     // What: `comparison` parses both manifests and strips outside library version requirements.
@@ -132,7 +132,7 @@ fn manifest_change_answer(
     // const comparison = compareManifests(fromText, toText);
     // ```
     let comparison: ManifestComparison =
-        match compare_manifests(from_text.as_str(), to_text.as_str()) {
+        match compare_manifests(from_manifest.as_str(), to_manifest.as_str()) {
             Ok(comparison) => comparison,
             Err(_error) => return (true, Vec::new()),
         };
