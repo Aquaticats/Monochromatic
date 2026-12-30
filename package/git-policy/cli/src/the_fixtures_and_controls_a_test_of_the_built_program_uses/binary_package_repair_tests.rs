@@ -3522,7 +3522,18 @@ fn a_service_that_reads_the_wake_and_ends_without_relinking_answers_with_the_add
 ///  so the order is the control's and not a duration's.
 #[test]
 fn cargo_look_behind_a_live_service_relink_is_handed_over_and_filled_after_it() {
-    let fixture: Fixture = fixture("cargo-look-behind-live-service-relink");
+    // What: a fixture root outside the wrapper's own package folder.
+    // Why: the release gate keeps its fixtures under the package target, where a Cargo.toml stands above every
+    //  worktree and the add settles every group before the answer instead of handing the look over.
+    let holder: Fixture = fixture("cargo-look-behind-live-service-relink-holder");
+    let directory: PathBuf =
+        crate::support_fixture_service_start::short_runtime_directory(&holder).join("fixture-root");
+    std::fs::create_dir_all(directory.as_path()).expect("the fixture root parent");
+    let fixture: Fixture = crate::support_fixture_directories::fixture_in(
+        directory.as_path(),
+        crate::support_fixture_directories::run_fixture_root().as_path(),
+        "cargo-look-behind-live-service-relink",
+    );
     let repo: PathBuf = repository_with_node_modules(&fixture);
     for name in ["pkg-a", "pkg-b"] {
         let package: PathBuf = repo.join(name);
@@ -3678,4 +3689,5 @@ fn cargo_look_behind_a_live_service_relink_is_handed_over_and_filled_after_it() 
         "the look record settles done after the relink: {settled:?}"
     );
     remove_settled(&fixture);
+    remove(&holder);
 }
