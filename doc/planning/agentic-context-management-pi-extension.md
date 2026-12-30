@@ -493,7 +493,7 @@ Use sibling pi packages as templates:
 - `package/pi-plugin/current-time-context/` for simple extension package metadata,
   build tasks,
   and verify task shape.
-- `package/pi-plugin/morph-compact/` for a more complex extension with commands,
+- `package-paused/pi-plugin/morph-compact/` (paused) for a more complex extension with commands,
   event handlers,
   and renderer helpers.
 - `package/pi-plugin/spawn/src/pi-test-harness.ts` for a fake `ExtensionAPI` harness pattern.
