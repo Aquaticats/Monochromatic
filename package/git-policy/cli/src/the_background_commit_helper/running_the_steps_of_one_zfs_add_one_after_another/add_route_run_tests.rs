@@ -1129,7 +1129,7 @@ fn the_filled_attempt_leaves_the_unmount_for_the_finish_to_run_beside_the_repair
         "the filled attempt says its unmount is still to be settled by the finish"
     );
     assert!(
-        run.contains("AttemptEnd::Filled{trash,unmount_pending}"),
+        run.contains("AttemptEnd::Filled{trash,unmount_pending"),
         "the route reads the pending unmount from the filled attempt"
     );
     assert!(

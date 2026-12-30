@@ -81,7 +81,7 @@ pub(crate) enum AttemptEnd {
     Filled {
         /// The trash the leave-out set aside,
         /// when one was made.
-        trash: Option<PendingTrash>,
+        trash: Option<Box<PendingTrash>>,
         /// Whether the origin snapshot mount is still to be asked to go beside the finish.
         unmount_pending: bool,
     },
@@ -217,7 +217,7 @@ pub(crate) fn run_proof_attempts(
         let refusal: StepRefusal = match filled {
             Some(Ok(trash)) => {
                 return Ok(AttemptEnd::Filled {
-                    trash,
+                    trash: trash.map(Box::new),
                     unmount_pending: true,
                 });
             }
@@ -269,7 +269,7 @@ pub(crate) fn run_proof_attempts(
                     RetrySettleEnd::FellBack(lines) => return Ok(AttemptEnd::FellBack(lines)),
                     RetrySettleEnd::Filled(trash) => {
                         return Ok(AttemptEnd::Filled {
-                            trash: *trash,
+                            trash: (*trash).map(Box::new),
                             unmount_pending: false,
                         });
                     }
@@ -288,7 +288,7 @@ pub(crate) fn run_proof_attempts(
                     FallbackEnd::FellBack(lines) => return Ok(AttemptEnd::FellBack(lines)),
                     FallbackEnd::Filled(trash) => {
                         return Ok(AttemptEnd::Filled {
-                            trash,
+                            trash: trash.map(Box::new),
                             unmount_pending: false,
                         });
                     }

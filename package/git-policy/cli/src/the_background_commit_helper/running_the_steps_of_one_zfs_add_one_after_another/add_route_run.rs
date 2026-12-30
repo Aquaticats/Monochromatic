@@ -334,7 +334,7 @@ fn run_the_route(
             AttemptEnd::Filled {
                 trash,
                 unmount_pending,
-            } => (trash, unmount_pending),
+            } => (trash.map(|trash| *trash), unmount_pending),
             AttemptEnd::FellBack(lines) => {
                 ask_for_the_set_aside_clones(&steps, &record);
                 return served_lines_after_the_claim(
