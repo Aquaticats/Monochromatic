@@ -16,7 +16,7 @@
 //! // how-fast-a-scan-is.test.ts
 //! ```
 
-// The processor clock and `/proc` reads exist on Unix only, so this file is empty elsewhere.
+// The `wait4` call exists on Unix only, so this file is empty elsewhere.
 #![cfg(unix)]
 
 /// What:
@@ -26,12 +26,14 @@
 /// Why:
 ///     This crate goes to crates.io and cannot list that unpublished package among its development dependencies,
 ///     the same reason `tests/time_grows_linearly.rs` reads the growth package this way.
+///     `#[allow(dead_code)]` lets parts of the included file this test does not use stand unused.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import * as speedComparison from '../../../speed-comparison-in-turns/core-rust/src/index.ts';
 /// ```
 #[path = "../../../speed-comparison-in-turns/core-rust/src/taking_turns.rs"]
+#[allow(dead_code)]
 mod taking_turns;
 /// What:
 ///     The judge of counted turns:
@@ -40,12 +42,14 @@ mod taking_turns;
 ///     or that the run says nothing.
 /// Why:
 ///     The comparison reads a verdict from counted turns with it.
+///     `#[allow(dead_code)]` lets parts of the included file this test does not use stand unused.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import * as judging from '../../../speed-comparison-in-turns/core-rust/src/judging_the_turns.ts';
 /// ```
 #[path = "../../../speed-comparison-in-turns/core-rust/src/judging_the_turns.rs"]
+#[allow(dead_code)]
 mod judging_the_turns;
 /// What:
 ///     The whole comparison of two programs:
@@ -53,12 +57,14 @@ mod judging_the_turns;
 /// Why:
 ///     One call takes the warm-up rounds,
 ///     the counted rounds and the verdict.
+///     `#[allow(dead_code)]` lets parts of the included file this test does not use stand unused.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import * as comparing from '../../../speed-comparison-in-turns/core-rust/src/comparing_two_programs.ts';
 /// ```
 #[path = "../../../speed-comparison-in-turns/core-rust/src/comparing_two_programs.rs"]
+#[allow(dead_code)]
 mod comparing_two_programs;
 
 /// Import the comparison of the scan and its control.
@@ -116,10 +122,10 @@ use crate::judging_the_turns::{
 /// import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 /// ```
 use std::fs;
-/// Import the borrowed and owned path types.
+/// Import the owned path type.
 /// What:
-///     `Path` lends a path someone else owns;
-///     `PathBuf` owns a path's text and may be appended to.
+///     `PathBuf` owns a path's text and may be appended to;
+///     its sibling `Path` only lends a path someone else owns.
 /// Why:
 ///     The fixture keeps owned paths to its rules file,
 ///     its cache folder and every corpus file,
@@ -129,10 +135,7 @@ use std::fs;
 /// ```ts
 /// // Built in: a path is a string.
 /// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 /// Import the program starter and the stream choices.
 /// What:
 ///     `Command` describes a program and its words before it starts;
@@ -306,12 +309,16 @@ const MOST_SPREAD_OF_VERSION: f64 = 1.25;
 ///     Set from the measured unchanged ratios;
 ///     one and a half times their highest
 ///     leaves room for another machine while still catching a scan made clearly slower.
+///     Measured on a rented 4-vCPU Beam machine on 2026-12-30:
+///     ratios 19.914 to 21.103 over six runs of unchanged code.
+///     One and a half times 21.103 is 31.655,
+///     rounded up to 32.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MOST_TIMES_THE_VERSION = 1000.0;
+/// const MOST_TIMES_THE_VERSION = 32.0;
 /// ```
-const MOST_TIMES_THE_VERSION: f64 = 1000.0;
+const MOST_TIMES_THE_VERSION: f64 = 32.0;
 
 /// What:
 ///     The fixture one test owns:
