@@ -34,8 +34,7 @@ else `%LOCALAPPDATA%`,
 else `AppData\Local` in the home directory.
 On Windows with `%LOCALAPPDATA%` set,
 that is `%LOCALAPPDATA%\monochromatic-dev\<name>`.
-Scratch an earlier version left under `~/.cache/monochromatic-dev/<name>` on Windows
-is not moved.
+Scratch an earlier version left under `~/.cache/monochromatic-dev/<name>` on Windows is not moved.
 The same user cache is used when the project scratch directory cannot be created or written,
 for example on a read-only project mount or a directory whose write permission is denied.
 Existing files there are left in place.
