@@ -49,7 +49,7 @@ use super::add_fill_conversion_write::{
     write_the_conversion_paths,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_fence::Fence;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_stage_git_questions::listed_untracked;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_stage_git_questions::listed_untracked_and_ignored;
 use super::add_fill_post_restore_check::check_the_written_paths;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::SnapshotSource;
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest;
@@ -119,10 +119,11 @@ fn restore_and_name_what_was_kept(
     // if (freshProof) publishCleanRemoves(home, slot, nonce, listedUntracked(...));
     // ```
     input.stops.hold("restore")?;
-    let removes: Vec<Vec<u8>> = end_step_with(
+    let (untracked, ignored) = end_step_with(
         begin_step("zfsCleanList"),
-        listed_untracked(input.context, target, input.clone_root),
-    )?;
+        listed_untracked_and_ignored(input.context, target, input.clone_root),
+    );
+    let removes: Vec<Vec<u8>> = untracked?;
     if fresh_proof {
         publish_clean_removes(input.home, input.slot, input.nonce, removes.as_slice())?;
     }
@@ -131,11 +132,7 @@ fn restore_and_name_what_was_kept(
         real_git: input.real_git,
         overlay: input.overlay,
     };
-    let carried_ignored: Vec<Vec<u8>> = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_stage_git_questions::listed_ignored(
-        input.context,
-        target,
-        input.clone_root,
-    )?;
+    let carried_ignored: Vec<Vec<u8>> = ignored?;
     let with_kept: Option<TrashManifest> = end_step_with(
         begin_step("zfsRestore"),
         super::add_fill_keep_the_writers_files::set_aside_who_wrote(
