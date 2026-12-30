@@ -30641,6 +30641,12 @@ while steps that overlap may add up to more than `totalMs`.
 `otherMs` is the time no step covers,
 outside the union of all steps' stretches,
 so the covered time and `otherMs` add up to `totalMs`.
+A step counts on whichever thread of the add it runs.
+Until `0.6.1-alpha.152` only the calling thread's steps were recorded,
+and two Git steps awaited together could take each other's time,
+so a step that contains others,
+such as `zfsFinish`,
+`git ls-files` and `git check-ignore` do not compare with a later release.
 A managed ZFS candidate starts recording when it passes the checkout and account checks.
 If this route answers,
 `notes.route` is `zfs` and `exitCode` is zero on success or the refusal's own code.
