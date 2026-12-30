@@ -299,6 +299,31 @@ fn the_way_answers(
 }
 
 /// What:
+///  Whether one of the ended holder's own files still stands under `/proc`,
+///  asked again until it is gone or the harness's own deadline has passed.
+/// Why:
+///  A process that has ended keeps its number and its `cgroup` file until its parent,
+///  the account's manager,
+///  has read how it ended.
+///  The manager answers the stop before that now and then,
+///  so one look right after the answer says `there` about a process that is over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function whatIsLeftOfTheHolder(path: string): Promise<'there' | 'gone'>
+/// ```
+pub(super) fn what_is_left_of_the_holder(path: &str) -> &'static str {
+    let deadline: std::time::Instant = std::time::Instant::now() + A_HARNESSES_COMMAND_DEADLINE;
+    while Path::new(path).exists() {
+        if std::time::Instant::now() >= deadline {
+            return "there";
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    return "gone";
+}
+
+/// What:
 ///  The locked holder's phase:
 ///  the kernel refuses both ways,
 ///  the manager's stop ends the unit,
@@ -441,19 +466,11 @@ pub(crate) fn the_locked_holders_unit_phase(fixture: &Fixture) -> String {
     }
     fields.push((
         "namespace-after",
-        if Path::new(namespace.as_str()).exists() {
-            "there"
-        } else {
-            "gone"
-        },
+        what_is_left_of_the_holder(namespace.as_str()),
     ));
     fields.push((
         "tasks-after",
-        if Path::new(tasks_cgroup.as_str()).exists() {
-            "there"
-        } else {
-            "gone"
-        },
+        what_is_left_of_the_holder(tasks_cgroup.as_str()),
     ));
     // The act's own descriptor is a reference to the holder's namespace, so it is dropped before the namespace goes or
     // the namespace would outlive the unit.
