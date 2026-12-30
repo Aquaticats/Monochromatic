@@ -779,6 +779,7 @@ impl Fixture {
     /// with its repository and its handler readiness written.
     pub(super) fn prepare() -> Fixture {
         let fixture: Fixture = Fixture::bare();
+        fixture.retire_the_services_of_this_guest();
         fixture.adopt_the_guest();
         return fixture;
     }
@@ -2783,9 +2784,67 @@ impl Fixture {
     ) {
         let started: Instant = Instant::now();
         while !met() {
-            assert!(started.elapsed() < WAIT, "{what} did not happen");
+            if started.elapsed() >= WAIT {
+                self.print_what_kept_the_try_owed();
+                panic!("{what} did not happen");
+            }
             self.run_the_real_handler();
             std::thread::sleep(POLL);
+        }
+    }
+
+    /// Print the work and attempt records that kept a try owed,
+    /// with their ages,
+    /// and the last lines of every service log.
+    fn print_what_kept_the_try_owed(&self) {
+        let now = std::time::SystemTime::now();
+        let work: PathBuf = self
+            .common()
+            .join("monochromatic-git-policy-cli")
+            .join("work");
+        for state in ["pending", "claimed", "recovering"] {
+            let Ok(listing) = std::fs::read_dir(work.join(state)) else {
+                continue;
+            };
+            for entry in listing.flatten() {
+                let path = entry.path();
+                let age = entry
+                    .metadata()
+                    .ok()
+                    .and_then(|facts| facts.modified().ok())
+                    .and_then(|modified| now.duration_since(modified).ok());
+                let content = std::fs::read_to_string(path.as_path()).unwrap_or_default();
+                eprintln!(
+                    "kept the try owed: {} age={age:?} content:\n{content}",
+                    path.display()
+                );
+            }
+        }
+        if let Ok(records) = std::fs::read_dir(self.home()) {
+            for entry in records.flatten() {
+                if !entry.file_name().to_string_lossy().ends_with(".attempt") {
+                    continue;
+                }
+                let path = entry.path();
+                let age = entry
+                    .metadata()
+                    .ok()
+                    .and_then(|facts| facts.modified().ok())
+                    .and_then(|modified| now.duration_since(modified).ok());
+                let content = std::fs::read_to_string(path.as_path()).unwrap_or_default();
+                eprintln!(
+                    "kept the try owed: {} age={age:?} content:\n{content}",
+                    path.display()
+                );
+            }
+        }
+        for (path, text) in self.the_service_logs() {
+            let lines: Vec<&str> = text.lines().rev().take(40).collect();
+            eprintln!(
+                "service log {} last lines:\n{}",
+                path.display(),
+                lines.into_iter().rev().collect::<Vec<&str>>().join("\n")
+            );
         }
     }
 
