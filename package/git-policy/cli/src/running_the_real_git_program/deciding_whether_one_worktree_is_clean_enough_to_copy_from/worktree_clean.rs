@@ -57,6 +57,22 @@ use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_
 use std::path::Path;
 
 /// What:
+///  How many times this thread asked `dirty_source` to read the source's state afresh.
+/// Why:
+///  A control of the preflight reads this count rather than a duration,
+///  so it shows that an untracked-only source reuses the tracked proof instead of reading the state again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let dirtySourceCalls = 0;
+/// ```
+#[cfg(test)]
+thread_local! {
+    /// The calls this thread made.
+    pub(crate) static DIRTY_SOURCE_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// What:
 ///  The checks of `check_clean` that read no untracked file:
 /// no operation in progress,
 /// an index equal to the tree of `HEAD`,
@@ -287,6 +303,15 @@ pub fn dirty_source(
     common_dir: &Path,
     why: CleanRefusal,
 ) -> Result<DirtySource, CleanRefusal> {
+    // What: count this call on this thread for a control, in a test build only.
+    // Why:  a control reads how often the preflight read the state afresh rather than timing it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (inTestBuild) dirtySourceCalls += 1;
+    // ```
+    #[cfg(test)]
+    DIRTY_SOURCE_CALLS.with(|count| count.set(count.get() + 1));
     if !why.kind.restorable() {
         return Err(why);
     }

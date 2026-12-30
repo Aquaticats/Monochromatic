@@ -59,6 +59,22 @@ use std::path::Path;
 const TAG: &str = "addSourceTheRestoreCannotProve";
 
 /// What:
+///  How many times this thread asked whether a tracked path holds a directory.
+/// Why:
+///  A control of the preflight reads this count rather than a duration,
+///  so it shows that a source whose tracked proof passed asks this question no second time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let directoryQuestionCalls = 0;
+/// ```
+#[cfg(test)]
+thread_local! {
+    /// The calls this thread made.
+    pub(crate) static DIRECTORY_QUESTION_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// What:
 ///  Every reason the fill's restore could not prove a copy of this source,
 ///  or why one of the questions could not be asked.
 /// Why:
@@ -130,6 +146,15 @@ fn shown(path: &[u8]) -> String {
 fn a_directory_where_the_index_records_a_file(
     source: &SnapshotSource
 ) -> Result<Option<Vec<u8>>, String> {
+    // What: count this call on this thread for a control, in a test build only.
+    // Why:  a control reads how often the preflight asked this question rather than timing it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (inTestBuild) directoryQuestionCalls += 1;
+    // ```
+    #[cfg(test)]
+    DIRECTORY_QUESTION_CALLS.with(|count| count.set(count.get() + 1));
     let Some(entries) = stored_stats(
         source.clean.index_bytes.as_slice(),
         source.clean.hash_length,
