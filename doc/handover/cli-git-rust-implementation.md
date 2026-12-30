@@ -107,8 +107,6 @@ and goes to `main` without a whole GitHub run first
 the run of `main` is the whole test.
 A change of ZFS code gets one run of the ZFS suite before.
 
-- A merge that lost Git's index lock after writing its result ends as the merge
-  (branch `fix/git-policy-cli-a-merge-that-lost-the-lock-half-way-is-finished`).
 - A first push the program makes a second time records its upstream
   (branch `fix/git-policy-cli-a-first-push-asked-again-records-its-upstream`).
 - Three checks that were red in that nightly run are mended:

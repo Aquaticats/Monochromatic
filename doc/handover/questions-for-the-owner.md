@@ -33,8 +33,8 @@ Entries that left this file are kept whole:
 ## May version 152 of the Git program be released and installed
 
 Its changes are on `main`,
-and the run of `main` that tests all of them is green since 2026-12-29 18:28
-([52635630285](https://github.com/Aquaticats/Monochromatic/actions/runs/52635630285)).
+and the run of `main` that tests all of them is green since 2026-12-29 19:17
+([52641184477](https://github.com/Aquaticats/Monochromatic/actions/runs/52641184477)).
 A reading of the whole version found faults,
 and their mends are in it.
 The release was rehearsed at GitHub on 2026-12-29 without publishing anything,
@@ -80,20 +80,9 @@ What it brings:
   `git am` or `git merge` on a new branch,
   the commits are backed up at once.
   Until now they could stay on this computer until the next `git commit`.
+- `git -C <folder> push` asks again when somebody else pushed first,
+  as a push typed inside the folder does.
 - A new worktree says nothing about a package that is broken in the main folder too.
-
-What is known,
-and version 151 has it too:
-typing `git merge` for a commit the program kept behind a lock was refused once in a test,
-because files stood as changed that nobody had changed.
-They were the merge's own files:
-the program's background service took Git's lock in the middle of the merge.
-No work is lost by it.
-The service no longer does that for a commit it cannot put on the branch;
-that mend is on `main` since 2026-12-29 18:56.
-Another program that takes the lock at that moment can still cause it,
-and an agent mends that too.
-The release does not wait for it.
 
 Choices:
 
