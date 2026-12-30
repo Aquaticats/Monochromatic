@@ -59,6 +59,7 @@ fn fixture_environment() -> Vec<(OsString, OsString)> {
 /// Coordinator Git for a fixture repository.
 fn git_for(root: &Path) -> PushGit {
     return PushGit {
+        global_prefix: Vec::new(),
         real_git: PathBuf::from("/usr/bin/git"),
         cwd: root.to_path_buf(),
         environment: fixture_environment(),
@@ -379,6 +380,7 @@ fn a_request_list_larger_than_a_pipe_is_written_while_the_answers_are_read() {
     std::os::unix::fs::PermissionsExt::set_mode(&mut mode, 0o755);
     std::fs::set_permissions(&program, mode).expect("the stand-in runs");
     let git: PushGit = PushGit {
+        global_prefix: Vec::new(),
         real_git: program.clone(),
         cwd: root.clone(),
         environment: fixture_environment(),
@@ -459,6 +461,7 @@ fn a_query_whose_request_list_a_program_holds_is_not_answered() {
     std::os::unix::fs::PermissionsExt::set_mode(&mut mode, 0o755);
     std::fs::set_permissions(&program, mode).expect("the stand-in runs");
     let git: PushGit = PushGit {
+        global_prefix: Vec::new(),
         real_git: program.clone(),
         cwd: root.clone(),
         environment: fixture_environment(),
@@ -561,6 +564,7 @@ fn a_request_list_a_command_closes_its_input_early_and_answers_zero_is_refused()
     std::os::unix::fs::PermissionsExt::set_mode(&mut mode, 0o755);
     std::fs::set_permissions(&program, mode).expect("the stand-in runs");
     let git: PushGit = PushGit {
+        global_prefix: Vec::new(),
         real_git: program.clone(),
         cwd: root.clone(),
         environment: fixture_environment(),
@@ -616,6 +620,7 @@ fn a_request_list_a_command_closes_its_input_for_answers_with_its_own_words() {
     std::os::unix::fs::PermissionsExt::set_mode(&mut mode, 0o755);
     std::fs::set_permissions(&program, mode).expect("the stand-in runs");
     let git: PushGit = PushGit {
+        global_prefix: Vec::new(),
         real_git: program.clone(),
         cwd: root.clone(),
         environment: fixture_environment(),

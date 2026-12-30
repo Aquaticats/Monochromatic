@@ -1,8 +1,8 @@
 /**
  One attempt to run a command in a Windows machine through PowerShell Direct:
  reads the guest script's progress lines while the command runs, hands each
- stdout and stderr chunk to its sink as it arrives, and answers what the
- attempt saw when the command ends or its wait is stopped.
+ stdout and stderr chunk to its sink as it arrives without keeping it, and
+ answers what the attempt saw when the command ends or its wait is stopped.
 
  @module
  */
@@ -36,11 +36,11 @@ export type WindowsExecProgress = {
    */
   readonly otherLines: string[];
   /**
-   Standard output chunks received.
+   Standard output chunks kept for the result, empty when a sink took them.
    */
   readonly stdoutPieces: Buffer[];
   /**
-   Standard error chunks received.
+   Standard error chunks kept for the result, empty when a sink took them.
    */
   readonly stderrPieces: Buffer[];
   /**
@@ -68,11 +68,11 @@ export type WindowsExecProgress = {
 
  @param line - one completed line without its line ending
 
- @param onStderr - stderr chunk sink, when any
+ @param onStderr - stderr chunk sink, when any; a chunk a sink takes is not kept for the result
 
  @param onStarted - called once when the start marker arrives
 
- @param onStdout - stdout chunk sink, when any
+ @param onStdout - stdout chunk sink, when any; a chunk a sink takes is not kept for the result
 
  @param progress - state this line updates
 
@@ -118,9 +118,11 @@ function applyWindowsExecProgressLine({
         .trim(),
       'base64',
     );
-    progress.stdoutPieces
-      .push(chunk,);
-    onStdout?.(chunk,);
+    if (onStdout === undefined)
+      progress.stdoutPieces
+        .push(chunk,);
+    else
+      onStdout(chunk,);
     return;
   }
   if (line.startsWith('E ',)) {
@@ -132,9 +134,11 @@ function applyWindowsExecProgressLine({
         .trim(),
       'base64',
     );
-    progress.stderrPieces
-      .push(chunk,);
-    onStderr?.(chunk,);
+    if (onStderr === undefined)
+      progress.stderrPieces
+        .push(chunk,);
+    else
+      onStderr(chunk,);
     return;
   }
   if (line.startsWith('X ',)) {
@@ -159,9 +163,10 @@ function applyWindowsExecProgressLine({
 
 /**
  Runs one attempt of the command through PowerShell Direct and answers what it
- saw: progress lines are handed to the sinks as they arrive, and the exit code
- marker says when the command finished. Only the wait for the command to start
- is bounded; the command itself has no deadline.
+ saw: progress lines are handed to the sinks as they arrive without being kept,
+ and the exit code marker says when the command finished. A stream with no sink
+ is kept for the result. Only the wait for the command to start is bounded; the
+ command itself has no deadline.
 
  @param alias - SSH alias of the host
 
@@ -169,9 +174,9 @@ function applyWindowsExecProgressLine({
 
  @param input - forwarded standard input, base64, when any
 
- @param onStderr - stderr chunk sink, when any
+ @param onStderr - stderr chunk sink, when any; a stream it takes is not kept for the result
 
- @param onStdout - stdout chunk sink, when any
+ @param onStdout - stdout chunk sink, when any; a stream it takes is not kept for the result
 
  @param script - host script running the command
 

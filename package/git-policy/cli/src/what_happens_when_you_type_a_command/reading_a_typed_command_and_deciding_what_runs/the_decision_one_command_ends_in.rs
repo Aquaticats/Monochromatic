@@ -97,12 +97,16 @@ pub struct PushForward {
     pub stack: bool,
     /// Whether a failed push ends well when its destinations hold everything it sends.
     pub(crate) held: HeldJudgement,
-    /// The directory this command was started in,
-    ///  read once by the executable's entry,
-    ///  and nothing when the caller could name none;
-    ///  the run resolves a relative `PATH` entry of its `git-lfs` lookup there and starts its Git children from there,
-    ///  as the caller's own shell would.
+    /// The directory the typed push's Git works in,
+    ///  read from the executable's entry after every `-C` of its global options,
+    ///  and nothing when the caller could name none.
+    ///  The questions,
+    ///  the repeat and the merge start their Git children there.
     pub start_directory: Option<PathBuf>,
+    /// The typed push's global options without their directory changes,
+    ///  with `--git-dir` and `--work-tree` resolved once from the starting directory.
+    ///  The questions and the merge name the same repository from the working directory.
+    pub(crate) repository_prefix: Vec<OsString>,
 }
 
 /// What:

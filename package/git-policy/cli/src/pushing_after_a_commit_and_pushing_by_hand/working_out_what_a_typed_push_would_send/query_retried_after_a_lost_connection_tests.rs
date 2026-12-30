@@ -87,6 +87,7 @@ fn push_git(seed: &std::path::Path) -> PushGit {
     let mut environment: Vec<(OsString, OsString)> = isolated_overlay();
     environment.push((OsString::from("XDG_STATE_HOME"), state.into_os_string()));
     return PushGit {
+        global_prefix: Vec::new(),
         real_git: PathBuf::from(REAL_GIT),
         cwd: seed.to_path_buf(),
         environment,

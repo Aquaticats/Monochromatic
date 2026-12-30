@@ -209,13 +209,14 @@ pub(crate) async fn commit_merge_awaiting(
 ) -> Result<Result<CommittedMerge, Vec<String>>, SingleFlightError> {
     let probe = AttributeProbe {
         directory: git.cwd.as_path(),
-        global_prefix: &[],
+        global_prefix: git.global_prefix.as_slice(),
         variables: git.environment.as_slice(),
         runner: &PushRunner {
             git,
         },
     };
     let attributed = PushGit {
+        global_prefix: git.global_prefix.clone(),
         real_git: git.real_git.clone(),
         cwd: git.cwd.clone(),
         environment: git
@@ -257,6 +258,7 @@ pub(crate) async fn commit_merge_awaiting(
             git_output_awaiting(git, &argv(&["rev-parse", "--show-toplevel"])).await?,
         );
         let from_top = PushGit {
+            global_prefix: attributed.global_prefix.clone(),
             real_git: attributed.real_git.clone(),
             cwd: top,
             environment: attributed.environment.clone(),

@@ -342,6 +342,7 @@ fn a_push_from_a_bare_repository_looks_at_that_repository() {
         "the queries run in the repository the push names"
     );
     let push: PushGit = PushGit {
+        global_prefix: Vec::new(),
         real_git: PathBuf::from(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT),
         cwd: directory.to_path_buf(),
         environment: isolated_overlay(),
@@ -362,6 +363,7 @@ fn a_push_from_a_bare_repository_looks_at_that_repository() {
     );
     // The positive control: the same query in the fixture root, which is no repository, fails.
     let elsewhere: PushGit = PushGit {
+        global_prefix: Vec::new(),
         cwd: root.clone(),
         ..push
     };

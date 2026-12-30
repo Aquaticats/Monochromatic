@@ -56,6 +56,7 @@ fn git_for(root: &Path) -> PushGit {
     let mut environment = fixture_environment();
     environment.push((OsString::from("HOME"), home_beside(root).into_os_string()));
     return PushGit {
+        global_prefix: Vec::new(),
         real_git: PathBuf::from("/usr/bin/git"),
         cwd: root.to_path_buf(),
         environment,
@@ -1104,6 +1105,7 @@ fn confirming_a_destination_reads_each_listed_ref_once() {
         home_beside(root.as_path()).into_os_string(),
     ));
     let coordinator = PushGit {
+        global_prefix: Vec::new(),
         real_git: git_that_lists_every_ref_asked_for(root.as_path()),
         cwd: root.clone(),
         environment,

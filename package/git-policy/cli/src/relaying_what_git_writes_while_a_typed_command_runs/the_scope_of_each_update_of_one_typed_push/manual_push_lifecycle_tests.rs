@@ -45,6 +45,7 @@ fn git_for(root: &Path) -> PushGit {
         root.parent().unwrap_or(root).join("home").into_os_string(),
     ));
     return PushGit {
+        global_prefix: Vec::new(),
         real_git: PathBuf::from("/usr/bin/git"),
         cwd: root.to_path_buf(),
         environment,

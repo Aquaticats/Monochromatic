@@ -685,12 +685,22 @@ fn a_signed_merge_conclusion_is_landed_by_typing_git_merge_of_its_kept_ref() {
     end_every_service(&mut scene);
     std::fs::remove_file(lock.as_path()).expect("the lock goes before the abort");
     git(&scene.fixture, &scene.repo, &["merge", "--abort"]);
+    assert_eq!(
+        git_text(&scene.fixture, &scene.repo, &["ls-files"]),
+        "f.txt\n",
+        "the abort leaves the person's index as it was"
+    );
     std::fs::write(scene.repo.join("main.txt"), b"main\n").expect("main file");
     git(&scene.fixture, &scene.repo, &["add", "--", "main.txt"]);
     git(
         &scene.fixture,
         &scene.repo,
         &["commit", "--quiet", "--message=another session"],
+    );
+    assert_eq!(
+        git_text(&scene.fixture, &scene.repo, &["ls-files"]),
+        "f.txt\nmain.txt\n",
+        "the other session's commit leaves only its own file staged beside the base"
     );
     let (merge_code, merge_said) = command(&scene, &["merge", "--", kept.as_str()]);
     assert_eq!(
@@ -707,6 +717,11 @@ fn a_signed_merge_conclusion_is_landed_by_typing_git_merge_of_its_kept_ref() {
         git_text(&scene.fixture, &scene.repo, &["show", "HEAD:side.txt"]),
         "side\n",
         "the merged branch's content is on the branch"
+    );
+    assert_eq!(
+        git_text(&scene.fixture, &scene.repo, &["status", "--porcelain=v1"]),
+        "",
+        "the person's index holds only what the merged branch holds"
     );
     remove_settled(&scene.fixture);
 }

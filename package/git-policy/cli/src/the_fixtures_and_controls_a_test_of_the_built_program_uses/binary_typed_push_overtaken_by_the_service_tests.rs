@@ -6,6 +6,15 @@
 //! and only then is the typed push let through,
 //! so the origin refuses it with `cannot lock ref`.
 
+/// The fixture's wrapped Git command builder,
+/// which gives the command a hermetic environment and the wrapper first on `PATH`.
+use crate::support::wrapped;
+/// The observed ending of a bounded command,
+/// and the bounded observer that gives it a time bound and captures both streams.
+use crate::support_observation::{
+    Observed,
+    observe,
+};
 /// The holding hook of the origin and the bounded wait for it.
 use super::push_stacking::{
     install_holding_hook,
@@ -911,5 +920,195 @@ fn a_push_declined_by_the_update_hook_with_the_value_unmoved_is_tried_once_witho
         elapsed < std::time::Duration::from_millis(900),
         "elapsed: {elapsed:?}"
     );
+    remove(&fixture);
+}
+
+/// How one control names the repository of a push typed from a folder outside it.
+enum OutsideNaming {
+    /// With one absolute `-C <repository>` option.
+    DashCAbsolute,
+    /// With one relative `-C repo` option from the fixture folder.
+    DashCRelative,
+    /// With two relative `-C` options:
+    /// `-C .` then `-C repo`.
+    TwoDashCOptions,
+    /// With `--git-dir <git-dir>` and `--work-tree <repository>`.
+    GitDirAndWorkTreeOptions,
+    /// With `GIT_DIR` and `GIT_WORK_TREE` in the environment.
+    GitDirAndWorkTreeEnvironment,
+}
+
+/// Run a typed push of `repo` from the fixture folder outside it,
+/// naming the repository in the way `naming` says.
+fn run_typed_push_from_outside(
+    fixture: &Fixture,
+    repo: &Path,
+    naming: &OutsideNaming,
+    rest: &[&str],
+) -> Observed {
+    let mut command: std::process::Command = wrapped(fixture);
+    command.current_dir(fixture.root.as_path());
+    let repo_text: String = repo.to_str().expect("utf-8 repository path").to_owned();
+    let git_dir_text: String = repo
+        .join(".git")
+        .to_str()
+        .expect("utf-8 Git directory path")
+        .to_owned();
+    let mut arguments: Vec<String> = Vec::new();
+    match naming {
+        OutsideNaming::DashCAbsolute => {
+            arguments.push(String::from("-C"));
+            arguments.push(repo_text);
+        }
+        OutsideNaming::DashCRelative => {
+            arguments.push(String::from("-C"));
+            arguments.push(String::from("repo"));
+        }
+        OutsideNaming::TwoDashCOptions => {
+            arguments.push(String::from("-C"));
+            arguments.push(String::from("."));
+            arguments.push(String::from("-C"));
+            arguments.push(String::from("repo"));
+        }
+        OutsideNaming::GitDirAndWorkTreeOptions => {
+            arguments.push(String::from("--git-dir"));
+            arguments.push(git_dir_text);
+            arguments.push(String::from("--work-tree"));
+            arguments.push(repo_text);
+        }
+        OutsideNaming::GitDirAndWorkTreeEnvironment => {
+            command.env("GIT_DIR", git_dir_text.as_str());
+            command.env("GIT_WORK_TREE", repo_text.as_str());
+        }
+    }
+    arguments.extend(rest.iter().map(|word| return (*word).to_owned()));
+    command.args(arguments.as_slice());
+    return observe(&mut command, b"");
+}
+
+/// A typed push from outside with `naming` that meets a locked ref whose remote moved to an ancestor is sent again.
+/// The answer is the one a push from inside the repository gets.
+fn assert_a_push_from_outside_is_sent_again(
+    name: &str,
+    naming: OutsideNaming,
+) {
+    let (fixture, repo, origin) = origin_repository_with_topic(name);
+    let state: PathBuf = fixture.root.join("hook-state");
+    commit_file(&fixture, &repo, "one.txt", "one\n");
+    let first: String = value_at(&fixture, &repo, "HEAD");
+    commit_file(&fixture, &repo, "two.txt", "two\n");
+    install_moving_refusal_hooks(
+        &origin,
+        &state,
+        &[("refs/heads/topic", first.as_str())],
+        AfterThePlan::Takes,
+    );
+    let observed: Observed = run_typed_push_from_outside(
+        &fixture,
+        &repo,
+        &naming,
+        &["push", "--quiet", "origin", "topic"],
+    );
+    assert_eq!(
+        observed.code,
+        Some(0),
+        "stderr: {}",
+        String::from_utf8_lossy(&observed.stderr)
+    );
+    assert_eq!(
+        value_at(&fixture, &origin, "refs/heads/topic"),
+        value_at(&fixture, &repo, "HEAD")
+    );
+    let pushes: Vec<Vec<String>> = pushes_in_record(&state.join("record"));
+    assert_eq!(pushes.len(), 2, "pushes: {pushes:?}");
+    remove(&fixture);
+}
+
+/// A typed push from outside with `-C` is sent again after the remote moved to an ancestor.
+#[test]
+fn a_typed_push_with_dash_c_from_outside_asked_again_after_the_remote_moved() {
+    assert_a_push_from_outside_is_sent_again(
+        "typed-push-outside-dash-c-again",
+        OutsideNaming::DashCAbsolute,
+    );
+}
+
+/// A typed push from outside with a relative `-C` is sent again after the remote moved to an ancestor.
+#[test]
+fn a_typed_push_with_a_relative_dash_c_from_outside_asked_again_after_the_remote_moved() {
+    assert_a_push_from_outside_is_sent_again(
+        "typed-push-outside-relative-dash-c-again",
+        OutsideNaming::DashCRelative,
+    );
+}
+
+/// A typed push from outside with two relative `-C` options is sent again after the remote moved to an ancestor.
+#[test]
+fn a_typed_push_with_two_dash_c_options_from_outside_asked_again_after_the_remote_moved() {
+    assert_a_push_from_outside_is_sent_again(
+        "typed-push-outside-two-dash-c-again",
+        OutsideNaming::TwoDashCOptions,
+    );
+}
+
+/// A typed push from outside with `--git-dir` and `--work-tree` is sent again after the remote moved to an ancestor.
+#[test]
+fn a_typed_push_with_git_dir_and_work_tree_from_outside_asked_again_after_the_remote_moved() {
+    assert_a_push_from_outside_is_sent_again(
+        "typed-push-outside-git-dir-work-tree-again",
+        OutsideNaming::GitDirAndWorkTreeOptions,
+    );
+}
+
+/// A typed push from outside with `GIT_DIR` and `GIT_WORK_TREE` in the environment is sent again after the remote moved to an ancestor.
+#[test]
+fn a_typed_push_with_git_dir_and_work_tree_in_the_environment_from_outside_asked_again_after_the_remote_moved()
+ {
+    assert_a_push_from_outside_is_sent_again(
+        "typed-push-outside-git-dir-work-tree-env-again",
+        OutsideNaming::GitDirAndWorkTreeEnvironment,
+    );
+}
+
+/// A typed push from outside declined by the server's update hook with the remote value unmoved is tried once,
+/// not repeated.
+#[test]
+fn a_typed_push_with_dash_c_from_outside_declined_by_the_update_hook_is_not_repeated() {
+    let (fixture, repo, origin) =
+        origin_repository_with_topic("typed-push-outside-declined-unmoved-once");
+    let state: PathBuf = fixture.root.join("hook-state");
+    assert!(std::fs::create_dir_all(&state).is_ok());
+    let record: PathBuf = state.join("record");
+    let hooks: PathBuf = origin.join("hooks");
+    assert!(std::fs::create_dir_all(&hooks).is_ok());
+    write_executable(
+        &hooks.join("pre-receive"),
+        &format!(
+            "#!/bin/sh\nprintf 'push\\n' >> '{}'\nexit 0\n",
+            record.display()
+        ),
+    );
+    write_executable(
+        &hooks.join("update"),
+        &format!(
+            "#!/bin/sh\nprintf 'ref=%s\\n' \"$1\" >> '{}'\nexit 1\n",
+            record.display()
+        ),
+    );
+    commit_file(&fixture, &repo, "one.txt", "one\n");
+    let observed: Observed = run_typed_push_from_outside(
+        &fixture,
+        &repo,
+        &OutsideNaming::DashCAbsolute,
+        &["push", "--quiet", "origin", "topic"],
+    );
+    assert_eq!(
+        observed.code,
+        Some(1),
+        "stderr: {}",
+        String::from_utf8_lossy(&observed.stderr)
+    );
+    let pushes: Vec<Vec<String>> = pushes_in_record(&record);
+    assert_eq!(pushes.len(), 1, "pushes: {pushes:?}");
     remove(&fixture);
 }

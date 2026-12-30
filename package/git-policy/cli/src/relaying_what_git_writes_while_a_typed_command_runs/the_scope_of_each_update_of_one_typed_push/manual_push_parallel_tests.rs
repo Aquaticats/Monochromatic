@@ -129,6 +129,7 @@ fn git_over(
         root.parent().unwrap_or(root).join("home").into_os_string(),
     ));
     return PushGit {
+        global_prefix: Vec::new(),
         real_git: stand_in.to_path_buf(),
         cwd: root.to_path_buf(),
         environment,

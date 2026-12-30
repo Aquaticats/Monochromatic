@@ -33,11 +33,14 @@ Entries that left this file are kept whole:
 ## May version 152 of the Git program be released and installed
 
 Its changes are on `main`,
-and the run of `main` that tests everything listed under "What it brings" is green since 2026-12-29 16:20
-([52612964797](https://github.com/Aquaticats/Monochromatic/actions/runs/52612964797)).
-A reading of the whole version then found faults.
-They get mended first;
-a yes given now is used once the mends are on `main` and its run is green.
+and the run of `main` that tests all of them is green since 2026-12-29 19:17
+([52641184477](https://github.com/Aquaticats/Monochromatic/actions/runs/52641184477)).
+A reading of the whole version found faults,
+and their mends are in it.
+The release was rehearsed at GitHub on 2026-12-29 without publishing anything,
+and that was green.
+Everything is ready;
+only the yes is missing.
 
 What it brings:
 
@@ -64,58 +67,41 @@ What it brings:
   running it,
   and work that was put off is not lost when it is looked at too early.
   Version 151 has both faults.
-
-What gets mended before the release:
-
-- After a restart of the computer at the wrong moment,
-  the folder of a removed ordinary worktree stayed on the disk.
-  The mend is on `main` since 2026-12-29 16:17.
-- When a branch follows another remote than `origin`,
-  the backup went to that remote,
-  though the answer of 2026-12-29 names only `origin`.
-  The mend is on `main` since 2026-12-29 16:12.
-- When `origin` already holds a branch of the same name that the local branch never had,
-  the backup merges it into the local branch by itself.
-- When a backup fails and another branch at the remote already holds the commit,
-  nothing says that it failed.
-- A typed removal of a worktree can wait up to 50 seconds for another removal of the same worktree,
-  and does not look again afterwards.
-  A file written in that time would be deleted with the worktree.
-- A typed removal also waits behind the command that takes a removal back,
-  and then removes the worktree that command has just restored.
-- An older version that still runs beside the new one cannot read who is removing a worktree,
-  and advises deleting that note by hand.
-- Removing a worktree on ZFS deletes a commit that no branch names,
-  without a word.
-
-The last one was seen in a trial with the installed version 151,
-which has it too.
-The others were read in the source,
-and none of them has been met in use.
-
-One test of the cleanup was red once on 2026-12-29.
-Its log and the source explain it:
-a background service that started took the cleanup away from the one that was running it,
-which is one of the two faults of version 151 that this version mends.
+- Removing a worktree on ZFS no longer deletes a commit that no branch names.
+  It refuses and names the commit.
+  Version 151 deletes it without a word,
+  seen in a trial.
+- A removal that had to wait looks at the worktree again before it deletes anything,
+  so a file written meanwhile is kept.
+  Version 151 deletes such a file when a program writes it just before leaving the worktree;
+  that was read in the source and not met in use.
+- After `git cherry-pick`,
+  `git revert`,
+  `git am` or `git merge` on a new branch,
+  the commits are backed up at once.
+  Until now they could stay on this computer until the next `git commit`.
+- `git -C <folder> push` asks again when somebody else pushed first,
+  as a push typed inside the folder does.
+- A new worktree says nothing about a package that is broken in the main folder too.
 
 Choices:
 
-- Release and install as soon as these mends are on a green `main`.
+- Release and install.
   For it:
   removals,
   backups and the background work get better,
-  and three known faults of version 151 end.
+  and the known faults of version 151 end,
+  one of which deletes a commit.
   Against it:
   parts that are new on this computer can hold faults nobody has read or tested.
 - Stay at version 151 for now.
   For it:
   nothing changes on this computer.
   Against it:
-  the known faults of version 151 stay,
-  the one that deletes a commit among them.
+  its known faults stay.
 
 Ranking:
-release after these mends > stay,
+release and install > stay,
 because version 151 can lose work in a way that is known,
 and the new version ends that.
 

@@ -60,6 +60,8 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
     PushForward,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::external_git_command::effective_directory;
+use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::after_the_directory_changes;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::forwarded_command::{
     ResolvedCommand,
     resolve_forwarded_command,
@@ -87,7 +89,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 /// ```
 use std::ffi::OsString;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths of raw OS bytes.
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// What:
 ///  Whether `command` is a push that must upload LFS objects first,
 /// and the configuration warning for configured external hooks,
@@ -349,6 +354,12 @@ pub(crate) fn stack_if_push(
         } else {
             String::new()
         };
+        let global_prefix: &[OsString] = &command.arguments[..command.subcommand_index];
+        let working_directory: Option<PathBuf> = start
+            .path()
+            .map(|directory| return effective_directory(directory, global_prefix));
+        let starting: &Path = start.path().unwrap_or(Path::new("."));
+        let repository_prefix: Vec<OsString> = after_the_directory_changes(starting, global_prefix);
         return Action::ForwardPush {
             forward: Box::new(PushForward {
                 real_git,
@@ -363,7 +374,8 @@ pub(crate) fn stack_if_push(
                 stack,
                 held,
                 // A command the caller could not name a directory for keeps the ending it always had.
-                start_directory: start.path().map(Path::to_path_buf),
+                start_directory: working_directory,
+                repository_prefix,
             }),
             stderr: format!("{stderr_with_warning}{notice}"),
         };
