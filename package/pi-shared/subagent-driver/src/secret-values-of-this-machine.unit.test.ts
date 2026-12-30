@@ -101,7 +101,7 @@ async function aPipeThatReleases({ path, }: { readonly path: string },): Promise
 /**
  How long a source read may take in this file before the test calls it a wait, which is what a read of a named pipe would be.
  */
-const SOURCE_READ_BOUND_MILLISECONDS = 10_000;
+const SOURCE_READ_BOUND_MILLISECONDS = 60_000;
 
 /**
  A stand-in OAuth access token of Pi's own credential file.

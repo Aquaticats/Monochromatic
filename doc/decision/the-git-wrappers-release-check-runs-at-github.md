@@ -4,7 +4,10 @@
 
 Decided by the owner on 2026-12-28 at about 01:48 (-05:00),
 through the question tool.
-Not built yet.
+Built since:
+`.github/workflows/git-wrapper-release-check.yml` runs beside a release,
+in a rehearsal of one,
+and every night.
 How it is built is open to the owner's veto.
 
 ## What the owner said
@@ -113,3 +116,26 @@ what the check finds is fix work for the next alpha.
   At Beam the guests stop in `apparmor_parser` on that provider's kernel.
 - A red run names its tests where the next release is prepared,
   since no release waits for it.
+
+## How long the check takes
+
+**Written by Claude**,
+from the runs named here.
+
+- One machine for the gate and one for the checks beside it took 52 minutes
+  ([52660180820](https://github.com/Aquaticats/Monochromatic/actions/runs/52660180820),
+  2026-12-29).
+- The programs built once,
+  the tests in four shares,
+  the stages no share divides on a machine of their own,
+  and the checks on two machines took 41 minutes and 36 seconds
+  ([52687286660](https://github.com/Aquaticats/Monochromatic/actions/runs/52687286660),
+  2026-12-30).
+  That run is red by a fault of the new count alone:
+  it took a passed test that the runner prints again beside its output for a second run.
+  The mended program judges the logs of the same run green,
+  with 16,414 tests listed and seen.
+- In that run the longer checks job compiled three packages beside each other for 26 minutes,
+  and the other one was over after 11,
+  so the checks stand on three machines now.
+  Its time stands here once a whole run has shown it.

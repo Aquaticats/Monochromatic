@@ -12,6 +12,7 @@
 import {
   type ChildProcess,
   execFile,
+  spawn,
 } from 'node:child_process';
 import { once, } from 'node:events';
 import { existsSync, } from 'node:fs';
@@ -48,6 +49,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  killProcessGroup,
+  waitForProcessGroupGone,
+} from './a-process-group-of-a-stopped-program-fixture.ts';
 import {
   CALL_WRITTEN_AS_TEXT_LINE_KIND,
   CLOSED_POOL_EXIT_STATUS,
@@ -237,6 +242,12 @@ const START_UP_ANSWER_MILLISECONDS_VARIABLE = 'PI_RUNS_START_UP_ANSWER_MILLISECO
  this, and a Pi that answers nothing reaches the bound inside a test's patience.
  */
 const SHORT_START_UP_ANSWER_MILLISECONDS = 3_000;
+
+/**
+ Milliseconds a timer may settle before the wall clock reaches its bound; the product's own bound is exact and one timer
+ tick early is still the same bound.
+ */
+const TIMER_TICK_MILLISECONDS = 1;
 
 /**
  The stand-in value the two masking controls put in a store, long enough to be masked.
@@ -925,19 +936,119 @@ async function exitOf(running: ReturnType<typeof execFileAsync>,): Promise<reado
 }
 
 /**
+ Runs the driver in a process group of its own and answers what execFile would: its streams, its ending, and its child
+ process.
+
+ `execFile` does not pass `detached` to `spawn`, so its child shares the test process's group and killing the group would
+ signal the test itself.
+
+ @param request - the command's arguments, its environment and its own deadline
+
+ @returns the promise of its output and its child process
+
+ @example
+ ```ts
+ const running = startDriverInItsOwnProcessGroup({ words: [], environment: {}, timeoutMilliseconds: 300_000, });
+ ```
+ */
+function startDriverInItsOwnProcessGroup({
+  words,
+  environment,
+  timeoutMilliseconds,
+}: {
+  readonly words: readonly string[];
+  readonly environment: Readonly<Record<string, string>>;
+  readonly timeoutMilliseconds: number;
+},): ReturnType<typeof execFileAsync> {
+  /**
+   The driver process, leading its own process group.
+   */
+  const child = spawn(
+    process.execPath,
+    [...words,],
+    {
+      env: environment,
+      stdio: ['ignore', 'pipe', 'pipe',],
+      detached: true,
+    },
+  );
+  /**
+   What the driver printed and whether the test's own deadline ended it.
+   */
+  const collected = {
+    stdout: '',
+    stderr: '',
+    timedOut: false,
+  };
+  child.stdout.setEncoding('utf8',);
+  child.stderr.setEncoding('utf8',);
+  child.stdout.on('data', function keep(chunk: string,) {
+    collected.stdout += chunk;
+  },);
+  child.stderr.on('data', function keep(chunk: string,) {
+    collected.stderr += chunk;
+  },);
+  /**
+   The timer that kills the whole group at the test's own deadline.
+   */
+  const timer = setTimeout(function endAtTheDeadline() {
+    collected.timedOut = true;
+    if (child.pid !== undefined) {
+      killProcessGroup({ pid: child.pid, },);
+    }
+  }, timeoutMilliseconds,);
+  /**
+   The promise execFile would hand back, with the same shape of answer and failure.
+   */
+  const running = new Promise<{ readonly stdout: string; readonly stderr: string }>(function run(resolve, reject,) {
+    child.once('error', function failed(error,) {
+      clearTimeout(timer,);
+      reject(error,);
+    },);
+    child.once('close', function ended(code, signal,) {
+      clearTimeout(timer,);
+      if ((code === 0) && (!collected.timedOut)) {
+        resolve({ stdout: collected.stdout, stderr: collected.stderr, },);
+        return;
+      }
+      /**
+       What execFile rejects with for a failed or killed command.
+       */
+      const failure = Object.assign(
+        new Error(`the driver ended with ${String(code ?? signal,)}`,),
+        {
+          ...(code === null ? {} : { code, }),
+          ...(signal === null ? {} : { signal, }),
+          ...(collected.timedOut ? { killed: true, } : {}),
+          stdout: collected.stdout,
+          stderr: collected.stderr,
+        },
+      );
+      reject(failure,);
+    },);
+  },);
+  return Object.assign(running, { child, },) as ReturnType<typeof execFileAsync>;
+}
+
+/**
  Ends a driver a test left running, bounded, so its folder can go and no fixture outlives the test.
 
  @param child - the driver's process
  */
 async function stopBounded(child: ChildProcess,): Promise<void> {
-  if ((child.exitCode !== null) || (child.signalCode !== null)) {
-    return;
+  const { pid, } = child;
+  if (pid !== undefined) {
+    killProcessGroup({ pid, },);
   }
-  child.kill('SIGKILL',);
-  await Promise.race([
-    once(child, 'exit',),
-    wait(TEST_TEARDOWN_ALLOWANCE_SECONDS * MILLISECONDS_PER_SECOND, undefined, { ref: false, },),
-  ],);
+  if ((child.exitCode === null) && (child.signalCode === null)) {
+    await Promise.race([
+      once(child, 'exit',),
+      wait(TEST_TEARDOWN_ALLOWANCE_SECONDS * MILLISECONDS_PER_SECOND, undefined, { ref: false, },),
+    ],);
+  }
+  if (pid !== undefined) {
+    await waitForProcessGroupGone({ pid, },);
+  }
 }
 
 /**
@@ -1068,20 +1179,21 @@ async function runDriver(
     log,
   },);
   const pathWithStandIn = [folder.path, dirname(process.execPath,), '/usr/bin', ...extraPathEntries,].join(delimiter,);
-  const running = execFileAsync(process.execPath, [
-    DRIVER,
-    `--run-folder=${runFolder}`,
-    `--working-folder=${folder.path}`,
-    `--prompt-file=${promptFile}`,
-    ...(withAScratchFolder ? [`--scratch-folder=${scratchFolder}`,] : []),
-    `--provider=${provider}`,
-    `--model=${model}`,
-    `--wall-seconds=${String(wallSeconds,)}`,
-    `--idle-seconds=${String(idleSeconds,)}`,
-    `--turn-cap=${String(turnCap,)}`,
-    ...extraOptions,
-  ], {
-    env: {
+  const running = startDriverInItsOwnProcessGroup({
+    words: [
+      DRIVER,
+      `--run-folder=${runFolder}`,
+      `--working-folder=${folder.path}`,
+      `--prompt-file=${promptFile}`,
+      ...(withAScratchFolder ? [`--scratch-folder=${scratchFolder}`,] : []),
+      `--provider=${provider}`,
+      `--model=${model}`,
+      `--wall-seconds=${String(wallSeconds,)}`,
+      `--idle-seconds=${String(idleSeconds,)}`,
+      `--turn-cap=${String(turnCap,)}`,
+      ...extraOptions,
+    ],
+    environment: {
       PATH: withoutPi ? withoutExecutables : pathWithStandIn,
       // The folders a notification's channel is written in are this run's own, and its session bus address leads nowhere: the
       // notification library finds the real ones by itself when it is not told.
@@ -1098,9 +1210,7 @@ async function runDriver(
       STAND_IN_PI_START_COUNT_FILE: startCount,
       ...environment,
     },
-    encoding: 'utf8',
-    timeout: outerDeadlineMilliseconds(wallSeconds,),
-    killSignal: 'SIGKILL',
+    timeoutMilliseconds: outerDeadlineMilliseconds(wallSeconds,),
   },);
   await using driver = await owningDriver(running,);
   const [[status, standardError, standardOutput,],] = await Promise.all([
@@ -1978,7 +2088,7 @@ await describe({
           return one.wait;
         },).join('; ',),).toContain('get_commands',);
         expect(note.waits[0]?.bound,).toBe(`${String(SHORT_START_UP_ANSWER_MILLISECONDS,)} ms`,);
-        expect(note.waits[0]?.waitedMilliseconds,).toBeGreaterThanOrEqual(SHORT_START_UP_ANSWER_MILLISECONDS,);
+        expect(note.waits[0]?.waitedMilliseconds,).toBeGreaterThanOrEqual(SHORT_START_UP_ANSWER_MILLISECONDS - TIMER_TICK_MILLISECONDS,);
         expect(note.what,).toContain('sent no prompt',);
         expect(note.next.length,).toBeGreaterThan(0,);
       },

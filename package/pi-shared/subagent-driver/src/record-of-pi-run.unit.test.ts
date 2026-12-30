@@ -37,7 +37,7 @@ const SILENCE_MILLISECONDS = 30;
 /** Milliseconds between looks at what a test waits for. */
 const LOOK_MILLISECONDS = 10;
 /** Milliseconds a test waits for the feed's failure to show before giving up on it. */
-const FEED_FAILURE_DEADLINE_MILLISECONDS = 5_000;
+const FEED_FAILURE_DEADLINE_MILLISECONDS = 60_000;
 
 type DisposableFolder = {
   readonly path: string;

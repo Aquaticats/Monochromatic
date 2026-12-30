@@ -85,12 +85,12 @@ const QUESTION_PATIENCE_MILLISECONDS = QUESTION_PATIENCE_SECONDS * 1_000;
 /**
  How long the test waits for the container to appear running, in milliseconds.
  */
-const CONTAINER_START_PATIENCE_MILLISECONDS = 30_000;
+const CONTAINER_START_PATIENCE_MILLISECONDS = 120_000;
 
 /**
  How long the test waits for the container to be gone after the unit named to the hand-over ended, in milliseconds.
  */
-const CONTAINER_GONE_PATIENCE_MILLISECONDS = 15_000;
+const CONTAINER_GONE_PATIENCE_MILLISECONDS = 120_000;
 
 /**
  How long to wait between two looks at the container list, in milliseconds.
@@ -100,7 +100,7 @@ const POLL_MILLISECONDS = 200;
 /**
  How long the whole test may take, in milliseconds, which covers the bounded waits above.
  */
-const TEST_TIMEOUT_MILLISECONDS = 120_000;
+const TEST_TIMEOUT_MILLISECONDS = 300_000;
 
 /**
  A folder this test may write in, removed when the test ends.

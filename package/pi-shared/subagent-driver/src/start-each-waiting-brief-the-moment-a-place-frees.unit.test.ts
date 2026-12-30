@@ -23,6 +23,9 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
+  endProcessGroupAndWait,
+} from './a-process-group-of-a-stopped-program-fixture.ts';
+import {
   basenameOfFolder,
   cacheTargetGibOf,
   clockTextOf,
@@ -224,7 +227,12 @@ async function eventsOf({ folder, }: { readonly folder: TestFolder },): Promise<
 /**
  How long a run may take to reach the line it is watched for, which is a bound on a hung command and not the test's decision.
  */
-const LINE_WATCH_BOUND_MILLISECONDS = 20_000;
+const LINE_WATCH_BOUND_MILLISECONDS = 180_000;
+
+/**
+ How long one test may take, which covers its watched run and every launcher it starts, and only ends a hang.
+ */
+const TEST_TIMEOUT_MILLISECONDS = 180_000;
 
 /**
  How long the command's own deadline is set when a test watches for its line: long enough that the line is the event that ends
@@ -269,56 +277,64 @@ async function runFiller({
   readonly untilLines?: readonly string[];
   readonly startedBy?: string;
 },): Promise<FillerRun> {
-  return await new Promise(function run(resolve, reject,) {
-    /**
-     The filler's process.
-     */
-    const child = spawn(process.execPath, [
-      COMMAND_SOURCE,
-      `--folder=${folder.state}`,
-      `--launcher=${join(folder.path, 'launcher.ts',)}`,
-      `--deadline-seconds=${String(WATCHED_RUN_DEADLINE_SECONDS,)}`,
-      '--period-seconds=0.01',
-      `--arcstats-file=${folder.arcstats}`,
-    ], {
-      cwd: folder.path,
-      env: {
-        PATH: [folder.bins, dirname(process.execPath,), '/usr/bin',].join(delimiter,),
-        HOME: folder.home,
-        DBUS_SESSION_BUS_ADDRESS: '',
-        START_LOG: folder.startLog,
-        ...((startedBy === undefined) ? {} : { MONOCHROMATIC_ROUND_TOOL_STARTED_BY: startedBy }),
-      },
-      stdio: ['ignore', 'pipe', 'pipe',],
-    },);
-    /**
-     What the run has collected so far, and whether its ending is decided.
-     */
-    const collected = {
-      stdout: '',
-      stderr: '',
-      settled: false,
-      endedByTheTest: false,
-    };
+  /**
+   The filler's process.
+   */
+  const child = spawn(process.execPath, [
+    COMMAND_SOURCE,
+    `--folder=${folder.state}`,
+    `--launcher=${join(folder.path, 'launcher.ts',)}`,
+    `--deadline-seconds=${String(WATCHED_RUN_DEADLINE_SECONDS,)}`,
+    '--period-seconds=0.01',
+    `--arcstats-file=${folder.arcstats}`,
+  ], {
+    cwd: folder.path,
+    env: {
+      PATH: [folder.bins, dirname(process.execPath,), '/usr/bin',].join(delimiter,),
+      HOME: folder.home,
+      DBUS_SESSION_BUS_ADDRESS: '',
+      START_LOG: folder.startLog,
+      ...((startedBy === undefined) ? {} : { MONOCHROMATIC_ROUND_TOOL_STARTED_BY: startedBy }),
+    },
+    stdio: ['ignore', 'pipe', 'pipe',],
+    detached: true,
+  },);
+  /**
+   The process number of the filler's process group, which is its own.
+   */
+  const { pid, } = child;
+  /**
+   What the run has collected so far, and whether its ending is decided.
+   */
+  const collected = {
+    stdout: '',
+    stderr: '',
+    decided: false,
+    endedByTheTest: false,
+  };
+  /**
+   What ended the run, once its stream or its ending settled it.
+   */
+  const outcome = await new Promise<{ readonly error?: Error; readonly result?: FillerRun }>(function run(resolve,) {
     /**
      The bound that keeps a command which never prints the watched line from holding the test forever.
      */
     const timer = setTimeout(function giveUp() {
-      if (collected.settled) {
+      if (collected.decided) {
         return;
       }
-      collected.settled = true;
-      child.kill('SIGKILL',);
-      reject(new Error(
-        `the filler did not print ${JSON.stringify(untilLines)} within ${String(LINE_WATCH_BOUND_MILLISECONDS,)} ms; stdout ${JSON.stringify(collected.stdout,)}; stderr ${JSON.stringify(collected.stderr,)}`,
-      ),);
+      collected.decided = true;
+      resolve({
+        error: new Error(
+          `the filler did not print ${JSON.stringify(untilLines)} within ${String(LINE_WATCH_BOUND_MILLISECONDS,)} ms; stdout ${JSON.stringify(collected.stdout,)}; stderr ${JSON.stringify(collected.stderr,)}`,
+        ),
+      },);
     }, LINE_WATCH_BOUND_MILLISECONDS,);
     child.stdout.on('data', function collect(chunk: Buffer,) {
       collected.stdout += chunk.toString();
-      if ((!collected.settled) && (untilLines !== undefined) && untilLines.every(function isPrinted(line,) {
+      if ((!collected.decided) && (untilLines !== undefined) && untilLines.every(function isPrinted(line,) {
         return collected.stdout.includes(line,);
       },)) {
-        collected.settled = true;
         collected.endedByTheTest = true;
         child.kill('SIGTERM',);
       }
@@ -327,25 +343,40 @@ async function runFiller({
       collected.stderr += chunk.toString();
     },);
     child.on('error', function failed(error,) {
-      if (collected.settled) {
+      if (collected.decided) {
         return;
       }
-      collected.settled = true;
+      collected.decided = true;
       clearTimeout(timer,);
-      reject(error,);
+      resolve({ error, },);
     },);
     child.on('close', function ended(code: unknown, signal: unknown,) {
       clearTimeout(timer,);
-      collected.settled = true;
+      if (collected.decided) {
+        return;
+      }
+      collected.decided = true;
       resolve({
-        stdout: collected.stdout,
-        stderr: collected.stderr,
-        status: ((typeof code) === 'number') ? code : (-1),
-        signal: ((typeof signal) === 'string') ? signal : '',
-        endedByTheTest: collected.endedByTheTest,
+        result: {
+          stdout: collected.stdout,
+          stderr: collected.stderr,
+          status: ((typeof code) === 'number') ? code : (-1),
+          signal: ((typeof signal) === 'string') ? signal : '',
+          endedByTheTest: collected.endedByTheTest,
+        },
       },);
     },);
   },);
+  if (pid !== undefined) {
+    await endProcessGroupAndWait({ pid, },);
+  }
+  if (outcome.error !== undefined) {
+    throw outcome.error;
+  }
+  if (outcome.result === undefined) {
+    throw new Error('the filler ended without a result',);
+  }
+  return outcome.result;
 }
 
 /**
@@ -368,7 +399,7 @@ const A_LAUNCHER_THAT_FAILS = [
  The longest a slow stand-in launcher waits for its event, which only a command that starts nothing beside a slow start reaches: long
  enough for a start on a busy computer, and shorter than the test's own bound.
  */
-const SLOW_LAUNCHER_BOUND_MILLISECONDS = 10_000;
+const SLOW_LAUNCHER_BOUND_MILLISECONDS = 60_000;
 
 /**
  The stand-in launcher that ends at once for every brief but one named `slow`, whose start goes on until an event of another start.
@@ -517,7 +548,7 @@ await describe({
       children: [
         it({
           name: 'starts the next waiting brief in a free place, moves its line to started.txt and logs its launcher',
-          timeout: 20_000,
+          timeout: TEST_TIMEOUT_MILLISECONDS,
           fn: async () => {
             await using folder = await makeFolder({
               queue: ['/w/free-brief',],
@@ -542,7 +573,7 @@ await describe({
         },),
         it({
           name: 'starts many waiting briefs while far more agents run and no level file is there',
-          timeout: 20_000,
+          timeout: TEST_TIMEOUT_MILLISECONDS,
           fn: async () => {
             /**
              The queued briefs, more than one start and more than the old level of twenty-four agents.
@@ -599,7 +630,7 @@ await describe({
         },),
         it({
           name: 'starts a waiting brief when level.txt is missing',
-          timeout: 20_000,
+          timeout: TEST_TIMEOUT_MILLISECONDS,
           fn: async () => {
             await using folder = await makeFolder({
               queue: ['/w/no-level-brief',],
@@ -618,7 +649,7 @@ await describe({
         },),
         it({
           name: 'starts a waiting brief when level.txt holds zero',
-          timeout: 20_000,
+          timeout: TEST_TIMEOUT_MILLISECONDS,
           fn: async () => {
             await using folder = await makeFolder({
               queue: ['/w/level-zero-brief',],
@@ -638,7 +669,7 @@ await describe({
         },),
         it({
           name: 'starts a fast brief beside a slow one while the slow start is still going',
-          timeout: 20_000,
+          timeout: TEST_TIMEOUT_MILLISECONDS,
           fn: async () => {
             await using folder = await makeFolder({
               queue: ['/w/slow-brief', '/w/fast-brief',],
@@ -686,7 +717,7 @@ await describe({
         },),
         it({
           name: 'names a start that failed with its reason and keeps its line in started.txt',
-          timeout: 20_000,
+          timeout: TEST_TIMEOUT_MILLISECONDS,
           fn: async () => {
             await using folder = await makeFolder({
               queue: ['/w/failed-brief',],
@@ -713,7 +744,7 @@ await describe({
         },),
         it({
           name: 'names a start that exited zero with the waiting-brief starter line for an agent that never started',
-          timeout: 20_000,
+          timeout: TEST_TIMEOUT_MILLISECONDS,
           fn: async () => {
             await using folder = await makeFolder({
               queue: ['/w/marker-failed-brief',],
@@ -732,7 +763,7 @@ await describe({
         },),
         it({
           name: 'holds the queue while ZFS wants more room for its file cache than the readings leave',
-          timeout: 20_000,
+          timeout: TEST_TIMEOUT_MILLISECONDS,
           fn: async () => {
             await using folder = await makeFolder({
               queue: ['/w/brief-in-short-memory',],
@@ -752,7 +783,7 @@ await describe({
         },),
         it({
           name: 'refuses to be started by a copy of itself, and starts nothing',
-          timeout: 20_000,
+          timeout: TEST_TIMEOUT_MILLISECONDS,
           fn: async () => {
             await using folder = await makeFolder({
               queue: ['/w/brief-behind-a-refusal',],

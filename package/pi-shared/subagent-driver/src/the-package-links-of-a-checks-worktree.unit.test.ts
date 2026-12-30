@@ -282,7 +282,7 @@ await describe({
               checkoutFolder: worktree.folder,
               git: gitNeverAsked(),
               run: commands.run,
-              timeoutMilliseconds: 1_000,
+              timeoutMilliseconds: 60_000,
             },);
             expect(commands.calls(),).toBe(0,);
           },
@@ -306,7 +306,7 @@ await describe({
                 checkoutFolder: worktree.folder,
                 git: gitNeverAsked(),
                 run: countingRun().run,
-                timeoutMilliseconds: 1_000,
+                timeoutMilliseconds: 60_000,
               },);
             }
             catch (error) {
@@ -359,7 +359,7 @@ await describe({
               checkoutFolder: worktree.folder,
               git: gitAnsweringCommonDirectory(common,),
               run: commands.run,
-              timeoutMilliseconds: 1_000,
+              timeoutMilliseconds: 60_000,
             },);
             expect(commands.calls(),).toBe(0,);
           },
@@ -398,7 +398,7 @@ await describe({
               checkoutFolder: worktree.folder,
               git: gitAnsweringCommonDirectory(common,),
               run: commands.run,
-              timeoutMilliseconds: 1_000,
+              timeoutMilliseconds: 60_000,
             },);
             expect(commands.calls(),).toEqual(['pnpm install --frozen-lockfile',],);
           },
@@ -439,7 +439,7 @@ await describe({
                 checkoutFolder: worktree.folder,
                 git: gitAnsweringCommonDirectory(common,),
                 run: commands.run,
-                timeoutMilliseconds: 1_000,
+                timeoutMilliseconds: 60_000,
               },);
             }
             catch (error) {
@@ -492,7 +492,7 @@ await describe({
                 checkoutFolder: worktree.folder,
                 git: gitAnsweringCommonDirectory(common,),
                 run: commands.run,
-                timeoutMilliseconds: 1_000,
+                timeoutMilliseconds: 60_000,
               },);
             }
             catch (error) {

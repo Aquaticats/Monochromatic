@@ -45,6 +45,11 @@ const execFileAsync: typeof execFile.__promisify__ = promisifyExecFile(execFile,
 const SHORT_BOUND_MILLISECONDS = 100;
 
 /**
+ Milliseconds the test's own bound gives a read before it gives up, which only ends a hang.
+ */
+const READ_HANG_BOUND_MILLISECONDS = 60_000;
+
+/**
  A folder a test may write in, removed when the test ends.
  */
 type AThrowawayFolder = {
@@ -114,7 +119,8 @@ function neverAnsweringOpen(): OpenAFile {
  ```
  */
 async function stillWaitingAfter({ milliseconds, }: { readonly milliseconds: number },): Promise<{ readonly stillWaiting: true }> {
-  await wait(milliseconds,);
+  // Without a reference the bound holds no finished test open.
+  await wait(milliseconds, undefined, { ref: false, },);
   return { stillWaiting: true, };
 }
 
@@ -138,7 +144,7 @@ async function boundedAnswer(read: () => Promise<string>,): Promise<{
   /**
    The test's own bound, longer than the read's, so a read the package bounds answers first.
    */
-  const testBound = stillWaitingAfter({ milliseconds: 2_000, },);
+  const testBound = stillWaitingAfter({ milliseconds: READ_HANG_BOUND_MILLISECONDS, },);
   return await Promise.race([
     (async function attempt() {
       try {

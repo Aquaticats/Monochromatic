@@ -102,9 +102,9 @@ const BETWEEN_RECORD_APPENDS_SECONDS = 0.2;
 const LOG_LOOK_MILLISECONDS = 5;
 
 /**
- How many looks the control may take before it says the log never showed a record beginning.
+ How long the control waits for the log to show a record beginning, in milliseconds, which only ends a hang.
  */
-const LOG_LOOKS = 400;
+const LOG_WATCH_BOUND_MILLISECONDS = 60_000;
 
 /**
  A folder a test throws away, holding its own programs and runs folder.
@@ -765,7 +765,7 @@ async function runInFixture({
         ...(environment === undefined ? {} : { environment, }),
       },),
       encoding: 'utf8',
-      timeout: 60_000,
+      timeout: 180_000,
     },);
     return {
       status: 0,
@@ -1446,7 +1446,7 @@ await describe({
     },),
     it({
       name: 'wakes a run it started with the same second start words as a run started through the launcher, keeping its placement, session and time-limit exception',
-      timeout: 120_000,
+      timeout: 240_000,
       fn: async () => {
         await using gateFolder = await makeBareFolder();
         await writeWakeStandIns({ folder: gateFolder, },);
@@ -2185,8 +2185,12 @@ await describe({
          Whether the log has shown the first piece of that record, which is the moment the second program is started in.
          */
         let begun = false;
-        for (let look = 0; look < LOG_LOOKS; look += 1) {
-          // oxlint-disable-next-line eslint/no-await-in-loop -- one look at the log, then a wait, then the next look: the look is what says the record began, and two looks must not be taken at once
+        /**
+         When this wait gives up.
+         */
+        const logDeadline = Date.now() + LOG_WATCH_BOUND_MILLISECONDS;
+        while (Date.now() < logDeadline) {
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the same wait between two looks, see the look below
           if ((await readFile(folder.log, 'utf8',)).length > 0) {
             begun = true;
             break;

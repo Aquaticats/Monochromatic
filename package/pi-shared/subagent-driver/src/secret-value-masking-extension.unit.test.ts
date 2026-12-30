@@ -93,7 +93,7 @@ async function aPipeThatReleases({ path, }: { readonly path: string },): Promise
  How long a read of a file Pi saved a tool's output in may take in this file before the test calls it a wait, which is what a
  read of a named pipe would be.
  */
-const SPARE_COPY_READ_BOUND_MILLISECONDS = 5_000;
+const SPARE_COPY_READ_BOUND_MILLISECONDS = 60_000;
 
 /**
  A stand-in value, long enough to be masked.

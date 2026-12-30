@@ -31,6 +31,10 @@ import {
   acquireLandingLock,
   landingLockTicketsFolderOf,
 } from '../dist/final/node/index.mjs';
+import {
+  killProcessGroup,
+  waitForProcessGroupGone,
+} from './a-process-group-of-a-stopped-program-fixture.ts';
 
 /**
  The built package entry the waiter processes import.
@@ -40,12 +44,12 @@ const BUILT_INDEX = new URL('../dist/final/node/index.mjs', import.meta.url,).hr
 /**
  How long a waiter process may take before the test ends it.
  */
-const COMMAND_MILLISECONDS = 30_000;
+const COMMAND_MILLISECONDS = 120_000;
 
 /**
  How long a waiter waits for the lock before giving up.
  */
-const WAITER_WAIT_SECONDS = 5;
+const WAITER_WAIT_SECONDS = 30;
 
 /**
  How long a waiter holds the lock once it takes it, so the order of acquisitions is seen apart.
@@ -60,7 +64,7 @@ const LOOK_MILLISECONDS = 10;
 /**
  How long the test waits for a waiter's ready file or ticket to appear.
  */
-const WAIT_MILLISECONDS = 10_000;
+const WAIT_MILLISECONDS = 60_000;
 
 /**
  What a waiter process printed and how it ended.
@@ -376,12 +380,19 @@ async function makeSandbox(): Promise<Sandbox> {
     waiters,
     async [Symbol.asyncDispose](): Promise<void> {
       await Promise.allSettled([...waiters,].map(async function stop(waiter,) {
-        if ((waiter.child.exitCode === null) && (waiter.child.signalCode === null)) {
-          waiter.child.kill(
-            'SIGKILL',
-          );
+        const waiterPid = waiter.child.pid;
+        if ((waiter.child.exitCode === null) && (waiter.child.signalCode === null) && (waiterPid !== undefined)) {
+          killProcessGroup({ pid: waiterPid, },);
         }
-        await waiter.finished;
+        try {
+          await waiter.finished;
+        }
+        catch (_error: unknown) {
+          // A waiter a failed case ended by its bound reports its own error, which the cleanup of that failed case need not repeat.
+        }
+        if (waiterPid !== undefined) {
+          await waitForProcessGroupGone({ pid: waiterPid, },);
+        }
       },),);
       await rm(
         path,
@@ -438,6 +449,7 @@ function startWaiter({
         'pipe',
         'pipe',
       ],
+      detached: true,
     },
   );
   child.stdin.end();
@@ -471,10 +483,8 @@ function startWaiter({
      The bound that ends a waiter that never answers.
      */
     const timer = setTimeout(function stop() {
-      if ((child.exitCode === null) && (child.signalCode === null)) {
-        child.kill(
-          'SIGKILL',
-        );
+      if ((child.exitCode === null) && (child.signalCode === null) && (child.pid !== undefined)) {
+        killProcessGroup({ pid: child.pid, },);
       }
       reject(new Error(`waiter ${label} did not end within ${String(COMMAND_MILLISECONDS,)} ms`,),);
     }, COMMAND_MILLISECONDS,);
@@ -647,11 +657,10 @@ await describe({
               pid: laterPid,
               milliseconds: WAIT_MILLISECONDS,
             },);
-            doomed.child.kill(
-              'SIGKILL',
-            );
+            killProcessGroup({ pid: doomedPid, },);
             const doomedResult = await doomed.finished;
             expect(doomedResult.signal,).toBe('SIGKILL',);
+            await waitForProcessGroupGone({ pid: doomedPid, },);
             await held[Symbol.asyncDispose]();
             const laterResult = await later.finished;
             expect(laterResult.status,).toBe(0,);

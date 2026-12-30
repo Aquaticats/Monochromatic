@@ -40,6 +40,10 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { errorCodeOf, } from '../dist/final/node/index.mjs';
+import {
+  killProcessGroup,
+  waitForProcessGroupGone,
+} from './a-process-group-of-a-stopped-program-fixture.ts';
 
 /**
  Specialized promisified `execFile`, typed through Node's own adapter contract.
@@ -62,15 +66,14 @@ const LAUNCHER_MODES = [
 type LauncherMode = (typeof LAUNCHER_MODES)[number];
 
 /**
- How long the stand-in launcher of `succeeds-slowly` takes, which is the window a second pass claims the same file in.
+ How long the stand-in launcher of `succeeds-slowly` waits for the test's release file before it gives up, which only ends a hang.
  */
-const SLOW_LAUNCHER_MILLISECONDS = 3_000;
+const SLOW_LAUNCHER_HANG_MILLISECONDS = 120_000;
 
 /**
- How long after the first pass the second one is started, which is far inside the pause the stand-in launcher takes: the first pass
- holds its claim for that whole pause, so the second pass meets the claim rather than racing the first for the queue's listing.
+ The name of the release file the test writes to end the slow launcher's hold.
  */
-const SECOND_PASS_STAGGER_MILLISECONDS = 300;
+const SLOW_LAUNCHER_RELEASE_NAME = 'slow-launcher-release';
 
 /**
  The count of failed starts the merge `b25c1adb47` set an entry aside at, which no pass reads any more: the control of an entry whose
@@ -161,6 +164,7 @@ async function writeLauncher({
 },): Promise<void> {
   await writeFile(file, [
     `import { appendFile, readFile } from 'node:fs/promises';`,
+    `import { existsSync } from 'node:fs';`,
     `import { join } from 'node:path';`,
     `import { setTimeout as wait } from 'node:timers/promises';`,
     `const batch = process.argv.find((word) => word.startsWith('--batch=')).slice('--batch='.length);`,
@@ -171,7 +175,9 @@ async function writeLauncher({
     `  console.error('Error: the batch list could not be read');`,
     `  process.exitCode = 2;`,
     `} else if (mode === 'succeeds-slowly') {`,
-    `  await wait(${String(SLOW_LAUNCHER_MILLISECONDS,)});`,
+    `  const release = join(${JSON.stringify(folder,)}, ${JSON.stringify(SLOW_LAUNCHER_RELEASE_NAME,)});`,
+    `  const deadline = Date.now() + ${String(SLOW_LAUNCHER_HANG_MILLISECONDS,)};`,
+    `  while (!existsSync(release) && Date.now() < deadline) { await wait(20); }`,
     `  console.log('starting ' + batch + ' (1 rounds; 3 running)');`,
     `  console.log(batch + ': 0 of 1 rounds not yet started, 0 failed to start; 4 rounds running');`,
     `} else {`,
@@ -433,6 +439,7 @@ function startTheStarter({ folder, }: { readonly folder: TestFolder },): {
       'pipe',
       'pipe',
     ],
+    detached: true,
   },);
   child.stdout?.on('data', function took(chunk: Buffer,) {
     printed.text += String(chunk,);
@@ -517,21 +524,25 @@ await describe({
               modes: { 'a-round': 'succeeds-slowly', },
               roundsGoing: 25,
             },);
-            // The stand-in launcher takes three seconds, and the second pass is started a third of one second after the first, so the
-            // first pass holds its claim for the whole of the second pass's attempt. Which of the two is second does not matter: the
-            // second one meets the first one's claim, and exactly one of them starts the batch.
+            // The first pass holds its claim while its slow launcher waits for the release file, and the second pass is started
+            // only after that launcher began. So the second one meets the first one's claim whatever the machine costs.
             /**
              The two passes of one folder.
              */
             const one = startTheStarter({ folder, },);
-            await pause({ milliseconds: SECOND_PASS_STAGGER_MILLISECONDS, },);
+            expect(await waitForALineIn({
+              path: folder.launches,
+              milliseconds: 120_000,
+            },),).toBe(true,);
             /**
-             The second pass, started inside the first pass's launcher.
+             The second pass, started while the first pass's launcher holds its claim.
              */
             const other = startTheStarter({ folder, },);
-            const [oneEnding, otherEnding,] = await Promise.all([endedWith(one.child,), endedWith(other.child,),],);
-            expect(oneEnding,).toEqual({ code: 0, },);
+            const otherEnding = await endedWith(other.child,);
             expect(otherEnding,).toEqual({ code: 0, },);
+            await writeFile(join(folder.path, SLOW_LAUNCHER_RELEASE_NAME,), '',);
+            const oneEnding = await endedWith(one.child,);
+            expect(oneEnding,).toEqual({ code: 0, },);
             /**
              What the two passes printed.
              */
@@ -606,10 +617,17 @@ await describe({
             const killed = startTheStarter({ folder, },);
             expect(await waitForALineIn({
               path: folder.launches,
-              milliseconds: 30_000,
+              milliseconds: 120_000,
             },),).toBe(true,);
-            killed.child.kill('SIGKILL',);
+            const killedPid = killed.child.pid;
+            if (killedPid !== undefined) {
+              killProcessGroup({ pid: killedPid, },);
+            }
             await endedWith(killed.child,);
+            if (killedPid !== undefined) {
+              await waitForProcessGroupGone({ pid: killedPid, },);
+            }
+            await writeFile(join(folder.path, SLOW_LAUNCHER_RELEASE_NAME,), '',);
             // The claim the killed pass took names a process that is gone, so the next pass takes it again and starts the batch.
             expect(await readdir(folder.waiting,),).toEqual(['.98-a-round.claim', '98-a-round',],);
             /**

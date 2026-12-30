@@ -63,6 +63,11 @@ async function settledBy<Answer>({ call, }: { readonly call: () => Promise<Answe
 }
 
 /**
+ Milliseconds the test waits for a report before giving up, which only ends a hang.
+ */
+const REPORT_HANG_BOUND_MILLISECONDS = 60_000;
+
+/**
  Waits longer than a report should ever take, and answers what it waited for.
 
  @param request - how long to wait
@@ -77,7 +82,8 @@ async function settledBy<Answer>({ call, }: { readonly call: () => Promise<Answe
  ```
  */
 async function waitForTheTest({ milliseconds, }: { readonly milliseconds: number },): Promise<{ readonly stillWaiting: true }> {
-  await wait(milliseconds,);
+  // Without a reference the bound holds no finished test open.
+  await wait(milliseconds, undefined, { ref: false, },);
   return { stillWaiting: true, };
 }
 
@@ -288,7 +294,7 @@ await describe({
                   },);
                 },
               },),
-              waitForTheTest({ milliseconds: 2_000, },),
+              waitForTheTest({ milliseconds: REPORT_HANG_BOUND_MILLISECONDS, },),
             ],);
             expect(answer,).toHaveProperty('value',);
             /**

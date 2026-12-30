@@ -32,6 +32,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  endProcessGroupAndWait,
+  killProcessGroup,
+} from './a-process-group-of-a-stopped-program-fixture.ts';
 
 /**
  Specialized promisified `execFile`, typed through Node's own adapter contract.
@@ -60,17 +64,34 @@ const HEADER_SUFFIX = '; id status conclusion | workflow | branch | commit | eve
 const TEST_SHA_PREFIX_CHARACTERS = 11;
 
 /**
- How long a test waits for a file or a child before failing with its name.
+ How long a wait that only ends a hang may take.
+
+ Every wait on a started program ends when that program does the thing or ends, so this bound decides no outcome of a
+ slow or a quick machine. Two seconds were too few for Node to start and ask once on a busy GitHub runner (run
+ 52646662920), and ten times the ordinary time is still far inside this.
  */
-const TEST_BOUND_MILLISECONDS = 5_000;
+const HANG_BOUND_MILLISECONDS = 60_000;
 
 /**
- How long a test that acts on what a started program did waits for that program at most.
-
- The wait ends when the program did it, so this only ends a test whose program never does. Two seconds were too few for
- Node to start and ask once on a busy GitHub runner (run 52646662920).
+ The deadline a waiter command is given for its own run, in seconds, which only bounds a hang.
  */
-const SLOW_START_BOUND_MILLISECONDS = 60_000;
+const COMMAND_DEADLINE_SECONDS = 60;
+
+/**
+ When a waiter command that did not keep its own deadline is killed, in milliseconds.
+ */
+const COMMAND_KILL_MILLISECONDS = 2 * COMMAND_DEADLINE_SECONDS * 1_000;
+
+/**
+ The deadline of the wait whose subject is an absent list, in seconds: long enough for the stand-in writer start on a
+ slow machine, and still a wait that ends by its own deadline.
+ */
+const ABSENT_LIST_DEADLINE_SECONDS = 5;
+
+/**
+ How long to wait between two looks at a condition or process group, in milliseconds.
+ */
+const LOOK_AGAIN_MILLISECONDS = 10;
 
 /**
  The absence of a file's text, which a read of a file that is not there answers with.
@@ -101,6 +122,7 @@ type StartedWriter = {
   readonly child: ChildProcessWithoutNullStreams;
   readonly stdout: string[];
   readonly stderr: string[];
+  readonly ended: Promise<Readonly<Record<string, unknown>>>;
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 };
 
@@ -718,6 +740,9 @@ function startWriter({
     {
       cwd: fixture.path,
       env: environmentOf(fixture,),
+      // A group of its own, so stopping the writer also stops the `gh` it had just started, which would otherwise write
+      // into the folder the test removes.
+      detached: true,
     },
   );
   /**
@@ -734,19 +759,40 @@ function startWriter({
   child.stderr.on('data', function take(chunk: Buffer) {
     stderr.push(String(chunk,),);
   },);
+  /**
+   What the writer answered when it ended, which a wait for its work ends on.
+   */
+  const ended = new Promise<Readonly<Record<string, unknown>>>(function watchEnding(resolve,) {
+    child.once('close', function closed(code, signal,) {
+      resolve({
+        status: code ?? (-1),
+        signal: signal ?? '',
+        stdout: stdout.join('',),
+        stderr: stderr.join('',),
+      },);
+    },);
+    child.once('error', function failed(error,) {
+      resolve({ problem: String(error,), },);
+    },);
+  },);
   return {
     child,
     stdout,
     stderr,
+    ended,
     async [Symbol.asyncDispose]() {
-      if ((child.exitCode !== null) || (child.signalCode !== null)) {
+      const { pid, } = child;
+      if (pid === undefined) {
         return;
       }
-      child.kill('SIGKILL',);
-      await once(
-        child,
-        'close',
-      );
+      if ((child.exitCode === null) && (child.signalCode === null)) {
+        killProcessGroup({ pid, },);
+        await once(
+          child,
+          'close',
+        );
+      }
+      await endProcessGroupAndWait({ pid, },);
     },
   };
 }
@@ -762,7 +808,7 @@ function startWriter({
 
  @example
  ```ts
- const ran = await runWaiter({ fixture, words: ['--run=100', '--deadline-seconds=5'], });
+ const ran = await runWaiter({ fixture, words: ['--run=100', `--deadline-seconds=${String(COMMAND_DEADLINE_SECONDS,)}`], });
  ```
  */
 async function runWaiter({
@@ -787,7 +833,7 @@ async function runWaiter({
       cwd: fixture.path,
       env: environmentOf(fixture,),
       encoding: 'utf8',
-      timeout: TEST_BOUND_MILLISECONDS * 3,
+      timeout: COMMAND_KILL_MILLISECONDS,
       killSignal: 'SIGKILL',
     },);
     return {
@@ -846,41 +892,55 @@ async function runCheckCallCountOf({
 }
 
 /**
- Waits for a condition to come true inside a bound.
+ Waits for a condition to come true, and ends when the command that writes it ends first.
 
- @param request - what to wait for, how long and what to name when the bound passes
+ The command has its own deadline, so this wait has none of its own: a machine that starts the command slowly makes the
+ test slower and not red. The named bound only ends a command that neither does the thing nor ends.
+
+ @param request - what to wait for, how to see it, the running command and the bound that only ends a hang
 
  @returns nothing once the condition came true
 
- @throws Error naming the condition when the bound passed without it
+ @throws Error naming the condition when the command ended or the hang bound passed without it
 
  @example
  ```ts
- await waitUntil({ what: 'the list to show run 100', condition: async () => true, });
+ await waitUntil({ what: 'the list to show run 100', condition: async () => true, command: writer.ended });
  ```
  */
 async function waitUntil({
   what,
   condition,
-  timeoutMilliseconds = TEST_BOUND_MILLISECONDS,
+  command,
+  timeoutMilliseconds = HANG_BOUND_MILLISECONDS,
 }: {
   readonly what: string;
   readonly condition: () => Promise<boolean>;
+  readonly command?: Promise<unknown>;
   readonly timeoutMilliseconds?: number;
 },): Promise<void> {
   /**
-   When the wait must stop.
+   When the wait that only ends a hang must stop.
    */
   const deadline = Date.now() + timeoutMilliseconds;
-  /* oxlint-disable eslint/no-await-in-loop -- one condition, a short pause, then the next look at a file the writer replaces. */
+  /* oxlint-disable eslint/no-await-in-loop -- one condition, a short pause, then the next look at a file the command writes. */
   for (;;) {
+    /**
+     What the command answered when it ended before the condition was true, or nothing while it runs.
+     */
+    const answer = (command === undefined)
+      ? undefined
+      : await Promise.race([command, wait(LOOK_AGAIN_MILLISECONDS,),],);
     if (await condition()) {
       return;
+    }
+    if (answer !== undefined) {
+      throw new Error(`the command ended without ${what}: ${JSON.stringify(answer,)}`,);
     }
     if (Date.now() >= deadline) {
       throw new Error(`the test timed out waiting for ${what}`,);
     }
-    await wait(10,);
+    await wait(LOOK_AGAIN_MILLISECONDS,);
   }
   /* oxlint-enable eslint/no-await-in-loop */
 }
@@ -921,6 +981,7 @@ await describe({
             },);
             await waitUntil({
               what: 'the shared list to hold both runs',
+              command: writer.ended,
               condition: async () => {
                 /**
                  The file's text, when it is there.
@@ -1015,6 +1076,7 @@ await describe({
             },);
             await waitUntil({
               what: 'run 100 to be followed after it left the first page',
+              command: writer.ended,
               condition: async () => {
                 /**
                  The file's text, when it is there.
@@ -1088,6 +1150,7 @@ await describe({
             },);
             await waitUntil({
               what: 'the next ask to write the list',
+              command: writer.ended,
               condition: async () => {
                 /**
                  The file's text, when it is there.
@@ -1159,6 +1222,7 @@ await describe({
             },);
             await waitUntil({
               what: 'the ask after the failed one to say that run 100 succeeded',
+              command: writer.ended,
               condition: async () => {
                 /**
                  The file's text, when it is there.
@@ -1212,6 +1276,7 @@ await describe({
             },);
             await waitUntil({
               what: 'the held line of run 100 to say completed unknown',
+              command: writer.ended,
               condition: async () => {
                 /**
                  The file's text, when it is there.
@@ -1254,6 +1319,7 @@ await describe({
             },);
             await waitUntil({
               what: 'the list under XDG_STATE_HOME',
+              command: writer.ended,
               condition: async () => {
                 /**
                  The file's text, when it is there.
@@ -1306,6 +1372,7 @@ await describe({
             },);
             await waitUntil({
               what: 'the writer to make the list before the run appears',
+              command: writer.ended,
               condition: async () => {
                 /**
                  The file's text, when it is there.
@@ -1322,9 +1389,9 @@ await describe({
               words: [
                 '--run=100',
                 `--file=${fixture.list}`,
-                '--deadline-seconds=5',
+                `--deadline-seconds=${String(COMMAND_DEADLINE_SECONDS,)}`,
                 '--period-seconds=0.02',
-                '--seconds-between-asks=1',
+                `--seconds-between-asks=${String(COMMAND_DEADLINE_SECONDS,)}`,
               ],
             },);
             expect(ran.status,).toBe(0,);
@@ -1370,8 +1437,9 @@ await describe({
               words: [
                 '--run=100',
                 `--file=${fixture.list}`,
-                '--deadline-seconds=5',
+                `--deadline-seconds=${String(COMMAND_DEADLINE_SECONDS,)}`,
                 '--period-seconds=0.02',
+                `--seconds-between-asks=${String(COMMAND_DEADLINE_SECONDS,)}`,
               ],
             },);
             expect(ran.status,).toBe(1,);
@@ -1421,15 +1489,15 @@ await describe({
               words: [
                 '--run=100',
                 `--file=${fixture.list}`,
-                `--deadline-seconds=${SLOW_START_BOUND_MILLISECONDS / 1_000}`,
+                `--deadline-seconds=${HANG_BOUND_MILLISECONDS / 1_000}`,
                 '--period-seconds=0.02',
-                `--seconds-between-asks=${SLOW_START_BOUND_MILLISECONDS / 1_000}`,
+                `--seconds-between-asks=${HANG_BOUND_MILLISECONDS / 1_000}`,
               ],
             },);
             await waitUntil({
               what: 'the wait to ask GitHub about run 100',
+              command: waiting,
               condition: async () => (await runCheckCallCountOf({ fixture, runId: 100, },)) === 1,
-              timeoutMilliseconds: SLOW_START_BOUND_MILLISECONDS,
             },);
             await writeList({
               file: fixture.list,
@@ -1444,7 +1512,7 @@ await describe({
             expect(ran.stderr,).toBe('',);
             expect(await runCheckCallCountOf({ fixture, runId: 100, },),).toBe(1,);
           },
-          timeout: SLOW_START_BOUND_MILLISECONDS * 2,
+          timeout: HANG_BOUND_MILLISECONDS * 2,
         },),
         it({
           name: 'asks GitHub once while the stale completed line stands and the restarted run goes on',
@@ -1475,7 +1543,7 @@ await describe({
                 `--file=${fixture.list}`,
                 '--deadline-seconds=0.15',
                 '--period-seconds=0.03',
-                '--seconds-between-asks=1',
+                `--seconds-between-asks=${String(COMMAND_DEADLINE_SECONDS,)}`,
               ],
             },);
             expect(ran.status,).toBe(3,);
@@ -1514,8 +1582,9 @@ await describe({
               words: [
                 '--run=100',
                 `--file=${fixture.list}`,
-                '--deadline-seconds=5',
+                `--deadline-seconds=${String(COMMAND_DEADLINE_SECONDS,)}`,
                 '--period-seconds=0.02',
+                `--seconds-between-asks=${String(COMMAND_DEADLINE_SECONDS,)}`,
               ],
             },);
             expect(ran.status,).toBe(1,);
@@ -1575,6 +1644,7 @@ await describe({
                 `--file=${fixture.list}`,
                 '--deadline-seconds=0.15',
                 '--period-seconds=0.03',
+                `--seconds-between-asks=${String(COMMAND_DEADLINE_SECONDS,)}`,
               ],
             },);
             expect(ran.status,).toBe(3,);
@@ -1594,7 +1664,7 @@ await describe({
               words: [
                 '--run=100',
                 `--file=${fixture.list}`,
-                '--deadline-seconds=1',
+                `--deadline-seconds=${String(ABSENT_LIST_DEADLINE_SECONDS,)}`,
                 '--period-seconds=0.03',
               ],
             },);
@@ -1652,7 +1722,7 @@ await describe({
               words: [
                 '--run=100',
                 `--file=${fixture.list}`,
-                '--deadline-seconds=5',
+                `--deadline-seconds=${String(COMMAND_DEADLINE_SECONDS,)}`,
                 '--period-seconds=0.02',
                 '--seconds-between-asks=0.05',
               ],
@@ -1745,7 +1815,7 @@ await describe({
             const words = [
               '--run=100',
               `--file=${fixture.list}`,
-              '--deadline-seconds=5',
+              `--deadline-seconds=${String(COMMAND_DEADLINE_SECONDS,)}`,
               '--period-seconds=0.02',
               '--seconds-between-asks=0.05',
             ];
@@ -1821,7 +1891,7 @@ await describe({
               words: [
                 '--run=100',
                 `--file=${fixture.list}`,
-                '--deadline-seconds=2',
+                `--deadline-seconds=${String(COMMAND_DEADLINE_SECONDS,)}`,
                 '--period-seconds=0.02',
                 '--seconds-between-asks=0.05',
               ],
@@ -1855,7 +1925,7 @@ await describe({
               words: [
                 '--run=100',
                 `--file=${fixture.list}`,
-                '--deadline-seconds=5',
+                `--deadline-seconds=${String(COMMAND_DEADLINE_SECONDS,)}`,
                 '--period-seconds=0.02',
                 '--seconds-between-asks=0.05',
               ],
@@ -1891,7 +1961,7 @@ await describe({
               words: [
                 '--run=100',
                 `--file=${fixture.list}`,
-                '--deadline-seconds=5',
+                `--deadline-seconds=${String(COMMAND_DEADLINE_SECONDS,)}`,
                 '--period-seconds=0.02',
                 '--seconds-between-asks=0.05',
               ],
@@ -1919,7 +1989,7 @@ await describe({
               words: [
                 '--run=100',
                 `--file=${fixture.list}`,
-                '--deadline-seconds=5',
+                `--deadline-seconds=${String(COMMAND_DEADLINE_SECONDS,)}`,
                 '--period-seconds=0.02',
                 '--seconds-between-asks=0.05',
               ],
@@ -1951,7 +2021,7 @@ await describe({
                 `--file=${fixture.list}`,
                 '--deadline-seconds=0.15',
                 '--period-seconds=0.03',
-                '--seconds-between-asks=1',
+                `--seconds-between-asks=${String(COMMAND_DEADLINE_SECONDS,)}`,
               ],
             },);
             expect(ran.status,).toBe(3,);
