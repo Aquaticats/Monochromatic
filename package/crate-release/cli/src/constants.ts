@@ -602,6 +602,16 @@ export const detectionErrorSeparator = ', ';
 export const publishReleaseCommitInput = 'release-commit';
 
 /**
+ Name of the publish workflow's input that starts the two Git wrapper release checks beside a dry run.
+ */
+export const publishRunChecksInput = 'run-git-wrapper-release-checks';
+
+/**
+ Name of the branch a real release is dispatched on and from which a release's checks and bump run.
+ */
+export const defaultBranchName = 'main';
+
+/**
  Workflow event a manual dispatch reports, the arm that publishes the crate it names whatever changed.
  */
 export const dispatchEventName = 'workflow_dispatch';

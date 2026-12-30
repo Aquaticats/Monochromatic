@@ -85,6 +85,10 @@ export type RunOutcome = {
    Address of the run at GitHub, when the answer gave one.
    */
   readonly link?: string;
+  /**
+   Branch the workflow ran on, when the answer gave one.
+   */
+  readonly headBranch?: string;
   readonly jobs: readonly RunJob[];
 };
 
@@ -280,6 +284,7 @@ export function parseRunOutcome({
     name: workflowName,
     status,
     conclusion,
+    head_branch: headBranch,
   } = answer.value;
   if (((typeof workflowName) !== 'string') || (workflowName === ''))
     return missingValue('The run answer holds no workflow name.');
@@ -296,6 +301,7 @@ export function parseRunOutcome({
     conclusion: conclusionOf(conclusion),
     ...(((typeof attempt) === 'number') ? { attempt: attempt as number } : {}),
     ...(link.found ? { link: link.value } : {}),
+    ...(((typeof headBranch) === 'string') ? { headBranch } : {}),
     jobs: parseRunJobs(jobs),
   });
 }

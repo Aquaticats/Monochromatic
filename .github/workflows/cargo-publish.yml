@@ -51,8 +51,8 @@ on:
         description: 'Dry run (package, build and verify; no crates.io upload, no GH release, no attestation)'
         type: boolean
         default: true
-      # A real release always starts the two Git wrapper checks beside it. A dry run starts them only when this asks,
-      # because they take about 25 minutes and nobody waits for them.
+      # A real release always starts the two Git wrapper checks beside it. A rehearsal asks for them through this input
+      # and its wait follows them; a manual dry run starts them only when this asks. They take about 25 minutes.
       run-git-wrapper-release-checks:
         description: 'Start the two Git wrapper release checks in a dry run'
         type: boolean
@@ -576,9 +576,9 @@ jobs:
     uses: ./.github/workflows/async-prompt-speed.yml
 
   # The Git wrapper's release check beside its release: its stages run on GitHub's machines and name every test that
-  # failed, and nobody waits for it. The job runs only when the release builds the wrapper, alphas included, and checks
-  # the commit the release is made from. A dry run starts it only when the input asks, because it takes about 25 minutes.
-  # Its contents: read is the least the called workflow needs and the only permission it is given.
+  # failed, and a real release does not wait for it; a rehearsal's wait does. The job runs only when the release builds
+  # the wrapper, alphas included, and checks the commit the release is made from. A dry run starts it only when the
+  # input asks. Its contents: read is the least the called workflow needs and the only permission it is given.
   git-wrapper-release-check:
     needs: detect
     if: ${{ needs.detect.result == 'success' && contains(needs.detect.outputs.build_binaries, '"crate":"monochromatic-git-policy-cli"') && (!inputs.dry-run || inputs.run-git-wrapper-release-checks) }}

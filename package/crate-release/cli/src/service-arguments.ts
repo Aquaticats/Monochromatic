@@ -286,11 +286,13 @@ export function buildAwaitCommandLine({
   version,
   runId,
   repo,
+  dryRun,
 }: {
   readonly crate: string;
   readonly version: string;
   readonly runId: string;
   readonly repo?: string;
+  readonly dryRun?: boolean;
 }): string {
   return [
     'crate-release-await',
@@ -300,6 +302,7 @@ export function buildAwaitCommandLine({
       '--repo',
       repo,
     ]),
+    ...(dryRun === true ? ['--dry-run'] : []),
     runId,
     version,
   ].join(' ');

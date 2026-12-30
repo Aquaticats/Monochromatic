@@ -154,7 +154,10 @@ run ended with success, every job of the publish run that decides its release pa
 release holds every expected asset. It ends as soon as those deciding jobs passed and the release has its files, without
 waiting for the long checks beside the release; one line names checks still running with their link and the command that
 waits for them, and any long check already red is named without failing the release. A deciding job that failed ends it
-red at once, also while checks run. With --wait-for-checks it waits for those checks too. Then it yanks every older
+red at once, also while checks run. With --wait-for-checks it waits for those checks too. A rehearsal publishes
+nothing: its wait finds the publish run on release/${rehearsalBranchMarker}<crate>-<version>, checks neither crates.io nor the
+release assets, names both Git wrapper checks as green, red, still going or not run, and waits for them by default. With
+--no-wait-for-checks it stops at the deciding jobs, as a real release wait does by default. Then it yanks every older
 version of the crate on crates.io with cargo, which needs a cargo login whose
 token has the yank scope; a version that does not go to crates.io yanks nothing, and neither does a crate whose entry of
 ${registryFileName} says "keepsOlderVersions". A crate whose entry names no GitHub release has no release assets to check, so its result rests on the
@@ -175,6 +178,8 @@ Options:
   --user-agent <text>        User-Agent for crates.io (default ${defaultUserAgent})
   --max-time <seconds>       seconds before the crates.io request gives up (default ${String(defaultCurlMaxTimeSeconds)})
   --wait-for-checks          wait for the long checks beside the release to end too
+  --no-wait-for-checks       leave a rehearsal wait at the deciding jobs, without waiting for its long checks
+  --dry-run                  treat the run as a rehearsal, whose publish run is on the dry-run branch
   --root <dir>               repository root, where gh runs (default: the checkout that holds this package)
   --help                     print this text
 `;

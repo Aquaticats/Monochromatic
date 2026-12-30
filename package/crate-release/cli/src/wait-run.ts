@@ -32,7 +32,10 @@ import {
   releaseJobsThatDidNotPass,
   type RunOutcome,
 } from './run-outcome.ts';
-import { describeReleaseCheckStatus } from './release-check-status-line.ts';
+import {
+  describeReleaseCheckStatus,
+  printRehearsalReport,
+} from './release-check-status-line.ts';
 import { buildRunListArguments } from './run-request-arguments.ts';
 import {
   buildCratesIoArguments,
@@ -133,9 +136,7 @@ async function findRun({
  ```
  */
 function releaseAssets(release: ProgramResult): Lookup<readonly string[]> {
-  if (release.status === 0)
-    return foundValue(parseAssetNames(release.stdout));
-  return missingValue(failureReason(release));
+  return release.status === 0 ? foundValue(parseAssetNames(release.stdout)) : missingValue(failureReason(release));
 }
 
 /**
@@ -145,7 +146,7 @@ export type PublishCheckInput = Pick<
   WaitOptions,
   | 'root' | 'crateName' | 'version' | 'repo' | 'workflow' | 'tagTemplate' | 'assetTemplates'
     | 'userAgent' | 'maxTimeSeconds' | 'pollIntervalSeconds' | 'followAttempts' | 'shipsReleaseArchives'
-    | 'olderVersions'
+    | 'olderVersions' | 'expectsReleaseChecks'
   >;
 
 /**
@@ -261,6 +262,7 @@ export async function checkPublishedRun({
   startAgain = false,
   waitForChecks = true,
   checksWaitCommand = '',
+  rehearsal = false,
 }: {
   readonly options: PublishCheckInput;
   readonly run: WaitRunner;
@@ -270,6 +272,7 @@ export async function checkPublishedRun({
   readonly startAgain?: boolean;
   readonly waitForChecks?: boolean;
   readonly checksWaitCommand?: string;
+  readonly rehearsal?: boolean;
 }): Promise<number> {
   /**
    What the run said about itself when it ended, or why it never did.
@@ -284,6 +287,16 @@ export async function checkPublishedRun({
     startAgain,
     ...(waitForChecks ? {} : { stopWhen: decidingReleaseSettled }),
   });
+  if (rehearsal)
+    return printRehearsalReport({
+      workflow: options.workflow,
+      runId,
+      outcome,
+      waitCommand: checksWaitCommand,
+      waitedForChecks: waitForChecks,
+      expectsReleaseChecks: options.expectsReleaseChecks === true,
+      print,
+    });
   /**
    Whether the label rule sends the version to crates.io, and why not when it does not.
    */

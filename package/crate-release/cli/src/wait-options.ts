@@ -94,6 +94,10 @@ export type PublishCheckSettings = {
    without one.
    */
   readonly shipsReleaseArchives: boolean;
+  /**
+   True when the crate's registry entry names release checks, which a rehearsal waits for and names.
+   */
+  readonly expectsReleaseChecks?: boolean;
 };
 
 /**
@@ -252,6 +256,14 @@ export function parsePublishCheckSettings({
     raw,
     name: 'asset-template'
   });
+  /**
+   The crate's release checks, when its registry entry names them.
+   */
+  const releaseChecks = entry?.releaseChecks;
+  /**
+   True when the crate has release checks a rehearsal waits for and names.
+   */
+  const expectsReleaseChecks = (releaseChecks !== undefined) && (releaseChecks.length > 0);
   return {
     workflow: parseWorkflowName({
       option: '--workflow',
@@ -318,6 +330,7 @@ export function parsePublishCheckSettings({
       fallback: defaultCurlMaxTimeSeconds
     }),
     shipsReleaseArchives: (entry === undefined) || (release !== undefined),
+    ...(expectsReleaseChecks ? { expectsReleaseChecks: true } : {}),
   };
 }
 

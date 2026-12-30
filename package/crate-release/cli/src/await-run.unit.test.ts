@@ -121,6 +121,18 @@ function releasePassedAnswer(): ProgramResult {
 }
 
 /**
+ The recorded release run, dispatched on a branch other than the default branch, as a rehearsal's answer.
+
+ @returns the finished call
+ */
+function rehearsalReleaseAnswer(): ProgramResult {
+  return answer(JSON.stringify({
+    ...(recordedReleaseRunPassed as Record<string, unknown>),
+    headBranch: 'feat/rehearsal',
+  }));
+}
+
+/**
  The recorded release run that failed at its `pnpm install` step, as an answer.
 
  @returns the finished call
@@ -1128,6 +1140,7 @@ await describe({
           fn: async () => {
             const result = await record({
               answers: {
+                releaseViews: [rehearsalReleaseAnswer()],
                 list: listingOf([]),
                 rehearsalList: listingOf([
                   { databaseId: 902, headSha: publishSha, createdAt: '2026-11-11T01:00:30Z' },
@@ -1180,6 +1193,7 @@ await describe({
           fn: async () => {
             const result = await record({
               answers: {
+                releaseViews: [rehearsalReleaseAnswer()],
                 list: listingOf([]),
                 rehearsalList: listingOf([
                   { databaseId: 902, headSha: publishSha, createdAt: '2026-11-11T01:00:30Z' },
@@ -1209,6 +1223,7 @@ await describe({
             const result = await record({
               awaitOptions: { ...options, noWaitForChecks: true },
               answers: {
+                releaseViews: [rehearsalReleaseAnswer()],
                 list: listingOf([]),
                 rehearsalList: listingOf([
                   { databaseId: 902, headSha: publishSha, createdAt: '2026-11-11T01:00:30Z' },
@@ -1238,6 +1253,7 @@ await describe({
           fn: async () => {
             const result = await record({
               answers: {
+                releaseViews: [rehearsalReleaseAnswer()],
                 list: listingOf([]),
                 rehearsalList: listingOf([
                   { databaseId: 902, headSha: publishSha, createdAt: '2026-11-11T01:00:30Z' },
@@ -1258,6 +1274,32 @@ await describe({
             expect(result.status).toBe(failureExitCode);
             expect(result.printed).toContain('long check git-wrapper-release-check: not run');
             expect(result.printed).toContain('long check git-wrapper-zfs-worktree-tests: green');
+          },
+        }),
+        it({
+          name: 'passes a rehearsal of a crate whose workflow ran no Git wrapper checks without naming them',
+          fn: async () => {
+            const result = await record({
+              answers: {
+                releaseViews: [rehearsalReleaseAnswer()],
+                list: listingOf([]),
+                rehearsalList: listingOf([
+                  { databaseId: 902, headSha: publishSha, createdAt: '2026-11-11T01:00:30Z' },
+                ]),
+                publish: answer(JSON.stringify({
+                  workflowName: 'cargo-publish',
+                  createdAt: '2026-11-11T01:00:30Z',
+                  status: 'completed',
+                  conclusion: 'success',
+                  jobs: [
+                    { name: mergeJobName, status: 'completed', conclusion: 'success', steps: [] },
+                  ],
+                })),
+              },
+            });
+            expect(result.status).toBe(0);
+            expect(result.printed.join('\n')).not.toContain('long check ');
+            expect(result.printed.join('\n')).toContain('not checked');
           },
         }),
         it({

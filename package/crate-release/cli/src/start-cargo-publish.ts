@@ -18,6 +18,7 @@ import {
   ghProgram,
   mergeJobName,
   publishReleaseCommitInput,
+  publishRunChecksInput,
   releaseWorkflowInputs,
   unfinishedRunLimit,
 } from './constants.ts';
@@ -387,6 +388,7 @@ export async function startCargoPublish({
       `--ref=${branchName}`,
       `--raw-field=${releaseWorkflowInputs.crate}=${crate}`,
       `--raw-field=${releaseWorkflowInputs.dryRun}=${String(dryRun)}`,
+      ...(dryRun ? [`--raw-field=${publishRunChecksInput}=true`] : []),
       `--raw-field=${publishReleaseCommitInput}=${releaseCommit}`,
     ],
     cwd: root,

@@ -99,6 +99,7 @@ export function restRunOf(recorded: unknown): string {
     status,
     conclusion,
     attempt,
+    headBranch,
   } = recorded as Readonly<Record<string, unknown>>;
   return JSON.stringify({
     name: workflowName,
@@ -107,6 +108,7 @@ export function restRunOf(recorded: unknown): string {
     // GitHub answers null where gh prints an empty text.
     conclusion: conclusion === '' ? null : conclusion,
     run_attempt: attempt,
+    ...(((typeof headBranch) === 'string') ? { head_branch: headBranch } : {}),
   });
 }
 
