@@ -12,6 +12,55 @@
 //! ```
 
 /// What:
+///  `SIGNAL_NAMES` pairs each standard Unix signal's system constant with the name Node prints.
+///  `&[(libc::c_int, &str)]` is a borrowed slice of constant-and-name pairs;
+///  its sibling two parallel arrays would let a number and its name drift apart.
+/// Why:
+///  Every package that reports a signal ending reads this one table,
+///  and the constants follow each platform's own signal numbers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const names = new Map([[os.constants.signals.SIGHUP, 'SIGHUP'], ...]);
+/// ```
+#[cfg(unix)]
+const SIGNAL_NAMES: &[(libc::c_int, &str)] = &[
+    (libc::SIGHUP, "SIGHUP"),
+    (libc::SIGINT, "SIGINT"),
+    (libc::SIGQUIT, "SIGQUIT"),
+    (libc::SIGILL, "SIGILL"),
+    (libc::SIGTRAP, "SIGTRAP"),
+    (libc::SIGABRT, "SIGABRT"),
+    (libc::SIGBUS, "SIGBUS"),
+    (libc::SIGFPE, "SIGFPE"),
+    (libc::SIGKILL, "SIGKILL"),
+    (libc::SIGUSR1, "SIGUSR1"),
+    (libc::SIGSEGV, "SIGSEGV"),
+    (libc::SIGUSR2, "SIGUSR2"),
+    (libc::SIGPIPE, "SIGPIPE"),
+    (libc::SIGALRM, "SIGALRM"),
+    (libc::SIGTERM, "SIGTERM"),
+    #[cfg(any(target_os = "linux", target_os = "android"))]
+    (libc::SIGSTKFLT, "SIGSTKFLT"),
+    (libc::SIGCHLD, "SIGCHLD"),
+    (libc::SIGCONT, "SIGCONT"),
+    (libc::SIGSTOP, "SIGSTOP"),
+    (libc::SIGTSTP, "SIGTSTP"),
+    (libc::SIGTTIN, "SIGTTIN"),
+    (libc::SIGTTOU, "SIGTTOU"),
+    (libc::SIGURG, "SIGURG"),
+    (libc::SIGXCPU, "SIGXCPU"),
+    (libc::SIGXFSZ, "SIGXFSZ"),
+    (libc::SIGVTALRM, "SIGVTALRM"),
+    (libc::SIGPROF, "SIGPROF"),
+    (libc::SIGWINCH, "SIGWINCH"),
+    (libc::SIGIO, "SIGIO"),
+    #[cfg(any(target_os = "linux", target_os = "android"))]
+    (libc::SIGPWR, "SIGPWR"),
+    (libc::SIGSYS, "SIGSYS"),
+];
+
+/// What:
 ///  Names one signal number as Node's `signalCode` does,
 ///  for example `15` gives `SIGTERM`.
 ///  `i32` is the signed 32-bit integer a Unix exit status reports its signal in;
@@ -23,12 +72,33 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function signalName(signalNumber: number): string | undefined;
+/// function signalName(signalNumber: number): string | undefined {
+///   return names.get(signalNumber);
+/// }
 /// ```
-pub fn signal_name(_signal_number: i32) -> Option<&'static str> {
-    // What: `None` constructs the absent `Option` variant.
-    // Why:  The stub names no signal yet, so the new control sees every name missing.
-    return None;
+pub fn signal_name(signal_number: i32) -> Option<&'static str> {
+    #[cfg(unix)]
+    {
+        // What: Walk the table once to find the signal number's row.
+        // Why:  The table is the one place that pairs each system constant with its name.
+        for entry in SIGNAL_NAMES {
+            if entry.0 == signal_number {
+                // What: `Some(entry.1)` wraps the borrowed static name.
+                // Why:  The caller prints the name Node reports.
+                return Some(entry.1);
+            }
+        }
+        // What: `None` is the absent option for a number the table does not name.
+        // Why:  Each caller keeps its own text for an unknown signal number.
+        return None;
+    }
+    #[cfg(not(unix))]
+    {
+        // What: `None` is the absent option on a system with no Unix signal numbers.
+        // Why:  No signal constant exists there to match.
+        let _ = signal_number;
+        return None;
+    }
 }
 
 /// The controls of naming a signal number live beside this file.
