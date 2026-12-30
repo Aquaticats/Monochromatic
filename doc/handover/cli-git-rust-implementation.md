@@ -63,7 +63,8 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   and its restart job runs the two that need a restart.
   The removal-lineage library arms are being added to the GitHub ZFS run by branch
   `test/zfs-the-removal-arms-run-in-the-github-zfs-run`.
-  The nightly run has to show that the two fuzz tasks of `cli.fuzz` are green again (task 355).
+  Both fuzz tasks of `cli.fuzz` were green in the nightly run of 2026-12-29
+  ([52520269677](https://github.com/Aquaticats/Monochromatic/actions/runs/52520269677)).
 - `mvm`.
   `auto` is the combined provider of this computer,
   Beam,
@@ -89,7 +90,6 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   and `evilsocket/opensnitch#1727` with pull request `#1728`.
   A maintainer's reply is the owner's to answer.
 - Earlier notes:
-  branch `fix/a-value-under-the-empty-key-can-be-read-and-deleted` was not on `origin` when read on 2026-12-29;
   `@monochromatic-dev/type-guard-core` is not on npm;
   the unit `github-refusal-watch-20261218` stands in [what to check after the owner's next reboot][next-reboot].
 
@@ -107,10 +107,20 @@ and goes to `main` without a whole GitHub run first
 the run of `main` is the whole test.
 A change of ZFS code gets one run of the ZFS suite before.
 
-- A merge that lost the lock half way is finished
+- A merge that lost Git's index lock after writing its result ends as the merge
   (branch `fix/git-policy-cli-a-merge-that-lost-the-lock-half-way-is-finished`).
-- A first push that asked again records its upstream
+- A first push the program makes a second time records its upstream
   (branch `fix/git-policy-cli-a-first-push-asked-again-records-its-upstream`).
+- Three checks that were red in that nightly run are mended:
+  the image of the mutation tests misses a listed file
+  (branch `fix/mutation-test-cli-the-image-gets-every-listed-file`),
+  the screen reader test of the nested session hears no dialog
+  (branch `fix/nested-wayland-session-cli-the-screen-reader-test-hears-the-dialog`),
+  and a rescan of the music player once kept a deleted file
+  (branch `fix/music-player-desktop-app-a-rescan-sees-a-file-that-just-went`).
+- The type check of `logger/core.fuzz` that fails now and then inside the daily update (issue 7119)
+  is looked into
+  (branch `fix/logger-core-fuzz-types-hold-inside-the-daily-update`).
 - The removal-lineage library arms run in the GitHub ZFS run
   (branch `test/zfs-the-removal-arms-run-in-the-github-zfs-run`);
   the branch builds the crate's library test target in a job of its own.
@@ -174,8 +184,6 @@ and make one real add.
   and each job gets the processors it uses (task 181):
   what is left is one measured day.
 - The image with the dev tools stays in the cloud for a day (task 27).
-- The fuzz smoke check fits into 16 GiB (task 227):
-  the nightly run shows it.
 
 ### Small things nobody has met
 
