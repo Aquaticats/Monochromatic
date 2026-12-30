@@ -391,6 +391,14 @@ jobs:
           name: zfs-add-tests-library-build
           path: ${{ runner.temp }}/library-tests-build
 
+      # `the_forced_act_guest_arm_tests` starts a service unit through root's own user manager. A runner starts its job
+      # with no login session, so nothing listens on /run/user/0/bus until the manager lingers (run 52660372227).
+      - name: Give root a lingering user manager
+        run: |
+          sudo loginctl enable-linger root
+          sudo systemctl start user@0.service
+          sudo test -S /run/user/0/bus
+
       - name: Run the removal-lineage library share on this machine
         id: share
         env:
