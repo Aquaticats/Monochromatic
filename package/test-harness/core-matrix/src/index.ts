@@ -127,16 +127,21 @@ export {
 } from './locked-rust-toolchain.ts';
 
 /**
- Build arguments that hand the lock row of Zig, `cargo-about` or `cargo-nextest` to a container build that installs the tool itself.
+ Build arguments that hand the lock row of Zig, `cargo-about` or `cargo-nextest` to a container build that installs the tool itself,
+ and the release, archive address and checksum one tool's row records for a platform.
  */
 export {
   LOCKED_BUILD_ARGUMENT_TOOLS,
   LockedToolBuildArgumentsError,
+  lockedToolArchiveFromText,
   lockedToolBuildArgumentsFromText,
   readLockedToolBuildArguments,
   ZIG_LOCK_PLATFORM_BY_HOST_ARCHITECTURE,
 } from './locked-tool-build-arguments.ts';
-export type { LockedBuildArgumentTool, } from './locked-tool-build-arguments.ts';
+export type {
+  LockedBuildArgumentTool,
+  LockedToolArchive,
+} from './locked-tool-build-arguments.ts';
 
 /**
  Builds a local container image again when the inputs it was built from, labelled on the image, have changed.

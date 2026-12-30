@@ -1,4 +1,4 @@
-# pacman 7.1.0.r9.g54d9411-6 fails a `--sync --refresh` when a mirror hands out a database list with an invalid signature and tries no other mirror
+# pacman tries no other mirror for an invalid database signature or a refused package signature
 
 ## Symptom
 
@@ -19,6 +19,30 @@ so the `podman build` layer failed and the image was not built.
 The same command succeeded half an hour earlier for the IDE image on the same machine kind,
 and a mirror answering 404 for packages its list named in the night before (run 51937708363)
 did move pacman to the next server.
+
+Two runs of the push checks on `main` on 2026-12-30,
+both attempts of run 52752546254 among them,
+failed when the first mirror refused package files and a package signature.
+Each printed:
+
+```text
+# command output of pacman 7.1.0.r9.g54d9411-6 from push run 52752546254 on 2026-12-30
+error: failed retrieving file 'llvm-libs-23.1.7-2-x86_64_v3.pkg.tar.zst' from cdn77.cachyos.org : The requested URL returned error: 572
+error: failed retrieving file 'glibc-2.44+r98+gdbfe61f146a2-2-x86_64_v4.pkg.tar.zst' from cdn77.cachyos.org : The requested URL returned error: 404
+error: failed retrieving file 'libgit2-1:1.9.8-1.1-x86_64_v4.pkg.tar.zst.sig' from cdn77.cachyos.org : The requested URL returned error: 572
+warning: too many errors from cdn77.cachyos.org, skipping for the remainder of this transaction
+warning: failed to retrieve some files
+error: failed to commit transaction (unexpected error)
+```
+
+The image's mirror list did hold many servers:
+
+```text
+# /etc/pacman.d/cachyos-v4-mirrorlist in docker.io/cachyos/cachyos-v4:latest on 2026-12-30
+Server = https://cdn77.cachyos.org/repo/$arch_v4/$repo
+Server = https://us.cachyos.org/repo/$arch_v4/$repo
+Server = https://mirror.lesviallon.fr/cachy/repo/$arch_v4/$repo
+```
 
 ## Root cause
 
@@ -242,6 +266,157 @@ an invalid cached database only sets `dbforce = 1`
 before the next download from `db->servers`,
 whose order is unchanged.
 
+### A package file fails over, but its signature file does not
+
+The image had many mirrors,
+so the mirror list was not the reason pacman stopped.
+`download_files` gives every package payload the database's whole server list:
+
+```c
+// lib/libalpm/sync.c:854-860 at 663941f641595667f4e21052ea54060414bfeec3
+payload->max_size = pkg->size;
+payload->cache_servers = pkg->origin_data.db->cache_servers;
+payload->servers = pkg->origin_data.db->servers;
+payload->handle = handle;
+payload->allow_resume = 1;
+payload->download_signature = (siglevel & ALPM_SIG_PACKAGE);
+payload->signature_optional = (siglevel & ALPM_SIG_PACKAGE_OPTIONAL);
+```
+
+See [package payload servers](https://github.com/CachyOS/pacman/blob/663941f641595667f4e21052ea54060414bfeec3/lib/libalpm/sync.c#L854-L860).
+An HTTP error at or above 400 on that payload calls `curl_retry_next_server`,
+which calls `payload_next_server` and takes the next server in mirrorlist order.
+A package file therefore moves to the next mirror by itself.
+
+When a package file succeeds,
+`curl_check_finished_download` builds the signature payload's URL from the URL that delivered the package,
+not from a fresh server choice:
+
+```c
+// lib/libalpm/dload.c:614-669 at 663941f641595667f4e21052ea54060414bfeec3
+if(!payload->signature && payload->download_signature && curlerr == CURLE_OK && payload->respcode < 400) {
+    struct dload_payload *sig = NULL;
+    char *url = payload->fileurl;
+    ...
+    MALLOC(sig->fileurl, len, FREE(sig); GOTO_ERR(handle, ALPM_ERR_MEMORY, cleanup));
+    snprintf(sig->fileurl, len, "%s.sig", url);
+    ...
+    sig->signature = 1;
+    sig->handle = handle;
+    sig->force = payload->force;
+    sig->unlink_on_fail = payload->unlink_on_fail;
+    sig->errors_ok = payload->signature_optional;
+    /* set hard upper limit of 16KiB */
+    sig->max_size = 16 * 1024;
+
+    curl_add_payload(handle, curlm, sig);
+    (*active_downloads_num)++;
+}
+```
+
+See [signature payload URL](https://github.com/CachyOS/pacman/blob/663941f641595667f4e21052ea54060414bfeec3/lib/libalpm/dload.c#L614-L669).
+Because `sig->fileurl` is already set and `sig->servers` is empty,
+`curl_add_payload` takes the fixed-URL branch and asserts that no server list is present:
+
+```c
+// lib/libalpm/dload.c:762-765 at 663941f641595667f4e21052ea54060414bfeec3
+if(payload->fileurl) {
+    ASSERT(!payload->servers, GOTO_ERR(handle, ALPM_ERR_WRONG_ARGS, cleanup));
+    ASSERT(!payload->filepath, GOTO_ERR(handle, ALPM_ERR_WRONG_ARGS, cleanup));
+    payload->request_errors_ok = payload->errors_ok;
+```
+
+See [fixed URL payload branch](https://github.com/CachyOS/pacman/blob/663941f641595667f4e21052ea54060414bfeec3/lib/libalpm/dload.c#L762-L765).
+On an HTTP error at or above 400 the signature payload logs `failed retrieving file`,
+counts one server soft error,
+and calls `curl_retry_next_server`:
+
+```c
+// lib/libalpm/dload.c:528-555 at 663941f641595667f4e21052ea54060414bfeec3
+if(payload->respcode >= 400) {
+    if(!payload->request_errors_ok) {
+        handle->pm_errno = ALPM_ERR_RETRIEVE;
+        /* non-translated message is same as libcurl */
+        snprintf(payload->error_buffer, sizeof(payload->error_buffer),
+                "The requested URL returned error: %ld", payload->respcode);
+        _alpm_log(handle, ALPM_LOG_ERROR,
+                _("failed retrieving file '%s' from %s : %s\n"),
+                payload->remote_name, hostname, payload->error_buffer);
+        server_soft_error(handle, payload->fileurl);
+    }
+    ...
+    if(curl_retry_next_server(curlm, curl, payload) == 0) {
+        (*active_downloads_num)++;
+        return 2;
+    } else {
+        payload->unlink_on_fail = 1;
+        goto cleanup;
+    }
+}
+```
+
+See [HTTP error handling](https://github.com/CachyOS/pacman/blob/663941f641595667f4e21052ea54060414bfeec3/lib/libalpm/dload.c#L528-L555).
+`payload_next_server` finds no servers on that signature payload and returns `NULL`,
+so `curl_retry_next_server` returns `-1`:
+
+```c
+// lib/libalpm/dload.c:445-447 at 663941f641595667f4e21052ea54060414bfeec3
+if((server = payload_next_server(payload)) == NULL) {
+    _alpm_log(payload->handle, ALPM_LOG_DEBUG,
+            "%s: no more servers to retry\n", payload->remote_name);
+    return -1;
+}
+```
+
+See [`curl_retry_next_server`](https://github.com/CachyOS/pacman/blob/663941f641595667f4e21052ea54060414bfeec3/lib/libalpm/dload.c#L445-L447).
+A required signature payload that fails ends `curl_download_internal` with `err = -1`,
+`download_files` logs `failed to retrieve some files`,
+and pacman reports `failed to commit transaction (unexpected error)`.
+The third error on that host prints the `too many errors` warning at `lib/libalpm/dload.c:200-201`.
+In run 52752546254 the third error was the `libgit2` `.sig` file,
+and no other server received that signature request.
+
+### A retry must read the databases of the new mirror again
+
+A retry without forcing a refresh can keep some databases from the first mirror:
+pacman passes `force = 0` for a single `--refresh`,
+and only a second `--refresh` sets `force = 1`:
+
+```c
+// src/pacman/util.c:167-173 at 663941f641595667f4e21052ea54060414bfeec3
+int sync_syncdbs(int level, alpm_list_t *syncs)
+{
+    int ret;
+    int force = (level < 2 ? 0 : 1);
+
+    multibar_move_completed_up(false);
+    ret = alpm_db_update(config->handle, syncs, force);
+```
+
+See [refresh force](https://github.com/CachyOS/pacman/blob/663941f641595667f4e21052ea54060414bfeec3/src/pacman/util.c#L167-L173).
+Every `--refresh` increments `config->op_s_sync`,
+and `alpm_db_update` passes `force` into each database payload:
+
+```c
+// lib/libalpm/be_sync.c:174-213 at 663941f641595667f4e21052ea54060414bfeec3
+int dbforce = force;
+...
+if(db->status & DB_STATUS_INVALID) {
+    dbforce = 1;
+}
+...
+payload->handle = handle;
+payload->force = dbforce;
+```
+
+See [database payload force](https://github.com/CachyOS/pacman/blob/663941f641595667f4e21052ea54060414bfeec3/lib/libalpm/be_sync.c#L174-L213).
+Without `force = 1`,
+a database whose remote date is not newer can stay as the first mirror served it,
+while other databases and packages come from the next mirror,
+mixing two mirror states in one transaction.
+The wrapper therefore adds two `--refresh` flags to every retry,
+so all sync databases are downloaded again and validated from the new mirror before the transaction runs.
+
 ## Verification
 
 Version under test in `docker.io/cachyos/cachyos-v4:latest` on 2026-12-26:
@@ -264,6 +439,8 @@ Catalog that works cleanly:
 a fresh `pacman --sync --refresh` where the first mirror answers 404 for a database file takes the next mirror.
 That path is `curl_check_finished_download` lines 528-556 and `curl_retry_next_server` lines 438-455,
 shown by push run 51937708363 on 2026-12-25 when `cdn77.cachyos.org` answered 404 and pacman continued.
+A package file whose mirror answers an HTTP error at or above 400 also takes the next server,
+because its payload carries the database's server list (lib/libalpm/sync.c:854-860).
 A refresh whose mirror answers with a valid database and signature succeeds as usual.
 
 Catalog that fails:
@@ -273,6 +450,10 @@ from push run 51976546105 on 2026-12-26.
 The failing path is `sync_db_validate` lines 113-135,
 `_alpm_check_pgp_helper` lines 855-862,
 `_alpm_process_siglist` lines 960-973 and `sync_syncdbs` lines 167-180.
+A mirror that answers 404 or 572 for a package signature fails the same way:
+the signature payload has a fixed URL and no server list.
+That is `lib/libalpm/dload.c:614-669` and `762-765`,
+observed in push run 52752546254 on 2026-12-30.
 
 ### The reproduction harness and its runs
 
@@ -339,17 +520,28 @@ so every `pacman` command in a Containerfile reaches the wrapper.
 The wrapper:
 
 - runs `/usr/bin/pacman` with the original arguments;
-- retries only when the arguments request a refresh (`--refresh` or a short option cluster holding `y`) and
-  pacman exited nonzero after both `failed to synchronize all databases` and `: signature from "..." is invalid`;
+- retries an invalid database signature when the arguments request a refresh (`--refresh` or a short option cluster
+  holding `y`) and pacman exited nonzero after both `failed to synchronize all databases` and
+  `: signature from "..." is invalid`;
+- retries a mirror retrieval failure in any sync command when pacman exited nonzero after a line built at
+  `lib/libalpm/dload.c:535` naming `The requested URL returned error: <three digits>` from a mirror,
+  together with `failed to retrieve some files` or `failed to synchronize all databases`;
 - moves the first active `Server` line of every `/etc/pacman.d/*mirrorlist` file after the last one before retrying,
   so the next mirror is first;
-- prints `pacman refresh failed with an invalid signature; retrying with another mirror first (retry N of 3)`
-  and tries again up to three retries,
+- adds two `--refresh` flags to each retry,
+  so pacman forces a fresh download of every sync database from the new mirror and cannot mix two mirror states;
+- prints `pacman refresh failed with an invalid signature; retrying with another mirror first (retry N of 3)` or
+  `pacman could not retrieve files from a mirror; retrying with another mirror first (retry N of 3)`,
+  and tries again up to `PACMAN_MIRROR_RETRY_COUNT` retries,
   four attempts in all;
 - exits with pacman's nonzero status when every retry failed,
   when no mirror list holds a second server,
   or
-  when the failure is any other error;
+  when the failure is any other error,
+  such as a full disk,
+  a package conflict,
+  or a target no repository holds,
+  keeping pacman's own words;
 - never edits `/etc/pacman.conf`,
   `SigLevel`,
   or signature checking,
@@ -358,25 +550,34 @@ The wrapper:
 Tradeoffs:
 the wrapper rotates every `*mirrorlist` file in `/etc/pacman.d`,
 so other repositories move to their next mirror too,
-and four attempts cap a persistent failure instead of walking the whole mirror list.
+four attempts cap a persistent failure instead of walking the whole mirror list,
+and a retry downloads every database again instead of trusting the previous mirror's files.
 It reaches pacman only when a Containerfile calls `pacman` by name on its `PATH`;
 a Containerfile invoking `/usr/bin/pacman` directly bypasses it.
 
 The source change is in `package/test-harness/core-matrix/src/pacman-mirror-retry.ts`,
 `package/test-harness/core-matrix/src/container-image-rebuild-on-changed-inputs.ts` and their unit tests.
+The unit tests use a stand-in `pacman` that prints captured pacman lines;
+they reach no real mirror.
 
 ## What does not work
 
 - `SigLevel = Optional DatabaseOptional` or `TrustAll` would accept an invalid signature;
   it weakens the security check and is not a fix.
 - Running `pacman --sync --refresh` again without changing the mirror list hits the same first mirror again:
-  pacman checks the signature after the download and has no server retry on that path,
+  pacman checks the database signature after the download and has no server retry on that path,
   and a new process resets its server error counts.
+- Running `pacman --sync --refresh` again after a package signature refusal hits the same first mirror for that
+  signature,
+  because the signature payload has no server list.
+- A retry that reuses the previous mirror's databases can mix two mirror states when the next mirror serves another
+  state;
+  the wrapper prevents that by adding two `--refresh` flags.
 - `pacman --sync --refresh --refresh` (`-Syy`) only forces a database refresh;
   it still starts at the first server.
 - Pinning or hand-picking one mirror only moves the failure to that mirror's bad days.
-- Pacman's 404 failover and three-soft-error server skip do not apply because the signature failure happens
-  after `_alpm_download` has finished and never calls `server_soft_error` or `curl_retry_next_server`.
+- Pacman's 404 failover does not apply to a signature payload pinned to one URL,
+  and the three-soft-error server skip only ends the transaction after the required signature has already failed.
 
 ## Upstream filing decision
 
@@ -391,12 +592,15 @@ The 6-constraint check:
    Pacman's architecture downloads database lists and signatures together,
    validates after the download,
    and has no retry to another server on invalid signatures.
+   Package signature payloads also carry only the URL that delivered their package,
+   with no server list to retry from.
    It is a behavior gap in upstream and CachyOS's fork,
    not a wording problem.
 2. Can upstream fix it?
    Yes,
    by retrying the database fetch from the next server after an invalid database signature,
-   or by checking the signature per server before accepting the list.
+   by checking the signature per server before accepting the list,
+   and by giving a package signature payload the package's server list or retrying it on the next server.
    The wrapper here is a consumer-side workaround because this repository cannot change the base image's pacman.
 3. Are they supporting this use case?
    Pacman already supports multiple mirrors,
@@ -423,15 +627,18 @@ Draft,
 do not file as-is:
 
 ~~~markdown
-Title: pacman --sync --refresh does not try another mirror when a database list has an invalid signature
+Title: pacman does not try another mirror for an invalid database signature or a refused package signature
 
 Expected: with several servers in the mirrorlist, an invalid database list signature from the first server
-should let pacman try the next server, as it does for HTTP 404.
+should let pacman try the next server, as it does for HTTP 404,
+and a package signature refused by one server should let pacman fetch that signature from the next server,
+as it already does for the package file.
 
 Actual: `alpm_db_update` downloads every database list and its `.sig` from the same server via `payload->fileurl`,
 validates after `_alpm_download` returns, and on an invalid signature sets `DB_STATUS_INVALID` and
 `ALPM_ERR_DB_INVALID_SIG` in `sync_db_validate` without calling `payload_next_server` or `curl_retry_next_server`
-again.
+again. A package signature payload is built from the package URL with no `servers` list,
+so a 404 or 572 response for the `.sig` file ends the transaction without another server.
 
 Reproduction:
 
@@ -441,16 +648,33 @@ Reproduction:
 3. Observed:
    `error: cachyos-extra-v4: signature from "CachyOS <admin@cachyos.org>" is invalid`
    `error: failed to synchronize all databases (unexpected error)`.
+4. For the package signature, serve a package file and answer 404 or 572 for its `.sig` file from the first
+   mirror, with a working mirror second, and run `pacman --sync --refresh --noconfirm <package>`.
+5. Observed:
+   `error: failed retrieving file '<package>.sig' from <host> : The requested URL returned error: 572`
+   `warning: failed to retrieve some files`
+   `error: failed to commit transaction (unexpected error)`.
 
 Suggested fix: in `alpm_db_update`, after `sync_db_validate` returns an invalid signature, retry that database's
 download from the next server before failing, or verify each downloaded list with its signature inside the
 download loop so an invalid mirror is skipped like an HTTP error while keeping `SigLevel` enforcement intact.
+For a package signature payload, give it the database's server list so `curl_retry_next_server` can fetch the
+signature from the next server, or retry the signature request on the next server on an HTTP error.
 ~~~
 
 ## What was checked in this round
 
-Written by Claude on 2026-12-26 from the brief and the harness runs in the repository.
+Written by Claude on 2026-12-30 from the brief,
+the source at CachyOS's fork commit `663941f641595667f4e21052ea54060414bfeec3`,
+the mirror list read in `docker.io/cachyos/cachyos-v4:latest`,
+and the unit tests in the repository.
 Not approved and not final.
+The unit tests in `package/test-harness/core-matrix/src/pacman-mirror-retry.unit.test.ts`
+failed before the wrapper change on the package retrieval and forced refresh cases,
+and passed after it;
+they use a stand-in `pacman`,
+not a live mirror.
 Open:
+no full image build against a mirror that refuses a package signature was run in this round,
 no report is filed,
 and the upstream duplicate search is unrun because filing is forbidden.

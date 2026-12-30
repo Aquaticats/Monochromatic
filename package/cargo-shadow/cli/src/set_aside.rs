@@ -8,7 +8,10 @@
 //! this step moves the refused crates down with `cargo update --package <name>@<version> --precise <candidate>`,
 //! in rounds,
 //! because a move can lock new transitive versions that need checking in turn.
-//! A refusal with no workable candidate stays a finding.
+//! When no older release of the refused crate resolves,
+//! it goes up the chain to the nearest requiring crate that was locked at an older version before this run
+//! and moves that crate back to its locked version (`required_by`).
+//! A refusal whose chain has no such crate stays a finding.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -156,12 +159,20 @@ use crate::registry::Registry;
 /// The choice of an older release for a refused version:
 /// the release-age and trust checks it must pass (split out of this module).
 mod older_release_choice;
+/// The chain that requires a refused version and the nearest older locked requiring crate (split out of this module).
+mod required_by;
 
 /// Imports the release-age refusals of one round (split out of this module).
 use self::older_release_choice::age_refusals;
 /// The candidate list for one refused version,
 /// re-exported so its path here is unchanged (split out of this module).
 pub use self::older_release_choice::set_aside_candidates;
+/// Imports the candidates of requiring crates to hold back,
+/// nearest first.
+use self::required_by::{
+    HeldBackCandidate,
+    hold_back_candidates,
+};
 
 /// How many rounds of moving refused crates are tried.
 /// Delegated pick under the owner's "Pick options as if I had picked them and invite veto when I say I'm back"
@@ -316,6 +327,66 @@ fn crates_locking(
 }
 
 /// What:
+/// `fn move_one(request, crate_dir, name, from_version, candidate) -> Result<bool, String>` runs one `cargo update --package
+/// name@from_version --precise candidate` in a crate root and says whether cargo accepted it.
+/// Why:
+/// Both a refused release's own older candidate and a requiring crate's old locked version move the same way,
+/// and a candidate cargo refuses prints its reply and lets the caller try the next one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function moveOne(args): Promise<boolean>
+/// ```
+fn move_one(
+    request: &SetAsideRequest,
+    crate_dir: &str,
+    name: &str,
+    from_version: &str,
+    candidate: &str,
+) -> Result<bool, String> {
+    // `let mut`: a binding that may change.
+    // Typed binding: `args: Vec<String>`.
+    // Macro `vec!`: builds or prints text (or a list) from a template.
+    let mut args: Vec<String> = vec![
+        "update".to_string(),
+        "--package".to_string(),
+        // Macro `format!`: builds or prints text (or a list) from a template.
+        format!("{name}@{from_version}"),
+        "--precise".to_string(),
+        candidate.to_string(),
+    ];
+    // Iterator step (`.iter()`/`.into_iter()`/`.cloned()`): walks the collection by reference or copies the items.
+    args.extend(request.forward.iter().cloned());
+    // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
+    let (ran, _claim): (Result<CargoOutcome, String>, Claim) =
+        // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
+        // `.map_err(...)`: converts the callee's error into this function's error type.
+        run_recording(
+            request.root,
+            crate_dir,
+            request.produced,
+            RunnerWork {
+                runner: request.runner,
+                directory: request.root.join(crate_dir),
+                args: &args,
+            },
+        )
+        .map_err(text_of)?;
+    // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
+    let outcome: CargoOutcome = ran?;
+    if outcome.ok {
+        return Ok(true);
+    }
+    // Macro `eprintln!`: builds or prints text (or a list) from a template.
+    eprintln!(
+        "cargo-shadow: {crate_dir}: cargo refused {name} {candidate} ({})",
+        outcome.output.trim()
+    );
+    // `Ok(...)`: builds the success or the failure variant of a `Result`.
+    return Ok(false);
+}
+
+/// What:
 /// `fn move_crate(request, crate_dir, refused, candidates) -> Result<String, String>` tries the candidates in order in one crate root with `cargo update --package name@version --precise candidate` and returns the first that cargo accepts,
 /// or the empty text.
 /// Why:
@@ -335,53 +406,121 @@ fn move_crate(
 ) -> Result<String, String> {
     // Iterator step (`.iter()`/`.into_iter()`/`.cloned()`): walks the collection by reference or copies the items.
     for candidate in candidates.iter().take(PRECISE_ATTEMPTS) {
-        // `let mut`: a binding that may change.
-        // Typed binding: `args: Vec<String>`.
-        // Macro `vec!`: builds or prints text (or a list) from a template.
-        let mut args: Vec<String> = vec![
-            // What:     `.to_string()` (also `.to_owned()`, `String::from`) copies borrowed or displayable text into a new owned `String` (sibling: `&str`, a borrowed view that owns nothing).
-            // Why:      A struct field or a returned value must own its text because it may outlive the place the text came from.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // String(value)  // JS strings are always owned values
-            // ```
-            "update".to_string(),
-            // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
-            "--package".to_string(),
-            // Macro `format!`: builds or prints text (or a list) from a template.
-            format!("{}@{}", refused.name, refused.version),
-            // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
-            "--precise".to_string(),
-            // `.clone()`: an independent owned copy.
-            candidate.clone(),
-        ];
-        // Iterator step (`.iter()`/`.into_iter()`/`.cloned()`): walks the collection by reference or copies the items.
-        args.extend(request.forward.iter().cloned());
-        // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
-        // Borrow `&request.root.join`: lends the value without copying or giving it away.
-        let (ran, _claim): (Result<crate::cargo_run::CargoOutcome, String>, Claim) =
-            // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
-            // Borrow `&request.root.join`: lends the value without copying or giving it away.
-            // `.map_err(...)`: converts the callee's error into this function's error type.
-            run_recording(request.root, crate_dir, request.produced, RunnerWork { runner: request.runner, directory: request.root.join(crate_dir), args: &args }).map_err(text_of)?;
-        // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
-        let outcome = ran?;
-        if outcome.ok {
+        let moved: bool = move_one(
+            request,
+            crate_dir,
+            &refused.name,
+            &refused.version,
+            candidate,
+        )?;
+        if moved {
             // `Ok(...)`: builds the success or the failure variant of a `Result`.
             // `.clone()`: an independent owned copy.
             return Ok(candidate.clone());
         }
-        // Macro `eprintln!`: builds or prints text (or a list) from a template.
-        eprintln!(
-            "cargo-shadow: {crate_dir}: cargo refused {} {candidate} ({})",
-            refused.name,
-            outcome.output.trim()
-        );
     }
     // `Ok(...)`: builds the success or the failure variant of a `Result`.
     // Constructor `String::new()`: an empty owned collection or a boxed value.
     return Ok(String::new());
+}
+
+/// What:
+/// `fn before_source_for(request, crate_dir) -> Option<&str>` returns the before lockfile text of one crate root.
+/// Why:
+/// The requiring chain is matched against the same crate root's before lockfile,
+/// and `request.before` follows the order of `request.crate_dirs`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const beforeSourceFor = (request: SetAsideRequest, crateDir: string): string | undefined => request.before[request.crateDirs.indexOf(crateDir)];
+/// ```
+fn before_source_for<'a>(
+    request: &'a SetAsideRequest,
+    crate_dir: &str,
+) -> Option<&'a str> {
+    for (index, directory) in request.crate_dirs.iter().enumerate() {
+        if directory == crate_dir {
+            return request.before.get(index).map(String::as_str);
+        }
+    }
+    return None;
+}
+
+/// What:
+/// `fn source_in<'a>(snapshots, crate_dir) -> &'a str` returns the current lockfile text of one crate root,
+/// or the empty text when no snapshot names it.
+/// Why:
+/// The requiring chain is computed from the current lockfile the set-aside loop just read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sourceIn = (snapshots: LockSnapshot[], crateDir: string): string => snapshots.find((s) => s.crateDir === crateDir)?.source ?? '';
+/// ```
+fn source_in<'a>(
+    snapshots: &'a [LockSnapshot],
+    crate_dir: &str,
+) -> &'a str {
+    for snapshot in snapshots {
+        if snapshot.crate_dir == crate_dir {
+            return snapshot.source_str();
+        }
+    }
+    return "";
+}
+
+/// What:
+/// `fn hold_back_requiring_crate(request, crate_dir, refusal, current_source) -> Result<Option<String>, String>` tries to
+/// move the nearest requiring crate that had an older locked version back to that version,
+/// returning the warning when one moved.
+/// Why:
+/// A refused release whose older releases do not resolve can still be removed by holding back the crate that brought it in,
+/// and the warning names the crate held back,
+/// the refused release and why.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function holdBackRequiringCrate(args): Promise<string | undefined>
+/// ```
+fn hold_back_requiring_crate(
+    request: &SetAsideRequest,
+    crate_dir: &str,
+    refusal: &TrustRefusal,
+    current_source: &str,
+) -> Result<Option<String>, String> {
+    // `let Some(...) else`: a root with no before snapshot has no older locked version to go back to.
+    let Some(before_source) = before_source_for(request, crate_dir) else {
+        return Ok(None);
+    };
+    let candidates: Vec<HeldBackCandidate> = hold_back_candidates(
+        current_source,
+        before_source,
+        &refusal.name,
+        &refusal.version,
+    )?;
+    for candidate in candidates {
+        let moved: bool = move_one(
+            request,
+            crate_dir,
+            &candidate.name,
+            &candidate.current_version,
+            &candidate.locked_version,
+        )?;
+        if !moved {
+            continue;
+        }
+        // Macro `format!`: builds or prints text (or a list) from a template.
+        return Ok(Some(format!(
+            "Set aside {}@{} and locked {} in {crate_dir}: it brought in {}@{} (release-age or trust policy), and no older release of {} resolves.",
+            candidate.name,
+            candidate.current_version,
+            candidate.locked_version,
+            refusal.name,
+            refusal.version,
+            refusal.name
+        )));
+    }
+    // `Ok(...)`: builds the success or the failure variant of a `Result`.
+    return Ok(None);
 }
 
 /// What:
@@ -490,11 +629,6 @@ pub fn set_aside_until_clean(request: &SetAsideRequest) -> Result<Vec<String>, S
             // Typed binding: `candidates: Vec<String>`.
             let candidates: Vec<String> =
                 set_aside_candidates(refusal, request, &rejected).map_err(message_of)?;
-            if candidates.is_empty() {
-                // Macro `eprintln!`: builds or prints text (or a list) from a template.
-                eprintln!("cargo-shadow: no older release can replace {key}; its finding stands");
-                continue;
-            }
             // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
             // Closure `|error|`: an anonymous function, like a TS arrow function.
             // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
@@ -504,20 +638,40 @@ pub fn set_aside_until_clean(request: &SetAsideRequest) -> Result<Vec<String>, S
                 read_locks(request.root, request.crate_dirs).map_err(text_of)?;
             // Borrow `&snapshots`: lends the value without copying or giving it away.
             for crate_dir in crates_locking(&snapshots, &key) {
-                // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
-                // Borrow `&crate_dir`: lends the value without copying or giving it away.
-                // Typed binding: `instead: String`.
-                let instead: String = move_crate(request, &crate_dir, refusal, &candidates)?;
-                if instead.is_empty() {
-                    // Macro `eprintln!`: builds or prints text (or a list) from a template.
+                if !candidates.is_empty() {
+                    // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
+                    // Borrow `&crate_dir`: lends the value without copying or giving it away.
+                    // Typed binding: `instead: String`.
+                    let instead: String = move_crate(request, &crate_dir, refusal, &candidates)?;
+                    if !instead.is_empty() {
+                        moved_any = true;
+                        // Macro `format!`: builds or prints text (or a list) from a template.
+                        warnings.push(format!("Set aside {key} (release-age or trust policy) and locked {instead} in {crate_dir}."));
+                        continue;
+                    }
+                }
+                let held_back_warning: Option<String> = hold_back_requiring_crate(
+                    request,
+                    &crate_dir,
+                    refusal,
+                    source_in(&snapshots, &crate_dir),
+                )?;
+                // `if let`/`let else`: continues only when the value fits the pattern, binding its parts.
+                if let Some(warning) = held_back_warning {
+                    moved_any = true;
+                    warnings.push(warning);
+                    continue;
+                }
+                // Macro `eprintln!`: builds or prints text (or a list) from a template.
+                if candidates.is_empty() {
+                    eprintln!(
+                        "cargo-shadow: no older release can replace {key}; its finding stands"
+                    );
+                } else {
                     eprintln!(
                         "cargo-shadow: {crate_dir}: no candidate for {key} resolved; its finding stands"
                     );
-                    continue;
                 }
-                moved_any = true;
-                // Macro `format!`: builds or prints text (or a list) from a template.
-                warnings.push(format!("Set aside {key} (release-age or trust policy) and locked {instead} in {crate_dir}."));
             }
         }
         if !moved_any {
