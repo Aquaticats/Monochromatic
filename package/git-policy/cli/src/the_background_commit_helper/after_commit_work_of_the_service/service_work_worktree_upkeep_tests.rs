@@ -258,3 +258,89 @@ fn the_upkeep_trims_the_timing_logs_a_short_command_left_too_long() {
     assert!(persons.exists(), "a person's file stays");
     remove(made.root.as_path());
 }
+
+/// What:
+///  The upkeep's daily pass ends the service of a removed worktree and removes its journal,
+///  note and socket.
+/// Why:
+///  A removed worktree's leftovers stayed until a person typed the command;
+///  this is the test that the upkeep clears them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// runTheUpkeep(); expect(journal).not.toExist(); expect(note).not.toExist(); expect(socket).not.toExist();
+/// ```
+#[test]
+fn the_upkeep_removes_the_journal_note_and_socket_of_a_removed_worktree() {
+    // The machine holds a repository and folders of its own for the units and journals.
+    let machine = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_instance_fixture_test_support::machine("upkeep-stop-units");
+    // The repository whose upkeep item runs.
+    let repository: PathBuf = machine.root.join("repository");
+    // A real repository for Git's own maintenance in the upkeep.
+    let _init = crate::running_the_real_git_program::the_word_a_typed_line_names_and_runs_git_for_it::transaction_git::run_git(
+        &git_context(),
+        &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest::new(
+            repository.as_path(),
+            &["init", "--quiet", "--initial-branch=main"],
+        ),
+    )
+    .expect("git init");
+    // The administrative directory of the removed worktree, which does not exist.
+    let git_dir: PathBuf = machine.linked("gone", false);
+    // The instance name hashed from that directory.
+    let instance: String = crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of(
+        git_dir.as_path(),
+    );
+    // The aged journal the removed worktree's service left.
+    let journal: PathBuf = machine.aged_settled_journal_of(instance.as_str());
+    // The note the sweep maps the instance by.
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_files_of_a_stopped_instance_note_beside_socket::record_worktree(
+        machine.runtime.as_path(),
+        instance.as_str(),
+        git_dir.as_path(),
+    )
+    .expect("the note of the removed worktree");
+    // The socket file a killed service leaves.
+    machine.a_killed_services_socket_of(instance.as_str());
+    // What: the handlers carry the machine's runtime and state folders, as the service's do.
+    // Why:  the pass looks at every instance of those folders.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const handlers = GitHandlers.newForATest(gitContext()).withAccountFolders(machine.runtime, machine.state);
+    // ```
+    let handlers: GitHandlers = GitHandlers::new_for_a_test(git_context())
+        .with_account_folders(machine.runtime.clone(), machine.state.clone());
+    // The upkeep item of a landed commit in that repository.
+    let item: WorkItem = WorkItem {
+        kind: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Maintenance,
+        repository: repository.clone(),
+        git_dir: repository.join(".git"),
+        branch_ref: String::from("refs/heads/main"),
+        oid: "0".repeat(crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat::Sha1.hex_length()),
+        parent: String::new(),
+        created: String::from("2026-01-01T00:00:00.000Z"),
+        tries: 0,
+        transport: false,
+    };
+    // The upkeep runs the sweep once.
+    let _verdict: Verdict = maintenance(&handlers, &item);
+    assert!(!journal.exists(), "the removed worktree's journal went");
+    assert!(
+        !crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_files_of_a_stopped_instance_note_beside_socket::note_path(
+            machine.runtime.as_path(),
+            instance.as_str(),
+        )
+        .exists(),
+        "the removed worktree's note went"
+    );
+    assert!(
+        !crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::socket_path(
+            machine.runtime.as_path(),
+            instance.as_str(),
+        )
+        .exists(),
+        "the removed worktree's socket file went"
+    );
+    remove(machine.root.as_path());
+}

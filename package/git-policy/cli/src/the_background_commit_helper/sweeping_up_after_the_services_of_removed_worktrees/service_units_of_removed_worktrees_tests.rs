@@ -1286,3 +1286,98 @@ fn a_repository_under_a_folder_drives_are_mounted_in_is_not_gone() {
         "its mount point went with the drive"
     );
 }
+
+/// What:
+///  A service of a worktree on a drive that is not mounted is never touched by the sweep:
+///  its note,
+///  socket file and journal all stay.
+/// Why:
+///  The missing directory under an empty mount point may come back,
+///  so the worktree is not proven gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// sweep(); expect(unmountedNote).toExist(); expect(unmountedSocket).toExist(); expect(unmountedJournal).toExist();
+/// ```
+#[test]
+fn the_sweep_leaves_a_service_on_a_drive_not_mounted_alone() {
+    let machine: Machine = machine("units-sweep-unmounted");
+    let mount_point: PathBuf = machine.root.join("drive-not-mounted");
+    std::fs::create_dir_all(mount_point.as_path()).expect("the empty mount point");
+    let git_dir: PathBuf = mount_point.join("repository/.git/worktrees/topic");
+    let instance: String = instance_of(git_dir.as_path());
+    let journal: PathBuf = machine.aged_settled_journal_of(instance.as_str());
+    record_worktree(
+        machine.runtime.as_path(),
+        instance.as_str(),
+        git_dir.as_path(),
+    )
+    .expect("the note of the unmounted worktree");
+    machine.a_killed_services_socket_of(instance.as_str());
+    let outcome: SweepOutcome = stop_units_of_gone_worktrees(&machine.folders());
+    assert!(outcome.stopped.is_empty(), "{outcome:?}");
+    assert!(
+        note_path(machine.runtime.as_path(), instance.as_str()).exists(),
+        "the unmounted worktree's note stays"
+    );
+    assert!(
+        socket_path(machine.runtime.as_path(), instance.as_str()).exists(),
+        "the unmounted worktree's socket file stays"
+    );
+    assert!(journal.exists(), "its journal stays");
+    remove(machine.root.as_path());
+}
+
+/// What:
+///  The sweep ends the service of a gone worktree in one repository
+///  and leaves a living repository's service,
+///  note and journal untouched.
+/// Why:
+///  The sweep looks at every instance of the account,
+///  and a living worktree's service is never its to touch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// sweep(); expect(goneJournal).not.toExist(); expect(liveNote).toExist(); expect(liveSocket).toExist(); expect(liveJournal).toExist();
+/// ```
+#[test]
+fn the_sweep_leaves_the_service_of_another_repository_that_lives_alone() {
+    let machine: Machine = machine("units-sweep-other-repository");
+    let gone: PathBuf = machine.linked("gone", false);
+    let gone_instance: String = instance_of(gone.as_path());
+    let gone_journal: PathBuf = machine.aged_settled_journal_of(gone_instance.as_str());
+    record_worktree(
+        machine.runtime.as_path(),
+        gone_instance.as_str(),
+        gone.as_path(),
+    )
+    .expect("the gone worktree's note");
+    machine.a_killed_services_socket_of(gone_instance.as_str());
+    let live_git_dir: PathBuf = machine.root.join("other-repository/.git/worktrees/live");
+    std::fs::create_dir_all(live_git_dir.as_path()).expect("the other repository's worktree");
+    let live_instance: String = instance_of(live_git_dir.as_path());
+    let live_journal: PathBuf = machine.aged_settled_journal_of(live_instance.as_str());
+    record_worktree(
+        machine.runtime.as_path(),
+        live_instance.as_str(),
+        live_git_dir.as_path(),
+    )
+    .expect("the living repository's note");
+    machine.a_killed_services_socket_of(live_instance.as_str());
+    let outcome: SweepOutcome = stop_units_of_gone_worktrees(&machine.folders());
+    assert_eq!(outcome.stopped, vec![gone_instance.clone()]);
+    assert!(!gone_journal.exists(), "the gone worktree's journal went");
+    assert!(
+        note_path(machine.runtime.as_path(), live_instance.as_str()).exists(),
+        "the living repository's note stays"
+    );
+    assert!(
+        socket_path(machine.runtime.as_path(), live_instance.as_str()).exists(),
+        "the living repository's socket file stays"
+    );
+    assert!(
+        live_journal.exists(),
+        "the living repository's journal stays"
+    );
+    remove(machine.root.as_path());
+}

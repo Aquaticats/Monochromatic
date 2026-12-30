@@ -439,6 +439,22 @@ pub fn run(arguments: &[String]) -> i32 {
     }
     // The unit instance names the worktree this service is for; a message about any other worktree is refused.
     settings.instance = named_instance;
+    // What: the runtime and state folders the upkeep's daily stop-units pass reads, when both are known.
+    // Why:  the pass looks at every instance of the account, and a unit's journal names the state folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (settings.instance && stateOfJournal(context.journal, settings.instance) && runtimeOfAddress(address)) settings.accountFolders = [runtime, state];
+    // ```
+    if let Some(instance) = settings.instance.as_deref()
+        && let Some(state) = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_journal_folder_of_an_instance::state_dir_of_journal(
+            context.journal.as_path(),
+            instance,
+        )
+        && let Some(runtime) = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_host_of_a_worktree::runtime_directory_of_a_service_address(&address)
+    {
+        settings.account_folders = Some((runtime, state));
+    }
     // Every later entry carries the release and the instance.
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::set_context(
         settings.release.as_str(),

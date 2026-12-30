@@ -79,6 +79,19 @@ pub struct GitHandlers {
     /// which the two looks raise while they run so the service does not exit idle.
     /// `None` in a control that runs the handlers without a serving loop.
     busy: Option<std::sync::Arc<std::sync::atomic::AtomicUsize>>,
+    /// What:
+    ///  The runtime folder and the state folder of the account whose units the upkeep clears,
+    ///  as a pair of owned paths.
+    /// Why:
+    ///  The daily stop-units pass looks at every instance of the account,
+    ///  and a control gives the handlers folders of its own.
+    ///  `None` in a development run without an instance and in a control that names none.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const accountFolders: [string, string] | undefined;
+    /// ```
+    account_folders: Option<(PathBuf, PathBuf)>,
     /// The awaited settle a fast-forward of a pushed branch hands to the merge folder,
     /// which the command that runs this service supplies.
     pub(crate) settle_failed_merge_on_a_task:
@@ -103,6 +116,7 @@ impl GitHandlers {
             #[cfg(test)]
             push_environment: Vec::new(),
             busy: None,
+            account_folders: None,
             settle_failed_merge_on_a_task,
         };
     }
@@ -130,6 +144,42 @@ impl GitHandlers {
     /// when these handlers keep one.
     pub(crate) fn busy(&self) -> Option<std::sync::Arc<std::sync::atomic::AtomicUsize>> {
         return self.busy.clone();
+    }
+
+    /// What:
+    ///  The same handlers with the runtime and state folders of the account they clear units in.
+    /// Why:
+    ///  The service hands them in once,
+    ///  and a control names folders of its own instead of this account's.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// handlers.withAccountFolders(runtime, state)
+    /// ```
+    pub(crate) fn with_account_folders(
+        mut self,
+        runtime_dir: PathBuf,
+        state_dir: PathBuf,
+    ) -> GitHandlers {
+        self.account_folders = Some((runtime_dir, state_dir));
+        return self;
+    }
+
+    /// What:
+    ///  The runtime and state folders this service clears units in,
+    ///  when it knows both.
+    /// Why:
+    ///  The daily stop-units pass of the upkeep runs only where both places are known.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const folders = handlers.accountFolders; // [string, string] | undefined
+    /// ```
+    pub(crate) fn account_folders(&self) -> Option<(&Path, &Path)> {
+        return self
+            .account_folders
+            .as_ref()
+            .map(|(runtime, state)| return (runtime.as_path(), state.as_path()));
     }
 
     /// The same handlers with variables added to the environment of every push;
@@ -213,6 +263,7 @@ impl GitHandlers {
             #[cfg(test)]
             push_environment: self.push_environment.clone(),
             busy: self.busy.clone(),
+            account_folders: self.account_folders.clone(),
             settle_failed_merge_on_a_task: self.settle_failed_merge_on_a_task,
         };
     }
