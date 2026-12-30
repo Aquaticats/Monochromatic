@@ -65,6 +65,14 @@ const TEST_SHA_PREFIX_CHARACTERS = 11;
 const TEST_BOUND_MILLISECONDS = 5_000;
 
 /**
+ How long a test that acts on what a started program did waits for that program at most.
+
+ The wait ends when the program did it, so this only ends a test whose program never does. Two seconds were too few for
+ Node to start and ask once on a busy GitHub runner (run 52646662920).
+ */
+const SLOW_START_BOUND_MILLISECONDS = 60_000;
+
+/**
  The absence of a file's text, which a read of a file that is not there answers with.
  */
 const NO_FILE_TEXT: unique symbol = Symbol('the runs list file holds no text at this path');
@@ -1413,15 +1421,15 @@ await describe({
               words: [
                 '--run=100',
                 `--file=${fixture.list}`,
-                '--deadline-seconds=5',
+                `--deadline-seconds=${SLOW_START_BOUND_MILLISECONDS / 1_000}`,
                 '--period-seconds=0.02',
-                '--seconds-between-asks=1',
+                `--seconds-between-asks=${SLOW_START_BOUND_MILLISECONDS / 1_000}`,
               ],
             },);
             await waitUntil({
               what: 'the wait to ask GitHub about run 100',
               condition: async () => (await runCheckCallCountOf({ fixture, runId: 100, },)) === 1,
-              timeoutMilliseconds: 2_000,
+              timeoutMilliseconds: SLOW_START_BOUND_MILLISECONDS,
             },);
             await writeList({
               file: fixture.list,
@@ -1436,6 +1444,7 @@ await describe({
             expect(ran.stderr,).toBe('',);
             expect(await runCheckCallCountOf({ fixture, runId: 100, },),).toBe(1,);
           },
+          timeout: SLOW_START_BOUND_MILLISECONDS * 2,
         },),
         it({
           name: 'asks GitHub once while the stale completed line stands and the restarted run goes on',

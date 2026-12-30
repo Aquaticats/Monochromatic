@@ -115,6 +115,18 @@ const HOST_ANSWER_BOUND_MS = 10_000;
 const SILENCE_PAST_THE_BOUND_MS: number = HOST_ANSWER_BOUND_MS + 500;
 
 /**
+ Bytes one standard output progress line carries, the read buffer size of the
+ guest script `windows-machine-guest-scripts.ts`.
+ */
+const GUEST_STREAM_CHUNK_BYTES = 8_192;
+
+/**
+ Progress chunks the large-output case streams: four mebibytes in all, so a
+ result that kept the stream would hold that many bytes.
+ */
+const LARGE_OUTPUT_CHUNKS = 512;
+
+/**
  Stand-in ssh and scp program path.
  */
 const SSH_STAND_IN = join(
@@ -1206,10 +1218,10 @@ await describe({
               words: ['Write-Output', 'hi',],
             },);
             expect(result.exitCode,).toBe(7,);
-            expect(result.stdout,).toBe('first\nutf8: ü\n',);
-            expect(result.stderr,).toBe('err: ü\n',);
-            expect(result.stdoutBytes?.toString('utf8',),).toBe('first\nutf8: ü\n',);
-            expect(result.stderrBytes?.toString('utf8',),).toBe('err: ü\n',);
+            expect(result.stdout,).toBe('',);
+            expect(result.stderr,).toBe('',);
+            expect(result.stdoutBytes?.byteLength ?? 0,).toBe(0,);
+            expect(result.stderrBytes?.byteLength ?? 0,).toBe(0,);
             expect(result.streamed,).toBe(true,);
             const outChunks = arrivals.filter(function isOut(entry,) {
               return entry.stream === 'out';
@@ -1232,6 +1244,67 @@ await describe({
               '""',
             ],);
             await hyperVBackend.destroy({ word: 'win-stream', },);
+          },
+        );
+      },
+      timeout: 180_000,
+    },),
+    it({
+      name: 'streams a large output to its sinks without keeping it in the result',
+      fn: async () => {
+        const world = await worldOf({},);
+        await withEnv(
+          envOf({
+            root: world.root,
+            state: world.state,
+          },),
+          async () => {
+            await makeBase();
+            await hyperVBackend.create({
+              host: 'x13-win',
+              image: 'windows',
+              memoryGiB: 1,
+              name: 'win-large',
+              vcpus: 2,
+            },);
+            /**
+             One chunk of the long output, the guest script's own read size.
+             */
+            const chunkBase64 = Buffer.alloc(
+              GUEST_STREAM_CHUNK_BYTES,
+              'x',
+            )
+              .toString('base64',);
+            await world.setWorld({
+              execStatus: 0,
+              windowsExecChunks: Array.from(
+                { length: LARGE_OUTPUT_CHUNKS, },
+                function oneChunk() {
+                  return { stream: 'O', textBase64: chunkBase64, };
+                },
+              ),
+            },);
+            let receivedChunks = 0;
+            let receivedBytes = 0;
+            const result = await hyperVBackend.exec({
+              name: 'win-large',
+              onStderr: function gotErr() {},
+              onStdout: function gotOut(chunk: Buffer,) {
+                receivedChunks += 1;
+                receivedBytes += chunk.length;
+              },
+              standardInput: 'end',
+              words: ['Write-Output', 'hi',],
+            },);
+            expect(result.exitCode,).toBe(0,);
+            expect(result.streamed,).toBe(true,);
+            expect(receivedChunks,).toBe(LARGE_OUTPUT_CHUNKS,);
+            expect(receivedBytes,).toBe(LARGE_OUTPUT_CHUNKS * GUEST_STREAM_CHUNK_BYTES,);
+            expect(result.stdout.length,).toBe(0,);
+            expect(result.stderr.length,).toBe(0,);
+            expect(result.stdoutBytes?.byteLength ?? 0,).toBe(0,);
+            expect(result.stderrBytes?.byteLength ?? 0,).toBe(0,);
+            await hyperVBackend.destroy({ word: 'win-large', },);
           },
         );
       },

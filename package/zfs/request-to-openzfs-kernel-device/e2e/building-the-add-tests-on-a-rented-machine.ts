@@ -15,7 +15,7 @@ import {
 import { join, } from 'node:path';
 
 import {
-  addSuiteListFilterset,
+  addSuiteAllListFilterset,
 } from './the-add-suite-selected-modules.ts';
 import {
   shellQuote,
@@ -82,8 +82,8 @@ export function rentedAddTestsBuildScript(): string {
     'set -eu',
     'cd package/git-policy/cli',
     'export CARGO_TARGET_DIR=/root/add-tests-target',
-    'cargo nextest archive --release --locked --features test-only-switches --test native_binary --archive-file /root/add-tests.tar.zst',
-    `cargo nextest list --release --locked --features test-only-switches --test native_binary --run-ignored all --filterset ${shellQuote(addSuiteListFilterset(),)} --message-format json > /root/add-tests-list.json`,
+    'cargo nextest archive --release --locked --features test-only-switches --lib --test native_binary --archive-file /root/add-tests.tar.zst',
+    `cargo nextest list --release --locked --features test-only-switches --lib --test native_binary --run-ignored all --filterset ${shellQuote(addSuiteAllListFilterset(),)} --message-format json > /root/add-tests-list.json`,
     'cp "$(command -v cargo-nextest)" /root/add-tests-cargo-nextest',
     'cp Cargo.toml /root/add-tests-Cargo.toml',
     'cp .config/nextest.toml /root/add-tests-nextest.toml',

@@ -278,8 +278,10 @@ async function windowsExecWithOneRetry({
 /**
  Runs one command in a ready Windows machine through PowerShell Direct,
  streaming both streams as they arrive and answering them once its exit code
- is known. A command that never started after the transient Hyper-V socket
- failure is tried one more time; a command that started is never run twice.
+ is known. A stream given a sink arrives there chunk by chunk and is not kept,
+ so the result holds no copy of that stream. A command that never started
+ after the transient Hyper-V socket failure is tried one more time; a command
+ that started is never run twice.
 
  The command has no time limit. Only the wait for it to start is bounded, and
  a connection that breaks, a machine that is gone or a host that stops
@@ -292,9 +294,9 @@ async function windowsExecWithOneRetry({
 
  @param note - ready note of the machine
 
- @param onStderr - stderr chunk sink, when any
+ @param onStderr - stderr chunk sink, when any; a stream it takes is not kept for the result
 
- @param onStdout - stdout chunk sink, when any
+ @param onStdout - stdout chunk sink, when any; a stream it takes is not kept for the result
 
  @param signal - abort signal that ends the command in the machine
 
