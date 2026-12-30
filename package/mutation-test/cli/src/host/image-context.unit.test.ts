@@ -309,6 +309,118 @@ await describe({
       },
     },),
     it({
+      name: 'stages a sparse checkout without refusing tracked files it leaves out',
+      fn: async () => {
+        await using source = await makeCheckout();
+        /**
+         Tracked game file the sparse checkout leaves out of the working tree.
+         */
+        const gameIgnore = 'package/game/gold-inside-out/.gitignore';
+        await mkdir(
+          join(
+            source.path,
+            'package/game/gold-inside-out',
+          ),
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            source.path,
+            gameIgnore,
+          ),
+          '/target/\n',
+        );
+        await spawn(
+          standingGitProgram,
+          [
+            '-C',
+            source.path,
+            'add',
+            gameIgnore,
+          ],
+          {
+            cwd: source.path,
+            env: fixtureGitEnvironment(),
+          },
+        );
+        await spawn(
+          standingGitProgram,
+          [
+            '-C',
+            source.path,
+            '-c',
+            'user.name=Fixture',
+            '-c',
+            'user.email=fixture@example.com',
+            'commit',
+            '--quiet',
+            '-m',
+            'fixture',
+            '--',
+            gameIgnore,
+          ],
+          {
+            cwd: source.path,
+            env: fixtureGitEnvironment(),
+          },
+        );
+        await spawn(
+          standingGitProgram,
+          [
+            '-C',
+            source.path,
+            'sparse-checkout',
+            'set',
+            '--no-cone',
+            '/*',
+            '!/package/game/',
+          ],
+          {
+            cwd: source.path,
+            env: fixtureGitEnvironment(),
+          },
+        );
+        expect(
+          await exists(
+            join(
+              source.path,
+              gameIgnore,
+            ),
+          ),
+        ).toBe(false,);
+        /**
+         Disposable parent for the staged context.
+         */
+        await using contexts = await mkdtempDisposable(
+          join(
+            scratchRoot(),
+            'mutation-image-sparse-contexts-',
+          ),
+        );
+        await using context = await createRuntimeImageContext({
+          repoRoot: source.path,
+          parentDirectory: contexts.path,
+        },);
+        expect(
+          await readFile(
+            join(
+              context.path,
+              'keep.txt',
+            ),
+            'utf8',
+          ),
+        ).toBe('kept\n',);
+        expect(
+          await exists(
+            join(
+              context.path,
+              'package/game',
+            ),
+          ),
+        ).toBe(false,);
+      },
+    },),
+    it({
       name: 'ignores a temporary file that vanishes before it is copied',
       fn: async () => {
         await using source = await makeCheckout();

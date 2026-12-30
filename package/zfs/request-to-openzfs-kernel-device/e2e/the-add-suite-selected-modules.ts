@@ -146,6 +146,78 @@ export const ADD_SUITE_MODULES: readonly AddSuiteModule[] = [
 ] as const;
 
 /**
+ The module label the removal-lineage library arms share carries.
+ */
+export const REMOVAL_LINEAGE_ARM_MODULE_NAME: string = 'removal_lineage_arms';
+
+/**
+ The share log folder and artifact name the removal-lineage library arms share carries.
+ */
+export const REMOVAL_LINEAGE_ARM_SHARE_LOG_FOLDER: string = `suite-share-${REMOVAL_LINEAGE_ARM_MODULE_NAME}`;
+
+/**
+ The full nextest names of the removal-lineage library arms, which run in the library test binary.
+ */
+export const REMOVAL_LINEAGE_ARM_TEST_NAMES: readonly string[] = [
+  'removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_guest_arm_tests::the_removal_lineage_guest_arms',
+  'removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_resume_guest_arm_tests::the_removal_resume_guest_arms',
+  'removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms',
+  'removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_guest_arm_tests::the_removal_completion_guest_arms',
+];
+
+/**
+ Whether a full nextest name belongs to the removal-lineage library arms.
+
+ @param name - full nextest test name
+
+ @returns whether the name is one of the removal-lineage library arms
+
+ @example
+ ```ts
+ isRemovalLineageArmTestName('removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_guest_arm_tests::the_removal_lineage_guest_arms');
+ ```
+ */
+export function isRemovalLineageArmTestName(name: string,): boolean {
+  return REMOVAL_LINEAGE_ARM_TEST_NAMES.includes(name,);
+}
+
+/**
+ Whether a suite-only word selects the library removal arms program, as the workflow job condition does.
+
+ @param suiteOnly - the suite-only word, empty for the whole suite
+
+ @returns whether the library program is built and shared for this run
+
+ @example
+ ```ts
+ suiteOnlySelectsLibraryProgram('the_removal_lineage_guest_arms'); // true
+ ```
+ */
+export function suiteOnlySelectsLibraryProgram(suiteOnly: string,): boolean {
+  if (suiteOnly === '')
+    return true;
+  return REMOVAL_LINEAGE_ARM_TEST_NAMES.some(function namesArm(fullName: string,): boolean {
+    return suiteOnly.includes(fullName.slice(fullName.lastIndexOf('::',) + 2),);
+  },);
+}
+
+/**
+ Whether a suite-only word selects the present native_binary program, as the workflow job condition does.
+
+ @param suiteOnly - the suite-only word, empty for the whole suite
+
+ @returns whether the present program is built and shared for this run
+
+ @example
+ ```ts
+ suiteOnlySelectsPresentProgram('zfs_add_guest'); // true
+ ```
+ */
+export function suiteOnlySelectsPresentProgram(suiteOnly: string,): boolean {
+  return (suiteOnly === '') || (!suiteOnlySelectsLibraryProgram(suiteOnly,));
+}
+
+/**
  The guest modules selected only when a suite-only word names them, never by the ordinary or joined plan.
  */
 export const MEASUREMENT_ONLY_MODULE_NAMES: readonly string[] = [
@@ -202,9 +274,9 @@ export const ADD_SUITE_MAIN_MODULE: string = (function mainModule(): string {
 })();
 
 /**
- The `test(<module>::)` terms that list the selected modules with nextest.
+ The `test(<module>::)` terms that list the selected present modules with nextest.
 
- @returns the nextest filterset expression selecting every selected module
+ @returns the nextest filterset expression selecting every selected present module
 
  @example
  ```ts
@@ -220,6 +292,41 @@ export function addSuiteListFilterset(): string {
 }
 
 /**
+ The `test(=<name>)` terms that list the removal-lineage library arms with nextest.
+
+ @returns the nextest filterset expression selecting every removal-lineage library arm
+
+ @example
+ ```ts
+ addSuiteLibraryListFilterset();
+ ```
+ */
+export function addSuiteLibraryListFilterset(): string {
+  return REMOVAL_LINEAGE_ARM_TEST_NAMES
+    .map(function removalArmTerm(name: string,): string {
+      return `test(=${name})`;
+    },)
+    .join(' | ',);
+}
+
+/**
+ The nextest list filterset selecting the present modules and the removal-lineage library arms.
+
+ @returns both filtersets joined as one expression
+
+ @example
+ ```ts
+ addSuiteAllListFilterset();
+ ```
+ */
+export function addSuiteAllListFilterset(): string {
+  return [
+    addSuiteListFilterset(),
+    addSuiteLibraryListFilterset(),
+  ].join(' | ',);
+}
+
+/**
  Whether a full nextest name belongs to a selected module.
 
  @param name - a full nextest test name
@@ -232,6 +339,8 @@ export function addSuiteListFilterset(): string {
  ```
  */
 export function isAddSuiteTestName(name: string,): boolean {
+  if (isRemovalLineageArmTestName(name,))
+    return true;
   for (const { name: module, } of ADD_SUITE_MODULES) {
     if (name.startsWith(`${module}::`,))
       return true;
@@ -252,6 +361,8 @@ export function isAddSuiteTestName(name: string,): boolean {
  ```
  */
 export function addSuiteMeasuredKeyOf(name: string,): string {
+  if (isRemovalLineageArmTestName(name,))
+    return name.slice(name.lastIndexOf('::',) + 2,);
   for (const { name: module, } of ADD_SUITE_MODULES) {
     if (name.startsWith(`${module}::`,))
       return name.slice(module.length + 2,);

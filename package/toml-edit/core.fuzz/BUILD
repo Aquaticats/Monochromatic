@@ -17,7 +17,7 @@ adhoc_tool(
         "//:sandbox_setup",
         "//:sandbox_root_inputs",
         "//:sandbox_tools_without_built_config_oxlint",
-        "//:workspace_sources_package_toml-edit_core.fuzz",
+        "//:workspace_sources_package_toml-edit_core.fuzz_without_built_toml-edit_core_neutral",
         "//:external_inputs_package_toml-edit_core.fuzz",
     ],
     workdir=".",
@@ -41,7 +41,8 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        "//:workspace_sources_package_toml-edit_core.fuzz",
+        "//package/toml-edit/core:build.js.browser",
+        "//:workspace_sources_package_toml-edit_core.fuzz_without_built_toml-edit_core_neutral",
     ],
     workdir=".",
     environment="workspace",
@@ -242,7 +243,8 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        "//:workspace_sources_package_toml-edit_core.fuzz",
+        "//package/toml-edit/core:build.js.browser",
+        "//:workspace_sources_package_toml-edit_core.fuzz_without_built_toml-edit_core_neutral",
     ],
     workdir=".",
     environment="workspace",
@@ -633,7 +635,8 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        "//:workspace_sources_package_toml-edit_core.fuzz",
+        "//package/toml-edit/core:build.js.browser",
+        "//:workspace_sources_package_toml-edit_core.fuzz_without_built_toml-edit_core_neutral",
     ],
     workdir=".",
     environment="workspace",

@@ -5665,6 +5665,28 @@ files(
         "package/type-guard/core/**",
     ],
 )
+files(
+    name="workspace_sources_package_toml-edit_core.conformance_without_built_toml-edit_core_neutral",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/toml-edit/core/**",
+        "package/type-guard/core/**",
+        "!package/toml-edit/core/dist/final/neutral/**",
+    ],
+)
 
 files(
     name="workspace_sources_package_toml-edit_core.fuzz",
@@ -5687,6 +5709,30 @@ files(
         "package/test-harness/core-sandbox/**",
         "package/toml-edit/core/**",
         "package/type-guard/core/**",
+    ],
+)
+files(
+    name="workspace_sources_package_toml-edit_core.fuzz_without_built_toml-edit_core_neutral",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/fuzz/coverage-gate/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/ownership-marker/foreign-borrowed/**",
+        "package/test-fixture/toml-edit/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/toml-edit/core/**",
+        "package/type-guard/core/**",
+        "!package/toml-edit/core/dist/final/neutral/**",
     ],
 )
 
