@@ -221,10 +221,10 @@ fn visit_one_entry<V: PathWalk>(
     parent: Option<&std::fs::File>,
     name: &OsStr,
 ) -> Option<Result<(), String>> {
-    if let Some(limit) = state.control {
-        if limit.should_stop(state.position) {
-            return None;
-        }
+    if let Some(limit) = state.control
+        && limit.should_stop(state.position)
+    {
+        return None;
     }
     return Some(
         state
@@ -256,16 +256,15 @@ fn run_one_slice<V: PathWalk>(
     // The inner `None` is a folder that is not there, held so its other paths are not opened again.
     let mut cached: Option<(PathBuf, Option<std::fs::File>)> = None;
     let mut slice: V::Slice = walker.new_slice();
-    for position in start..end {
-        if let Some(limit) = control {
-            if limit.should_stop(position) {
-                return SliceOutcome {
-                    output: None,
-                    refusal: None,
-                };
-            }
+    for (position, item) in items.iter().enumerate().take(end).skip(start) {
+        if let Some(limit) = control
+            && limit.should_stop(position)
+        {
+            return SliceOutcome {
+                output: None,
+                refusal: None,
+            };
         }
-        let item: &V::Item = &items[position];
         let state: SliceVisit<'_, V> = SliceVisit {
             walker,
             slice: &mut slice,
@@ -348,8 +347,8 @@ pub(super) fn walk_paths_through_visitor<V: PathWalk + 'static>(
 }
 
 /// What:
-///  Walk one item per tracked path below `root_path` on `workers` threads at most,
-///  or on the calling thread when there is one worker or no entry.
+///  Walk one item per tracked path below `root_path` on `asked_workers` threads at most,
+///  or on the calling thread when there is one worker or at most one entry.
 /// Why:
 ///  A control states the worker count it wants to compare,
 ///  and the shipped walk gives it the host's budget.
@@ -362,11 +361,11 @@ pub(super) fn walk_paths_through_visitor_with_workers<V: PathWalk + 'static>(
     root_path: &Path,
     items: Vec<V::Item>,
     visitor: V,
-    workers: usize,
+    asked_workers: usize,
 ) -> Result<Vec<V::Output>, String> {
     let root: std::fs::File = open_walk_root(root_path)?;
-    let workers: usize = workers.max(1);
-    if items.is_empty() || workers == 1 {
+    let workers: usize = asked_workers.min(items.len()).max(1);
+    if workers == 1 {
         let outcome: SliceOutcome<V> =
             run_one_slice(&root, items.as_slice(), &visitor, 0, items.len(), None);
         if let Some((_position, reason)) = outcome.refusal {
@@ -377,7 +376,6 @@ pub(super) fn walk_paths_through_visitor_with_workers<V: PathWalk + 'static>(
         };
         return Ok(vec![output]);
     }
-    let workers: usize = workers.min(items.len());
     let root_handle: Arc<std::fs::File> = Arc::new(root);
     let items_handle: Arc<[V::Item]> = Arc::from(items);
     let walker_handle: Arc<V> = Arc::new(visitor);

@@ -360,12 +360,12 @@ impl PathWalk for TwoRefusalWalk {
             return Err(String::from("the later refusal"));
         }
         if item.index == self.earlier {
-            let state = self.state.0.lock().expect("the gate's lock");
+            let held = self.state.0.lock().expect("the gate's lock");
             let (state, timeout) = self
                 .state
                 .1
-                .wait_timeout_while(state, Duration::from_secs(5), |state| {
-                    return !state.later_refused;
+                .wait_timeout_while(held, Duration::from_secs(5), |waiting| {
+                    return !waiting.later_refused;
                 })
                 .expect("the gate's wait");
             if timeout.timed_out() || !state.later_refused {
@@ -448,14 +448,14 @@ impl PathWalk for StopWalk {
     ) -> Result<(), String> {
         self.seen.lock().expect("the seen lock").push(item.index);
         if item.index == self.later_start {
-            let mut state = self.state.0.lock().expect("the gate's lock");
-            state.later_started = true;
+            let mut held = self.state.0.lock().expect("the gate's lock");
+            held.later_started = true;
             self.state.1.notify_all();
             let (state, timeout) = self
                 .state
                 .1
-                .wait_timeout_while(state, Duration::from_secs(5), |state| {
-                    return !state.refusal_made;
+                .wait_timeout_while(held, Duration::from_secs(5), |waiting| {
+                    return !waiting.refusal_made;
                 })
                 .expect("the gate's wait");
             if timeout.timed_out() || !state.refusal_made {
@@ -464,12 +464,12 @@ impl PathWalk for StopWalk {
             return Ok(());
         }
         if item.index == self.earlier {
-            let state = self.state.0.lock().expect("the gate's lock");
+            let held = self.state.0.lock().expect("the gate's lock");
             let (mut state, timeout) = self
                 .state
                 .1
-                .wait_timeout_while(state, Duration::from_secs(5), |state| {
-                    return !state.later_started;
+                .wait_timeout_while(held, Duration::from_secs(5), |waiting| {
+                    return !waiting.later_started;
                 })
                 .expect("the gate's wait");
             if timeout.timed_out() || !state.later_started {
@@ -506,8 +506,8 @@ fn a_refusal_in_one_part_ends_the_other_parts_soon() {
     let refusal: String = walk_paths_through_visitor_with_workers(root.as_path(), items, walker, 2)
         .expect_err("the walk refused");
     assert_eq!(refusal, "the first refusal");
-    let seen: Vec<usize> = seen.lock().expect("the seen lock").clone();
-    let later_visits: usize = seen
+    let visited: Vec<usize> = seen.lock().expect("the seen lock").clone();
+    let later_visits: usize = visited
         .iter()
         .filter(|index| return **index >= later_start)
         .count();

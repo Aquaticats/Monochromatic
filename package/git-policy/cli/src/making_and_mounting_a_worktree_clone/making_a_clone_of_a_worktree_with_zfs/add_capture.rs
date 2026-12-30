@@ -414,8 +414,8 @@ fn capture_the_source_with(
     // try { walk(); } catch (reason) { throw new Error(`${reason}. Once that is mended, ...`); }
     // ```
     let walked = match workers {
-        Some(workers) => {
-            walk_paths_through_visitor_with_workers(input.source_root, entries, walk, workers)
+        Some(asked) => {
+            walk_paths_through_visitor_with_workers(input.source_root, entries, walk, asked)
         }
         None => walk_paths_through_visitor(input.source_root, entries, walk),
     };

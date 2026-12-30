@@ -150,9 +150,7 @@ fn prove_the_clone_with_worker_count(
     };
     let entries: Vec<CapturedEntry> = capture.entries.clone();
     let walked = match workers {
-        Some(workers) => {
-            walk_paths_through_visitor_with_workers(clone_root, entries, walk, workers)
-        }
+        Some(asked) => walk_paths_through_visitor_with_workers(clone_root, entries, walk, asked),
         None => walk_paths_through_visitor(clone_root, entries, walk),
     };
     let _slices: Vec<()> = walked?;
@@ -181,9 +179,7 @@ impl PathWalk for ProofWalk {
         return entry.path.as_slice();
     }
 
-    fn new_slice(&self) -> () {
-        return ();
-    }
+    fn new_slice(&self) {}
 
     fn visit(
         &self,
@@ -207,8 +203,7 @@ impl PathWalk for ProofWalk {
     fn finish(
         &self,
         _slice: (),
-    ) -> () {
-        return ();
+    ) {
     }
 }
 
