@@ -8,7 +8,8 @@ and `gh repo view` confirmed `Aquaticats/Monochromatic` on 2026-12-16.
 
 Status:
 confirmed implementation plan from grill-me review.
-The controller and its native monitor are under test on the implementation branch.
+The controller and its native monitor are not on any branch or pull request.
+No package of that name stands in `package/pi-plugin` on 2026-12-30.
 The user-facing launcher is not active.
 Authored 2026-08-29.
 
@@ -165,7 +166,8 @@ No user preference questions remain open.
 
 ### Pi extension seams
 
-Installed Pi is `@earendil-works/pi-coding-agent` `0.84.3`.
+The source facts below were checked against `@earendil-works/pi-coding-agent` `0.84.3`.
+On 2026-12-30 the workspace `pi` command resolves to `@earendil-works/pi-coding-agent` `1.12.0`.
 The inspected workspace link under `package/advisor/pi-plugin/node_modules/@earendil-works/pi-coding-agent/`
 resolves to the same pnpm store directory as the package read during investigation.
 The compared extension document and Bash implementation hashes are identical.
@@ -196,7 +198,8 @@ without locating another `pi` executable or recursively invoking its own shim.
 
 ### `pi-processes` execution seam
 
-Installed `@aliou/pi-processes` is version `0.12.0`.
+The facts below were checked against `@aliou/pi-processes` `0.12.0`.
+On 2026-12-30 the installed package is `0.15.0`.
 Its `execution.shellPath` setting is an absolute shell executable at
 `~/.pi/agent/npm/node_modules/@aliou/pi-processes/extensions/processes/config/types.ts:8-13`.
 
@@ -228,19 +231,19 @@ The resource-limit extension can therefore detect a local or memory `shellPath` 
 
 ### Host and systemd behavior
 
-The measured host has:
+The host measured on 2026-12-30 has:
 
-- systemd `259`;
+- systemd `263`;
 - a reachable user manager;
 - cgroup v2 controllers `cpu`,
   `io`,
   `memory`,
   and `pids`;
-- 16 logical CPUs;
-- 62.4 GiB physical memory;
-- 16 GiB swap;
-- `~/.pi/agent/bin` as the first `PATH` entry;
-- no existing file in `~/.pi/agent/bin`.
+- 32 logical CPUs;
+- 61.7 GiB physical memory;
+- 189.7 GiB swap;
+- no `~/.pi/agent/bin/pi`,
+  and a shell path that `~/.pi/agent/bin` does not lead.
 
 A disposable `systemd-run --user --scope` probe applied:
 
@@ -482,15 +485,9 @@ Use raw terminal output only for launcher diagnostics that must be visible befor
 
 ## Launcher interface
 
-Install an atomic symbolic link:
-
-```text
-~/.pi/agent/bin/pi
-```
-
-The link targets the built repository-owned launcher.
-The directory is already first in `PATH`,
-so a new shell resolves the limited launcher without editing shell startup files.
+The launcher is the workspace `pi` entrypoint.
+The owner's clarification of 2026-12-21T19:16:30-05:00 keeps `pi` in the workspace
+and forbids creating `~/.pi/agent/bin/pi` or `~/.local/bin/pi`.
 
 The launcher has two internal modes:
 
@@ -505,7 +502,7 @@ It invokes `main(args)` without creating a sibling session slice,
 so a Pi-started child Pi cannot escape the parent's aggregate profile accidentally.
 A separately launched terminal session has no marker and receives its own independent slice.
 
-Only the installed `~/.pi/agent/bin/pi` entrypoint can establish the outer session profile.
+Only the workspace `pi` entrypoint can establish the outer session profile.
 Direct execution of another package's absolute `pi` path or bundle bypasses the launcher and is documented as such.
 
 The launcher must preserve:
@@ -677,7 +674,8 @@ It must update these user-owned resources transactionally:
 
 - `~/.pi/agent/settings.json` package list;
 - `~/.pi/agent/extensions/processes.json` shell path;
-- `~/.pi/agent/bin/pi` launcher link.
+- no launcher link under `~/.pi/agent/bin` or `~/.local/bin`,
+  which the owner's clarification of 2026-12-21 forbids.
 
 Before mutation:
 
@@ -688,7 +686,6 @@ Before mutation:
 - prepare rollback copies with user-only permissions.
 
 Publish temporary files with atomic rename.
-Create or replace the launcher link only when its current target is absent or owned by this package.
 An unrelated existing target is a blocker,
 not something to overwrite.
 
@@ -909,7 +906,7 @@ Implementation is complete only when:
 - the package has a README,
   zero lint diagnostics,
   and passing branch-complete tests;
-- every top-level Pi session launched through `~/.pi/agent/bin/pi` enters its own validated session slice;
+- every top-level Pi session launched through the workspace `pi` entrypoint enters its own validated session slice;
 - nested Pi stays inside its inherited session slice;
 - launcher and extension resolve the same Pi module realpath and version;
 - stale package-owned slice state is reaped after crash without touching live,
