@@ -170,17 +170,17 @@ export const RUSTUP_INIT_ARM64_SHA256 = '9f608c142e0e38a78957d0661ba1dfaf0b6fb37
 
 /**
  `cargo-nextest` archive sha256 for the locked release: the tarball
- `https://get.nexte.st/<release>/linux` downloaded into scratch on 2026-12-23,
+ `https://get.nexte.st/<release>/linux` downloaded into scratch on 2026-12-30,
  whose bytes `sha256sum` hashed as this value. The lock row has no artifact
  digest, so this record is what the recipe checks each download against.
  */
-export const NEXTEST_TARBALL_SHA256 = '4168dffaa1d41dd9490c7027e4f59fe654d0a139cebcc96bf418d42c7c4b0e31';
+export const NEXTEST_TARBALL_SHA256 = '57a03a92e0777006803c182d1008645f63970ee1a6ccba205f06ae9971d3ded3';
 
 /**
  `cargo-nextest` Arm Linux archive sha256: hashed from the release asset named
  beside the URL in {@link nextestReleaseOf}.
  */
-export const NEXTEST_ARM64_TARBALL_SHA256 = '991bd6d0abb41769429936b95e3ae3f925e61a6098cc205d73aca3b1bffabe80';
+export const NEXTEST_ARM64_TARBALL_SHA256 = '5465383920850ab756b0f60e7fabac597413be404d0dc06eb1019553d8f579e5';
 
 /**
  Target triple of the Rust toolchain for each architecture.

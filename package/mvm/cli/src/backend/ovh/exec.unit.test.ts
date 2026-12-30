@@ -15,13 +15,22 @@
  @module
  */
 
+import {
+  mkdtemp,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
-import { ovhRun, } from '../../../dist/final/node/index.mjs';
+import {
+  ovhRun,
+  PROVIDER_RECORDS_DIR_ENV,
+} from '../../../dist/final/node/index.mjs';
 import {
   cloudPath,
   errorFrom,
@@ -41,6 +50,11 @@ import {
   type StandIn,
 } from './fixture.ovh-api-stand-in.ts';
 import { it, } from '../../fixture.test-limits.ts';
+
+process.env[PROVIDER_RECORDS_DIR_ENV] = await mkdtemp(join(
+  scratchRoot(),
+  'mvm-ovh-exec-records-',
+),);
 
 //region Stand-in answers
 

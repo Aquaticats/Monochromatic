@@ -80,6 +80,7 @@ export async function runCommitWithPorts({
   attemptsFor,
   guestOs,
   logName = 'runCommit',
+  records,
   recordedSize,
   root = process.cwd(),
   validateName,
@@ -179,6 +180,7 @@ export async function runCommitWithPorts({
       port: ownedRunRecordPort({
         port: attempt.port,
         provider: attempt.provider,
+        ...((records === undefined) ? {} : { records, }),
       },),
     };
   },);
