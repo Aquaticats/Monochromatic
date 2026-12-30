@@ -1619,3 +1619,140 @@ fn a_pre_push_hook_of_a_push_from_outside_with_dash_c_sees_what_the_push_from_in
     remove(&inside);
     remove(&outside);
 }
+
+/// What:
+///  The upstream branch `repo` records for `branch`,
+///  or empty text when it records none.
+/// Why:
+///  `for-each-ref` asks Git's own settings,
+///  so a match shows both `branch.<name>.remote` and `branch.<name>.merge` name one branch.
+fn upstream_of(
+    fixture: &Fixture,
+    repo: &Path,
+    branch: &str,
+) -> String {
+    let reference: String = format!("refs/heads/{branch}");
+    return String::from_utf8_lossy(
+        &git(
+            fixture,
+            repo,
+            &["for-each-ref", "--format=%(upstream)", reference.as_str()],
+        )
+        .stdout,
+    )
+    .trim()
+    .to_owned();
+}
+
+/// What:
+///  A plain typed push whose settings ask for an upstream records it on the merge the wrapper publishes
+///  after the remote moved.
+/// Why:
+///  The merge push names the merge commit rather than the branch,
+///  so Git records no upstream for it;
+///  the branch the push sent follows the merge and must still carry the upstream the person asked for.
+#[test]
+fn a_plain_push_with_auto_setup_remote_after_a_moved_remote_records_the_upstream() {
+    let fixture: Fixture = fixture("stack-auto-setup-upstream");
+    let race: Race = race(&fixture, 0);
+    git(
+        &fixture,
+        race.repo.as_path(),
+        &["config", "push.autoSetupRemote", "true"],
+    );
+    let local_tip: String = oid(&fixture, race.repo.as_path(), "HEAD");
+    let rival_tip: String = oid(&fixture, race.rival.as_path(), "HEAD");
+    let observed: Observed = run_wrapped(&fixture, race.repo.as_path(), &["push"]);
+    let stderr: String = stderr_of(&observed);
+    assert_eq!(observed.code, Some(0), "{stderr}");
+    let published: String = oid(&fixture, race.origin.as_path(), race.default.as_str());
+    assert!(
+        reachable(&fixture, &race, local_tip.as_str(), published.as_str()),
+        "the local commit is published: {stderr}"
+    );
+    assert!(
+        reachable(&fixture, &race, rival_tip.as_str(), published.as_str()),
+        "the rival commit is kept: {stderr}"
+    );
+    assert_eq!(
+        upstream_of(&fixture, race.repo.as_path(), race.default.as_str()),
+        format!("refs/remotes/origin/{}", race.default),
+        "{stderr}"
+    );
+    remove(&fixture);
+}
+
+/// What:
+///  An explicit `--set-upstream` push records its upstream on the same route,
+///  after the remote moved and the wrapper published a merge.
+/// Why:
+///  The person wrote the option that asks Git to record the upstream,
+///  and Git records it only from a refspec that names the branch.
+#[test]
+fn a_set_upstream_push_after_a_moved_remote_records_the_upstream() {
+    let fixture: Fixture = fixture("stack-set-upstream-upstream");
+    let race: Race = race(&fixture, 0);
+    let local_tip: String = oid(&fixture, race.repo.as_path(), "HEAD");
+    let rival_tip: String = oid(&fixture, race.rival.as_path(), "HEAD");
+    let observed: Observed = run_wrapped(
+        &fixture,
+        race.repo.as_path(),
+        &["push", "--set-upstream", "origin", race.default.as_str()],
+    );
+    let stderr: String = stderr_of(&observed);
+    assert_eq!(observed.code, Some(0), "{stderr}");
+    let published: String = oid(&fixture, race.origin.as_path(), race.default.as_str());
+    assert!(
+        reachable(&fixture, &race, local_tip.as_str(), published.as_str()),
+        "the local commit is published: {stderr}"
+    );
+    assert!(
+        reachable(&fixture, &race, rival_tip.as_str(), published.as_str()),
+        "the rival commit is kept: {stderr}"
+    );
+    assert_eq!(
+        upstream_of(&fixture, race.repo.as_path(), race.default.as_str()),
+        format!("refs/remotes/origin/{}", race.default),
+        "{stderr}"
+    );
+    remove(&fixture);
+}
+
+/// What:
+///  A push whose settings ask for no upstream records none after the remote moved.
+/// Why:
+///  The merge the wrapper publishes must not add an upstream the person did not ask for.
+#[test]
+fn a_plain_push_asking_for_no_upstream_after_a_moved_remote_records_none() {
+    let fixture: Fixture = fixture("stack-no-upstream");
+    let race: Race = race(&fixture, 0);
+    git(
+        &fixture,
+        race.repo.as_path(),
+        &["config", "push.autoSetupRemote", "false"],
+    );
+    let local_tip: String = oid(&fixture, race.repo.as_path(), "HEAD");
+    let rival_tip: String = oid(&fixture, race.rival.as_path(), "HEAD");
+    let observed: Observed = run_wrapped(
+        &fixture,
+        race.repo.as_path(),
+        &["push", "origin", race.default.as_str()],
+    );
+    let stderr: String = stderr_of(&observed);
+    assert_eq!(observed.code, Some(0), "{stderr}");
+    let published: String = oid(&fixture, race.origin.as_path(), race.default.as_str());
+    assert!(
+        reachable(&fixture, &race, local_tip.as_str(), published.as_str()),
+        "the local commit is published: {stderr}"
+    );
+    assert!(
+        reachable(&fixture, &race, rival_tip.as_str(), published.as_str()),
+        "the rival commit is kept: {stderr}"
+    );
+    assert_eq!(
+        upstream_of(&fixture, race.repo.as_path(), race.default.as_str()),
+        "",
+        "{stderr}"
+    );
+    remove(&fixture);
+}
