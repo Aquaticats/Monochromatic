@@ -1200,16 +1200,18 @@ and by hand with `suite-only=joined-modules`;
 an ordinary manual run keeps the add family and the removal-lineage library arms.
 The present GitHub build job builds and lists only the present `native_binary` archive,
 as before the removal-lineage arms joined it.
-The four removal-lineage library arms (`the_removal_lineage_guest_arms`,
+The removal-lineage library arms (`the_removal_lineage_guest_arms`,
 `the_removal_resume_guest_arms`,
-`the_removal_destruction_guest_arms` and
-`the_removal_completion_guest_arms`)
+`the_removal_destruction_guest_arms`,
+`the_removal_completion_guest_arms`,
+`the_cancel_command_guest_arms` and
+`the_removal_finish_pass_guest_arms`)
 come from the crate's `lib` test target and are built and listed by a library build job of their own
 beside the present one.
 The library share waits for that library build job only,
 and the present shares wait for the present build job only.
 The ordinary manual run and the nightly run build both programs;
-a suite-only word naming one of the four library arms builds only the library program,
+a suite-only word naming one of the library arms builds only the library program,
 and another word builds only the present one.
 The last check job is the one result:
 it is red when the library build plan,
