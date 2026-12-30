@@ -15,15 +15,10 @@ import {
 import {
   holdTheAddSuiteLibraryCheckClaims,
 } from './holding-the-add-suite-library-check-claims.ts';
-import {
-  addSuitePlanOf,
-} from './the-add-suite-share-plan.ts';
-import {
-  mergeAddSuiteLogs,
-} from './the-add-suite-split-across-guests.ts';
-import {
-  resultNamesOfLog,
-} from './the-add-suite-result-rows.ts';
+import { theWorkflowChoosesTheLibraryFor, } from './the-workflow-chooses-the-library-program.ts';
+import { addSuitePlanOf, } from './the-add-suite-share-plan.ts';
+import { mergeAddSuiteLogs, } from './the-add-suite-split-across-guests.ts';
+import { resultNamesOfLog, } from './the-add-suite-result-rows.ts';
 import {
   joinedModuleEnvironmentWords,
 } from './the-step-10-arm-paths.ts';
@@ -479,6 +474,10 @@ export async function holdTheRemovalLineageArmClaims({
   hold({
     claim: 'the removal-lineage share is given the guest, pool, prefix and root of every removal-lineage arm',
     holds: environmentCarriesRemovalArms(),
+  },);
+  hold({
+    claim: 'the workflow chooses the library program for a suite-only word that names any removal-lineage arm',
+    holds: await theWorkflowChoosesTheLibraryFor(REMOVAL_LINEAGE_ARM_NAMES,),
   },);
   hold({
     claim: 'each removal-lineage arm gets a pool and a folder no other arm names',
