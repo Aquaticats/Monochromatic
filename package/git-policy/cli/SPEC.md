@@ -22587,6 +22587,11 @@ A conflict publishes nothing,
 moves no branch or worktree,
 and names the merge and the way forward in words.
 
+A typed push that records an upstream (`--set-upstream` or `push.autoSetupRemote`)
+runs once more after the branch the push sent follows the published merge,
+so Git records the upstream on the branch.
+A push whose settings ask for no upstream records none.
+
 ### Git LFS upload before a push
 
 A push publishes pointer files;

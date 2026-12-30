@@ -245,6 +245,10 @@ fn a_plain_push_keeps_its_options_and_drops_its_positionals() {
         stackable(&["--force", "--no-force", "origin", "main"]),
         Some(vec![String::from("--force"), String::from("--no-force")])
     );
+    assert_eq!(
+        stackable(&["--set-upstream", "origin", "main"]),
+        Some(vec![String::from("--set-upstream")])
+    );
 }
 
 /// Every option that rewrites,
@@ -269,8 +273,6 @@ fn forms_that_rewrite_remove_widen_or_redirect_a_push_are_never_stacked() {
         "--follow-tags",
         "--repo=origin",
         "--porcelain",
-        "-u",
-        "--set-upstream",
         "-n",
         "--dry-run",
         "--del",

@@ -1733,11 +1733,7 @@ fn a_plain_push_asking_for_no_upstream_after_a_moved_remote_records_none() {
     );
     let local_tip: String = oid(&fixture, race.repo.as_path(), "HEAD");
     let rival_tip: String = oid(&fixture, race.rival.as_path(), "HEAD");
-    let observed: Observed = run_wrapped(
-        &fixture,
-        race.repo.as_path(),
-        &["push", "origin", "main"],
-    );
+    let observed: Observed = run_wrapped(&fixture, race.repo.as_path(), &["push", "origin", "main"]);
     let stderr: String = stderr_of(&observed);
     assert_eq!(observed.code, Some(0), "{stderr}");
     let published: String = oid(&fixture, race.origin.as_path(), "main");

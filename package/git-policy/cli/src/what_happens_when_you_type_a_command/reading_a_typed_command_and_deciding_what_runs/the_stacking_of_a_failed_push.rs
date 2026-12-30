@@ -12,6 +12,8 @@
 //! with `STACKED_PUSH_MARKER` set in the planned environment,
 //! so the policies that gate any push read the integrated result
 //!  and the marker stops that push from stacking again.
+//!  A typed push that asked for an upstream runs once more after the branch follows the merge,
+//!  so Git records that upstream.
 //! The wrapper never starts itself for this.
 //!  Only the top level runs a command,
 //!  so this file answers with the command that pushes the merge and is entered again with its status
@@ -47,14 +49,11 @@ use crate::running_the_real_git_program::running_a_git_command_reading_its_answe
 /// The diagnostic log of the wrapper.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::pushing_after_a_commit_and_pushing_by_hand::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_awaiting::enter_the_runtime;
-/// What every line a run adds begins with,
-/// which the line about a push that sent nothing repeats.
-use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::words_and_limits_of_a_reconcile::run_line_prefix;
-use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_plan::Integrated;
-use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_plan::{
-    Reconcile,
-    wording_of,
-};
+/// What:
+///  The reconcile of an integrated push.
+/// Why:
+///  The plan names the destination the merge push sends to.
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_plan::Reconcile;
 /// The reconcile of an integrated push,
 /// the step it answers with,
 /// and the way into the runtime for one of its steps.
@@ -76,6 +75,8 @@ use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_
 };
 /// The command that pushes the merge through this process's own gates.
 use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::push_of_a_merge_that_integrated_a_lost_race::gated_merge_push;
+/// The plan of the push the person typed.
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::the_decision_one_command_ends_in::PushForward;
 /// Owned OS strings for Git arguments.
 use std::ffi::OsString;
 /// Standard error as a writable stream.
@@ -133,9 +134,11 @@ pub(crate) struct Integrating {
     tokens: Vec<OsString>,
     /// The status the push itself ended in,
     /// which stands when the integration changes nothing.
-    ended: i32,
+    pub(crate) ended: i32,
     /// The reconcile of the push that lost the race.
-    reconciling: Reconciling,
+    pub(crate) reconciling: Reconciling,
+    /// The typed push and what it leaves to record its upstream.
+    upstream: UpstreamRecording,
 }
 
 /// What:
@@ -164,12 +167,19 @@ pub(crate) enum StackingStep {
 /// How the push the person typed ended,
 /// what an integration of its failure needs,
 /// and the run of that push itself.
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::push_stacking_a_remote_behind_the_push::{
+    UpstreamRecording,
+    record_upstream_after_repeat,
+};
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::push_stacking_the_command_itself::{
     PushOutcome,
     already_holds_its_object,
+    say_the_remote_holds_it,
     source_branch_ref,
     the_push_itself,
     the_same_push_again,
+    the_words_of_a_stopped_integration,
+    the_words_of_an_integration,
 };
 
 /// What the integration decides before it starts.
@@ -193,25 +203,6 @@ enum BeforeTheIntegration {
 }
 
 /// What:
-///  Say on `stderr` that nothing is left to push.
-/// Why:
-///   Git's refusal stands on the screen,
-///  and the person reads why the command ends with success all the same.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function sayTheRemoteHoldsIt(stderr): void
-/// ```
-fn say_the_remote_holds_it(stderr: &mut dyn Write) {
-    // Terminal output error: the report is advisory; the exit status already carries the result.
-    let _written = writeln!(
-        stderr,
-        "{}the remote already holds everything this push sends; nothing is left to push, so the push succeeds.",
-        run_line_prefix("push")
-    );
-}
-
-/// What:
 ///  Decide whether the failed push delivered everything already,
 ///  or can be integrated,
 ///  and build the run that does it.
@@ -231,6 +222,7 @@ fn say_the_remote_holds_it(stderr: &mut dyn Write) {
 /// ```
 fn before_the_integration(
     failed: PushOutcome,
+    forward: &PushForward,
     stderr: &mut dyn Write,
 ) -> BeforeTheIntegration {
     let PushOutcome::Failed {
@@ -368,6 +360,7 @@ fn before_the_integration(
             rejected,
             crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery::settle_failed_merge_on_a_task,
         ),
+        upstream: UpstreamRecording::new(forward, held),
     }));
 }
 
@@ -387,6 +380,7 @@ fn continue_the_integration(
     mut integrating: Box<Integrating>,
     answered: Option<i32>,
     stderr: &mut dyn Write,
+    forced_arm: &dyn crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
 ) -> StackingStep {
     let stepped: Result<ReconcileStep, SingleFlightError> = match answered {
         Some(code) => enter_the_runtime(integrating.reconciling.answer(PushAttempt {
@@ -400,22 +394,34 @@ fn continue_the_integration(
         Ok(step) => step,
         Err(error) => {
             return StackingStep::Done(the_words_of_a_stopped_integration(
-                &integrating,
+                &integrating.reconciling.plan,
+                integrating.ended,
                 error,
                 stderr,
             ));
         }
     };
     return match next {
-        ReconcileStep::Done(integrated) => StackingStep::Done(the_words_of_an_integration(
-            &integrating,
-            integrated,
-            stderr,
-        )),
+        ReconcileStep::Done(integrated) => {
+            let code: i32 = the_words_of_an_integration(
+                &integrating.reconciling.plan,
+                integrating.ended,
+                integrated,
+                stderr,
+            );
+            let recorded: i32 = integrating.upstream.after_publication(
+                &integrating.reconciling.git,
+                integrating.reconciling.plan.branch_ref.as_deref(),
+                code,
+                forced_arm,
+            );
+            StackingStep::Done(recorded)
+        }
         ReconcileStep::PushMerge {
             destination,
             merge_oid,
         } => {
+            integrating.upstream.remember_merge(merge_oid.as_str());
             let command: NextCommand = gated_merge_push(
                 &integrating.reconciling.git,
                 integrating.global_prefix.as_slice(),
@@ -429,75 +435,6 @@ fn continue_the_integration(
             };
         }
     };
-}
-
-/// What:
-///  The status the stacking ends in when the integration answered.
-/// Why:
-///   A merge that was published ends `0`,
-/// a run that integrated nothing keeps the push's own status,
-/// and a run that published nothing prints what it found,
-///  so the person's report is what Git said plus what the wrapper added.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function theWordsOfAnIntegration(integrating, integratedAnswer): number
-/// ```
-fn the_words_of_an_integration(
-    integrating: &Integrating,
-    integrated_answer: Result<Integrated, SingleFlightError>,
-    stderr: &mut dyn Write,
-) -> i32 {
-    let integrated: Integrated = match integrated_answer {
-        Ok(integrated) => integrated,
-        Err(error) => {
-            return the_words_of_a_stopped_integration(integrating, error, stderr);
-        }
-    };
-    return match integrated {
-        Integrated::NotDivergent(_) => integrating.ended,
-        Integrated::Finished(attempt) => {
-            let text: &str = attempt.output.trim();
-            if !text.is_empty() {
-                // Terminal output error: the report is advisory; the exit status already carries the result.
-                let _written = writeln!(stderr, "{text}");
-            }
-            return i32::try_from(attempt.exit_code).unwrap_or(1);
-        }
-    };
-}
-
-/// What:
-///  The status the stacking ends in when the integration stopped on a failure of its own,
-///  and the line that says so.
-/// Why:
-///   The loop stopped on a command that failed,
-/// and its own report cannot say so,
-///  nor can the exit status,
-/// which stays Git's rejection of the push.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function theWordsOfAStoppedIntegration(integrating, error): number
-/// ```
-fn the_words_of_a_stopped_integration(
-    integrating: &Integrating,
-    error: SingleFlightError,
-    stderr: &mut dyn Write,
-) -> i32 {
-    debug(TAG, &format!("stacking the failed push stopped: {error}"));
-    let plan: &Reconcile = &integrating.reconciling.plan;
-    let wording = wording_of(plan);
-    let remote: &str = plan.destination.remote.as_str();
-    let kept: &str = plan.local.as_str();
-    // Terminal output error: the report is advisory; the exit status already carries the result.
-    let _written = writeln!(
-        stderr,
-        "{}the integration of {remote}/{} into {} did not finish, so {remote}/{} may or may not have taken the merge; \
-         {kept} is kept in this repository either way. What stopped it:\n{error}",
-        wording.line_prefix, wording.short, wording.merged_into, wording.short
-    );
-    return integrating.ended;
 }
 
 /// What:
@@ -526,7 +463,7 @@ pub(crate) fn stacking_step(
                 PushOutcome::Ended(code) => StackingStep::Done(code),
                 PushOutcome::Failed {
                     ..
-                } => match before_the_integration(ending, stderr) {
+                } => match before_the_integration(ending, &forward, stderr) {
                     BeforeTheIntegration::Ended(code) => StackingStep::Done(code),
                     BeforeTheIntegration::PushAgain => {
                         // What: `&forward` lends the plan of the push to the second run.
@@ -549,16 +486,17 @@ pub(crate) fn stacking_step(
                                 *repeat,
                                 forced_arm,
                             );
+                        let code: i32 = record_upstream_after_repeat(&forward, code, forced_arm);
                         StackingStep::Done(code)
                     }
                     BeforeTheIntegration::Integrating(integrating) => {
-                        continue_the_integration(integrating, None, stderr)
+                        continue_the_integration(integrating, None, stderr, forced_arm)
                     }
                 },
             }
         }
         StackingState::Integrating(integrating) => {
-            continue_the_integration(integrating, answered, stderr)
+            continue_the_integration(integrating, answered, stderr, forced_arm)
         }
     };
 }
