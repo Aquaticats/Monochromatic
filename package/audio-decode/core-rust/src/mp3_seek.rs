@@ -56,7 +56,7 @@ use super::frames::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // No Node module defines this; it is the granule length inside src/vendor/rusty-mp3-decoder.
+/// // No Node module defines this; it is the granule length inside package/audio-decode/mp3.
 /// const GRANULE_LINES = 576;
 /// ```
 use rusty_mp3::frame::GRANULE_LINES;
@@ -73,7 +73,7 @@ use rusty_mp3::frame::GRANULE_LINES;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // No Node module decodes MP3; the Rust crate in src/vendor/rusty-mp3-decoder supplies it.
+/// // No Node module decodes MP3; the Rust crate in package/audio-decode/mp3 supplies it.
 /// type Mp3Decode = { decodeFrame(header: FrameHeader, side: Uint8Array, main: Uint8Array): Float32Array };
 /// type MpegVersion = "V1" | "V2" | "V2_5";
 /// ```

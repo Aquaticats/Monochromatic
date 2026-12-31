@@ -24,10 +24,10 @@ use std::path::PathBuf;
 use super::super::super::context::Context;
 /// Imports `ToolchainError` from `super::super::super::error`.
 use super::super::super::error::ToolchainError;
-/// Imports the scope kinds a worktree list is read for.
+/// Imports the folder record's evidence.
+use super::super::super::installed_folders::evidence_of;
+/// Imports the scope kinds whose folder record is read.
 use super::super::super::scope::ScopeKind;
-/// Imports the worktrees Git reports.
-use super::super::super::worktrees::listed_worktrees;
 /// Imports the record it reads,
 /// the file it lives in,
 /// the scope test,
@@ -44,7 +44,7 @@ use super::{
 /// What:
 /// Every record file this run judges:
 /// its own,
-/// then the record of each worktree `git worktree list` reports for a repository scope.
+/// then the record of each recorded folder that exists for a repository scope.
 /// Why:
 /// A worktree that installed a package keeps the entry that says the tool made it,
 /// and a checkout whose lock no longer declares the row still has to be able to remove that install;
@@ -63,16 +63,6 @@ pub fn held_records(ctx: &Context) -> Result<Vec<HeldRecord>, ToolchainError> {
     if let Some(warning) = unreadable {
         return Err(ToolchainError::failure(warning));
     }
-    // What: the worktrees Git reports, or none when Git cannot answer.
-    // Why: reading another worktree's record only ever keeps an install where this run would otherwise remove it,
-    //  so an answer Git could not give costs removals and never makes one; the locks, which a removal does rest on,
-    //  refuse the run instead when they cannot be read.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const worktrees = listedWorktrees(runner, root) ?? [];
-    // ```
-    let worktrees = listed_worktrees(ctx.runner, &ctx.scope.root).unwrap_or_default();
     let mut seen: BTreeSet<PathBuf> = BTreeSet::new();
     seen.insert(physical_path(&own));
     let mut held: Vec<HeldRecord> = vec![HeldRecord {
@@ -83,8 +73,13 @@ pub fn held_records(ctx: &Context) -> Result<Vec<HeldRecord>, ToolchainError> {
     if ctx.scope.kind != ScopeKind::Repo {
         return Ok(held);
     }
-    for worktree in worktrees {
-        let Some(file) = record_file_under(ctx, &worktree.directory) else {
+    // What: the recorded folders that exist, or none when the record cannot be read.
+    // Why: reading another folder's record only ever keeps an install where this run would otherwise remove it,
+    //  so an unreadable record costs removals and never makes one; the locks, which a removal does rest on,
+    //  refuse the run instead when they cannot be read.
+    let evidence = evidence_of(ctx.scope, false).unwrap_or_default();
+    for entry in evidence.existing {
+        let Some(file) = record_file_under(ctx, &entry.folder) else {
             continue;
         };
         let physical: PathBuf = physical_path(&file);
@@ -93,14 +88,14 @@ pub fn held_records(ctx: &Context) -> Result<Vec<HeldRecord>, ToolchainError> {
         }
         let (from_it, warning): (Record, Option<String>) = read_record(ctx.scope.kind, &file);
         if warning.is_some() {
-            // Another worktree's record is not this tree's to repair: a run that stopped for it would keep the
+            // Another folder's record is not this tree's to repair: a run that stopped for it would keep the
             // daily update from installing anything until someone edited that tree, so it is left out and the
             // installs it names are not judged here.
             continue;
         }
         held.push(HeldRecord {
             file,
-            root: worktree.directory,
+            root: entry.folder,
             record: from_it,
         });
     }
