@@ -489,11 +489,13 @@ struct TlsServer {
 impl TlsServer {
     /// Starts a server on the fixture's port and sends it the fixture certificate.
     fn start(fixture: &Fixture) -> TlsServer {
-        let mut child = Command::new("openssl")
+        let mut child = Command::new("stdbuf")
             .env_clear()
             .env("PATH", "/usr/bin:/bin")
             .env("HOME", fixture.home())
             .args([
+                "-oL",
+                "openssl",
                 "s_server",
                 "-accept",
                 &format!("127.0.0.1:{}", fixture.port),
