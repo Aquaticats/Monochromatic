@@ -40,7 +40,7 @@ and how they are discharged:
    never of stream data.
    Table indices come from internal tables whose sizes are fixed at plan construction.
 
-### `src/dsp.rs`
+### `src/dsp_radix2_fft_simd.rs`
 
 - `Radix2Fft::run_avx`,
   `Radix2Fft::stages_avx` and `Radix2Fft::run_neon`
@@ -49,6 +49,9 @@ and how they are discharged:
   and `stw.len() == n - 2` by construction.
   Oracle tests:
   `fft_simd_matches_scalar` and `run_bitrev_matches_run`.
+
+### `src/dsp_pow2_dct4_sse.rs`
+
 - `Pow2Dct4::rotate_in_sse`,
   `Pow2Dct4::post_sse` and `Pow2Dct4::dct4_post_sse`
   are the IMDCT and QMF-synthesis DCT-IV pre-rotations and post-rotations.
@@ -58,15 +61,20 @@ and how they are discharged:
   `imdct_rotations_sse_match_scalar` and
   `dct4_and_imdct_half_match_reference`.
 
-### `src/decode/synth.rs`
+### `src/decode/synth_window_overlap.rs`
 
-- `fmul_window_sse` and `fmul_window_neon` are the IMDCT overlap window.
+- `fmul_window_sse` and `fmul_window_neon` are the IMDCT overlap window
+  (moved here from `src/decode/synth.rs` when that file was split into one file per responsibility).
   All four slices are re-sliced to `len` and `2 * len`.
   The NEON helper `rev4` is register-only.
   Oracle test:
   `fmul_window_matches_reference`.
 
-### `src/sbr/qmf.rs`
+### `src/sbr/qmf.rs`, `src/sbr/qmf/x86_64.rs` and `src/sbr/qmf/aarch64.rs`
+
+The safe dispatch and the `unsafe` call blocks stay in `src/sbr/qmf.rs`;
+the kernels they call live in `src/sbr/qmf/x86_64.rs` (SSE and AVX)
+and `src/sbr/qmf/aarch64.rs` (NEON).
 
 - `ana_fold_avx` is the analysis window,
   fold and pre-twiddle;
@@ -107,13 +115,16 @@ The obligation is that every element is written before the length is set
 or the slice is viewed as initialised.
 Each site's `// SAFETY:` comment states why.
 
-### `src/dsp.rs`
+### `src/dsp_mdct_fft.rs`
 
 - `mdct_fast` FFT buffers `re` and `im`:
   the pre-rotation loop writes index `p` for every `p < m`.
 - `mdct_fast` output:
   `2p` covers the even indices and `L - 1 - 2p` the odd ones,
   with `L = 2M`.
+
+### `src/dsp_pow2_dct4.rs`
+
 - `Pow2Dct4::rotate_in_uninit` and its scalar body:
   `pre` and the pairs of `x` have `m` entries,
   so the loop writes all `m` elements before the `MaybeUninit` slice is viewed

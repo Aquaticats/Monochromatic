@@ -87,7 +87,7 @@ src/toolchain/tool_env.rs	1	.to_string_lossy()	not-printed	an environment value 
 src/toolchain/util.rs	1	name.to_string_lossy()	not-printed	a path's own last component as a name, which the callers compare or read as a version
 src/toolchain/util.rs	1	entry.file_name().to_string_lossy()	not-printed	a name compared with the prefix a temporary file of this tool is written under
 src/toolchain/worktrees.rs	1	self.file.display()	shown-at-the-line	the refusal of an unreadable worktree lock, which reaches `notices::say`
-src/toolchain/worktrees.rs	1	root.to_string_lossy()	not-printed	an argument of the `git worktree list` command this step starts
-src/toolchain/worktrees.rs	5	worktree.directory.display()	shown-at-the-line	the sentences of an unreadable worktree lock, which reach `notices::say` through the refusal and through the prune's own lines
+src/toolchain/installed_folders.rs	1	folder.to_string_lossy()	not-printed	the folder path as a string of the record entry JSON, which the reader parses back and which no printed line holds
 src/toolchain/update/the_update_entry_points.rs	1	&scope.plan_file.display()	not-printed	a label handed to `parse_plan`, whose refusals name it in lines `notices::say` shows
 src/toolchain/update/the_update_entry_points.rs	1	let label: String = scope.plan_file.display()	shown-at-the-line	the refusal that names the plan which holds no such tool, which reaches `notices::say`
+src/toolchain/use_program/the_build_copy.rs	1	build.to_string_lossy()	not-printed	a copy of a program, handed to the child process that is asked `--version`

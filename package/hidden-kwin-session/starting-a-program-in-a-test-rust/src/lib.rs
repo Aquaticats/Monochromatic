@@ -23,6 +23,8 @@
 //!   a D-Bus session bus of a test's own.
 //! - `activation_token.rs`:
 //!   a permission to take the focus.
+//! - `kwin_fake_input.rs`:
+//!   keys sent through KWin's fake input protocol.
 //! - `kwin_for_a_test.rs`:
 //!   the hidden KWin.
 
@@ -44,6 +46,10 @@ use monochromatic_empty_home as _;
 pub mod activation_token;
 /// Files and programs opened.
 pub mod files_and_programs_opened;
+/// The Qt 6 probe and KWin window report script used by the input method test.
+pub mod ime_probe;
+/// Keys through KWin's fake input protocol.
+pub mod kwin_fake_input;
 /// The hidden KWin.
 pub mod kwin_for_a_test;
 /// Waits for memory from the disk.

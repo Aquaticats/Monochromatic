@@ -4,15 +4,14 @@ The one record of which provider and model each Pi pool runs,
 and of the order Pi's virtual writer and reviewer ask them in.
 
 The last members are Ember,
-through Vercel AI Gateway (`vercel-ai-gateway/meta/muse-ember-1.1`)
-and then through OpenRouter (`openrouter/meta/muse-ember-1.1`).
+through OpenRouter (`openrouter/meta/muse-ember-1.1`)
+and then through Vercel AI Gateway (`vercel-ai-gateway/meta/muse-ember-1.1`).
 The router asks them after every other member refuses,
 whatever the refusal was,
 and keeps them last under every allowance-expiry order
 ([the owner's correction of 2026-12-19](../../../doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md#ember-takes-the-overflow-and-the-starter-keeps-no-agent-count)).
-Vercel is asked first because two trial runs met no rate limit there
-where the same model through Vertex met 72;
-[OpenRouter takes what Vercel refuses](../../../doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md#openrouters-ember-is-the-last-member-owner-2026-12-31).
+OpenRouter is asked first because its credits expire;
+[Vercel takes what OpenRouter refuses](../../../doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md#openrouters-ember-is-asked-just-before-vercels-owner-2026-12-31).
 Ember's window and prices are read from Pi's catalog at run time,
 never typed in this package.
 

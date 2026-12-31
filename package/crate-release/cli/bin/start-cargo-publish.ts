@@ -7,6 +7,7 @@
  `GITHUB_REPOSITORY`. Run from the repository root.
  */
 import {
+  buildAndTestOnlyVariable,
   failureExitCode,
   repositoryVariable,
 } from '../src/constants.ts';
@@ -62,6 +63,7 @@ try {
     crate: needed('CRATE'),
     branch: needed('BRANCH'),
     dryRun: needed('DRY_RUN') === 'true',
+    buildAndTestOnly: needed(buildAndTestOnlyVariable) === 'true',
     releaseCommit: needed('RELEASE_COMMIT'),
     repo: needed(repositoryVariable),
     run,

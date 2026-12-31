@@ -861,7 +861,6 @@ await describe({
       name: fixedCheckJobFilesReadersOf.name,
       children: [
         ...[
-          'build-monochromatic-lint',
           'cargo-shadow-suite',
           'env-local-json-host',
           'fs-id-linux',
@@ -967,11 +966,11 @@ await describe({
           },
         },),
         it({
-          name: 'starts the linter build and the cargo-shadow suite for no list of the steps of other jobs',
+          name: 'starts the cargo-shadow suite and the tasks of the heavy job for no list of the steps of other jobs',
           fn: async () => {
             // One import of a type led from these jobs' program to 83 files of the check chooser, this list among them, and
-            // each change of it started both on 2026-12-31 (runs 53016800567 and 53024264411).
-            for (const id of ['build-monochromatic-lint', 'cargo-shadow-suite',]) {
+            // each change of it started them on 2026-12-31 (runs 53016800567 and 53024264411).
+            for (const id of ['cargo-shadow-suite', 'logger-fuzz', 'unit-p-map',]) {
               /**
                What the check's job runs.
                */

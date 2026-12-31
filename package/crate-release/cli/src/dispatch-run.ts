@@ -246,6 +246,7 @@ export async function dispatchRelease({
       to: options.to,
       note: options.note,
       dryRun: options.dryRun,
+      ...(options.buildAndTestOnly === true ? { buildAndTestOnly: true } : {}),
       commit,
       ...(options.ref === undefined ? {} : { ref: options.ref }),
       ...(options.repo === undefined ? {} : { repo: options.repo }),
@@ -297,6 +298,7 @@ export async function dispatchRelease({
       runId,
       ...(options.repo === undefined ? {} : { repo: options.repo }),
       ...(options.dryRun ? { dryRun: true } : {}),
+      ...(options.buildAndTestOnly === true ? { buildAndTestOnly: true } : {}),
     });
   }
 
