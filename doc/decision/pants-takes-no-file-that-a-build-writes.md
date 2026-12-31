@@ -30,9 +30,16 @@ whichever command or session runs the build.
 
 ## What it costs
 
-A cached answer no longer depends on the bytes of built files.
-It depends on the sources they are made from,
-so a task must name those sources and run the build before it reads the result.
+A cached answer can no longer depend on the bytes of a built file.
+So Pants keeps the answer of a task that reads one only when the task builds it first.
+
+A type check builds nothing
+([the owner's answer of 2026-12-07](owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md)),
+and Oxlint reads types the same way.
+Their tasks have `cache_scope="session"` where the package imports a built file:
+Pants answers them anew in every run.
+That is **Written by Claude**,
+and the owner has not accepted or rejected it.
 
 ## What was not chosen
 

@@ -123,3 +123,57 @@ export function escapeHtmlAttribute(value: string,): string {
   }
   return pieces.join('',);
 }
+
+/**
+ Character of each reference {@link escapeHtmlAttribute} writes, with the
+ ampersand last so that an escaped reference is not read twice.
+ */
+const REFERENCES = [
+  [
+    '&lt;',
+    '<',
+  ],
+  [
+    '&gt;',
+    '>',
+  ],
+  [
+    '&quot;',
+    '"',
+  ],
+  [
+    '&#39;',
+    '\'',
+  ],
+  [
+    '&amp;',
+    '&',
+  ],
+] as const;
+
+/**
+ Reads a value {@link escapeHtmlAttribute} wrote.
+ 
+ @param value - escaped attribute value
+ 
+ @returns the text itself
+ 
+ @example
+ ```ts
+ unescapeHtmlAttribute('a &quot;b&quot;'); // 'a "b"'
+ ```
+ */
+export function unescapeHtmlAttribute(value: string,): string {
+  return REFERENCES.reduce(
+    function readReference(
+      text,
+      [reference, character,],
+    ): string {
+      return text.replaceAll(
+        reference,
+        character,
+      );
+    },
+    value,
+  );
+}

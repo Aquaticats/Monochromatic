@@ -42,42 +42,156 @@ the stand-in's answers are sample data.
 A `pnpm install` in a workspace whose manifest names a literal version warns on standard error,
 then runs pnpm with the arguments unchanged:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pnpm-shadow/cli/asset/readme/warn-before-install.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pnpm-shadow/cli/asset/readme/warn-before-install-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/warn-before-install-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/warn-before-install-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/warn-before-install-still-light.svg">
-<img src="asset/readme/warn-before-install-animated-light.svg" width="1124" height="640" alt="Terminal recording: pnpm-shadow shows the workspace manifest with a literal zod version, warns on stderr that it is not catalog:, and then runs pnpm install unchanged through a labelled stand-in.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/warn-before-install-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/warn-before-install-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/warn-before-install-in-zsh-still-light.svg">
+<img src="asset/readme/warn-before-install-in-zsh-animated-light.svg" width="1124" alt="Terminal recording: pnpm-shadow shows the workspace manifest with a literal zod version, warns on stderr that it is not catalog:, and then runs pnpm install unchanged through a labelled stand-in.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pnpm-shadow/cli/asset/readme/warn-before-install-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/warn-before-install-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/warn-before-install-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/warn-before-install-in-bash-still-light.svg">
+<img src="asset/readme/warn-before-install-in-bash-animated-light.svg" width="1124" alt="Terminal recording in bash: pnpm-shadow shows the workspace manifest with a literal zod version, warns on stderr that it is not catalog:, and then runs pnpm install unchanged through a labelled stand-in.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pnpm-shadow/cli/asset/readme/warn-before-install-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/warn-before-install-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/warn-before-install-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/warn-before-install-in-fish-still-light.svg">
+<img src="asset/readme/warn-before-install-in-fish-animated-light.svg" width="1124" alt="Terminal recording in fish: pnpm-shadow shows the workspace manifest with a literal zod version, warns on stderr that it is not catalog:, and then runs pnpm install unchanged through a labelled stand-in.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pnpm-shadow/cli/asset/readme/warn-before-install-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/warn-before-install-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/warn-before-install-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/warn-before-install-in-pwsh-still-light.svg">
+<img src="asset/readme/warn-before-install-in-pwsh-animated-light.svg" width="1124" alt="Terminal recording in PowerShell: pnpm-shadow shows the workspace manifest with a literal zod version, warns on stderr that it is not catalog:, and then runs pnpm install unchanged through a labelled stand-in.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
 Manifests that use `catalog:` and `workspace:*` pass without a warning:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pnpm-shadow/cli/asset/readme/clean-workspace-stays-silent.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pnpm-shadow/cli/asset/readme/clean-workspace-stays-silent-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/clean-workspace-stays-silent-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/clean-workspace-stays-silent-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/clean-workspace-stays-silent-still-light.svg">
-<img src="asset/readme/clean-workspace-stays-silent-animated-light.svg" width="1124" height="508" alt="Terminal recording: pnpm-shadow shows manifests that use catalog: and workspace:*, then runs pnpm install through a labelled stand-in with no warning.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/clean-workspace-stays-silent-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/clean-workspace-stays-silent-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/clean-workspace-stays-silent-in-zsh-still-light.svg">
+<img src="asset/readme/clean-workspace-stays-silent-in-zsh-animated-light.svg" width="1124" alt="Terminal recording: pnpm-shadow shows manifests that use catalog: and workspace:*, then runs pnpm install through a labelled stand-in with no warning.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pnpm-shadow/cli/asset/readme/clean-workspace-stays-silent-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/clean-workspace-stays-silent-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/clean-workspace-stays-silent-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/clean-workspace-stays-silent-in-bash-still-light.svg">
+<img src="asset/readme/clean-workspace-stays-silent-in-bash-animated-light.svg" width="1124" alt="Terminal recording in bash: pnpm-shadow shows manifests that use catalog: and workspace:*, then runs pnpm install through a labelled stand-in with no warning.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pnpm-shadow/cli/asset/readme/clean-workspace-stays-silent-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/clean-workspace-stays-silent-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/clean-workspace-stays-silent-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/clean-workspace-stays-silent-in-fish-still-light.svg">
+<img src="asset/readme/clean-workspace-stays-silent-in-fish-animated-light.svg" width="1124" alt="Terminal recording in fish: pnpm-shadow shows manifests that use catalog: and workspace:*, then runs pnpm install through a labelled stand-in with no warning.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pnpm-shadow/cli/asset/readme/clean-workspace-stays-silent-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/clean-workspace-stays-silent-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/clean-workspace-stays-silent-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/clean-workspace-stays-silent-in-pwsh-still-light.svg">
+<img src="asset/readme/clean-workspace-stays-silent-in-pwsh-animated-light.svg" width="1124" alt="Terminal recording in PowerShell: pnpm-shadow shows manifests that use catalog: and workspace:*, then runs pnpm install through a labelled stand-in with no warning.">
+</picture>
+</a>
+
+</details>
 
 A command that neither resolves nor changes dependencies,
 such as `pnpm run`,
 goes straight to pnpm with no scan;
 a lone `pnpm --version` ends with the wrapper's own line on standard error:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pnpm-shadow/cli/asset/readme/other-commands-go-straight-to-pnpm.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pnpm-shadow/cli/asset/readme/other-commands-go-straight-to-pnpm-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/other-commands-go-straight-to-pnpm-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/other-commands-go-straight-to-pnpm-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/other-commands-go-straight-to-pnpm-still-light.svg">
-<img src="asset/readme/other-commands-go-straight-to-pnpm-animated-light.svg" width="1124" height="508" alt="Terminal recording: pnpm-shadow shows a manifest with a literal version, runs pnpm run build with no warning, and prints its version line after pnpm --version.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/other-commands-go-straight-to-pnpm-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/other-commands-go-straight-to-pnpm-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/other-commands-go-straight-to-pnpm-in-zsh-still-light.svg">
+<img src="asset/readme/other-commands-go-straight-to-pnpm-in-zsh-animated-light.svg" width="1124" alt="Terminal recording: pnpm-shadow shows a manifest with a literal version, runs pnpm run build with no warning, and prints its version line after pnpm --version.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pnpm-shadow/cli/asset/readme/other-commands-go-straight-to-pnpm-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/other-commands-go-straight-to-pnpm-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/other-commands-go-straight-to-pnpm-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/other-commands-go-straight-to-pnpm-in-bash-still-light.svg">
+<img src="asset/readme/other-commands-go-straight-to-pnpm-in-bash-animated-light.svg" width="1124" alt="Terminal recording in bash: pnpm-shadow shows a manifest with a literal version, runs pnpm run build with no warning, and prints its version line after pnpm --version.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pnpm-shadow/cli/asset/readme/other-commands-go-straight-to-pnpm-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/other-commands-go-straight-to-pnpm-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/other-commands-go-straight-to-pnpm-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/other-commands-go-straight-to-pnpm-in-fish-still-light.svg">
+<img src="asset/readme/other-commands-go-straight-to-pnpm-in-fish-animated-light.svg" width="1124" alt="Terminal recording in fish: pnpm-shadow shows a manifest with a literal version, runs pnpm run build with no warning, and prints its version line after pnpm --version.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pnpm-shadow/cli/asset/readme/other-commands-go-straight-to-pnpm-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/other-commands-go-straight-to-pnpm-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/other-commands-go-straight-to-pnpm-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/other-commands-go-straight-to-pnpm-in-pwsh-still-light.svg">
+<img src="asset/readme/other-commands-go-straight-to-pnpm-in-pwsh-animated-light.svg" width="1124" alt="Terminal recording in PowerShell: pnpm-shadow shows a manifest with a literal version, runs pnpm run build with no warning, and prints its version line after pnpm --version.">
+</picture>
+</a>
+
+</details>
 
 ## The C library the Linux archive needs
 

@@ -258,7 +258,7 @@ await describe({
           expect(dimensions.width,).toBe(first.width,);
           expect(dimensions.height,).toBe(first.height,);
         }
-        expect(first.snippet,).toContain(`width="${String(first.width,)}" height="${String(first.height,)}"`,);
+        expect(first.snippet,).toContain(`width="${String(first.width,)}" alt=`,);
         expect(first.snippet,).toContain(`?recording=${castPath}`,);
         const second = await buildReadmeImages({
           inputPath: castPath,

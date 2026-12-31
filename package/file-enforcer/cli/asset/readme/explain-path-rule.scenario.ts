@@ -10,11 +10,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Configuration of the invented project: one `concat` rule generating `CLAUDE.md` from `AGENTS.md`.
  */
 const CONFIGURATION = [
@@ -50,8 +45,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -64,8 +58,7 @@ const scenario: Scenario = {
       label: 'both input files shown',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after showing the inputs',
     },
     {
@@ -78,8 +71,7 @@ const scenario: Scenario = {
       label: 'rule that generates the path',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after explaining the output',
     },
     {
@@ -92,8 +84,7 @@ const scenario: Scenario = {
       label: 'rule that reads the path',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after explaining the input',
     },
     {

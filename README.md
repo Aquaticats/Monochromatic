@@ -98,10 +98,10 @@ A rule can warn,
 rewrite the line,
 or ask you before the line runs.
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/hold-a-line-and-choose.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/hold-a-line-and-choose-in-zsh.cast">
 <picture>
-<source media="(prefers-color-scheme: dark)" srcset="package/before-enter/cli/asset/readme/hold-a-line-and-choose-still-dark.svg">
-<img src="package/before-enter/cli/asset/readme/hold-a-line-and-choose-still-light.svg" width="784" alt="before-enter holds a typed find command that deletes files and offers to list the files instead">
+<source media="(prefers-color-scheme: dark)" srcset="package/before-enter/cli/asset/readme/hold-a-line-and-choose-in-zsh-still-dark.svg">
+<img src="package/before-enter/cli/asset/readme/hold-a-line-and-choose-in-zsh-still-light.svg" width="784" alt="before-enter holds a typed find command that deletes files and offers to list the files instead">
 </picture>
 </a>
 
@@ -111,10 +111,10 @@ Unfinished.
 [`git-policy-cli`](package/git-policy/cli/) stands in for `git` and checks each command against policies the repository sets,
 such as no bulk staging and no commit that does not name its files.
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-policy/cli/asset/readme/commit-named-files.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-policy/cli/asset/readme/commit-named-files-in-zsh.cast">
 <picture>
-<source media="(prefers-color-scheme: dark)" srcset="package/git-policy/cli/asset/readme/commit-named-files-still-dark.svg">
-<img src="package/git-policy/cli/asset/readme/commit-named-files-still-light.svg" width="784" alt="A commit that names no files is refused, and the same commit naming notes.txt goes through">
+<source media="(prefers-color-scheme: dark)" srcset="package/git-policy/cli/asset/readme/commit-named-files-in-zsh-still-dark.svg">
+<img src="package/git-policy/cli/asset/readme/commit-named-files-in-zsh-still-light.svg" width="784" alt="A commit that names no files is refused, and the same commit naming notes.txt goes through">
 </picture>
 </a>
 
@@ -125,10 +125,10 @@ Unfinished.
 Programs get a stand-in that is worth nothing elsewhere,
 and the real value goes only into requests to the sites your rules name.
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/secret-store/cli/asset/readme/store-a-secret-and-give-it-to-a-program-in-fish.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/secret-store/cli/asset/readme/store-a-secret-and-give-it-to-a-program-in-zsh.cast">
 <picture>
-<source media="(prefers-color-scheme: dark)" srcset="package/secret-store/cli/asset/readme/store-a-secret-and-give-it-to-a-program-in-fish-still-dark.svg">
-<img src="package/secret-store/cli/asset/readme/store-a-secret-and-give-it-to-a-program-in-fish-still-light.svg" width="784" alt="An invented secret is stored, the shell does not have its value, and the one program named in the rules does">
+<source media="(prefers-color-scheme: dark)" srcset="package/secret-store/cli/asset/readme/store-a-secret-and-give-it-to-a-program-in-zsh-still-dark.svg">
+<img src="package/secret-store/cli/asset/readme/store-a-secret-and-give-it-to-a-program-in-zsh-still-light.svg" width="784" alt="An invented secret is stored, the shell does not have its value, and the one program named in the rules does">
 </picture>
 </a>
 
@@ -137,10 +137,10 @@ and the real value goes only into requests to the sites your rules name.
 [`forbidden-strings`](package/forbidden-strings/cli/) scans a Git repository for banned words and leaked credentials,
 in time that grows linearly with the input.
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/forbidden-strings/cli/asset/readme/scan-files.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/forbidden-strings/cli/asset/readme/scan-files-in-zsh.cast">
 <picture>
-<source media="(prefers-color-scheme: dark)" srcset="package/forbidden-strings/cli/asset/readme/scan-files-still-dark.svg">
-<img src="package/forbidden-strings/cli/asset/readme/scan-files-still-light.svg" width="784" alt="forbidden-strings names the rule each line of notes.txt breaks and passes a clean file">
+<source media="(prefers-color-scheme: dark)" srcset="package/forbidden-strings/cli/asset/readme/scan-files-in-zsh-still-dark.svg">
+<img src="package/forbidden-strings/cli/asset/readme/scan-files-in-zsh-still-light.svg" width="784" alt="forbidden-strings names the rule each line of notes.txt breaks and passes a clean file">
 </picture>
 </a>
 
@@ -151,10 +151,10 @@ Claude Code,
 Pi,
 Codex and Antigravity CLI can connect to it.
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/agent-wall/cli/asset/readme/send-and-read.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/agent-wall/cli/asset/readme/send-and-read-in-zsh.cast">
 <picture>
-<source media="(prefers-color-scheme: dark)" srcset="package/agent-wall/cli/asset/readme/send-and-read-still-dark.svg">
-<img src="package/agent-wall/cli/asset/readme/send-and-read-still-light.svg" width="640" alt="aw stores two posts and reads the newest first">
+<source media="(prefers-color-scheme: dark)" srcset="package/agent-wall/cli/asset/readme/send-and-read-in-zsh-still-dark.svg">
+<img src="package/agent-wall/cli/asset/readme/send-and-read-in-zsh-still-light.svg" width="640" alt="aw stores two posts and reads the newest first">
 </picture>
 </a>
 
@@ -165,10 +165,10 @@ on this computer,
 on another one or at a cloud provider,
 runs your command in it and destroys it.
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mvm/cli/asset/readme/create-exec-destroy.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mvm/cli/asset/readme/create-exec-destroy-in-zsh.cast">
 <picture>
-<source media="(prefers-color-scheme: dark)" srcset="package/mvm/cli/asset/readme/create-exec-destroy-still-dark.svg">
-<img src="package/mvm/cli/asset/readme/create-exec-destroy-still-light.svg" width="784" alt="mvm lists a machine, runs a command in it and destroys it">
+<source media="(prefers-color-scheme: dark)" srcset="package/mvm/cli/asset/readme/create-exec-destroy-in-zsh-still-dark.svg">
+<img src="package/mvm/cli/asset/readme/create-exec-destroy-in-zsh-still-light.svg" width="784" alt="mvm lists a machine, runs a command in it and destroys it">
 </picture>
 </a>
 
@@ -176,27 +176,27 @@ runs your command in it and destroys it.
 
 - [`nested-wayland-session`](package/nested-wayland-session/cli/) gives one GUI app a private screen for tests,
   takes screenshots and sends it input
-  ([recording](https://aquaticats.github.io/Monochromatic/?recording=package/nested-wayland-session/cli/asset/readme/headless-screenshot-and-input.cast)).
+  ([recording](https://aquaticats.github.io/Monochromatic/?recording=package/nested-wayland-session/cli/asset/readme/headless-screenshot-and-input-in-zsh.cast)).
   Unfinished.
 - [`chromapm`](package/chromapm/cli/) installs the exact tool versions a project locks
-  ([recording](https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/install-a-locked-tool.cast)).
+  ([recording](https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/install-a-locked-tool-in-zsh.cast)).
   Unfinished.
 - [`file-enforcer`](package/file-enforcer/cli/) writes and checks files derived from other files
-  ([recording](https://aquaticats.github.io/Monochromatic/?recording=package/file-enforcer/cli/asset/readme/check-write-and-check.cast)).
+  ([recording](https://aquaticats.github.io/Monochromatic/?recording=package/file-enforcer/cli/asset/readme/check-write-and-check-in-zsh.cast)).
   Unfinished.
 - [`duplicate-prose`](package/duplicate-prose/cli/) finds Markdown that says the same thing twice,
   also in other words
-  ([recording](https://aquaticats.github.io/Monochromatic/?recording=package/duplicate-prose/cli/asset/readme/find-repeats.cast)).
+  ([recording](https://aquaticats.github.io/Monochromatic/?recording=package/duplicate-prose/cli/asset/readme/find-repeats-in-zsh.cast)).
   Unfinished.
 - [`build-css`](package/css/cli/) bundles `@import` across packages and expands `@mixin` and `@apply`
-  ([recording](https://aquaticats.github.io/Monochromatic/?recording=package/css/cli/asset/readme/bundle-imports-and-mixins.cast)).
+  ([recording](https://aquaticats.github.io/Monochromatic/?recording=package/css/cli/asset/readme/bundle-imports-and-mixins-in-zsh.cast)).
 - [`wg-quicker`](package/wg/cli-quicker/) brings WireGuard interfaces up and down like `wg-quick`,
   without parsing large `AllowedIPs` values in Bash
-  ([recording](https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker/asset/readme/up.cast)).
+  ([recording](https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker/asset/readme/up-in-zsh.cast)).
 - [`page-weight`](package/page-weight/cli/) reports what each page of a built static site transfers
-  ([recording](https://aquaticats.github.io/Monochromatic/?recording=package/page-weight/cli/asset/readme/weigh-built-site.cast)).
+  ([recording](https://aquaticats.github.io/Monochromatic/?recording=package/page-weight/cli/asset/readme/weigh-built-site-in-zsh.cast)).
 - [`cli-fy`](package/fy/cli/) calls any ESM export from the command line
-  ([recording](https://aquaticats.github.io/Monochromatic/?recording=package/fy/cli/asset/readme/call-function-with-arguments.cast)).
+  ([recording](https://aquaticats.github.io/Monochromatic/?recording=package/fy/cli/asset/readme/call-function-with-arguments-in-zsh.cast)).
 
 ## Libraries, linters and agent plugins
 

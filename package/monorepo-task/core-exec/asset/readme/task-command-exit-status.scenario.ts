@@ -11,20 +11,16 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Shell start-up that maps the package's bin name to its installed bundle.
 
  @returns `.bashrc` text for the invented home folder
  */
 function bashrcText(): string {
   return [
-    'task-command() {',
-    '  node "$HOME/node_modules/@monochromatic-dev/monorepo-task-core-exec/dist/readme-command.mjs" "$@"',
-    '}',
+    // A command file, and no function, so that every recorded shell finds it.
+    'mkdir --parents "$HOME/.local/bin" && export PATH="$HOME/.local/bin:$PATH"',
+    String.raw`printf '#!/bin/sh\nexec node "%s" "$@"\n' "$HOME/node_modules/@monochromatic-dev/monorepo-task-core-exec/dist/readme-command.mjs" > "$HOME/.local/bin/task-command"`,
+    'chmod +x "$HOME/.local/bin/task-command"',
     '',
   ].join('\n',);
 }
@@ -45,8 +41,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -59,14 +54,17 @@ const scenario: Scenario = {
       label: 'output preserved from the wrapped command',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the failing command',
       readingPauseMs: 500,
     },
     {
       kind: 'type',
       text: 'echo "status: $?"',
+      inShell: {
+        fish: 'echo "status: $status"',
+        pwsh: 'echo "status: $LASTEXITCODE"',
+      },
     },
     {
       kind: 'waitFor',
@@ -74,8 +72,7 @@ const scenario: Scenario = {
       label: 'exit status propagated from the wrapped command',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the exit status',
       readingPauseMs: 700,
     },
@@ -84,14 +81,17 @@ const scenario: Scenario = {
       text: "task-command --allowFailure -- sh -c 'echo build ran; exit 3'",
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the allowed failure',
       readingPauseMs: 500,
     },
     {
       kind: 'type',
       text: 'echo "status: $?"',
+      inShell: {
+        fish: 'echo "status: $status"',
+        pwsh: 'echo "status: $LASTEXITCODE"',
+      },
     },
     {
       kind: 'waitFor',
@@ -100,8 +100,7 @@ const scenario: Scenario = {
       readingPauseMs: 2_000,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt before leaving the recording',
     },
     {
