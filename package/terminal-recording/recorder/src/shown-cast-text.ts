@@ -10,7 +10,10 @@
 import { spawn, } from 'node:child_process';
 import { text, } from 'node:stream/consumers';
 
+import { containerLimitArguments, } from '@monochromatic-dev/container-limit-core/ts';
+
 import { parseCast, } from './cast.ts';
+import { DEFAULT_CONTAINER_LIMITS, } from './environment-arguments.ts';
 import { RecordingEnvironmentError, } from './errors.ts';
 
 /**
@@ -47,6 +50,7 @@ export function createShownTextReader({ image, }: {
         '--read-only',
         '--tmpfs',
         '/tmp',
+        ...containerLimitArguments(DEFAULT_CONTAINER_LIMITS,),
         image,
         'asciinema',
         'convert',
