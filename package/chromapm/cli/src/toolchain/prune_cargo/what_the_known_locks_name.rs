@@ -229,19 +229,6 @@ pub(crate) struct NamedByTheLocks {
 /// ```
 impl NamedByTheLocks {
     /// What:
-    /// Keeps the given version paths as if a lock named them.
-    /// Why:
-    /// The first-run hold keeps a version that stood when the folder record was made out of every deletion plan.
-    pub(crate) fn hold_paths(
-        &mut self,
-        paths: &[PathBuf],
-    ) {
-        for path in paths {
-            self.held_paths.insert(path.clone());
-        }
-    }
-
-    /// What:
     /// Whether any of these locks names this tool folder at all,
     /// in any version and through any row.
     /// Why:
