@@ -407,6 +407,30 @@ and these jobs download everything fresh.
 How it works stands in [CI caching policy](ci-caching.md),
 under "The stored copy of the repository".
 
+## The sample that tries the test programs leaves out slow packages
+
+A changed program of the package tests at GitHub is tried on a sample,
+one package for each kind of machine setup.
+Two kinds of setup exist in one package each,
+`package/mvm/cli` and `package/pi-shared/subagent-driver`,
+and those are the two slowest:
+all their test files ran to try one setup,
+about 16 machine minutes each time.
+On 2026-12-31 the owner was shown this in the question tool with two other answers
+(run only the test files that need the setup;
+leave it as it is)
+and chose:
+
+> 1. Leave them out (Recommended)
+
+The option named what this gives up:
+a mistake that breaks only such a setup shows at the next change to that package,
+or in the daily run,
+and not at once.
+Both packages had changed on each of the 15 days before.
+The limit is five minutes.
+How the sample is chosen stands in the [README of core-exec](../../package/monorepo-task/core-exec/README.md).
+
 ## Small easy wins count
 
 On 2026-12-31 the owner was told that one repair saves only about 6 seconds in each job,
