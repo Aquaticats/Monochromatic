@@ -109,6 +109,9 @@
 //!   one finding about the command,
 //!   and the answer of a repository fact that could not be read,
 //!   which every check of this folder ends with.
+//! - `policy_real_home.rs`:
+//!   the real-home policy:
+//!   a repository whose wrapper state lives under this account's home is refused from another home.
 //! - `policy_shallow_fetch.rs`:
 //!   the shallow-fetch policy:
 //!   a fetch or pull that would cut the history every linked worktree shares is refused.
@@ -230,6 +233,10 @@ pub(crate) mod policy_forced_push;
 /// The shallow-fetch policy:
 ///  a fetch or pull that would make a repository with linked worktrees shallow is refused.
 pub(crate) mod policy_shallow_fetch;
+
+/// The real-home policy:
+///  a repository whose wrapper state lives under this account's home is refused from another home.
+pub(crate) mod policy_real_home;
 
 /// The branch-worktree-only check.
 pub mod policy_branch_worktree;

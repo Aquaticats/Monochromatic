@@ -445,6 +445,12 @@ mod forced_push;
 #[path = "binary_shallow_fetch_tests.rs"]
 mod shallow_fetch;
 
+/// A repository whose wrapper state stands under this account's home:
+///  a command from a throwaway home is refused with its variable and both ways out,
+///  and its opt-out and a throwaway repository pass.
+#[path = "binary_real_home_tests.rs"]
+mod real_home;
+
 /// The command a Git alias really runs,
 ///  compared with the command real Git runs for the same configuration.
 #[path = "binary_alias_expansion_tests.rs"]
