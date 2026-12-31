@@ -395,22 +395,6 @@ const NAMING_WALL_SECONDS = 30;
 const CLOSED_CALL_LIMIT_MILLISECONDS = 2 * MILLISECONDS_PER_SECOND;
 
 /**
- The recording service the tests that ask what the driver posted start, built once and from the release build the package
- build already made. Only those tests wait for it, so the other tests of this file never wait for Cargo.
- */
-let recordingServiceProgram: Promise<string> | undefined;
-
-/**
- Builds the recording service once, from the release build Cargo already holds.
-
- @returns the built recording service
- */
-function recordingServiceForTests(): Promise<string> {
-  recordingServiceProgram ??= buildRecordingService({ fromTheReleaseBuild: true, },);
-  return recordingServiceProgram;
-}
-
-/**
  The byte of the urgency hint that stands for a normal urgency, as the notification specification counts them.
  */
 const NORMAL_URGENCY_BYTE = 1;
@@ -3709,7 +3693,7 @@ await describe({
          */
         await using person = await makeFolder();
         await using desktop = await startRecordingService({
-          program: await recordingServiceForTests(),
+          program: await buildRecordingService({ fromTheReleaseBuild: true, },),
           args: ['--plasma',],
         },);
         const run = await runDriver({
@@ -3899,7 +3883,7 @@ await describe({
     it({
       name: 'names no call that is still inside the limit the finished runs give',
       fn: async () => {
-        await using desktop = await startRecordingService({ program: await recordingServiceForTests(), },);
+        await using desktop = await startRecordingService({ program: await buildRecordingService({ fromTheReleaseBuild: true, },), },);
         const run = await runDriver({
           environment: { DBUS_SESSION_BUS_ADDRESS: desktop.address, },
           scenario: 'call-never-returns',
