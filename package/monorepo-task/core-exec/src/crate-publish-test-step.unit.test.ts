@@ -278,6 +278,45 @@ function legOf(
 }
 
 /**
+ Writes a crate's `BUILD` file with the named targets.
+
+ @param options - The runner, the crate's folder and its target names
+
+ @example
+ ```ts
+ await writeBuild({ fixture, folder: 'package/a/cli', names: ['test', 'test.speed'], },);
+ ```
+ */
+async function writeBuild({
+  fixture,
+  folder,
+  names,
+}: {
+  readonly fixture: StepFixture;
+  readonly folder: string;
+  readonly names: readonly string[];
+}): Promise<void> {
+  await mkdir(
+    join(
+      fixture.checkout,
+      folder,
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      fixture.checkout,
+      folder,
+      'BUILD',
+    ),
+    names.map(function block(name,) {
+      return `adhoc_tool(\n    name="${name}",\n    runnable="//:cargo",\n    args=${name.includes('bench',) ? '["run", "--release"]' : '["nextest", "run", "--release"]'},\n)\n`;
+    },)
+      .join('',),
+  );
+}
+
+/**
  Runs one step program with a crate's matrix entry.
 
  @param options - The runner, the program, its subcommand and the entry
@@ -567,6 +606,165 @@ await describe({
               fixture,
               crate: 'a',
             },),).toBe('',);
+          },
+        },),
+        it({
+          name: 'runs every speed task after the crate\'s test task and writes the record when each passes',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            await prepareRunner({
+              fixture,
+              tests: {
+                '//package/a/cli:test': PASSES,
+                '//package/a/cli:test.speed': PASSES,
+                '//package/a/cli:bench': {
+                  output: '100 MB/s\n',
+                  status: 0,
+                },
+              },
+            },);
+            await writeBuild({
+              fixture,
+              folder: 'package/a/cli',
+              names: ['test', 'test.speed', 'bench',],
+            },);
+            const run = await runStepOf({
+              fixture,
+              program: TEST_PROGRAM,
+              step: 'test',
+              leg: legOf({ crate: 'a', },),
+            },);
+            expect(run.status,).toBe(0,);
+            expect(await runsOf({
+              fixture,
+              name: 'pants',
+            },),).toEqual([
+              ['--no-pantsd', 'export-codegen', '//package/a/cli:test',],
+              ['--no-pantsd', 'export-codegen', '//package/a/cli:test.speed',],
+              ['--no-pantsd', 'export-codegen', '//package/a/cli:bench',],
+            ],);
+            expect(await carryRecord({
+              fixture,
+              crate: 'a',
+            },),).toBe(`${COMMIT}\npassed\n`,);
+          },
+        },),
+        it({
+          name: 'refuses a failing speed task and writes no record, so neither upload nor release passes',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            await prepareRunner({
+              fixture,
+              tests: {
+                '//package/a/cli:test': PASSES,
+                '//package/a/cli:test.speed': FAILS,
+              },
+            },);
+            await writeBuild({
+              fixture,
+              folder: 'package/a/cli',
+              names: ['test', 'test.speed',],
+            },);
+            const run = await runStepOf({
+              fixture,
+              program: TEST_PROGRAM,
+              step: 'test',
+              leg: legOf({ crate: 'a', },),
+            },);
+            expect(run.status,).toBe(1,);
+            expect(run.stderr,).toContain('The speed task //package/a/cli:test.speed of a did not pass',);
+            expect(run.stderr,).toContain('nothing of it is attested, uploaded or released',);
+            expect(await carryRecord({
+              fixture,
+              crate: 'a',
+            },),).toBe('',);
+            const upload = await runStepOf({
+              fixture,
+              program: PUBLISH_PROGRAM,
+              step: 'require-tested',
+              leg: legOf({ crate: 'a', },),
+            },);
+            expect(upload.status,).toBe(1,);
+            expect(upload.stderr,).toContain('a 1.0.0 is uploaded only after its tests passed in this run',);
+            const release = await runStepOf({
+              fixture,
+              program: RELEASE_PROGRAM,
+              step: 'refuse-unready',
+              leg: legOf({ crate: 'a', },),
+            },);
+            expect(release.status,).toBe(1,);
+            expect(release.stderr,).toContain('a 1.0.0 is released only after its tests passed in this run',);
+          },
+        },),
+        it({
+          name: 'refuses a speed test task that printed no nextest summary',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            await prepareRunner({
+              fixture,
+              tests: {
+                '//package/a/cli:test': PASSES,
+                '//package/a/cli:test.speed': {
+                  output: '     Running tests\n',
+                  status: 0,
+                },
+              },
+            },);
+            await writeBuild({
+              fixture,
+              folder: 'package/a/cli',
+              names: ['test', 'test.speed',],
+            },);
+            const run = await runStepOf({
+              fixture,
+              program: TEST_PROGRAM,
+              step: 'test',
+              leg: legOf({ crate: 'a', },),
+            },);
+            expect(run.status,).toBe(1,);
+            expect(run.stderr,).toContain('The speed task //package/a/cli:test.speed of a did not pass',);
+            expect(run.stderr,).toContain('printed no nextest summary',);
+            expect(await carryRecord({
+              fixture,
+              crate: 'a',
+            },),).toBe('',);
+          },
+        },),
+        it({
+          name: 'runs none of the crate\'s speed tasks when its own speed check job covers them',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            await prepareRunner({
+              fixture,
+              tests: {
+                '//package/a/cli:test': PASSES,
+                '//package/a/cli:test.speed': PASSES,
+              },
+            },);
+            await writeBuild({
+              fixture,
+              folder: 'package/a/cli',
+              names: ['test', 'test.speed',],
+            },);
+            const run = await runStepOf({
+              fixture,
+              program: TEST_PROGRAM,
+              step: 'test',
+              leg: legOf({
+                crate: 'a',
+                changes: { speedCheck: 'async-prompt-speed', },
+              },),
+            },);
+            expect(run.status,).toBe(0,);
+            expect(run.stdout,).toContain('async-prompt-speed',);
+            expect(await runsOf({
+              fixture,
+              name: 'pants',
+            },),).toEqual([['--no-pantsd', 'export-codegen', '//package/a/cli:test',],],);
+            expect(await carryRecord({
+              fixture,
+              crate: 'a',
+            },),).toBe(`${COMMIT}\npassed\n`,);
           },
         },),
         it({

@@ -407,6 +407,22 @@ await describe({
           },
         }),
         it({
+          name: 'tells a test job the crate\'s own speed check job, so the test job runs no speed task twice',
+          fn: async () => {
+            const prompt = await planOf({
+              publishing: { 'monochromatic-async-prompt': '0.2.0' },
+              dryRun: true,
+            });
+            expect(prompt.tests.map(function named(leg) {
+              return [leg.crate, leg.speedCheck,];
+            },),).toEqual([['monochromatic-async-prompt', 'async-prompt-speed',],],);
+            const other = await planOf({ publishing: { 'monochromatic-lint': '0.6.0' } });
+            expect(other.tests.map(function named(leg) {
+              return [leg.crate, leg.speedCheck,];
+            },),).toEqual([['monochromatic-lint', '',],],);
+          },
+        }),
+        it({
           name: 'gives a release the tag, the title and the notes of the crate, saying where the version is',
           fn: async () => {
             const plan = await planOf({
@@ -525,6 +541,7 @@ await describe({
               directory: 'package/nested-wayland-session/cli',
               runner: githubTestRunner,
               namespaceMachine: false,
+              speedCheck: '',
             }]);
           },
         }),
@@ -592,6 +609,7 @@ await describe({
               directory: 'package/git-policy/cli',
               runner: namespaceTestRunnerLabels,
               namespaceMachine: true,
+              speedCheck: '',
             }]);
             expect(plan.alphaPublishes.map(function crateOf(leg) {
               return leg.crate;
