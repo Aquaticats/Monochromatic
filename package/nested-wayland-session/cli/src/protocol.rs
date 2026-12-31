@@ -86,6 +86,11 @@ mod speech;
 #[path = "protocol_orca.rs"]
 mod orca;
 
+/// The `ime` command reports composition,
+/// caret and candidate placement.
+#[path = "protocol_ime.rs"]
+mod ime;
+
 /// Speech read requests are matched by the executor,
 ///  so their type is part of the protocol's interface.
 pub use speech::SpeechRequest;

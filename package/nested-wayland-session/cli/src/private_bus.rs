@@ -139,6 +139,33 @@ const PRIVATE_BUS_CONFIG: &str = r#"<!DOCTYPE busconfig PUBLIC "-//freedesktop//
 </busconfig>
 "#;
 
+/// Escape a path for use inside one XML element.
+///
+/// What:
+///      `fn xml_escape(text: &str) -> String`.
+/// Why:
+///       The service directory path is interpolated into the D-Bus XML configuration
+///  and must not break its syntax when a runtime path holds an ampersand or angle bracket.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const xmlEscape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+/// ```
+fn xml_escape(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for character in text.chars() {
+        match character {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&apos;"),
+            other => out.push(other),
+        }
+    }
+    return out;
+}
+
 /// Reads one printed private-bus address from daemon stdout.
 fn read_bus_address(stdout: ChildStdout) -> std::io::Result<String> {
     let mut address = String::new();
@@ -174,6 +201,24 @@ impl PrivateBus {
         return Self::start_labelled("", "starting private dbus-daemon for the nested session");
     }
 
+    /// Starts a private session bus whose only service entry starts fcitx.
+    ///
+    /// What:
+    ///      `pub fn start_with_fcitx_service(exec_line: &str) -> Result<Self>`.
+    ///  Adds a private service directory holding one `org.fcitx.Fcitx5.service`
+    ///  whose `Exec=` line starts fcitx with the session's private HOME and XDG folders.
+    /// Why:
+    ///       fcitx's Wayland launcher asks the session bus to start `org.fcitx.Fcitx5`
+    ///  when no fcitx owns that name yet;
+    ///  the service entry must point at the isolated environment and never at the owner's bus.
+    pub fn start_with_fcitx_service(exec_line: &str) -> Result<Self> {
+        return Self::start_labelled_with_service(
+            "ime-",
+            "starting private dbus-daemon for the input method",
+            Some(("org.fcitx.Fcitx5", exec_line)),
+        );
+    }
+
     /// Starts the private bus that carries only the accessibility registry daemon.
     ///
     /// What:
@@ -196,6 +241,21 @@ impl PrivateBus {
         label: &str,
         spawn_context: &str,
     ) -> Result<Self> {
+        return Self::start_labelled_with_service(label, spawn_context, None);
+    }
+
+    /// Starts a private `dbus-daemon` with an optional single D-Bus service entry.
+    ///
+    /// What:
+    ///      `fn start_labelled_with_service(label, spawn_context, service: Option<(name, exec)>) -> Result<Self>`.
+    /// Why:
+    ///       The input method session's launcher needs D-Bus activation of fcitx,
+    ///  while every other private bus stays service-free.
+    fn start_labelled_with_service(
+        label: &str,
+        spawn_context: &str,
+        service: Option<(&str, &str)>,
+    ) -> Result<Self> {
         let runtime_directory = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).context(
             "XDG_RUNTIME_DIR is not set; the private D-Bus socket needs the per-user runtime directory",
         )?;
@@ -206,7 +266,7 @@ impl PrivateBus {
         // ```ts
         // return startUnder(runtimeDirectory, label, spawnContext);
         // ```
-        return Self::start_under(&runtime_directory, label, spawn_context);
+        return Self::start_under_with_service(&runtime_directory, label, spawn_context, service);
     }
 
     /// Starts a private `dbus-daemon` under `runtime_directory`,
@@ -225,16 +285,40 @@ impl PrivateBus {
     /// ```ts
     /// function startUnder(runtimeDirectory: string, label: string, spawnContext: string): PrivateBus
     /// ```
+    #[cfg(test)]
     fn start_under(
         runtime_directory: &Path,
         label: &str,
         spawn_context: &str,
     ) -> Result<Self> {
+        return Self::start_under_with_service(runtime_directory, label, spawn_context, None);
+    }
+
+    /// Starts a private `dbus-daemon` under `runtime_directory` with an optional service.
+    ///
+    /// What:
+    ///      `fn start_under_with_service(runtime_directory, label, spawn_context, service) -> Result<Self>`.
+    /// Why:
+    ///       One construction serves the service-free buses and the input method bus,
+    ///  so socket,
+    ///      address and cleanup logic stay identical.
+    fn start_under_with_service(
+        runtime_directory: &Path,
+        label: &str,
+        spawn_context: &str,
+        service: Option<(&str, &str)>,
+    ) -> Result<Self> {
         let sequence = PRIVATE_BUS_SEQUENCE.fetch_add(1, Ordering::Relaxed);
-        let directory = runtime_directory.join(format!(
-            "monochromatic-nested-wayland-session-{label}{}-{sequence}",
-            std::process::id(),
-        ));
+        // What: The input method bus uses a shorter directory name because its socket sits in
+        //       the same short runtime directory as the session's Wayland socket.
+        // Why: Unix socket paths hold 107 bytes and a longer prefix pushes it over the limit.
+        let prefix = if service.is_some() {
+            "nws-im"
+        } else {
+            "monochromatic-nested-wayland-session"
+        };
+        let directory =
+            runtime_directory.join(format!("{prefix}-{label}{}-{sequence}", std::process::id(),));
         let created = std::fs::create_dir(&directory);
         with_message(
             created,
@@ -242,8 +326,31 @@ impl PrivateBus {
         )?;
         let socket_path = directory.join("bus");
         let config_path = directory.join("bus.conf");
-        // Write the service-free configuration beside the socket; clean the directory on failure.
-        if let Err(error) = std::fs::write(&config_path, PRIVATE_BUS_CONFIG) {
+        let mut config_text = PRIVATE_BUS_CONFIG.to_string();
+        if let Some((service_name, exec_line)) = service {
+            let services = directory.join("services");
+            if let Err(error) = std::fs::create_dir(&services) {
+                let _ = std::fs::remove_dir_all(&directory);
+                return Err(anyhow::Error::new(error).context(format!(
+                    "creating private D-Bus service directory: {}",
+                    services.display()
+                )));
+            }
+            let service_path = services.join(format!("{service_name}.service"));
+            let service_text = format!("[D-BUS Service]\nName={service_name}\nExec={exec_line}\n");
+            if let Err(error) = std::fs::write(&service_path, service_text) {
+                let _ = std::fs::remove_dir_all(&directory);
+                return Err(anyhow::Error::new(error).context(format!(
+                    "writing private D-Bus service entry: {}",
+                    service_path.display()
+                )));
+            }
+            let escaped = xml_escape(&services.to_string_lossy());
+            let with_service = format!("  <servicedir>{escaped}</servicedir>\n</busconfig>\n");
+            config_text = config_text.replacen("</busconfig>\n", &with_service, 1);
+        }
+        // Write the configuration beside the socket; clean the directory on failure.
+        if let Err(error) = std::fs::write(&config_path, config_text) {
             if let Err(cleanup_error) = std::fs::remove_dir_all(&directory) {
                 tracing::warn!(
                     %cleanup_error,
