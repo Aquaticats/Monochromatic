@@ -6,14 +6,19 @@
  character gets the color it has in the finished command from the moment it
  appears.
 
- bash turns bracketed paste on before each prompt and off when Enter is
- pressed. What stands between the two is the prompt followed by the typed text,
- so a typed line is found at the end of it. Text a prompt program paints
- between saving and restoring the cursor stands elsewhere on the screen and is
- passed over.
+ A typed line is found behind the prompt. A line that differs from what the
+ scenario typed, because a program such as `before-enter` changed it, is
+ colored as it stands there.
  */
 
+import {
+  readLinesOf,
+  textsBehindPrompts,
+  withoutRowChanges,
+  type PrintedCharacter,
+} from './bash-read-lines.ts';
 import type { CastEvent, } from './cast.ts';
+import { recordedShellOf, } from './recorded-shell.ts';
 import type { ScenarioStep, } from './scenario.ts';
 
 /**
@@ -60,93 +65,6 @@ export const BASH_COMMAND_COLORS: Readonly<Record<BashCommandPartKind, string>> 
   'option': '35',
   'string': '33',
   'variable': '92',
-};
-
-/**
- Sequence with which bash opens the reading of a line.
- */
-const LINE_READING_STARTS = '\u001B[?2004h';
-
-/**
- Sequence with which bash ends it.
- */
-const LINE_READING_ENDS = '\u001B[?2004l';
-
-/**
- Sequence that saves the cursor before text is painted elsewhere.
- */
-const CURSOR_SAVED = '\u001B7';
-
-/**
- Sequence that puts the cursor back.
- */
-const CURSOR_RESTORED = '\u001B8';
-
-/**
- Character that starts every control sequence.
- */
-const ESCAPE = '\u001B';
-
-/**
- Character that ends a terminal title.
- */
-const BELL = '\u0007';
-
-/**
- Length of an escape with one character behind it.
- */
-const SHORT_SEQUENCE_LENGTH = 2;
-
-/**
- Finds the control sequence that starts at a place of a text.
-
- @param text - terminal output
-
- @param at - place to look at
-
- @returns the sequence, or empty text when an ordinary character stands there
- */
-function controlSequenceAt({
-  text,
-  at,
-}: {
-  readonly text: string;
-  readonly at: number;
-},): string {
-  if (text[at] !== ESCAPE)
-    return '';
-  /**
-   Character that says which kind of sequence it is.
-   */
-  const kind = text[at + 1];
-  if ((kind !== '[') && (kind !== ']')) {
-    return text.slice(
-      at,
-      at + SHORT_SEQUENCE_LENGTH,
-    );
-  }
-  for (let end = at + SHORT_SEQUENCE_LENGTH; end < text.length; end += 1) {
-    /**
-     Character that may end the sequence.
-     */
-    const character = text[end] ?? '';
-    if ((kind === ']') ? (character === BELL) : ((character >= '@') && (character <= '~'))) {
-      return text.slice(
-        at,
-        end + 1,
-      );
-    }
-  }
-  return text.slice(at,);
-}
-
-/**
- One printed character and where it stands in the recording.
- */
-type PrintedCharacter = {
-  readonly character: string;
-  readonly event: number;
-  readonly at: number;
 };
 
 /**
@@ -261,90 +179,6 @@ async function coloredLinesOf({
 }
 
 /**
- Collects the characters bash printed while it read each line.
-
- @param events - recording events
-
- @returns printed characters of each read line, prompt included
- */
-function readLinesOf(events: readonly CastEvent[],): readonly (readonly PrintedCharacter[])[] {
-  /**
-   Lines whose reading ended.
-   */
-  const lines: PrintedCharacter[][] = [];
-  /**
-   Line being read, and whether the cursor stands elsewhere.
-   */
-  const state: {
-    line?: PrintedCharacter[];
-    elsewhere: boolean;
-  } = { elsewhere: false, };
-  for (const [event, {
-    code,
-    data,
-  },] of events.entries()) {
-    if (code !== 'o')
-      continue;
-    for (let at = 0; at < data.length;) {
-      /**
-       Control sequence standing here, or empty text.
-       */
-      const sequence = controlSequenceAt({
-        text: data,
-        at,
-      },);
-      if (sequence !== '') {
-        if (sequence === LINE_READING_STARTS)
-          state.line = [];
-        else if ((sequence === LINE_READING_ENDS) && (state.line !== undefined)) {
-          lines.push(state.line,);
-          delete state.line;
-        }
-        else if (sequence === CURSOR_SAVED)
-          state.elsewhere = true;
-        else if (sequence === CURSOR_RESTORED)
-          state.elsewhere = false;
-        at += sequence.length;
-        continue;
-      }
-      /**
-       Whole character standing here, also when it takes two code units.
-       */
-      const character = String.fromCodePoint(data.codePointAt(at,) ?? 0,);
-      if (!state.elsewhere)
-        state.line
-          ?.push({
-            character,
-            event,
-            at,
-          },);
-      at += character.length;
-    }
-  }
-  return lines;
-}
-
-/**
- Removes what bash prints to go on at the start of the next screen row, a
- blank and a carriage return, and the line end of Enter.
-
- @param line - printed characters of one read line
-
- @returns prompt and typed characters
- */
-function withoutRowChanges(line: readonly PrintedCharacter[],): readonly PrintedCharacter[] {
-  return line.filter(function isText(
-    { character, },
-    index,
-  ): boolean {
-    return (character !== '\r') && (character !== '\n')
-      && (!((character === ' ') && (line[index + 1]
-        ?.character
-        === '\r')));
-  },);
-}
-
-/**
  Finds the typed line that stands at the end of a printed one. The longest one
  counts, because an answer such as `y` that was typed into a program also ends
  a command such as `notify`.
@@ -384,10 +218,129 @@ function typedLineAtTheEnd({
 }
 
 /**
- Colors what was typed in a finished bash recording.
+ Text that bash's prompt ends with.
+ */
+const BASH_PROMPT_END = `${recordedShellOf('bash',)
+  .promptText} `;
 
- A line that was not typed as the scenario says, such as one recalled with the
- Up key, keeps bash's own look.
+/**
+ One line as the terminal shows it, with its colors when a scenario step typed
+ it.
+ */
+type ShownLine = {
+  readonly characters: readonly PrintedCharacter[];
+  readonly colors?: readonly string[];
+};
+
+/**
+ Joins printed characters.
+
+ @param characters - printed characters
+
+ @returns their text
+ */
+function textOf(characters: readonly PrintedCharacter[],): string {
+  return characters.map(function characterOf({ character, },): string {
+    return character;
+  },)
+    .join('',);
+}
+
+/**
+ Whether a text holds only what a reader sees.
+
+ @param text - text of a shown line
+
+ @returns whether every character is a visible one
+ */
+function isPlainText(text: string,): boolean {
+  return (text !== '')
+    && Array.from(text,)
+      .every(function isVisible(character,): boolean {
+        return character >= ' ';
+      },);
+}
+
+/**
+ Finds every line a viewer reads behind a prompt, and the later lines of a
+ command that ends its row with a backslash.
+
+ @param events - recording events
+
+ @param typedLines - typed lines in order with their colors
+
+ @returns shown lines in order
+ */
+function shownLinesOf({
+  events,
+  typedLines,
+}: {
+  readonly events: readonly CastEvent[];
+  readonly typedLines: readonly ColoredLine[];
+},): readonly ShownLine[] {
+  /**
+   Typed line expected next.
+   */
+  const expected = { index: 0, };
+  return readLinesOf(events,)
+    .flatMap(function linesOf(readLine,): readonly ShownLine[] {
+    /**
+     Texts behind the prompts of this read line.
+     */
+      const behindPrompts = textsBehindPrompts({
+        line: readLine,
+        prompt: BASH_PROMPT_END,
+      },);
+    /**
+     The whole read line, for one that goes on after a backslash and has no prompt.
+     */
+      const printed = withoutRowChanges(readLine,);
+    /**
+     Lines found, and the typed line that comes after them.
+     */
+      const after = { index: expected.index, };
+    /**
+     Lines of this read line.
+     */
+      const lines = (behindPrompts.length === 0 ? [printed,] : behindPrompts)
+        .flatMap(function lineOf(characters,): readonly ShownLine[] {
+        /**
+         Text of the line, compared with what the scenario typed.
+         */
+          const text = textOf(characters,);
+        /**
+         Place of the typed line that stands at the end of this one.
+         */
+          const found = typedLineAtTheEnd({
+            text,
+            typedLines,
+            from: expected.index,
+          },);
+        /**
+         The typed line itself.
+         */
+          const typedLine = typedLines[found];
+          if ((typedLine !== undefined)
+            && ((behindPrompts.length === 0) || (typedLine.characters
+              .length
+              === characters.length))) {
+            after.index = found + 1;
+            return [{
+              characters: characters.slice(-typedLine.characters
+                .length,),
+              colors: typedLine.colors,
+            },];
+          }
+          return (behindPrompts.length > 0) && isPlainText(text,) ? [{ characters, },] : [];
+        },);
+      expected.index = after.index;
+      return lines;
+    },);
+}
+
+/**
+ Colors what was typed in a finished bash recording. A line that was recalled
+ or edited with other keys is colored as it stands in the end.
 
  @param events - recording events
 
@@ -419,47 +372,45 @@ export async function colorTypedBashCommands({
     readParts,
   },);
   /**
+   Shown lines with the colors a typed line gives them, or without any yet.
+   */
+  const shownLines = shownLinesOf({
+    events,
+    typedLines,
+  },);
+  /**
+   Shown lines that no scenario step typed.
+   */
+  const changedLines = shownLines.filter(function isChanged({ colors, },): boolean {
+    return colors === undefined;
+  },);
+  /**
+   Colors of those lines.
+   */
+  const colorsOfChanged = await coloredLinesOf({
+    commands: changedLines.map(function onlyLine({ characters, },): readonly string[] {
+      return [textOf(characters,),];
+    },),
+    readParts,
+  },);
+  /**
    Color of each colored character by its event and its place there.
    */
   const colorsByEvent = new Map<number, Map<number, string>>();
-  /**
-   Typed line expected next.
-   */
-  const expected = { index: 0, };
-  for (const readLine of readLinesOf(events,)) {
+  for (const shownLine of shownLines) {
     /**
-     Prompt and typed text of this line.
+     Color of each character of this line.
      */
-    const printed = withoutRowChanges(readLine,);
-    /**
-     Text of the line, compared with what the scenario typed.
-     */
-    const text = printed.map(function characterOf({ character, },): string {
-      return character;
-    },)
-      .join('',);
-    /**
-     Place of the typed line that stands at the end of this one.
-     */
-    const found = typedLineAtTheEnd({
-      text,
-      typedLines,
-      from: expected.index,
-    },);
-    /**
-     The typed line itself.
-     */
-    const typedLine = typedLines[found];
-    if (typedLine === undefined)
-      continue;
-    expected.index = found + 1;
-    for (const [index, place,] of printed.slice(-typedLine.characters
-      .length,)
+    const lineColors = shownLine.colors
+      ?? colorsOfChanged[changedLines.indexOf(shownLine,)]
+        ?.colors
+      ?? [];
+    for (const [index, place,] of shownLine.characters
       .entries()) {
       /**
        Color of this character, when it has one.
        */
-      const color = typedLine.colors[index];
+      const color = lineColors[index];
       if ((color === undefined) || (color === OWN_LOOK))
         continue;
       /**

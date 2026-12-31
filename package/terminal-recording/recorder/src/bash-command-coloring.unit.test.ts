@@ -135,6 +135,55 @@ await describe({
       },
     },),
     it({
+      name: 'colors the typed line and the one a program puts in its place, each by its own words',
+      fn: async () => {
+        const prompt = '~  \u001B[1mba\u001B[0m ❯ ';
+        expect(await coloredText({
+          events: outputs([
+            `\u001B[?2004h${prompt}`,
+            'sort a',
+            '\r\u001B[K\r',
+            'you typed: sort a\r\n',
+            `${prompt}sort --sort a\r\n\u001B[?2004l\r`,
+            `\u001B[?2004h${prompt}ls -a\r\n\u001B[?2004l\r`,
+          ],),
+          steps: typing(['sort a', 'ls -a',],),
+        },),).toBe([
+          `\u001B[?2004h${prompt}${colored('sort', 'command',)} a\r\u001B[K\ryou typed: sort a\r\n`,
+          `${prompt}${colored('sort', 'command',)} ${colored('--sort', 'option',)} a\r\n\u001B[?2004l\r`,
+          `\u001B[?2004h${prompt}${colored('ls', 'command',)} ${colored('-a', 'option',)}\r\n\u001B[?2004l\r`,
+        ].join('',),);
+      },
+    },),
+    it({
+      name: 'colors a line recalled and edited with Backspace as it stands in the end',
+      fn: async () => {
+        expect(await coloredText({
+          events: outputs([
+            '\u001B[?2004hba ❯ ',
+            'cat -x bc',
+            '\b\u001B[K\b\u001B[K',
+            'd',
+            '\r\n\u001B[?2004l\r',
+          ],),
+          steps: typing(['d',],),
+        },),).toBe(
+          `\u001B[?2004hba ❯ ${colored('cat', 'command',)} ${colored('-x', 'option',)} bc\b\u001B[K\b\u001B[Kd\r\n\u001B[?2004l\r`,
+        );
+      },
+    },),
+    it({
+      name: 'colors a line whose middle was changed',
+      fn: async () => {
+        expect(await coloredText({
+          events: outputs(['\u001B[?2004hba ❯ ', 'ls a', '\b', '-a', '\b', '\r\n\u001B[?2004l\r',],),
+          steps: typing(['ls a',],),
+        },),).toBe(
+          `\u001B[?2004hba ❯ ${colored('ls', 'command',)} a\b${colored('-a', 'option',)}\b\r\n\u001B[?2004l\r`,
+        );
+      },
+    },),
+    it({
       name: 'leaves a line the scenario did not type and colors the next one',
       fn: async () => {
         expect(await coloredText({

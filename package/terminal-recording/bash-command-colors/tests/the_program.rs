@@ -27,9 +27,7 @@ fn run_with_input(input: &str) -> Output {
         .expect("standard input was asked for")
         .write_all(input.as_bytes())
         .expect("the program must read its standard input");
-    return child
-        .wait_with_output()
-        .expect("the program must end");
+    return child.wait_with_output().expect("the program must end");
 }
 
 /// The answer has one list for each command,

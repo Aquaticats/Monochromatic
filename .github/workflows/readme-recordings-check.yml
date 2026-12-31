@@ -30,7 +30,8 @@ jobs:
   check:
     name: Check README recordings
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # About 550 replays of 19 seconds on average (229 recordings measured on 2026-12-31), after the builds.
+    timeout-minutes: 120
     permissions:
       contents: read
       issues: write
@@ -77,4 +78,5 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_API_URL: ${{ github.api_url }}
-        run: node package/terminal-recording/recorder/dist/final/node/cli.mjs replay --update-issue
+        # Twice the runner's processors: a replay mostly waits at reading speed.
+        run: node package/terminal-recording/recorder/dist/final/node/cli.mjs replay --update-issue --concurrency "$(( $(nproc) * 2 ))"

@@ -27,7 +27,9 @@ fn run() -> Result<(), String> {
         .read_to_string(&mut input)
         .map_err(|error| return format!("standard input could not be read: {error}"))?;
     let commands: Vec<String> = serde_json::from_str(&input).map_err(|error| {
-        return format!("standard input must be a JSON list of texts, one for each bash command: {error}");
+        return format!(
+            "standard input must be a JSON list of texts, one for each bash command: {error}"
+        );
     })?;
     let parts: Vec<Vec<CommandPart>> = commands
         .iter()

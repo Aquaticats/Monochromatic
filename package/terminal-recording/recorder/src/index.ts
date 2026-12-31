@@ -7,6 +7,7 @@
 export * from './bash-command-coloring.ts';
 export * from './bash-command-parts-program.ts';
 export * from './color-change-remover.ts';
+export * from './bash-read-lines.ts';
 export * from './finished-cast-text.ts';
 export * from './remake-recordings.ts';
 export * from './scenario-in-shell.ts';

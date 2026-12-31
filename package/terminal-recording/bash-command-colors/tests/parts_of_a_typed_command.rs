@@ -18,10 +18,7 @@ fn named_parts(command: &str) -> Vec<(PartKind, String)> {
     return parts_of_command(command)
         .iter()
         .map(|part| {
-            return (
-                part.kind,
-                characters[part.start..part.end].iter().collect(),
-            );
+            return (part.kind, characters[part.start..part.end].iter().collect());
         })
         .collect();
 }

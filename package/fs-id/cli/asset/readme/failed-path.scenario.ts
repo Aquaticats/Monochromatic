@@ -11,10 +11,9 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Command that asks about a missing path between two real ones and prints the
- status with the shell's own variable.
+ Command that asks about a missing path between two real ones.
  */
-const COMMAND = 'fs-id /proc missing-notes.txt /home/recorder; echo "exit status: $?"';
+const COMMAND = 'fs-id /proc missing-notes.txt /home/recorder';
 
 /**
  What the recorder types and waits for.
@@ -31,7 +30,12 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: COMMAND,
+      // Each shell prints the status with its own variable.
+      text: `${COMMAND}; echo "exit status: $?"`,
+      inShell: {
+        fish: `${COMMAND}; echo "exit status: $status"`,
+        pwsh: `${COMMAND}; echo "exit status: $LASTEXITCODE"`,
+      },
     },
     {
       kind: 'waitFor',

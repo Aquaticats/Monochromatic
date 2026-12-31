@@ -30,6 +30,10 @@ tree-sitter-bash = { workspace = true }
 # Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
 monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
 
+[target.'cfg(unix)'.dev-dependencies]
+# Fails a test when time grows much faster than the input. It measures on Linux and macOS alone.
+monochromatic-time-growth-with-input-size = { path = "../../time-growth-with-input-size/core-rust", version = "=0.1.0" }
+
 [workspace]
 
 # Canonical lint policy, enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
