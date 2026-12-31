@@ -380,6 +380,70 @@ impl Run {
     pub const MOST: usize = 3 * 13;
 }
 
+/// Store one run in the next free slot of the fixed run array.
+///
+/// What:
+///     `fn store_run(runs, used, run)` writes `run` at `runs[*used]`
+///     and advances `*used` when that slot exists.
+///     Both `runs` and `used` are borrowed and mutated in place.
+/// Why:
+///     The two run-building loops share the same bounds check and counter update;
+///     a named function keeps the check in one place without a closure capturing the counter.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function storeRun(runs: Run[], used: { value: number }, run: Run): void {
+///   if (used.value < runs.length) runs[used.value++] = run;
+/// }
+/// ```
+#[inline]
+fn store_run(
+    runs: &mut [Run; Run::MOST],
+    used: &mut usize,
+    run: Run,
+) {
+    // What: check that the fixed array has a slot at the current count.
+    // Why: `Run::MOST` is above the legal maximum,
+    // but the check keeps indexing safe for any side information.
+    if let Some(slot) = runs.get_mut(*used) {
+        // What: write the run into the free slot.
+        // Why: runs must stay in coded value order for the fused decoder to walk them.
+        *slot = run;
+        // What: advance the used-run count.
+        // Why: the next stored run goes into the following slot.
+        *used += 1;
+    }
+}
+
+/// Whether every coefficient in a slice is zero.
+///
+/// What:
+///     `fn all_zero(values: &[i32]) -> bool` scans a borrowed coefficient slice and returns true only when every
+///     value is zero.
+/// Why:
+///     The debug-only rzero invariant check needs this test without a closure;
+///     a plain loop makes the condition explicit and is removed from release builds with the assertion.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function allZero(values: Int32Array): boolean { return values.every((v) => v === 0); }
+/// ```
+fn all_zero(values: &[i32]) -> bool {
+    // What: start assuming the slice is all zero.
+    // Why: one nonzero value below clears the flag.
+    let mut zero = true;
+    // What: visit every coefficient in the borrowed slice.
+    // Why: the rzero invariant says the whole tail must be zero.
+    for &value in values {
+        // What: clear the flag when this value is nonzero.
+        // Why: a single nonzero value above the boundary breaks the invariant.
+        zero &= value == 0;
+    }
+    // What: return whether every value was zero.
+    // Why: the debug assertion reports a broken rzero boundary when this is false.
+    return zero;
+}
+
 /// The runs of a short block in coded order,
 /// and how many there are.
 ///
@@ -422,18 +486,10 @@ pub(crate) fn short_runs(
     // What: store runs while the fixed array still has room.
     // Why: `Run::MOST` was chosen above the legal maximum,
     // so the guard is unreachable for valid side information but keeps indexing safe.
-    let mut put = |run: Run| {
-        // What: check that the array has a slot for this run.
-        // Why: the array is fixed-size and written through a checked `get_mut`.
-        if let Some(r) = runs.get_mut(n) {
-            // What: write the run into the next free slot.
-            // Why: runs must stay in coded value order for the fused decoder to walk them.
-            *r = run;
-            // What: advance the used-run count.
-            // Why: the next call writes the following slot.
-            n += 1;
-        }
-    };
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const put = (run: Run) => { if (n < runs.length) runs[n++] = run; };
+    // ```
     // What: determine the first short scalefactor band, reading the mixed block's long runs first.
     // Why: a mixed block starts with long bands and continues with short bands from band 3;
     // an all-short block starts at band 0.
@@ -459,13 +515,17 @@ pub(crate) fn short_runs(
             let long_scale = i32::from(sf.long[sfb]) + pre;
             // What: store the long bubble-free run for this band.
             // Why: values in this band map straight from coded index to the same line index.
-            put(Run {
-                end: usize::from(off[sfb + 1]),
-                step: 1,
-                less: 0,
-                scale: band_scale(gain, gi.scalefac_scale, long_scale),
-                top: 0,
-            });
+            store_run(
+                &mut runs,
+                &mut n,
+                Run {
+                    end: usize::from(off[sfb + 1]),
+                    step: 1,
+                    less: 0,
+                    scale: band_scale(gain, gi.scalefac_scale, long_scale),
+                    top: 0,
+                },
+            );
         }
         // What: the short part of a mixed block begins at scalefactor band 3.
         // Why: its first three short bands are replaced by the long subbands.
@@ -477,7 +537,18 @@ pub(crate) fn short_runs(
     };
     // What: compute each window's gain by subtracting 8 times its subblock gain from the base gain.
     // Why: the three short windows each carry an independent 3-bit gain offset.
-    let gains = gi.subblock_gain.map(|g| return gain - 8 * i32::from(g));
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const gains = gi.subblockGain.map((g) => gain - 8 * g);
+    // ```
+    let mut gains = [0i32; 3];
+    // What: visit each of the three windows and its stored subblock gain together.
+    // Why: the two arrays have the same length and each window's gain uses its own offset.
+    for (window_gain, subblock_gain) in gains.iter_mut().zip(gi.subblock_gain) {
+        // What: form this window's base gain by subtracting eight times its 3-bit offset.
+        // Why: one subblock_gain unit lowers that window's requantization exponent by eight quarter-steps.
+        *window_gain = gain - 8 * i32::from(subblock_gain);
+    }
     // What: take the short scalefactor-band offset table for this sample rate.
     // Why: each short band's start and width in one window come from consecutive offsets.
     let off = tables::sfb_short_offsets(header.sample_rate);
@@ -501,16 +572,20 @@ pub(crate) fn short_runs(
             let short_scale = i32::from(sf.short[window][sfb]);
             // What: store this (band, window) run.
             // Why: it maps its consecutive coded values with step 3 into interleaved spectrum lines.
-            put(Run {
-                end: from + width,
-                step: 3,
-                // from * 3 - less == start * 3 + window
-                // What: compute the offset that makes coded index `from` land on start * 3 + window.
-                // Why: the affine `index * 3 - less` then steps by 3 across frequencies.
-                less: 3 * from - 3 * start - window,
-                scale: band_scale(gains[window], gi.scalefac_scale, short_scale),
-                top: 3 * end,
-            });
+            store_run(
+                &mut runs,
+                &mut n,
+                Run {
+                    end: from + width,
+                    step: 3,
+                    // from * 3 - less == start * 3 + window
+                    // What: compute the offset that makes coded index `from` land on start * 3 + window.
+                    // Why: the affine `index * 3 - less` then steps by 3 across frequencies.
+                    less: 3 * from - 3 * start - window,
+                    scale: band_scale(gains[window], gi.scalefac_scale, short_scale),
+                    top: 3 * end,
+                },
+            );
         }
     }
     // What: return the fixed run array and the number of real entries.
@@ -564,9 +639,7 @@ pub fn apply(
     // Why: skipping that tail is exact only while the rzero invariant holds;
     // the check catches a broken caller in tests without costing release speed.
     debug_assert!(
-        coeffs[nz.min(GRANULE_LINES)..]
-            .iter()
-            .all(|&c| return c == 0),
+        all_zero(&coeffs[nz.min(GRANULE_LINES)..]),
         "rzero invariant broken: non-zero coefficient at or above nz={nz}"
     );
     // What: dequantize the coded prefix into the already zeroed output.
