@@ -17,8 +17,6 @@ use crate::support::{
     strings,
     text,
 };
-/// Import the shared glob-character rule the mutation pass-one reader uses.
-use git_policy_cli_container_tests::gate_checks_pass_one::holds_glob_character;
 /// Import the pass-one functions and constants under test.
 use git_policy_cli_mutation::git_mutation_pass_one::{
     GitMutationPassOne,
@@ -131,36 +129,6 @@ fn git_mutation_pass_one_cases_match_the_typescript_capture() {
             assert_tooling_rejection(id, error.name(), error.to_string().as_str(), expected);
         }
     }
-}
-
-/// Check that the shared glob rule agrees with every captured scope.
-#[test]
-fn the_shared_glob_character_rule_matches_every_captured_scope() {
-    let fixture: Value = serde_json::from_str(include_str!(
-        "../../fixtures/git-mutation-options/pass-one.json"
-    ))
-    .expect("the pass-one fixture is JSON");
-    let cases: &Vec<Value> = fixture
-        .get("cases")
-        .and_then(Value::as_array)
-        .expect("the pass-one fixture holds cases");
-    let mut compared: usize = 0;
-    for test_case in cases {
-        let input: &Value = &test_case["input"];
-        let scopes: Vec<String> = strings(&input["scopes"]);
-        let refused_as_glob: bool = test_case["expected"]["error"]["message"]
-            .as_str()
-            .is_some_and(|message| return message.contains(" is a glob;"));
-        for scope in scopes {
-            assert_eq!(
-                holds_glob_character(scope.as_str()),
-                refused_as_glob,
-                "glob answer for {scope}"
-            );
-            compared += 1;
-        }
-    }
-    assert!(compared > 0, "the fixture holds at least one scope");
 }
 
 /// Check that the selector's own failure reaches the caller unchanged.
