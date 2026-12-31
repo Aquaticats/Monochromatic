@@ -124,8 +124,9 @@ use crate::tables_ext::AAC_PRED_SFB_MAX;
 ///     `apply_ms` undoes mid/side stereo coding (ISO/IEC 14496-3 §4.6.8.1)
 ///     on a common-window channel pair:
 ///     for every group-band whose `ms_mask`
-///     bit is set and whose two bands are ordinary Huffman-coded bands
-///     (`band_type < NOISE_HCB`),
+///     bit is set and whose two bands are below the noise marker
+///     (`band_type < NOISE_HCB`,
+///     so zero and ordinary codebook bands),
 ///     it replaces the pair `(m, s)` with
 ///     `c0 = m + s` and `c1 = m - s`.
 /// Why:
@@ -177,8 +178,8 @@ pub fn apply_ms(
             // Flattened group-band index.
             let idx = g * max_sfb + sfb;
             // Apply M/S only when the mask bit is set and neither band is a
-            // noise or intensity marker (`band_type < NOISE_HCB` means a real
-            // codebook 0..=12).
+            // noise or intensity marker (`band_type < NOISE_HCB` covers 0 and
+            // codebooks 1..=12; a zero band contributes zeros either way).
             if ms_mask[idx] && c0.band_type[idx] < NOISE_HCB && c1.band_type[idx] < NOISE_HCB {
                 // `(s, e)` are the band's coefficient boundaries.
                 let (s, e) = (ics.swb[sfb] as usize, ics.swb[sfb + 1] as usize);
@@ -1002,7 +1003,7 @@ pub const AFTER_IMDCT: u8 = 3;
 
 /// What:
 ///     `apply_dependent_coupling` adds a coupling channel element's scaled
-///     spectrum into one target channel's spectrum (ISO/IEC 14496-3 §4.6.8.3):
+///     spectrum into one target channel's spectrum:
 ///     for every group-band where the CCE's `band_type` is not zero,
 ///     and for
 ///     every window of the group,

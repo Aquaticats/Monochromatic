@@ -201,8 +201,10 @@ use crate::{
 /// ```
 pub const TNS_MAX_LONG: [u8; 13] = [31, 31, 34, 40, 42, 51, 46, 46, 42, 42, 42, 39, 39];
 /// What:
-///     `TNS_MAX_SHORT` is the same Table 4.A.46 limit for eight-short windows:
-///     at most 14 bands per short window (nine at 96 and 88.2 kHz).
+///     `TNS_MAX_SHORT` is the short-window limit from the same Table 4.A.45/46
+///     pair for eight-short windows:
+///     at most 14 bands per short window (nine
+///     at the first two sampling-frequency indices).
 /// Why:
 ///     A short window is 128 samples wide,
 ///     so its TNS filter covers far fewer
@@ -220,8 +222,7 @@ pub const TNS_MAX_SHORT: [u8; 13] = [9, 9, 10, 14, 14, 14, 14, 14, 14, 14, 14, 1
 /// What:
 ///     `MAX_LTP_LONG_SFB` is 40,
 ///     the most scalefactor bands a long window may
-///     carry long-term prediction for (ISO/IEC 14496-3 Table 4.A.42 caps the
-///     flagged bands at this count).
+///     carry long-term prediction for.
 /// Why:
 ///     `Ltp::used` is a fixed 40-entry array,
 ///     and both `decode_ltp` and the
@@ -243,10 +244,9 @@ pub const MAX_LTP_LONG_SFB: usize = 40;
 /// What:
 ///     `MAX_PREDICTORS` is 672,
 ///     the number of spectral lines the AAC-Main
-///     backward predictor can carry state for (the largest Main prediction
-///     limit,
-///     at 32 kHz,
-///     is 672 lines).
+///     backward predictor can carry state for,
+///     as `element.rs` documents
+///     when it sizes the predictor array.
 /// Why:
 ///     `element.rs` allocates one `PredState` per entry only for AAC Main,
 ///     and
@@ -547,8 +547,7 @@ pub struct Ltp {
     /// What:
     ///     `coef: f32` is the prediction coefficient,
     ///     one of the eight values
-    ///     of ISO/IEC 14496-3 Table 4.A.43 (`LTP_COEF`,
-    ///     0.570829 to 1.369533),
+    ///     of the crate's `LTP_COEF` table (0.570829 to 1.369533),
     ///     selected by a 3-bit code in the bitstream.
     /// Why:
     ///     The prediction is the earlier time signal multiplied by this
@@ -752,10 +751,9 @@ pub struct Ics {
     ///     Main prediction predicts selected lines only;
     ///     the flag array is
     ///     read once per band by `apply_prediction`.
-    ///     41 is the largest
-    ///     `AAC_PRED_SFB_MAX` entry (at 32 kHz),
-    ///     so every legal flag fits
-    ///     inline without a heap allocation.
+    ///     41 is the largest `AAC_PRED_SFB_MAX` entry,
+    ///     so every legal flag
+    ///     fits inline without a heap allocation.
     pub prediction_used: [bool; 41],
     /// What:
     ///     `ltp: Ltp` is this block's long-term prediction data (present,
@@ -941,8 +939,8 @@ pub fn parse_ics_info(
     sx: &Syntax,
     ics: &mut Ics,
 ) -> Result<()> {
-    // ELD has no reserved bit, no sequence field and no window shape: its
-    // window is fixed to one long low-delay block, so the history is kept as is.
+    // ELD omits the reserved bit, sequence field and window shape, so the
+    // parser leaves the window history as it stands.
     if !sx.eld() {
         // `let _reserved ... ?` reads the one reserved bit; the leading
         // underscore names it as unused while `?` still fails on a short frame.
