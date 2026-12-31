@@ -35,6 +35,29 @@ And right after:
 > Yes I know that's a very loose definition,
 > and that's intentional.
 
+Later the same day,
+at about 12:10 -05:00,
+the owner made it looser still:
+
+> I'm loosening the condition even more:
+> "Wrong" -> "Has to be wrong".
+> "Uncertain if good" -> not a concern.
+
+And a few minutes after that:
+
+> I'm now also excluding perf issues from "wrong".
+
+And about how long the two hold:
+
+> These conditions (last 2 things I just said) only apply before we start the Rust rewrite.
+
+So until the rewrite starts,
+a thing that has seen little use is no reason to call mvm unstable,
+and neither is a slow one;
+only something that is certainly wrong is.
+From the start of the rewrite on,
+both count again.
+
 So no count of runs,
 no number of days and no list of conditions is derived from it.
 

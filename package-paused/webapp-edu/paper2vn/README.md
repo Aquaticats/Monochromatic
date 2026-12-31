@@ -27,8 +27,9 @@ auto-advance delay
 
 ## Architecture
 
-Single self-contained HTML file: the build assembles CSS, the client JavaScript bundle, the placeholder sprite pack,
-and i18n strings into one file you can drop on any static host or open from disk.
+One HTML page with its pictures beside it: the build assembles CSS, the client JavaScript bundle, the sprite manifest
+and i18n strings into the page, and copies the sprite pictures into a folder next to it.
+Drop both on any static host, or open the page from disk.
 
 ### Inputs
 
@@ -37,12 +38,13 @@ and i18n strings into one file you can drop on any static host or open from disk
 - `src/client/llm/`: provider abstraction; ships OpenRouter, OpenAI, Anthropic, and Ollama adapters
 - `src/client/parse/`: file-to-text extractors (PDF via pdfjs, TXT, MD)
 - `src/client/i18n/`: string tables per locale and the persona-prompt translations
-- `src/assets/sprites/`: pluggable sprite manifest plus the bundled placeholder pack
+- `src/assets/sprites/`: pluggable sprite manifest plus the pictures of the bundled placeholder pack
 
 ### Outputs
 
 - `dist/client/main.js`: bundled client (tsdown, minified, no name mangling)
-- `dist/final/index.html`: the self-contained app
+- `dist/final/index.html`: the app
+- `dist/final/sprites/`: the pictures the app shows; keep this folder beside the page
 
 ## Running
 
@@ -121,7 +123,7 @@ otherwise CORS blocks the request
 
 ## Sprite packs
 
-Sprites are loaded from a JSON manifest:
+Sprites are loaded from a JSON manifest that names each picture by its path from the page:
 
 ```json
 {
@@ -131,17 +133,21 @@ Sprites are loaded from a JSON manifest:
     "ruka": {
       "displayName": "Ruka",
       "poses": {
-        "neutral": "data:image/svg+xml;base64,...",
-        "thinking": "data:image/svg+xml;base64,...",
-        "happy": "data:image/svg+xml;base64,..."
+        "neutral": "sprites/ruka-neutral.svg",
+        "thinking": "sprites/ruka-thinking.svg",
+        "happy": "sprites/ruka-happy.svg"
       }
     }
+  },
+  "backgrounds": {
+    "classroom": "sprites/classroom.svg"
   }
 }
 ```
 
-The bundled pack is a CSS-art SVG placeholder. To swap in a licensed pack,
-drop a `manifest.json`-conformant pack and the build script picks it up via the `PAPER2VN_SPRITE_PACK` env var.
+The bundled pack is an SVG placeholder. To swap in a licensed pack,
+replace the manifest and the pictures in `src/assets/sprites/`:
+the build copies every file there except the manifest into `dist/final/sprites/`.
 
 ## Limitations
 

@@ -34,7 +34,7 @@ const IMAGE_WAIT_POLL_MS = 15_000;
 /**
  What a create says before a wait for the image. Measured on real machines on
  2026-12-23: a create that made the image took 294 seconds, 248 of them for the
- image (`README.md`, "The Google Cloud backend").
+ image (`doc/the-google-cloud-backend.md`).
  */
 const HOW_LONG =
   'expect about 5 minutes for the whole create (measured: 294 seconds, 248 of them for the image)';

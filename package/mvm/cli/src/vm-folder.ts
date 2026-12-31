@@ -7,8 +7,8 @@
  seed ISO, the domain XML, `meta.json`, and, where the guest has one, the
  `shared` folder its files travel through (`create.ts`, `clone.ts`). The folder is
  the machine's scratch area, not a place a person keeps work of their own, which
- is why a destroy takes the whole of it (`package/mvm/cli/README.md`, "File
- transfer" and "Destroy").
+ is why a destroy takes the whole of it
+ (`package/mvm/cli/doc/moving-files-in-and-out-of-a-machine.md`).
 
  A cloud backend keeps no such folder of its own: its disk lives at the provider,
  and the folder a name there has on this host was made by something else, such as

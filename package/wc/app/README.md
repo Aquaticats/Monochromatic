@@ -6,7 +6,7 @@
 > What a shared change breaks in it is repaired.
 > [What quiet means](../../../doc/decision/when-a-package-is-active-quiet-paused-or-deprecated.md#quiet).
 
-Generates a single self-contained HTML file that computes text statistics
+Generates one HTML page that computes text statistics
 and word frequency live in the browser,
 with no server and no network requests after the page loads.
 
@@ -219,16 +219,16 @@ The build script reads pre-bundled client JS from `dist/client/main.js`
 and the subsetted font from `public/inter.woff2`,
 then inlines HTML (via `h-html`),
 CSS (via `h-css`),
-JS,
-the font,
-and the favicon into a single `dist/final/index.html` file.
+JS and the font into `dist/final/index.html`,
+and writes the favicon files the page links beside it.
 The favicon is a `w<` wordmark drawn from first principles at build time (`src/favicon.ts`:
 no font;
 every stick shares one length and width,
 the w's turns close at 30 degrees and the chevron at 60,
 near-white ink on the near-black palette stop) as an SVG document,
 which sharp rasterizes to a PNG so the raster can never drift from the vector;
-both ship as data-URI `<link rel="icon">` entries,
+both are files that `<link rel="icon">` entries name,
+`favicon.svg` and `favicon.png`:
 the SVG (`sizes="any"`) for engines that take vector icons and the PNG as the fallback.
 `src/stat/` holds the pure,
 framework-free tokenization and analysis logic (unit tested independently of the DOM);
@@ -258,7 +258,11 @@ This runs `build:js:client` first to bundle `src/client/main.ts` into `dist/clie
 then runs `src/build.ts` to assemble the final HTML.
 
 Output:
-`dist/final/index.html`.
+`dist/final/index.html`,
+`dist/final/favicon.svg` and `dist/final/favicon.png`.
+Keep the three together:
+a page copied alone works,
+without its tab icon.
 
 ## Browser tests
 
@@ -272,7 +276,7 @@ pants --no-pantsd run //:test.browser -- package/wc/app/src/page.browser.test.ts
 
 ## Open
 
-The output is a single self-contained HTML file with no external dependencies,
+The page asks for nothing but its icon files beside it,
 so any of these works:
 
 ```sh

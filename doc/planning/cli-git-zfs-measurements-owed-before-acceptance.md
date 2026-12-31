@@ -1001,7 +1001,7 @@ zfs-utils 2.4.4-3
 ```
 
 `mvm create --help` said `Image to use: ubuntu (default), fedora, alpine, windows, or a custom template name`.
-The [image documentation](../../package/mvm/cli/README.md#available-images) and `IMAGES` in
+The [image documentation](../../package/mvm/cli/doc/the-images-and-how-they-are-baked.md) and `IMAGES` in
 `package/mvm/cli/src/registry.ts` resolve those to Ubuntu 24.04 LTS,
 Fedora 43 Cloud Base,
 Alpine 3.23 and Windows Server 2025.

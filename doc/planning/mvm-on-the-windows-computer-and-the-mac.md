@@ -486,7 +486,7 @@ Nothing here waits for the owner:
   and a Defender exclusion inside our own throwaway machine second.
   Neither changes a setting of the Windows computer.
 
-[windows-layer]: ../../package/mvm/cli/README.md#windows-dev-tools-layer
+[windows-layer]: ../../package/mvm/cli/doc/the-images-and-how-they-are-baked.md#windows-dev-tools-layer
 
 #### Order of the work
 
