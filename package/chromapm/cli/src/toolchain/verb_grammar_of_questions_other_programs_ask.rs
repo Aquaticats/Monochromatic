@@ -103,3 +103,4 @@ pub(super) fn cache_folders_command() -> Command {
                 .value_parser(clap::value_parser!(std::path::PathBuf))
                 .help("The folder whose pnpm workspace and relative paths are read (default: the current folder)"),
         );
+}
