@@ -40,7 +40,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // No Node module decodes AAC. The Rust crate in src/vendor/rusty-aac-decoder supplies it.
+/// // No Node module decodes AAC. The Rust crate in package/audio-decode/aac supplies it.
 /// type StreamConfig = { objectType: number; sampleRate: number; extSampleRate: number; sbr: boolean; channels(): number };
 /// type RawDecoder = { decode(au: Uint8Array, pts: null): { samples: Float32Array; sampleRate: number; channels: number } };
 /// ```
