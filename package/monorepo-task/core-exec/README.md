@@ -5864,6 +5864,33 @@ The release workflow's `desktop-e2e` job still runs the same suite against the p
 The push check runs the suite for every change to the player,
 where the release runs it only before a release is built.
 
+#### Minutes and where they go
+
+Run 53025827152 (2026-12-31,
+manual named check,
+cold cache) passed 156 checks in a 15 min 49 s job:
+1 min 29 s setup (9.4%),
+8 min 07 s release build (51.4%),
+6 min 08 s suite (38.8%) and 3 s to judge and finish.
+Run 53028521309 with `Space` rebound away from play/pause failed 9 checks in a 17 min 09 s job:
+1 min 24 s setup (8.2%),
+10 min 22 s release build (60.6%),
+5 min 17 s suite (30.8%) and 5 s to judge and finish.
+The cargo and target cache was not found in either run,
+because the key names the daily Rust toolchain and no release
+built that day.
+
+A changed-only push check costs about 15 to 17 runner minutes per player change.
+In December 2026,
+512 first-parent commits on `main` touched the desktop inputs or the keyboard runner,
+which would be about 8,500 machine-minutes a month,
+beside 8,142 first-parent commits in the month that changed neither and start nothing.
+Once a day would cost at most about 500 machine-minutes a month and still catch a broken shortcut before most releases,
+while the release workflow's own `desktop-e2e` job keeps gating releases.
+The nightly schedule is the cheaper place to move the check if the owner judges the earlier catch by a day of protection
+not worth the minutes;
+the switch is `nightly: true` on the catalogue entry.
+
 ### The Kotlin linter's tests
 
 Status:

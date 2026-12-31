@@ -2722,7 +2722,9 @@ jobs:
 # when the player or its keyboard runner changed.
     if: ${{ !cancelled() && needs.choose-checks.outputs.check-music-player-desktop-e2e-runs == 'true' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+# The job took 15 min 49 s green in run 53025827152 (8 min 07 s release build, 6 min 08 s suite, 1 min 29 s setup) and
+# 17 min 09 s red in run 53028521309 (10 min 22 s build, 5 min 17 s suite, 1 min 24 s setup), both cold cache.
+    timeout-minutes: 45
     outputs:
       music-player-desktop-e2e-outcome: ${{ steps.music-player-desktop-e2e.outcome }}
     steps:
