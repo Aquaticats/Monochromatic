@@ -6,7 +6,7 @@ Codex measured the sources and tested the decoder in a separate Linux program.
 The owner asked “What if we limit the scope to what our music player needs?”
 No change to the player was decided or made.
 
-**Allow 2 to 4 engineer-weeks for playback on desktop and Android with an existing Rust decoder.**
+Allow **2 to 4 engineer-weeks** for playback on desktop and Android with an existing Rust decoder.
 That assumes we keep the Symphonia fork and `libopus`,
 leave ordinary AAC alone and keep the optional File details lookup.
 Writing the missing AAC extensions ourselves would put the work in the range of **3 to 6 engineer-months**.

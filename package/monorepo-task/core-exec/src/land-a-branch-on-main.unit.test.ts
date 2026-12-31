@@ -1,0 +1,563 @@
+/**
+ The landing command against throwaway repositories with a local bare origin, a main checkout, worktrees of their own,
+ their own HOME, and a stand-in for the quick checks handed in as a value.
+
+ @module
+ */
+
+import { spawn, } from 'node:child_process';
+import { once, } from 'node:events';
+import { chmod, mkdir, mkdtempDisposable, readFile, writeFile, } from 'node:fs/promises';
+import { dirname, join, } from 'node:path';
+import { text, } from 'node:stream/consumers';
+import { setTimeout as wait, } from 'node:timers/promises';
+
+import {
+  environmentACheckChildIsGiven,
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  runLandingCommand,
+  type QuickChecksOutcome,
+  type QuickChecksRunner,
+} from '../dist/final/node/land-a-branch-testing.mjs';
+
+/**
+ How many hexadecimal characters a full commit hash has.
+ */
+const COMMIT_DIGITS = 40;
+
+/**
+ How long a test waits for the fixture's delayed merge to reach origin/main.
+ */
+const ORIGIN_WAIT_MILLISECONDS = 5_000;
+
+/**
+ How often the test looks for the delayed merge on origin/main.
+ */
+const ORIGIN_LOOK_MILLISECONDS = 50;
+
+//region Fixture repository and stand-ins
+
+/**
+ What a fixture command answered.
+ */
+type ProgramAnswer = { readonly exitStatus: number; readonly stdout: string; readonly stderr: string; };
+
+/**
+ Runs one program to its end and captures both streams.
+
+ @param program - program name or path
+ @param args - arguments
+ @param cwd - folder it runs in
+ @param environment - its environment
+ @param shell - whether a shell runs the command line
+
+ @returns its status and both streams
+ */
+async function run({ program, args, cwd, environment, shell = false, }: {
+  readonly program: string; readonly args: readonly string[]; readonly cwd: string;
+  readonly environment: NodeJS.ProcessEnv; readonly shell?: boolean;
+},): Promise<ProgramAnswer> {
+  const child = spawn(program, [...args,], { cwd, env: environment, shell, stdio: ['ignore', 'pipe', 'pipe',], },);
+  const [stdout, stderr,] = await Promise.all([text(child.stdout,), text(child.stderr,), once(child, 'close',),],);
+  return { exitStatus: child.exitCode ?? (-1), stdout, stderr, };
+}
+
+/**
+ Runs one Git command that must succeed and answers its trimmed standard output.
+
+ @param cwd - folder Git runs in
+ @param args - arguments after `git`
+ @param environment - its environment
+
+ @returns what Git wrote to standard output, trimmed
+ */
+async function gitStep({ cwd, args, environment, }: { readonly cwd: string; readonly args: readonly string[]; readonly environment: NodeJS.ProcessEnv; },): Promise<string> {
+  const result = await run({ program: standingGitProgram, args, cwd, environment, },);
+  if (result.exitStatus !== 0) throw new Error(`git ${args.join(' ',)} failed: ${result.stderr}`,);
+  return result.stdout.trim();
+}
+
+/**
+ Writes one file and commits it in a repository.
+
+ @param root - repository or worktree folder
+ @param path - repository-relative path
+ @param content - file text
+ @param message - commit message
+ @param environment - environment Git gets
+ */
+async function commitFile({ root, path, content, message, environment, }: {
+  readonly root: string; readonly path: string; readonly content: string;
+  readonly message: string; readonly environment: NodeJS.ProcessEnv;
+},): Promise<void> {
+  await mkdir(dirname(join(root, path,),), { recursive: true, },);
+  await writeFile(join(root, path,), content,);
+  await gitStep({ cwd: root, args: ['add', '--', path,], environment, },);
+  await gitStep({ cwd: root, args: ['commit', '--quiet', '--message', message, '--', path,], environment, },);
+}
+
+/**
+ A throwaway repository with a local bare origin, a main checkout and one branch worktree.
+
+ @param path - disposable folder holding it
+ @param branch - branch name of the worktree
+
+ @returns the repository's folders and environment
+ */
+type LandingFixture = {
+  readonly root: string;
+  readonly environment: NodeJS.ProcessEnv;
+  readonly main: string;
+  readonly origin: string;
+  readonly worktree: string;
+  readonly branch: string;
+};
+
+/**
+ Source of the fixture's Git program: it writes a notice to standard error, starts the standing Git, and after a merge on
+ main pushes main to origin as the repository's wrapper does.
+
+ @param main - absolute path of the main checkout
+
+ @returns the program's source
+ */
+function gitWrapperScript({ main, }: { readonly main: string; }): string {
+  return `#!/usr/bin/env node
+const { spawn, spawnSync } = require("node:child_process");
+const args = process.argv.slice(2);
+const realGit = ${JSON.stringify(standingGitProgram,)};
+const main = ${JSON.stringify(main,)};
+function run(argsToRun) {
+  return spawnSync(realGit, argsToRun, { cwd: process.cwd(), env: process.env, stdio: "inherit" });
+}
+function pushMain() {
+  if (process.env.FAKE_GIT_NO_PUSH === "1") return;
+  run(["push", "--quiet", "origin", "main"]);
+}
+if (args[0] === "__finish_merge") {
+  setTimeout(function finish() {
+    const result = run(args.slice(1));
+    if (result.status === 0) pushMain();
+    process.exit(result.status ?? 1);
+  }, 1500);
+} else if (process.cwd() === main && args[0] === "merge" && args.includes("--no-ff")) {
+  if (process.env.FAKE_GIT_DELAY_MERGE === "1") {
+    const child = spawn(process.execPath, [process.argv[1], "__finish_merge", ...args], { cwd: process.cwd(), env: process.env, detached: true, stdio: "ignore" });
+    child.unref();
+    process.exit(0);
+  }
+  const events = process.env.FAKE_GIT_MERGE_EVENTS;
+  if (events) require("node:fs").appendFileSync(events, "start\\n");
+  const result = run(args);
+  if (result.status === 0) {
+    if (events) {
+      spawnSync("sleep", ["0.4"]);
+      require("node:fs").appendFileSync(events, "end\\n");
+    }
+    pushMain();
+  }
+  process.exit(result.status ?? 1);
+} else {
+  process.stderr.write("monochromatic-git-policy-cli: the commit service removed the worktree after its branch landed.\\n");
+  process.exit(run(args).status ?? 1);
+}
+`;
+}
+
+/**
+ Lays out the repository.
+
+ @param path - disposable folder holding it
+ @param branch - branch name of the worktree
+ @param variables - extra variables the fixture's programs get
+
+ @returns the fixture
+ */
+async function layOutLanding({ path, branch, variables, }: { readonly path: string; readonly branch: string; readonly variables?: Readonly<Record<string, string>>; },): Promise<LandingFixture> {
+  const home = join(path, 'home',);
+  const runtime = join(path, 'runtime',);
+  const temporary = join(path, 'tmp',);
+  const bin = join(path, 'bin',);
+  await Promise.all([mkdir(home, { recursive: true, },), mkdir(runtime, { recursive: true, },), mkdir(temporary, { recursive: true, },), mkdir(bin, { recursive: true, },),],);
+  const main = join(path, 'main',);
+  const environment = {
+    ...environmentACheckChildIsGiven({ folder: path, home, runtime, temporary, },),
+    ...fixtureGitEnvironment({ runtimeDirectory: runtime, leadingSearchDirectories: [bin,], },),
+    ...variables,
+    GIT_AUTHOR_NAME: 'Fixture',
+    GIT_AUTHOR_EMAIL: 'fixture@example.invalid',
+    GIT_COMMITTER_NAME: 'Fixture',
+    GIT_COMMITTER_EMAIL: 'fixture@example.invalid',
+  };
+  const wrapperPath = join(bin, 'git',);
+  await writeFile(wrapperPath, gitWrapperScript({ main, },),);
+  await chmod(wrapperPath, 0o755,);
+  const origin = join(path, 'origin.git',);
+  await gitStep({ cwd: path, args: ['init', '--bare', '--quiet', '--initial-branch=main', origin,], environment, },);
+  await gitStep({ cwd: path, args: ['init', '--quiet', '--initial-branch=main', main,], environment, },);
+  await writeFile(join(main, '.gitignore',), '.cache/\n',);
+  await writeFile(join(main, 'base.txt',), 'base\n',);
+  await gitStep({ cwd: main, args: ['add', '--all',], environment, },);
+  await gitStep({ cwd: main, args: ['commit', '--quiet', '--message', 'base',], environment, },);
+  await gitStep({ cwd: main, args: ['remote', 'add', 'origin', origin,], environment, },);
+  await gitStep({ cwd: main, args: ['push', '--quiet', '--set-upstream', 'origin', 'main',], environment, },);
+  const worktree = join(path, 'worktree',);
+  await gitStep({ cwd: main, args: ['worktree', 'add', '--quiet', '-b', branch, worktree,], environment, },);
+  await commitFile({ root: worktree, path: `${branch}.txt`, content: `${branch}\n`, message: `on ${branch}`, environment, },);
+  return { root: path, environment, main, origin, worktree, branch, };
+}
+
+/**
+ The quick-checks stand-in that answers green, calling the given hook on each call.
+
+ @param calls - worktrees the stand-in was called for
+ @param onCall - additional step on each call, when the test sets one
+
+ @returns the stand-in runner
+ */
+function greenChecks({ calls, onCall, }: {
+  readonly calls: string[];
+  readonly onCall?: (call: number,) => Promise<void>;
+},): QuickChecksRunner {
+  return async function greenStandIn({ worktree, }: { readonly worktree: string; readonly environment: NodeJS.ProcessEnv; }): Promise<QuickChecksOutcome> {
+    calls.push(worktree,);
+    if (onCall !== undefined) await onCall(calls.length,);
+    return { exitStatus: 0, output: 'stand-in quick checks passed\n', };
+  };
+}
+
+/**
+ The last line printed by a landing command.
+
+ @param lines - the lines it printed
+
+ @returns the last line, or an empty string
+ */
+function lastLineOf(lines: readonly string[],): string {
+  return lines.at(-1,) ?? '';
+}
+
+/**
+ Asserts that a landing printed `landed <commit>` last and answers the commit.
+
+ @param lines - the lines it printed
+
+ @returns the landed commit
+ */
+function expectLanded({ lines, }: { readonly lines: readonly string[]; },): string {
+  const last = lastLineOf(lines,);
+  expect(last.startsWith('landed '),).toBe(true,);
+  const commit = last.slice('landed '.length,);
+  expect(commit,).toHaveLength(COMMIT_DIGITS,);
+  return commit;
+}
+
+/**
+ Asserts that a landing refused with `not landed: ` and each expected part.
+
+ @param lines - the lines it printed
+
+ @param expected - parts the last line must hold
+ */
+function expectRefusal({ lines, expected, }: { readonly lines: readonly string[]; readonly expected: readonly string[]; },): void {
+  const last = lastLineOf(lines,);
+  expect(last.startsWith('not landed: '),).toBe(true,);
+  for (const part of expected) expect(last,).toContain(part,);
+}
+
+/**
+ Runs the landing command in this process and collects its lines.
+
+ @param fixture - the fixture repository
+
+ @param quickChecks - the quick-checks stand-in
+
+ @param message - merge message, defaulting to one
+
+ @param beforeLanding - before-landing command, when the test sets one
+
+ @param deadlineSeconds - origin wait bound, when the test sets one
+
+ @returns the status and printed lines
+ */
+async function runLanding({ fixture, quickChecks, message = 'Land the branch', beforeLanding, deadlineSeconds, }: {
+  readonly fixture: LandingFixture; readonly quickChecks: QuickChecksRunner;
+  readonly message?: string; readonly beforeLanding?: string; readonly deadlineSeconds?: number;
+},): Promise<{ readonly status: number; readonly lines: readonly string[]; }> {
+  const lines: string[] = [];
+  const args = [`--worktree=${fixture.worktree}`, `--message=${message}`, ...(beforeLanding === undefined ? [] : [`--before-landing=${beforeLanding}`,]),];
+  const status = await runLandingCommand({
+    args,
+    quickChecks,
+    environment: fixture.environment,
+    report: (line: string,): void => { lines.push(line,); },
+    ...(deadlineSeconds === undefined ? {} : { deadlineSeconds, }),
+  },);
+  return { status, lines, };
+}
+
+//endregion Fixture repository and stand-ins
+
+await describe({
+  name: '',
+  children: [
+    //region The required landing paths
+
+    it({
+      name: 'lands a clean branch on main with the merge message and its before-landing command',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-works-',),);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
+        const calls: string[] = [];
+        const result = await runLanding({
+          fixture,
+          quickChecks: greenChecks({ calls, },),
+          message: 'Land the feature',
+          beforeLanding: 'node -e "require(\'node:fs\').writeFileSync(\'before-landing.txt\',\'ran\')"',
+        },);
+        expect(result.status,).toBe(0,);
+        const landed = expectLanded({ lines: result.lines, },);
+        expect(await gitStep({ cwd: fixture.origin, args: ['rev-parse', 'main',], environment: fixture.environment, },),).toBe(landed,);
+        expect(await gitStep({ cwd: fixture.main, args: ['log', '-1', '--format=%s', 'main',], environment: fixture.environment, },),).toBe('Land the feature',);
+        expect(await readFile(join(fixture.main, 'feature.txt',), 'utf8',),).toBe('feature\n',);
+        expect(await readFile(join(fixture.worktree, 'before-landing.txt',), 'utf8',),).toBe('ran',);
+        expect(calls,).toEqual([fixture.worktree,],);
+      },
+    },),
+    it({
+      name: 'takes Git answers from standard output when Git writes a notice to standard error',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-notice-',),);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
+        const calls: string[] = [];
+        const result = await runLanding({ fixture, quickChecks: greenChecks({ calls, },), },);
+        expect(result.status,).toBe(0,);
+        const landed = expectLanded({ lines: result.lines, },);
+        expect(result.lines[0],).toBe('worktree clean on feature',);
+        expect(await gitStep({ cwd: fixture.origin, args: ['rev-parse', 'main',], environment: fixture.environment, },),).toBe(landed,);
+      },
+    },),
+    it({
+      name: 'refuses a dirty worktree and names what is in the way',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-dirty-',),);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
+        await writeFile(join(fixture.worktree, 'dirty.txt',), 'not committed\n',);
+        const calls: string[] = [];
+        const result = await runLanding({ fixture, quickChecks: greenChecks({ calls, },), },);
+        expect(result.status,).not.toBe(0,);
+        expectRefusal({ lines: result.lines, expected: ['the worktree is not clean', 'dirty.txt',], },);
+        expect(calls,).toEqual([],);
+      },
+    },),
+    it({
+      name: 'refuses a worktree on main',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-on-main-',),);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
+        const calls: string[] = [];
+        const result = await runLanding({ fixture: { ...fixture, worktree: fixture.main, }, quickChecks: greenChecks({ calls, },), },);
+        expect(result.status,).not.toBe(0,);
+        expectRefusal({ lines: result.lines, expected: ['on main, not on a branch to land',], },);
+      },
+    },),
+    it({
+      name: 'refuses a conflict, names the file, and leaves the merge as Git left it',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-conflict-',),);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
+        await commitFile({ root: fixture.worktree, path: 'shared.txt', content: 'feature\n', message: 'branch shared', environment: fixture.environment, },);
+        await commitFile({ root: fixture.main, path: 'shared.txt', content: 'main\n', message: 'main shared', environment: fixture.environment, },);
+        await gitStep({ cwd: fixture.main, args: ['push', '--quiet', 'origin', 'main',], environment: fixture.environment, },);
+        const calls: string[] = [];
+        const result = await runLanding({ fixture, quickChecks: greenChecks({ calls, },), },);
+        expect(result.status,).not.toBe(0,);
+        expectRefusal({ lines: result.lines, expected: ['merge conflict in shared.txt; the merge is left',], },);
+        expect(await gitStep({ cwd: fixture.worktree, args: ['status', '--porcelain',], environment: fixture.environment, },),).toContain('shared.txt',);
+        expect(calls,).toEqual([],);
+      },
+    },),
+    it({
+      name: 'refuses red quick checks and says where the output is',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-red-checks-',),);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
+        const result = await runLanding({
+          fixture,
+          quickChecks: async function redStandIn(): Promise<QuickChecksOutcome> {
+            return { exitStatus: 1, output: 'the stand-in check went red\n', };
+          },
+        },);
+        expect(result.status,).not.toBe(0,);
+        expectRefusal({ lines: result.lines, expected: ['the quick checks are red; output is', 'quick-checks.log',], },);
+        expect(await readFile(join(fixture.worktree, '.cache', 'land-a-branch-on-main', 'quick-checks.log',), 'utf8',),).toContain('the stand-in check went red',);
+      },
+    },),
+    it({
+      name: 'refuses red before-landing output and says where the output is',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-red-before-',),);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
+        const calls: string[] = [];
+        const result = await runLanding({
+          fixture,
+          quickChecks: greenChecks({ calls, },),
+          beforeLanding: String.raw`node -e "process.stdout.write('before red\n'); process.exit(1)"`,
+        },);
+        expect(result.status,).not.toBe(0,);
+        expectRefusal({ lines: result.lines, expected: ['--before-landing failed; output is', 'before-landing.log',], },);
+        expect(await readFile(join(fixture.worktree, '.cache', 'land-a-branch-on-main', 'before-landing.log',), 'utf8',),).toContain('before red',);
+      },
+    },),
+    it({
+      name: 'runs the checks again when main moved code between the checks and the merge',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-code-move-',),);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
+        const calls: string[] = [];
+        const result = await runLanding({
+          fixture,
+          quickChecks: greenChecks({
+            calls,
+            onCall: async (call: number,): Promise<void> => {
+              if (call !== 1) return;
+              await commitFile({ root: fixture.main, path: 'main-code.ts', content: 'export const moved = true;\n', message: 'main code', environment: fixture.environment, },);
+              await gitStep({ cwd: fixture.main, args: ['push', '--quiet', 'origin', 'main',], environment: fixture.environment, },);
+            },
+          },),
+        },);
+        expect(result.status,).toBe(0,);
+        expectLanded({ lines: result.lines, },);
+        expect(calls,).toHaveLength(2,);
+        expect(result.lines.some((line,) => line.includes('checks passed again',)),).toBe(true,);
+        expect(await readFile(join(fixture.main, 'main-code.ts',), 'utf8',),).toContain('moved',);
+      },
+    },),
+    it({
+      name: 'leaves the checks alone when main moved only documentation pages',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-pages-move-',),);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
+        const calls: string[] = [];
+        const result = await runLanding({
+          fixture,
+          quickChecks: greenChecks({
+            calls,
+            onCall: async (call: number,): Promise<void> => {
+              if (call !== 1) return;
+              await commitFile({ root: fixture.main, path: 'doc/page.md', content: '# Page\n', message: 'main page', environment: fixture.environment, },);
+              await gitStep({ cwd: fixture.main, args: ['push', '--quiet', 'origin', 'main',], environment: fixture.environment, },);
+            },
+          },),
+        },);
+        expect(result.status,).toBe(0,);
+        expectLanded({ lines: result.lines, },);
+        expect(calls,).toHaveLength(1,);
+        expect(result.lines.some((line,) => line.includes('doc pages only',)),).toBe(true,);
+        expect(await readFile(join(fixture.main, 'doc', 'page.md',), 'utf8',),).toBe('# Page\n',);
+      },
+    },),
+    it({
+      name: 'lets two landings run one after the other without overlapping their merges',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-two-',),);
+        const eventsFile = join(folder.path, 'merge-events.txt',);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature-a', variables: { FAKE_GIT_MERGE_EVENTS: eventsFile, }, },);
+        const worktreeB = join(folder.path, 'worktree-b',);
+        await gitStep({ cwd: fixture.main, args: ['worktree', 'add', '--quiet', '-b', 'feature-b', worktreeB,], environment: fixture.environment, },);
+        await commitFile({ root: worktreeB, path: 'feature-b.txt', content: 'feature-b\n', message: 'on feature-b', environment: fixture.environment, },);
+        const fixtureB = { ...fixture, worktree: worktreeB, branch: 'feature-b', };
+        const bothChecking = Promise.withResolvers<void>();
+        const entered = { count: 0, };
+        const sharedChecks = greenChecks({
+          calls: [],
+          onCall: async function waitForBoth(): Promise<void> {
+            entered.count += 1;
+            if (entered.count === 2) bothChecking.resolve();
+            await bothChecking.promise;
+          },
+        },);
+        const [first, second] = await Promise.all([
+          runLanding({ fixture, quickChecks: sharedChecks, },),
+          runLanding({ fixture: fixtureB, quickChecks: sharedChecks, },),
+        ],);
+        expect(first.status,).toBe(0,);
+        expect(second.status,).toBe(0,);
+        expectLanded({ lines: first.lines, },);
+        expectLanded({ lines: second.lines, },);
+        expect(await readFile(eventsFile, 'utf8',),).toBe('start\nend\nstart\nend\n',);
+        expect(await readFile(join(fixture.main, 'feature-a.txt',), 'utf8',),).toBe('feature-a\n',);
+        expect(await readFile(join(fixture.main, 'feature-b.txt',), 'utf8',),).toBe('feature-b\n',);
+      },
+    },),
+
+    it({
+      name: 'waits for origin/main to hold the branch head and reports the merge commit that brought it',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-delayed-merge-',),);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', variables: { FAKE_GIT_DELAY_MERGE: '1', }, },);
+        const oldMain = await gitStep({ cwd: fixture.main, args: ['rev-parse', 'HEAD',], environment: fixture.environment, },);
+        const branchHead = await gitStep({ cwd: fixture.worktree, args: ['rev-parse', 'HEAD',], environment: fixture.environment, },);
+        const calls: string[] = [];
+        const result = await runLanding({ fixture, quickChecks: greenChecks({ calls, },), message: 'Land with delayed merge', },);
+        expect(result.status,).toBe(0,);
+        const landed = expectLanded({ lines: result.lines, },);
+        const deadline = Date.now() + ORIGIN_WAIT_MILLISECONDS;
+        while (Date.now() < deadline) {
+          // oxlint-disable-next-line eslint/no-await-in-loop -- each look follows the previous one and its wait.
+          await gitStep({ cwd: fixture.main, args: ['fetch', '--quiet', 'origin', 'main',], environment: fixture.environment, },);
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the ancestry question follows the fetch before it.
+          const contains = await run({ program: standingGitProgram, args: ['merge-base', '--is-ancestor', branchHead, 'origin/main',], cwd: fixture.main, environment: fixture.environment, },);
+          if (contains.exitStatus === 0) break;
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the wait between two looks is the point of the loop.
+          await wait(ORIGIN_LOOK_MILLISECONDS,);
+        }
+        expect(landed,).not.toBe(oldMain,);
+        expect(await gitStep({ cwd: fixture.origin, args: ['rev-parse', 'main',], environment: fixture.environment, },),).toBe(landed,);
+        expect(await gitStep({ cwd: fixture.main, args: ['log', '-1', '--format=%s', landed,], environment: fixture.environment, },),).toBe('Land with delayed merge',);
+        expect(await gitStep({ cwd: fixture.main, args: ['merge-base', '--is-ancestor', branchHead, landed,], environment: fixture.environment, },),).toBe('',);
+      },
+    },),
+
+    //endregion The required landing paths
+
+    //region Refusals that need no check
+
+    it({
+      name: 'refuses a missing argument with a not-landed line',
+      fn: async () => {
+        const lines: string[] = [];
+        const status = await runLandingCommand({
+          args: ['--worktree=/nowhere',],
+          quickChecks: async function never(): Promise<QuickChecksOutcome> { return { exitStatus: 0, output: '', }; },
+          environment: process.env,
+          report: (line: string,): void => { lines.push(line,); },
+        },);
+        expect(status,).not.toBe(0,);
+        expectRefusal({ lines, expected: ['usage:',], },);
+      },
+    },),
+    it({
+      name: 'refuses when origin/main did not hold the merge within the bound',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-no-origin-',),);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', variables: { FAKE_GIT_NO_PUSH: '1', }, },);
+        const calls: string[] = [];
+        const result = await runLanding({ fixture, quickChecks: greenChecks({ calls, },), deadlineSeconds: 0, },);
+        expect(result.status,).not.toBe(0,);
+        expectRefusal({ lines: result.lines, expected: ['origin/main did not hold',], },);
+      },
+    },),
+    //endregion Refusals that need no check
+  ],
+},);

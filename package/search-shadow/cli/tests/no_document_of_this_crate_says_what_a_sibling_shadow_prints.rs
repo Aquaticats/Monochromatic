@@ -664,6 +664,10 @@ const THE_PAGES: &[(&str, &str)] = &[
         ),
     ),
     (
+        "doc/what-a-search-through-the-shadow-changes-on-real-commands.md",
+        include_str!("../doc/what-a-search-through-the-shadow-changes-on-real-commands.md"),
+    ),
+    (
         "doc/what-each-shadowed-tool-offers-to-print-less-and-what-a-capped-run-showed.md",
         include_str!(
             "../doc/what-each-shadowed-tool-offers-to-print-less-and-what-a-capped-run-showed.md"

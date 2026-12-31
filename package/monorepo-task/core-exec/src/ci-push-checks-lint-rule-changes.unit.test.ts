@@ -37,6 +37,7 @@ import {
   type GitAnswer,
   type GitRunner,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
+import { GAME_FILES_GLOB, } from '../dist/final/node/ci-push-checks-ignored-range-testing.mjs';
 
 //region The words the fixtures use
 
@@ -248,9 +249,9 @@ type Case = {
 };
 
 /**
- The runs of a whole-tree lint: one, with no path argument.
+ The runs of a whole-tree lint: one, with no path argument and the games left out.
  */
-const WHOLE_TREE: readonly (readonly string[])[] = [[],];
+const WHOLE_TREE: readonly (readonly string[])[] = [['--ignore-pattern', GAME_FILES_GLOB,],];
 
 /**
  The ranges that change what the linter reports on files they did not change.

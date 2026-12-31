@@ -90,20 +90,15 @@ const NO_ANSWER_MOST_WAIT_MS = 8_000;
 
 /**
  Milliseconds each dead address the stand-in models costs ssh that was not
- handed the answering address.
+ handed the answering address. No call pays them while the program is right, so
+ they are far above what a busy computer adds to a call.
  */
-const DEAD_ADDRESS_DELAY_MS = 150;
+const DEAD_ADDRESS_DELAY_MS = 1_000;
 
 /**
  Rounds each arm of the speed case runs, taken in turns.
  */
 const SPEED_ROUNDS = 5;
-
-/**
- Largest share over the living-alone arm's middle time that the four-dead arm
- may take: a ratio above it catches ssh walking dead addresses one by one.
- */
-const SPEED_RATIO_LIMIT = 1.5;
 
 /**
  The four dead loopback addresses the four-dead arm stands for.
@@ -645,7 +640,7 @@ await describe({
       timeout: 30_000,
     },),
     it({
-      name: 'takes no longer with four dead addresses before the living one than with the living one alone',
+      name: 'waits for none of four dead addresses before the living one',
       fn: async () => {
         const { state, } = await makeWorld();
         await using listener = await listenOn({ host: '127.0.0.1', },);
@@ -746,7 +741,8 @@ await describe({
          Middle duration of the living-alone arm.
          */
         const livingMiddle = middleOf(livingArm,);
-        expect(deadMiddle,).toBeLessThanOrEqual(livingMiddle * SPEED_RATIO_LIMIT,);
+        // A ratio would judge the computer: a call takes some forty milliseconds, and noise is a large share of that.
+        expect(deadMiddle - livingMiddle,).toBeLessThan(DEAD_ADDRESS_DELAY_MS,);
       },
       timeout: 120_000,
     },),
