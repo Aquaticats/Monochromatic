@@ -2,8 +2,8 @@
  Actual JSONL resume and branch restoration retain virtual fast selection.
  
  @module
-import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
  */
+import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import { SessionManager, } from '@earendil-works/pi-coding-agent';
 import { FAST_PROVIDER, registerOpenAIFast, } from '../dist/final/node/index.mjs';
 import { fixtureHome, fixtureHost, requireCompanion, } from './host-fixture-session.ts';

@@ -2,8 +2,8 @@
  Genuine virtual companion registration from the complete native catalog.
  
  @module
-import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
  */
+import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import { getSupportedThinkingLevels, type Api, type Model, } from '@earendil-works/pi-ai';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 import {

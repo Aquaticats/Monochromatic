@@ -2,8 +2,8 @@
  Native HTTP header precedence, canonical history, and tool continuation.
  
  @module
-import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
  */
+import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import { Type, } from 'typebox';
 import type { AgentSession, } from '@earendil-works/pi-coding-agent';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';

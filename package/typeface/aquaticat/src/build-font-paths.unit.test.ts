@@ -6,14 +6,14 @@
  assembly produced an infinite advance width and a corrupt font. A same-winding hole
  authored with `fill-rule='evenodd'` stayed same-winding after tracing, so the
  nonzero OpenType fill rendered it solid.
+ */
+/* oxlint-disable test-import/require-eventual-artifact -- this package ships src/ (package.json `files`) and builds font binaries rather than a JS artifact, so the modules beside this test are the shipped ones; see doc/planning/oxlint-test-import-eventual-artifact.md, section "Packages that ship source". */
+/* oxlint-disable import/no-named-as-default-member -- opentype.js's UMD bundle defeats cjs-module-lexer's named-export detection under Node's CJS/ESM interop, so the default import's .Path member is the only one that resolves at runtime; see doc/troubleshooting/opentype-js-cjs-esm-interop.md */
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
- */
-/* oxlint-disable test-import/require-eventual-artifact -- this package ships src/ (package.json `files`) and builds font binaries rather than a JS artifact, so the modules beside this test are the shipped ones; see doc/planning/oxlint-test-import-eventual-artifact.md, section "Packages that ship source". */
-/* oxlint-disable import/no-named-as-default-member -- opentype.js's UMD bundle defeats cjs-module-lexer's named-export detection under Node's CJS/ESM interop, so the default import's .Path member is the only one that resolves at runtime; see doc/troubleshooting/opentype-js-cjs-esm-interop.md */
 import opentype from 'opentype.js';
 
 import {
