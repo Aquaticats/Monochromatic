@@ -111,7 +111,7 @@ fn all_accessible_items(app: &AppWindow) -> Vec<WalkedItem> {
     let inner = WindowInner::from_pub(app.window());
     let mut found: Vec<WalkedItem> = Vec::new();
     walk(ItemRc::new_root(inner.component()), &mut found);
-    for popup in inner.active_popups().iter() {
+    for popup in inner.sub_windows() {
         walk(ItemRc::new_root(popup.component.clone()), &mut found);
     }
     return found;

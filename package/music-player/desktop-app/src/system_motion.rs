@@ -121,7 +121,16 @@ pub(crate) fn keep_small_animations() -> ChangeTracker {
     let_small_animations_run();
     let tracker = ChangeTracker::default();
     // The first function reads the preference, which makes the tracker watch it; the second runs after a change.
-    tracker.init((), watched_reading, after_a_change);
+    if let Err(error) = with_existing_context(|context| {
+        tracker.init(
+            context.change_handler_queue(),
+            (),
+            watched_reading,
+            after_a_change,
+        );
+    }) {
+        tracing::debug!(%error, "Slint has no platform here, so it drops no animation");
+    }
     return tracker;
 }
 
