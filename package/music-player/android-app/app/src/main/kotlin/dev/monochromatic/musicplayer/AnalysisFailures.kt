@@ -76,21 +76,45 @@ object AnalysisFailures {
 
     /** Forgets the failed-analysis mark of the tracks at [uris], as a successful measurement clears it (D113, D122). */
     fun forgetFailedUris(uris: Collection<String>) {
-        if (uris.isEmpty() || failedUris.isEmpty()) {
+        /** The marks before this call. */
+        val marked: Set<String> = failedUris
+        if (marked.isEmpty()) {
+            return
+        }
+        // What:     `uris.filterTo(HashSet()) { ... }` walks [uris] once and keeps the addresses that carry a mark.
+        // Why:      a sweep can name a million songs and only a few carry a mark, so the long list is walked once and not
+        //           once for each mark; it happens before the lock, which the main thread also takes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const cleared = new Set([...uris].filter((uri) => marked.has(uri)));
+        // ```
+        /** The marks this call takes away. */
+        val cleared: Set<String> = uris.filterTo(HashSet()) { uri -> uri in marked }
+        if (cleared.isEmpty()) {
             return
         }
         synchronized(failedLock) {
-            failedUris = failedUris.filterTo(LinkedHashSet()) { uri -> uri !in uris }
+            failedUris = failedUris - cleared
         }
     }
 
     /** Keeps only the failure marks of tracks still in [uris], so a file gone from the list is forgotten. */
     fun keepOnlyFailedUris(uris: Collection<String>) {
-        if (failedUris.isEmpty()) {
+        /** The marks before this call. */
+        val marked: Set<String> = failedUris
+        if (marked.isEmpty()) {
+            return
+        }
+        /** The marks whose songs are still listed, from one walk over [uris] before the lock. */
+        val listed: Set<String> = uris.filterTo(HashSet()) { uri -> uri in marked }
+        /** The marks whose songs are gone; a mark made meanwhile is not among them. */
+        val gone: Set<String> = marked - listed
+        if (gone.isEmpty()) {
             return
         }
         synchronized(failedLock) {
-            failedUris = failedUris.filterTo(LinkedHashSet()) { uri -> uri in uris }
+            failedUris = failedUris - gone
         }
     }
 
