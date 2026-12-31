@@ -173,7 +173,9 @@ and a slowdown that repeats work per entry turns it red.
 `tests/million_track_index_bytes_half_japanese.rs` counts `SearchIndexParts::heap_bytes`
 after `replace_library` for one million invented names,
 every second one Japanese.
-Run it with:
+Run it before and after a change to how those runs are keyed or stored,
+never on every push,
+since it builds a million names:
 
 ```sh
 # package/music-player/search-core

@@ -351,7 +351,9 @@ impl TimeASide for FactArms {
             // The compact map is the subject.
             Side::Subject => time_lookups(&self.paths, |path| return self.compact.get(path)),
             // The whole-path map is the control.
-            Side::Control => time_lookups(&self.paths, |path| return self.whole_path.get(path).copied()),
+            Side::Control => time_lookups(&self.paths, |path| {
+                return self.whole_path.get(path).copied();
+            }),
         };
     }
 }
@@ -430,7 +432,9 @@ impl TimeASide for MeasureArms {
             // The compact map is the subject.
             Side::Subject => time_lookups(&self.paths, |path| return self.compact.get(path)),
             // The whole-path map is the control.
-            Side::Control => time_lookups(&self.paths, |path| return self.whole_path.get(path).copied()),
+            Side::Control => time_lookups(&self.paths, |path| {
+                return self.whole_path.get(path).copied();
+            }),
         };
     }
 }
