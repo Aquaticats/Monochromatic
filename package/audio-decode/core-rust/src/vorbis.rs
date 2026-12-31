@@ -10,6 +10,38 @@
 use rusty_vorbis::decode::Decoder as Synthesis;
 use std::io;
 
+/// What:
+/// Check Vorbis I section 5 lengths and the required framing bit in place.
+/// Why:
+/// The decoder uses no tags.
+/// Allocating a string for every tag would
+/// retain artwork and let a count of empty comments amplify the packet size.
+/// In TypeScript,
+/// `readVendor(); for (const field of comments) skip(field.length)`.
+fn validate_comments(comment: &[u8]) -> io::Result<()> {
+    let malformed = || return io::Error::new(io::ErrorKind::InvalidData, "Invalid Vorbis comments");
+    let mut rest = comment.strip_prefix(b"\x03vorbis").ok_or_else(malformed)?;
+    // What: Consume a length or count and advance the borrowed remainder.
+    // Why: No file-supplied value is used to allocate or index unchecked.
+    // In TypeScript, read a little-endian uint32 and advance by four bytes.
+    fn number(bytes: &mut &[u8]) -> Option<usize> {
+        let (word, following) = bytes.split_first_chunk()?;
+        *bytes = following;
+        return Some(u32::from_le_bytes(*word) as usize);
+    }
+    let vendor = number(&mut rest).ok_or_else(malformed)?;
+    rest = rest.get(vendor..).ok_or_else(malformed)?;
+    let count = number(&mut rest).ok_or_else(malformed)?;
+    for _ in 0..count {
+        let size = number(&mut rest).ok_or_else(malformed)?;
+        rest = rest.get(size..).ok_or_else(malformed)?;
+    }
+    if rest.first().is_none_or(|byte| return *byte & 1 == 0) {
+        return Err(malformed());
+    }
+    return Ok(());
+}
+
 /// Keep an unsupported format distinguishable from a corrupt packet.
 fn packet_error(error: rusty_vorbis::Error) -> io::Error {
     let kind = match error {
@@ -55,14 +87,19 @@ impl Decoder {
         comment: &[u8],
         setup: &[u8],
     ) -> io::Result<Self> {
-        let synthesis = Synthesis::new(identification, comment, setup).map_err(packet_error)?;
         // Vorbis I section 4.3.9 specifies speaker assignments up to 7.1.
-        if synthesis.channels() > 8 {
+        // The channel count follows the identification signature and version.
+        const CHANNEL: usize = b"\x01vorbis".len() + size_of::<u32>();
+        if identification.get(CHANNEL).is_some_and(|&n| return n > 8) {
             return Err(io::Error::new(
                 io::ErrorKind::Unsupported,
                 "Vorbis channel layout has no standard speaker order",
             ));
         }
+        validate_comments(comment)?;
+        // A valid vendor length and comment count of zero followed by the framing bit.
+        const EMPTY: &[u8] = b"\x03vorbis\0\0\0\0\0\0\0\0\x01";
+        let synthesis = Synthesis::new(identification, EMPTY, setup).map_err(packet_error)?;
         return Ok(Self {
             synthesis,
             previous_block: None,
@@ -85,9 +122,15 @@ impl Decoder {
     ///
     /// # Errors
     /// Reports missing or invalid audio mode bits.
-    pub fn block_size(&self, packet: &[u8]) -> io::Result<u32> {
+    pub fn block_size(
+        &self,
+        packet: &[u8],
+    ) -> io::Result<u32> {
         // The identification header permits only powers of two up to 8192.
-        let size = self.synthesis.packet_blocksize(packet).map_err(packet_error)?;
+        let size = self
+            .synthesis
+            .packet_blocksize(packet)
+            .map_err(packet_error)?;
         return Ok(size as u32);
     }
 
@@ -114,7 +157,10 @@ impl Decoder {
     ///
     /// In TypeScript,
     /// `const frames = decoder.decode(packet)`.
-    pub fn decode(&mut self, packet: &[u8]) -> io::Result<Vec<f32>> {
+    pub fn decode(
+        &mut self,
+        packet: &[u8],
+    ) -> io::Result<Vec<f32>> {
         let block = self.block_size(packet)? as usize;
         let Some(previous) = self.previous_block else {
             self.synthesis.decode(packet).map_err(packet_error)?;
