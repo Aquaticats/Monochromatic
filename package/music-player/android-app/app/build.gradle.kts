@@ -165,6 +165,9 @@ android {
     // The test documents provider is built by hand, not into the app; its sources join the unit tests so they can
     // be tested.
     sourceSets {
+        // What:     `getByName("main").res.srcDir(...)` adds the shared Roboto Flex resource folder to the app.
+        // Why:      Compose loads it as `R.font.roboto_flex`, so every text draws the bundled font (D218).
+        getByName("main").res.srcDir("../../../font/roboto-flex/android-res")
         getByName("test").java.srcDir("../tools/test-documents-provider/src")
     }
 

@@ -1,7 +1,7 @@
 // Wiring cases of Roboto Flex (D218): every Material text role draws in the shared font at its own optical size,
 // a chosen folder, the playing song's title and the playing Search result turn bold by the grade without changing a
-// letter's width or a line break, a script the font lacks keeps its line breaks and height while its song plays, and
-// the clocks keep their width as the digits change.
+// letter's width or a line break, a script the font lacks keeps its line breaks and height while its song plays, a
+// line that mixes scripts keeps the height of a Latin-only line, and the clocks keep their width as the digits change.
 
 // What:     `package ...wiring` places these Robolectric Compose tests beside the other rendered app tests.
 // Why:      The cases render the real folder picker, Search page, track list and transport deck with native graphics.
@@ -96,6 +96,9 @@ private const val LONG_JAPANESE: String =
 /** Invented title that mixes Latin and Japanese glyphs on one line. */
 private const val MIXED_TITLE: String = "Invoiced 89 夜明けの向こう側にある長い名前の曲"
 
+/** Invented Latin-only song title used as the line-height comparator for other scripts. */
+private const val LATIN_ROW_TITLE: String = "Invoiced 89 song"
+
 /** Font weights the app asks of Material theme roles and list names. */
 private val WEIGHTS: List<FontWeight> = listOf(
     FontWeight.Normal,
@@ -144,18 +147,19 @@ private fun appRoleStyles(typography: Typography): List<Pair<String, TextStyle>>
 
 /** Finds the shared Roboto Flex file above the directory Gradle starts the test JVM in. */
 private fun sharedFontFile(): File {
+    val fontPath = "package/font/roboto-flex/android-res/font/roboto_flex.ttf"
     var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
     while (dir != null) {
-        val file = File(dir, "package/font/roboto-flex/android-res/font/roboto_flex.ttf")
+        val file = File(dir, fontPath)
         if (file.isFile) {
             return file
         }
         dir = dir.parentFile
     }
-    error("package/font/roboto-flex/android-res/font/roboto_flex.ttf was not found above ${System.getProperty("user.dir")}")
+    error("$fontPath was not found above ${System.getProperty("user.dir")}")
 }
 
-/** Returns a font family of the shared Roboto Flex at [fontSize] and [grade], the reference the app must draw with. */
+/** Returns a family of shared Roboto Flex at [fontSize] and [grade], the reference the app must draw with. */
 private fun referenceFamily(fontSize: TextUnit, grade: Int = 0): FontFamily =
     FontFamily(
         WEIGHTS.map { weight ->
@@ -175,7 +179,9 @@ private fun referenceFamily(fontSize: TextUnit, grade: Int = 0): FontFamily =
 /** Reads the drawn text layout of one Compose semantics node. */
 private fun layoutOfNode(node: SemanticsNode): TextLayoutResult {
     val results: MutableList<TextLayoutResult> = mutableListOf()
-    node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+    val action = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action
+        ?: error("node has no text layout result action")
+    require(action.invoke(results)) { "text layout result action refused" }
     return results.single()
 }
 
@@ -251,7 +257,9 @@ class RobotoFlexTextWiringTest {
         }
         composeTestRule.waitForIdle()
         for (name in ROLE_NAMES) {
-            val app = layoutOfNode(composeTestRule.onNodeWithTag("app-$name", useUnmergedTree = true).fetchSemanticsNode())
+            val app = layoutOfNode(
+                composeTestRule.onNodeWithTag("app-$name", useUnmergedTree = true).fetchSemanticsNode(),
+            )
             val reference = layoutOfNode(
                 composeTestRule.onNodeWithTag("ref-$name", useUnmergedTree = true).fetchSemanticsNode(),
             )
@@ -337,6 +345,7 @@ class RobotoFlexTextWiringTest {
     fun aPlayingTitleInAScriptRobotoFlexLacksKeepsItsLineBreaksAndHeight() {
         val playing = mutableStateOf<Int?>(null)
         val entries: List<TrackListEntry> = listOf(
+            rowEntry(index = 999, title = LATIN_ROW_TITLE),
             rowEntry(index = 1000, title = LONG_ARABIC),
             rowEntry(index = 1001, title = LONG_JAPANESE),
             rowEntry(index = 1002, title = MIXED_TITLE),
@@ -354,6 +363,16 @@ class RobotoFlexTextWiringTest {
             }
         }
         composeTestRule.waitForIdle()
+        /** Height of a Latin-only line in this row style, which every script's line must keep. */
+        val latinLineHeight = layoutOfText(LATIN_ROW_TITLE).let { it.getLineBottom(0) - it.getLineTop(0) }
+        for (title in listOf(LONG_ARABIC, LONG_JAPANESE, MIXED_TITLE)) {
+            val layout = layoutOfText(title)
+            assertEquals(
+                "$title first line keeps the height of a Latin-only line",
+                latinLineHeight,
+                layout.getLineBottom(0) - layout.getLineTop(0),
+            )
+        }
         /** Width, line breaks and height of each row title before its song plays. */
         val before = mutableMapOf<String, Pair<TextLayoutResult, List<Int>>>()
         for (title in listOf(LONG_ARABIC, LONG_JAPANESE, MIXED_TITLE)) {
@@ -382,11 +401,11 @@ class RobotoFlexTextWiringTest {
                 val density = LocalDensity.current
                 val style = MaterialTheme.typography.labelMedium
                 /** The style drawing the shared Roboto Flex at this role's text size. */
-                val referenceStyle = style.copy(fontFamily = referenceFamily(style.fontSize))
+                val flexStyle = style.copy(fontFamily = referenceFamily(style.fontSize))
                 /** The same role in the platform's sans-serif font, the one the app drew with before Roboto Flex. */
                 val systemStyle = style.copy(fontFamily = FontFamily.SansSerif)
-                probe[0] = with(density) { measurer.measure("0:00", referenceStyle).size.width }
-                probe[1] = with(density) { measurer.measure(SAMPLE_TEXT, referenceStyle).size.width }
+                probe[0] = with(density) { measurer.measure("0:00", flexStyle).size.width }
+                probe[1] = with(density) { measurer.measure(SAMPLE_TEXT, flexStyle).size.width }
                 probe[2] = with(density) { measurer.measure(SAMPLE_TEXT, systemStyle).size.width }
                 transportDeck(
                     model = TransportDeckModel(
