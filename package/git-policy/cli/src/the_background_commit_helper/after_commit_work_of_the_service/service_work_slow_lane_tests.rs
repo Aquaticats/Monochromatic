@@ -2424,11 +2424,13 @@ impl TheHeldSlowWork {
 fn hold_a_place_for_slow_work(state: TheHeldSlowWork) {
     state.inside.fetch_add(1, Ordering::SeqCst);
     let (lock, changed) = &*state.released;
-    let mut released = lock.lock().expect("the release lock");
-    while !*released {
-        released = changed.wait(released).expect("the release wait");
-    }
-    drop(released);
+    let released = lock.lock().expect("the release lock");
+    let still_held = changed
+        .wait_timeout_while(released, CLAIM_LEASE, |released: &mut bool| {
+            return !*released;
+        })
+        .expect("the release wait");
+    drop(still_held);
     state.inside.fetch_sub(1, Ordering::SeqCst);
 }
 
@@ -2494,7 +2496,9 @@ impl HeldSlowHandlers {
     /// Why:
     ///  Every slow kind of this control holds the same kind of place,
     ///  so the ways to ask one differ only in whether the control watches its first poll.
-    fn held_awaiting(&self) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + '_>> {
+    fn held_awaiting(
+        &self
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + '_>> {
         let state: TheHeldSlowWork = self.hold.clone();
         return Box::pin(async move {
             let _outcome = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_job_or_in_turn(
@@ -2831,10 +2835,17 @@ fn a_push_goes_out_while_every_slow_kind_is_busy() {
                     ),
                 );
             let _left: Option<Duration> = leftovers;
-            let settled: usize =
-                names_in_at(work.as_path(), DONE).len() + names_in_at(work.as_path(), FAILED).len();
+            let push_prefix: String = format!("{}-", WorkKind::Push.name());
+            let settled_names: Vec<String> = names_in_at(work.as_path(), DONE)
+                .into_iter()
+                .chain(names_in_at(work.as_path(), FAILED))
+                .collect();
+            let settled_slow: usize = settled_names
+                .iter()
+                .filter(|name| return !name.starts_with(push_prefix.as_str()))
+                .count();
             assert_eq!(
-                settled,
+                settled_slow,
                 1 + THE_SLOW_PLACES + OTHER_SLOW_KINDS.len(),
                 "every slow kind ends once the push has its answer"
             );
