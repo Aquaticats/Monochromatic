@@ -1299,6 +1299,20 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
     );
   }
   /**
+   Task script path the host call writes before registering the task.
+   */
+  const scriptPath = textOf(payload.scriptPath,);
+  if (scriptPath !== '') {
+    await mkdir(
+      requestFolder,
+      { recursive: true, },
+    );
+    await writeFile(
+      scriptPath,
+      '',
+    );
+  }
+  /**
    Wait bound the task script names, zero when it names none.
    */
   const boundMs = numberAfter({
@@ -1535,10 +1549,46 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
         statusPath,
         String(status,),
       );
+    /**
+     One stream's bytes as base64.
+
+     @param stream - text or bytes to encode
+
+     @returns base64 text
+     */
+    function base64Of(stream: string | Uint8Array,): string {
+      return ((typeof stream) === 'string')
+        ? Buffer.from(stream, 'utf8',).toString('base64',)
+        : Buffer.from(stream,).toString('base64',);
+    }
+    /**
+     Answer lines the host call prints for the finished task.
+     */
+    const answer = [
+      `MVM_SBX_STATUS ${String(status,)}`,
+      `MVM_SBX_STDOUT ${base64Of(stdout,)}`,
+      `MVM_SBX_STDERR ${base64Of(stderr,)}`,
+      '',
+    ]
+      .join('\n',);
+    await Promise.all([
+      statusPath,
+      stdoutPath,
+      stderrPath,
+      scriptPath,
+      ...(kind === 'start' ? [] : [identityPath,]),
+    ].filter(function present(path,) {
+      return path !== '';
+    },).map(async function remove(taskPath,) {
+      await rm(
+        taskPath,
+        { force: true, },
+      );
+    },),);
     return {
       status: 0,
       stderr: '',
-      stdout: 'TASK_DONE\n',
+      stdout: answer,
     };
   }
   if (kind === 'list') {

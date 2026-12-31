@@ -169,7 +169,7 @@ export async function listOpenSandboxes({
     taskName,
     winapp,
   },);
-  if (result.timedOut || (result.status !== 0)) {
+  if (result.status !== 0) {
     throw new Error(`listing the Windows Sandbox sandboxes on host ${alias} failed with status ${String(result.status,)}: ${result.stderr
       .trim()
       || result.stdout
@@ -304,10 +304,7 @@ export async function endSandbox({
       winapp,
     },);
     if (before.includes(sandboxId,)) {
-      /**
-       What the stop task answered.
-       */
-      const stopped = await runSandboxTask({
+      await runSandboxTask({
         alias,
         folder: note.folder,
         operation: {
@@ -317,12 +314,6 @@ export async function endSandbox({
         taskName,
         winapp,
       },);
-      if (stopped.timedOut) {
-        return {
-          gone: false,
-          left: `stopping Windows Sandbox ${sandboxId} of ${note.name} on host ${alias} timed out`,
-        };
-      }
       /**
        Sandboxes open after the stop.
        */
