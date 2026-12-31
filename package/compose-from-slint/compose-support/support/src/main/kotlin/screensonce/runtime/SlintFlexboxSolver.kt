@@ -128,6 +128,41 @@ private fun resolveFlexLineSizes(
     return sizes
 }
 
+// What: `flexEffectiveBounds` resolves a flex item's percent bounds against a finite content basis.
+// Why: a flex item's default maxPercent 100 is not a width cap when preferred is larger than the container;
+// Slint 1.19.1 let a 200 wide basis shrink in a 150 wide row, so only a written percent binding caps it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function flexEffectiveBounds(info: LayoutInfo, basis: number): [number, number] {
+//   let min = info.min; let max = info.max;
+//   if (Number.isFinite(basis)) {
+//     const percentWritten = info.minPercent > 0 || info.maxPercent < 100;
+//     if (info.minPercent > 0) min = Math.max(min, info.minPercent / 100 * basis);
+//     if (percentWritten && info.maxPercent >= 0 && Number.isFinite(info.maxPercent)) max = Math.min(max, info.maxPercent / 100 * basis);
+//   }
+//   return [min, Math.max(max, min)];
+// }
+// ```
+internal fun flexEffectiveBounds(
+    info: LayoutInfo,
+    basis: Float,
+): Pair<Float, Float> {
+    var min = info.min
+    var max = info.max
+    if (basis.isFinite()) {
+        val percentWritten = info.minPercent > 0f || info.maxPercent < 100f
+        if (info.minPercent > 0f) {
+            min = maxOf(min, info.minPercent / 100f * basis)
+        }
+        if (percentWritten && info.maxPercent >= 0f && info.maxPercent.isFinite()) {
+            max = minOf(max, info.maxPercent / 100f * basis)
+        }
+    }
+    if (max < min) max = min
+    return min to max
+}
+
 // What: `FlexMainPlacement` is the starting offset and the gap between cells for one line's main alignment.
 // Why: the six placement alignments and stretch differ in edge room and between-cell gap.
 //
@@ -403,7 +438,7 @@ internal fun solveFlexbox(
         val boundsBasis = if (innerWidth.isFinite()) innerWidth else Float.NaN
         for (index in 0 until count) {
             val info = horizontalInfos[index]
-            val bounds = effectiveBounds(info, boundsBasis)
+            val bounds = flexEffectiveBounds(info, boundsBasis)
             mins[index] = bounds.first
             maxs[index] = bounds.second
             bases[index] = info.preferred.coerceIn(bounds.first, bounds.second)
@@ -436,7 +471,7 @@ internal fun solveFlexbox(
         val crossBasis = if (innerHeight.isFinite()) innerHeight else Float.NaN
         for (index in 0 until count) {
             val info = applyOverrides(cells[index].infoV(sizes[index]), false, cells[index])
-            val bounds = effectiveBounds(info, crossBasis)
+            val bounds = flexEffectiveBounds(info, crossBasis)
             crossMins[index] = bounds.first
             crossMaxs[index] = bounds.second
             crossPrefs[index] = info.preferred.coerceIn(bounds.first, bounds.second)
@@ -519,7 +554,7 @@ internal fun solveFlexbox(
     val crossBasis = if (innerWidth.isFinite()) innerWidth else Float.NaN
     val mainInfos = Array(count) { index ->
         val hInfo = verticalInfos[index]
-        val hBounds = effectiveBounds(hInfo, crossBasis)
+        val hBounds = flexEffectiveBounds(hInfo, crossBasis)
         val preferredWidth = hInfo.preferred.coerceIn(hBounds.first, hBounds.second)
         val widthForMain = if (
             crossAligns[index] == CrossAxisAlignment.Stretch &&
@@ -542,7 +577,7 @@ internal fun solveFlexbox(
     val mainBasis = if (innerHeight.isFinite()) innerHeight else Float.NaN
     for (index in 0 until count) {
         val info = mainInfos[index]
-        val bounds = effectiveBounds(info, mainBasis)
+        val bounds = flexEffectiveBounds(info, mainBasis)
         mins[index] = bounds.first
         maxs[index] = bounds.second
         bases[index] = info.preferred.coerceIn(bounds.first, bounds.second)
