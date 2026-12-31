@@ -1542,7 +1542,7 @@ llama-cpu-cli \
   so the command never names a whole `target` folder,
   while the wrapper's file-by-file copy still skips a Cargo `target` folder beside `Cargo.toml`
   because that route cannot use copied build state;
-  the wrapper's snapshot rule keeps local package build folders
+  the wrapper's snapshot rule keeps local package and lock-dropped build folders
   because its Cargo repair cleans them after the add,
   while this command names them with the clone leave-outs;
   and the stale unit folders of two fingerprints of one key are left in here
