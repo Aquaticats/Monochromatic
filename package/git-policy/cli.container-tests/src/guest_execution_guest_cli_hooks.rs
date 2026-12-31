@@ -110,7 +110,7 @@ use crate::guest_script_single_command::{
 /// ```ts
 /// import { guestCommandLine } from './mvm-guest-command-line.ts';
 /// ```
-use crate::guest_options_command_line::guest_command_line;
+use crate::guest_script_script_text::guest_command_line;
 
 /// Import the shared-folder preparation,
 /// refusal and answer reader.
@@ -382,6 +382,51 @@ pub fn execution_backend_words_with_provider(
     return words;
 }
 
+/// Run one guest script with already-resolved backend words and answer the log it wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const status = await runStepCommand({ program: 'mvm', argumentWords: [...words.mvmArgumentWords, 'exec', name, '--', guestCommandLine(...)], log, timeoutMilliseconds });
+/// if (status !== 0) throw new GuestDriverError(`mvm exec exited ${status}; see ${log}`);
+/// return await readLog(join(chosen.logDir, log));
+/// ```
+pub fn run_guest_script_with_words<Runner: ProgramRunner>(
+    runner: &mut Runner,
+    words: &GuestScriptBackendWords,
+    chosen: &GuestChosen,
+    script: &str,
+    log: &str,
+    timeout_milliseconds: i64,
+) -> Result<String, GuestScriptRefusal> {
+    // Build the guest command line, place it as one argument and run `mvm exec`.
+    // Why: The guest checks its own hostname before the script's first word.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = guestCommandLine({ name: chosen.name, timeoutMilliseconds, script, backend: words });
+    // const status = await runStepCommand({ logDirectory: chosen.logDir, program: 'mvm', argumentWords: guestStepArgumentWords(words, chosen.name, line), log, timeoutMilliseconds });
+    // if (status !== 0) throw new GuestDriverError(`mvm exec exited ${status}; see ${log}`);
+    // return await readLog(join(chosen.logDir, log));
+    // ```
+    let line: String =
+        guest_command_line(chosen.name.as_str(), timeout_milliseconds, script, words);
+    let argument_words: Vec<String> =
+        guest_step_argument_words(words, chosen.name.as_str(), line.as_str());
+    let request: GuestStepCommandRequest = GuestStepCommandRequest {
+        log_directory: chosen.log_dir.clone(),
+        program: String::from("mvm"),
+        argument_words,
+        log: log.to_owned(),
+        timeout_milliseconds,
+    };
+    let status: i32 = runner.run_step(&request)?;
+    if status != 0 {
+        return Err(guest_command_exit_refusal(status, log));
+    }
+    let log_path: String = join_posix(&[chosen.log_dir.clone(), log.to_owned()]);
+    return read_log(log_path.as_str());
+}
+
 /// Run one guest script through `mvm exec` and answer the log it wrote.
 ///
 /// In TS you'd write (pseudocode):
@@ -398,34 +443,16 @@ pub fn run_guest_script<Runner: ProgramRunner>(
     log: &str,
     timeout_milliseconds: i64,
 ) -> Result<String, GuestScriptRefusal> {
-    // Build the guest command line, place it as one argument and run `mvm exec`.
-    // Why: The guest checks its own hostname before the script's first word.
+    // Resolve the backend's words once and delegate the step to the shared words helper.
+    // Why: Every caller that already resolved words shares this one script run.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const line = guestCommandLine({ name: chosen.name, timeoutMilliseconds, script, backend });
-    // const status = await runStepCommand({ logDirectory: chosen.logDir, program: 'mvm', argumentWords: guestStepArgumentWords(backend, chosen.name, line), log, timeoutMilliseconds });
-    // if (status !== 0) throw new GuestDriverError(`mvm exec exited ${status}; see ${log}`);
-    // return await readLog(join(chosen.logDir, log));
+    // const words = executionBackendWordsOf(backend);
+    // return await runGuestScriptWithWords({ runner, words, chosen, script, log, timeoutMilliseconds });
     // ```
-    let line: String =
-        guest_command_line(chosen.name.as_str(), timeout_milliseconds, script, backend);
     let words: GuestScriptBackendWords = execution_backend_words_of(backend);
-    let argument_words: Vec<String> =
-        guest_step_argument_words(&words, chosen.name.as_str(), line.as_str());
-    let request: GuestStepCommandRequest = GuestStepCommandRequest {
-        log_directory: chosen.log_dir.clone(),
-        program: String::from("mvm"),
-        argument_words,
-        log: log.to_owned(),
-        timeout_milliseconds,
-    };
-    let status: i32 = runner.run_step(&request)?;
-    if status != 0 {
-        return Err(guest_command_exit_refusal(status, log));
-    }
-    let log_path: String = join_posix(&[chosen.log_dir.clone(), log.to_owned()]);
-    return read_log(log_path.as_str());
+    return run_guest_script_with_words(runner, &words, chosen, script, log, timeout_milliseconds);
 }
 
 /// Make the guest shared folder where the backend mounts none,
