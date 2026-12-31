@@ -175,6 +175,11 @@ although `:app:compileDebugKotlin` came from the cache each time.
 The legs run at the same time and an entry holds what one leg used,
 so one shared family would let them replace each other's results.
 A leg whose own family is still empty starts from the first one's.
+Two runs of one commit measured it on 2026-12-31,
+`53027713528` with empty families and `53030029054` with filled ones:
+`lint.android` took 212 s and then 78 s,
+and `test.instrumented.build` 180 s and then 67 s.
+The lint family holds 11 MB and the device tests' 45 MB.
 The save runs only when the digest differs from the restored key's.
 Before the save,
 the step reads the entry names Gradle logs as loaded or stored at info level and removes every other entry file
