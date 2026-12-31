@@ -192,6 +192,11 @@ function invokedBy({
 }
 
 /**
+ Each file text already read, so repeated reads of one `BUILD` file parse it once.
+ */
+const TARGETS_BY_TEXT = new Map<string, ReadonlyMap<string, BuildTarget>>();
+
+/**
  Every target one `BUILD` file declares, by name.
 
  @param text - the file's text
@@ -204,6 +209,24 @@ function invokedBy({
  ```
  */
 export function targetsIn(text: string,): ReadonlyMap<string, BuildTarget> {
+  const cached = TARGETS_BY_TEXT.get(text,);
+  if (cached !== undefined) return cached;
+  const targets = readTargetsIn(text,);
+  TARGETS_BY_TEXT.set(
+    text,
+    targets,
+  );
+  return targets;
+}
+
+/**
+ Reads every target one `BUILD` file declares, by name, without the cache.
+
+ @param text - the file's text
+
+ @returns each named target
+ */
+function readTargetsIn(text: string,): ReadonlyMap<string, BuildTarget> {
   /**
    Where each target's text starts.
    */

@@ -324,6 +324,11 @@ const REPOSITORY_LINTABLE: LintableFolders = (function lintableOf(): LintableFol
 //region The job files of this checkout
 
 /**
+ The files the Oxlint job runs in this checkout, read once and shared by every case that needs them.
+ */
+let oxlintJobFiles: Promise<readonly string[]> | undefined;
+
+/**
  The files the Oxlint job runs in this checkout, read at its head commit.
 
  @returns each job file or imported package source folder
@@ -333,7 +338,17 @@ const REPOSITORY_LINTABLE: LintableFolders = (function lintableOf(): LintableFol
  await oxlintJobFilesOfCheckout();
  ```
  */
-async function oxlintJobFilesOfCheckout(): Promise<readonly string[]> {
+function oxlintJobFilesOfCheckout(): Promise<readonly string[]> {
+  oxlintJobFiles ??= readOxlintJobFilesOfCheckout();
+  return oxlintJobFiles;
+}
+
+/**
+ Reads the files the Oxlint job runs in this checkout at its head commit.
+
+ @returns each job file or imported package source folder
+ */
+async function readOxlintJobFilesOfCheckout(): Promise<readonly string[]> {
   async function inCheckout(request: Parameters<ProgramRunner>[0],): Promise<ProgramRun> {
     return await runProgram({
       ...request,
@@ -660,6 +675,7 @@ await describe({
           name: `run ${range.run} selects the packages the report names`,
           fn: async () => {
             const jobFiles = await oxlintJobFilesOfCheckout();
+            expect(await oxlintJobFilesOfCheckout(),).toBe(jobFiles,);
             const selection = selectOxlintPackages({
               changed: {
                 start: range.start,

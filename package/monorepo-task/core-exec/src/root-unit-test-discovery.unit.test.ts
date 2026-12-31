@@ -44,7 +44,7 @@ const HARNESS = new URL('../../../test-harness/core/src/index.ts', import.meta.u
  */
 const ONE_TEST = [
   `import { describe, it } from '${HARNESS}';`,
-  `await describe({ name: '', children: [it({ name: 'runs', fn: async () => { console.log('${RAN}'); } })] });`,
+  `await describe({ name: '', children: [it({ name: 'runs', fn: async () => { console.log('${RAN}'); console.log('compileCache=' + (process.env.NODE_COMPILE_CACHE ?? 'missing')); } })] });`,
   '',
 ]
   .join('\n',);
@@ -137,6 +137,9 @@ await describe({
         const run = await runInPackageWith({ files: ['slow.expensive.unit.test.ts', 'quick.unit.test.ts',], },);
         expect(run.output,).toContain(RAN,);
         expect(run.output,).toContain('[PASS] quick.unit.test.ts: 1 test',);
+        expect(run.output,).toContain('compileCache=');
+        expect(run.output,).not.toContain('compileCache=missing');
+        expect(run.output,).toContain('node-compile-cache');
         expect(run.status,).toBe(0,);
       },
     },),
