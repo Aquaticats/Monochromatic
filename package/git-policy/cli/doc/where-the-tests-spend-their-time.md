@@ -246,7 +246,7 @@ and three of the runs were red in four tests that depend on who is quicker.
 - `a_request_line_whose_newline_never_arrived_is_refused_and_lands_nothing` read its log once;
   mended in `ec7480a52a6`.
 - `a_service_killed_at_each_point_of_an_amend_lands_it_exactly_once` met a killed service's address that was still taken;
-  the mend is under way.
+  mended in `a2d9f0572ad`.
 - `every_pointer_is_found_beside_large_files_in_every_form` asked for deltas that Git chooses by thread timing;
   the fixture now packs with one thread.
 - `a_taker_stays_when_the_makers_branch_is_deleted_before_another_landing` removed a worktree

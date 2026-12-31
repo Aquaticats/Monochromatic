@@ -19,9 +19,10 @@
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_own_service_identity::{
     OwnService,
     OwnServiceWork,
-    is_a_process_of_the_own_service,
+    WhoseProcess,
     own_service_of,
     own_service_work_in_a_worktree,
+    whose_process_it_is,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::processes_working_inside_a_folder::worktree_process_inside::process_working_inside;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::processes_working_inside_a_folder::worktree_process_inside_answers::{
@@ -85,19 +86,22 @@ pub(crate) fn processes_in_the_worktree_with_wait(
             Some(found) => found,
             None => return Ok(WorktreeProcessLook::None),
         };
-        let (foreign, own): (WorkingProcesses, WorkingProcesses) =
-            partition_by_the_own_service(working, proc_root, &service);
-        if foreign.count() > 0 {
-            return Ok(WorktreeProcessLook::Foreign(foreign));
+        let found: ProcessesByOwner = sorted_by_their_owner(working, proc_root, &service);
+        if found.foreign.count() > 0 {
+            return Ok(WorktreeProcessLook::Foreign(found.foreign));
         }
-        if own.count() == 0 {
+        if found.own.count() == 0 && found.ended.count() == 0 {
             return Ok(WorktreeProcessLook::None);
         }
         let work: OwnServiceWork = own_service_work_in_a_worktree(common_dir, target);
         let slot: String = target.to_string_lossy().into_owned();
         if !wait.another_try(slot.as_str(), work.words()) {
+            // Every look of the whole wait met processes nobody could be asked about, so the folder is not shown to be free.
+            if found.own.count() == 0 {
+                return Ok(WorktreeProcessLook::Foreign(found.ended));
+            }
             return Ok(WorktreeProcessLook::OwnServiceStillThere {
-                working: own,
+                working: found.own,
                 work,
             });
         }
@@ -120,29 +124,47 @@ pub(crate) fn own_service_refusal_sentence(work: OwnServiceWork) -> String {
     );
 }
 
-/// Split the working processes into foreign ones and the own service's.
-fn partition_by_the_own_service(
+/// The processes one look found in the worktree,
+/// apart by whose they are.
+struct ProcessesByOwner {
+    /// Programs that are not the own service's,
+    /// which keep the worktree at once.
+    foreign: WorkingProcesses,
+    /// The own service's processes,
+    /// which are waited for.
+    own: WorkingProcesses,
+    /// Processes that ended after the look,
+    /// which ask for another look and for nothing else.
+    ended: WorkingProcesses,
+}
+
+/// Sort the processes of one look by whose they are.
+fn sorted_by_their_owner(
     working: WorkingProcesses,
     proc_root: &Path,
     service: &OwnService,
-) -> (WorkingProcesses, WorkingProcesses) {
+) -> ProcessesByOwner {
     let mut foreign: Vec<WorkingProcess> = Vec::new();
     let mut own: Vec<WorkingProcess> = Vec::new();
+    let mut ended: Vec<WorkingProcess> = Vec::new();
     for process in working.processes {
-        if is_a_process_of_the_own_service(process.pid, proc_root, service) {
-            own.push(process);
-        } else {
-            foreign.push(process);
+        match whose_process_it_is(process.pid, proc_root, service) {
+            WhoseProcess::TheOwnService => own.push(process),
+            WhoseProcess::AForeignProgram => foreign.push(process),
+            WhoseProcess::EndedMeanwhile => ended.push(process),
         }
     }
-    return (
-        WorkingProcesses {
+    return ProcessesByOwner {
+        foreign: WorkingProcesses {
             processes: foreign,
         },
-        WorkingProcesses {
+        own: WorkingProcesses {
             processes: own,
         },
-    );
+        ended: WorkingProcesses {
+            processes: ended,
+        },
+    };
 }
 
 /// Controls of the own service's work stay out of the release executable.

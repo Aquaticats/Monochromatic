@@ -10,7 +10,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const own = ownServiceOf(commonDir, admin);
-//! const isOurs = isAProcessOfTheOwnService(pid, procRoot, own);
+//! const whose = whoseProcessItIs(pid, procRoot, own);
 //! const work = ownServiceWorkInAWorktree(commonDir, target);
 //! ```
 
@@ -150,63 +150,71 @@ pub(crate) fn own_service_of(
     };
 }
 
-/// Whether `pid` runs in one of the service's units or below a service process its note records.
-pub(crate) fn is_a_process_of_the_own_service(
+/// Whose process one number of the process table is.
+/// Why:
+///  A process that ended after the folder's processes were listed is nobody's any more.
+///  Counted as a foreign program,
+///  it refused a removal in the name of a program that was gone
+///  (push check run 52987576533 of 2026-12-31).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WhoseProcess = 'the-own-service' | 'a-foreign-program' | 'ended-meanwhile';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum WhoseProcess {
+    /// It runs in one of the service's units or below a service process its note records.
+    TheOwnService,
+    /// It runs,
+    /// and nothing ties it to the own service.
+    AForeignProgram,
+    /// It or a process above it ended while the question was asked,
+    /// so only a new look at the folder can tell.
+    EndedMeanwhile,
+}
+
+/// Say whose process `pid` is,
+/// by its unit and then by the processes above it.
+pub(crate) fn whose_process_it_is(
     pid: u32,
     proc_root: &Path,
     service: &OwnService,
-) -> bool {
+) -> WhoseProcess {
     let cgroup_path: PathBuf = proc_root.join(pid.to_string()).join("cgroup");
     if let Ok(line) = read_plain_text_at(cgroup_path.as_path(), THE_LINE_LIMIT)
         && let Ok(unit) =
             the_unit_of_the_accounts_manager(line.as_str(), rustix::process::geteuid().as_raw())
         && service.units.contains(&unit)
     {
-        return true;
-    }
-    for service_pid in &service.service_pids {
-        if is_descendant_of(proc_root, pid, *service_pid) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/// Whether `pid` is `ancestor` or one of its descendants in the process table at `proc_root`.
-fn is_descendant_of(
-    proc_root: &Path,
-    pid: u32,
-    ancestor: u32,
-) -> bool {
-    if pid == ancestor {
-        return true;
+        return WhoseProcess::TheOwnService;
     }
     let mut current: u32 = pid;
     let mut steps: usize = 0;
     while current > 1 && steps < MOST_ANCESTORS_ASKED_FOR {
+        if service.service_pids.contains(&current) {
+            return WhoseProcess::TheOwnService;
+        }
         let Ok(number) = i32::try_from(current) else {
-            return false;
+            return WhoseProcess::AForeignProgram;
         };
         let parent: i32 = match read_process_record(proc_root, number) {
             ReadOutcome::Found(record) => record.parent,
-            _ => return false,
+            ReadOutcome::Gone => return WhoseProcess::EndedMeanwhile,
+            // A process this account may not read is running, and nothing shows that it is ours.
+            ReadOutcome::Blind {
+                ..
+            } => return WhoseProcess::AForeignProgram,
         };
-        if parent <= 1 {
-            return false;
-        }
         let Ok(parent_number) = u32::try_from(parent) else {
-            return false;
+            return WhoseProcess::AForeignProgram;
         };
-        if parent_number == ancestor {
-            return true;
-        }
         if parent_number == current {
-            return false;
+            return WhoseProcess::AForeignProgram;
         }
         current = parent_number;
         steps += 1;
     }
-    return false;
+    return WhoseProcess::AForeignProgram;
 }
 
 /// Which work of the own service the queue claims for this worktree.
