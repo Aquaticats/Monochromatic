@@ -683,7 +683,10 @@ await describe({
                   lines: [
                     lineOf(worktree, '12ms',),
                     'BUILD files: Pants read them all and lists 12 targets',
+                    'test tasks: of 12 tasks a job runs 11, and the rest are listed with what keeps them out',
                     '08:46:17.12 [INFO] Shutdown completed: "pants_run_of_the_branch"',
+                    'monochromatic-git-policy-cli: the ignored-state copy an interrupted `git worktree add` owed "/r/.claude/worktrees/b" is still owed; the first command run in that worktree makes it, and this command does not wait for it.',
+                    'monochromatic-git-policy-cli: the stage "/r/.claude/worktrees/.stage" was left by an interrupted `git worktree add` and was not changed.',
                   ],
                 },),
               };
