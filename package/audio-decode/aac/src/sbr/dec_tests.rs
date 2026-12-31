@@ -32,6 +32,7 @@
 /// ```ts
 /// import type { Cpx } from './dec.ts';
 /// ```
+#[cfg(target_arch = "x86_64")]
 use super::Cpx;
 
 /// What:
@@ -54,6 +55,7 @@ use super::huffman::books;
 /// ```ts
 /// import { hfSumsScalar } from './dec/inverse_filter.ts';
 /// ```
+#[cfg(target_arch = "x86_64")]
 use super::inverse_filter::hf_sums_scalar;
 
 /// What:
