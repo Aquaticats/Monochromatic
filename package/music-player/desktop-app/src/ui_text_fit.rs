@@ -22,18 +22,22 @@ use crate::ui_render_support::{
 };
 
 /// What:
-/// `background_inside` samples the surface at the box's top-left corner.
+/// `background_beside` samples the surface just left or just right of the box at its middle row.
 /// Why:
-/// a glyph line leaves that corner as surface,
-/// while pixels above a card's header lie on the dimmed backdrop behind it rather than on the
-/// card itself.
-fn background_inside(
+/// the text's own box can touch a glyph or a card border,
+/// while the pixel beside its middle is the
+/// surface its glyphs sit on.
+fn background_beside(
     frame: &Frame,
     item: &TextBox,
 ) -> [u8; 3] {
-    let column = item.x.max(0.0) as usize;
-    let row = item.y.max(0.0) as usize;
-    return frame.at(column.min(frame.width - 1), row.min(frame.height - 1));
+    let row = ((item.y + item.height / 2.0).max(0.0) as usize).min(frame.height - 1);
+    let left = item.x.round();
+    if left >= 1.0 {
+        return frame.at((left as usize - 1).min(frame.width - 1), row);
+    }
+    let right = ((item.x + item.width).round() as usize).min(frame.width - 1);
+    return frame.at(right, row);
 }
 
 /// What:
@@ -238,7 +242,7 @@ pub(crate) fn assert_texts_fit(
                 ));
             }
         }
-        let background = background_inside(&frame, a);
+        let background = background_beside(&frame, a);
         let top = a.y.round().max(0.0) as usize;
         let bottom = ((a.y + a.height).round() as usize).saturating_sub(1);
         let top_fraction = edge_ink_fraction(&frame, a, background, top);
