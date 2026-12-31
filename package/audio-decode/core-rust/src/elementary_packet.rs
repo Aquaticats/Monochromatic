@@ -393,12 +393,24 @@ impl Header {
         // const header = Header.parse(prefix);
         // return header ? [start, header] : undefined;
         // ```
-        return Ok(match Self::parse(&prefix) {
-            // `Some(header)` becomes the pair with the tag-skipped audio start.
-            Some(header) => Some((start, header)),
-            // `None` means this prefix is not a supported elementary header.
-            None => None,
-        });
+        // What:
+        //     `let Some(header) = Self::parse(&prefix) else` parses the collected bytes
+        //     or returns `Ok(None)` early when the prefix is not a supported elementary header.
+        // Why:
+        //     The caller receives both the absolute audio start and the parsed header for a claimed packet.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const header = Header.parse(prefix);
+        // if (header === undefined) return undefined;
+        // return [start, header];
+        // ```
+        let Some(header) = Self::parse(&prefix) else {
+            // `Ok(None)` reports that this prefix is not a supported elementary header.
+            return Ok(None);
+        };
+        // `Ok(Some((start, header)))` pairs the tag-skipped audio start with the parsed header.
+        return Ok(Some((start, header)));
     }
 
     /// What:

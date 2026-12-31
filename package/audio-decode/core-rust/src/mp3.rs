@@ -1551,23 +1551,21 @@ impl<R: Read + Seek> Playback<R> {
             }
         }
         // What:
-        //     `current` records the verified unread packet number when a primed block existed,
-        //     because the reader's position immediately follows that block.
-        //     The `match` replaces the old `Option::map` closure and gives `Some(state.next)` only when `first` was present.
+        //     `had_first` records whether a primed block existed before `self.first.take()` clears it,
+        //     and `current` is `had_first.then_some(self.state.next)`,
+        //     giving `Some(state.next)` only when the reader position immediately follows that block.
         // Why:
         //     Rewinding to packet zero would throw away lookahead when the next unread packet is already a valid anchor.
+        //     `then_some` turns the boolean into an option without a closure.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // let current;
-        // if (this.first) { this.first = undefined; current = this.state.next; }
+        // const hadFirst = this.first !== undefined;
+        // this.first = undefined;
+        // const current = hadFirst ? this.state.next : undefined;
         // ```
-        let current = match self.first.take() {
-            // `Some(_)` means a primed block existed, so the reader is already after it at `state.next`.
-            Some(_) => Some(self.state.next),
-            // `None` means there is no verified current packet number.
-            None => None,
-        };
+        let had_first = self.first.take().is_some();
+        let current = had_first.then_some(self.state.next);
         // What:
         //     `self.state.timing.end.is_some_and(...)` is replaced by a pattern guard here:
         //     `matches!(end, Some(end) if wanted >= end)` checks both that an end exists and that the target reaches it.

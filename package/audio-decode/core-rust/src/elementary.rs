@@ -448,6 +448,42 @@ fn declined(error: &io::Error) -> bool {
 }
 
 /// What:
+///     `remaining_bytes` returns `file_end` minus `audio_start` with saturation at zero when the file end is known.
+///     `file_end: Option<u64>` is `Some(total)` for a complete source or `None` for a held one;
+///     its sibling `u64` cannot represent the unknown-length held case.
+///     `audio_start: u64` is the absolute offset of the first audio byte.
+///     The returned `Option<u64>` is `Some(remaining)` or `None` when the length is unknown.
+/// Why:
+///     `Header::details` uses a known remaining length to estimate duration,
+///     and held sources must keep the estimate unknown without reading the tail.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function remainingBytes(fileEnd: bigint | undefined, audioStart: bigint): bigint | undefined {
+///   return fileEnd === undefined ? undefined : Math.max(0n, fileEnd - audioStart);
+/// }
+/// ```
+fn remaining_bytes(
+    file_end: Option<u64>,
+    audio_start: u64,
+) -> Option<u64> {
+    // What:
+    //     `let end = file_end?;` propagates the absent `Option` early and unwraps the present file length.
+    //     `Some(end.saturating_sub(audio_start))` wraps the non-negative difference in the present `Option` variant.
+    // Why:
+    //     Held sources must get `None` instead of a made-up length,
+    //     while complete files subtract the tag-skipped start offset.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (fileEnd === undefined) return undefined;
+    // return Math.max(0n, fileEnd - audioStart);
+    // ```
+    let end = file_end?;
+    return Some(end.saturating_sub(audio_start));
+}
+
+/// What:
 ///     `inspect` reads the leading header and counts packets in the initial buffer,
 ///     which may be larger for File details than for playback.
 ///     `input: &mut BufReader<R>` borrows the buffered source,
@@ -513,7 +549,7 @@ fn inspect<R: Read + Seek>(
     };
     // What:
     //     `length` is the remaining byte count from the audio start to the file end when known,
-    //     computed with `saturating_sub` from `end` and `start`, or `None` for a held source.
+    //     computed by `remaining_bytes(end, start)`, or `None` for a held source.
     // Why:
     //     `Header::details` uses this length to estimate duration from the buffered sample.
     //
@@ -521,12 +557,7 @@ fn inspect<R: Read + Seek>(
     // ```ts
     // const length = end === undefined ? undefined : end - start;
     // ```
-    let length = match end {
-        // `Some(size)` subtracts the audio start byte with saturation at zero.
-        Some(size) => Some(size.saturating_sub(start)),
-        // `None` leaves the length unknown for a held source.
-        None => None,
-    };
+    let length = remaining_bytes(end, start);
     // What:
     //     `matches!(length, Some(bytes) if bytes < header.bytes as u64)` checks whether the known remaining bytes
     //     are shorter than the first complete packet.
