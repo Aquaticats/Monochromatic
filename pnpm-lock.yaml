@@ -1715,6 +1715,9 @@ importers:
 
   package/cloudflare-worker/rand:
     dependencies:
+      '@monochromatic-dev/config-r2-bucket-worker-support':
+        specifier: workspace:*
+        version: link:../../config/r2-bucket-worker-support
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
@@ -5178,6 +5181,9 @@ importers:
 
   package/pi-shared/extension-verification:
     dependencies:
+      '@monochromatic-dev/caught-value-core':
+        specifier: workspace:*
+        version: link:../../caught-value/core
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core

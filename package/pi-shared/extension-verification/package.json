@@ -24,6 +24,7 @@
   ],
   "sideEffects": false,
   "dependencies": {
+    "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*"
   },
   "peerDependencies": {
