@@ -17,7 +17,7 @@ import {
  Reuse the exact Cargo selection of the build. An unqualified nextest run would rebuild a wrapper
  without the test switches and let the interrupted adds go to completion.
  */
-export const addNextest = 'cargo nextest run --release --locked --features test-only-switches --test native_binary --test-threads 1 --no-capture --run-ignored all --color never';
+export const addNextest = 'cargo nextest run --locked --features test-only-switches --test native_binary --test-threads 1 --no-capture --run-ignored all --color never';
 
 
 //region Require evidence from the tests that apply to this invocation
