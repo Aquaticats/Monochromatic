@@ -11,6 +11,8 @@
 //! so a push that renamed or edited a rule source failed the workflow on every later push
 //! (the validated-tree watermark only advances on success).
 
+use monochromatic_empty_home as _;
+
 /// Imports ordinary filesystem operations for isolated fixtures.
 use std::fs;
 /// Imports the absolute path type for disposable fixtures.

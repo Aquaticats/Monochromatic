@@ -3,7 +3,8 @@
  Bake the engine crate into the source snapshot image that a mutation campaign layers cargo-mutants over.
 
  The snapshot holds `Cargo.toml`, `Cargo.lock`, `src`, `tests` and `.cargo` (the cargo-mutants configuration with the
- proofs of the equivalent mutants), plus the fetched dependencies; nothing is mounted at campaign time.
+ proofs of the equivalent mutants), plus the path dev-dependency `package/test-harness/empty-home-rust` and the fetched
+ dependencies; nothing is mounted at campaign time.
  The base image with the toolchain, cargo-nextest and cargo-mutants is built first by `test:mutation:image`.
  */
 import {
@@ -43,6 +44,26 @@ const snapshotEntries: readonly string[] = [
   'src',
   'tests',
   '.cargo',
+];
+
+/**
+ Empty-home test harness crate, the path dev-dependency of the engine manifest.
+ */
+const emptyHomeCrate = join(
+  crate,
+  '..',
+  '..',
+  'test-harness',
+  'empty-home-rust',
+);
+
+/**
+ Entries of the empty-home test harness baked into the snapshot.
+ */
+const emptyHomeEntries: readonly string[] = [
+  'Cargo.toml',
+  'Cargo.lock',
+  'src',
 ];
 
 /**
@@ -88,6 +109,31 @@ await Promise.all(snapshotEntries.map(async function copyEntry(entry) {
     ),
     join(
       context.path,
+      entry,
+    ),
+    { recursive: true },
+  );
+}));
+/**
+ Destination of the path dev-dependency beside `/work`, where `../../test-harness/empty-home-rust` resolves.
+ */
+const emptyHomeDestination = join(
+  context.path,
+  'test-harness',
+  'empty-home-rust',
+);
+await mkdir(
+  emptyHomeDestination,
+  { recursive: true },
+);
+await Promise.all(emptyHomeEntries.map(async function copyEmptyHomeEntry(entry) {
+  await cp(
+    join(
+      emptyHomeCrate,
+      entry,
+    ),
+    join(
+      emptyHomeDestination,
       entry,
     ),
     { recursive: true },

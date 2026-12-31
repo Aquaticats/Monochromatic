@@ -8,6 +8,8 @@
 //! // Give each consumer its own home/cache and inspect warning fields after real cache failures.
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the actual published boundary and native fixture/process APIs.
 use forbidden_strings::{
     ScanFinding,

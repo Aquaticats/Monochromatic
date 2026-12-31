@@ -23,6 +23,10 @@
 //!  the porting passes themselves live in the sibling `src/dialectport/` modules,
 //!  split by role to honor the max-lines budget.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Registers the shared dialect normalizer module (POSIX classes,
 ///  case flags,
 ///  capturing groups,

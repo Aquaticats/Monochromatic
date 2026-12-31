@@ -11,6 +11,10 @@
 //!  the CsA work needs the exact shapes of the literal-free rules that force the second pass,
 //!  so it can decide how to fold or determinize them.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// The inline case-flag expander the port module uses;
 /// the bench crate shares one module tree.
 #[path = "../caseexpand.rs"]
