@@ -74,7 +74,7 @@ fn set_bytes_field<'local>(
 }
 
 /// Build the Kotlin `TemplateSnapshot` object from the computed values.
-fn fill_snapshot<'local>(
+pub(super) fn fill_snapshot<'local>(
     env: &mut Env<'local>,
     data: &SnapshotData,
 ) -> JniResult<JObject<'local>> {

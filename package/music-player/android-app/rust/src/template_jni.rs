@@ -12,8 +12,20 @@
 //! evaluation,
 //! mistake sentence and help line comes from the shared crate.
 
-/// Import the panic-guarded JNI body runner.
-use crate::jni_call::run_with_env;
+/// Import the panic-guarded JNI body runner and the body trait.
+use crate::jni_call::{
+    JniBody,
+    run_with_env,
+};
+/// Import the array and string readers and the string-array builder.
+use crate::template_jni_read::{
+    build_strings,
+    read_bytes,
+    read_doubles,
+    read_strings,
+};
+/// Import the row batch line builder.
+use crate::template_jni_rows::row_lines;
 /// Import the bodies moved to the sibling file so the entries stay short.
 #[path = "template_jni_bodies.rs"]
 mod bodies;
@@ -28,6 +40,8 @@ use crate::template_jni_snapshot::EditorSnapshotCall;
 use jni::EnvUnowned;
 /// Import JNI object and primitive aliases the entry signatures use.
 use jni::{
+    Env,
+    errors::Result as JniResult,
     objects::{
         JByteArray,
         JClass,
