@@ -1342,10 +1342,24 @@ jobs:
           path: |
             ~/.dylint_drivers
             ${{ runner.temp }}/closure-rule-target/dylint
-          key: closure-rule-tools-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.closure-tools-key.outputs.tool-rows }}-${{ hashFiles('.cargo/config.toml', 'package/linter/monochromatic-lint-closure/.cargo/config.toml', 'package/linter/monochromatic-lint-closure/Cargo.toml', 'package/linter/monochromatic-lint-closure/Cargo.lock', 'package/linter/monochromatic-lint-closure/rust-toolchain.toml', 'package/linter/monochromatic-lint-closure/src/**') }}
-      - name: Say that this job builds the closure rule's tools itself
+          key: closure-rule-tools-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.closure-tools-key.outputs.tool-rows }}-${{ hashFiles('.cargo/config.toml', 'package/linter/monochromatic-lint-closure/.cargo/config.toml', 'package/linter/monochromatic-lint-closure/Cargo.toml', 'package/linter/monochromatic-lint-closure/Cargo.lock', 'package/linter/monochromatic-lint-closure/rust-toolchain.toml', 'package/linter/monochromatic-lint-closure/src/**') }}
+      - name: Build the closure rule's tools when none are stored
+        id: closure-tools-build
         if: ${{ !cancelled() && needs.choose-checks.outputs.check-closure-rust-runs == 'true' && matrix.namespace != true && steps.closure-tools-restore.outputs.cache-hit != 'true' }}
-        run: echo "::notice::No stored tools of the closure rule fit this Rust version and rule, so this job builds them (about 75 seconds)."
+# The check builds what is still missing and says why it cannot, so this step's red is not the job's.
+        continue-on-error: true
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-tools-build.ts
+# Only a run of main saves, as doc/decision/ci-caching.md decides. It saves before a package is checked, because the folder
+# then holds the tools alone: after the check it also holds what the packages compiled, eight times as much.
+      - name: Save the closure rule's tools
+        if: ${{ !cancelled() && needs.choose-checks.outputs.check-closure-rust-runs == 'true' && matrix.namespace != true && github.ref == 'refs/heads/main' && steps.closure-tools-build.outcome == 'success' && steps.closure-tools-restore.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: |
+            ~/.dylint_drivers
+            ${{ runner.temp }}/closure-rule-target/dylint
+          key: closure-rule-tools-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.closure-tools-key.outputs.tool-rows }}-${{ hashFiles('.cargo/config.toml', 'package/linter/monochromatic-lint-closure/.cargo/config.toml', 'package/linter/monochromatic-lint-closure/Cargo.toml', 'package/linter/monochromatic-lint-closure/Cargo.lock', 'package/linter/monochromatic-lint-closure/rust-toolchain.toml', 'package/linter/monochromatic-lint-closure/src/**') }}
       - name: Check the selected Rust packages with the closure rule
         id: closure-rust
         if: ${{ !cancelled() && needs.choose-checks.outputs.check-closure-rust-runs == 'true' }}
@@ -1355,17 +1369,6 @@ jobs:
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
           START_LIMIT_MINUTES: '65'
         run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-changed.ts
-# Only a run of main saves, as doc/decision/ci-caching.md decides. A red package does not matter here: the tools are built
-# before the first package is checked, and the check's own outcome says whether that worked.
-      - name: Save the closure rule's tools
-        if: ${{ !cancelled() && needs.choose-checks.outputs.check-closure-rust-runs == 'true' && matrix.namespace != true && github.ref == 'refs/heads/main' && steps.closure-rust.outputs.record-state != '' && steps.closure-tools-restore.outputs.cache-hit != 'true' }}
-        continue-on-error: true
-        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
-        with:
-          path: |
-            ~/.dylint_drivers
-            ${{ runner.temp }}/closure-rule-target/dylint
-          key: closure-rule-tools-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.closure-tools-key.outputs.tool-rows }}-${{ hashFiles('.cargo/config.toml', 'package/linter/monochromatic-lint-closure/.cargo/config.toml', 'package/linter/monochromatic-lint-closure/Cargo.toml', 'package/linter/monochromatic-lint-closure/Cargo.lock', 'package/linter/monochromatic-lint-closure/rust-toolchain.toml', 'package/linter/monochromatic-lint-closure/src/**') }}
 # The record step runs whenever the lint step wrote its state, including when a package is red, so the packages that
 # passed are recorded at this head while the red ones stay selected for the next push. Each shard writes its own part,
 # and the check chooser reads the record only when every shard's part is present.

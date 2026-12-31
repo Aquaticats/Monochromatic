@@ -1,4 +1,4 @@
-//! Reads a sound file's header once:
+//! Reads a sound file's header:
 //! format,
 //! tags,
 //! pictures and chapters,
@@ -36,6 +36,12 @@ use crate::words::{
 use symphonia::core::audio::Channels;
 /// Import the codec parameters enum.
 use symphonia::core::codecs::CodecParameters;
+/// HE-AAC v2 signals parametric stereo on a mono core.
+/// The output has two channels.
+use symphonia::core::codecs::audio::well_known::{
+    CODEC_ID_AAC,
+    profiles::CODEC_PROFILE_AAC_HE_V2,
+};
 /// Import the limit type for metadata caps.
 use symphonia::core::common::Limit;
 /// Import the attachment type for image attachments.
@@ -73,12 +79,29 @@ pub fn read_facts(
     mut source: Box<dyn MediaSource>,
     extension: Option<&str>,
 ) -> Option<AudioFileFacts> {
+    let mut wave_records = Vec::new();
+    if collect_wave_tags(source.as_mut(), &mut wave_records) {
+        // Preserve the full metadata reader, including pictures and chapters, on every
+        // WAVE file it accepts. Rewind for the native header only on a failed probe.
+        let borrowed = crate::wave_info::Borrowed(source.as_mut());
+        if let Some(facts) = probe(Box::new(borrowed), extension, &mut wave_records) {
+            return Some(facts);
+        }
+        return crate::wave_info::fallback(source, wave_records);
+    }
+    return probe(source, extension, &mut wave_records);
+}
+
+/// Probe the container and preserve every metadata revision on the first audio track.
+fn probe(
+    source: Box<dyn MediaSource + '_>,
+    extension: Option<&str>,
+    wave_records: &mut Vec<TagRecord>,
+) -> Option<AudioFileFacts> {
     let mut hint: Hint = Hint::new();
     if let Some(ext) = extension {
         hint.with_extension(ext);
     }
-    let mut wave_records: Vec<TagRecord> = Vec::new();
-    collect_wave_tags(source.as_mut(), &mut wave_records);
     let metadata_options: MetadataOptions = MetadataOptions::default()
         .limit_tag_bytes(Limit::Maximum(TAG_BYTES_LIMIT))
         .limit_visual_bytes(Limit::Maximum(VISUAL_BYTES_LIMIT));
@@ -129,6 +152,11 @@ pub fn read_facts(
         None => None,
     };
     let channels = match audio_params {
+        Some(params)
+            if params.codec == CODEC_ID_AAC && params.profile == Some(CODEC_PROFILE_AAC_HE_V2) =>
+        {
+            Some(2)
+        }
         Some(params) => params.channels.as_ref().map(count_channels),
         None => None,
     };
@@ -156,7 +184,7 @@ pub fn read_facts(
         Some(params) => pcm_bit_rate_bps(
             params.codec,
             params.sample_rate,
-            params.channels.as_ref().map(count_channels),
+            channels,
             params.bits_per_sample.or(params.bits_per_coded_sample),
         ),
         None => None,
@@ -182,7 +210,7 @@ pub fn read_facts(
         }
         metadata.pop();
     }
-    tag_records.extend(wave_records);
+    tag_records.append(wave_records);
 
     let mut chapter_facts = Vec::new();
     if let Some(group) = chapters.as_ref() {
