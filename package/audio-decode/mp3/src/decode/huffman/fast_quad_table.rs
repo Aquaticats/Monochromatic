@@ -152,6 +152,7 @@ pub(super) fn fast_quad(b: bool) -> &'static [u16; 1 << QUAD_BITS] {
 ///   return lut;
 /// }
 /// ```
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn build_quad(q: &QuadTable) -> Box<[u16; 1 << QUAD_BITS]> {
     // What:
     //     `lut` allocates 1024 zero entries on the heap;

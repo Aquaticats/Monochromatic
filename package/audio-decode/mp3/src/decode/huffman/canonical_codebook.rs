@@ -357,6 +357,7 @@ impl HuffBook {
     ///     `build_long_lut(&self)` fills the second-level `LongLut` from this codebook.
     /// Why:
     ///     `long` calls it once when no stored table exists yet.
+    #[allow(clippy::cast_possible_truncation)]
     fn build_long_lut(&self) -> LongLut {
         // What:
         //     `lb` is the first-level width; `width` is how many bits follow it in the longest code.
@@ -564,6 +565,7 @@ impl HuffBook {
     ///     `build_lut(&self)` fills the first-level `LutSlot` table from this codebook.
     /// Why:
     ///     `lut` calls it once when no stored table exists yet.
+    #[allow(clippy::cast_possible_truncation)]
     fn build_lut(&self) -> Vec<LutSlot> {
         // What:
         //     `bits` is the table width;
