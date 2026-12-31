@@ -235,11 +235,13 @@ export function compareVariant({
       || normalizeRole(slintElement.role,) === 'text'
       || normalizeRole(composeElement.role,) === 'text';
     const sizeTolerance = isText ? TEXT_SIZE_TOLERANCE_PX : BOX_TOLERANCE_PX;
+    // A text anchored to the end edge has its left edge moved by the width the two engines shaped differently.
+    const xTolerance = isText ? TEXT_SIZE_TOLERANCE_PX : PLACE_TOLERANCE_PX;
     const placeDx = Math.abs(slintElement.x - composeElement.x,);
     const placeDy = Math.abs(slintElement.y - composeElement.y,);
-    if (placeDx > PLACE_TOLERANCE_PX || placeDy > PLACE_TOLERANCE_PX) {
+    if (placeDx > xTolerance || placeDy > PLACE_TOLERANCE_PX) {
       reasons.push(
-        `place differs by (${formatNumber(placeDx,)}, ${formatNumber(placeDy,)}) px (tolerance ${formatNumber(PLACE_TOLERANCE_PX,)} px)`,
+        `place differs by (${formatNumber(placeDx,)}, ${formatNumber(placeDy,)}) px (tolerance ${formatNumber(xTolerance,)}, ${formatNumber(PLACE_TOLERANCE_PX,)} px)`,
       );
     }
     const sizeDw = Math.abs(slintElement.width - composeElement.width,);

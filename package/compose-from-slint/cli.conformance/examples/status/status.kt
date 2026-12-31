@@ -22,9 +22,7 @@ fun ExampleContent(dark: Boolean, rtl: Boolean) {
     val ink = if (dark) Color(0xFFC5C6D0) else Color(0xFF585A65)
     Box(Modifier.fillMaxSize().background(canvas)) {
         Box(Modifier.offset(16.dp, 16.dp).size(208.dp, 8.dp).background(trackColor).testTag("track"))
-        Box(
-            Modifier.offset(if (rtl) 160.dp else 16.dp, 16.dp).size(64.dp, 8.dp).background(fillColor).testTag("fill"),
-        )
+        Box(Modifier.offset(16.dp, 16.dp).size(64.dp, 8.dp).background(fillColor).testTag("fill"))
         Text(
             text = "42% done",
             color = ink,

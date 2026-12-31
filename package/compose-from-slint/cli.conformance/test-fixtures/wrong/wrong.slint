@@ -1,6 +1,7 @@
 // The Slint side of the made-wrong example: the same screen as examples/right, with one Compose box moved
 // so the bench's failure line can be tried against a real drawing.
 import "../../fonts/roboto-flex-variable.ttf";
+import { BenchText } from "../../fonts/bench_text_scale.slint";
 
 export component Right inherits Window {
     in property <bool> bench-dark: false;
@@ -12,7 +13,7 @@ export component Right inherits Window {
         y: 16px;
         text: "Hello world";
         font-family: "Roboto Flex";
-        font-size: 20px * root.bench-text-scale;
+        font-size: BenchText.of(20, root.bench-text-scale);
         color: root.bench-dark ? #E2E2E6 : #1A1C1E;
         accessible-role: text;
     }

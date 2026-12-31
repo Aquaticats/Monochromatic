@@ -96,10 +96,12 @@ export async function runCompose({
   cases,
   workDir,
   offline,
+  fontPath,
 }: {
   readonly cases: readonly ComposeCase[];
   readonly workDir: string;
   readonly offline: boolean;
+  readonly fontPath: string;
 },): Promise<{ readonly results: Map<string, ComposeResult>; readonly gradleMs: number }> {
   const kotlinDir = join(workDir, 'kotlin',);
   await mkdir(kotlinDir, { recursive: true, },);
@@ -133,6 +135,7 @@ export async function runCompose({
       rtl: benchCase.variant.rtl,
       width: benchCase.width,
       height: benchCase.height,
+      font: fontPath,
       ...(benchCase.state === undefined ? {} : {
         stateKind: benchCase.state.kind,
         stateElement: benchCase.state.element,

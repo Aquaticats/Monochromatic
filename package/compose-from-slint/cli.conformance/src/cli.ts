@@ -330,7 +330,7 @@ async function main(options: Options,): Promise<number> {
       ...(example.caseFile.state === undefined ? {} : { state: example.caseFile.state, }),
     };
   },);
-  const compose = await runCompose({ cases: composeCases, workDir: options.output, offline: options.offline, },);
+  const compose = await runCompose({ cases: composeCases, workDir: options.output, offline: options.offline, fontPath: options.font, },);
   /** All comparison records, for the JSON report. */
   const comparisons = [];
   /** Number of variants that passed. */

@@ -3,9 +3,13 @@
 package dev.monochromatic.conformance
 
 import android.graphics.Bitmap
+import android.graphics.Typeface
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,9 +29,13 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import java.io.File
 import java.io.FileOutputStream
 import org.json.JSONArray
@@ -52,6 +60,7 @@ data class BenchCase(
     val rtl: Boolean,
     val width: Int,
     val height: Int,
+    val font: String,
     val stateKind: String?,
     val stateElement: String?,
 )
@@ -81,6 +90,7 @@ class ComposeBenchTest {
                     rtl = item.getBoolean("rtl"),
                     width = item.getInt("width"),
                     height = item.getInt("height"),
+                    font = item.getString("font"),
                     stateKind = if (item.has("stateKind")) item.getString("stateKind") else null,
                     stateElement = if (item.has("stateElement")) item.getString("stateElement") else null,
                 ),
@@ -142,22 +152,33 @@ class ComposeBenchTest {
         val outDir = File(workDir, "compose")
         outDir.mkdirs()
         val cases = readCases(workDir)
+        val fontFamily = FontFamily(Typeface.createFromFile(File(cases.first().font)))
         val current = mutableStateOf<BenchCase?>(null)
         composeTestRule.setContent {
-            val benchCase = current.value
-            if (benchCase != null) {
-                val inherited = LocalDensity.current
-                val direction = if (benchCase.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+            MaterialTheme(typography = Typography(defaultFontFamily = fontFamily)) {
                 CompositionLocalProvider(
-                    LocalDensity provides Density(inherited.density, benchCase.textScale),
-                    LocalLayoutDirection provides direction,
+                    LocalTextStyle provides TextStyle(
+                        fontFamily = fontFamily,
+                        letterSpacing = 0.sp,
+                        lineHeight = TextUnit.Unspecified,
+                    ),
                 ) {
-                    Box(Modifier.requiredSize(benchCase.width.dp, benchCase.height.dp).testTag("bench-root")) {
-                        drawExample(benchCase.entry, benchCase.dark, benchCase.rtl)
+                    val benchCase = current.value
+                    if (benchCase != null) {
+                        val inherited = LocalDensity.current
+                        val direction = if (benchCase.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+                        CompositionLocalProvider(
+                            LocalDensity provides Density(inherited.density, benchCase.textScale),
+                            LocalLayoutDirection provides direction,
+                        ) {
+                            Box(Modifier.requiredSize(benchCase.width.dp, benchCase.height.dp).testTag("bench-root")) {
+                                drawExample(benchCase.entry, benchCase.dark, benchCase.rtl)
+                            }
+                        }
+                    } else {
+                        Box(Modifier.fillMaxSize().testTag("__empty__"))
                     }
                 }
-            } else {
-                Box(Modifier.fillMaxSize().testTag("__empty__"))
             }
         }
         for (benchCase in cases) {
