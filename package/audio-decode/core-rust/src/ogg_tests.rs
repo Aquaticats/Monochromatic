@@ -36,7 +36,10 @@ fn make_page(
     laces: &[u8],
     body: &[u8],
 ) -> Vec<u8> {
-    assert_eq!(laces.iter().map(|&n| return usize::from(n)).sum::<usize>(), body.len());
+    assert_eq!(
+        laces.iter().map(|&n| return usize::from(n)).sum::<usize>(),
+        body.len()
+    );
     let mut bytes = b"OggS\0".to_vec();
     bytes.push(flags);
     bytes.extend(position.to_le_bytes());
@@ -87,7 +90,9 @@ fn bad_audio(pages: &[u8]) {
     let mut data = headers(0);
     data.extend_from_slice(pages);
     let mut reader = OpusReader::open(data.as_slice()).expect("valid headers");
-    let error = reader.next_packet().expect_err("bad audio must not be returned");
+    let error = reader
+        .next_packet()
+        .expect_err("bad audio must not be returned");
     assert_eq!(error.kind(), ErrorKind::InvalidData);
     assert!(reader.next_packet().expect("terminal error").is_none());
 }
@@ -170,7 +175,10 @@ fn pre_skip_can_cross_pages_and_final_padding_can_cover_whole_packets() {
     assert_eq!(middle.start_frame, first.start_frame);
     assert_eq!(middle.trim_start, DURATION / 2);
     assert_eq!(middle.trim_end, DURATION / 4);
-    assert_eq!(last.start_frame, first.start_frame + u64::from(DURATION / 4));
+    assert_eq!(
+        last.start_frame,
+        first.start_frame + u64::from(DURATION / 4)
+    );
     assert_eq!(last.trim_end, DURATION);
 }
 

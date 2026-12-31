@@ -17,7 +17,8 @@ use std::time::Instant;
 /// In TypeScript,
 /// `readFileSync(new URL(name, import.meta.url))`.
 const TONE: &[u8] = include_bytes!("../../../music-player/desktop-app/fixture/tone.opus");
-const SHORT: &[u8] = include_bytes!("../../../music-player/desktop-app/fixture/tone-short-2.5.opus");
+const SHORT: &[u8] =
+    include_bytes!("../../../music-player/desktop-app/fixture/tone-short-2.5.opus");
 const SEEK: &[u8] = include_bytes!("../../../music-player/desktop-app/fixture/seek.opus");
 const OFFSET: &[u8] = include_bytes!("../../../music-player/desktop-app/fixture/offset.opus");
 const NO_SOUND: &[u8] = include_bytes!("../../../music-player/desktop-app/fixture/nosound.opus");
