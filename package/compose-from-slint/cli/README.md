@@ -40,7 +40,18 @@ The supported subset of this piece:
   `Text`,
   `Image`,
   `TouchArea`,
-  `Empty` and user components
+  `Empty`,
+  user components,
+  `if` elements and `for` elements
+- conditions and repeaters:
+  an `if` element gets its own remembered scope state,
+  made when its condition turns true and gone when it turns false,
+  and a false condition contributes no layout cell or spacing;
+  a `for` element walks a number,
+  an array or a model,
+  keys each row by its model item,
+  holds its item and index as ordinary state properties,
+  and draws each row as its own composable so a moved row keeps its state and a changed row alone is drawn again
 - layouts:
   `HorizontalLayout` and `VerticalLayout`,
   emitted as `SlintHorizontalLayout` and `SlintVerticalLayout` calls with `Cell` children;
@@ -84,8 +95,7 @@ never skipped:
 - states,
   transitions and animations,
   two-way bindings and change callbacks
-- `for` and `if` elements,
-  popups,
+- popups,
   menus,
   focus scopes,
   custom fonts,

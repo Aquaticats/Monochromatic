@@ -262,8 +262,7 @@ impl Writer {
             None => String::new(),
         };
         // Open the state class with its outer state and, for a row, its first item and index.
-        writeln!(out, "@Stable\nclass {state_class}(")
-            .expect("writing into a String cannot fail");
+        writeln!(out, "@Stable\nclass {state_class}(").expect("writing into a String cannot fail");
         writeln!(out, "    val {outer_field}: {parent_state_class},")
             .expect("writing into a String cannot fail");
         if kind == ScopeKind::Repeater {
@@ -286,8 +285,11 @@ impl Writer {
                 "    val {model_field} = Prop<{item_type_text}>(initial{item_parameter})"
             )
             .expect("writing into a String cannot fail");
-            writeln!(out, "    val {index_field} = Prop<Int>(initial{index_parameter})")
-                .expect("writing into a String cannot fail");
+            writeln!(
+                out,
+                "    val {index_field} = Prop<Int>(initial{index_parameter})"
+            )
+            .expect("writing into a String cannot fail");
         }
         // Declare one state field per child element owned by this scope.
         for (field_name, field_state_class) in child_fields {

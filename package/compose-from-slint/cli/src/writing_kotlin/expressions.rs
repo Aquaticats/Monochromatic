@@ -111,15 +111,24 @@ impl Writer {
                 element,
             } => {
                 let Some(owner) = element.upgrade() else {
-                    self.refuse("a repeated row's item outside its row can't be written as Compose yet".to_string());
+                    self.refuse(
+                        "a repeated row's item outside its row can't be written as Compose yet"
+                            .to_string(),
+                    );
                     return "Unit".to_string();
                 };
                 let Some(scope_index) = ctx.scope_for_repeater_element(&owner) else {
-                    self.refuse("a repeated row's item outside its row can't be written as Compose yet".to_string());
+                    self.refuse(
+                        "a repeated row's item outside its row can't be written as Compose yet"
+                            .to_string(),
+                    );
                     return "Unit".to_string();
                 };
                 let Some(chain) = ctx.resolve_scope_chain(self.current_scope, scope_index) else {
-                    self.refuse("a repeated row's item outside its row can't be written as Compose yet".to_string());
+                    self.refuse(
+                        "a repeated row's item outside its row can't be written as Compose yet"
+                            .to_string(),
+                    );
                     return "Unit".to_string();
                 };
                 let field = ctx.scopes[scope_index].model_field.clone();
@@ -130,15 +139,24 @@ impl Writer {
                 element,
             } => {
                 let Some(owner) = element.upgrade() else {
-                    self.refuse("a repeated row's index outside its row can't be written as Compose yet".to_string());
+                    self.refuse(
+                        "a repeated row's index outside its row can't be written as Compose yet"
+                            .to_string(),
+                    );
                     return "Unit".to_string();
                 };
                 let Some(scope_index) = ctx.scope_for_repeater_element(&owner) else {
-                    self.refuse("a repeated row's index outside its row can't be written as Compose yet".to_string());
+                    self.refuse(
+                        "a repeated row's index outside its row can't be written as Compose yet"
+                            .to_string(),
+                    );
                     return "Unit".to_string();
                 };
                 let Some(chain) = ctx.resolve_scope_chain(self.current_scope, scope_index) else {
-                    self.refuse("a repeated row's index outside its row can't be written as Compose yet".to_string());
+                    self.refuse(
+                        "a repeated row's index outside its row can't be written as Compose yet"
+                            .to_string(),
+                    );
                     return "Unit".to_string();
                 };
                 let field = ctx.scopes[scope_index].index_field.clone();
@@ -360,9 +378,7 @@ impl Writer {
                     i_slint_compiler::langtype::Type::Float32
                         | i_slint_compiler::langtype::Type::Int32
                 ) {
-                    return format!(
-                        "List(maxOf(0f, ({inner}).toFloat()).toInt()) {{ it }}"
-                    );
+                    return format!("List(maxOf(0f, ({inner}).toFloat()).toInt()) {{ it }}");
                 }
                 return inner;
             }

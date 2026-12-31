@@ -328,11 +328,17 @@ fn a_conditional_row_is_written_under_its_condition() {
     // The condition guards the element's composable call.
     assert!(text.contains("if ("), "text: {text}");
     // The conditional element's state class is created only inside that branch.
-    assert!(text.contains("remember { Scope_ConditionalRow_"), "text: {text}");
+    assert!(
+        text.contains("remember { Scope_ConditionalRow_"),
+        "text: {text}"
+    );
     // The conditional element keeps its Text state class under the scope class.
     assert!(text.contains(": TextState()"), "text: {text}");
     // The generated view of the conditional scope is its own composable.
-    assert!(text.contains("private fun Scope_ConditionalRow_"), "text: {text}");
+    assert!(
+        text.contains("private fun Scope_ConditionalRow_"),
+        "text: {text}"
+    );
 }
 
 // What: a `for` loop writes a keyed row state with the model item and index as ordinary state.
@@ -342,11 +348,17 @@ fn repeated_rows_are_written_with_keys_and_row_state() {
     // Generated window text.
     let (text, _support, _name) = generate("repeated_rows.slint");
     // The array property is a Kotlin List the loop walks with its index and item.
-    assert!(text.contains("state.rows.value).forEachIndexed"), "text: {text}");
+    assert!(
+        text.contains("state.rows.value).forEachIndexed"),
+        "text: {text}"
+    );
     // Each row is keyed by its model item.
     assert!(text.contains("key("), "text: {text}");
     // A row has its own generated state class, remembered under its key.
-    assert!(text.contains("remember { Scope_RepeatedRows_"), "text: {text}");
+    assert!(
+        text.contains("remember { Scope_RepeatedRows_"),
+        "text: {text}"
+    );
     // The written item and index names become ordinary Prop fields of the row state.
     assert!(
         text.contains("val row = Prop<S_RowItem>(initialRow)"),
@@ -358,9 +370,15 @@ fn repeated_rows_are_written_with_keys_and_row_state() {
     );
     // Use-site bindings in the row read those row state fields, never a binding installed by compose.
     assert!(text.contains("item.bind { row.value }"), "text: {text}");
-    assert!(text.contains("rowIndex.bind { index.value }"), "text: {text}");
+    assert!(
+        text.contains("rowIndex.bind { index.value }"),
+        "text: {text}"
+    );
     // A row view is its own composable so unchanged rows are skipped by Compose.
-    assert!(text.contains("private fun Scope_RepeatedRows_"), "text: {text}");
+    assert!(
+        text.contains("private fun Scope_RepeatedRows_"),
+        "text: {text}"
+    );
     // A moved row has its index updated outside composition.
     assert!(text.contains("SideEffect"), "text: {text}");
 }
@@ -400,7 +418,10 @@ fn repeated_sources_are_written() {
     assert!(text.contains("until"), "text: {text}");
     // The array literal and array property become lists walked with indices.
     assert!(text.contains("listOf("), "text: {text}");
-    assert!(text.contains("state.words.value).forEachIndexed"), "text: {text}");
+    assert!(
+        text.contains("state.words.value).forEachIndexed"),
+        "text: {text}"
+    );
 }
 
 // What: asking for a component the file does not declare stops the run naming the component and file.

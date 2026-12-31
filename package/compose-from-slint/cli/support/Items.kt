@@ -222,7 +222,7 @@ open class RectangleState : ItemState() {
 // ```ts
 // class TextState extends ItemState { text = new Prop(''); fontSize = new Prop(14); ... }
 // ```
-class TextState : ItemState() {
+open class TextState : ItemState() {
     // The characters drawn.
     val text = Prop("")
     // Text colour as a brush, or null for Material 3's default on-surface colour.
@@ -282,7 +282,7 @@ class TextState : ItemState() {
 // ```ts
 // class TouchAreaState extends ItemState { enabled = new Prop(true); pressed = new Prop(false); clicked = new Cb(); }
 // ```
-class TouchAreaState : ItemState() {
+open class TouchAreaState : ItemState() {
     // Whether the area accepts touches.
     val enabled = Prop(true)
     // Whether the area is currently held down.
@@ -306,7 +306,7 @@ class TouchAreaState : ItemState() {
 // ```ts
 // class ImageState extends ItemState { source = new Prop(Img.NONE); imageFit = new Prop(ImageFit.Contain); }
 // ```
-class ImageState : ItemState() {
+open class ImageState : ItemState() {
     // The picture to draw.
     val source = Prop<Img>(Img.NONE)
     // How the picture fills its box.
@@ -320,4 +320,4 @@ class ImageState : ItemState() {
 // ```ts
 // class EmptyState extends ItemState {}
 // ```
-class EmptyState : ItemState()
+open class EmptyState : ItemState()

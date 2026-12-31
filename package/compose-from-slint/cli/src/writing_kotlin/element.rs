@@ -343,8 +343,9 @@ impl ComponentCtx {
             if scope.kind == ScopeKind::Component {
                 continue;
             }
-            let candidate =
-                crate::checking_what_can_be_written::location_of_element(&scope.owner_element.borrow());
+            let candidate = crate::checking_what_can_be_written::location_of_element(
+                &scope.owner_element.borrow(),
+            );
             if candidate == location {
                 return Some(index);
             }
@@ -460,7 +461,10 @@ fn add_nested_scope(
         ElementType::Builtin(builtin) => match item_state_class(builtin.name.as_str()) {
             Some(name) => name.to_string(),
             None => {
-                writer.refuse(format!("`{}` can't be written as Compose yet", builtin.name));
+                writer.refuse(format!(
+                    "`{}` can't be written as Compose yet",
+                    builtin.name
+                ));
                 "Any".to_string()
             }
         },

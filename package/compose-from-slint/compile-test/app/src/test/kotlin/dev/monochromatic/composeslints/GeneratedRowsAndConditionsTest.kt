@@ -41,6 +41,7 @@ import dev.monochromatic.composeslints.screens.S_RowItem
 // ```ts
 // import { expect, test, Rule } from 'test';
 // ```
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -121,11 +122,16 @@ class GeneratedRowsAndConditionsTest {
     fun repeatedRowsKeepSwappedRowsStateAndChangeOneRowAlone() {
         // The generated state holding the five-row model.
         val state = RepeatedRowsState()
+        // Counts each time a row state is made, which is one composition of a new row.
+        var rowStatesMade = 0
+        state.rowMade.f = { rowStatesMade += 1 }
         // Draw the generated window.
         composeTestRule.setContent {
             RepeatedRows(state)
         }
         composeTestRule.waitForIdle()
+        // The first draw made exactly the five rows.
+        assertEquals(5, rowStatesMade)
         // Every row drew its item and position.
         composeTestRule.onNodeWithText("Alpha 0").assertExists()
         composeTestRule.onNodeWithText("Beta 1").assertExists()
@@ -156,6 +162,8 @@ class GeneratedRowsAndConditionsTest {
         composeTestRule.onNodeWithText("Alpha 1").assertExists()
         composeTestRule.onNodeWithContentDescription("Beta off").assertExists()
         composeTestRule.onNodeWithText("Beta 0").assertExists()
+        // The swapped rows moved their state without making a new row state.
+        assertEquals(5, rowStatesMade)
         // Change only the third row's label: its key changes, so its state starts fresh while the others stay.
         state.rows.set(
             listOf(
@@ -167,6 +175,8 @@ class GeneratedRowsAndConditionsTest {
             ),
         )
         composeTestRule.waitForIdle()
+        // Exactly one row state was made for the one changed row.
+        assertEquals(6, rowStatesMade)
         // The changed row was drawn fresh with its toggle off, and the untouched rows kept their state.
         composeTestRule.onNodeWithText("Gamma changed 2").assertExists()
         composeTestRule.onNodeWithContentDescription("Gamma changed off").assertExists()

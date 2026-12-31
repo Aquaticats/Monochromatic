@@ -22,11 +22,11 @@ component ToggleRow inherits Rectangle {
     Text {
         text: root.item.label + " " + root.row-index;
         font-size: 14px;
-        accessible-role: none;
     }
 }
 
 export component RepeatedRows inherits Window {
+    callback row-made();
     in-out property <[RowItem]> rows: [
         { id: 0, label: "Alpha" },
         { id: 1, label: "Beta" },
@@ -42,6 +42,7 @@ export component RepeatedRows inherits Window {
         for row[index] in root.rows : ToggleRow {
             item: row;
             row-index: index;
+            init => { root.row-made(); }
         }
     }
 }

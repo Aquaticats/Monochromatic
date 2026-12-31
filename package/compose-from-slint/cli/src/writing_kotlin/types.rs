@@ -172,10 +172,10 @@ impl Writer {
         s: &i_slint_compiler::langtype::Struct,
     ) -> String {
         // The struct's written name as a Kotlin class name; anonymous structs get a fallback name.
-        let written_name = s
-            .name
-            .slint_name()
-            .map_or_else(|| return "Anonymous".to_string(), |name| return name.to_string());
+        let written_name = s.name.slint_name().map_or_else(
+            || return "Anonymous".to_string(),
+            |name| return name.to_string(),
+        );
         let class_name = format!("S_{}", names::type_name(&written_name));
         // Build one constructor parameter per field.
         let mut fields = String::new();

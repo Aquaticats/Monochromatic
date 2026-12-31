@@ -70,7 +70,7 @@ import androidx.compose.ui.unit.dp
 // ```ts
 // class HorizontalLayoutState extends SlintRootState { paddingLeft = new Prop(0); ... }
 // ```
-class HorizontalLayoutState : SlintRootState() {
+open class HorizontalLayoutState : SlintRootState() {
     // Padding before the first cell.
     val paddingLeft = Prop(0f)
     // Padding after the last cell.
@@ -100,7 +100,7 @@ class HorizontalLayoutState : SlintRootState() {
 // ```ts
 // class VerticalLayoutState extends SlintRootState { paddingTop = new Prop(0); ... }
 // ```
-class VerticalLayoutState : SlintRootState() {
+open class VerticalLayoutState : SlintRootState() {
     // Padding before the first cell.
     val paddingTop = Prop(0f)
     // Padding after the last cell.

@@ -192,9 +192,7 @@ impl Writer {
         let view_in_parent = || -> String {
             let call = format!("{view_name}({state_var})");
             if in_layout {
-                return format!(
-                    "Cell(visible = {state_var}.visible.value) {{\n{call}\n}}"
-                );
+                return format!("Cell(visible = {state_var}.visible.value) {{\n{call}\n}}");
             }
             if has_place_bindings(&owner) {
                 return format!(
@@ -244,9 +242,8 @@ impl Writer {
             }
             None => {
                 // The checker refuses unsupported models before the writer runs; refuse again here.
-                self.current_location = crate::checking_what_can_be_written::location_of_element(
-                    &owner.borrow(),
-                );
+                self.current_location =
+                    crate::checking_what_can_be_written::location_of_element(&owner.borrow());
                 self.refuse("this `for` model can't be written as Compose yet".to_string());
                 return String::new();
             }
@@ -403,13 +400,14 @@ impl Writer {
         for child in children {
             // A nested scope renders its own conditional branch or keyed loop, already wrapped in a Cell.
             let child_ptr = element_ptr(&child);
-            let nested = ctx.scopes[self.current_scope]
-                .nested
-                .iter()
-                .copied()
-                .find(|scope_index| {
-                    return element_ptr(&ctx.scopes[*scope_index].owner_element) == child_ptr;
-                });
+            let nested =
+                ctx.scopes[self.current_scope]
+                    .nested
+                    .iter()
+                    .copied()
+                    .find(|scope_index| {
+                        return element_ptr(&ctx.scopes[*scope_index].owner_element) == child_ptr;
+                    });
             if let Some(scope_index) = nested {
                 let text = self.render_nested_scope(scope_index, ctx, true);
                 if !text.is_empty() {
