@@ -51,9 +51,9 @@ impl From<Option<bool>> for RawValue {
 /// Bytes in a kibibyte,
 /// the step of the app's size words.
 const KIB: f64 = 1024.0;
-/// Milliseconds in a second,
-/// for the average bit rate.
-const MILLIS_PER_SECOND: f64 = 1000.0;
+/// Bits in a kilobit,
+/// the divisor that writes a bit rate in kbps.
+const BITS_PER_KILOBIT: f64 = 1000.0;
 /// Bits in a byte.
 const BITS_PER_BYTE: f64 = 8.0;
 
@@ -87,7 +87,7 @@ pub(crate) fn average_bit_rate(
         return None;
     }
     let bits = bytes as f64 * BITS_PER_BYTE;
-    let rate = (bits / seconds / MILLIS_PER_SECOND).round();
+    let rate = (bits / seconds / BITS_PER_KILOBIT).round();
     if !rate.is_finite() || rate < 0.0 {
         return None;
     }
@@ -96,7 +96,7 @@ pub(crate) fn average_bit_rate(
 
 /// Writes a bit rate in kbps from bits per second.
 pub(crate) fn bit_rate_bits_text(bits_per_second: u64) -> Option<String> {
-    let rate = (bits_per_second as f64 / MILLIS_PER_SECOND).round();
+    let rate = (bits_per_second as f64 / BITS_PER_KILOBIT).round();
     if !rate.is_finite() || rate < 0.0 {
         return None;
     }
