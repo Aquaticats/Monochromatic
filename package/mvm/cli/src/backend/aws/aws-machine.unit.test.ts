@@ -32,8 +32,8 @@ import {
   refusalKindOfCode,
 } from '../../../dist/final/node/index.mjs';
 import {
-  CLI_PATH,
   createSandbox,
+  MVM_UNDER_TEST,
   runCli,
   type CliResult,
   type Sandbox,
@@ -443,9 +443,9 @@ async function runningExec(made: Awaited<ReturnType<typeof machineCase>>,) {
    Running exec.
    */
   const running = spawn(
-    process.execPath,
+    MVM_UNDER_TEST.program,
     [
-      CLI_PATH,
+      ...MVM_UNDER_TEST.words,
       '--backend',
       'aws',
       'exec',
@@ -508,9 +508,9 @@ async function signalledCreate({
    The running create.
    */
   const running = spawn(
-    process.execPath,
+    MVM_UNDER_TEST.program,
     [
-      CLI_PATH,
+      ...MVM_UNDER_TEST.words,
       '--backend',
       'aws',
       ...CREATE,

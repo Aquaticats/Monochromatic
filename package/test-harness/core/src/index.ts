@@ -13,6 +13,7 @@ markTheProcessOfATestFile();
 export {
   realHomePath,
   realRuntimeDirectory,
+  realSearchPath,
 } from './isolated-home-of-a-test-file.ts';
 
 export { RUNTIME_KEY, } from './async-failure-runtime-key.ts';
