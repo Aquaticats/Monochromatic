@@ -99,6 +99,12 @@ fix that too" where the tests exist but are never wired.
 
 ### 3. The only cargo-shadow CI suite returns 0 after leaving 8 tests out
 
+**Closed on 2026-12-31:**
+the switch `CARGO_SHADOW_PUSH_CHECK` is gone,
+and a run that leaves a test out ends with status 69 at GitHub too.
+That morning the silent status 0 had hidden 172 tests for half an hour:
+an empty home had taken the user's service manager away from them.
+
 `package/cargo-shadow/cli/bin/test-suite.ts` leaves tests that print the `cargo-shadow tests: not run [name]: reason` line out of its totals (lines 69-81,
 510-516).
 `test.push-check` (`package/cargo-shadow/cli/BUILD:151-160`) sets `CARGO_SHADOW_PUSH_CHECK=1`,
