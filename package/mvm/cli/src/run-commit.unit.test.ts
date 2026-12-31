@@ -49,6 +49,7 @@ import {
   anonymousRemoteUrlOf,
   GCLOUD_GONE_RUN_SWEEP_STAMP_FILE,
   GCLOUD_PROJECT_ENV,
+  GCLOUD_ZONES_ENV,
   GUEST_METRICS_VERSION,
   RUN_COMMIT_METRICS_PATH,
   RUN_RECORDS_DIR_ENV,
@@ -790,13 +791,21 @@ async function gcloudCliEnv({
     ),
     '',
   );
+  /**
+   Zones the stand-in world offers, in its order.
+   */
+  const zones = ((await readGcloudWorld({ state, })).zones ?? [])
+    .map(function zoneName(zone,) {
+      return zone.name;
+    },);
   return {
     ...gcloudEnv({ state, }),
     ...await gcloudHostKeyEnv({ sandbox, }),
     GIT_CONFIG_GLOBAL: '/dev/null',
     GIT_CONFIG_NOSYSTEM: '1',
-    // Name the stand-in's project so no gcloud call has to read it from config.
+    // Name the stand-in's project and zones so no gcloud call has to read them.
     [GCLOUD_PROJECT_ENV]: 'stand-in-project',
+    ...(zones.length === 0 ? {} : { [GCLOUD_ZONES_ENV]: zones.join(',',), }),
     MVM_PROVIDER_RECORDS_DIR: records,
     PATH: `${sandbox.bin}:${GIT_DIRECTORY}`,
   };
