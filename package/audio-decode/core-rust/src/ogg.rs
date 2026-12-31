@@ -14,7 +14,9 @@
 #[path = "ogg_header.rs"]
 mod header;
 #[path = "ogg_page.rs"]
-mod page;
+pub(crate) mod page;
+#[path = "ogg_page_seek.rs"]
+pub(crate) mod page_seek;
 #[path = "ogg_seek.rs"]
 mod seek;
 
@@ -245,7 +247,19 @@ impl<R: Read> OpusReader<R> {
     /// `const result = tryOpen(input)`.
     pub fn try_open(input: R) -> Result<Self, (R, io::Error)> {
         let mut pages = Pages::new(input);
-        let header = match header::read(&mut pages) {
+        let id = match pages.next() {
+            Ok(first) => first,
+            Err(error) => return Err((pages.input, error)),
+        };
+        return Self::from_identification(pages, id);
+    }
+
+    /// Reuse the complete ID page when choosing between Ogg audio codecs.
+    pub(crate) fn from_identification(
+        mut pages: Pages<R>,
+        id: Page,
+    ) -> Result<Self, (R, io::Error)> {
+        let header = match header::read(&mut pages, id) {
             Ok(parsed) => parsed,
             Err(error) => return Err((pages.input, error)),
         };

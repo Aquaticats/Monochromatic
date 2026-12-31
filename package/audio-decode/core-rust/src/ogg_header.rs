@@ -166,8 +166,10 @@ impl<R: Read> Comments<'_, R> {
 ///
 /// In TypeScript,
 /// `const header = parseOpusHead(readPage()); skipComments(); return header`.
-pub(super) fn read<R: Read>(pages: &mut Pages<R>) -> io::Result<OpusHeader> {
-    let id = pages.next()?;
+pub(super) fn read<R: Read>(
+    pages: &mut Pages<R>,
+    id: Page,
+) -> io::Result<OpusHeader> {
     if !header_ends(&id)? {
         return Err(invalid("OpusHead must fit on the first Ogg page"));
     }

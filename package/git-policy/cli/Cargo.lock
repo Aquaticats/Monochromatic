@@ -1439,6 +1439,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "monochromatic-fix-packages-after-copying-a-folder"
 version = "0.1.0-alpha.1"
 dependencies = [
@@ -1470,6 +1474,7 @@ dependencies = [
  "monochromatic-catalog-specifier",
  "monochromatic-dependent-version-bump-check",
  "monochromatic-disposable-test-folders",
+ "monochromatic-empty-home",
  "monochromatic-fix-packages-after-copying-a-folder",
  "monochromatic-javascript-text",
  "monochromatic-jsonc-edit",
