@@ -152,6 +152,11 @@ pub mod archive_staging;
 /// The per-tree launcher for repository-published tools.
 pub mod launcher;
 
+/// `use`:
+/// switch a tool's program link to a build of the checkout,
+/// or back to the released program.
+pub mod use_program;
+
 /// The check that a launcher's records never lead back to the launcher or in a circle,
 /// so a launcher never starts itself.
 pub mod launcher_chain;

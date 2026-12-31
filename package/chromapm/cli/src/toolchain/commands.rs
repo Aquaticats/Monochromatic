@@ -50,6 +50,8 @@ mod the_list_verb;
 mod the_service_install_verb;
 /// The `update` and `outdated` verbs.
 mod the_update_and_outdated_verbs;
+/// The `use` verb.
+mod the_use_verb;
 /// The `store status` verb.
 mod the_verify_archive_verb;
 /// The words every verb prints,
@@ -76,6 +78,8 @@ use self::the_list_verb::list_verb;
 use self::the_service_install_verb::service_install_verb;
 /// Imports the `update` and `outdated` verbs.
 use self::the_update_and_outdated_verbs::update_verbs;
+/// Imports the `use` verb.
+use self::the_use_verb::use_verb;
 /// Imports the `store status` verb.
 use self::the_verify_archive_verb::verify_archive_verb;
 /// Re-exports the warning lines a command prints on standard error.
@@ -146,6 +150,7 @@ pub fn dispatch(
         "update" | "outdated" => Some(update_verbs(name, matches, &scope, &env)),
         "status" => Some(verify_archive_verb(matches, &scope)),
         "list" => Some(list_verb(&scope, &env)),
+        "use" => Some(use_verb(matches, &scope, &env)),
         "bin" => Some(bin_verb(matches, &scope, &env)),
         "allow" => Some(allow_verb(
             matches,

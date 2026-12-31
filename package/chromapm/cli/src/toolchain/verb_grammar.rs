@@ -8,6 +8,7 @@ use super::compiling_on_this_computer::THE_OPTION_THAT_ALLOWS_COMPILING;
 use clap::{
     Arg,
     ArgAction,
+    ArgGroup,
     Command,
 };
 
@@ -67,6 +68,7 @@ pub fn build_command() -> Command {
         .subcommand(update_command())
         .subcommand(outdated_command())
         .subcommand(list_command())
+        .subcommand(use_command())
         .subcommand(bin_command())
         .subcommand(init_command())
         .subcommand(doctor_command())
@@ -185,6 +187,42 @@ fn outdated_command() -> Command {
 fn list_command() -> Command {
     return Command::new("list").visible_alias("ls")
         .about("Compare the installed tools with the lock (read-only; exits 1 on drift or when the plan and lock disagree)")
+        .arg(global_flag());
+}
+
+/// The `use` verb:
+/// switch one program of a tool of the lock to a build program,
+/// or back to the released one.
+fn use_command() -> Command {
+    return Command::new("use")
+        .about("Run a tool of the lock from a program you built, or switch it back to the released program")
+        .arg(
+            Arg::new("tool")
+                .required(true)
+                .help("The tool id in the lock, for example cargo:monochromatic-git-policy-cli"),
+        )
+        .arg(
+            Arg::new("program")
+                .long("program")
+                .value_name("FILE")
+                .action(ArgAction::Set)
+                .help(
+                    "Copy this program into chromapm's own folder and switch the tool's program link to it in one \
+                     atomic rename; the lock and the released file do not change",
+                ),
+        )
+        .arg(
+            Arg::new("released")
+                .long("released")
+                .action(ArgAction::SetTrue)
+                .help("Point the tool's program link back at the released program"),
+        )
+        .group(
+            ArgGroup::new("source")
+                .args(["program", "released"])
+                .required(true)
+                .multiple(false),
+        )
         .arg(global_flag());
 }
 
