@@ -121,6 +121,21 @@ without installing it.
   fish and pwsh,
   the four that [every tool of ours works in](../decision/every-tool-of-ours-works-in-fish-bash-zsh-and-pwsh-and-installs-its-own-hook.md).
   A README shows the zsh recording directly.
+- **Bash is colored after the fact**.
+  Asked by the owner whether bash can do better,
+  Claude proposed [ble.sh](https://github.com/akinomyoga/ble.sh),
+  a line editor for bash that colors what is typed.
+  The owner on 2026-12-31:
+  "I changed my mind.
+  Do not make bash 'do better'.
+  Try to color after the fact."
+  So bash is recorded as it is,
+  and the typed commands get their colors in the finished recording.
+  A trial on `commit-named-files` colored each of its typed commands,
+  with `tree-sitter-bash`,
+  the grammar `before-enter` already reads bash with.
+  Unlike zsh and fish it does not underline a file that exists,
+  because the finished recording does not say which files did.
   **Written by Claude**:
   the other shells stand in a collapsed section under it,
   and `bat` takes the place of `cat`,
@@ -513,9 +528,7 @@ its readme can embed true video."
   Zsh and fish color commands,
   options,
   strings and existing files as they are typed.
-  Bash on its own does not;
-  [ble.sh](https://github.com/akinomyoga/ble.sh) replaces its line editor with one that does,
-  and the first trial left it out.
+  Bash does not.
   Fish refuses 28 typed lines in 23 of the recordings,
   most of them for `$?`,
   which zsh reads as bash does.
@@ -526,6 +539,11 @@ its readme can embed true video."
 
 ## Open questions
 
+- Whether `async-prompt` stops dimming the container,
+  host and network namespace labels.
+  It copies that look from Starship,
+  while dim in `async-prompt` means an old value whose fresh one is coming.
+  To be settled before every recording is made again.
 - What the owner thinks of each finished group,
   which reaches the next group.
 
