@@ -49,6 +49,43 @@ const CATALOG: &str = "{\n  \"dependencies\": {\n    \"zod\": \"catalog:\"\n  }\
 /// The configuration that turns the policy on at `error`.
 const ERROR_CONFIGURATION: &str = "{ \"policies\": { \"mono/catalog-specifiers\": \"error\" } }\n";
 
+/// The stand-in `chromapm` that answers as the built command does over the same framed input.
+/// It is written into each fixture's own `bin` folder,
+/// so a control finds the program it means
+/// and never one of this account.
+const STAND_IN: &str = include_str!("../running_every_check_in_order/the_built_in_policies/catalog_specifier_stand_in.py");
+
+/// A fixture whose `bin` folder holds the stand-in `chromapm`.
+fn chromapm_fixture(name: &str) -> Fixture {
+    let fixture: Fixture = fixture(name);
+    install_chromapm(&fixture, STAND_IN);
+    return fixture;
+}
+
+/// A fixture whose `bin/chromapm` is this program,
+/// or none when given nothing.
+fn chromapm_fixture_with(name: &str, program: Option<&str>) -> Fixture {
+    let fixture: Fixture = fixture(name);
+    if let Some(text) = program {
+        install_chromapm(&fixture, text);
+    }
+    return fixture;
+}
+
+/// Write `text` at the fixture's `bin/chromapm` and make it runnable.
+fn install_chromapm(fixture: &Fixture, text: &str) {
+    let program: PathBuf = fixture.root.join("bin/chromapm");
+    std::fs::write(program.as_path(), text.as_bytes()).expect("fixture chromapm");
+    use std::os::unix::fs::PermissionsExt as _;
+    std::fs::set_permissions(program.as_path(), std::fs::Permissions::from_mode(0o755))
+        .expect("fixture chromapm mode");
+}
+
+/// Whether the fixture's `chromapm` was started.
+fn chromapm_started(fixture: &Fixture) -> bool {
+    return fixture.root.join("bin/chromapm.started").exists();
+}
+
 /// The pre-forward finding of `LITERAL` at `severity`,
 /// as the event line with its newline.
 fn literal_finding(
@@ -99,7 +136,7 @@ fn commit_manifest(
 /// the same commit with the specifier written as `catalog:` lands and prints nothing.
 #[test]
 fn an_error_policy_blocks_a_literal_version_and_lets_a_catalog_one_land() {
-    let fixture: Fixture = fixture("catalog-commit-error");
+    let fixture: Fixture = chromapm_fixture("catalog-commit-error");
     let repo: PathBuf = configured(&fixture, Some(ERROR_CONFIGURATION), LITERAL);
     let head: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]);
     let blocked: Observed = commit_manifest(&fixture, repo.as_path());
@@ -132,7 +169,7 @@ fn an_error_policy_blocks_a_literal_version_and_lets_a_catalog_one_land() {
 /// and its bytes are never read.
 #[test]
 fn an_error_policy_blocks_an_unsupported_manifest_name() {
-    let fixture: Fixture = fixture("catalog-commit-yaml");
+    let fixture: Fixture = chromapm_fixture("catalog-commit-yaml");
     let repo: PathBuf = configured(&fixture, Some(ERROR_CONFIGURATION), CATALOG);
     std::fs::write(repo.join("package.yaml"), b"\xff\xfe not yaml, never read").expect("yaml");
     let blocked: Observed = run_commit(
@@ -155,7 +192,7 @@ fn an_error_policy_blocks_an_unsupported_manifest_name() {
 /// At `warn` the commit lands with the finding and the unsafe-warn notice on standard error.
 #[test]
 fn a_warn_policy_reports_and_lets_the_commit_land() {
-    let fixture: Fixture = fixture("catalog-commit-warn");
+    let fixture: Fixture = chromapm_fixture("catalog-commit-warn");
     let repo: PathBuf = configured(
         &fixture,
         Some("{ \"policies\": { \"mono/catalog-specifiers\": \"warn\" } }\n"),
@@ -199,7 +236,7 @@ fn a_configuration_that_does_not_name_the_policy_commits_as_before() {
             Some("{ \"policies\": { \"mono/catalog-specifiers\": \"off\" } }\n"),
         ),
     ] {
-        let fixture: Fixture = fixture(format!("catalog-commit-before-{name}").as_str());
+        let fixture: Fixture = chromapm_fixture(format!("catalog-commit-before-{name}").as_str());
         let repo: PathBuf = configured(&fixture, configuration, LITERAL);
         let landed: Observed = commit_manifest(&fixture, repo.as_path());
         // A landing that runs past a beat of the service prints the owner's "inside a write" notice (2026-11-04,
@@ -224,7 +261,7 @@ fn a_configuration_that_does_not_name_the_policy_commits_as_before() {
 /// the catalog and the override that is not an entry.
 #[test]
 fn an_error_policy_blocks_a_missing_catalog_entry_and_names_the_override() {
-    let fixture: Fixture = fixture("catalog-missing-entry");
+    let fixture: Fixture = chromapm_fixture("catalog-missing-entry");
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
     keep_maintenance_in_the_foreground(&fixture, repo.as_path());
     std::fs::write(
@@ -280,7 +317,7 @@ fn an_error_policy_blocks_a_missing_catalog_entry_and_names_the_override() {
 /// The direct `check --all` path of the push checks refuses a missing catalog entry.
 #[test]
 fn a_direct_check_refuses_a_missing_catalog_entry() {
-    let fixture: Fixture = fixture("catalog-direct-missing");
+    let fixture: Fixture = chromapm_fixture("catalog-direct-missing");
     let repo: PathBuf = configured(&fixture, Some(ERROR_CONFIGURATION), CATALOG);
     std::fs::write(
         repo.join("pnpm-workspace.yaml"),
@@ -317,7 +354,7 @@ fn a_direct_check_refuses_a_missing_catalog_entry() {
 /// not with the worktree copy that differs.
 #[test]
 fn a_manifest_is_judged_with_the_staged_workspace_not_the_worktree_one() {
-    let fixture: Fixture = fixture("catalog-staged-workspace");
+    let fixture: Fixture = chromapm_fixture("catalog-staged-workspace");
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
     keep_maintenance_in_the_foreground(&fixture, repo.as_path());
     std::fs::write(
@@ -400,7 +437,7 @@ fn a_manifest_is_judged_with_the_staged_workspace_not_the_worktree_one() {
 /// a commit of the manifest alone is refused.
 #[test]
 fn a_new_manifest_is_added_before_the_list_and_lands_with_it() {
-    let fixture: Fixture = fixture("catalog-add-then-commit");
+    let fixture: Fixture = chromapm_fixture("catalog-add-then-commit");
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
     keep_maintenance_in_the_foreground(&fixture, repo.as_path());
     std::fs::write(
@@ -470,7 +507,7 @@ fn a_new_manifest_is_added_before_the_list_and_lands_with_it() {
 /// and exits 1 at `error`.
 #[test]
 fn a_direct_check_of_the_policy_follows_its_severity() {
-    let fixture: Fixture = fixture("catalog-direct");
+    let fixture: Fixture = chromapm_fixture("catalog-direct");
     let repo: PathBuf = configured(&fixture, None, LITERAL);
     let arguments: [&str; 5] = [
         "monochromatic-git-policy-cli",
@@ -542,7 +579,7 @@ fn a_direct_check_of_the_policy_follows_its_severity() {
 /// so turning the policy on or off in the repository changes no test.
 #[test]
 fn the_repository_configuration_loads_and_the_catalog_policy_follows_it() {
-    let fixture: Fixture = fixture("catalog-real-configuration");
+    let fixture: Fixture = chromapm_fixture("catalog-real-configuration");
     let repo: PathBuf = configured(&fixture, None, LITERAL);
     // The file is found by the wrapper's own lookup (current name, then the earlier one) and copied under the current name.
     let shipped: PathBuf = git_policy_cli::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::finding_and_reading_the_settings_file::settings_file_of(
@@ -602,5 +639,105 @@ fn the_repository_configuration_loads_and_the_catalog_policy_follows_it() {
         assert_eq!(selected.code, Some(2), "{stdout}");
         assert!(stdout.contains("mono/catalog-specifiers"), "{stdout}");
     }
+    remove_settled(&fixture);
+}
+
+/// A literal version is judged by starting the fixture's `chromapm`,
+/// and the finding blocks the commit.
+#[test]
+fn a_literal_version_is_judged_by_the_chromapm_program() {
+    let fixture: Fixture = chromapm_fixture("catalog-stand-in-started");
+    let repo: PathBuf = configured(&fixture, Some(ERROR_CONFIGURATION), LITERAL);
+    let blocked: Observed = commit_manifest(&fixture, repo.as_path());
+    assert_eq!(blocked.code, Some(1), "{}", stderr_of(&blocked));
+    assert!(chromapm_started(&fixture), "chromapm was not started");
+    assert_nothing_left(&fixture, repo.as_path());
+    remove_settled(&fixture);
+}
+
+/// A commit of ordinary files starts no `chromapm`,
+/// and lands as before.
+#[test]
+fn ordinary_files_commit_without_starting_chromapm() {
+    let fixture: Fixture = chromapm_fixture("catalog-ordinary-files");
+    let repo: PathBuf = configured(&fixture, Some(ERROR_CONFIGURATION), CATALOG);
+    std::fs::write(repo.join("README.md"), "ordinary\n").expect("ordinary file");
+    let landed: Observed = run_commit(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--message=ordinary", "--", "README.md"],
+    );
+    assert_eq!(landed.code, Some(0), "{}", stderr_of(&landed));
+    assert!(
+        !chromapm_started(&fixture),
+        "chromapm was started for an ordinary file"
+    );
+    assert_nothing_left(&fixture, repo.as_path());
+    remove_settled(&fixture);
+}
+
+/// An absent `chromapm` lets the commit land and prints one line that the rule was not checked.
+#[test]
+fn an_absent_chromapm_lets_the_commit_land_with_one_line() {
+    let fixture: Fixture = chromapm_fixture_with("catalog-chromapm-absent", None);
+    let repo: PathBuf = configured(&fixture, Some(ERROR_CONFIGURATION), LITERAL);
+    let landed: Observed = commit_manifest(&fixture, repo.as_path());
+    let stderr: String = stderr_without_wait_notices(&landed);
+    assert_eq!(landed.code, Some(0), "{stderr}");
+    assert_eq!(stderr.lines().count(), 1, "{stderr}");
+    assert!(stderr.contains("not checked"), "{stderr}");
+    assert!(stderr.contains("chromapm"), "{stderr}");
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["show", "HEAD:package.json"]),
+        LITERAL
+    );
+    remove_settled(&fixture);
+}
+
+/// A `chromapm` too old to know the verb lets the commit land and names the verb and its refusal.
+#[test]
+fn an_old_chromapm_lets_the_commit_land_with_one_line() {
+    let fixture: Fixture = chromapm_fixture_with(
+        "catalog-chromapm-old",
+        Some("#!/bin/sh\n: > \"$0.started\"\nprintf '%s\\n' \"error: unrecognized subcommand 'catalog-specifiers'\" >&2\nexit 2\n"),
+    );
+    let repo: PathBuf = configured(&fixture, Some(ERROR_CONFIGURATION), LITERAL);
+    let landed: Observed = commit_manifest(&fixture, repo.as_path());
+    let stderr: String = stderr_without_wait_notices(&landed);
+    assert_eq!(landed.code, Some(0), "{stderr}");
+    assert_eq!(stderr.lines().count(), 1, "{stderr}");
+    assert!(stderr.contains("not checked"), "{stderr}");
+    assert!(stderr.contains("catalog-specifiers"), "{stderr}");
+    assert!(stderr.contains("unrecognized subcommand"), "{stderr}");
+    assert!(chromapm_started(&fixture), "old chromapm was not started");
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["show", "HEAD:package.json"]),
+        LITERAL
+    );
+    remove_settled(&fixture);
+}
+
+/// A `chromapm` that answers an error lets the commit land and names its own reason.
+#[test]
+fn a_failing_chromapm_lets_the_commit_land_with_one_line() {
+    let fixture: Fixture = chromapm_fixture_with(
+        "catalog-chromapm-error",
+        Some("#!/bin/sh\n: > \"$0.started\"\nprintf '%s\\n' \"chromapm catalog-specifiers: the workspace bytes could not be read\" >&2\nexit 1\n"),
+    );
+    let repo: PathBuf = configured(&fixture, Some(ERROR_CONFIGURATION), LITERAL);
+    let landed: Observed = commit_manifest(&fixture, repo.as_path());
+    let stderr: String = stderr_without_wait_notices(&landed);
+    assert_eq!(landed.code, Some(0), "{stderr}");
+    assert_eq!(stderr.lines().count(), 1, "{stderr}");
+    assert!(stderr.contains("not checked"), "{stderr}");
+    assert!(
+        stderr.contains("the workspace bytes could not be read"),
+        "{stderr}"
+    );
+    assert!(chromapm_started(&fixture), "failing chromapm was not started");
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["show", "HEAD:package.json"]),
+        LITERAL
+    );
     remove_settled(&fixture);
 }

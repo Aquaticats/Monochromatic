@@ -695,9 +695,9 @@ fn a_git_add_judges_the_spelling_and_leaves_the_entry_to_the_commit() {
     remove(root.as_path());
 }
 
-/// A workspace file that is present but not valid fails the policy instead of reading clean.
+/// A workspace file that is present but not valid leaves the rule unchecked and the commit going.
 #[test]
-fn an_unreadable_workspace_file_fails_the_policy() {
+fn an_unreadable_workspace_file_leaves_the_rule_unchecked() {
     let root: PathBuf = fixture("catalog-bad-workspace");
     let repo: PathBuf = repository(root.as_path(), "repo");
     write(repo.as_path(), "pnpm-workspace.yaml", b"catalog: []\n");
@@ -711,15 +711,15 @@ fn an_unreadable_workspace_file_fails_the_policy() {
         &os(&["pnpm-workspace.yaml", "package/example/cli/package.json"]),
     );
     match outcome {
-        PolicyOutcome::Failed {
-            code,
+        PolicyOutcome::Skipped {
             message,
-            ..
+            path,
         } => {
-            assert_eq!(code, EngineFailureCode::ContentUnavailable);
+            assert_eq!(path, None);
+            assert!(message.contains("not checked"), "{message}");
             assert!(message.contains("pnpm-workspace.yaml"), "{message}");
         }
-        other => panic!("the policy must fail, not {other:?}"),
+        other => panic!("the policy must skip the check, not {other:?}"),
     }
     remove(root.as_path());
 }
