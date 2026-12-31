@@ -93,7 +93,7 @@ fn non_empty(
     variable: Variable,
     name: &str,
 ) -> Option<OsString> {
-    let value: Option<OsString> = variable(name)?;
+    let value: OsString = variable(name)?;
     if value.is_empty() {
         return None;
     }
