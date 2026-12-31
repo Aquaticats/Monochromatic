@@ -73,3 +73,20 @@ pub const THE_REPORT_WAS_LOST_EXIT_CODE: i32 = 1;
 /// const THE_UPDATE_HELD_TOOLS_EXIT_CODE = 3;
 /// ```
 pub const THE_UPDATE_HELD_TOOLS_EXIT_CODE: i32 = 3;
+
+/// What:
+/// The status `catalog-specifiers --which` ends with when the workspace file changed
+/// and it needs the list of every tracked path before it can name the files it wants.
+/// Why:
+/// 0 is a full answer,
+/// 1 and 2 are failures,
+/// and 3 means a lock written with held tools,
+/// so 4 is the smallest status no other outcome of this program uses;
+/// the caller reads it as "call again with `--all-tracked <file>`",
+/// while the first call prints nothing on standard output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CATALOG_SPECIFIERS_NEEDS_ALL_TRACKED_EXIT_CODE = 4;
+/// ```
+pub const CATALOG_SPECIFIERS_NEEDS_ALL_TRACKED_EXIT_CODE: i32 = 4;
