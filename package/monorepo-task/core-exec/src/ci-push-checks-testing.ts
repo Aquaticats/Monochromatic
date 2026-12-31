@@ -17,7 +17,6 @@ export {
   CARGO_SHADOW_SUITE_JOB,
   HEAVY_LINUX_JOB,
   HEAVY_LINUX_JOBS,
-  LINTER_RELEASE_BUILD_JOB,
 } from './ci-push-checks-catalogue.data.ts';
 export {
   appendCargoSettings,

@@ -615,22 +615,28 @@ impl<R: Read + Seek> Playback<R> {
             }
         }
         // What:
-        //     `partition_point` is a binary search over a list whose front part answers `true` and whose rest `false`.
-        //     It returns the index where the answer changes, which is the length of the list when every packet says `true`.
-        //     `|packet| { ... }` is a function without a name that takes one packet and answers for it.
-        //     `packet.start` is a `u64`, and `u64::from(packet.frames)` widens the `u32` count so that the two can be added.
+        //     `binary_search_by_key(&target, Packet::end)` looks for `target` among the ends of the packets.
+        //     It opens the list in the middle, drops the half that cannot hold the answer, and repeats.
+        //     `&target` lends the number searched for, and `Packet::end` is the method itself, handed over without a call:
+        //     the search calls it for each packet it looks at.
+        //     The answer is `Ok(at)` when a packet ends exactly at the target
+        //     and `Err(at)` with the place of the first packet that ends after it when none does.
+        //     `Ok(at) | Err(at)` takes the number out of either.
         // Why:
-        //     The packets stand in playing order, so those that end at or before the target are all in front,
-        //     and the first one after them holds the target.
+        //     The packets stand in playing order, so their ends only grow, and a page holds up to 255 of them.
+        //     Nine looks find the packet where a walk from the front takes 127 on average.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const found = this.packets.findIndex((packet) => packet.start + BigInt(packet.frames) > target);
-        // const cursor = found === -1 ? this.packets.length : found;
+        // let cursor = binarySearch(this.packets, target, (packet) => packet.end());
         // ```
-        let cursor = self.packets.partition_point(|packet| {
-            return packet.start + u64::from(packet.frames) <= target;
-        });
+        let mut cursor = match self.packets.binary_search_by_key(&target, Packet::end) {
+            Ok(at) | Err(at) => at,
+        };
+        // A packet that ends at the target is over by then, and packets cut to no frames can share that end.
+        while cursor < self.packets.len() && self.packets[cursor].end() <= target {
+            cursor += 1;
+        }
         // Store the first packet that contains or follows the target.
         self.cursor = cursor;
         // What:
