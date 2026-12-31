@@ -1,0 +1,156 @@
+//! Native MP4 File details on the shipped fixtures and synthetic metadata.
+//! Direct calls exercise this reader even while a fallback remains available.
+
+use super::read;
+use crate::{AudioFileFacts,invented_container_builders::{atom,mp4_file},tags::MAX_TAG_TEXT_BYTES};
+use std::io::{self, Cursor, ErrorKind, Read, Seek, SeekFrom};
+
+const HEAD:usize=size_of::<[u32;2]>();
+
+fn facts(bytes:&[u8]) -> AudioFileFacts {
+    return read(&mut Cursor::new(bytes),Some("m4a")).expect("valid MP4");
+}
+
+fn words(tag:&[u8;4], values:&[u32]) -> Vec<u8> {
+    let bytes=values.iter().flat_map(|n|return n.to_be_bytes()).collect::<Vec<_>>();
+    return atom(tag,&bytes);
+}
+
+fn text(kind:u32,value:&[u8]) -> Vec<u8> {
+    return atom(b"data",&[&kind.to_be_bytes()[..],&[0;4],value].concat());
+}
+
+fn init(extra:&[u8]) -> Vec<u8> {
+    let head=words(b"mvhd",&[0,0,0,1000,1200]);
+    return atom(b"moov",&[&head[..],extra].concat());
+}
+
+fn brand() -> Vec<u8> {
+    return atom(b"ftyp",b"M4A \0\0\0\0");
+}
+
+#[test]
+fn movie_sound_dimensions_and_static_cover_are_read_without_decoding() {
+    let picture=facts(include_bytes!("../../../music-player/desktop-app/fixture/tone-cover.m4a"));
+    assert_eq!(picture.format_name,"AAC in MP4");
+    assert_eq!(picture.sample_rate,Some(48_000));
+    assert_eq!(picture.channels,Some(2));
+    assert!(!picture.has_moving_picture);
+    assert_eq!(picture.pictures.len(),1);
+    let image=&picture.pictures[0];
+    assert_eq!((image.kind.as_str(),image.format.as_str()),("Front cover","PNG"));
+    assert_eq!((image.width,image.height),(Some(64),Some(64)));
+    let he=facts(include_bytes!("../../../music-player/desktop-app/fixture/ticks.he-aac-v2.m4a"));
+    assert_eq!((he.channels,he.sample_rate),(Some(2),Some(48_000)));
+    let alac=facts(include_bytes!("../../../music-player/desktop-app/fixture/seek.alac.m4a"));
+    assert_eq!(alac.format_name,"ALAC in MP4");
+    assert_eq!(alac.bits_per_sample,Some(24));
+    assert_eq!(alac.channels,Some(1));
+    let opus=facts(include_bytes!("../../../music-player/desktop-app/fixture/tone-opus.mp4"));
+    assert_eq!(opus.format_name,"Opus in MP4");
+    assert_eq!(opus.sample_rate,Some(48_000));
+}
+
+#[test]
+fn freeform_numeric_utf16_keyed_and_unknown_tags_survive_without_a_sound_track() {
+    let simple=facts(&mp4_file());
+    assert_eq!(simple.format_name,"MP4");
+    assert!(simple.tag_records.iter().any(|tag|return tag.raw_text=="Mp4 Song" && tag.standard.is_some()));
+    let mean=atom(b"mean",b"\0\0\0\0com.apple.iTunes");
+    let name=atom(b"name",b"\0\0\0\0MusicBrainz Track Id");
+    let indexed=atom(&1_u32.to_be_bytes(),&text(1,b"Key value"));
+    let keys=atom(b"keys",&[&[0,0,0,0,0,0,0,1][..],&atom(b"mdta",b"FOO")].concat());
+    let entries=[
+        atom(b"----",&[mean,name,text(1,b"name")].concat()),
+        atom(b"\xa9nam",&text(2,&[0xfe,0xff,0,65,0,66])),
+        atom(b"\xa9enc",&text(1,b"Encoded by")),
+        atom(b"disk",&text(0,&[0,0,0,1,0,2])),
+        atom(b"tmpo",&text(21,&130_i16.to_be_bytes())),
+        atom(b"gnre",&text(0,&14_u16.to_be_bytes())),
+        atom(b"blah",&[text(21,&[255]),text(22,&[255])].concat()),
+        atom(b"flot",&text(23,&0.5_f32.to_be_bytes())),
+        atom(b"dble",&text(24,&1.5_f64.to_be_bytes())),
+        indexed,
+    ].concat();
+    let metadata=atom(b"meta",&[vec![0;4],keys,atom(b"ilst",&entries)].concat());
+    let result=facts(&[brand(),init(&metadata)].concat());
+    let values=result.tag_records.iter().map(|tag|return tag.raw_text.as_str()).collect::<Vec<_>>();
+    for expected in ["name","AB","Encoded by","1","2","130","Pop","-1","255","0.5","1.5","Key value"] {
+        assert!(values.contains(&expected),"{expected} missing from {values:?}");
+    }
+    assert!(result.tag_records.iter().any(|tag|return tag.raw_key=="FOO"));
+}
+
+/// Build an audio track that references a chapter text track.
+/// Positions,
+/// rates and sample widths follow FFmpeg's two-chapter remux
+/// of seek.alac.m4a with the disable_chpl flag.
+fn chapter_movie(nero:bool) -> Vec<u8> {
+    let file_type=brand();
+    let payload=atom(b"mdat",b"\0\x05First\0\x06Finish");
+    let start=(file_type.len()+HEAD) as u32;
+    let handler=|kind:&[u8;4]|return atom(b"hdlr",&[&[0;8][..],kind].concat());
+    let video=atom(b"trak",&atom(b"mdia",&handler(b"vide")));
+    let references=atom(b"tref",&words(b"chap",&[2]));
+    let sound=atom(b"trak",&[references,atom(b"mdia",&handler(b"soun"))].concat());
+    let reference=atom(b"dinf",&atom(b"dref",&[&[0,0,0,0,0,0,0,1][..],&words(b"url ",&[1])].concat()));
+    let table=atom(b"stbl",&[
+        atom(b"stsd",&[&[0,0,0,0,0,0,0,1][..],&atom(b"text",&[])].concat()),
+        words(b"stts",&[0,2,1,11_025,1,15_435]),
+        words(b"stsz",&[0,0,2,7,8]),
+        words(b"stco",&[0,1,start]),
+        words(b"stsc",&[0,1,1,2,1]),
+    ].concat());
+    let info=atom(b"minf",&[reference,table].concat());
+    let media=atom(b"mdia",&[words(b"mdhd",&[0,0,0,22_050,26_460]),handler(b"text"),info].concat());
+    let titles=atom(b"trak",&[words(b"tkhd",&[0,0,0,2]),media].concat());
+    let mut parts=vec![sound,video,titles];
+    if nero {
+        let list=[&[1,0,0,0,0,0,0,0,2][..],&0_u64.to_be_bytes(),b"\x05First",&5_000_000_u64.to_be_bytes(),b"\x06Finish"].concat();
+        parts.push(atom(b"udta",&atom(b"chpl",&list)));
+    }
+    return [file_type,payload,init(&parts.concat())].concat();
+}
+
+#[test]
+fn both_chapter_encodings_and_video_survive_without_duplicate_rows() {
+    for nero in [false,true] {
+        let result=facts(&chapter_movie(nero));
+        assert!(result.has_moving_picture);
+        assert_eq!(result.chapters.len(),2);
+        assert_eq!(result.chapters[0].title.as_deref(),Some("First"));
+        assert_eq!(result.chapters[1].title.as_deref(),Some("Finish"));
+        assert_eq!(result.chapters[1].start_secs,0.5);
+        assert_eq!(result.duration_secs,Some(1.2));
+    }
+}
+
+/// Stop the test at the first read of payload or padding.
+struct Limited<'a> {
+    bytes:Cursor<&'a [u8]>,
+    left:usize,
+}
+
+impl Read for Limited<'_> {
+    fn read(&mut self,buffer:&mut [u8])->io::Result<usize>{
+        self.left=self.left.checked_sub(buffer.len()).ok_or(ErrorKind::WouldBlock)?;
+        return self.bytes.read(buffer);
+    }
+}
+
+impl Seek for Limited<'_> {
+    fn seek(&mut self,to:SeekFrom)->io::Result<u64> {return self.bytes.seek(to);}
+}
+
+#[test]
+fn the_range_reader_skips_large_padding_and_returns_io_errors() {
+    let padding=atom(b"free",&vec![0;MAX_TAG_TEXT_BYTES]);
+    let bytes=[brand(),init(&padding)].concat();
+    let mut input=Limited{bytes:Cursor::new(&bytes),left:bytes.len()-MAX_TAG_TEXT_BYTES};
+    let result=read(&mut input,None).expect("read movie without padding");
+    assert_eq!(result.duration_secs,Some(1.2));
+    assert_eq!(read(&mut input,None).expect_err("cancelled").kind(),ErrorKind::WouldBlock);
+    for bad in [b"".as_slice(), &bytes[..HEAD-1], &bytes[..bytes.len()-1]] {
+        assert!(read(&mut Cursor::new(bad),None).is_err());
+    }
+}
