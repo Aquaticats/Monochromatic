@@ -30,7 +30,7 @@ component HeadingName inherits Rectangle {
         accessible-role: none;
         wrap: no-wrap;
     }
-    Text {
+    second-line := Text {
         visible: root.column.last.text != "";
         x: root.column.last.origin - root.column.edge;
         y: root.line-height;
@@ -333,8 +333,9 @@ component StateLine inherits HorizontalLayout {
     }
 }
 
-// The transport deck. Every size is in logical pixels, and `text-scale` multiplies only the fonts,
-// so the 200 percent text capture grows its labels while the 48px targets keep their size.
+// The transport deck. Every font comes from the Theme through the system text scale table Sp, so a
+// larger system text size grows the labels and the lines around them; the measured parts (the heading,
+// the clocks and the seek bar) keep their measurements.
 export component TransportDeck inherits Rectangle {
     // Title of the playing track, drawn bold on the title line.
     in property <string> title;
@@ -365,8 +366,6 @@ export component TransportDeck inherits Rectangle {
         + (root.mode == 0 ? seg-0.y : root.mode == 1 ? seg-1.y : root.mode == 2 ? seg-2.y : seg-3.y);
     out property <length> mode-control-height: root.mode-h;
 
-    // Multiplier for every font size; 2.0 reproduces the 200 percent text capture.
-    in property <float> text-scale: 1.0;
     // Typeface family for every text in the deck; an empty string selects the platform default.
     in property <string> font-family: "";
 
@@ -426,14 +425,14 @@ export component TransportDeck inherits Rectangle {
     // Height of the slider thumb.
     property <length> thumb-h: 43px;
 
-    // Font sizes, each Theme token multiplied by the text scale.
-    property <length> font-title: Theme.title-medium * root.text-scale;
+    // Font sizes: Theme tokens that already follow the system text scale through Sp.
+    property <length> font-title: Theme.title-medium;
     // Subtitle font size.
-    property <length> font-sub: Theme.body-small * root.text-scale;
+    property <length> font-sub: Theme.body-small;
     // Clock font size for the elapsed and total labels, the 12sp label role of the capture.
-    property <length> font-time: Theme.body-small * root.text-scale;
+    property <length> font-time: Theme.body-small;
     // Mode segment label font size.
-    property <length> font-label: Theme.label-large * root.text-scale;
+    property <length> font-label: Theme.label-large;
 
     // Playhead as a fraction of the track, clamped to zero to one.
     property <float> fraction: DeckLabels.progress-fraction(root.position-seconds, root.duration-seconds);
@@ -707,38 +706,6 @@ export component TransportDeck inherits Rectangle {
     }
     // Fixed width of each time label, rounded up to whole pixels, so the clock text never moves the slider.
     property <length> time-w: root.round-up-px(m-time.preferred-width);
-    // Keep the first visible digit at the deck inset even before a minute boundary.
-    // The seek bar already speaks the elapsed time, so the drawn clock adds no accessible text.
-    elapsed-text := Text {
-        x: root.pad-x;
-        y: root.seek-y;
-        width: root.time-w;
-        height: root.target;
-        accessible-role: none;
-        text: DeckLabels.clock-face(root.elapsed-label, root.font-family);
-        font-size: root.font-time;
-        font-family: root.font-family;
-        color: Theme.on-surface-variant;
-        vertical-alignment: center;
-        horizontal-alignment: left;
-        wrap: no-wrap;
-    }
-    // Anchor the duration to the same outside edge even if the slider has no space.
-    // The seek bar already speaks the total time, so the drawn clock adds no accessible text.
-    total-text := Text {
-        x: root.width - root.pad-x - self.width;
-        y: root.seek-y;
-        width: root.time-w;
-        height: root.target;
-        accessible-role: none;
-        text: root.duration-face;
-        font-size: root.font-time;
-        font-family: root.font-family;
-        color: Theme.on-surface-variant;
-        vertical-alignment: center;
-        horizontal-alignment: right;
-        wrap: no-wrap;
-    }
     // Left edge of the slider track, after the fixed-width elapsed label.
     property <length> slider-x: root.pad-x + root.time-w + root.control-gap;
     // Slider track width between the two fixed-width labels; it follows only the label widths and the inset.
@@ -757,379 +724,440 @@ export component TransportDeck inherits Rectangle {
     // Width of the unfilled part, never negative.
     property <length> unfilled-w: max(0px, root.slider-x + root.slider-w - root.unfilled-x);
 
-    // Filled part of the track: round at the start and a small corner next to the handle, as Material's slider.
-    seek-filled := Rectangle {
-        x: root.slider-x;
-        y: root.track-y;
-        width: root.filled-w;
-        height: root.track-h;
-        border-top-left-radius: root.track-h / 2;
-        border-bottom-left-radius: root.track-h / 2;
-        border-top-right-radius: 2px;
-        border-bottom-right-radius: 2px;
-        background: Theme.primary;
-    }
-    // Unfilled part of the track, with a small corner next to the handle and a round end at the track end.
-    // Material's slider draws it only while it is wider than half the track height, so it takes no square rest at the end.
-    seek-unfilled := Rectangle {
-        x: root.unfilled-x;
-        y: root.track-y;
-        width: root.unfilled-w > root.track-h / 2 ? root.unfilled-w : 0px;
-        height: root.track-h;
-        border-top-left-radius: 2px;
-        border-bottom-left-radius: 2px;
-        border-top-right-radius: root.track-h / 2;
-        border-bottom-right-radius: root.track-h / 2;
-        background: Theme.secondary-container;
-    }
-    // Dot at the track end that marks the remaining length, drawn in the primary role as in the capture.
-    // It goes with the unfilled part: Material's slider hides both once the part is no wider than half the track height.
-    Rectangle {
-        visible: root.unfilled-w > root.track-h / 2;
-        x: root.slider-x + root.slider-w - 10px;
-        y: root.track-y + 6px;
-        width: 4px;
-        height: 4px;
-        border-radius: 2px;
-        background: Theme.primary;
-    }
-    // Thumb drawn as a thin vertical bar at the playhead; it widens slightly while the pointer is over the track.
-    seek-thumb := Rectangle {
-        // Centered on the playhead, but never past either end of the track, so the hover growth cannot push the thumb out.
-        x: max(root.slider-x, min(root.slider-x + root.slider-w - self.width, root.thumb-x - self.width / 2));
-        y: root.seek-y + (root.target - root.thumb-h) / 2;
-        width: root.thumb-w + (seek-touch.has-hover ? 2px : 0px);
-        height: root.thumb-h;
-        border-radius: self.width / 2;
-        background: Theme.primary;
-        animate width { duration: 100ms; }
-    }
-    // Pointer area over the track; a press or a drag reports the absolute seek position.
-    seek-touch := TouchArea {
-        x: root.slider-x;
+    // The seek row: the two fixed-width clocks and the measured slider between them, in one row so a
+    // larger clock line grows the row around the 48 px target.
+    HorizontalLayout {
+        x: root.pad-x;
         y: root.seek-y;
-        width: root.slider-w;
+        width: root.avail;
         height: root.target;
-        mouse-cursor: pointer;
-        pointer-event(event) => {
-            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
-                root.seek(root.fraction-at(self.mouse-x) * root.duration-seconds);
+        spacing: root.control-gap;
+        // Keep the first visible digit at the deck inset even before a minute boundary.
+        // The seek bar already speaks the elapsed time, so the drawn clock adds no accessible text.
+        elapsed-text := Text {
+            width: root.time-w;
+            height: root.target;
+            accessible-role: none;
+            text: DeckLabels.clock-face(root.elapsed-label, root.font-family);
+            font-size: root.font-time;
+            font-family: root.font-family;
+            color: Theme.on-surface-variant;
+            vertical-alignment: center;
+            horizontal-alignment: left;
+            wrap: no-wrap;
+        }
+        // The slider takes the room between the two fixed-width clocks; the clocks never move it.
+        slider-box := Rectangle {
+            width: root.slider-w;
+            height: root.target;
+
+            // Filled part of the track: round at the start and a small corner next to the handle, as Material's slider.
+            seek-filled := Rectangle {
+                x: 0px;
+                y: (root.target - root.track-h) / 2;
+                width: root.filled-w;
+                height: root.track-h;
+                border-top-left-radius: root.track-h / 2;
+                border-bottom-left-radius: root.track-h / 2;
+                border-top-right-radius: 2px;
+                border-bottom-right-radius: 2px;
+                background: Theme.primary;
+            }
+            // Unfilled part of the track, with a small corner next to the handle and a round end at the track end.
+            // Material's slider draws it only while it is wider than half the track height, so it takes no square rest at the end.
+            seek-unfilled := Rectangle {
+                x: root.unfilled-x - root.slider-x;
+                y: (root.target - root.track-h) / 2;
+                width: root.unfilled-w > root.track-h / 2 ? root.unfilled-w : 0px;
+                height: root.track-h;
+                border-top-left-radius: 2px;
+                border-bottom-left-radius: 2px;
+                border-top-right-radius: root.track-h / 2;
+                border-bottom-right-radius: root.track-h / 2;
+                background: Theme.secondary-container;
+            }
+            // Dot at the track end that marks the remaining length, drawn in the primary role as in the capture.
+            // It goes with the unfilled part: Material's slider hides both once the part is no wider than half the track height.
+            Rectangle {
+                visible: root.unfilled-w > root.track-h / 2;
+                x: root.slider-w - 10px;
+                y: (root.target - root.track-h) / 2 + 6px;
+                width: 4px;
+                height: 4px;
+                border-radius: 2px;
+                background: Theme.primary;
+            }
+            // Thumb drawn as a thin vertical bar at the playhead; it widens slightly while the pointer is over the track.
+            seek-thumb := Rectangle {
+                // Centered on the playhead, but never past either end of the track, so the hover growth cannot push the thumb out.
+                x: max(0px, min(root.slider-w - self.width, root.thumb-x - root.slider-x - self.width / 2));
+                y: (root.target - root.thumb-h) / 2;
+                width: root.thumb-w + (seek-touch.has-hover ? 2px : 0px);
+                height: root.thumb-h;
+                border-radius: self.width / 2;
+                background: Theme.primary;
+                animate width { duration: 100ms; }
+            }
+            // Pointer area over the track; a press or a drag reports the absolute seek position.
+            seek-touch := TouchArea {
+                x: 0px;
+                y: 0px;
+                width: root.slider-w;
+                height: root.target;
+                mouse-cursor: pointer;
+                pointer-event(event) => {
+                    if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                        root.seek(root.fraction-at(self.mouse-x) * root.duration-seconds);
+                    }
+                }
+                moved => {
+                    if self.pressed {
+                        root.seek(root.fraction-at(self.mouse-x) * root.duration-seconds);
+                    }
+                }
+                Tooltip {
+                    Tip {
+                        text: "Track position (\{Keys.texts.seek-back} back, \{Keys.texts.seek-forward} forward)";
+                    }
+                }
+            }
+            // Keyboard seek bar: a focus stop over the track. Left and Right move 5 seconds, Home and End jump to the ends. The
+            // ring around the 48 px tall pill shows the focus; the bar itself does not change.
+            seek-stop := PlayerStop {
+                enabled: Focus.player-active && !DeckState.disabled;
+                label: "seek";
+                spoken-name: "Track position";
+                accessible-role: slider;
+                accessible-value: root.spoken-time;
+                // On Linux the value of a slider reaches a screen reader only as a number, so the time goes into the description
+                // there. Windows and macOS hand the value on as it is, and a second time would only repeat it.
+                accessible-description: Platform.os == OperatingSystemType.linux && !root.time-withheld ? root.spoken-time : "";
+                accessible-value-minimum: 0;
+                accessible-value-maximum: root.duration-seconds;
+                zone: 3;
+                activates: false;
+                x: 0px;
+                y: 0px;
+                width: root.slider-w;
+                height: root.target;
+                lost => {
+                    root.spoken-position = root.position-seconds;
+                }
+                extra-key(event) => {
+                    if (root.keeps-tab && event.text == Key.Backtab) {
+                        mode-control.focus();
+                        return true;
+                    }
+                    if (event.text == Key.LeftArrow) {
+                        root.seek-to(max(0, root.position-seconds - 5));
+                        return true;
+                    }
+                    if (event.text == Key.RightArrow) {
+                        root.seek-to(min(root.duration-seconds, root.position-seconds + 5));
+                        return true;
+                    }
+                    if (event.text == Key.Home) {
+                        root.seek-to(0);
+                        return true;
+                    }
+                    if (event.text == Key.End) {
+                        root.seek-to(root.duration-seconds);
+                        return true;
+                    }
+                    return false;
+                }
+            }
+            FocusRing {
+                x: 0px;
+                y: 0px;
+                width: root.slider-w;
+                height: root.target;
+                round: true;
+                active: seek-stop.ring;
+            }
+            KeyBadge {
+                x: 0px;
+                y: 0px;
+                text: Keys.badges.seek-back;
+            }
+            KeyBadge {
+                x: root.slider-w - self.width;
+                y: 0px;
+                text: Keys.badges.seek-forward;
             }
         }
-        moved => {
-            if self.pressed {
-                root.seek(root.fraction-at(self.mouse-x) * root.duration-seconds);
-            }
+        // Anchor the duration to the same outside edge even if the slider has no space.
+        // The seek bar already speaks the total time, so the drawn clock adds no accessible text.
+        total-text := Text {
+            width: root.time-w;
+            height: root.target;
+            accessible-role: none;
+            text: root.duration-face;
+            font-size: root.font-time;
+            font-family: root.font-family;
+            color: Theme.on-surface-variant;
+            vertical-alignment: center;
+            horizontal-alignment: right;
+            wrap: no-wrap;
         }
-        Tooltip {
-            Tip {
-                text: "Track position (\{Keys.texts.seek-back} back, \{Keys.texts.seek-forward} forward)";
-            }
-        }
-    }
-    // Keyboard seek bar: a focus stop over the track. Left and Right move 5 seconds, Home and End jump to the ends. The
-    // ring around the 48 px tall pill shows the focus; the bar itself does not change.
-    seek-stop := PlayerStop {
-        enabled: Focus.player-active && !DeckState.disabled;
-        label: "seek";
-        spoken-name: "Track position";
-        accessible-role: slider;
-        accessible-value: root.spoken-time;
-        // On Linux the value of a slider reaches a screen reader only as a number, so the time goes into the description
-        // there. Windows and macOS hand the value on as it is, and a second time would only repeat it.
-        accessible-description: Platform.os == OperatingSystemType.linux && !root.time-withheld ? root.spoken-time : "";
-        accessible-value-minimum: 0;
-        accessible-value-maximum: root.duration-seconds;
-        zone: 3;
-        activates: false;
-        x: root.slider-x;
-        y: root.seek-y;
-        width: root.slider-w;
-        height: root.target;
-        lost => {
-            root.spoken-position = root.position-seconds;
-        }
-        extra-key(event) => {
-            if (root.keeps-tab && event.text == Key.Backtab) {
-                mode-control.focus();
-                return true;
-            }
-            if (event.text == Key.LeftArrow) {
-                root.seek-to(max(0, root.position-seconds - 5));
-                return true;
-            }
-            if (event.text == Key.RightArrow) {
-                root.seek-to(min(root.duration-seconds, root.position-seconds + 5));
-                return true;
-            }
-            if (event.text == Key.Home) {
-                root.seek-to(0);
-                return true;
-            }
-            if (event.text == Key.End) {
-                root.seek-to(root.duration-seconds);
-                return true;
-            }
-            return false;
-        }
-    }
-    FocusRing {
-        x: root.slider-x;
-        y: root.seek-y;
-        width: root.slider-w;
-        height: root.target;
-        round: true;
-        active: seek-stop.ring;
-    }
-    KeyBadge {
-        x: root.slider-x;
-        y: root.seek-y;
-        text: Keys.badges.seek-back;
-    }
-    KeyBadge {
-        x: root.slider-x + root.slider-w - self.width;
-        y: root.seek-y;
-        text: Keys.badges.seek-forward;
     }
 
     // ---- Transport row: previous, play or pause, next, centered, or left of the mode control on the shared line. ----
     // Left edge of the three 48px targets with 8px gaps: centered in the deck, or with the mode control when they share a line.
     property <length> transport-x: root.one-line ? (root.width - root.pair-w) / 2 : (root.width - root.transport-w) / 2;
 
-    // Previous button: outlined circle in a 48px target.
-    prev-touch := TouchArea {
+    // The transport row: three 48 px targets with 8 px gaps, in one horizontal layout so the row holds
+    // them side by side and the surrounding stack places the row.
+    HorizontalLayout {
         x: root.transport-x;
         y: root.transport-y;
-        width: root.target;
+        width: root.transport-w;
         height: root.target;
-        mouse-cursor: pointer;
-        clicked => {
-            Focus.ring-visible = false;
-            root.previous();
-        }
-        Tooltip {
-            Tip {
-                text: "Previous track (\{Keys.texts.previous})";
+        spacing: root.control-gap;
+        // Previous button: outlined circle in a 48px target.
+        Rectangle {
+            width: root.target;
+            height: root.target;
+            prev-touch := TouchArea {
+                x: 0px;
+                y: 0px;
+                width: root.target;
+                height: root.target;
+                mouse-cursor: pointer;
+                clicked => {
+                    Focus.ring-visible = false;
+                    root.previous();
+                }
+                Tooltip {
+                    Tip {
+                        text: "Previous track (\{Keys.texts.previous})";
+                    }
+                }
+            }
+            Rectangle {
+                x: (root.target - root.circle) / 2;
+                y: (root.target - root.circle) / 2;
+                width: root.circle;
+                height: root.circle;
+                border-radius: root.circle / 2;
+                border-width: 1px;
+                border-color: Theme.on-surface;
+            }
+            // Hover and pressed layer over the previous circle.
+            StateLayer {
+                x: (root.target - root.circle) / 2;
+                y: (root.target - root.circle) / 2;
+                width: root.circle;
+                height: root.circle;
+                radius: root.circle / 2;
+                hovered: prev-touch.has-hover;
+                pressed: prev-touch.pressed;
+                tint: Theme.on-surface;
+            }
+            Path {
+                x: (root.target - root.icon-size) / 2;
+                y: (root.target - root.icon-size) / 2;
+                width: root.icon-size;
+                height: root.icon-size;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                commands: "M6 6h2v12H6zM9.5 12l8.5 6V6z";
+                fill: Theme.on-surface;
+            }
+            prev-stop := PlayerStop {
+                enabled: Focus.player-active && !DeckState.disabled;
+                label: "previous";
+                spoken-name: "Previous track";
+                accessible-description: root.output-description;
+                zone: 5;
+                x: 0px;
+                y: 0px;
+                width: root.target;
+                height: root.target;
+                activated => {
+                    root.previous();
+                }
+            }
+            FocusRing {
+                x: (root.target - root.circle) / 2;
+                y: (root.target - root.circle) / 2;
+                width: root.circle;
+                height: root.circle;
+                round: true;
+                active: prev-stop.ring;
+            }
+            KeyBadge {
+                x: root.target - self.width;
+                y: 0px;
+                text: Keys.badges.previous;
             }
         }
-    }
-    Rectangle {
-        x: root.transport-x + (root.target - root.circle) / 2;
-        y: root.transport-y + (root.target - root.circle) / 2;
-        width: root.circle;
-        height: root.circle;
-        border-radius: root.circle / 2;
-        border-width: 1px;
-        border-color: Theme.on-surface;
-    }
-    // Hover and pressed layer over the previous circle.
-    StateLayer {
-        x: root.transport-x + (root.target - root.circle) / 2;
-        y: root.transport-y + (root.target - root.circle) / 2;
-        width: root.circle;
-        height: root.circle;
-        radius: root.circle / 2;
-        hovered: prev-touch.has-hover;
-        pressed: prev-touch.pressed;
-        tint: Theme.on-surface;
-    }
-    Path {
-        x: root.transport-x + (root.target - root.icon-size) / 2;
-        y: root.transport-y + (root.target - root.icon-size) / 2;
-        width: root.icon-size;
-        height: root.icon-size;
-        viewbox-width: 24;
-        viewbox-height: 24;
-        commands: "M6 6h2v12H6zM9.5 12l8.5 6V6z";
-        fill: Theme.on-surface;
-    }
 
-    prev-stop := PlayerStop {
-        enabled: Focus.player-active && !DeckState.disabled;
-        label: "previous";
-        spoken-name: "Previous track";
-        accessible-description: root.output-description;
-        zone: 5;
-        x: root.transport-x;
-        y: root.transport-y;
-        width: root.target;
-        height: root.target;
-        activated => {
-            root.previous();
-        }
-    }
-    FocusRing {
-        x: root.transport-x + (root.target - root.circle) / 2;
-        y: root.transport-y + (root.target - root.circle) / 2;
-        width: root.circle;
-        height: root.circle;
-        round: true;
-        active: prev-stop.ring;
-    }
-    KeyBadge {
-        x: root.transport-x + root.target - self.width;
-        y: root.transport-y;
-        text: Keys.badges.previous;
-    }
-
-    // Play or pause button: filled primary circle in a 48px target.
-    play-touch := TouchArea {
-        x: root.transport-x + root.target + root.control-gap;
-        y: root.transport-y;
-        width: root.target;
-        height: root.target;
-        mouse-cursor: pointer;
-        clicked => {
-            Focus.ring-visible = false;
-            root.toggle-play();
-        }
-        Tooltip {
-            Tip {
-                text: "\{root.playing ? "Pause" : "Play"} (\{Keys.texts.play})";
+        // Play or pause button: filled primary circle in a 48px target.
+        Rectangle {
+            width: root.target;
+            height: root.target;
+            play-touch := TouchArea {
+                x: 0px;
+                y: 0px;
+                width: root.target;
+                height: root.target;
+                mouse-cursor: pointer;
+                clicked => {
+                    Focus.ring-visible = false;
+                    root.toggle-play();
+                }
+                Tooltip {
+                    Tip {
+                        text: "\{root.playing ? "Pause" : "Play"} (\{Keys.texts.play})";
+                    }
+                }
+            }
+            Rectangle {
+                x: (root.target - root.circle) / 2;
+                y: (root.target - root.circle) / 2;
+                width: root.circle;
+                height: root.circle;
+                border-radius: root.circle / 2;
+                background: Theme.primary;
+            }
+            // Hover and pressed layer over the play or pause circle, tinted with its own content color.
+            StateLayer {
+                x: (root.target - root.circle) / 2;
+                y: (root.target - root.circle) / 2;
+                width: root.circle;
+                height: root.circle;
+                radius: root.circle / 2;
+                hovered: play-touch.has-hover;
+                pressed: play-touch.pressed;
+                tint: Theme.on-primary;
+            }
+            Path {
+                visible: !root.playing;
+                x: (root.target - root.icon-size) / 2;
+                y: (root.target - root.icon-size) / 2;
+                width: root.icon-size;
+                height: root.icon-size;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                commands: "M8 5v14l11-7z";
+                fill: Theme.on-primary;
+            }
+            Path {
+                visible: root.playing;
+                x: (root.target - root.icon-size) / 2;
+                y: (root.target - root.icon-size) / 2;
+                width: root.icon-size;
+                height: root.icon-size;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                commands: "M6 19h4V5H6v14zm8-14v14h4V5h-4z";
+                fill: Theme.on-primary;
+            }
+            play-stop := PlayerStop {
+                enabled: Focus.player-active && !DeckState.disabled;
+                label: "play";
+                spoken-name: root.playing ? "Pause" : "Play";
+                accessible-description: root.output-description;
+                zone: 5;
+                x: 0px;
+                y: 0px;
+                width: root.target;
+                height: root.target;
+                activated => {
+                    root.toggle-play();
+                }
+            }
+            // The ring hugs the filled circle, flush outside it. The circle is filled with the same primary role as the near ring, so
+            // the 1 px on-primary ring around it is what shows the ring against the deck.
+            FocusRing {
+                x: (root.target - root.circle) / 2;
+                y: (root.target - root.circle) / 2;
+                width: root.circle;
+                height: root.circle;
+                round: true;
+                active: play-stop.ring;
             }
         }
-    }
-    Rectangle {
-        x: root.transport-x + root.target + root.control-gap + (root.target - root.circle) / 2;
-        y: root.transport-y + (root.target - root.circle) / 2;
-        width: root.circle;
-        height: root.circle;
-        border-radius: root.circle / 2;
-        background: Theme.primary;
-    }
-    // Hover and pressed layer over the play or pause circle, tinted with its own content color.
-    StateLayer {
-        x: root.transport-x + root.target + root.control-gap + (root.target - root.circle) / 2;
-        y: root.transport-y + (root.target - root.circle) / 2;
-        width: root.circle;
-        height: root.circle;
-        radius: root.circle / 2;
-        hovered: play-touch.has-hover;
-        pressed: play-touch.pressed;
-        tint: Theme.on-primary;
-    }
-    Path {
-        visible: !root.playing;
-        x: root.transport-x + root.target + root.control-gap + (root.target - root.icon-size) / 2;
-        y: root.transport-y + (root.target - root.icon-size) / 2;
-        width: root.icon-size;
-        height: root.icon-size;
-        viewbox-width: 24;
-        viewbox-height: 24;
-        commands: "M8 5v14l11-7z";
-        fill: Theme.on-primary;
-    }
-    Path {
-        visible: root.playing;
-        x: root.transport-x + root.target + root.control-gap + (root.target - root.icon-size) / 2;
-        y: root.transport-y + (root.target - root.icon-size) / 2;
-        width: root.icon-size;
-        height: root.icon-size;
-        viewbox-width: 24;
-        viewbox-height: 24;
-        commands: "M6 19h4V5H6v14zm8-14v14h4V5h-4z";
-        fill: Theme.on-primary;
-    }
 
-    play-stop := PlayerStop {
-        enabled: Focus.player-active && !DeckState.disabled;
-        label: "play";
-        spoken-name: root.playing ? "Pause" : "Play";
-        accessible-description: root.output-description;
-        zone: 5;
-        x: root.transport-x + root.target + root.control-gap;
-        y: root.transport-y;
-        width: root.target;
-        height: root.target;
-        activated => {
-            root.toggle-play();
-        }
-    }
-    // The ring hugs the filled circle, flush outside it. The circle is filled with the same primary role as the near ring, so
-    // the 1 px on-primary ring around it is what shows the ring against the deck.
-    FocusRing {
-        x: root.transport-x + root.target + root.control-gap + (root.target - root.circle) / 2;
-        y: root.transport-y + (root.target - root.circle) / 2;
-        width: root.circle;
-        height: root.circle;
-        round: true;
-        active: play-stop.ring;
-    }
-
-    // Next button: outlined circle in a 48px target.
-    next-touch := TouchArea {
-        x: root.transport-x + 2 * (root.target + root.control-gap);
-        y: root.transport-y;
-        width: root.target;
-        height: root.target;
-        mouse-cursor: pointer;
-        clicked => {
-            Focus.ring-visible = false;
-            root.next();
-        }
-        Tooltip {
-            Tip {
-                text: "Next track (\{Keys.texts.next})";
+        // Next button: outlined circle in a 48px target.
+        Rectangle {
+            width: root.target;
+            height: root.target;
+            next-touch := TouchArea {
+                x: 0px;
+                y: 0px;
+                width: root.target;
+                height: root.target;
+                mouse-cursor: pointer;
+                clicked => {
+                    Focus.ring-visible = false;
+                    root.next();
+                }
+                Tooltip {
+                    Tip {
+                        text: "Next track (\{Keys.texts.next})";
+                    }
+                }
+            }
+            Rectangle {
+                x: (root.target - root.circle) / 2;
+                y: (root.target - root.circle) / 2;
+                width: root.circle;
+                height: root.circle;
+                border-radius: root.circle / 2;
+                border-width: 1px;
+                border-color: Theme.on-surface;
+            }
+            // Hover and pressed layer over the next circle.
+            StateLayer {
+                x: (root.target - root.circle) / 2;
+                y: (root.target - root.circle) / 2;
+                width: root.circle;
+                height: root.circle;
+                radius: root.circle / 2;
+                hovered: next-touch.has-hover;
+                pressed: next-touch.pressed;
+                tint: Theme.on-surface;
+            }
+            Path {
+                x: (root.target - root.icon-size) / 2;
+                y: (root.target - root.icon-size) / 2;
+                width: root.icon-size;
+                height: root.icon-size;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                commands: "M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z";
+                fill: Theme.on-surface;
+            }
+            next-stop := PlayerStop {
+                enabled: Focus.player-active && !DeckState.disabled;
+                label: "next";
+                spoken-name: "Next track";
+                accessible-description: root.output-description;
+                zone: 5;
+                x: 0px;
+                y: 0px;
+                width: root.target;
+                height: root.target;
+                activated => {
+                    root.next();
+                }
+            }
+            FocusRing {
+                x: (root.target - root.circle) / 2;
+                y: (root.target - root.circle) / 2;
+                width: root.circle;
+                height: root.circle;
+                round: true;
+                active: next-stop.ring;
+            }
+            KeyBadge {
+                x: root.target - self.width;
+                y: 0px;
+                text: Keys.badges.next;
             }
         }
-    }
-    Rectangle {
-        x: root.transport-x + 2 * (root.target + root.control-gap) + (root.target - root.circle) / 2;
-        y: root.transport-y + (root.target - root.circle) / 2;
-        width: root.circle;
-        height: root.circle;
-        border-radius: root.circle / 2;
-        border-width: 1px;
-        border-color: Theme.on-surface;
-    }
-    // Hover and pressed layer over the next circle.
-    StateLayer {
-        x: root.transport-x + 2 * (root.target + root.control-gap) + (root.target - root.circle) / 2;
-        y: root.transport-y + (root.target - root.circle) / 2;
-        width: root.circle;
-        height: root.circle;
-        radius: root.circle / 2;
-        hovered: next-touch.has-hover;
-        pressed: next-touch.pressed;
-        tint: Theme.on-surface;
-    }
-    Path {
-        x: root.transport-x + 2 * (root.target + root.control-gap) + (root.target - root.icon-size) / 2;
-        y: root.transport-y + (root.target - root.icon-size) / 2;
-        width: root.icon-size;
-        height: root.icon-size;
-        viewbox-width: 24;
-        viewbox-height: 24;
-        commands: "M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z";
-        fill: Theme.on-surface;
-    }
-
-    next-stop := PlayerStop {
-        enabled: Focus.player-active && !DeckState.disabled;
-        label: "next";
-        spoken-name: "Next track";
-        accessible-description: root.output-description;
-        zone: 5;
-        x: root.transport-x + 2 * (root.target + root.control-gap);
-        y: root.transport-y;
-        width: root.target;
-        height: root.target;
-        activated => {
-            root.next();
-        }
-    }
-    FocusRing {
-        x: root.transport-x + 2 * (root.target + root.control-gap) + (root.target - root.circle) / 2;
-        y: root.transport-y + (root.target - root.circle) / 2;
-        width: root.circle;
-        height: root.circle;
-        round: true;
-        active: next-stop.ring;
-    }
-    KeyBadge {
-        x: root.transport-x + 2 * (root.target + root.control-gap) + root.target - self.width;
-        y: root.transport-y;
-        text: Keys.badges.next;
     }
 
     // ---- Mode control measuring. Hidden texts report the widths the labels need. ----

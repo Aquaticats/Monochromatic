@@ -21,6 +21,8 @@ use music_player::text_scale::{
 };
 /// Imports the component handle that reaches the window's globals.
 use slint::ComponentHandle;
+/// Imports the trait that ties the generated text scale global to every component of this crate.
+use slint::Global;
 /// Imports the model wrapper that carries the table into the window.
 use slint::ModelRc;
 /// Imports the growable list model behind that wrapper.
@@ -89,6 +91,30 @@ pub(crate) fn set_text_scale(
     text_scale: f32,
 ) {
     FACTOR.set(text_scale);
+    set_text_scale_on(app, text_scale);
+}
+
+/// What:
+/// `set_text_scale_on` stores `text_scale` and writes its table into the `Sp` global of `app`.
+/// Why:
+/// a window test of a standalone component window (the tip and badge window,
+/// the deck window)
+/// follows the same table as the app window without building the whole app.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function setTextScaleOn<C>(app: C, scale: number): void {
+///   if (app instanceof AppWindow) FACTOR = scale;
+///   app.sp.to = tableForFactor(scale);
+/// }
+/// ```
+pub(crate) fn set_text_scale_on<C>(
+    app: &C,
+    text_scale: f32,
+) where
+    C: ComponentHandle,
+    for<'a> Sp<'a>: Global<'a, C>,
+{
     let table: [f32; 9] = table_for_factor(text_scale);
     let values: Vec<f32> = table.to_vec();
     app.global::<Sp>()
