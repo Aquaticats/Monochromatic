@@ -892,16 +892,16 @@ fn the_match_highlight_keeps_square_corners_and_the_result_copy_is_unchanged() {
             );
         }
     });
-    let titles: Vec<ElementHandle> =
+    let pieces: Vec<ElementHandle> =
         ElementHandle::find_by_element_id(&rendered.app, "SearchPage::title-text")
             .filter(|element| return box_of(element).2 > 0.0)
             .collect();
     assert_eq!(
-        titles.len(),
+        pieces.len(),
         4,
         "the result copy is the two pieces of each of two results"
     );
-    let labels: Vec<String> = titles
+    let labels: Vec<String> = pieces
         .iter()
         .filter_map(|element| {
             return element

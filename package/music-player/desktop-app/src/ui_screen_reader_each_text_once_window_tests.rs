@@ -377,162 +377,166 @@ fn every_page_gives_each_text_once() {
         repeats: Vec::new(),
     };
     // The folded player: header, Open folder pill, track rows and deck.
-    let (app, _host) = fresh_window_at(443.0, 900.0);
-    load_library(&app);
+    let (folded_app, _folded_host) = fresh_window_at(443.0, 900.0);
+    load_library(&folded_app);
     advance(64);
-    checker.check("folded player", &app);
+    checker.check("folded player", &folded_app);
 
     // The folder picker opened over the folded player: letter rail and folder names.
-    app.invoke_toggle_picker(false);
+    folded_app.invoke_toggle_picker(false);
     advance(200);
     settle();
-    checker.check("folder picker folded", &app);
+    checker.check("folder picker folded", &folded_app);
 
     // The unfolded player: both headers, the letter rail and folder names, track rows and deck.
-    let (app, _host) = fresh_window_at(850.0, 900.0);
-    load_library(&app);
+    let (unfolded_app, _unfolded_host) = fresh_window_at(850.0, 900.0);
+    load_library(&unfolded_app);
     advance(64);
-    checker.check("unfolded player", &app);
+    checker.check("unfolded player", &unfolded_app);
 
     // The short window, where the deck is the round button.
-    let (app, _host) = fresh_window_at(443.0, 360.0);
-    load_library(&app);
+    let (short_app, _short_host) = fresh_window_at(443.0, 360.0);
+    load_library(&short_app);
     advance(64);
-    checker.check("short player", &app);
+    checker.check("short player", &short_app);
 
     // A player with no folder open: the first-run message.
-    let (app, _host) = fresh_window_at(900.0, 600.0);
-    crate::ui_screen::apply_update(&app, &music_player::command::Update::SourceRoot(None));
+    let (first_run_app, _first_run_host) = fresh_window_at(900.0, 600.0);
+    crate::ui_screen::apply_update(
+        &first_run_app,
+        &music_player::command::Update::SourceRoot(None),
+    );
     settle();
-    checker.check("first run", &app);
+    checker.check("first run", &first_run_app);
 
     // The song menu over a track row.
-    let (app, _host) = fresh_window_at(850.0, 900.0);
-    load_library(&app);
+    let (menu_app, _menu_host) = fresh_window_at(850.0, 900.0);
+    load_library(&menu_app);
     advance(64);
-    chord(&app, &["Alt"], "2");
+    chord(&menu_app, &["Alt"], "2");
     advance(64);
-    tap(&app, "Down");
+    tap(&menu_app, "Down");
     advance(64);
-    tap(&app, "Menu");
+    tap(&menu_app, "Menu");
     advance(32);
-    assert!(app.get_menu_open(), "the song menu opened");
-    checker.check("song menu", &app);
+    assert!(menu_app.get_menu_open(), "the song menu opened");
+    checker.check("song menu", &menu_app);
 
     // Search with a result split at its match, and with a search that finds nothing.
-    let (app, _host) = fresh_window_at(850.0, 900.0);
-    load_library(&app);
+    let (search_app, _search_host) = fresh_window_at(850.0, 900.0);
+    load_library(&search_app);
     advance(64);
-    crate::ui_test_shortcuts::press(&app, music_player::keymap::ShortcutAction::Search);
+    crate::ui_test_shortcuts::press(&search_app, music_player::keymap::ShortcutAction::Search);
     advance(32);
-    crate::ui_search_apply::install_rows_model(&app);
-    crate::ui_search_apply::show_view(&app, split_result_view(), "harb", false);
+    crate::ui_search_apply::install_rows_model(&search_app);
+    crate::ui_search_apply::show_view(&search_app, split_result_view(), "harb", false);
     settle();
     advance(200);
-    checker.check("search results", &app);
+    checker.check("search results", &search_app);
     let empty = crate::ui_search_model::SearchView {
         rows: Vec::new(),
         results: Vec::new(),
         status_title: "No results for zebra".to_owned(),
         status_detail: String::new(),
     };
-    app.set_search_query("zebra".into());
-    crate::ui_search_apply::show_view(&app, empty, "zebra", false);
+    search_app.set_search_query("zebra".into());
+    crate::ui_search_apply::show_view(&search_app, empty, "zebra", false);
     settle();
     advance(200);
-    checker.check("search empty", &app);
+    checker.check("search empty", &search_app);
 
     // Settings in one pane and in two: template rows, switches, slider and page rows.
     for width in [443.0, 850.0] {
-        let (app, _host) = fresh_window_at(width, 1800.0);
-        load_library(&app);
-        crate::ui_settings::open_settings(&app);
+        let (settings_app, _settings_host) = fresh_window_at(width, 1800.0);
+        load_library(&settings_app);
+        crate::ui_settings::open_settings(&settings_app);
         advance(32);
         settle();
-        checker.check(&format!("settings at {width}"), &app);
+        checker.check(&format!("settings at {width}"), &settings_app);
 
         // Text size page.
-        app.invoke_settings_open_text_size();
+        settings_app.invoke_settings_open_text_size();
         advance(200);
         settle();
-        checker.check(&format!("text size at {width}"), &app);
+        checker.check(&format!("text size at {width}"), &settings_app);
 
         // Memory page.
-        let (app, _host) = fresh_window_at(width, 1800.0);
-        load_library(&app);
-        crate::ui_settings::open_settings(&app);
+        let (memory_app, _memory_host) = fresh_window_at(width, 1800.0);
+        load_library(&memory_app);
+        crate::ui_settings::open_settings(&memory_app);
         advance(32);
         settle();
-        app.invoke_settings_open_memory();
+        memory_app.invoke_settings_open_memory();
         advance(200);
         settle();
-        checker.check(&format!("memory at {width}"), &app);
+        checker.check(&format!("memory at {width}"), &memory_app);
 
         // Permissions page, with the notification row a system with that permission shows.
-        let (app, _host) = fresh_window_at(width, 1800.0);
-        load_library(&app);
-        crate::ui_settings::open_settings(&app);
+        let (permissions_app, _permissions_host) = fresh_window_at(width, 1800.0);
+        load_library(&permissions_app);
+        crate::ui_settings::open_settings(&permissions_app);
         advance(32);
         settle();
-        app.invoke_settings_open_permissions();
+        permissions_app.invoke_settings_open_permissions();
         advance(200);
         settle();
-        app.set_notifications_row(true);
-        app.set_notifications_status("Allowed".into());
+        permissions_app.set_notifications_row(true);
+        permissions_app.set_notifications_status("Allowed".into());
         settle();
-        checker.check(&format!("permissions at {width}"), &app);
+        checker.check(&format!("permissions at {width}"), &permissions_app);
 
         // Licenses page.
-        let (app, _host) = fresh_window_at(width, 1800.0);
-        load_library(&app);
-        crate::ui_settings::open_settings(&app);
+        let (licenses_app, _licenses_host) = fresh_window_at(width, 1800.0);
+        load_library(&licenses_app);
+        crate::ui_settings::open_settings(&licenses_app);
         advance(32);
         settle();
-        app.invoke_settings_open_licenses();
+        licenses_app.invoke_settings_open_licenses();
         advance(200);
         settle();
-        checker.check(&format!("licenses at {width}"), &app);
+        checker.check(&format!("licenses at {width}"), &licenses_app);
 
         // Template editor, on its own page and beside the list, and after an edit that offers Reset.
-        let (app, _host) = fresh_window_at(width, 1800.0);
-        load_library(&app);
-        crate::ui_settings::open_settings(&app);
+        let (editor_app, _editor_host) = fresh_window_at(width, 1800.0);
+        load_library(&editor_app);
+        crate::ui_settings::open_settings(&editor_app);
         advance(32);
         settle();
-        app.invoke_settings_open_template(0);
+        editor_app.invoke_settings_open_template(0);
         advance(200);
         settle();
-        checker.check(&format!("template editor at {width}"), &app);
-        focus_stop(&app, "insert-field-2");
-        tap(&app, "Enter");
+        checker.check(&format!("template editor at {width}"), &editor_app);
+        focus_stop(&editor_app, "insert-field-2");
+        tap(&editor_app, "Enter");
         settle();
         advance(100);
         assert!(
-            app.get_editor_can_reset(),
+            editor_app.get_editor_can_reset(),
             "the edit offers Reset at {width}"
         );
-        checker.check(&format!("template editor edited at {width}"), &app);
+        checker.check(&format!("template editor edited at {width}"), &editor_app);
     }
 
     // A message with Undo over the player.
-    let (app, _host) = fresh_window_at(850.0, 900.0);
-    crate::ui_overlays::wire_messages(&app);
-    load_library(&app);
+    let (feedback_app, _feedback_host) = fresh_window_at(850.0, 900.0);
+    crate::ui_overlays::wire_messages(&feedback_app);
+    load_library(&feedback_app);
     advance(64);
     crate::ui_overlays::show_undo(
-        &app,
+        &feedback_app,
         "Moved 01 Waterloo.mp3 to the trash",
         std::path::PathBuf::from("/nonexistent-trash/01 Waterloo.mp3"),
     );
     settle();
     advance(100);
-    checker.check("feedback message", &app);
+    checker.check("feedback message", &feedback_app);
 
     // File details over the player.
-    let (app, host): (AppWindow, std::rc::Rc<RecordingHost>) = fresh_window_at(1200.0, 800.0);
-    load_library(&app);
+    let (details_app, details_host): (AppWindow, std::rc::Rc<RecordingHost>) =
+        fresh_window_at(1200.0, 800.0);
+    load_library(&details_app);
     advance(64);
-    open_file_details(&app, host.as_ref());
-    checker.check("file details", &app);
+    open_file_details(&details_app, details_host.as_ref());
+    checker.check("file details", &details_app);
     checker.finish();
 }
