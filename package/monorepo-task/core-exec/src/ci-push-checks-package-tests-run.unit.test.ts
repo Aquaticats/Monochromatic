@@ -804,6 +804,348 @@ await describe({
             ],);
           },
         },),
+        it({
+          name: 'runs as many packages at once as the processors and memory hold',
+          fn: async () => {
+            /**
+             What the most packages running at once was for one machine.
+             */
+            async function mostAtOnce(
+              processors: number,
+              totalMemoryBytes: number,
+            ): Promise<number> {
+              /**
+               How many packages are running now.
+               */
+              let active = 0;
+              /**
+               The most that ever ran at once.
+               */
+              let most = 0;
+              await testPackages({
+                folders: Array.from(
+                  { length: 10, },
+                  function folderAt(_value: unknown, at: number,): string {
+                    return `package/at-once/${String(at,)}`;
+                  },
+                ),
+                cwd: '/nowhere',
+                processors,
+                totalMemoryBytes,
+                needsOf: needsFrom({},),
+                runTest: async function test() {
+                  active += 1;
+                  most = Math.max(
+                    most,
+                    active,
+                  );
+                  // The wait keeps every package that may start at once running together long enough to be counted.
+                  await new Promise(function wait(resolve) {
+                    setTimeout(resolve, 25,);
+                  },);
+                  active -= 1;
+                  return {
+                    status: 0,
+                    output: '',
+                  };
+                },
+                print: function ignore() {},
+                printError: function ignore() {},
+              },);
+              return most;
+            }
+            expect(
+              await mostAtOnce(
+                4,
+                16 * 1024 ** 3,
+              ),
+            ).toBe(2,);
+            expect(
+              await mostAtOnce(
+                16,
+                4 * 1024 ** 3,
+              ),
+            ).toBe(1,);
+            expect(
+              await mostAtOnce(
+                16,
+                32 * 1024 ** 3,
+              ),
+            ).toBe(8,);
+          },
+        },),
+        it({
+          name: 'prints each package\'s output as one group when it ends, with a red package beside a green one',
+          fn: async () => {
+            /**
+             Lines the step printed to standard output.
+             */
+            const printed: string[] = [];
+            /**
+             Lines the step printed to standard error.
+             */
+            const printedErrors: string[] = [];
+            /**
+             How many packages are running now.
+             */
+            let active = 0;
+            /**
+             Whether both packages ran at the same moment.
+             */
+            let overlapped = false;
+            /**
+             How many groups were printed while both packages were still running.
+             */
+            let groupsWhileRunning = -1;
+            /**
+             Releases both stand-in test runs.
+             */
+            const gate = Promise.withResolvers<void>();
+            /**
+             Resolves when both packages have started.
+             */
+            const bothStarted = Promise.withResolvers<void>();
+            void bothStarted.promise.then(function note(): void {
+              groupsWhileRunning = printed.filter(function isGroup(line: string,): boolean {
+                return line.startsWith('::group::',);
+              },).length;
+            },);
+            // A machine that runs one package at a time starts only one, so a bound ends the wait and the checks fail.
+            const bound = setTimeout(gate.resolve, 200,);
+            /**
+             What became of each package.
+             */
+            const outcomes = await testPackages({
+              folders: [
+                'package/red/core',
+                'package/green/core',
+              ],
+              cwd: '/nowhere',
+              processors: 4,
+              totalMemoryBytes: 16 * 1024 ** 3,
+              needsOf: needsFrom({},),
+              runTest: async function test(request) {
+                /**
+                 Where the stand-in run writes its output.
+                 */
+                const write = (request as {
+                  write?: (text: string) => void;
+                }).write;
+                const { folder, } = request;
+                active += 1;
+                if (active === 2) {
+                  overlapped = true;
+                  bothStarted.resolve();
+                }
+                write?.(`${folder} first line\n`,);
+                write?.(`${folder} second line`,);
+                await gate.promise;
+                write?.(`\n${folder} tail\n`,);
+                active -= 1;
+                if (folder === 'package/red/core') {
+                  return {
+                    status: 1,
+                    output: `${folder} AssertionError: expected 1 to equal 2\n`,
+                  };
+                }
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              print: function keep(line: string,) {
+                printed.push(line,);
+              },
+              printError: function keepError(line: string,) {
+                printedErrors.push(line,);
+              },
+            },);
+            clearTimeout(bound,);
+            expect(overlapped,).toBe(true,);
+            expect(groupsWhileRunning,).toBe(0,);
+            expect(outcomes.map(function verdictOf(outcome,) {
+              return outcome.verdict;
+            },),).toStrictEqual([
+              'failed',
+              'passed',
+            ],);
+            for (const [folder,] of [
+              ['package/red/core',],
+              ['package/green/core',],
+            ] as const) {
+              /**
+               Where this package's group starts.
+               */
+              const start = printed.findIndex(function isStart(line: string,): boolean {
+                return line.startsWith(`::group::${folder} `,);
+              },);
+              /**
+               Where this package's group ends.
+               */
+              const end = printed.indexOf('::endgroup::', start,);
+              expect(start,).toBeGreaterThanOrEqual(0,);
+              expect(end,).toBeGreaterThan(start,);
+              expect(printed.slice(
+                end + 1,
+              ),).not.toContainEqual(expect.stringContaining(`${folder} `,),);
+              expect(printed.slice(
+                start + 1,
+                end,
+              ),).toStrictEqual([
+                `${folder} first line`,
+                `${folder} second line`,
+                `${folder} tail`,
+              ],);
+            }
+            expect(printedErrors,).toContain('red package/red/core: its test task ended with exit status 1',);
+            expect(printed,).toContain('1 package(s) passed, 1 red',);
+          },
+        },),
+        it({
+          name: 'reports a measured time only when one package ran at a time',
+          fn: async () => {
+            /**
+             Packages whose measured time was reported.
+             */
+            const reported: string[] = [];
+            /**
+             Keeps each reported package.
+             */
+            function reportMeasuredTime(request: { readonly item: string; },): void {
+              reported.push(request.item,);
+            }
+            await testPackages({
+              folders: ['package/one/core',],
+              cwd: '/nowhere',
+              processors: 1,
+              totalMemoryBytes: 16 * 1024 ** 3,
+              needsOf: needsFrom({},),
+              runTest: async function test() {
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              reportMeasuredTime,
+              print: function ignore() {},
+              printError: function ignore() {},
+            },);
+            expect(reported,).toStrictEqual(['package/one/core',],);
+            reported.length = 0;
+            await testPackages({
+              folders: [
+                'package/one/core',
+                'package/two/core',
+              ],
+              cwd: '/nowhere',
+              processors: 4,
+              totalMemoryBytes: 16 * 1024 ** 3,
+              needsOf: needsFrom({},),
+              runTest: async function test() {
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              reportMeasuredTime,
+              print: function ignore() {},
+              printError: function ignore() {},
+            },);
+            expect(reported,).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'runs a package that needs the machine alone after every package beside it ends',
+          fn: async () => {
+            /**
+             How many stand-in runs are running now.
+             */
+            let active = 0;
+            /**
+             How many shared stand-in runs are running now.
+             */
+            let activeShared = 0;
+            /**
+             The most shared stand-in runs that ran at once.
+             */
+            let mostShared = 0;
+            /**
+             How many shared runs had ended when the alone package started, -1 until it starts.
+             */
+            let sharedEndedAtAloneStart = -1;
+            /**
+             How many shared runs had ended.
+             */
+            let sharedEnded = 0;
+            /**
+             Whether a shared run started while the alone package ran.
+             */
+            let sharedStartedBesideAlone = false;
+            /**
+             Whether the alone package is running now.
+             */
+            let aloneRunning = false;
+            /**
+             Whether the alone package started while another package ran.
+             */
+            let aloneStartedWhileActive = false;
+            /**
+             Releases the shared stand-in runs.
+             */
+            const sharedGate = Promise.withResolvers<void>();
+            // A machine that runs one package at a time starts only one shared run, so a bound ends the wait.
+            const bound = setTimeout(sharedGate.resolve, 200,);
+            await testPackages({
+              folders: [
+                'package/shared-one/core',
+                'package/shared-two/core',
+                'package/alone/core',
+              ],
+              cwd: '/nowhere',
+              processors: 4,
+              totalMemoryBytes: 16 * 1024 ** 3,
+              needsOf: needsFrom({},),
+              aloneOf: function needsAlone(folder: string,): boolean {
+                return folder === 'package/alone/core';
+              },
+              runTest: async function test({ folder, },) {
+                active += 1;
+                if (folder === 'package/alone/core') {
+                  if (active > 1) aloneStartedWhileActive = true;
+                  sharedEndedAtAloneStart = sharedEnded;
+                  aloneRunning = true;
+                  await new Promise(function wait(resolve) {
+                    setTimeout(resolve, 5,);
+                  },);
+                  aloneRunning = false;
+                }
+                else {
+                  if (aloneRunning) sharedStartedBesideAlone = true;
+                  activeShared += 1;
+                  mostShared = Math.max(
+                    mostShared,
+                    activeShared,
+                  );
+                  await sharedGate.promise;
+                  activeShared -= 1;
+                  sharedEnded += 1;
+                }
+                active -= 1;
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              print: function ignore() {},
+              printError: function ignore() {},
+            },);
+            clearTimeout(bound,);
+            expect(mostShared,).toBe(2,);
+            expect(sharedEndedAtAloneStart,).toBe(2,);
+            expect(aloneStartedWhileActive,).toBe(false,);
+            expect(sharedStartedBesideAlone,).toBe(false,);
+          },
+        },),
       ],
     },),
     describe({
