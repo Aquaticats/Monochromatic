@@ -2416,7 +2416,7 @@ class PlayerController(
             rowActivationFor(
                 autoPlayOnSelect = autoPlayOnSelect,
                 isCurrent = queue.currentIndex()?.toInt() == index,
-            ),
+            )
         ) {
             RowActivation.TOGGLE_PLAY -> togglePlay()
             RowActivation.SELECT_AND_PLAY -> playIndex(index)
