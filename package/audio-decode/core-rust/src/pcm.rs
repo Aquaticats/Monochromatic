@@ -21,9 +21,9 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function integers<W extends number>(bytes: Uint8Array, mask: bigint, unpack: (b: Uint8Array) => bigint): Float32Array;
+//! export function integers<W extends number>(bytes: Uint8Array, mask: number, unpack: (b: Uint8Array) => number): Float32Array;
 //! export function floats<W extends number>(bytes: Uint8Array, unpack: (b: Uint8Array) => number): Float32Array;
-//! export function signed16(bytes: Uint8Array, mask: bigint, unpack: (b: Uint8Array) => number): Float32Array;
+//! export function signed16(bytes: Uint8Array, mask: number, unpack: (b: Uint8Array) => number): Float32Array;
 //! export function alaw(bytes: Uint8Array): Float32Array;
 //! export function mulaw(bytes: Uint8Array): Float32Array;
 //! ```
@@ -64,20 +64,24 @@ use std::io::{
 ///     `u64` and `i32`,
 ///     which are fixed-width or signed;
 ///     `usize` is chosen because Rust indexes slices with it.
-///     `mask: i64` is a bank of bits that clears unused low bits in left-aligned PCM.
-///     Its siblings `i32` and `u8` cannot hold a full 64-bit mask.
-///     `unpack: impl Fn([u8; N]) -> i64` is a function value passed in by the caller:
+///     `mask: i32` is a bank of bits that clears unused low bits in left-aligned PCM.
+///     Its siblings `i64` and `u8` are wider or narrower;
+///     a 32-bit mask covers every sample width this function converts.
+///     `unpack: impl Fn([u8; N]) -> i32 + Clone` is a function value passed in by the caller:
 ///     `impl Fn(...)` means "any callable type with this signature",
 ///     the input is one owned array of `N` bytes,
-///     and the output is a signed 64-bit integer.
+///     and the output is a signed 32-bit integer.
 ///     The siblings are `&mut impl Fn` (may mutate captured state),
-///     a named function pointer `fn([u8; N]) -> i64`,
+///     a named function pointer `fn([u8; N]) -> i32`,
 ///     and a `Box<dyn Fn>` heap value;
 ///     a generic `impl Fn` costs no allocation and inlines the call.
-///     `i64` is the signed 64-bit integer.
-///     Its siblings are `i32`,
-///     `i16` and `u64`,
-///     which cannot hold a widened 64-bit sample with its sign.
+///     The `+ Clone` bound lets the same unpacking function travel with every sample in the iterator.
+///     `i32` is the signed 32-bit integer.
+///     Its siblings are `i64`,
+///     `i16` and `u32`,
+///     which are wider,
+///     narrower or unsigned;
+///     no sample this function converts needs more than 32 bits.
 /// Why:
 ///     AIFF,
 ///     WAVE and CAF differ only in byte order and width,
@@ -88,7 +92,7 @@ use std::io::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function integers<N extends number>(bytes: Uint8Array, mask: bigint, unpack: (sample: Uint8Array) => bigint): Float32Array {
+/// function integers<N extends number>(bytes: Uint8Array, mask: number, unpack: (sample: Uint8Array) => number): Float32Array {
 ///   const magnitude = 2 ** (N * 8 - 1);
 ///   const decoded: number[] = [];
 ///   for (const sample of chunks(bytes, N)) decoded.push(Number(unpack(sample) & mask) / magnitude);
@@ -97,8 +101,8 @@ use std::io::{
 /// ```
 pub(crate) fn integers<const N: usize>(
     bytes: &[u8],
-    mask: i64,
-    unpack: impl Fn([u8; N]) -> i64,
+    mask: i32,
+    unpack: impl Fn([u8; N]) -> i32 + Clone,
 ) -> Vec<f32> {
     // What:
     //     `(1_u64 << (N * u8::BITS as usize - 1)) as f32` builds `2 ** (8N - 1)` as a float.
@@ -194,7 +198,7 @@ pub(crate) fn integers<const N: usize>(
 /// ```
 pub(crate) fn floats<const N: usize>(
     bytes: &[u8],
-    unpack: impl Fn([u8; N]) -> f32,
+    unpack: impl Fn([u8; N]) -> f32 + Clone,
 ) -> io::Result<Vec<f32>> {
     // Split the block into whole samples of `N` bytes, discarding any remainder the format checks forbid.
     let (samples, _) = bytes.as_chunks::<N>();
@@ -239,9 +243,10 @@ pub(crate) fn floats<const N: usize>(
 /// What:
 ///     `signed16` converts one block of signed 16-bit samples to interleaved floats.
 ///     `bytes` and `mask` are the same borrowed byte slice and significant-bit mask `integers` takes.
-///     `unpack: impl Fn([u8; size_of::<i16>()]) -> i16` is the byte-order reader:
+///     `unpack: impl Fn([u8; size_of::<i16>()]) -> i16 + Clone` is the byte-order reader:
 ///     its input is one two-byte array and its output is a signed 16-bit integer `i16`
 ///     (its siblings `i32` and `i64` hold wider values that this stored width never has).
+///     The `+ Clone` bound lets the reader travel with each mask in the iterator.
 ///     `size_of::<i16>()` asks the compiler for the byte width of `i16`,
 ///     which is two,
 ///     so the array length is written as the type's own size rather than a number.
@@ -253,7 +258,7 @@ pub(crate) fn floats<const N: usize>(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function signed16(bytes: Uint8Array, mask: bigint, unpack: (word: Uint8Array) => number): Float32Array {
+/// function signed16(bytes: Uint8Array, mask: number, unpack: (word: Uint8Array) => number): Float32Array {
 ///   const precision = Number(BigInt.asIntN(16, mask));
 ///   const decoded: number[] = [];
 ///   for (const word of chunks(bytes, 2)) decoded.push(Math.fround(unpack(word) & precision) * (1 / 32768));
@@ -262,11 +267,11 @@ pub(crate) fn floats<const N: usize>(
 /// ```
 pub(crate) fn signed16(
     bytes: &[u8],
-    mask: i64,
-    unpack: impl Fn([u8; size_of::<i16>()]) -> i16,
+    mask: i32,
+    unpack: impl Fn([u8; size_of::<i16>()]) -> i16 + Clone,
 ) -> Vec<f32> {
     // What:
-    //     `mask as i16` truncates the 64-bit mask to 16 bits.
+    //     `mask as i16` truncates the 32-bit mask to 16 bits.
     //     Keeping the conversion at 16 bits lets LLVM vectorize the contiguous loop on AVX2 and NEON.
     // Why:
     //     Every sample is a 16-bit word,
@@ -305,6 +310,167 @@ pub(crate) fn signed16(
     }
     // The caller owns the list, so it outlives this borrowed block.
     return decoded;
+}
+
+/// What:
+///     `signed8` reads one signed byte and widens it to the shared 32-bit integer sample.
+/// Why:
+///     AIFF stores signed 8-bit samples without a byte order,
+///     and the shared integer converter works on signed 32-bit values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function signed8([sample]: Uint8Array): number { return new Int8Array([sample])[0]; }
+/// ```
+pub(crate) fn signed8(sample: [u8; 1]) -> i32 {
+    return i32::from(i8::from_be_bytes(sample));
+}
+
+/// What:
+///     `unsigned8` moves an unsigned eight-bit sample's midpoint to signed silence at zero.
+/// Why:
+///     WAVE and AIFF store unsigned bytes with 128 as silence,
+///     while the shared integer converter expects signed values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function unsigned8([sample]: Uint8Array): number { return sample - 128; }
+/// ```
+pub(crate) fn unsigned8([sample]: [u8; 1]) -> i32 {
+    return i32::from(sample) + i32::from(i8::MIN);
+}
+
+/// What:
+///     `signed24_little` reads one little-endian packed 24-bit signed sample from three bytes.
+///     `[u8; 3]` is a fixed three-byte array copied by value (its sibling `&[u8]` borrows a slice).
+/// Why:
+///     WAVE,
+///     AIFF-C,
+///     CAF,
+///     MP4 and Matroska share packed 24-bit little-endian samples.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function signed24Little([low, middle, high]: Uint8Array): number {
+///   return new DataView(new Uint8Array([0, low, middle, high]).buffer).getInt32(0, true) >> 8;
+/// }
+/// ```
+pub(crate) fn signed24_little([low, middle, high]: [u8; 3]) -> i32 {
+    return i32::from_le_bytes([0, low, middle, high]) >> u8::BITS;
+}
+
+/// What:
+///     `signed24_big` reads one big-endian packed 24-bit signed sample from three bytes.
+/// Why:
+///     AIFF,
+///     CAF,
+///     MP4 and Matroska store packed 24-bit big-endian samples high byte first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function signed24Big([high, middle, low]: Uint8Array): number {
+///   return new DataView(new Uint8Array([high, middle, low, 0]).buffer).getInt32(0, false) >> 8;
+/// }
+/// ```
+pub(crate) fn signed24_big([high, middle, low]: [u8; 3]) -> i32 {
+    return i32::from_be_bytes([high, middle, low, 0]) >> u8::BITS;
+}
+
+/// What:
+///     `signed32_little` reads one little-endian four-byte signed sample as signed 32-bit.
+/// Why:
+///     AIFF-C `23ni`,
+///     CAF and Matroska share little-endian 32-bit integer samples.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function signed32Little(word: Uint8Array): number { return new DataView(word.buffer).getInt32(0, true); }
+/// ```
+pub(crate) fn signed32_little(word: [u8; 4]) -> i32 {
+    return i32::from_le_bytes(word);
+}
+
+/// What:
+///     `signed32_big` reads one big-endian four-byte signed sample as signed 32-bit.
+/// Why:
+///     AIFF,
+///     CAF and Matroska share big-endian 32-bit integer samples.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function signed32Big(word: Uint8Array): number { return new DataView(word.buffer).getInt32(0, false); }
+/// ```
+pub(crate) fn signed32_big(word: [u8; 4]) -> i32 {
+    return i32::from_be_bytes(word);
+}
+
+/// What:
+///     `float64_big` reads one big-endian double-precision sample and narrows it to the player's single precision.
+/// Why:
+///     AIFF and CAF store big-endian 64-bit float samples while the player reads 32-bit floats.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function float64Big(word: Uint8Array): number { return Math.fround(new DataView(word.buffer).getFloat64(0, false)); }
+/// ```
+pub(crate) fn float64_big(word: [u8; 8]) -> f32 {
+    return f64::from_be_bytes(word) as f32;
+}
+
+/// What:
+///     `float64_little` reads one little-endian double-precision sample and narrows it to the player's single precision.
+/// Why:
+///     CAF and Matroska store little-endian 64-bit float samples while the player reads 32-bit floats.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function float64Little(word: Uint8Array): number { return Math.fround(new DataView(word.buffer).getFloat64(0, true)); }
+/// ```
+pub(crate) fn float64_little(word: [u8; 8]) -> f32 {
+    return f64::from_le_bytes(word) as f32;
+}
+
+/// What:
+///     `signed64_sample` masks and scales one little-endian eight-byte integer sample.
+///     `(&[u8; 8], i64)` is a borrowed sample array paired with the significant-bit mask.
+/// Why:
+///     WAVE is the only container here with 64-bit integer samples,
+///     and its mask needs all 64 bits so the generic 32-bit converter stays narrow.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function signed64Sample(word: Uint8Array, mask: bigint): number {
+///   return Number(new DataView(word.buffer).getBigInt64(0, true) & mask) / 9223372036854775808;
+/// }
+/// ```
+fn signed64_sample((word, mask): (&[u8; 8], i64)) -> f32 {
+    return (i64::from_le_bytes(*word) & mask) as f32
+        / const { (1_u64 << (size_of::<i64>() * u8::BITS as usize - 1)) as f32 };
+}
+
+/// What:
+///     `signed64` converts one block of little-endian 64-bit signed integer samples to floats.
+///     `mask` clears unused low bits exactly as on `integers`.
+/// Why:
+///     WAVE supports 64-bit PCM,
+///     and keeping its wider mask and integer type separate keeps the common converter at 32 bits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function signed64(bytes: Uint8Array, mask: bigint): Float32Array {
+///   return Float32Array.from(chunks(bytes, 8), (word) => signed64Sample(word, mask));
+/// }
+/// ```
+pub(crate) fn signed64(
+    bytes: &[u8],
+    mask: i64,
+) -> Vec<f32> {
+    let (samples, _) = bytes.as_chunks::<{ size_of::<i64>() }>();
+    return samples
+        .iter()
+        .zip(std::iter::repeat(mask))
+        .map(signed64_sample)
+        .collect();
 }
 
 /// What:

@@ -322,94 +322,16 @@ impl Pcm {
         let result = match self.encoding {
             Encoding::Little16 => pcm::signed16(bytes, -1, i16::from_le_bytes),
             Encoding::Big16 => pcm::signed16(bytes, -1, i16::from_be_bytes),
-            Encoding::Little24 => pcm::integers(bytes, -1, signed24_little),
-            Encoding::Big24 => pcm::integers(bytes, -1, signed24_big),
-            Encoding::Little32 => pcm::integers(bytes, -1, signed32_little),
-            Encoding::Big32 => pcm::integers(bytes, -1, signed32_big),
+            Encoding::Little24 => pcm::integers(bytes, -1, pcm::signed24_little),
+            Encoding::Big24 => pcm::integers(bytes, -1, pcm::signed24_big),
+            Encoding::Little32 => pcm::integers(bytes, -1, pcm::signed32_little),
+            Encoding::Big32 => pcm::integers(bytes, -1, pcm::signed32_big),
             Encoding::Float32 => return pcm::floats(bytes, f32::from_le_bytes),
-            Encoding::Float64 => return pcm::floats(bytes, float64_little),
+            Encoding::Float64 => return pcm::floats(bytes, pcm::float64_little),
         };
         // `Ok(result)` wraps the converted sample list as a successful packet decode.
         return Ok(result);
     }
-}
-
-/// What:
-///     `signed24_little` decodes one little-endian packed 24-bit signed sample from three bytes.
-///     `[u8; 3]` is a fixed three-byte array copied by value;
-///     its sibling `&[u8]` would borrow a slice.
-/// Why:
-///     The shared integer converter takes one sample at a time,
-///     and 24-bit Matroska PCM stores the bytes low first without a fourth padding byte.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function signed24Little(bytes: Uint8Array): number {
-///   return new DataView(new Uint8Array([0, bytes[0], bytes[1], bytes[2]]).buffer).getInt32(0, true) >> 8;
-/// }
-/// ```
-fn signed24_little(bytes: [u8; 3]) -> i64 {
-    let [low, middle, high] = bytes;
-    // Pad at the low end, read as a little-endian i32, then shift the padding out with sign extension.
-    return i64::from(i32::from_le_bytes([0, low, middle, high]) >> u8::BITS);
-}
-
-/// What:
-///     `signed24_big` decodes one big-endian packed 24-bit signed sample from three bytes.
-/// Why:
-///     Big-endian Matroska PCM stores the high byte first,
-///     and the sign bit must be extended before comparing samples.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function signed24Big(bytes: Uint8Array): number {
-///   return new DataView(new Uint8Array([bytes[0], bytes[1], bytes[2], 0]).buffer).getInt32(0, false) >> 8;
-/// }
-/// ```
-fn signed24_big(bytes: [u8; 3]) -> i64 {
-    let [high, middle, low] = bytes;
-    // Pad at the low end, read as a big-endian i32, then shift the padding out with sign extension.
-    return i64::from(i32::from_be_bytes([high, middle, low, 0]) >> u8::BITS);
-}
-
-/// Decode one little-endian 32-bit signed sample for the shared integer converter.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function signed32Little(bytes: Uint8Array): number {
-///   return new DataView(bytes.buffer).getInt32(0, true);
-/// }
-/// ```
-fn signed32_little(bytes: [u8; 4]) -> i64 {
-    return i64::from(i32::from_le_bytes(bytes));
-}
-
-/// Decode one big-endian 32-bit signed sample for the shared integer converter.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function signed32Big(bytes: Uint8Array): number {
-///   return new DataView(bytes.buffer).getInt32(0, false);
-/// }
-/// ```
-fn signed32_big(bytes: [u8; 4]) -> i64 {
-    return i64::from(i32::from_be_bytes(bytes));
-}
-
-/// What:
-///     `float64_little` reads one little-endian 64-bit float and narrows it to the player's 32-bit float.
-/// Why:
-///     The shared float converter checks finiteness after conversion,
-///     and a double that overflows `f32` becomes infinite so the converter rejects it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function float64Little(bytes: Uint8Array): number {
-///   return Math.fround(new DataView(bytes.buffer).getFloat64(0, true));
-/// }
-/// ```
-fn float64_little(bytes: [u8; 8]) -> f32 {
-    return f64::from_le_bytes(bytes) as f32;
 }
 
 /// The PCM layout tests live in a sidecar file beside this module.
