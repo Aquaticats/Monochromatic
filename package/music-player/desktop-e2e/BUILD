@@ -13,7 +13,19 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    # Forward the runner's selector and scratch paths so a focused run cannot start unrelated sessions.
+    extra_env_vars=[
+        "PATH",
+        "HOME",
+        "CARGO_HOME",
+        "RUSTUP_HOME",
+        "XDG_RUNTIME_DIR",
+        "DBUS_SESSION_BUS_ADDRESS",
+        "E2E_ONLY",
+        "E2E_TMP",
+        "E2E_OUT",
+        "E2E_GPU",
+    ],
     timeout=900,
     log_output=True,
 )

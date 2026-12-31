@@ -53,7 +53,7 @@ fn the_android_self_test_decodes_a_mono_packet_into_two_silent_channels() {
 
 #[test]
 fn required_framing_byte_and_packet_duration_are_checked() {
-    let mut decoder = Decoder::new(Channels::Mono);
+    let mut decoder = Decoder::new(Channels::Mono).expect("Opus layout");
     assert!(matches!(decoder.decode(&[]), Err(Error::EmptyPacket)));
     // RFC 6716 section 3.2.5, code 3 with a count of 20 ms frames.
     // The maximum packet is valid, one more frame or a count of zero is malformed.
@@ -83,7 +83,7 @@ fn reset_discards_predictions_and_keeps_the_output_layout() {
     let packet = encoder
         .encode_vec_float(&noise(TWENTY_MS, &mut seed), PACKET_BYTES)
         .expect("test packet");
-    let mut decoder = Decoder::new(Channels::Stereo);
+    let mut decoder = Decoder::new(Channels::Stereo).expect("Opus layout");
     let first = decoder.decode(&packet).expect("first");
     assert_eq!(first.len(), TWENTY_MS * 2);
     assert!(
@@ -127,7 +127,7 @@ fn compare_stream(
         .set_bitrate(reference::Bitrate::Bits(bitrate))
         .expect("test bitrate");
     let mut old = reference::Decoder::new(RATE, layout).expect("C reference");
-    let mut rust = Decoder::new(channels);
+    let mut rust = Decoder::new(channels).expect("Opus layout");
     let mut expected = vec![0.0; MAX_PACKET_FRAMES * width];
     let mut state = 93_231;
     let mut modes = 0;

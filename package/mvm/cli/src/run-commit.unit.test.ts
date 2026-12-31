@@ -47,6 +47,9 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import {
   acquireRunCommitLock,
   anonymousRemoteUrlOf,
+  GCLOUD_GONE_RUN_SWEEP_STAMP_FILE,
+  GCLOUD_PROJECT_ENV,
+  GCLOUD_ZONES_ENV,
   GUEST_METRICS_VERSION,
   RUN_COMMIT_METRICS_PATH,
   RUN_RECORDS_DIR_ENV,
@@ -132,6 +135,18 @@ const LATE_LISTING_TIMEOUT_MS = 3_000;
  not wait two real minutes.
  */
 const LATE_LISTING_ANSWER_WAIT_MS = 12_000;
+
+/**
+ Deadline of one listing call when no listing ever answers. It only decides how
+ long the case lasts: a slower computer changes nothing about its end.
+ */
+const NEVER_ANSWERED_LISTING_TIMEOUT_MS = 1_000;
+
+/**
+ Bounded wait for an answer when no listing ever answers, for the same reason
+ shorter than the wait of the case whose second listing has to arrive.
+ */
+const NEVER_ANSWERED_LISTING_WAIT_MS = 4_000;
 
 /**
  Pause between two listing tries in the late-listing cases.
@@ -771,15 +786,39 @@ async function gcloudCliEnv({
   readonly sandbox: Sandbox;
   readonly state: string;
 },): Promise<Record<string, string>> {
+  /**
+   Folder the provider records and the sweep stamp live in.
+   */
+  const records = join(
+    sandbox.home,
+    'provider-records',
+  );
+  await mkdir(records, { recursive: true, },);
+  // A fresh sweep stamp keeps the detached once-in-ten-minutes gone-run sweep
+  // worker from starting beside these run-commit cases, which do not test it.
+  await writeFile(
+    join(
+      records,
+      GCLOUD_GONE_RUN_SWEEP_STAMP_FILE,
+    ),
+    '',
+  );
+  /**
+   Zones the stand-in world offers, in its order.
+   */
+  const zones = ((await readGcloudWorld({ state, })).zones ?? [])
+    .map(function zoneName(zone,) {
+      return zone.name;
+    },);
   return {
     ...gcloudEnv({ state, }),
     ...await gcloudHostKeyEnv({ sandbox, }),
     GIT_CONFIG_GLOBAL: '/dev/null',
     GIT_CONFIG_NOSYSTEM: '1',
-    MVM_PROVIDER_RECORDS_DIR: join(
-      sandbox.home,
-      'provider-records',
-    ),
+    // Name the stand-in's project and zones so no gcloud call has to read them.
+    [GCLOUD_PROJECT_ENV]: 'stand-in-project',
+    ...(zones.length === 0 ? {} : { [GCLOUD_ZONES_ENV]: zones.join(',',), }),
+    MVM_PROVIDER_RECORDS_DIR: records,
     PATH: `${sandbox.bin}:${GIT_DIRECTORY}`,
   };
 }
@@ -3628,7 +3667,7 @@ await describe({
             expect(world.disks ?? [],).toHaveLength(1,);
             expect(world.disks?.[0]?.creationTimestamp,).not.toBe(oldTime,);
             expect(await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'delete', },),)
-              .toEqual([['compute', 'disks', 'delete', `mvm-${templateName}`, '--zone=northamerica-northeast1-a', '--quiet', '--format=json',],],);
+              .toEqual([['compute', 'disks', 'delete', `mvm-${templateName}`, '--zone=northamerica-northeast1-a', '--quiet', `--project=stand-in-project`, '--format=json',],],);
           },
         },),
         it({
@@ -4283,15 +4322,15 @@ await describe({
               env: {
                 ...await gcloudCliEnv({ sandbox, state, },),
                 MVM_GCLOUD_ANSWER_PAUSE_MS: String(LATE_LISTING_ANSWER_PAUSE_MS,),
-                MVM_GCLOUD_ANSWER_WAIT_MS: String(LATE_LISTING_ANSWER_WAIT_MS,),
-                MVM_GCLOUD_LIST_TIMEOUT_MS: String(LATE_LISTING_TIMEOUT_MS,),
+                MVM_GCLOUD_ANSWER_WAIT_MS: String(NEVER_ANSWERED_LISTING_WAIT_MS,),
+                MVM_GCLOUD_LIST_TIMEOUT_MS: String(NEVER_ANSWERED_LISTING_TIMEOUT_MS,),
               },
               sandbox: { ...sandbox, },
               cwd: fixture.work,
             },);
             expect(result.exitCode,).not.toBe(0,);
             expect(result.stderr,).toContain('this computer got no answer from gcloud',);
-            expect(result.stderr,).toContain(`within ${String(LATE_LISTING_ANSWER_WAIT_MS,)}ms`,);
+            expect(result.stderr,).toContain(`within ${String(NEVER_ANSWERED_LISTING_WAIT_MS,)}ms`,);
             expect(result.stderr,).not.toContain('is gone',);
           },
         },),

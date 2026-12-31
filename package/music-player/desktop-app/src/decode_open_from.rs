@@ -1,7 +1,5 @@
 //! Probing a stream and picking its decoder.
 
-/// Import the HE-AAC fallback.
-use super::he_aac;
 /// Import the Symphonia decoder source and the decoder trait.
 use super::{
     Source,
@@ -20,8 +18,6 @@ use crate::opus::OpusSource;
 use std::path::Path;
 /// Import the Opus codec identifier.
 use symphonia::core::codecs::audio::well_known::CODEC_ID_OPUS;
-/// Import Symphonia's error enum.
-use symphonia::core::errors::Error;
 /// Import the probe hint and format options.
 use symphonia::core::formats::{
     FormatOptions,
@@ -209,12 +205,5 @@ pub(super) fn open_from(
     if is_opus {
         return Ok(Box::new(OpusSource::new(format, track, track_id)?));
     }
-    let fallback = he_aac::Candidate::from_track(format.format_info().format, &track);
-    return match (SymphoniaSource::new(format, track, track_id), fallback) {
-        (Ok(source), _) => Ok(Box::new(source)),
-        (Err(error @ PlayerError::Decode(Error::Unsupported(_))), Some(candidate)) => {
-            candidate.open(path, error)
-        }
-        (Err(error), _) => Err(error),
-    };
+    return Ok(Box::new(SymphoniaSource::new(format, track, track_id)?));
 }

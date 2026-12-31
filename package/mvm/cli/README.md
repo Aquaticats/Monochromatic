@@ -340,6 +340,11 @@ never on a command line,
 never printed,
 never on this computer.
 A command of cmd and one of PowerShell both work.
+PowerShell reads the signs of a line itself,
+so a command of cmd that needs one of them,
+such as `&`,
+is given as several words:
+`-- cmd /c 'echo out & exit 7'`.
 `--network none` leaves the machine with no network adapter:
 its create omits the Default Switch and removes the adapter Hyper-V adds by default,
 and commands,

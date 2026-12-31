@@ -181,6 +181,30 @@ impl<R: Read + Seek> WaveReader<R> {
         return self.header.format.channels;
     }
 
+    /// Significant bits per sample.
+    /// In extensible PCM the mask clears unused low bits.
+    pub fn bits_per_sample(&self) -> u32 {
+        let format = &self.header.format;
+        let stored = u32::from(format.frame_bytes / format.channels) * u8::BITS;
+        return stored - format.mask.trailing_zeros();
+    }
+
+    /// True for IEEE floating point samples,
+    /// including extensible float subtypes.
+    pub fn is_float(&self) -> bool {
+        return matches!(
+            self.header.format.encoding,
+            format::Encoding::Float32 | format::Encoding::Float64
+        );
+    }
+
+    /// PCM data bits per second,
+    /// including any padding within a stored sample.
+    pub fn bit_rate_bps(&self) -> u64 {
+        let bytes = u64::from(self.header.format.frame_bytes) * u64::from(self.rate());
+        return bytes * u64::from(u8::BITS);
+    }
+
     /// Total frames declared by the data chunk,
     /// including any already read.
     pub fn frames(&self) -> u64 {

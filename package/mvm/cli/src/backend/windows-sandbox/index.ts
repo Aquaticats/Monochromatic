@@ -81,6 +81,12 @@ export {
   type TaskOutputPaths,
 } from './sandbox-operation.ts';
 export {
+  TASK_STATUS_PREFIX,
+  TASK_STDERR_PREFIX,
+  TASK_STDOUT_PREFIX,
+  taskAnswerScript,
+} from './sandbox-task-answer-script.ts';
+export {
   runSandboxTask,
   registerAndWaitScript,
   SANDBOX_TASK_WAIT_MS,

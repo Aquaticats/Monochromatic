@@ -16,13 +16,13 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { fileURLToPath, } from 'node:url';
-import { parse, } from 'yaml';
 
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { parse, } from 'yaml';
 
 /**
  The repository root, which a test does not run from.

@@ -15,9 +15,13 @@
 //! encryption,
 //! non-unit TrackTimestampScale
 //! and changing codec state require a different reader.
-//! Cues and random access
-//! are outside this sequential interface.
+//! Seeking uses the cue table when available and checked cluster boundaries otherwise.
+//! Decoders own pre-roll.
+//! Packet timestamps remain absolute after a seek.
 
+/// On-demand CueTrackPositions and SeekHead offsets.
+#[path = "matroska_cues.rs"]
+mod cues;
 /// What:
 ///     The path attributes keep the EBML,
 ///     timing and packet readers in sibling files.
@@ -30,10 +34,21 @@
 /// ```
 #[path = "matroska_elements.rs"]
 mod elements;
+/// Segment clock,
+/// first audio and moving picture selection.
+#[path = "matroska_layout.rs"]
+mod layout;
+/// Source ownership,
+/// opening and track facts.
+#[path = "matroska_open.rs"]
+mod opening;
 /// Identify and unpack selected audio,
 /// including BlockGroup padding.
 #[path = "matroska_packets.rs"]
 mod packets;
+/// Indexed random access and end-of-stream measurement.
+#[path = "matroska_seek.rs"]
+mod seeking;
 /// Convert signed block positions and trims to the Opus frame clock.
 #[path = "matroska_timing.rs"]
 mod timing;
@@ -62,6 +77,12 @@ use elements::{
     invalid,
     unsupported,
 };
+/// Segment children delimit unknown-sized clusters.
+use layout::{
+    CLUSTER,
+    INFO,
+    TRACKS,
+};
 /// The cluster can contain either kind of block.
 use packets::{
     BLOCK_GROUP,
@@ -69,13 +90,7 @@ use packets::{
 };
 /// Only one track clock is needed for playback.
 use timing::Clock;
-/// Segment children delimit unknown-sized clusters.
-use tracks::{
-    CLUSTER,
-    INFO,
-    TRACKS,
-    Track,
-};
+use tracks::Track;
 
 /// Cluster Timestamp,
 /// in Segment Ticks,
@@ -90,6 +105,7 @@ const ATTACHMENTS: u32 = 0x1941_a469;
 const CHAPTERS: u32 = 0x1043_a770;
 
 /// A cluster is the local reference for the signed timestamps of the blocks it contains.
+#[derive(Clone, Copy)]
 struct Cluster {
     /// An unknown-size Cluster ends at another Segment child or the end of the Segment.
     end: Option<u64>,
@@ -111,6 +127,8 @@ struct Cluster {
 /// class OpusReader<R extends Read & Seek> { input: R; track: Track; ready: Packet[]; }
 /// ```
 pub struct OpusReader<R> {
+    /// Lookup data from the source headers and previously visited blocks.
+    index: seeking::Index,
     /// Source and exact read count.
     input: Input<R>,
     /// End of the current Segment,
@@ -132,38 +150,13 @@ pub struct OpusReader<R> {
 
 /// Initialize and advance one sequential audio stream.
 impl<R: Read + Seek> OpusReader<R> {
-    /// Parse the document and track headers,
-    /// stopping before the first Cluster's data.
-    pub fn open(mut source: R) -> io::Result<Self> {
-        let at = source.stream_position()?;
-        let mut input = Input {
-            source,
-            at,
-            read: 0,
-        };
-        let layout = tracks::layout(&mut input)?;
-        let clock = Clock::new(layout.scale, layout.track.delay);
-        return Ok(Self {
-            input,
-            end: layout.end,
-            track: layout.track,
-            cluster: Some(Cluster {
-                end: layout.cluster.end,
-                time: None,
-            }),
-            clock,
-            ready: VecDeque::new(),
-            ended: false,
-        });
-    }
-
     /// Borrow the source for cancellation or freshness checks without changing its position.
     pub fn get_ref(&self) -> &R {
-        return &self.input.source;
+        return self.input.source.get_ref();
     }
 
-    /// Bytes read from the underlying input,
-    /// excluding skipped payloads.
+    /// Bytes consumed by the parser,
+    /// excluding skipped payloads and unread buffered bytes.
     pub fn bytes_read(&self) -> u64 {
         return self.input.read;
     }
@@ -215,8 +208,11 @@ impl<R: Read + Seek> OpusReader<R> {
                 .as_ref()
                 .and_then(|current| return current.end)
                 .or(self.end);
+            let at = self.input.at;
             let Some(child) = self.input.next(limit)? else {
-                return self.clock.finish();
+                self.clock.finish()?;
+                self.index.finished(self.clock.end());
+                return Ok(());
             };
             if self.cluster.is_none()
                 || (cluster_end.is_none()
@@ -238,17 +234,26 @@ impl<R: Read + Seek> OpusReader<R> {
                 }
                 TIMESTAMP => return Err(invalid("Repeated Matroska Cluster timestamp")),
                 SIMPLE_BLOCK | BLOCK_GROUP => {
-                    let Some(mut block) =
-                        packets::audio(&mut self.input, self.track.number, end, child.id)?
+                    let Some(block) = packets::audio(
+                        &mut self.input,
+                        self.track.number,
+                        end,
+                        child.id,
+                        &mut self.ready,
+                    )?
                     else {
                         continue;
                     };
                     let Some(time) = current.time else {
                         return Err(invalid("Matroska audio precedes the Cluster timestamp"));
                     };
+                    let previous = self.clock;
                     self.clock
-                        .stamp(time, block.relative, block.padding, &mut block.packets)?;
-                    self.ready = block.packets;
+                        .stamp(time, block.relative, block.padding, &mut self.ready)?;
+                    if let Some(packet) = self.ready.front() {
+                        self.index
+                            .record(packet.start_frame, at, *current, previous);
+                    }
                 }
                 _ => self.input.skip(end)?,
             }
@@ -263,7 +268,11 @@ impl<R: Read + Seek> OpusReader<R> {
     pub fn next_packet(&mut self) -> io::Result<Option<Packet>> {
         if self.ready.is_empty() && !self.ended {
             self.ended = true;
-            self.fill()?;
+            if let Err(error) = self.fill() {
+                // A later lace or the final padding can invalidate the entire block.
+                self.ready.clear();
+                return Err(error);
+            }
             self.ended = self.ready.is_empty();
         }
         return Ok(self.ready.pop_front());
