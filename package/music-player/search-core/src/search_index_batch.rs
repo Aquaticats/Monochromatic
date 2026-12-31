@@ -114,19 +114,22 @@ fn word_start_keys(
 ) {
     firsts.clear();
     pairs.clear();
+    let mut earlier: Option<char> = None;
     let mut previous: Option<char> = None;
     let mut characters = norm.chars().peekable();
     while let Some(character) = characters.next() {
         // Ask the shared rule whether a term may begin at this character.
-        let starts_word: bool = may_term_begin(previous, character);
-        if starts_word && !is_word_separator(character) {
+        let starts_word: bool = may_term_begin(earlier, previous, character);
+        if starts_word && !is_word_separator(previous, character) {
             firsts.push(character);
             if let Some(next) = characters.peek()
-                && !is_word_separator(*next)
+                && !is_word_separator(Some(character), *next)
             {
                 pairs.push((character, *next));
             }
         }
+        // Step both characters back so the next iteration keeps its two-character context.
+        earlier = previous;
         previous = Some(character);
     }
     firsts.sort_unstable();
