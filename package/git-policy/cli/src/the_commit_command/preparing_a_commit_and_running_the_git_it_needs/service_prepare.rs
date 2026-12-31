@@ -248,6 +248,17 @@ pub(crate) fn prepare<F: RepositoryFacts>(
         setup.base.as_str(),
         setup.indexes.object_directory.as_path(),
     )?;
+    if retry.is_none() {
+        crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index_named_worktree_entries_paths_git_would_rewrite::warn_unnamed_rewritten_files(
+            context,
+            cwd,
+            setup.indexes.commit_index.as_path(),
+            setup.indexes.object_directory.as_path(),
+            named_paths.as_slice(),
+            candidate_paths.as_slice(),
+            staged.attribute_rules_changed,
+        );
+    }
     // Nothing to commit is Git's to say, and an amend or an empty commit that was asked for is not nothing.
     if candidate_paths.is_empty() && !inputs.allow_empty && !setup.amends {
         if retry.is_some() {

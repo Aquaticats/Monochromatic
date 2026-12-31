@@ -55,6 +55,9 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsStr;
+/// The two times one file of a fixture is given,
+/// which `set_times` takes as one value.
+use std::fs::FileTimes;
 use std::path::{
     Path,
     PathBuf,
@@ -68,7 +71,14 @@ use std::process::{
 use std::time::{
     Duration,
     Instant,
+    SystemTime,
+    UNIX_EPOCH,
 };
+
+/// The oldest time a fixture file holds before its base entry is recorded:
+/// older than any index file this run writes,
+/// so Git's racy rule leaves the recorded stat data trusted.
+const OLD_FILE_TIME_SECONDS: u64 = 1_000_000_000;
 
 /// The longest one small fixture step of this file may take.
 const STEP_PATIENCE: Duration = Duration::from_secs(60);
@@ -82,35 +92,59 @@ const OLD_RULES: &str = "*.bin binary\n";
 /// The rules that make every named `.txt` file run the clean filter.
 const NEW_RULES: &str = "*.txt filter=upper\n";
 
-/// The repository-relative paths a named commit of this file takes.
-const NAMED_PATHS: &[&str] = &[".gitattributes", "a.txt", "b.txt"];
-
 /// What:
 ///  A throwaway repository whose base commit stored plain lowercase bytes for three text files,
 ///  under old rules that filter none of them.
 /// Why:
 ///  The base index entry's stat data matches its worktree file,
-///  so a staging step that trusts it skips the
-///  file after new rules make a clean filter rewrite it.
+///  so a staging step that trusts it skips the file after new rules make a clean filter rewrite it.
 fn base_repository(
     fixture: &Fixture,
     name: &str,
 ) -> PathBuf {
     let repo: PathBuf = repository(fixture, OsStr::new(name));
-    git(fixture, repo.as_path(), &["config", "filter.upper.clean", "tr a-z A-Z"]);
-    git(fixture, repo.as_path(), &["config", "filter.upper.smudge", "cat"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["config", "filter.upper.clean", "tr a-z A-Z"],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["config", "filter.upper.smudge", "cat"],
+    );
     std::fs::write(repo.join(".gitattributes"), OLD_RULES).expect("old rules");
     std::fs::write(repo.join("a.txt"), "one\n").expect("a");
     std::fs::write(repo.join("b.txt"), "two\n").expect("b");
     std::fs::write(repo.join("other.txt"), "other\n").expect("other");
+    for path in [".gitattributes", "a.txt", "b.txt", "other.txt"] {
+        stamp_old(repo.join(path).as_path());
+    }
     git(
         fixture,
         repo.as_path(),
         &["add", "--", ".gitattributes", "a.txt", "b.txt", "other.txt"],
     );
-    git(fixture, repo.as_path(), &["commit", "--quiet", "--message=base"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
     keep_maintenance_in_the_foreground(fixture, repo.as_path());
     return repo;
+}
+
+/// Give `path` the oldest fixture time,
+/// before the index that records it is written.
+fn stamp_old(path: &Path) {
+    let moment: SystemTime = UNIX_EPOCH + Duration::from_secs(OLD_FILE_TIME_SECONDS);
+    let opened: std::fs::File = std::fs::OpenOptions::new()
+        .write(true)
+        .open(path)
+        .expect("the file whose times the control writes");
+    opened
+        .set_times(FileTimes::new().set_accessed(moment).set_modified(moment))
+        .expect("the times the control writes");
 }
 
 /// Write the new rules into the worktree,
@@ -169,7 +203,14 @@ fn named_commit(
         git(
             fixture,
             repo,
-            &["add", "--renormalize", "--", ".gitattributes", "a.txt", "b.txt"],
+            &[
+                "add",
+                "--renormalize",
+                "--",
+                ".gitattributes",
+                "a.txt",
+                "b.txt",
+            ],
         );
     }
     if via_file {
@@ -211,11 +252,20 @@ fn a_named_commit_takes_the_files_the_changed_attributes_it_brings() {
         let fixture: Fixture = fixture(format!("attrs-named-{label}").as_str());
         let repo: PathBuf = base_repository(&fixture, "repo");
         write_new_rules(repo.as_path());
-        let result: Observed = named_commit(&fixture, repo.as_path(), via_file, renormalized_before);
+        let result: Observed =
+            named_commit(&fixture, repo.as_path(), via_file, renormalized_before);
         let said: String = stderr_of(&result);
         assert_eq!(result.code, Some(0), "{label}: {said}");
-        assert_eq!(blob(&fixture, repo.as_path(), "a.txt"), "ONE\n", "{label}: a.txt");
-        assert_eq!(blob(&fixture, repo.as_path(), "b.txt"), "TWO\n", "{label}: b.txt");
+        assert_eq!(
+            blob(&fixture, repo.as_path(), "a.txt"),
+            "ONE\n",
+            "{label}: a.txt"
+        );
+        assert_eq!(
+            blob(&fixture, repo.as_path(), "b.txt"),
+            "TWO\n",
+            "{label}: b.txt"
+        );
         assert_eq!(
             blob(&fixture, repo.as_path(), "other.txt"),
             "other\n",
@@ -327,7 +377,10 @@ fn a_commit_while_a_renormalizing_add_runs_takes_the_named_files() {
     );
     wait_held(&mut held);
     assert!(
-        add_child.try_wait().expect("the add can be asked").is_none(),
+        add_child
+            .try_wait()
+            .expect("the add can be asked")
+            .is_none(),
         "the add still runs while the commit is prepared"
     );
     std::fs::write(gate.as_path(), b"go").expect("the gate opens");
@@ -521,8 +574,16 @@ fn an_ordinary_commit_opens_its_named_file_no_more_than_before() {
         let fixture: Fixture = fixture(format!("attrs-ordinary-{label}").as_str());
         let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
         if attributed {
-            git(&fixture, repo.as_path(), &["config", "filter.upper.clean", "tr a-z A-Z"]);
-            git(&fixture, repo.as_path(), &["config", "filter.upper.smudge", "cat"]);
+            git(
+                &fixture,
+                repo.as_path(),
+                &["config", "filter.upper.clean", "tr a-z A-Z"],
+            );
+            git(
+                &fixture,
+                repo.as_path(),
+                &["config", "filter.upper.smudge", "cat"],
+            );
         }
         std::fs::write(
             repo.join(".gitattributes"),
@@ -530,8 +591,18 @@ fn an_ordinary_commit_opens_its_named_file_no_more_than_before() {
         )
         .expect("rules");
         std::fs::write(repo.join("a.txt"), "one\n").expect("a");
-        git(&fixture, repo.as_path(), &["add", "--", ".gitattributes", "a.txt"]);
-        git(&fixture, repo.as_path(), &["commit", "--quiet", "--message=base"]);
+        stamp_old(repo.join(".gitattributes").as_path());
+        stamp_old(repo.join("a.txt").as_path());
+        git(
+            &fixture,
+            repo.as_path(),
+            &["add", "--", ".gitattributes", "a.txt"],
+        );
+        git(
+            &fixture,
+            repo.as_path(),
+            &["commit", "--quiet", "--message=base"],
+        );
         keep_maintenance_in_the_foreground(&fixture, repo.as_path());
         std::fs::write(repo.join("a.txt"), "one\ntwo\n").expect("edit");
         let trace: PathBuf = fixture.root.join("trace.txt");

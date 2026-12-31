@@ -28702,7 +28702,13 @@ For injected commit-only semantics:
     and a path whose `text` or `eol` attribute lets Git change its line endings while its bytes hold a carriage return,
     are asked of Git in one `git check-attr -z --stdin` start over the whole selection
     and staged by the start below,
-    so the filter runs and the stored bytes are Git's
+    so the filter runs and the stored bytes are Git's.
+    When a `.gitattributes` file in the commit or in the worktree above a named path differs from its base index entry,
+    the named paths whose new rules rewrite them are staged with `git add --renormalize`,
+    so a stat match does not leave the old rules' bytes stored.
+    Only those named files are re-read;
+    tracked files the changed rules affect that the commit did not name are counted from their attribute verdicts,
+    and one line prints their number and `git add --renormalize -- <paths>`.
     (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
     "The 10,000-file commit is built inside the cost rule").
     A selected element that names one file of the worktree is an exact path:

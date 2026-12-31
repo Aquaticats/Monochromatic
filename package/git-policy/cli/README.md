@@ -246,6 +246,14 @@ run the real Git unchanged.
   a tag or a dry run passes.
   The rule does not look at deletions.
   `shallow-fetch` refuses a `git fetch` or `git pull` that would make a repository with linked worktrees shallow.
+- A named commit and changed `.gitattributes`.
+  A commit that names files records every named file under the changed `.gitattributes` rules it brings,
+  or a `.gitattributes` changed in the worktree above a named path,
+  even when the file's stat data still matches its index entry.
+  Native Git leaves such a file as its old blob with exit status 0 and no message;
+  the wrapper re-reads only the named files through `git add --renormalize`.
+  When tracked files the changed rules affect were not named,
+  it prints one line with their number and the command that takes them (`git add --renormalize -- <paths>`).
 - Closing words in commit and merge messages.
   A commit or merge message in which one of GitHub's closing keywords
   (`close`,
