@@ -189,9 +189,9 @@ fn drawn_state(app: &AppWindow) -> DrawnState {
             let heading_seen = headings.iter().any(|(label, rect)| {
                 return *label == heading_label && overlaps_vertically(*rect, names_box);
             });
-            let name_seen = names
-                .iter()
-                .any(|(label, rect)| return *label == name_label && overlaps_vertically(*rect, names_box));
+            let name_seen = names.iter().any(|(label, rect)| {
+                return *label == name_label && overlaps_vertically(*rect, names_box);
+            });
             return heading_seen || name_seen;
         })
         .collect();
