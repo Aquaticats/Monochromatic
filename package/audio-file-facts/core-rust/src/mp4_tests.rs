@@ -55,6 +55,20 @@ fn quicktime_and_mp4_details_use_the_encoded_layout() {
     }
 }
 
+#[test]
+fn the_first_mpeg_header_disambiguates_the_shared_audio_object_type() {
+    let mut bytes = iso::cases().into_iter().find(|case|return case.name=="MP4 MP3").expect("MP4").bytes;
+    let media = bytes.windows(4).position(|part|return part==b"mdat").expect("audio data")+4;
+    // Both MPEG-1 tracks use object type 0x6b. Swap only the first header.
+    let layer2=include_bytes!("../../../music-player/desktop-app/fixture/tone.mp2");
+    bytes[media..media+4].copy_from_slice(&layer2[..4]);
+    assert_eq!(facts(&bytes).format_name,"MP2 in MP4");
+    // A chunk offset pointing at the movie header must never be followed.
+    let offset=bytes.windows(4).position(|part|return part==b"stco").expect("chunk table")+12;
+    bytes[offset..offset+4].fill(0);
+    assert_eq!(facts(&bytes).format_name,"MPEG audio in MP4");
+}
+
 fn words(
     tag: &[u8; 4],
     values: &[u32],

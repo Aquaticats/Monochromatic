@@ -39,7 +39,7 @@ enum Decoder {
     Opus(Box<opus::Decoder>),
     Aac(Box<aac::Decoder>),
     Alac(Box<alac::Decoder>),
-    Mp3(Box<mp3::PacketDecoder>),
+    MpegAudio(Box<mp3::PacketDecoder>),
     Flac(flac::StreamInfo),
     Pcm(Pcm),
 }
@@ -53,7 +53,7 @@ impl Decoder {
         return Ok(match info.codec {
             Codec::Pcm(layout) => Self::Pcm(layout),
             Codec::Flac(stream) => Self::Flac(stream),
-            Codec::Mp3 => Self::Mp3(Box::new(mp3::PacketDecoder::new(info.rate, info.channels)?)),
+            Codec::MpegAudio => Self::MpegAudio(Box::new(mp3::PacketDecoder::new(info.rate, info.channels)?)),
             Codec::Opus => Self::Opus(Box::new(
                 opus::Decoder::from_stream(info.channels as u8, info.gain_q8)
                     .map_err(opus_error)?,
@@ -79,7 +79,7 @@ impl Decoder {
         return match self {
             Self::Pcm(layout) => layout.decode(bytes).map(Cow::Owned),
             Self::Flac(stream) => stream.decode_packet(bytes, 0, 0).map(Cow::Owned),
-            Self::Mp3(decoder) => decoder.decode(bytes, 0, 0).map(Cow::Owned),
+            Self::MpegAudio(decoder) => decoder.decode(bytes, 0, 0).map(Cow::Owned),
             Self::Opus(decoder) => decoder
                 .decode_borrowed(bytes)
                 .map(Cow::Borrowed)
@@ -93,7 +93,7 @@ impl Decoder {
         match self {
             Self::Opus(decoder) => decoder.reset(),
             Self::Aac(decoder) => decoder.reset(),
-            Self::Mp3(decoder) => decoder.reset(),
+            Self::MpegAudio(decoder) => decoder.reset(),
             // ALAC stores all predictor coefficients and history in the packet.
             Self::Alac(_) | Self::Pcm(_) | Self::Flac(_) => {}
         }
@@ -198,7 +198,7 @@ impl<R: Read + Seek> Playback<R> {
         while let Some(packet) = self.reader.next_group(self.grouped)? {
             let number = packet.number;
             if number < self.prime_until
-                && let Decoder::Mp3(decoder) = &mut self.decoder
+                && let Decoder::MpegAudio(decoder) = &mut self.decoder
             {
                 decoder.prime(packet.bytes)?;
                 continue;
@@ -261,7 +261,7 @@ impl<R: Read + Seek> Playback<R> {
             _ => 80,
         };
         let ordinary = (u64::from(info.rate) * u64::from(history_ms)).div_ceil(1000);
-        let history = if let Decoder::Mp3(decoder) = &self.decoder {
+        let history = if let Decoder::MpegAudio(decoder) = &self.decoder {
             // Layer III uses two synthesis frames plus up to 511 bytes of
             // main data from earlier packets. At low bit rates that prefix
             // spans much more than the player's ordinary 80 ms pre-roll.
