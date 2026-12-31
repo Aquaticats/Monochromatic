@@ -6,6 +6,7 @@ import { Focus, PlayerStop, FocusRing, KeyBadge, Keys } from "focus.slint";
 import { LastInput } from "scrollbar.slint";
 import { FullNameTip } from "name_tip.slint";
 import { TextSize } from "text_size.slint";
+import { Sp } from "sp.slint";
 
 // One rail cell. `key` identifies the cell in callbacks; `label` is the text drawn in the rail.
 export struct FolderRailCell {
@@ -417,7 +418,7 @@ export component FolderPickerPane inherits Rectangle {
                     x: 4px;
                     y: parent.section-gap + 8px;
                     text: entry.heading;
-                    font-size: TextSize.group-heading;
+                    font-size: Sp.of(TextSize.group-heading / 1px);
                     color: Theme.primary;
                 }
                 // Name label: plain text in the 48 px target, empty for heading rows.
@@ -431,7 +432,7 @@ export component FolderPickerPane inherits Rectangle {
                     text: entry.section-start ? "" : entry.name;
                     // 14 px by default (2 px under Android's 16 px). The Rust side measures the name at the heavier selected
                     // weight and the same size, so selecting a name never changes its width and the flow never re-wraps.
-                    font-size: TextSize.folder-name;
+                    font-size: Sp.of(TextSize.folder-name / 1px);
                     font-weight: parent.selected ? 500 : 400;
                     vertical-alignment: center;
                     color: parent.selected ? Theme.primary : Theme.on-surface;

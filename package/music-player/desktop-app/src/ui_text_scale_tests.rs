@@ -10,23 +10,23 @@ use i_slint_backend_testing::{
 };
 /// Imports the engine update that tells the window no folder is open.
 use music_player::command::Update;
-/// Imports the model trait that reads the table properties of the global.
-use slint::Model;
 /// Imports the component handle that reaches globals of the window.
 use slint::ComponentHandle;
+/// Imports the model trait that reads the table properties of the global.
+use slint::Model;
 
 /// Imports the window under test.
 use crate::AppWindow;
 /// Imports the generated text scale global.
 use crate::Sp;
-/// Imports the function that writes a factor into the table.
-use crate::ui_text_scale::set_text_scale;
 /// Imports the window builders and key helpers shared by window tests.
 use crate::ui_test_support::{
     fresh_window_at,
     load_library,
     settle,
 };
+/// Imports the function that writes a factor into the table.
+use crate::ui_text_scale::set_text_scale;
 
 /// What:
 /// `table_of` reads the `to` side of the `Sp` global as a list of numbers.

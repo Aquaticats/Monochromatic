@@ -69,10 +69,15 @@ fn font_sizes_in(markup: &str) -> Vec<(String, String)> {
 
 /// Says whether a value has a number of its own,
 /// also as a factor on a size from the catalog.
+/// The `/ 1px` of turning a catalog length into the number `Sp.of` takes is a unit conversion,
+/// not a size.
 fn has_a_number(value: &str) -> bool {
-    return value.chars().any(|character: char| -> bool {
-        return character.is_ascii_digit();
-    });
+    let without_unit_conversion: String = value.replace("/ 1px", "");
+    return without_unit_conversion
+        .chars()
+        .any(|character: char| -> bool {
+            return character.is_ascii_digit();
+        });
 }
 
 /// No markup file outside the catalog types in a font size.
@@ -129,6 +134,7 @@ fn the_reading_tells_a_typed_size_from_one_of_the_catalog() {
     }
     for markup in [
         "Text { font-size: Theme.body-small; }",
+        "Text { font-size: Sp.of(TextSize.pane-title / 1px); }",
         "property <length> font-title: Theme.title-medium * root.text-scale;",
         "Text { font-weight: 700; }",
         "out property <length> os-font-size: 1rem;",

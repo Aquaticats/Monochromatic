@@ -21,10 +21,7 @@ fn close(
     got: f32,
     wanted: f32,
 ) {
-    assert!(
-        (got - wanted).abs() < 0.001,
-        "got {got}, wanted {wanted}"
-    );
+    assert!((got - wanted).abs() < 0.001, "got {got}, wanted {wanted}");
 }
 
 /// At 100 percent every common size maps to itself,
@@ -43,7 +40,10 @@ fn at_100_percent_the_table_is_the_identity() {
 #[test]
 fn at_200_percent_the_table_grows_like_android() {
     let table = table_for_factor(2.0);
-    assert_eq!(table, [16.0, 20.0, 24.0, 26.0, 30.0, 34.0, 36.0, 38.0, 100.0]);
+    assert_eq!(
+        table,
+        [16.0, 20.0, 24.0, 26.0, 30.0, 34.0, 36.0, 38.0, 100.0]
+    );
     assert_eq!(scaled_px(12.0, &table), 24.0);
     assert_eq!(scaled_px(14.0, &table), 26.0);
     assert_eq!(scaled_px(22.0, &table), 35.0);

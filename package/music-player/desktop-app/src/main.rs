@@ -402,6 +402,19 @@ use music_player::notification_permission::PermissionSystem;
 mod ui_font_scale;
 
 /// What:
+///      `mod ui_text_scale;` loads the sibling `ui_text_scale.rs` module.
+/// Why:
+///       The shared text scale table is written into the `Sp` global from one factor,
+///  and the folder-name measurement reads the same factor,
+///  so it belongs beside `main.rs` with the other window wiring.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as uiTextScale from "./ui_text_scale";
+/// ```
+mod ui_text_scale;
+
+/// What:
 ///      `mod ui_deck_labels;` loads the sibling `ui_deck_labels.rs`,
 ///      which measures and middle-cuts the Shuffle label.
 /// Why:
@@ -886,6 +899,17 @@ fn main() -> Result<()> {
     // applyOsFontScale(app);
     // ```
     ui_font_scale::apply_os_font_scale(&app);
+
+    // What:     `ui_text_scale::set_text_scale(&app, music_player::text_scale::DEFAULT_FACTOR);`
+    //           writes the 100 percent table into the `Sp` global and keeps the factor for the folder-name measurement.
+    // Why:      the running app stays at 100 percent until another module reads the system's text setting,
+    //           and every theme and TextSize value goes through this one table.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // uiTextScale.setTextScale(app, 1.0);
+    // ```
+    ui_text_scale::set_text_scale(&app, music_player::text_scale::DEFAULT_FACTOR);
 
     // What:     `let launcher = Launcher::new();`. Construct the KDE taskbar-progress
     //           emitter (a cheap-to-clone session-bus handle, or a no-op without a

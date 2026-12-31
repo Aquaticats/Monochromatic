@@ -10,6 +10,7 @@
 // The canvas is pure black in dark mode (D41) and pure white in light (D34, D45); every gray (deck, rows, surfaces,
 // outlines, text variants) carries the root hue unless the root is completely neutral (D118).
 import { Palette } from "std-widgets.slint";
+import { Sp } from "sp.slint";
 
 // One scheme's color roles, written as a whole by the Rust side.
 export struct RoleSet {
@@ -150,13 +151,14 @@ export global Theme {
     out property <color> inverse-primary: root.dark ? root.light-roles.primary : root.dark-roles.primary;
 
 
-    // Type scale in logical pixels (Material 3 roles used by the design).
-    out property <length> body-large: 16px;
-    out property <length> body-medium: 14px;
-    out property <length> body-small: 12px;
-    out property <length> title-large: 22px;
-    out property <length> title-medium: 16px;
-    out property <length> label-large: 14px;
+    // Type scale in logical pixels at 100 percent (Material 3 roles used by the design), each drawn through the
+    // system text scale table `Sp` so a larger system text size grows the text without changing the base size.
+    out property <length> body-large: Sp.of(16);
+    out property <length> body-medium: Sp.of(14);
+    out property <length> body-small: Sp.of(12);
+    out property <length> title-large: Sp.of(22);
+    out property <length> title-medium: Sp.of(16);
+    out property <length> label-large: Sp.of(14);
 
     // The 48 logical pixel minimum for every interactive target (C1).
     out property <length> touch-target: 48px;

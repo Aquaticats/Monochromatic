@@ -2383,16 +2383,18 @@ and the shutdown save keeps the sizes.
 `src/text_size.rs` holds the limits,
 the defaults,
 the step rule and the summary text.
-`ui/text_size.slint` holds the `TextSize` global that the five text sites read:
+`ui/text_size.slint` holds the base `TextSize` values that the four texts read through the system text scale table `Sp`
+(`ui/sp.slint`):
 `ui/bars.slint` for the two pane titles,
-`ui/folders.slint` for the heading letter,
-the folder names and their hidden width probe,
+`ui/folders.slint` for the heading letter and the folder names,
 and `ui/tracks.slint` for the track titles.
+The Rust side writes the table from one factor in `src/text_scale.rs` and `src/ui_text_scale.rs`,
+and measures the folder names at the same scaled size (`src/ui_picker.rs`).
 `src/ui_text_size.rs` writes the global from the session and applies button and reset changes,
 and `src/ui_text_size_page.rs` opens and closes the page and applies typed numbers.
 `ui/text_size_page.slint` holds the four rows and Reset,
 and `ui/number_stepper.slint` holds the reusable stepper.
-The folder name and its width probe read the same size,
+The drawn folder name and the Rust width measurement use the same scaled size,
 so selecting a name,
 which draws it heavier,
 never re-wraps the names.
@@ -3192,9 +3194,13 @@ Korean and traditional rows stayed pixel-identical to version 0.2.1-alpha.6,
 and the startup log named the added families;
 see [the audit record](../../../doc/audit/music-player-chinese-song-names-seen-on-windows-with-the-mend-2026-12-28.md)).
 Inter is licensed under the SIL Open Font License 1.1 (`LICENSES/OFL-1.1.txt`).
-Text sizes are the logical pixel sizes in `ui/theme.slint`,
+Text sizes are the logical pixel sizes at 100 percent in `ui/theme.slint`,
 and main text is 16px.
 The four sizes a person can change are in `ui/text_size.slint`.
+Every one of them is drawn through the system text scale table `Sp.of` in `ui/sp.slint`,
+which follows Android's non-linear font scale from one factor (`src/text_scale.rs`).
+At 100 percent the table is the identity,
+so no pixel changes.
 No other file types a font size in (D161).
 The template editor's template field,
 help signature and field insert column take the window's own font,
