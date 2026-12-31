@@ -148,6 +148,12 @@ because it meets real jobs early.
     and hands all work over.
     Shown by:
     the same test files green with it in front.
+    On 2026-12-31 at 15:46 (-05:00) the owner was asked whether the new Rust help keeps today's layout byte for byte or takes `clap`'s layout with today's words,
+    and chose "New layout,
+    same words (Recommended)" over "Keep the old layout exactly":
+    each command is described once,
+    and the help follows from that description.
+    **Written by Claude** on 2026-12-31 from that answer.
 3.  What several places share:
     sizes and prices,
     records of runs and machines,
