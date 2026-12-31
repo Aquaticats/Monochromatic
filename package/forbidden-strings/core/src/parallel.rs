@@ -420,13 +420,6 @@ fn drain_on_workers(
     // ```ts
     // return await Promise.all(workers).then((batches) => batches.flat());
     // ```
-    #[cfg_attr(
-        dylint_lib = "monochromatic_lint_closure",
-        expect(
-            avoidable_closure,
-            reason = "`std::thread::scope` accepts only a callable, and the workers borrow the patterns and the shared counters for the scope only; see package/forbidden-strings/core/doc/closure-lint-suppressions.md"
-        )
-    )]
     return thread::scope(|scope| {
         // What:    `Vec::new()` creates an empty growable array of join handles (a handle
         //          is how the caller waits for one thread and receives its return value).
@@ -449,13 +442,6 @@ fn drain_on_workers(
             // ```ts
             // const spawned = tryStartWorker(() => drain(patterns, stop_on_error, next, first_error, build));
             // ```
-            #[cfg_attr(
-                dylint_lib = "monochromatic_lint_closure",
-                expect(
-                    avoidable_closure,
-                    reason = "`Builder::spawn_scoped` accepts only a callable, and the worker must carry the patterns and the shared counters; see package/forbidden-strings/core/doc/closure-lint-suppressions.md"
-                )
-            )]
             let spawned =
                 thread::Builder::new()
                     .stack_size(stack_bytes)

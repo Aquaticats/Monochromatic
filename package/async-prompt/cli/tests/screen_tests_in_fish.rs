@@ -23,6 +23,21 @@ use monochromatic_empty_home as _;
 
 mod screen_reading_fixtures;
 
+/// Import the hang limit every test of this repository waits under.
+/// What:
+/// `monochromatic_waiting_in_tests` is this repository's own library for tests that wait.
+/// `A_HANG` is how long a test waits for something that has to come before it says that it never came.
+/// Why:
+/// The waits here are for real shells and processes,
+/// and on a busy computer PowerShell alone took longer than the ten seconds these tests once gave it.
+/// A test that passes never waits longer than it has to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { A_HANG } from '../../../waiting-in-tests/core-rust/src/lib.ts';
+/// ```
+use monochromatic_waiting_in_tests::A_HANG;
+
 /// Import the file functions.
 /// What:
 /// `fs` removes a trigger file and checks that a command substitution did not create its marker.
@@ -114,9 +129,9 @@ use crate::screen_reading_fixtures::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const WAIT_LIMIT = 5000;
+/// const WAIT_LIMIT = A_HANG;
 /// ```
-const WAIT_LIMIT: Duration = Duration::from_secs(5);
+const WAIT_LIMIT: Duration = A_HANG;
 
 /// What:
 /// The fish shell segment's owner-chosen indicator word.
@@ -1166,7 +1181,7 @@ fn a_result_that_arrives_during_a_repaint_still_shows() {
     // Wait for the worker to write the second result file while fish still draws.
     session.wait_for_screen(
         "the second result's result file while fish draws",
-        Duration::from_secs(30),
+        A_HANG,
         |_screen| return second_result_file_is_written(scratch.runtime()),
     );
     // Clear the signal marker; the worker asks fish again after its retry pause while fish still draws.
@@ -1174,7 +1189,7 @@ fn a_result_that_arrives_during_a_repaint_still_shows() {
     // Wait for the worker's signal for the second result while fish still draws.
     session.wait_for_screen(
         "the worker's signal for the second result while fish draws",
-        Duration::from_secs(30),
+        A_HANG,
         |_screen| return signal_file.exists(),
     );
     scratch.write_file(&go_on, "");

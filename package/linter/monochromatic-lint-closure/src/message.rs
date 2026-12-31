@@ -8,9 +8,11 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! function primaryMessage(captures: string[], placement: Placement): string;
-//! function helpMessage(captures: string[], placement: Placement): string;
+//! function helpMessage(captures: string[], placement: Placement, replacement: Replacement): string;
 //! ```
 
+/// Import the callee replacement categories.
+use crate::callee::Replacement;
 /// Import the placement categories.
 use crate::placement::Placement;
 
@@ -120,19 +122,77 @@ fn suppression_attribute() -> String {
 }
 
 /// What:
-///  The remedy text:
-///  a named function when nothing is captured,
-///  the attribute when the callee keeps the state.
+///  The closure-free remedy for one callee shape,
+///  ending before the suppression attribute clause.
 /// Why:
-///  The author needs one concrete next step for each way the criterion can fail.
+///  The old help offered a loop for every callee,
+///  and a loop over all items did more work than a binary search;
+///  naming the form for the callee keeps the replacement as fast as the closure,
+///  and an unknown callee says the replacement must do no more work than the closure did.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function helpMessage(captures: string[], placement: Placement): string;
+/// function replacementRemedy(replacement: Replacement): string;
+/// ```
+fn replacement_remedy(replacement: Replacement) -> &'static str {
+    return match replacement {
+        Replacement::SearchByKey => {
+            "replace the closure with a search by key, such as `binary_search_by_key` with the key as a function, \
+             doing no more work than the closure did"
+        }
+        Replacement::StepBy => {
+            "replace `retain` with an iterator over the entries and `step_by`, collecting what is kept, doing no \
+             more work than the closure did"
+        }
+        Replacement::ListOfKeys => {
+            "replace the closure by building a list of keys (or key and item pairs), sorting that list, and using \
+             the order, doing no more work than the closure did"
+        }
+        Replacement::OnePass => {
+            "replace the closure with one pass without a closure, such as swapping kept items to the front and \
+             shortening the list, or building the kept items into a new collection, doing no more work than the \
+             closure did"
+        }
+        Replacement::LetElse => {
+            "replace `ok_or_else` with `let ... else` (or a `match`), which does the same work without a closure"
+        }
+        Replacement::MatchOption => {
+            "replace `map` on an `Option` with a `match` on `Some` and `None`, which does the same work without a \
+             closure"
+        }
+        Replacement::LoopOverAll => {
+            "replace the closure with a `for` loop over all items, which does the same work without a closure"
+        }
+        Replacement::MapIntoCollection => {
+            "pass a named function by path and carry what the closure captured alongside, as in \
+             `values.iter().zip(std::iter::repeat(setting)).map(convert).collect()`; a table that never \
+             changes belongs in a `const` inside that function, and a loop with `push` was measured at 15 \
+             times the time"
+        }
+        Replacement::Unknown => {
+            "replace the closure with a named function that takes the state as parameters, or with the same \
+             operation written without a closure; the replacement must do no more work than the closure did"
+        }
+    };
+}
+
+/// What:
+///  The remedy text:
+///  a named function when nothing is captured,
+///  the callee's fast closure-free form when something is captured,
+///  the attribute when the callee keeps the state.
+/// Why:
+///  The author needs one concrete next step for each way the criterion can fail,
+///  and the step must not cost more work than the closure it replaces.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function helpMessage(captures: string[], placement: Placement, replacement: Replacement): string;
 /// ```
 pub fn help_message(
     captures: &[String],
     placement: Placement,
+    replacement: Replacement,
 ) -> String {
     let attribute: String = suppression_attribute();
     if captures.is_empty() {
@@ -143,13 +203,15 @@ pub fn help_message(
     }
     if placement == Placement::LetInitializer {
         return format!(
-            "pass the closure directly to the call that needs it, or restructure with a named function or a loop; \
-             if the callee keeps the state past the call, attach {attribute} to the `let` statement or to an \
-             enclosing item (rustc rejects an attribute on a closure in a `let` initializer with E0658)"
+            "pass the closure directly to the call that needs it, or restructure with a named function, doing no \
+             more work than the closure did; if the callee keeps the state past the call, attach {attribute} to \
+             the `let` statement or to an enclosing item (rustc rejects an attribute on a closure in a `let` \
+             initializer with E0658)"
         );
     }
     return format!(
-        "replace the closure with a named function that takes the state as parameters, or with a loop; if the \
-         callee keeps the state past the call, attach {attribute} to the closure argument or to an enclosing item"
+        "{}; if the callee keeps the state past the call, attach {attribute} to the closure argument or to an \
+         enclosing item",
+        replacement_remedy(replacement)
     );
 }
