@@ -100,6 +100,8 @@ fn open(bytes: &[u8]) -> Box<Track<Cursor<&[u8]>>> {
     };
     if bytes.starts_with(b"RIFF") {
         assert!(matches!(*track, Track::Wave(_)));
+    } else if bytes.starts_with(b"FORM") {
+        assert!(matches!(*track, Track::Aiff(_)));
     } else {
         assert!(matches!(*track, Track::Mp3(_)));
     }
@@ -196,8 +198,9 @@ fn samples_match(
 ) {
     assert!(!prior.is_empty(), "{name} returned no reference samples");
     assert_eq!(prior.len(), new.len(), "{name} sample count");
-    // The integer ADPCM predictors must agree exactly with the previous player.
-    let tolerance = if name.ends_with(".wav") {
+    // PCM, G.711 and ADPCM samples must agree exactly with the previous player.
+    let tolerance = if name.ends_with(".wav") || name.ends_with(".aiff") || name.ends_with(".aifc")
+    {
         0.0
     } else {
         1.0 / 32768.0_f32
