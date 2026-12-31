@@ -323,6 +323,16 @@ run the real Git unchanged.
   The rule does not look at deletions.
   `shallow-fetch` refuses a `git fetch` or `git pull` that would make a repository with linked worktrees shallow.
   `real-home` refuses a command in a repository the account's home has served when `HOME` is another folder.
+- A named commit and changed `.gitattributes`.
+  A commit that names files records every named file under the changed `.gitattributes` rules it brings,
+  or a `.gitattributes` changed in the worktree above a named path,
+  even when the file's stat data still matches its index entry.
+  Native Git leaves such a file as its old blob with exit status 0 and no message;
+  the wrapper re-reads only the named files through `git add --renormalize`.
+  When tracked files were not named whose rules differ between the commit before and now,
+  it prints one line with their number,
+  the first few names,
+  and the command that takes them (`git add --renormalize -- <paths>`).
 - Closing words in commit and merge messages.
   A commit or merge message in which one of GitHub's closing keywords
   (`close`,
