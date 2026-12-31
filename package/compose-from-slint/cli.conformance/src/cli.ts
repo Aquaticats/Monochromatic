@@ -18,10 +18,6 @@ import {
 } from 'node:path';
 
 import {
-  caughtValueText,
-} from '@monochromatic-dev/caught-value-core/ts';
-
-import {
   runCompose,
   type ComposeCase,
 } from './compose.ts';
@@ -204,7 +200,7 @@ if (import.meta.main) {
         .slice(2,),),
     );
   } catch (error) {
-    console.error(caughtValueText(error,),);
+    console.error(String(error,),);
     process.exitCode = 1;
   }
 }

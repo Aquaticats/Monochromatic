@@ -44,11 +44,15 @@ export const TEXT_SCALE_PERCENT_200 = 200;
 /**
  Text scales the bench draws, as percentages: 100, 130 and 200.
  */
-export const TEXT_SCALE_PERCENTAGES = [
+export const TEXT_SCALE_PERCENTAGES: readonly [
+  number,
+  number,
+  number,
+] = [
   TEXT_SCALE_PERCENT_100,
   TEXT_SCALE_PERCENT_130,
   TEXT_SCALE_PERCENT_200,
-] as const;
+];
 
 /**
  Makes the variant name from its parts.
