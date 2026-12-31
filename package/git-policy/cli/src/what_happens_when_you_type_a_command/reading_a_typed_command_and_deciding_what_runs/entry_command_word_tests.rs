@@ -46,6 +46,7 @@ use crate::asking_the_commit_service_to_save_a_commit::choosing_which_git_each_s
 use crate::extra_working_folders_for_one_project::running_the_doctor_command_and_deciding_its_exit_status::doctor::{
     CheckoutViewpoint,
     TheDoctorsSections,
+    no_another_home_service_section,
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{

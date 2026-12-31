@@ -54,4 +54,4 @@ mod what_a_short_report_counts;
 pub mod doctor;
 
 /// The lines naming a running commit service of this repository the command's own home did not start.
-pub mod doctor_service_with_another_home;
+pub(crate) mod doctor_service_with_another_home;
