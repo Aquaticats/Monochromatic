@@ -3131,6 +3131,188 @@ A further shard costs its setup,
 about 100 seconds,
 and builds again what two shards both need.
 
+#### Running the packages side by side: what was measured
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-31,
+no review by another vendor has read it.
+
+A trial on a branch ran the packages of one `package-tests` job side by side
+through the shared bounded pool (`run-in-a-bounded-pool.ts`),
+as many at once as the processors and memory hold
+(two processors and 2 GiB for each package,
+2 GiB kept for the runner),
+buffering each package's output until it ended,
+and reporting `measured-time package-tests` only when one package ran alone.
+It was not kept:
+the measured gain stayed smaller than the run-to-run spread,
+so this check still runs its packages one after another.
+
+The trial dispatched `push-checks.yml` with `--field checks=package-tests`
+and the twenty packages of job 163758146224 of run 52895318308,
+as two shards of 8 and 12 packages.
+The step named "Build,
+type check and test the packages this push selected" took:
+
+- one after another,
+  run 52898896164,
+  commit `b7c77506d25`:
+  259 s (1/2),
+  146 s (2/2),
+  8 and 12 passed,
+  0 red.
+- one after another,
+  run 52902072613,
+  commit `30b2fa65e31`:
+  215 s (1/2),
+  139 s (2/2),
+  8 and 12 passed,
+  0 red.
+- one after another,
+  run 52903944674,
+  commit `9a767137f52`:
+  228 s (1/2),
+  203 s (2/2),
+  8 and 12 passed,
+  0 red.
+- side by side,
+  run 52900876369,
+  commit `68c99722bb4`:
+  231 s (1/2),
+  105 s (2/2),
+  8 and 12 passed,
+  0 red.
+- side by side,
+  run 52903115805,
+  commit `ff854b0461b`:
+  185 s (1/2),
+  92 s (2/2),
+  8 and 12 passed,
+  0 red.
+
+One-after-another medians are 228 s and 146 s (spreads 44 s and 64 s).
+Side-by-side runs are 231 s and 185 s,
+and 105 s and 92 s.
+The 1/2 shard's largest package,
+`package/gradle/switch-library-sites`,
+took 176.7 to 222.7 seconds across runs,
+which is most of that shard's spread.
+The difference is smaller than the spread on both shards,
+so no gain was claimed.
+Only two side-by-side runs were made before the session ended;
+a third would complete the planned three.
+
+The nine packages of the measured job whose tests compare speeds against a control in turns all passed in every run:
+- `package/claude-code-plugin/claude-spawn`:
+  1.54 and 1.60 times the control (limit 3.5).
+- `package/download-retry/core`:
+  1.01 times the control (limit 1.5).
+- `package/firewall/ivpn-ipv6-rule-repair`:
+  1.83 and 1.79 times the control (limit 3).
+- `package/gradle/switch-library-sites`:
+  1.07 and 1.01 times the control (limit 1.6).
+- `package/kwin/key-helper`:
+  1.33 and 1.23 times the control (limit 2.5).
+- `package/pi-plugin/terminal-title`:
+  6.70 and 5.68 times the control (limit 8).
+- `package/plasma/systemtray-two-rows`:
+  1.04 and 1.04 times the control (limit 2).
+- `package/ssg/aquati.cat`:
+  25.27 and 28.66 times the control (limit 46).
+- `package/test-harness/core`:
+  passed its tests.
+
+Each ratio is the fastest of 5 turns each against its control,
+the two numbers are the two side-by-side runs.
+A scan for the control-comparison helpers in `package/monorepo-task/core-exec/src/package-test-kinds-speed-helpers.ts`
+finds the same kind of test in 80 packages of the check:
+- `package/advisor/claude-code-mcp`
+- `package/advisor/dsh-plugin`
+- `package/advisor/pi-plugin`
+- `package/android-exempt-unused/cli`
+- `package/claude-code-plugin/bash-output-filter`
+- `package/claude-code-plugin/claude-spawn`
+- `package/claude-code-plugin/correction-reminder`
+- `package/claude-code-plugin/guardrail`
+- `package/claude-code-plugin/prompt-time`
+- `package/claude-code-plugin/session-start-housekeeping`
+- `package/claude-code-plugin/statusline`
+- `package/claude-code-plugin/stop-reminder`
+- `package/claude-code-plugin/terminal-title`
+- `package/config/opensnitch-ebpf-module-rebuild`
+- `package/config/sudo-request-notice`
+- `package/crate-release/cli`
+- `package/dependency-catalog/cli-cube`
+- `package/deps-update/cli`
+- `package/desktop-notification/core`
+- `package/done/app`
+- `package/doodle-widget/app`
+- `package/download-retry/core`
+- `package/dsh-plugin/neuralwatt`
+- `package/dsh-plugin/qwen-token-plan-individual`
+- `package/environment/checkout-folders-on-search-path`
+- `package/env-local-json/core`
+- `package/firewall/ivpn-ipv6-rule-repair`
+- `package/garage-file-sync/linux-client`
+- `package/git-clone-size/cli`
+- `package/gradle/switch-library-sites`
+- `package/kwin/key-helper`
+- `package/llm/image-diff`
+- `package/llm/token-count`
+- `package/mcp/mvm`
+- `package/monorepo-task/core-exec`
+- `package/music-player/desktop-e2e`
+- `package/music-player/readme-gallery`
+- `package/mutation-test/cli`
+- `package/mutation-test/cli-cargo-mutants`
+- `package/mutation-test/cli-unused-export`
+- `package/mvm/cli`
+- `package/open-code-review-issue/cli`
+- `package/pi-plugin/agent-settled-notification`
+- `package/pi-plugin/ask-user-question`
+- `package/pi-plugin/bash-poke`
+- `package/pi-plugin/current-time-context`
+- `package/pi-plugin/goal`
+- `package/pi-plugin/guardrail`
+- `package/pi-plugin/model-retirement`
+- `package/pi-plugin/neuralwatt`
+- `package/pi-plugin/openai-fast`
+- `package/pi-plugin/openference`
+- `package/pi-plugin/qwen-token-plan-individual`
+- `package/pi-plugin/rate-limit-fallback`
+- `package/pi-plugin/refresh-before-load`
+- `package/pi-plugin/spawn`
+- `package/pi-plugin/statusline`
+- `package/pi-plugin/terminal-title`
+- `package/pi-plugin/thinking-default`
+- `package/pi-shared/subagent-driver`
+- `package/plasma/systemtray-two-rows`
+- `package/pnpm-override/shim-proper-lockfile`
+- `package/pnpm-override/shim-readable-stream`
+- `package/repository-move/cli`
+- `package/rgffplay/cli`
+- `package/rss/app`
+- `package/search-fetch/cli`
+- `package/search-fetch/mcp`
+- `package/search-fetch/pi-plugin`
+- `package/ssg/aquati.cat`
+- `package/syllable-break-demo/app`
+- `package/terminal-recording/player-page`
+- `package/terminal-recording/readme-images`
+- `package/terminal-recording/recorder`
+- `package/terminal-recording/windows-desktop-video`
+- `package/test-harness/core`
+- `package/test-harness/core-expect`
+- `package/test-harness/core-matrix`
+- `package/wc/app`
+- `package/wg/cli-quicker`
+
+Two Pants processes in one checkout write the repository-root `dist/codegen` together
+and retry or cancel an `adhoc_tool` when a snapshot sees a file change
+(`doc/troubleshooting/pants-loses-a-digest-when-a-file-changes-while-a-task-starts.md`);
+the side-by-side runs finished green in both shards with every package reported.
+
 #### Its parts
 
 Every file time is in one unit:

@@ -7,10 +7,7 @@
  */
 
 import type { NeededStep, } from './ci-push-checks-package-tests-runner-needs.ts';
-import type {
-  OutputWriter,
-  PackageTestRun,
-} from './ci-push-checks-package-tests-task.ts';
+import type { PackageTestRun, } from './ci-push-checks-package-tests-task.ts';
 
 /**
  Meets one step a crate's tests need, such as another package's build.
@@ -19,7 +16,6 @@ export type NeededStepRunner = (request: {
   readonly step: NeededStep;
   readonly cwd: string;
   readonly limitMilliseconds?: number;
-  readonly write?: OutputWriter;
 },) => Promise<PackageTestRun>;
 
 /**

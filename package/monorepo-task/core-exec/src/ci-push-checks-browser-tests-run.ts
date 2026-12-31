@@ -30,9 +30,9 @@ import {
   buildingOnce,
   type PackageNeedsReader,
 } from './ci-push-checks-package-tests-builds.ts';
-import type { NeededStepRunner, } from './ci-push-checks-needed-steps-met-once.ts';
 import {
   packageTargetsOf,
+  type NeededStepRunner,
   type PackageTargetsReader,
   type PackageTestOutcome,
 } from './ci-push-checks-package-tests-one-package.ts';

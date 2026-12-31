@@ -14,33 +14,116 @@ import {
   unitTestBuildFoldersOf,
   type OwnBuilds,
   type OwnBuildTarget,
+  type PackageNeedsReader,
 } from './ci-push-checks-package-tests-builds.ts';
 import { CONTAINER_TEST_EXEMPTIONS, } from './ci-push-checks-container-tests.data.ts';
 import { containerTestTaskNamesOf, } from './ci-push-checks-container-tests-targets.ts';
 import { FUZZ_TASK_EXEMPTIONS, } from './ci-push-checks-fuzz.data.ts';
 import { fuzzTaskNamesOf, } from './ci-push-checks-fuzz-targets.ts';
-import type { NeededStepRunner, } from './ci-push-checks-needed-steps-met-once.ts';
-import type { OxlintProgramAnswer, } from './ci-push-checks-oxlint-program.ts';
+import type {
+  OxlintProgramAnswer,
+  OxlintTaskRunner,
+} from './ci-push-checks-oxlint-program.ts';
 import {
   packageTasksOf,
   type PackageTasks,
 } from './ci-push-checks-package-tests-targets.ts';
 import { longestFirstFilesOf, } from './ci-push-checks-package-test-file-times.ts';
-import type { ShardTools, } from './ci-push-checks-package-tests-one-package.ts';
-import type { ShardToolsOptions, } from './ci-push-checks-package-tests-shard-tools-options.ts';
+import type { PackageTestFilesRunner, } from './ci-push-checks-package-test-files-run.ts';
+import type {
+  NeededStepRunner,
+  PackageTargetsReader,
+  ShardTools,
+} from './ci-push-checks-package-tests-one-package.ts';
 import {
   environmentNeededBy,
   stepsNeededBy,
   toolsNeededBy,
   type NeededStep,
+  type PackageOwnBuild,
+  type PackageRunnerNeed,
 } from './ci-push-checks-package-tests-runner-needs.ts';
 import type {
-  OutputWriter,
+  PackageTaskRunner,
+  PackageTasksRunner,
+} from './ci-push-checks-package-tests-other-task.ts';
+import type {
   PackageTestRun,
+  PackageTestRunner,
 } from './ci-push-checks-package-tests-task.ts';
 import { OTHER_CHECKS_TASKS, } from './ci-push-checks-plan-package-inputs.ts';
 
 //region What a shard tests with
+
+/**
+ What one shard's tools are made from.
+ */
+export type ShardToolsOptions = {
+  /**
+   The checkout root.
+   */
+  readonly cwd: string;
+  /**
+   Reads the moment, in milliseconds since the epoch.
+   */
+  readonly now: () => number;
+  /**
+   Reads what a package's imports need.
+   */
+  readonly needsOf: PackageNeedsReader;
+  /**
+   Builds one package.
+   */
+  readonly runBuild: OxlintTaskRunner;
+  /**
+   Reads what a package's `BUILD` file declares.
+   */
+  readonly targetsOf: PackageTargetsReader;
+  /**
+   What packages need before their tests.
+   */
+  readonly needs: readonly PackageRunnerNeed[];
+  /**
+   The packages not built by their own `build` target.
+   */
+  readonly ownBuilds: readonly PackageOwnBuild[];
+  /**
+   Runs one task, or pulls one image, a package needs.
+   */
+  readonly runNeeded: NeededStepRunner;
+  /**
+   The Pants addresses of the tasks this check leaves alone.
+   */
+  readonly leftOutAddresses: ReadonlySet<string>;
+  /**
+   Runs one package's type check task.
+   */
+  readonly runTypeCheck: NeededStepRunner;
+  /**
+   Runs one package's unit test task.
+   */
+  readonly runTest: PackageTestRunner;
+  /**
+   Runs one part of a package's unit test files.
+   */
+  readonly runTestFiles: PackageTestFilesRunner;
+  /**
+   Runs one package's window test task.
+   */
+  readonly runWindowTest: NeededStepRunner;
+  /**
+   Runs one of a package's other test tasks.
+   */
+  readonly runTestTask: PackageTaskRunner;
+  /**
+   Runs several of a package's other test or lint tasks together in one Pants call.
+   */
+  readonly runTestTasks: PackageTasksRunner;
+  /**
+   Where the step's lines go.
+   */
+  readonly print: (line: string,) => void;
+};
 
 /**
  The tools one shard tests its work items with.
@@ -93,11 +176,9 @@ export function shardToolsOf(options: ShardToolsOptions,): ShardTools {
     runTest: async function testing({
       folder,
       cwd: root,
-      write,
     }: {
       readonly folder: string;
       readonly cwd: string;
-      readonly write?: OutputWriter;
     },): Promise<PackageTestRun> {
       return await runTest({
         folder,
@@ -106,7 +187,6 @@ export function shardToolsOf(options: ShardToolsOptions,): ShardTools {
           folder,
           needs,
         },),
-        ...(write === undefined ? {} : { write, }),
       },);
     },
     now,
@@ -114,11 +194,9 @@ export function shardToolsOf(options: ShardToolsOptions,): ShardTools {
     runTestTask: async function runningTestTask({
       folder,
       task,
-      write,
     }: {
       readonly folder: string;
       readonly task: string;
-      readonly write?: OutputWriter;
     },): Promise<PackageTestRun> {
       return await runTestTask({
         task,
@@ -127,18 +205,15 @@ export function shardToolsOf(options: ShardToolsOptions,): ShardTools {
           folder,
           needs,
         },),
-        ...(write === undefined ? {} : { write, }),
       },);
     },
     runTestTasks: async function runningTestTasks({
       folder,
       tasks,
-      write,
     }: {
       readonly folder: string;
       readonly tasks: readonly string[];
       readonly cwd: string;
-      readonly write?: OutputWriter;
     },): Promise<PackageTestRun> {
       return await runTestTasks({
         tasks,
@@ -147,18 +222,15 @@ export function shardToolsOf(options: ShardToolsOptions,): ShardTools {
           folder,
           needs,
         },),
-        ...(write === undefined ? {} : { write, }),
       },);
     },
     runTestFiles: async function runningTestFiles({
       folder,
       files,
-      write,
     }: {
       readonly folder: string;
       readonly files: readonly string[];
       readonly cwd: string;
-      readonly write?: OutputWriter;
     },): Promise<PackageTestRun> {
       return await runTestFiles({
         folder,
@@ -171,7 +243,6 @@ export function shardToolsOf(options: ShardToolsOptions,): ShardTools {
           folder,
           needs,
         },),
-        ...(write === undefined ? {} : { write, }),
       },);
     },
     unitTestBuildFoldersOf: async function unitTestBuildsOf(folder: string,): Promise<readonly string[]> {
@@ -233,30 +304,22 @@ export function shardToolsOf(options: ShardToolsOptions,): ShardTools {
         },),],
       },);
     },
-    runTypeCheck: async function typeChecking(
-      task: string,
-      write?: OutputWriter,
-    ): Promise<PackageTestRun> {
+    runTypeCheck: async function typeChecking(task: string,): Promise<PackageTestRun> {
       return await runTypeCheck({
         step: {
           kind: 'task',
           target: task,
         },
         cwd,
-        ...(write === undefined ? {} : { write, }),
       },);
     },
-    runWindowTest: async function windowTesting(
-      task: string,
-      write?: OutputWriter,
-    ): Promise<PackageTestRun> {
+    runWindowTest: async function windowTesting(task: string,): Promise<PackageTestRun> {
       return await runWindowTest({
         step: {
           kind: 'task',
           target: task,
         },
         cwd,
-        ...(write === undefined ? {} : { write, }),
       },);
     },
     build: async function buildImported(
@@ -305,10 +368,7 @@ export function shardToolsOf(options: ShardToolsOptions,): ShardTools {
         needs,
       },);
     },
-    runNeeded: function runOnce(
-      step: NeededStep,
-      write?: OutputWriter,
-    ): Promise<PackageTestRun> {
+    runNeeded: function runOnce(step: NeededStep,): Promise<PackageTestRun> {
       /**
        What names this step among the run's steps.
        */
@@ -324,7 +384,6 @@ export function shardToolsOf(options: ShardToolsOptions,): ShardTools {
       const ran = runNeeded({
         step,
         cwd,
-        ...(write === undefined ? {} : { write, }),
       },);
       neededRuns.set(
         key,

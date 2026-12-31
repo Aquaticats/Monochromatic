@@ -8,7 +8,6 @@
 
 import {
   runStreamed,
-  type OutputWriter,
   type PackageTestRun,
 } from './ci-push-checks-package-tests-task.ts';
 import {
@@ -26,7 +25,6 @@ export type PackageTaskRunner = (request: {
   readonly task: string;
   readonly cwd: string;
   readonly environment?: Readonly<Record<string, string>>;
-  readonly write?: OutputWriter;
 }) => Promise<PackageTestRun>;
 
 /**
@@ -36,7 +34,6 @@ export type PackageTasksRunner = (request: {
   readonly tasks: readonly string[];
   readonly cwd: string;
   readonly environment?: Readonly<Record<string, string>>;
-  readonly write?: OutputWriter;
 }) => Promise<PackageTestRun>;
 
 /**
@@ -59,19 +56,16 @@ export async function runPackageTask({
   task,
   cwd,
   environment = {},
-  write,
 }: {
   readonly task: string;
   readonly cwd: string;
   readonly environment?: Readonly<Record<string, string>>;
-  readonly write?: OutputWriter;
 },): Promise<PackageTestRun> {
   return await runStreamed({
     file: PANTS_PROGRAM,
     args: pantsExportCodegenArgsOf({ task, },),
     cwd,
     environment,
-    ...(write === undefined ? {} : { write, }),
   },);
 }
 
@@ -95,19 +89,16 @@ export async function runPackageTasks({
   tasks,
   cwd,
   environment = {},
-  write,
 }: {
   readonly tasks: readonly string[];
   readonly cwd: string;
   readonly environment?: Readonly<Record<string, string>>;
-  readonly write?: OutputWriter;
 },): Promise<PackageTestRun> {
   return await runStreamed({
     file: PANTS_PROGRAM,
     args: pantsExportCodegenArgsOfTasks({ tasks, },),
     cwd,
     environment,
-    ...(write === undefined ? {} : { write, }),
   },);
 }
 

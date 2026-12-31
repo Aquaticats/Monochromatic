@@ -96,7 +96,6 @@ export async function judgedTestTaskOf({
   const run = await tools.runTestTask({
     folder,
     task,
-    ...(tools.write === undefined ? {} : { write: tools.write, }),
   },);
   tools.print(`task-time ${task} ${String(tools.now() - startedAt,)}`,);
   /**
@@ -152,7 +151,6 @@ export async function judgedJointTasksOf({
     folder,
     tasks,
     cwd: tools.cwd,
-    ...(tools.write === undefined ? {} : { write: tools.write, }),
   },);
   /**
    Milliseconds each target took in the joint call, from Pants' own completed lines.

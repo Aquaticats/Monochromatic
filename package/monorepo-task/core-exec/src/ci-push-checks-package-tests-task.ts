@@ -98,11 +98,6 @@ const LOG_LINE_LIMIT = 32_000;
 //region What a test run answers
 
 /**
- Where one run's output goes as it arrives.
- */
-export type OutputWriter = (text: string,) => void;
-
-/**
  What one package's test task left: its exit status and everything it printed.
  */
 export type PackageTestRun = {
@@ -127,7 +122,6 @@ export type PackageTestRunner = (request: {
   readonly folder: string;
   readonly cwd: string;
   readonly environment?: Readonly<Record<string, string>>;
-  readonly write?: OutputWriter;
 }) => Promise<PackageTestRun>;
 
 //endregion What a test run answers
@@ -204,7 +198,7 @@ export async function runStreamed({
   readonly limitMilliseconds?: number | typeof TASK_ENDS_ITSELF;
   readonly heldOutputMilliseconds?: number;
   readonly environment?: Readonly<Record<string, string>>;
-  readonly write?: OutputWriter;
+  readonly write?: (text: string,) => void;
 },): Promise<PackageTestRun> {
   /**
    Where the program's output goes: the given writer, or the step's standard output.
@@ -326,12 +320,10 @@ export async function runNeededStep({
   step,
   cwd,
   limitMilliseconds,
-  write,
 }: {
   readonly step: NeededStep;
   readonly cwd: string;
   readonly limitMilliseconds?: number;
-  readonly write?: OutputWriter;
 },): Promise<PackageTestRun> {
   if (step.kind === 'image') return await runStreamed({
     file: 'podman',
@@ -340,7 +332,6 @@ export async function runNeededStep({
       step.target,
     ],
     cwd,
-    ...(write === undefined ? {} : { write, }),
   },);
   if (step.kind === 'lfs') {
     /**
@@ -354,7 +345,6 @@ export async function runNeededStep({
         '--local',
       ],
       cwd,
-      ...(write === undefined ? {} : { write, }),
     },);
     if (installed.status !== 0) return installed;
     return await runStreamed({
@@ -365,7 +355,6 @@ export async function runNeededStep({
         `--include=${step.target}`,
       ],
       cwd,
-      ...(write === undefined ? {} : { write, }),
     },);
   }
   return await runStreamed({
@@ -373,7 +362,6 @@ export async function runNeededStep({
     args: pantsExportCodegenArgsOf({ task: step.target, },),
     cwd,
     ...(limitMilliseconds === undefined ? {} : { limitMilliseconds, }),
-    ...(write === undefined ? {} : { write, }),
   },);
 }
 
@@ -397,19 +385,16 @@ export async function runPackageTest({
   folder,
   cwd,
   environment = {},
-  write,
 }: {
   readonly folder: string;
   readonly cwd: string;
   readonly environment?: Readonly<Record<string, string>>;
-  readonly write?: OutputWriter;
 },): Promise<PackageTestRun> {
   return await runStreamed({
     file: PANTS_PROGRAM,
     args: pantsExportCodegenArgsOf({ task: packageUnitTestTaskOf({ folder, },), },),
     cwd,
     environment,
-    ...(write === undefined ? {} : { write, }),
   },);
 }
 
