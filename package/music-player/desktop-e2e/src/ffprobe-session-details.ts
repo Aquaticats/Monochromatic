@@ -1,5 +1,6 @@
 /**
- Opening File details of the refused and ordinary tracks in the ffprobe session.
+ Read the finished File details card on the screen.
+ A slow disk can still show the loading state, so wait for the new result.
 
  @packageDocumentation
  */
@@ -14,13 +15,17 @@ import {
   isMenuClosed,
   menuHasFirstRow,
 } from './conditions.ts';
+import { expect, } from './errors.ts';
 import {
-  expect,
-} from './errors.ts';
-import {
-  focusTrackList,
-  waitForRingTitle,
+  type DetailsTrack,
+  selectDetailsTrack,
 } from './ffprobe-session-steps.ts';
+import { expectOnlyControl, } from './ffprobe-stand-in.ts';
+import {
+  lettersOf,
+  wordsDrawnIn,
+} from './image-words.ts';
+import { WIDE_WINDOW, } from './layout.ts';
 import {
   countLogLines,
   waitForLogLines,
@@ -33,163 +38,116 @@ import {
 } from './timing.ts';
 
 /**
- Opens the track menu with its first row highlighted.
-
- @param session - the running session
-
- @example
- ```ts
- await openTrackMenu(session,);
- ```
+ The centered card in file_details.slint has a maximum width of 840 px.
+ Its height varies with the number of fields.
  */
-async function openTrackMenu(session: Session,): Promise<void> {
+const CARD_WIDTH = 840;
+
+/**
+ The app logs this when it installs the facts for one dialog.
+ */
+const DETAILS_SHOWN = 'file details shown';
+
+/**
+ Opens File details from the focused row and waits for a fresh result.
+
+ @param session - player with the intended track selected
+
+ @throws CheckFailureError when the menu or facts fail to appear
+ */
+async function openDetails(session: Session,): Promise<void> {
   await press({
     session,
-    act: chordKeys({
-      mods: ['alt',],
-      key: 'enter',
-    },),
+    act: chordKeys({ mods: ['alt',], key: 'enter', },),
     until: menuHasFirstRow,
     what: 'the track menu with its first row highlighted',
   },);
-}
-
-/**
- Chooses File details from the open track menu.
-
- @param session - the running session
-
- @example
- ```ts
- await chooseFileDetails(session,);
- ```
- */
-async function chooseFileDetails(session: Session,): Promise<void> {
+  /**
+   Ignore results from other rows in the same session.
+   */
+  const previous = await countLogLines({ session, text: DETAILS_SHOWN, },);
   await press({
     session,
     act: tapKey('d',),
     until: isMenuClosed,
     what: 'the menu closing after D opens File details',
   },);
-}
-
-/**
- Selects the refused track from the track list and opens its File details.
-
- @param session - the running session
-
- @throws CheckFailureError when the menu does not close or the reading line never appears
-
- @example
- ```ts
- await showRefusedFileDetails(session,);
- ```
- */
-export async function showRefusedFileDetails(session: Session,): Promise<void> {
-  await focusTrackList(session,);
-  await session.tap('home',);
-  await waitForRingTitle({
-    session,
-    text: 'refused',
-    what: 'Home selecting the refused file',
-  },);
-  await openTrackMenu(session,);
-  await chooseFileDetails(session,);
-  /**
-   Whether the app logged the reading line in time.
-   */
-  const reading = await waitForLogLines({
-    session,
-    text: 'file details reading',
-    atLeast: 1,
-    timeoutMs: STATE_TIMEOUT_MS,
-  },);
   expect({
-    condition: reading,
-    message: 'File details of the refused file never entered the reading state',
+    condition: await waitForLogLines({
+      session,
+      text: DETAILS_SHOWN,
+      atLeast: previous + 1,
+      timeoutMs: STATE_TIMEOUT_MS,
+    },),
+    message: 'File details never showed the selected file’s facts',
   },);
 }
 
 /**
- Selects the ordinary track, opens its File details, and checks that it shows without entering the reading state.
+ Verifies the rendered sound fields and the absence of any ffprobe calls by the app.
 
- @param session - the running session
+ @param session - player whose track list is open
 
- @returns how many reading lines the session had before the ordinary file's dialog opened
+ @param track - file to select independently of the preceding check
 
- @throws CheckFailureError when the dialog never shows or enters the reading state
+ @param required - visible field values whose punctuation and whitespace may vary
+
+ @param record - runner's control invocation followed by any unexpected calls
+
+ @returns words read from the dialog
+
+ @throws CheckFailureError when the dialog omits a fact or the app runs ffprobe
 
  @example
  ```ts
- await showOrdinaryFileDetails(session,);
+ await checkDetails({ session, track: '01 damaged.mka', required: ['Unknown',], record, },);
  ```
  */
-export async function showOrdinaryFileDetails(session: Session,): Promise<number> {
-  await session.tap('escape',);
-  await wait(EFFECT_SETTLE_MS,);
-  await focusTrackList(session,);
-  /**
-   State after the refused dialog closed.
-   */
-  const afterEscape = await session.last();
-  /**
-   Title of the row under the ring after the dialog closed.
-   */
-  const ringTitle = afterEscape.ring_track_title;
-  if (!ringTitle.includes('ordinary',)) {
-    if (!ringTitle.includes('refused',)) {
-      await session.tap('home',);
-      await waitForRingTitle({
-        session,
-        text: 'refused',
-        what: 'Home selecting the refused file again',
+export async function checkDetails(
+  {
+    session,
+    track,
+    required,
+    record,
+  }: {
+    readonly session: Session;
+    readonly track: DetailsTrack;
+    readonly required: readonly string[];
+    readonly record: string;
+  },
+): Promise<string> {
+  await selectDetailsTrack({ session, track, },);
+  await openDetails(session,);
+  try {
+    // The log precedes the next frame of the compositor.
+    await wait(EFFECT_SETTLE_MS,);
+    /**
+     The title in the screenshot must belong to the row the keyboard selected.
+     */
+    const shot = await session.shot(`file-details-${track.split(' ',)[0]}`,);
+    /**
+     Read the card rather than accepting a line about opening it.
+     */
+    const words = await wordsDrawnIn({
+      shot,
+      box: {
+        x: (WIDE_WINDOW.width - CARD_WIDTH) / 2,
+        y: 0,
+        width: CARD_WIDTH,
+        height: WIDE_WINDOW.height,
+      },
+    },);
+    await expectOnlyControl(record,);
+    for (const field of ['Format', 'Sample rate', ...required,]) {
+      expect({
+        condition: words.includes(lettersOf(field,),),
+        message: `File details for ${track} did not show "${field}". Read "${words}" from ${shot}`,
       },);
     }
-    await session.tap('down',);
-    await waitForRingTitle({
-      session,
-      text: 'ordinary',
-      what: 'Down selecting the ordinary file',
-    },);
+    return `${track} showed ${required.join(', ',)} without invoking ffprobe`;
   }
-  await openTrackMenu(session,);
-  /**
-   How many lines of each kind the session logged before the ordinary file's menu choice.
-   */
-  const before = {
-    reading: await countLogLines({
-      session,
-      text: 'file details reading',
-    },),
-    shown: await countLogLines({
-      session,
-      text: 'file details shown',
-    },),
-  };
-  await chooseFileDetails(session,);
-  /**
-   Whether the ordinary file's facts arrived in time.
-   */
-  const shown = await waitForLogLines({
-    session,
-    text: 'file details shown',
-    atLeast: before.shown + 1,
-    timeoutMs: STATE_TIMEOUT_MS,
-  },);
-  expect({
-    condition: shown,
-    message: 'File details of the ordinary file did not show its facts',
-  },);
-  /**
-   How many reading lines the session has now.
-   */
-  const readingAfter = await countLogLines({
-    session,
-    text: 'file details reading',
-  },);
-  expect({
-    condition: readingAfter === before.reading,
-    message: `File details of the ordinary file entered the reading state instead of showing at once (${before.reading} reading lines before, ${readingAfter} after)`,
-  },);
-  return before.reading;
+  finally {
+    await session.tap('escape',);
+    await wait(EFFECT_SETTLE_MS,);
+  }
 }
