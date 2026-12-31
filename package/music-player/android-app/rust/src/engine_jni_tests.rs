@@ -369,3 +369,120 @@ fn a_call_on_a_released_engine_answers_its_harmless_value() {
         handle,
     );
 }
+
+/// Two threads calling the same engine while one releases it are all answered safely.
+#[test]
+fn two_threads_calling_while_the_engine_is_released_are_refused() {
+    // What:     `nativeEngineCreate` gives the handle both threads share.
+    // Why:      Kotlin uses one handle from the main thread and a worker; the guard must hold for both.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const handle = NativeBridge.nativeEngineCreate();
+    // ```
+    let handle: i64 = Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineCreate(
+        unused_env(),
+        unused_class(),
+    );
+    assert_ne!(handle, 0, "the test engine starts");
+    // What:     `std::sync::Barrier::new(3)` holds the main thread and two callers until all three start together.
+    // Why:      The calls and the release overlap rather than running one after another.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const start = new Barrier(3);
+    // ```
+    let start: std::sync::Barrier = std::sync::Barrier::new(3);
+    // What:     `std::thread::scope` joins both caller threads before the block ends.
+    // Why:      The test checks the handle after every caller has finished.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // await Promise.all([caller, caller, release()]);
+    // ```
+    std::thread::scope(|scope| {
+        for _ in 0..2 {
+            // What:     Each caller thread waits for the barrier and calls the handle many times.
+            // Why:      Its calls overlap the other caller and the release on another thread.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // scope.spawn(() => { start.wait(); for (...) { ... } });
+            // ```
+            scope.spawn(|| {
+                start.wait();
+                for _ in 0..200 {
+                    // What:     `nativeEnginePositionSec` answers a finite number whether live or released.
+                    // Why:      A freed-memory read could crash or return garbage here.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const second = NativeBridge.nativeEnginePositionSec(handle);
+                    // ```
+                    let second: f64 =
+                        Java_dev_monochromatic_musicplayer_NativeBridge_nativeEnginePositionSec(
+                            unused_env(),
+                            unused_class(),
+                            handle,
+                        );
+                    assert!(second.is_finite(), "a position is a finite number");
+                    // What:     `nativeEngineSetVolume` and `nativeEnginePlayWhenReady` run alongside it.
+                    // Why:      The mutable and reading entries take turns on the same engine.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // NativeBridge.nativeEngineSetVolume(handle, 0.5);
+                    // const ready = NativeBridge.nativeEnginePlayWhenReady(handle);
+                    // ```
+                    Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineSetVolume(
+                        unused_env(),
+                        unused_class(),
+                        handle,
+                        0.5,
+                    );
+                    let _ready: bool =
+                        Java_dev_monochromatic_musicplayer_NativeBridge_nativeEnginePlayWhenReady(
+                            unused_env(),
+                            unused_class(),
+                            handle,
+                        );
+                }
+            });
+        }
+        start.wait();
+        // What:     `nativeEngineRelease(handle)` removes the engine while the two callers run.
+        // Why:      Calls already inside keep their share; later calls must find no engine.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // NativeBridge.nativeEngineRelease(handle);
+        // ```
+        Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineRelease(
+            unused_env(),
+            unused_class(),
+            handle,
+        );
+    });
+    // What:     After both callers finish, the released handle still answers its no-engine values.
+    // Why:      No caller can keep the engine visible once the release removed it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(!NativeBridge.nativeEnginePlayWhenReady(handle));
+    // ```
+    assert!(
+        !Java_dev_monochromatic_musicplayer_NativeBridge_nativeEnginePlayWhenReady(
+            unused_env(),
+            unused_class(),
+            handle
+        )
+    );
+    assert_eq!(
+        0.0,
+        Java_dev_monochromatic_musicplayer_NativeBridge_nativeEnginePositionSec(
+            unused_env(),
+            unused_class(),
+            handle
+        )
+    );
+}

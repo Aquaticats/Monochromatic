@@ -360,10 +360,10 @@ class RustEngine(context: Context) : AudioEngine {
 
     // What:     `private var handle: Long = NativeBridge.nativeEngineCreate()` declares a private,
     //           REASSIGNABLE `Long` (64-bit) holding the opaque native engine handle, initialised by
-    //           creating the native engine. Sibling `Int` (32-bit) is declined: a native pointer
+    //           creating the native engine. Sibling `Int` (32-bit) is declined: the handle number
     //           needs 64 bits. It is `var` because `release()` later resets it to `0`.
     // Why:      Opaque native engine handle; `0` only if the worker thread could not be spawned.
-    // Gotcha:   `handle` is an opaque pointer, not a number for math; only `== 0L` (invalid) is a
+    // Gotcha:   `handle` is an opaque number, not a number for math; only `== 0L` (invalid) is a
     //           meaningful test.
     //
     // In TS you'd write (pseudocode):

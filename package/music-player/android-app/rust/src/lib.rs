@@ -82,6 +82,19 @@ mod decode;
 #[cfg(any(target_os = "android", test))]
 mod engine;
 /// What:
+///      `mod engine_handles_by_number;` declares the table of living playback engines
+///      (`engine_handles_by_number.rs`).
+/// Why:
+///      Every engine JNI entry looks its handle up there and holds the engine for its call;
+///      a released handle finds none and answers its no-engine value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as engineHandlesByNumber from "./engine_handles_by_number";
+/// ```
+#[cfg(any(target_os = "android", test))]
+mod engine_handles_by_number;
+/// What:
 ///      `mod engine_jni;` declares the playback-engine JNI entry points (`engine_jni.rs`):
 ///           the create,
 ///  load,
@@ -111,10 +124,10 @@ mod engine_jni;
 mod engine_jni_read_ahead;
 /// What:
 ///     `mod engine_jni_read_stopped;` adds the file of that name to the crate,
-///     on Android only (`#[cfg(...)]`).
+///     on Android and in tests on the host.
 /// Why:
-///     The entry for a failed read stands beside `engine_jni.rs`,
-///     which is as long as a file may be.
+///     The entry for a failed read stands beside the other engine JNI entries,
+///     and the host test checks a released handle through it too.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
