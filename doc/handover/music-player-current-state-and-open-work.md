@@ -1,29 +1,92 @@
 # Music player: current state and open work
 
-State of 2026-12-28 04:06 (UTC-05:00).
-The coordinating session wrote it at 03:25 of that day,
-when the owner closed it;
-the section "Before 1.0" came after that.
+State of 2026-12-31T14:06:00-05:00.
 Whoever works on the player next keeps this current,
 and an item that lands is deleted here.
-Nothing was half done at that time:
-no unit,
-agent,
-workflow run or rented machine of that session was left running.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
 the text of the release in [`changelog/0.2.0.md`](../../package/music-player/changelog/0.2.0.md),
 the steps in [the release runbook](../runbook/release-the-music-player.md).
 
-## Embedded audio, 2026-12-31T13:31:34-05:00
+## What the review of 2026-12-31 asked for
 
-The [shared Rust reader](../../package/audio-decode/core-rust/README.md) runs in both apps on `main`.
-Codex implemented playback,
-peak scanning and [File details](../../package/audio-file-facts/core-rust/README.md) under
-[decisions D202 to D204](../../package/music-player/design/decisions.md).
-The [library pass](../../package/audio-decode/core-rust/fixture-audit.md) decoded all 4,431 local files.
-The [timing record](../../package/audio-decode/core-rust.bench/README.md) distinguishes the device revisions.
-The owner said “No need to recheck.”
-No release was requested or published.
+The owner handed over a page of open problems and wrote:
+"Do this.
+You pick your order,
+raise anything you think is sus with me as you go."
+All of it is gathered on the branch `fix/music-player-what-the-review-of-2026-12-31-found`,
+which has `main` with the new decoder in it and is not on `main` itself yet.
+The owner's answers are D205 to D216,
+what Claude settled from them is D217.
+
+Done on that branch,
+in both apps where both had the fault:
+the playing song marked in its row and in Search,
+a song that cannot be played says so,
+Undo that chooses the song again,
+letters that follow the folder names,
+Search after signs and apostrophes,
+measuring that does not pile up behind skipped songs,
+Android's backup with the settings only.
+On the desktop also:
+the end of the seek bar,
+a folder list that stays put,
+tips and selected text in the player's colors,
+the notice about a folder the system does not watch,
+texts a screen reader hears once.
+
+Going on:
+
+- Text that follows the system's size (D205).
+  The table is in,
+  and the system's size is read on Linux but not used yet.
+  Rows,
+  Settings and the controls are being rebuilt with flexboxes and layouts (D214),
+  then the two are joined.
+- Names on two lines in both apps (D207) come after the lists.
+- A new window on a KWin screen of 150 percent
+  ([7354](https://github.com/Aquaticats/Monochromatic/issues/7354)):
+  the first try did not mend the real case.
+- The trash in the Flatpak on Ubuntu 24.04
+  ([7355](https://github.com/Aquaticats/Monochromatic/issues/7355)).
+- One of everything:
+  theme colors and row templates are crates the desktop uses,
+  Android is being moved onto both;
+  the folder letters are next,
+  then queue and session.
+- Android's screens written from the desktop's `.slint` files
+  ([plan](../planning/compose-screens-from-slint-files.md)).
+  The owner tries the generated song list on a phone first.
+- Tests that were ignored,
+  the keyboard suite and the Android device tests in jobs at GitHub,
+  each only if it is worth its cost (AGENTS.md,
+  `XQS`).
+
+When it is all in:
+the push checks,
+one run on Windows and macOS,
+a scan,
+the merge to `main`,
+and a comment on each issue it mends.
+No release (D200).
+
+## The Rust decoder
+
+The [shared Rust reader](../../package/audio-decode/core-rust/README.md) runs in both apps on `main`
+([D202 to D204](../../package/music-player/design/decisions.md)).
+Codex built it,
+and the owner handed that session to the music player session on 2026-12-31 with
+"No need to recheck."
+No release has it.
+
+Two imported decoders in it,
+for AAC and MP3,
+still fail the repository's own checks:
+format,
+Clippy and thousands of missing comments.
+They are not to be excused.
+AAC becomes a package of ours first,
+then MP3,
+then their comments.
 
 ## Before 1.0
 
