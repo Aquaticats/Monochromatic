@@ -43,7 +43,9 @@ import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
 import { heldUntilReleased, } from '../../fixture.stand-in-hold.ts';
 import { LAST_RESORT_MS, } from '../../fixture.test-limits-values.ts';
 import { changeJsonStateFile, } from '../../fixture.json-state-file.ts';
-import { BEAM_STREAM_END_MARKER, } from '../../../dist/final/node/index.mjs';
+// Source import, not the built package entry: the entry takes about 95 ms of
+// CPU to load under bun, paid on every stand-in call.
+import { BEAM_STREAM_END_MARKER, } from './beam-client-end.ts';
 
 //region State
 
