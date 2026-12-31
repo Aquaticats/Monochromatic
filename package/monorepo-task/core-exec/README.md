@@ -3038,20 +3038,21 @@ The check chooser writes the matrix in `check-oxlint-packages-matrix`,
 which the workflow's `matrix.include` expands,
 and every shard reads the same `PACKAGES` plan value and takes its round-robin part of the sorted folders.
 
-`ci-push-checks-oxlint-shards.ts` sizes the shards from GitHub Actions job logs of 2026-12-19:
-run `50496832081` selected 206 packages and spent 1,680.5 seconds of package work between 14:12:44.762Z and
-14:40:45.212Z,
-with 81.8 seconds of job setup before its first package;
-run `50503325331` finished 189 of its 205 selected packages in 1,737.8 seconds before the 30-minute limit ended it.
-Round-robin over the first run's measured package list puts at most 508.1 seconds of package work in one of four shards,
-about 9.8 minutes including setup.
-The plan's target is ten minutes of wall time per shard,
-a third of the job's 30-minute limit,
-and a selection whose measured estimate fits one shard keeps the one-job behaviour.
+`ci-push-checks-oxlint-shards.ts` sizes the shards from two trial runs of 2026-12-31
+that took all 225 packages on one machine with four processors:
+635 seconds of lint with nothing kept from earlier runs (run `53010415521`),
+83 seconds of builds (run `53015007846`),
+and 48 seconds of job setup.
+With the kept results of the slowest rule the lint took 192 seconds and the whole job 331.
+Before,
+the same work took four machines and 1,857 seconds of machine time (run `53008255065`).
+The plan's target is 15 minutes of wall time per shard,
+half of the job's 30-minute limit,
+so one shard holds every package.
 A manual dispatch,
 a schedule run,
 a push to another branch,
-and a push without a usable record select every package and therefore start four shards.
+and a push without a usable record select every package.
 
 `ci-push-checks-oxlint-package-selection.ts` decides which packages a push lints:
 the packages changed since the check's record commit,
@@ -3148,6 +3149,15 @@ a changed root source path maps to the root mark `.`.
 For every selected package with the task it runs Oxlint once,
 through `oxlint-wrapper` with the package folder as its working directory,
 after building the Oxlint config once through Pants target `//package/config/oxlint:build.js.node`.
+All builds the lint reads come first,
+in one Pants call for the imported packages and one for the rest (`ci-push-checks-oxlint-builds.ts`).
+When such a call fails,
+each package is built by itself and tells its own failure.
+Then as many packages are linted at once as the machine has processors.
+
+The rule `prefer-readonly-parameter-types` takes over 95% of the lint time in a package it has not seen.
+Its results are kept between runs
+([the caching policy](../../../doc/decision/ci-caching.md#what-the-slowest-lint-rule-worked-out)).
 For the root mark it derives the root's own files once from `git ls-files`,
 runs `oxlint-wrapper` at the checkout root with those paths as its arguments,
 and prints each of those files as passed when the run is clean;
@@ -3175,7 +3185,7 @@ and the package is recorded red.
 The lint itself needs no task entry,
 because only the wrapper body the root `lint:oxlint` template runs is invoked.
 The linter may work on one package for 300 s,
-where the slowest of 225 took 56 s;
+where the slowest of 225 took 56 s alone;
 then it is ended with everything it started,
 the package is red as stopped,
 and the next one is linted

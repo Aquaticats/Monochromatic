@@ -26,16 +26,15 @@ The same invocation then returned Kubernetes `v1.36.6`.
 The checks at 2026-12-14T02:08:41+00:00 counted zero worker nodes and zero persistent volume claims.
 No cluster change was needed.
 
-## Saved rule and removal
+## Both rules are gone
 
-The saved copy lives in `~/.local/state/monochromatic-dev/git-client-0.6.1-alpha.101-20261214T0201Z/allow-always-simple-home-user-temp-agent-zfs-add-timing-20261214t0100z-bin-kubectl.json`.
-Its SHA-256 is `6d445dadb94133d4840a2cda302a2ab6b793ee052882e3cdbc9526c954eb577c`.
-The same folder holds the command log and reversal instructions under `allow-the-verified-kubectl-at-its-measurement-path.record`.
+Both work folders were deleted after the measurements,
+so neither rule matched anything any more.
+On 2026-12-31 the owner asked for stray OpenSnitch rules to be removed,
+and both went with the rest.
+The installed file for `zfs-add-timing-20261214T0100Z` still matched its saved copy just before that.
+See [which rules count as stray](opensnitch-1-8-auto-reject-blocks-toolchain-updates.md#stray-rules-removed-at-2026-12-31t131330-0500).
 
-When retiring this path,
-compare the installed file with the saved copy.
-If the two match,
-remove just this JSON file and verify that the daemon saw the removal.
-If they differ,
-review the later changes first.
-See [how OpenSnitch watches the rules folder](opensnitch-1-8-auto-reject-blocks-toolchain-updates.md#live-reload-handles-only-write-and-remove).
+The saved copy and the command log stay in
+`~/.local/state/monochromatic-dev/git-client-0.6.1-alpha.101-20261214T0201Z/`.
+A `kubectl` in a new work folder asks again.
