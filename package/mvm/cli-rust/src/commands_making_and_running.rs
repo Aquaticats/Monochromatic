@@ -45,6 +45,8 @@ use clap::{
 /// import { fromOption, imageOption, ... } from './command_options.ts';
 /// ```
 use crate::command_options::{
+    MINIMUM_COUNT,
+    MINIMUM_QUOTA_WAIT_SECONDS,
     flag_option,
     from_option,
     image_option,
@@ -52,8 +54,6 @@ use crate::command_options::{
     memory_option,
     needs_vm_option,
     network_option,
-    MINIMUM_COUNT,
-    MINIMUM_QUOTA_WAIT_SECONDS,
     no_run_report_option,
     quota_wait_seconds_option,
     ranged_integer_option,
