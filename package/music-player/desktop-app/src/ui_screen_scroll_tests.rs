@@ -422,7 +422,10 @@ fn row_at_px_finds_the_row_that_contains_an_offset() {
         track_row_heights_px().0,
         track_row_heights_px().0 + track_row_heights_px().2,
         track_row_heights_px().0 + track_row_heights_px().2 + track_row_heights_px().1,
-        track_row_heights_px().0 + track_row_heights_px().2 + track_row_heights_px().1 + track_row_heights_px().0,
+        track_row_heights_px().0
+            + track_row_heights_px().2
+            + track_row_heights_px().1
+            + track_row_heights_px().0,
     ];
     assert_eq!(row_at_px(&tops, tops[0]), 0);
     assert_eq!(row_at_px(&tops, tops[1] - 0.1), 0);
@@ -438,7 +441,11 @@ fn row_at_px_finds_the_row_that_contains_an_offset() {
 
 #[test]
 fn row_at_px_clamps_a_bounce_above_the_list_and_a_scroll_past_the_end() {
-    let tops = [0.0, track_row_heights_px().0, track_row_heights_px().0 + track_row_heights_px().2];
+    let tops = [
+        0.0,
+        track_row_heights_px().0,
+        track_row_heights_px().0 + track_row_heights_px().2,
+    ];
     assert_eq!(
         row_at_px(&tops, -30.0),
         0,
@@ -460,7 +467,11 @@ fn row_at_px_of_an_empty_list_is_the_first_row() {
 
 #[test]
 fn top_of_px_gives_the_start_of_a_row_and_the_end_of_the_content_past_the_last() {
-    let tops = [0.0, track_row_heights_px().0, track_row_heights_px().0 + track_row_heights_px().2];
+    let tops = [
+        0.0,
+        track_row_heights_px().0,
+        track_row_heights_px().0 + track_row_heights_px().2,
+    ];
     assert_eq!(top_of_px(&tops, 0), tops[0]);
     assert_eq!(top_of_px(&tops, 1), tops[1]);
     assert_eq!(top_of_px(&tops, 2), tops[2]);

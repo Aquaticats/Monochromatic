@@ -47,7 +47,11 @@ pub fn track_row_heights_px() -> (f32, f32, f32) {
     let factor: f32 = crate::ui_text_scale::factor();
     let table: [f32; 9] = music_player::text_scale::table_for_factor(factor);
     let title_px: f32 = crate::ui_screen::read_state(|state| {
-        return f32::from(state.text_sizes.get(music_player::text_size::TextElement::TrackTitle));
+        return f32::from(
+            state
+                .text_sizes
+                .get(music_player::text_size::TextElement::TrackTitle),
+        );
     });
     // The title line: `TextSize.line-height(TextSize.track-title)` in `ui/text_size.slint`.
     let title_line: f32 = (music_player::text_scale::scaled_px(title_px, &table) * 1.3).max(24.0);

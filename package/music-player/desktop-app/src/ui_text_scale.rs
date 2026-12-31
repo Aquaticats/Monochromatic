@@ -101,7 +101,10 @@ pub(crate) fn set_text_scale(
     let top_row: Option<usize> = if previous_factor != text_scale && !rows.is_empty() {
         let offset: f32 = -app.global::<crate::TrackLayout>().get_scroll_y();
         let old_tops: Vec<f32> = crate::ui_screen_scroll::row_tops_px(&rows);
-        Some(crate::ui_screen_scroll::row_at_px(&old_tops, offset.max(0.0)))
+        Some(crate::ui_screen_scroll::row_at_px(
+            &old_tops,
+            offset.max(0.0),
+        ))
     } else {
         None
     };

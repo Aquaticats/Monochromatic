@@ -82,7 +82,12 @@ fn lines(
     {
         return (Arc::clone(&drawn.data), Arc::clone(held));
     }
-    let made: Arc<Flow> = Arc::new(Flow::new(rows_of(&drawn.data), line_width, heading_height, name_height));
+    let made: Arc<Flow> = Arc::new(Flow::new(
+        rows_of(&drawn.data),
+        line_width,
+        heading_height,
+        name_height,
+    ));
     drawn.flow = Some(Arc::clone(&made));
     return (Arc::clone(&drawn.data), made);
 }

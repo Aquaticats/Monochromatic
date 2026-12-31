@@ -144,7 +144,12 @@ fn make(mut order: Order) -> Made {
             widths: &data.widths,
             rows: &data.rows,
         };
-        lines = Some(Arc::new(flow::Flow::new(rows, line_width, heading_height, name_height)));
+        lines = Some(Arc::new(flow::Flow::new(
+            rows,
+            line_width,
+            heading_height,
+            name_height,
+        )));
     }
     tracing::debug!(
         rows = data.rows.len(),

@@ -17,20 +17,20 @@
 
 /// Imports the element handle that gives the page's box in the window.
 use i_slint_backend_testing::ElementHandle;
-/// Imports the window inner state so the test can walk items from the window root.
-use i_slint_core::window::WindowInner;
+/// Imports the absolute window position helper.
+use i_slint_core::builtin_functions::item_absolute_position;
 /// Imports the item handle that walks an item's children.
 use i_slint_core::item_tree::ItemRc;
-/// Imports the orientation the layout question takes.
-use i_slint_core::layout::Orientation;
 /// Imports the two builtin text item types so the walk reads the drawn string.
 use i_slint_core::items::{
     ComplexText,
     ItemRef,
     SimpleText,
 };
-/// Imports the absolute window position helper.
-use i_slint_core::builtin_functions::item_absolute_position;
+/// Imports the orientation the layout question takes.
+use i_slint_core::layout::Orientation;
+/// Imports the window inner state so the test can walk items from the window root.
+use i_slint_core::window::WindowInner;
 /// Imports the component handle that reaches the window's globals.
 use slint::ComponentHandle;
 /// Imports the model wrappers for the Search result rows.
@@ -41,14 +41,6 @@ use slint::{
 
 /// Imports the window under test.
 use crate::AppWindow;
-/// Imports the text scale entry point.
-use crate::ui_text_scale::set_text_scale;
-/// Imports the window builder and timer helpers shared by window tests.
-use crate::ui_test_support::{
-    advance,
-    fresh_window_at,
-    settle,
-};
 /// Imports the track row type so the height test can read what the window shows.
 use crate::ui_screen_rows::ListRow;
 /// Imports the row geometry rules the window and the markup share.
@@ -58,6 +50,14 @@ use crate::ui_screen_scroll::{
     row_offset_px,
     row_tops_px,
 };
+/// Imports the window builder and timer helpers shared by window tests.
+use crate::ui_test_support::{
+    advance,
+    fresh_window_at,
+    settle,
+};
+/// Imports the text scale entry point.
+use crate::ui_text_scale::set_text_scale;
 
 /// The factors the tests check:
 /// 100,
@@ -170,7 +170,10 @@ fn collect_texts(
             let height = geometry.size.height;
             let adapter = WindowInner::from_pub(app.window()).window_adapter();
             let borrowed = item.borrow();
-            let natural = borrowed.as_ref().layout_info(Orientation::Vertical, width, &adapter, item);
+            let natural =
+                borrowed
+                    .as_ref()
+                    .layout_info(Orientation::Vertical, width, &adapter, item);
             texts.push(DrawnText {
                 words,
                 x: position.x,
@@ -237,10 +240,10 @@ fn check_page(
     }
     for (index, first) in texts.iter().enumerate() {
         for second in texts.iter().skip(index + 1) {
-            let overlap_width = (first.x + first.width).min(second.x + second.width)
-                - first.x.max(second.x);
-            let overlap_height = (first.y + first.height).min(second.y + second.height)
-                - first.y.max(second.y);
+            let overlap_width =
+                (first.x + first.width).min(second.x + second.width) - first.x.max(second.x);
+            let overlap_height =
+                (first.y + first.height).min(second.y + second.height) - first.y.max(second.y);
             if overlap_width > OVERLAP_TOLERANCE_PX && overlap_height > OVERLAP_TOLERANCE_PX {
                 faults.push(format!(
                     "{page}: {:?} ({:.1},{:.1}) {:.1}x{:.1} overlaps {:?} ({:.1},{:.1}) {:.1}x{:.1} by {:.1} by {:.1} px",
@@ -289,7 +292,10 @@ fn load_names(
         .map(|name| return std::path::PathBuf::from("/nonexistent-library").join(name))
         .collect();
     crate::ui_screen::apply_update(app, &music_player::command::Update::Library(paths.into()));
-    crate::ui_screen::apply_update(app, &music_player::command::Update::Queue(names.to_vec().into()));
+    crate::ui_screen::apply_update(
+        app,
+        &music_player::command::Update::Queue(names.to_vec().into()),
+    );
     crate::ui_screen::apply_update(
         app,
         &music_player::command::Update::NowPlaying {
@@ -411,16 +417,18 @@ fn rust_track_row_heights_match_the_drawn_rows_at_each_scale() {
         set_text_scale(&app, factor);
         crate::ui_screen::project(&app);
         advance(64);
-        let rows: Vec<ListRow> = crate::ui_screen::read_state(|state| return state.shown_rows.clone());
+        let rows: Vec<ListRow> =
+            crate::ui_screen::read_state(|state| return state.shown_rows.clone());
         let tops: Vec<f32> = row_tops_px(&rows);
         let scroll: f32 = (-app.global::<crate::TrackLayout>().get_scroll_y()).max(0.0);
         let first: usize = row_at_px(&tops, scroll);
-        let mut drawn: Vec<(f32, f32)> = ElementHandle::find_by_element_id(&app, "TrackListPane::item")
-            .map(|element| {
-                let position = element.absolute_position();
-                return (position.y, element.size().height);
-            })
-            .collect();
+        let mut drawn: Vec<(f32, f32)> =
+            ElementHandle::find_by_element_id(&app, "TrackListPane::item")
+                .map(|element| {
+                    let position = element.absolute_position();
+                    return (position.y, element.size().height);
+                })
+                .collect();
         drawn.sort_by(|left, right| return left.0.total_cmp(&right.0));
         if drawn.len() < rows.len().min(4) {
             faults.push(format!("factor {factor}: only {} rows drawn", drawn.len()));
@@ -547,21 +555,35 @@ fn write_pictures_at_width(
     crate::ui_screen::project(&rendered.app);
     rendered.wait(64);
     let frame = rendered.frame();
-    write_ppm(&folder, &format!("folder-picker-{width_name}-200.ppm"), &frame);
+    write_ppm(
+        &folder,
+        &format!("folder-picker-{width_name}-200.ppm"),
+        &frame,
+    );
     crate::ui_screen::update_state(|state| {
         state.route = crate::ui_screen_view::Route::Search;
     });
-    rendered.app.set_search_rows(ModelRc::new(VecModel::from(search_rows())));
+    rendered
+        .app
+        .set_search_rows(ModelRc::new(VecModel::from(search_rows())));
     rendered.app.set_search_status_title("No matches".into());
-    rendered.app.set_search_status_detail("Try a shorter word.".into());
+    rendered
+        .app
+        .set_search_status_detail("Try a shorter word.".into());
     crate::ui_screen::project(&rendered.app);
     rendered.wait(64);
     let frame = rendered.frame();
     write_ppm(&folder, &format!("search-{width_name}-200.ppm"), &frame);
-    rendered.app.set_search_rows(ModelRc::new(VecModel::from(Vec::new())));
+    rendered
+        .app
+        .set_search_rows(ModelRc::new(VecModel::from(Vec::new())));
     rendered.wait(64);
     let frame = rendered.frame();
-    write_ppm(&folder, &format!("search-empty-{width_name}-200.ppm"), &frame);
+    write_ppm(
+        &folder,
+        &format!("search-empty-{width_name}-200.ppm"),
+        &frame,
+    );
 }
 
 /// Saves the narrow pictures of the three pages at 200 percent when `MP_GROWTH_PICTURE_DIR` names a folder.
