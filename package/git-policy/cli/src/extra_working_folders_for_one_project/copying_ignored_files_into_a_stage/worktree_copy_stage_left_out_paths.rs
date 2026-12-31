@@ -26,6 +26,9 @@ use std::path::{
     PathBuf,
 };
 
+/// The start of the name an earlier release gave a snapshot of a source made ahead of an add.
+const AHEAD_PREFIX: &str = ".cli-git-worktree-ahead-";
+
 /// What:
 ///  The registered roots strictly nested under the source,
 /// and the stage container,
@@ -86,8 +89,7 @@ pub(super) fn nested_under(
 /// ```
 pub(super) fn starts_private_stage(component: &[u8]) -> bool {
     return component.starts_with(STAGE_PREFIX.as_bytes())
-        || component
-            .starts_with(crate::extra_working_folders_for_one_project::naming_a_copy_made_ahead_and_asking_the_service_for_one::worktree_snapshot_ahead_names::AHEAD_PREFIX.as_bytes());
+        || component.starts_with(AHEAD_PREFIX.as_bytes());
 }
 
 /// What:

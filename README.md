@@ -352,53 +352,24 @@ pants --no-pantsd export-codegen //package/done/app:build
 
 ## Project structure
 
-```text
-package/
-  agent-harness-shared/     Shared agent-harness plugin logic (session discovery,
-                              usage projection, shell-command analysis)
-  build-tool/               Build tooling (CSS processor)
-  claude-code-plugin/       Claude Code plugins and hooks (guardrail, statusline,
-                              bash-output-filter, claude-spawn)
-  cli/                      CLI tools (mvm, terminal-exec, fy, rgffplay,
-                              markdown-lint, mutation-test, unused-export,
-                              WireGuard helpers, forbidden-strings scanner,
-                              nested Wayland compositor)
-  config/                   Shared configurations (cosign, dotfiles, dprint, oxlint,
-                              rolldown, tofu, typescript, lfs-r2-worker)
-  dev-script/               Developer utilities (file-enforcer, catalog-tighten,
-                              deps-cube, page-weight)
-  figma/                    Figma and Penpot tooling (kiwi parser, to-penpot converter)
-  fuzz/                     Coverage-guided fuzzing harnesses (forbidden-strings)
-  git-policy/               Policy-aware git wrapper (native Rust executable) and its fuzz sidecar
-  intellij-plugin/          IntelliJ plugins (islands-black theme)
-  kwin/                     KWin scripting (key-helper script and service)
-  learning/                 Learning exercises (rust)
-  linter/                   Custom linters (unified Rust/Markdown linter, Kotlin linter)
-  mcp/                      Model Context Protocol servers (stdio framework, mvm)
-  module/                   Core TypeScript libraries (logger, test harness, observable,
-                              memoize, css/jsonc/toml editing, image diff, kv-store)
-  music-player/             Folder-based player (Slint desktop and Kotlin Android,
-                              shared Rust libraries for peak measurement, heading layout and desktop Search)
-  ownership-marker/         Ownership boundary markers (foreign-borrowed)
-  oxlint-plugin/            Custom Oxlint plugins (tsdoc, no-restricted-syntax,
-                              stylistic, prefer-readonly-parameter-type, test-import)
-  pi-plugin/                Pi coding-agent plugins (advisor, guardrail, statusline,
-                              spawn)
-  pi-shared/                Shared Pi plugin logic (model selection, model review)
-  rolldown-plugin/          Rolldown/tsdown plugins (import-attributes)
-  rust-module/              Rust libraries (forbidden-regex, jsonc-edit)
-  search-fetch/             Web search and page fetch (core, mcp, pi-plugin, dsh-plugin)
-  shim/                     API-compatible dependency shims
-  ssg/                      Static site generator for aquati.cat
-  stub/                     Dependency blocklist stubs
-  test-fixture/             Test fixtures for CSS imports, oxlint rules, and toml-edit
-  typeface/                 Custom fonts (aquaticat geometric typeface)
-  webapp-productivity/      Productivity apps (done, doodle widget, rss, wc)
-package-paused/             Paused packages (inference-canary, monochromatic stylesheet,
-                              webapp-forge, webapp-search, webapp-edu, hall-monitor,
-                              editord, file manager, terminal, vmsync, vm-builder,
-                              watch-restart)
-package-deprecated/         Deprecated packages retained for reference
+- [`package/`](package/) holds the active and the quiet packages.
+  Its first level names a subject,
+  and each folder below a subject is one package:
+  `package/mvm/cli` is the command line of `mvm`.
+- [`package-paused/`](package-paused/) and [`package-deprecated/`](package-deprecated/) hold the other two states;
+  [what each of the four means](doc/decision/when-a-package-is-active-quiet-paused-or-deprecated.md).
+- [`doc/`](doc/) holds what concerns the whole repository:
+  decisions,
+  plans,
+  runbooks and handovers.
+  A package's own documents lie beside its code.
+
+The `description` in a package's `package.json` or `Cargo.toml` says in one line what it does.
+This prints them all:
+
+```sh
+# Run from the repository root
+rg --sort path --max-count 1 --glob package.json --glob Cargo.toml '^\s*"?description"?\s*[:=]' package
 ```
 
 ## Technical stack

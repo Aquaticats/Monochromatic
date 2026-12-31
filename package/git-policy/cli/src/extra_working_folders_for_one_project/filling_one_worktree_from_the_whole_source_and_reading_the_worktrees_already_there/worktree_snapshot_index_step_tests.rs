@@ -127,7 +127,6 @@ fn the_index_a_source_with_changes_installs_keeps_the_fields_that_prove_an_edit(
         &held,
         Some(seed.as_slice()),
         &content_environment(),
-        None,
         &std::collections::HashSet::new(),
     )
     .expect("the index installs");
@@ -298,7 +297,6 @@ fn the_index_the_snapshot_installs_vouches_for_no_path_the_fence_leaves_to_git()
         &held,
         None,
         &content_environment(),
-        None,
         &written,
     )
     .expect("the index installs");

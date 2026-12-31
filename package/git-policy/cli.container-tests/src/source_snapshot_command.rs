@@ -41,18 +41,29 @@ use crate::sidecar_locks_cargo::CARGO_QUERY_BOUND;
 /// // import { spawn } from 'node:child_process';
 /// ```
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-/// Import ordered maps for an explicit child environment.
-use std::collections::BTreeMap;
 /// What:
-///  `Command` builds a process from an argument array without a shell.
+///  `signal_name_or_its_number` turns a terminating signal number into Node's `SIGTERM`-style name.
 /// Why:
-///  The fixture arguments include shell metacharacters that must stay single arguments.
+///  The refusal sentence names a signal as Node does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // spawn(command, args, { cwd, env });
+/// import { signalNameOrItsNumber } from '@monochromatic-dev/starting-and-watching-programs';
 /// ```
-use std::process::Command;
+use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name_or_its_number;
+
+/// Import ordered maps for an explicit child environment.
+use std::collections::BTreeMap;
+/// What:
+///  `ExitStatusExt` exposes the signal number when a signal ended a child.
+/// Why:
+///  The refusal sentence names a signal as Node does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // child.signalCode;
+/// ```
+use std::os::unix::process::ExitStatusExt;
 /// What:
 ///  `Path` is a borrowed filesystem path.
 /// Why:
@@ -64,6 +75,16 @@ use std::process::Command;
 /// ```
 use std::path::Path;
 /// What:
+///  `Command` builds a process from an argument array without a shell.
+/// Why:
+///  The fixture arguments include shell metacharacters that must stay single arguments.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // spawn(command, args, { cwd, env });
+/// ```
+use std::process::Command;
+/// What:
 ///  `Stdio` selects the null input stream.
 /// Why:
 ///  A captured child never waits on the caller's terminal input.
@@ -73,16 +94,6 @@ use std::path::Path;
 /// // stdio: ['ignore', 'pipe', 'pipe'];
 /// ```
 use std::process::Stdio;
-/// What:
-///  `ExitStatusExt` exposes the signal number when a signal ended a child.
-/// Why:
-///  The refusal sentence names a signal as Node does.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // child.signalCode;
-/// ```
-use std::os::unix::process::ExitStatusExt;
 
 /// What:
 ///  `CommandOutput` holds the captured streams and exit code of one step.
@@ -101,44 +112,6 @@ pub struct CommandOutput {
     pub stdout: String,
     /// Captured standard error decoded as lossy UTF-8.
     pub stderr: String,
-}
-
-/// What:
-///  Map one signal number to the Node signal name used in a refusal.
-/// Why:
-///  The captured refusal sentence writes `signal <name>`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // outcome.signal ?? 'none'
-/// ```
-fn signal_name(signal: i32) -> String {
-    // Match the common POSIX signal numbers to Node's names.
-    let name: &str = match signal {
-        1 => "SIGHUP",
-        2 => "SIGINT",
-        3 => "SIGQUIT",
-        4 => "SIGILL",
-        5 => "SIGTRAP",
-        6 => "SIGABRT",
-        7 => "SIGBUS",
-        8 => "SIGFPE",
-        9 => "SIGKILL",
-        10 => "SIGUSR1",
-        11 => "SIGSEGV",
-        12 => "SIGUSR2",
-        13 => "SIGPIPE",
-        14 => "SIGALRM",
-        15 => "SIGTERM",
-        17 => "SIGCHLD",
-        18 => "SIGCONT",
-        19 => "SIGSTOP",
-        20 => "SIGTSTP",
-        21 => "SIGTTIN",
-        22 => "SIGTTOU",
-        _ => return format!("SIG{signal}"),
-    };
-    return String::from(name);
 }
 
 /// What:
@@ -220,7 +193,7 @@ pub fn run_command_in_environment(
     // Report a nonzero status or signal with the captured standard error.
     if !output.status.success() {
         let status: Option<i32> = output.status.code();
-        let signal: Option<String> = output.status.signal().map(signal_name);
+        let signal: Option<String> = output.status.signal().map(signal_name_or_its_number);
         return Err(SourceSnapshotError::CommandFailed {
             step,
             status,

@@ -135,32 +135,3 @@ impl CommandOutcome {
         };
     }
 }
-
-/// What:
-///  Maps a Unix signal number to the name Node reports.
-/// Why:
-///  the TypeScript's `signalCode` is a name such as `SIGTERM`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// child.signalCode // 'SIGTERM'
-/// ```
-pub(super) fn signal_name(number: i32) -> String {
-    // What: `match` maps the common signals and falls back to the number.
-    // Why:  the named signals are what a stopped child reports.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return SIGNAL_NAMES[number] ?? `SIG${number}`;
-    // ```
-    return match number {
-        1 => String::from("SIGHUP"),
-        2 => String::from("SIGINT"),
-        3 => String::from("SIGQUIT"),
-        6 => String::from("SIGABRT"),
-        9 => String::from("SIGKILL"),
-        13 => String::from("SIGPIPE"),
-        15 => String::from("SIGTERM"),
-        other => format!("SIG{other}"),
-    };
-}
