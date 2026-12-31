@@ -1515,28 +1515,10 @@ impl Decoder {
     }
 }
 
+/// What:
+///     Unit tests for the decoder state in this module.
+/// Why:
+///     The rule `rust/tests-in-sidecars` keeps test code out of the shipped frame module.
 #[cfg(test)]
-mod profile_history_tests {
-    use super::*;
-
-    #[test]
-    fn allocate_only_the_history_the_profile_reads() {
-        for profile in [aot::AAC_LC, aot::AAC_MAIN, aot::AAC_LTP] {
-            let element = Element::new(profile);
-            for channel in element.ch {
-                assert_eq!(
-                    channel.ltp_state.len(),
-                    if profile == aot::AAC_LTP { 3 * 1024 } else { 0 }
-                );
-                assert_eq!(
-                    channel.pred.len(),
-                    if profile == aot::AAC_MAIN {
-                        MAX_PREDICTORS
-                    } else {
-                        0
-                    }
-                );
-            }
-        }
-    }
-}
+#[path = "mod_tests.rs"]
+mod tests;
