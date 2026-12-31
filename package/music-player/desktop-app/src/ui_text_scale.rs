@@ -112,6 +112,12 @@ pub(crate) fn set_text_scale(
     };
     FACTOR.set(text_scale);
     set_text_scale_on(app, text_scale);
+    if let Some(index) = top_row {
+        let new_offset: f32 = crate::ui_screen_scroll::row_offset_px(&rows, index);
+        crate::ui_lists::publish_track_layout(app, &rows);
+        app.set_scroll_offset(new_offset);
+        app.set_scroll_tick(app.get_scroll_tick() + 1);
+    }
 }
 
 /// What:
@@ -139,12 +145,6 @@ pub(crate) fn set_text_scale_on<C>(
     let values: Vec<f32> = table.to_vec();
     app.global::<Sp>()
         .set_to(ModelRc::new(VecModel::from(values)));
-    if let Some(index) = top_row {
-        let new_offset: f32 = crate::ui_screen_scroll::row_offset_px(&rows, index);
-        crate::ui_lists::publish_track_layout(app, &rows);
-        app.set_scroll_offset(new_offset);
-        app.set_scroll_tick(app.get_scroll_tick() + 1);
-    }
 }
 
 /// What:

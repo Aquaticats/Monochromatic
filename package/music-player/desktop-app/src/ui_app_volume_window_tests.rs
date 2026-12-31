@@ -18,9 +18,9 @@ use music_player::settings_layout::{
     ICON_DIAMETER,
     ICON_X_FROM_EDGE,
     ROW_GAP,
-    row_height,
     SIDE_MARGIN,
     TITLE_X_FROM_EDGE,
+    row_height,
 };
 use slint::platform::{
     PointerEventButton,

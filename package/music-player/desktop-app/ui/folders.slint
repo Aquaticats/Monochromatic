@@ -77,8 +77,8 @@ export global PickerLayout {
     }
     // New scroll offset of the rail, from the top and positive down, that shows the first through last letter in view whole.
     // Takes the names scroll offset and view height, the line width and heading height, the rail's offset, height and cell height.
-    pure callback rail-offset(length, length, length, length, int, length, length, length) -> length;
-    rail-offset(scroll, view, line-width, heading-height, generation, offset, height, cell-height) => {
+    pure callback rail-offset(length, length, length, length, length, int, length, length, length) -> length;
+    rail-offset(scroll, view, line-width, heading-height, name-height, generation, offset, height, cell-height) => {
         return offset;
     }
 }
@@ -215,6 +215,7 @@ export component FolderPickerPane inherits Rectangle {
             names-flick.height,
             root.line-width,
             root.heading-height,
+            root.name-height,
             PickerLayout.generation,
             -rail.content-y,
             rail.height,

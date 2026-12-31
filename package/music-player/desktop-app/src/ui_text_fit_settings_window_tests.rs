@@ -22,8 +22,8 @@ use crate::ui_render_support::Rendered;
 /// Imports the window builder,
 /// the library loader and the key helper.
 use crate::ui_test_support::{
-    load_library,
     RecordingHost,
+    load_library,
 };
 /// Imports the text walker that refuses a cut or overlapping text.
 use crate::ui_text_fit::{

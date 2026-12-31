@@ -36,13 +36,13 @@ use i_slint_backend_testing::{
 };
 use music_player::row_activation::AUTO_PLAY_ON_SELECT_TITLE;
 use music_player::settings_layout::{
-    header_height,
     ICON_DIAMETER,
     ICON_X_FROM_EDGE,
     ROW_GAP,
-    row_height,
     SIDE_MARGIN,
     TITLE_X_FROM_EDGE,
+    header_height,
+    row_height,
 };
 use row_templates::template_model::TemplateKind;
 use slint::platform::{
@@ -391,7 +391,8 @@ fn the_switch_row_follows_the_stock_sizes_in_the_single_form() {
     let app = open_settings_at(443.0);
     let (x, y, width, height) = box_of(&playback_element(&app, "SettingsPage::switch-row"));
     // The header, the Templates heading, two rows with the gap between them, then the Playback heading.
-    let expected_top = header_height(1.0) + HEADING_HEIGHT + 2.0 * row_height(1.0) + ROW_GAP + HEADING_HEIGHT;
+    let expected_top =
+        header_height(1.0) + HEADING_HEIGHT + 2.0 * row_height(1.0) + ROW_GAP + HEADING_HEIGHT;
     assert_eq!(
         (x, width),
         (SIDE_MARGIN, 443.0 - 2.0 * SIDE_MARGIN),
@@ -722,7 +723,8 @@ fn a_narrow_list_pane_puts_the_switch_under_the_text_and_a_wide_one_after_it() {
                 "the text ends before the switch at {width}"
             );
             assert_eq!(
-                row.3, row_height(1.0),
+                row.3,
+                row_height(1.0),
                 "one line each keeps the 72 px row at {width}"
             );
         }

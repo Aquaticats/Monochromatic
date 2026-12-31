@@ -15,10 +15,12 @@ use i_slint_backend_testing::{
 };
 use slint::ComponentHandle;
 
+use crate::NumberStepperWindow;
+use crate::Theme;
 use crate::ui_render_support::{
-    box_of as rendered_box_of,
     Frame,
     Rendered,
+    box_of as rendered_box_of,
 };
 use crate::ui_test_support::{
     chord,
@@ -26,8 +28,6 @@ use crate::ui_test_support::{
     settle,
     tap,
 };
-use crate::NumberStepperWindow;
-use crate::Theme;
 // What:     `use` brings the shortcut helpers of the window tests.
 // Why:      The keys pressed come from the binding table of the running map.
 //

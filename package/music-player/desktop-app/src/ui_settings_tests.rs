@@ -21,15 +21,15 @@
 
 use i_slint_backend_testing::ElementHandle;
 use music_player::settings_layout::{
-    header_height,
     ICON_DIAMETER,
     PILL_RADIUS,
-    row_height,
     SIDE_MARGIN,
     editor_pane_width,
+    header_height,
     icon_x_in_row,
     icon_y_in_row,
     list_pane_width,
+    row_height,
     row_top,
     row_width,
     title_x_in_row,

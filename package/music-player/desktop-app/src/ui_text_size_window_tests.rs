@@ -22,10 +22,10 @@ use i_slint_backend_testing::{
     ElementHandle,
 };
 use music_player::text_size::{
-    TextElement,
-    TextSizes,
     MAX_TEXT_SIZE_PX,
     MIN_TEXT_SIZE_PX,
+    TextElement,
+    TextSizes,
 };
 use music_player::track_measure::TrackMeasure;
 use slint::platform::{
@@ -45,18 +45,18 @@ use crate::ui_screen::{
 };
 use crate::ui_settings::open_settings;
 use crate::ui_test_support::{
+    RecordingHost,
     advance,
     focus_label,
     fresh_window_at,
     load_library,
     settle,
     tap,
-    RecordingHost,
 };
 use crate::{
-    ui_screen_view::Route,
     AppWindow,
     TextSize,
+    ui_screen_view::Route,
 };
 
 /// What:
@@ -547,10 +547,12 @@ fn the_page_follows_a_width_change_between_its_two_forms() {
         0,
         "the wide form removes the Back control"
     );
-    assert!(labelled(&app, "Text size")
-        .accessible_description()
-        .unwrap_or_default()
-        .starts_with("Current page"));
+    assert!(
+        labelled(&app, "Text size")
+            .accessible_description()
+            .unwrap_or_default()
+            .starts_with("Current page")
+    );
     let page = ElementHandle::find_by_element_type_name(&app, "TextSizePage")
         .next()
         .expect("the page stays mounted");
@@ -580,10 +582,12 @@ fn the_page_follows_a_width_change_between_its_two_forms() {
 fn a_size_change_shows_at_once_in_the_page_and_the_list_beside_it() {
     let app = page_at(WIDE_WIDTH);
     assert_eq!(app.get_text_size_summary(), "Default sizes");
-    assert!(labelled(&app, "Text size")
-        .accessible_description()
-        .unwrap_or_default()
-        .contains("Pane titles 20 sp"));
+    assert!(
+        labelled(&app, "Text size")
+            .accessible_description()
+            .unwrap_or_default()
+            .contains("Pane titles 20 sp")
+    );
     labelled(&app, "Larger Pane titles").invoke_accessible_default_action();
     settle();
     assert_eq!(
@@ -616,10 +620,12 @@ fn selecting_a_template_row_while_the_text_size_page_is_open_returns_to_its_edit
     assert_eq!(app.get_route(), Route::Settings.to_int());
     assert!(!has_type(&app, "TextSizePage"));
     assert!(has_type(&app, "TemplateEditor"));
-    assert!(!labelled(&app, "Text size")
-        .accessible_description()
-        .unwrap_or_default()
-        .starts_with("Current page"));
+    assert!(
+        !labelled(&app, "Text size")
+            .accessible_description()
+            .unwrap_or_default()
+            .starts_with("Current page")
+    );
     assert_eq!(
         elements(&app, "SettingsPage::row-touch")[0]
             .accessible_description()
@@ -652,10 +658,12 @@ fn clicking_the_number_starts_typing_with_the_old_value_selected_and_enter_appli
     );
     assert_eq!(focus_label(&app), "text-size-0-number");
     assert_eq!(app.get_text_size_summary(), "Custom sizes");
-    assert!(labelled(&app, "Text size")
-        .accessible_description()
-        .unwrap_or_default()
-        .contains("Pane titles 15 sp"));
+    assert!(
+        labelled(&app, "Text size")
+            .accessible_description()
+            .unwrap_or_default()
+            .contains("Pane titles 15 sp")
+    );
 }
 
 /// What:
@@ -1018,10 +1026,12 @@ fn a_saved_typed_size_is_the_same_record_as_a_button_change() {
         Some("Folder names, 17 sp")
     );
     assert_eq!(app.get_text_size_summary(), "Custom sizes");
-    assert!(labelled(&app, "Text size")
-        .accessible_description()
-        .unwrap_or_default()
-        .contains("Folder names 17 sp"));
+    assert!(
+        labelled(&app, "Text size")
+            .accessible_description()
+            .unwrap_or_default()
+            .contains("Folder names 17 sp")
+    );
 }
 
 /// What:
@@ -1052,9 +1062,10 @@ fn the_window_starts_at_the_default_sizes_and_saves_nothing() {
     assert!(app.get_text_sizes_default());
     assert_eq!(app.get_text_size_summary(), "Default sizes");
     assert!(app.get_text_size_spoken().contains("Pane titles 20 sp"));
-    assert!(app
-        .get_text_size_spoken()
-        .contains("Group heading letter 20 sp"));
+    assert!(
+        app.get_text_size_spoken()
+            .contains("Group heading letter 20 sp")
+    );
     assert!(app.get_text_size_spoken().contains("Folder names 14 sp"));
     assert!(app.get_text_size_spoken().contains("Track titles 14 sp"));
     assert!(saves().is_empty());

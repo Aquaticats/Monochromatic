@@ -186,7 +186,7 @@ fn visible_letters(
         // `bottom` is the bottom of the cell's last name target.
         // Why:
         // a name is in view while any part of its 48 px target overlaps the names viewport.
-        let bottom: f32 = flow.row_top(last_row) + NAME_HEIGHT;
+        let bottom: f32 = flow.row_top(last_row) + flow.name_height;
         if bottom > view_top && top < view_bottom {
             if first.is_none() {
                 first = Some(index);
@@ -209,19 +209,20 @@ fn visible_letters(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function railOffset(scroll, view, lineWidth, headingHeight, railOffset, railHeight, cellHeight): number
+/// function railOffset(scroll, view, lineWidth, headingHeight, nameHeight, railOffset, railHeight, cellHeight): number
 /// ```
 fn rail_offset(
     scroll: f32,
     view: f32,
     line_width: f32,
     heading_height: f32,
+    name_height: f32,
     _generation: i32,
     rail_offset: f32,
     rail_height: f32,
     cell_height: f32,
 ) -> f32 {
-    let (data, flow) = lines(line_width, heading_height);
+    let (data, flow) = lines(line_width, heading_height, name_height);
     let visible: Option<(usize, usize)> = visible_letters(&data, &flow, scroll, view);
     let (first, last): (i32, i32) = match visible {
         Some((first_at, last_at)) => (
