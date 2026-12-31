@@ -2112,7 +2112,7 @@ await describe({
       name: 'the closure rule\'s stored tools',
       children: [
         it({
-          name: 'are fetched before the check, built by the job with a line in its log when none fit, and stored only from main under the same key and folders',
+          name: 'are fetched, built in a step of their own when none fit, and stored from main before a package is checked, under the same key and folders',
           fn: async () => {
             /**
              The closure rule job's steps, in the order the runner runs them.
@@ -2128,11 +2128,11 @@ await describe({
             }
             const keyAt = placeOf('Name the versions the closure rule\'s tools are built from',);
             const restoreAt = placeOf('Restore the closure rule\'s tools',);
-            const sayAt = placeOf('Say that this job builds the closure rule\'s tools itself',);
-            const checkAt = placeOf('Check the selected Rust packages with the closure rule',);
+            const buildAt = placeOf('Build the closure rule\'s tools when none are stored',);
             const saveAt = placeOf('Save the closure rule\'s tools',);
+            const checkAt = placeOf('Check the selected Rust packages with the closure rule',);
             expect(keyAt,).toBeGreaterThanOrEqual(0,);
-            expect([keyAt, restoreAt, sayAt, checkAt, saveAt,],).toEqual([keyAt, restoreAt, sayAt, checkAt, saveAt,].toSorted(function ascending(left, right,) {
+            expect([keyAt, restoreAt, buildAt, saveAt, checkAt,],).toEqual([keyAt, restoreAt, buildAt, saveAt, checkAt,].toSorted(function ascending(left, right,) {
               return left - right;
             },),);
             /**
@@ -2167,12 +2167,14 @@ await describe({
               },),).toBe(false,);
             expect(steps[restoreAt]?.fields
               .get('continue-on-error',),).toBe('true',);
-            expect(steps[sayAt]?.fields
+            expect(steps[buildAt]?.fields
               .get('if',) ?? '',).toContain(`steps.closure-tools-restore.outputs.cache-hit != 'true'`,);
             expect(steps[saveAt]?.fields
               .get('if',) ?? '',).toContain(`github.ref == 'refs/heads/main'`,);
             expect(steps[saveAt]?.fields
               .get('if',) ?? '',).toContain(`steps.closure-tools-restore.outputs.cache-hit != 'true'`,);
+            expect(steps[saveAt]?.fields
+              .get('if',) ?? '',).toContain(`steps.closure-tools-build.outcome == 'success'`,);
           },
         },),
       ],
