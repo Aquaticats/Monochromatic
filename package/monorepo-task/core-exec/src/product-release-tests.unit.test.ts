@@ -1,7 +1,7 @@
 /**
- Holds the IDE and music player release workflows and the Rust tests action to the owner's decision of 2026-12-26: both
- releases run their own tests, nothing is attested, tagged, published or signed with the release key before the tests
- passed, and no job waits for or starts another run.
+ Holds the Browser Selector, IDE and music player release workflows and the Rust tests action to the owner's decision of
+ 2026-12-26: each release runs its own tests, nothing is attested, tagged, published or signed with the release key
+ before the tests passed, and no job waits for or starts another run.
 
  The workflows and the action are parsed as the runner reads them. Where the action repeats a step of the push checks'
  `rust-tests` job, the expected value is read from that job, so the two cannot drift apart silently.
@@ -335,12 +335,13 @@ const RELEASES: readonly (readonly [
   string,
   string,
 ])[] = [
+  ['browser-selector-release.yml', 'browser-selector',],
   ['ide-release.yml', 'ide',],
   ['music-player-release.yml', 'music-player',],
 ];
 
 await describe({
-  name: 'the IDE and music player releases run their own tests',
+  name: 'the product releases run their own tests',
   children: [
     ...RELEASES.map(function release([file, product,]: readonly [
       string,
@@ -407,6 +408,37 @@ await describe({
           },),
         ],
       },);
+    },),
+    describe({
+      name: 'the Browser Selector release',
+      children: [
+        it({
+          name: 'tests and builds on named Ubuntu 24.04 x64 and arm64 runners in one run, with no approval job',
+          fn: async function browserNeeds() {
+            const { jobs, } = await workflowOf('browser-selector-release.yml',);
+            expect(Object.keys(jobs,),).toEqual(['detect', 'tests', 'build', 'checksums', 'release',],);
+            for (const id of ['tests', 'build',]) {
+              const job = jobs[id] ?? {};
+              expect(needsOf(job,),).toEqual(['detect',],);
+              expect(job.if,).toContain("needs.detect.outputs.should_build == 'true'",);
+              expect(job['runs-on'],).toBe(`\${{ matrix.runner }}`,);
+              expect((job.strategy?.matrix?.include ?? [])
+                .map(function entryOf(entry: Readonly<Record<string, unknown>>,): unknown {
+                  return [entry.arch, entry.runner,];
+                },),).toEqual([
+                ['x64', 'ubuntu-24.04',],
+                ['arm64', 'ubuntu-24.04-arm',],
+              ],);
+            }
+            const checksums = jobs.checksums ?? {};
+            const release = jobs.release ?? {};
+            for (const needed of ['detect', 'tests', 'build',])
+              expect(needsOf(checksums,),).toContain(needed,);
+            for (const needed of ['detect', 'tests', 'build', 'checksums',])
+              expect(needsOf(release,),).toContain(needed,);
+          },
+        },),
+      ],
     },),
     describe({
       name: 'the IDE release',
