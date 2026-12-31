@@ -1537,6 +1537,17 @@ llama-cpu-cli \
   because chromapm asks Git nothing.
   A tracked `Cargo.toml` that cannot be read or parsed leaves nothing out for its package,
   and the rest of the answer stands.
+  Three differences from the wrapper's own rules stand:
+  a new worktree keeps its Cargo `target` folder filled and only filters it,
+  so the command never names a whole `target` folder,
+  while the wrapper's file-by-file copy still skips a Cargo `target` folder beside `Cargo.toml`
+  because that route cannot use copied build state;
+  the wrapper's snapshot rule keeps local package build folders
+  because its Cargo repair cleans them after the add,
+  while this command names them with the clone leave-outs;
+  and the stale unit folders of two fingerprints of one key are left in here
+  because the prewarm worker keeps that comparison.
+  Leaving one in only costs space.
   It exits 0,
   or exits 1 with one `chromapm leaves-out: <reason>` line on standard error
   when a lock,
