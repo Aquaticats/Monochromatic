@@ -1100,9 +1100,7 @@ extern "C" fn isolate_environment() {
     // ```ts
     // if (process.env.MONOCHROMATIC_REAL_HOME !== undefined) return;
     // ```
-    if env::var_os(GUARD_VARIABLE).is_some() {
-        return;
-    }
+    // Red batch 1: the already-isolated guard return was removed.
     // What: `is_list_run()` tells whether nextest is asking this binary for its test list.
     // Why:  the list question makes no folder and changes no environment.
     //
@@ -1110,9 +1108,7 @@ extern "C" fn isolate_environment() {
     // ```ts
     // if (isListRun()) return;
     // ```
-    if is_list_run() {
-        return;
-    }
+    // Red batch 1: the --list guard return was removed.
     // What: `env::home_dir()` answers the real home this process inherited before any isolation.
     // Why:  `CARGO_HOME` and `RUSTUP_HOME`, and `real_home_path`, need the real home.
     //
@@ -1224,7 +1220,7 @@ extern "C" fn isolate_environment() {
         // ```ts
         // delete process.env.DBUS_SESSION_BUS_ADDRESS;
         // ```
-        env::remove_var("DBUS_SESSION_BUS_ADDRESS");
+        // Red batch 1: the session bus removal was removed.
         // What: `REAL_TOOL_VARIABLES` loops over Cargo's and rustup's home variables.
         // Why:  a test that starts Cargo or rustup keeps the real tool folders, also when they were unset before.
         //
@@ -1283,7 +1279,8 @@ pub fn real_home_path(relative: impl AsRef<Path>) -> PathBuf {
     // ```ts
     // const recorded = process.env.MONOCHROMATIC_REAL_HOME;
     // ```
-    let recorded: Option<std::ffi::OsString> = env::var_os(GUARD_VARIABLE);
+    // Red batch 1: the recorded real home is ignored.
+    let recorded: Option<std::ffi::OsString> = None;
     // What: `recorded.filter(|value| !value.is_empty())` keeps a real path and drops an empty value.
     // Why:  an empty guard value names no home and falls back to the standard lookup.
     //
