@@ -287,6 +287,8 @@ monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-tu
 zbus = { workspace = true, features = ["p2p"] }
 # Starts the speed test's players in the headless nested compositor.
 monochromatic-nested-wayland-session-starting-a-program-in-a-test = { path = "../../nested-wayland-session/starting-a-program-in-a-test-rust", version = "=0.1.0-alpha.1" }
+# Starts the window-size test's player in a hidden KWin session of its own.
+monochromatic-hidden-kwin-session-starting-a-program-in-a-test = { path = "../../hidden-kwin-session/starting-a-program-in-a-test-rust", version = "=0.1.0-alpha.1" }
 monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
 
 [build-dependencies]
