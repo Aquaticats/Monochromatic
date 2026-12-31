@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Sequential Ogg Opus packet reader for one mono or stereo logical stream.
+//! Ogg Opus packet reader for one mono or stereo logical stream.
 //! It stops at the first end-of-stream page and requires an intact sequence.
-//! Seeking,
-//! multiplexing and chaining belong to the caller.
+//! Seeking is available on seekable inputs.
+//! The caller handles decoder pre-roll.
 //!
 //! Adapted 2026-12-31 from FFmpeg n9.1 libavformat/oggdec.c ogg_packet
 //! and libavformat/oggparseopus.c opus_packet.
@@ -15,6 +15,8 @@
 mod header;
 #[path = "ogg_page.rs"]
 mod page;
+#[path = "ogg_seek.rs"]
+mod seek;
 
 use crate::opus::RATE;
 pub use header::OpusHeader;
@@ -100,6 +102,21 @@ pub struct OpusReader<R> {
     ready: VecDeque<Packet>,
     clock: Clock,
     ended: bool,
+    /// Header bytes consumed before audio,
+    /// independent of the input's initial cursor.
+    header_bytes: u64,
+    /// Serial and next sequence replace the saved page state on rewind.
+    first_expected: (u32, u32),
+    /// Seekable readers learn the absolute address on the first reposition.
+    audio_start: Option<u64>,
+    /// Initial PCM position computed from the first complete packet page.
+    first_frame: Option<u64>,
+    /// Audible frame count,
+    /// learned from either linear playback or the tail probe.
+    duration: Option<u64>,
+    /// Physical end of a complete stream,
+    /// only set after checking the tail.
+    verified_end: Option<u64>,
 }
 
 /// Decoded positions include pre-skip.
@@ -191,14 +208,38 @@ impl<R: Read> OpusReader<R> {
     /// In TypeScript,
     /// `const reader = OpusReader.open(input)`.
     pub fn open(input: R) -> io::Result<Self> {
+        return Self::try_open(input).map_err(|(_, error)| return error);
+    }
+
+    /// What:
+    /// Read only the mandatory headers and return ownership on failure.
+    /// Why:
+    /// A caller can rewind the same source for another reader.
+    /// No seek or file size query is required.
+    ///
+    /// # Errors
+    /// Returns the input at its current position together with the header error.
+    ///
+    /// In TypeScript,
+    /// `const result = tryOpen(input)`.
+    pub fn try_open(input: R) -> Result<Self, (R, io::Error)> {
         let mut pages = Pages::new(input);
-        let header = header::read(&mut pages)?;
+        let header = match header::read(&mut pages) {
+            Ok(parsed) => parsed,
+            Err(error) => return Err((pages.input, error)),
+        };
         let clock = Clock {
             previous_granule: None,
             audible: 0,
             skip: u32::from(header.pre_skip),
         };
         return Ok(Self {
+            header_bytes: pages.bytes_read,
+            first_expected: pages.expected.expect("headers ended on a verified page"),
+            audio_start: None,
+            first_frame: None,
+            duration: None,
+            verified_end: None,
             pages,
             header,
             partial: Vec::new(),
@@ -218,6 +259,18 @@ impl<R: Read> OpusReader<R> {
     /// Borrow the input for cancellation or read-ahead state without moving its cursor.
     pub fn get_ref(&self) -> &R {
         return &self.pages.input;
+    }
+
+    /// Recover the source at its current cursor,
+    /// which may be beyond buffered packets.
+    pub fn into_inner(self) -> R {
+        return self.pages.input;
+    }
+
+    /// Audible duration learned so far,
+    /// without reading from or seeking the source.
+    pub fn known_duration_frames(&self) -> Option<u64> {
+        return self.duration;
     }
 
     /// Bytes consumed since opening,
@@ -266,6 +319,12 @@ impl<R: Read> OpusReader<R> {
         }
         // Do not expose earlier packets from a page with a broken final timestamp.
         self.clock.stamp(&page, &mut packets)?;
+        if let Some(first) = packets.front() {
+            let start = *self.first_frame.get_or_insert(first.start_frame);
+            if page.last {
+                self.duration = Some(self.clock.audible - start);
+            }
+        }
         self.ready = packets;
         self.ended = page.last;
         return Ok(());
