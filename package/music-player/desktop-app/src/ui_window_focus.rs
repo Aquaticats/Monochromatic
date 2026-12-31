@@ -107,10 +107,7 @@ pub(crate) fn pointer_seen(
             position,
             ..
         } => {
-            return Some((
-                position.x as f32 / scale,
-                position.y as f32 / scale,
-            ));
+            return Some((position.x as f32 / scale, position.y as f32 / scale));
         }
         winit::event::WindowEvent::MouseWheel {
             ..

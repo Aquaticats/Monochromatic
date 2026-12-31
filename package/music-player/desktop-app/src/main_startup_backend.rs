@@ -341,12 +341,13 @@ pub(super) fn install_explicit_backend() -> Result<InitialWindowHandle> {
         // ```ts
         // let builder = Backend.builder().withCustomApplicationHandler(fitWindow);
         // ```
-        let mut builder = Backend::builder()
-            .with_custom_application_handler(Box::new(FitWindowToScreenOnResume {
+        let mut builder = Backend::builder().with_custom_application_handler(Box::new(
+            FitWindowToScreenOnResume {
                 window: Rc::clone(&window),
                 fitted: false,
                 waiting_for_wayland_window_size: false,
-            }));
+            },
+        ));
         // What:     `let force_software = match std::env::var("SLINT_BACKEND") { Ok(value) =>
         //           value.contains("software"), Err(_) => false };` is true when the variable names the software
         //           renderer. `var(...)` returns `Result<String, _>`, and an unset variable counts as false.
