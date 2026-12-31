@@ -93,7 +93,7 @@ const PUBLISHED_VERSION: &str = "0.2.0";
 const CARGO_ID: &str = "sample";
 const CARGO_CRATE: &str = "monochromatic-sample";
 const CARGO_BIN: &str = "sample";
-const CARGO_REQUEST: &str = "cargo:monochromatic-sample@1.2.3";
+const CARGO_REQUEST: &str = "cargo:monochromatic-sample@latest";
 const CARGO_VERSION: &str = "1.2.3";
 
 /// What:
@@ -203,7 +203,7 @@ fn cargo_lock(version: &str) -> String {
   "generatedFrom": "chromapm.plan.jsonc",
   "tools": {{
     "{CARGO_ID}": {{
-      "request": "cargo:{CARGO_CRATE}@{version}",
+      "request": "{CARGO_REQUEST}",
       "version": "{version}",
       "route": "cargo-binstall",
       "manager": "cargo",
@@ -316,7 +316,7 @@ fn plant_poison_cargo(
     write_executable(&path);
     fs::write(
         &path,
-        format!("#!/bin/sh\ntouch '{}'\nexit 1\n", marker.display()),
+        format!("#!/bin/sh\n: > '{}'\nexit 1\n", marker.display()),
     )
     .expect("write the poison cargo");
     fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).expect("make it executable");
@@ -336,6 +336,7 @@ fn run_chromapm(
         .env_clear()
         .env("HOME", home)
         .env("PATH", programs)
+        .env("GITHUB_TOKEN", "fixture-token")
         .current_dir(cwd)
         .args(arguments)
         .output()
