@@ -107,7 +107,7 @@ closes the channel's write fd:
 
 [`channel_close_fd`](https://github.com/PowerShell/openssh-portable/blob/274893f8d1fe86c4d128b514c3af4bc10cdc0c99/channels.c#L599-L619)
 clears the wfd field before calling `close(fd)`,
-so the log line above shows `fd -1`:
+so the log line of `chan_shutdown_write` shows `fd -1`:
 
 ```c
 // channels.c:599
