@@ -352,8 +352,11 @@ type AliasWorld = {
   }[];
   readonly startFails?: string;
   readonly tasksLeftOnCutOff?: boolean;
+  readonly taskHostCallBroke?: boolean;
+  readonly taskNeverWritesIdentity?: boolean;
   readonly taskNeverWritesStatus?: boolean;
   readonly taskPid?: number;
+  readonly taskProcessDied?: boolean;
   readonly taskRunsMs?: number;
   readonly taskStartTime?: string;
   readonly runningTaskStartTime?: string;
@@ -598,8 +601,11 @@ async function readWorld({
       ...(neighbors === undefined ? {} : { neighbors, }),
       ...((typeof parsed.startFails) === 'string' ? { startFails: parsed.startFails, } : {}),
       ...(parsed.tasksLeftOnCutOff === true ? { tasksLeftOnCutOff: true, } : {}),
+      ...(parsed.taskHostCallBroke === true ? { taskHostCallBroke: true, } : {}),
+      ...(parsed.taskNeverWritesIdentity === true ? { taskNeverWritesIdentity: true, } : {}),
       ...(parsed.taskNeverWritesStatus === true ? { taskNeverWritesStatus: true, } : {}),
       ...((typeof parsed.taskPid) === 'number' ? { taskPid: parsed.taskPid, } : {}),
+      ...(parsed.taskProcessDied === true ? { taskProcessDied: true, } : {}),
       ...((typeof parsed.taskRunsMs) === 'number' ? { taskRunsMs: parsed.taskRunsMs, } : {}),
       ...((typeof parsed.taskStartTime) === 'string' ? { taskStartTime: parsed.taskStartTime, } : {}),
       ...((typeof parsed.runningTaskStartTime) === 'string' ? { runningTaskStartTime: parsed.runningTaskStartTime, } : {}),
@@ -1238,7 +1244,7 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
    Start time the task writes into its identity file.
    */
   const taskStartTime = world.taskStartTime ?? STANDIN_TASK_START_TIME;
-  if (identityPath !== '') {
+  if ((identityPath !== '') && (world.taskNeverWritesIdentity !== true)) {
     await mkdir(
       requestFolder,
       { recursive: true, },
@@ -1255,9 +1261,109 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
    Wait bound the task script names, zero when it names none.
    */
   const boundMs = numberAfter({
-    marker: 'AddMilliseconds(',
+    marker: ' = (Get-Date).AddMilliseconds(',
     text: script,
   },);
+  if (world.taskProcessDied === true) {
+    if (!script.includes('$mvmTaskId',)) {
+      return {
+        status: 1,
+        stderr: 'the host wait has no end: it does not look for the dead task process\n',
+        stdout: '',
+      };
+    }
+    await recordSandboxEvent({
+      alias,
+      event: {
+        event: 'task-process-gone',
+        kind,
+        pid: taskPid,
+        startTime: taskStartTime,
+      },
+    },);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'TASK_TIMEOUT\n',
+    };
+  }
+  if (world.taskNeverWritesIdentity === true) {
+    if (!script.includes('$mvmStartDeadline',)) {
+      return {
+        status: 1,
+        stderr: 'the host wait has no end: the task wrote no identity file\n',
+        stdout: '',
+      };
+    }
+    await recordSandboxEvent({
+      alias,
+      event: {
+        event: 'task-no-identity',
+        kind,
+        pid: taskPid,
+        startTime: taskStartTime,
+      },
+    },);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'TASK_TIMEOUT\n',
+    };
+  }
+  if (world.taskHostCallBroke === true) {
+    if (kind !== 'start') {
+      await writeFile(
+        join(
+          requestFolder,
+          'task-alive',
+        ),
+        identityPath,
+      );
+    }
+    if (kind === 'start') {
+      await mkdir(
+        requestFolder,
+        { recursive: true, },
+      );
+      await writeFile(
+        join(
+          requestFolder,
+          'sandbox-id',
+        ),
+        sandboxId,
+      );
+      await recordTask({
+        taskName,
+        tasksFile,
+      },);
+    }
+    if (textOf(paths.stdoutPath,) !== '') {
+      await writeFile(
+        textOf(paths.stdoutPath,),
+        world.execStdout ?? '',
+      );
+    }
+    if (textOf(paths.stderrPath,) !== '') {
+      await writeFile(
+        textOf(paths.stderrPath,),
+        world.execStderr ?? '',
+      );
+    }
+    await recordSandboxEvent({
+      alias,
+      event: {
+        event: 'task-host-call-broke',
+        kind,
+        pid: taskPid,
+        startTime: taskStartTime,
+      },
+    },);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: '',
+    };
+  }
   if ((world.taskNeverWritesStatus === true)
     || ((boundMs > 0) && ((world.taskRunsMs ?? 0) > boundMs))) {
     await writeFile(
@@ -1395,8 +1501,8 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
         'maker.json',
       ),
       JSON.stringify({
-        pid: process.pid,
-        startTime: STANDIN_TASK_START_TIME,
+        pid: taskPid,
+        startTime: taskStartTime,
       },),
     );
     await writeFile(
@@ -3158,7 +3264,8 @@ async function runPowerShellScript({
          */
         const startTime = textOf(parsed.startTime,);
         if ((pid === taskPid) && (startTime === taskStartTime)
-          && ((world.runningTaskStartTime ?? startTime) === startTime)) {
+          && ((world.runningTaskStartTime ?? startTime) === startTime)
+          && (world.taskProcessDied !== true)) {
           killed = [
             pid,
             pid + 1,
@@ -5286,20 +5393,53 @@ async function runPowerShellScript({
      Temporary task name the request names.
      */
     const taskName = textOf(payload.taskName,);
+    const makerFile = join(
+      folder,
+      'maker.json',
+    );
+    let makerPid = 0;
+    let makerStartTime = '';
+    try {
+      const parsed: unknown = JSON.parse(await readFile(
+        makerFile,
+        'utf8',
+      ),);
+      if (isJsonValue(parsed,)) {
+        makerPid = ((typeof parsed.pid) === 'number') ? parsed.pid : 0;
+        makerStartTime = textOf(parsed.startTime,);
+      }
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
+    }
     await rm(
-      join(
-        folder,
-        'maker.json',
-      ),
+      makerFile,
       { force: true, },
     );
+    const makerAlias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    await recordSandboxEvent({
+      alias: makerAlias,
+      event: {
+        event: 'maker-stop',
+        kept: [
+          {
+            name: 'winapp.exe',
+            pid: 5_000,
+          },
+        ],
+        killed: ((makerPid > 0) && (makerStartTime !== '')) ? [makerPid,] : [],
+        pid: makerPid,
+        startTime: makerStartTime,
+      },
+    },);
     await removeTask({
       taskName,
       tasksFile: join(
         state,
-        process.env
-          .MVM_FAKE_HOST_ALIAS
-          ?? '',
+        makerAlias,
         'tasks.json',
       ),
     },);
@@ -7136,6 +7276,14 @@ async function main(): Promise<number> {
       home,
       script,
     },);
+    if ((world.taskHostCallBroke === true)
+      && script.includes('# mvm-sandbox-request ',)) {
+      await writeMessage({
+        message: 'client_loop: send disconnect: Broken pipe',
+        messagesFile: parsed.messagesFile,
+      },);
+      return 255;
+    }
     process.stdout
       .write(result.stdout,);
     process.stderr
