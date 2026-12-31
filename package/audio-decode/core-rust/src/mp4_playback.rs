@@ -106,9 +106,9 @@ impl Decoder {
 pub struct Playback<R> {
     reader: Reader<R>,
     decoder: Decoder,
-    first: Option<Vec<f32>>,
-    wanted: u64,
-    grouped: bool,
+    first_chunk: Option<Vec<f32>>,
+    seek_frame: u64,
+    group_pcm: bool,
     /// Hidden packets before this number restore MPEG main data or AAC overlap.
     prime_until: u32,
 }
@@ -157,9 +157,9 @@ impl<R: Read + Seek> Playback<R> {
         let mut stream = Self {
             reader,
             decoder,
-            first: None,
-            wanted: 0,
-            grouped: false,
+            first_chunk: None,
+            seek_frame: 0,
+            group_pcm: false,
             prime_until: 0,
         };
         let chunk = match stream.next_chunk() {
@@ -173,7 +173,7 @@ impl<R: Read + Seek> Playback<R> {
             }
             Err(error) => return fallback(stream.reader.into_inner(), start, error),
         };
-        stream.first = Some(chunk);
+        stream.first_chunk = Some(chunk);
         return Ok(Opened::Ready(Box::new(Track::Mp4(Box::new(stream)))));
     }
 
@@ -193,12 +193,12 @@ impl<R: Read + Seek> Playback<R> {
     /// In TypeScript,
     /// `return pcm.slice(max(trim, target - pts), block - padding)`.
     pub(crate) fn next_chunk(&mut self) -> io::Result<Vec<f32>> {
-        if let Some(chunk) = self.first.take() {
+        if let Some(chunk) = self.first_chunk.take() {
             return Ok(chunk);
         }
         let width = usize::from(self.reader.description().channels);
         let pcm = matches!(self.decoder, Decoder::Pcm(_));
-        while let Some(packet) = self.reader.next_group(self.grouped)? {
+        while let Some(packet) = self.reader.next_group(self.group_pcm)? {
             let number = packet.number;
             if number < self.prime_until {
                 match &mut self.decoder {
@@ -235,13 +235,14 @@ impl<R: Read + Seek> Playback<R> {
             } else {
                 self.reader.clock().packet(number, decoded)?
             };
-            let begin = (i128::from(self.wanted) - span.timestamp).max(i128::from(span.trim_start));
+            let begin =
+                (i128::from(self.seek_frame) - span.timestamp).max(i128::from(span.trim_start));
             let end = decoded - span.trim_end;
             if begin >= i128::from(end) {
                 continue;
             }
-            self.wanted = 0;
-            self.grouped = true;
+            self.seek_frame = 0;
+            self.group_pcm = true;
             let range = begin as usize * width..end as usize * width;
             // The AAC and ALAC decoders already interleaved these samples.
             // Transfer that allocation directly and trim in place if needed.
@@ -304,9 +305,9 @@ impl<R: Read + Seek> Playback<R> {
             target.saturating_sub(history)
         };
         self.reader.seek_to_frame(origin);
-        self.first = None;
-        self.grouped = false;
-        self.wanted = target;
+        self.first_chunk = None;
+        self.group_pcm = false;
+        self.seek_frame = target;
         self.decoder.reset();
         return Ok(());
     }

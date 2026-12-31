@@ -233,7 +233,7 @@ impl Clock {
         if decoded == 0 || decoded > self.count.saturating_sub(number) {
             return Err(invalid("PCM block beyond MP4 timing table"));
         }
-        return Ok(self.clip(u64::from(number), u64::from(number + decoded), decoded));
+        return Ok(self.clip_packet(u64::from(number), u64::from(number + decoded), decoded));
     }
     /// Total number of compressed access units,
     /// including priming and padding.
@@ -287,10 +287,10 @@ impl Clock {
         {
             return Err(unsupported("MP4 packet length disagrees with the decoder"));
         }
-        return Ok(self.clip(first, next, decoded));
+        return Ok(self.clip_packet(first, next, decoded));
     }
 
-    fn clip(
+    fn clip_packet(
         &self,
         first: u64,
         next: u64,

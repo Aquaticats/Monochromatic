@@ -72,8 +72,8 @@ struct Track {
 pub struct Reader<R> {
     source: BufReader<R>,
     track: Track,
-    next: u32,
-    position: Option<u64>,
+    next_number: u32,
+    packet_end: Option<u64>,
     buffer: Vec<u8>,
 }
 
@@ -149,8 +149,8 @@ impl<R: Read + Seek> Reader<R> {
                 BufReader::with_capacity(0, source)
             },
             track,
-            next: 0,
-            position: None,
+            next_number: 0,
+            packet_end: None,
             buffer: Vec::new(),
         });
     }
@@ -178,7 +178,7 @@ impl<R: Read + Seek> Reader<R> {
             None => 0,
         };
         return match &self.track.fragments {
-            Some(state) => first.max(state.largest),
+            Some(state) => first.max(state.largest_packet),
             None => first,
         };
     }
@@ -189,7 +189,7 @@ impl<R: Read + Seek> Reader<R> {
         if let Some(state) = &self.track.fragments
             && !state.finished()
         {
-            return state.hint;
+            return state.duration_hint;
         }
         return Some(self.clock().frames());
     }
@@ -222,10 +222,11 @@ impl<R: Read + Seek> Reader<R> {
         frame: u64,
     ) {
         if let Some(state) = &mut self.track.fragments {
-            state.target = (frame != 0 && frame >= self.track.clock.frames() && !state.finished())
-                .then_some(frame);
+            state.seek_target =
+                (frame != 0 && frame >= self.track.clock.frames() && !state.finished())
+                    .then_some(frame);
         }
-        self.next = if frame == 0 {
+        self.next_number = if frame == 0 {
             0
         } else {
             match self.clock().packet_at(frame) {
@@ -251,35 +252,34 @@ impl<R: Read + Seek> Reader<R> {
     /// still inspect the exact ISO samples represented by the tables.
     pub(crate) fn next_group(
         &mut self,
-        group: bool,
+        group_pcm: bool,
     ) -> io::Result<Option<Packet<'_>>> {
-        if self.next == self.track.clock.packet_count()
+        if self.next_number == self.track.clock.packet_count()
             && let Some(state) = &mut self.track.fragments
         {
             while !state.finished() {
-                self.position = None;
+                self.packet_end = None;
                 state.extend(self.source.get_mut(), &mut self.track.clock)?;
-                if let Some(target) = state.target {
-                    self.next = self
-                        .track
-                        .clock
-                        .packet_at(target)
-                        .unwrap_or(self.track.clock.packet_count());
-                    if self.next == self.track.clock.packet_count() {
+                if let Some(target) = state.seek_target {
+                    self.next_number = match self.track.clock.packet_at(target) {
+                        Some(number) => number,
+                        None => self.track.clock.packet_count(),
+                    };
+                    if self.next_number == self.track.clock.packet_count() {
                         continue;
                     }
-                    state.target = None;
+                    state.seek_target = None;
                 }
                 break;
             }
         }
-        if self.next == self.clock().packet_count() {
+        if self.next_number == self.clock().packet_count() {
             return Ok(None);
         }
-        let number = self.next;
+        let number = self.next_number;
         let mut count = 1;
         let fragment_range = match &self.track.fragments {
-            Some(state) => state.get(number),
+            Some(state) => state.packet_range(number),
             None => None,
         };
         let (start, size) = if let Some(range) = fragment_range {
@@ -289,19 +289,19 @@ impl<R: Read + Seek> Reader<R> {
                 return Err(invalid("missing MP4 packet location"));
             };
             let (offset, length) = index.get(number);
-            if group && self.track.group > 1 {
+            if group_pcm && self.track.group > 1 {
                 count =
                     index.consecutive(number, self.track.clock.packet_count(), self.track.group);
             }
             (self.track.origin + offset, length * count as usize)
         };
-        if self.position.take() != Some(start) {
+        if self.packet_end.take() != Some(start) {
             self.source.seek(SeekFrom::Start(start))?;
         }
         self.buffer.resize(size, 0);
         self.source.read_exact(&mut self.buffer)?;
-        self.position = Some(start + size as u64);
-        self.next += count;
+        self.packet_end = Some(start + size as u64);
+        self.next_number += count;
         return Ok(Some(Packet {
             number,
             bytes: &self.buffer,

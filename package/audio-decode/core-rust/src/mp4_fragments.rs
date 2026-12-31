@@ -33,7 +33,7 @@ mod duration;
 #[path = "mp4_fragment_runs.rs"]
 mod runs;
 
-struct Defaults {
+struct TrackDefaults {
     description: u32,
     duration: u32,
     size: u32,
@@ -42,22 +42,22 @@ struct Defaults {
 /// Data not yet visible to the packet reader.
 /// A cancelled header read
 /// discards only this fragment and leaves the preceding index intact.
-struct Pending {
-    number: u32,
-    largest: usize,
-    runs: Vec<runs::Run>,
-    times: Vec<(u32, u32)>,
-    tick: u64,
-    origin_tick: Option<u64>,
+struct PendingFragment {
+    next_packet: u32,
+    largest_packet: usize,
+    packet_runs: Vec<runs::TrackRun>,
+    timing_runs: Vec<(u32, u32)>,
+    next_tick: u64,
+    decode_origin: Option<u64>,
 }
 
-impl Pending {
-    fn timing(
+impl PendingFragment {
+    fn add_timing(
         &mut self,
         count: u32,
         delta: u32,
     ) -> io::Result<()> {
-        if let Some((length, previous)) = self.times.last_mut()
+        if let Some((length, previous)) = self.timing_runs.last_mut()
             && *previous == delta
         {
             let Some(next_length) = length.checked_add(count) else {
@@ -65,13 +65,16 @@ impl Pending {
             };
             *length = next_length;
         } else {
-            self.times.try_reserve(1).map_err(io::Error::other)?;
-            self.times.push((count, delta));
+            self.timing_runs.try_reserve(1).map_err(io::Error::other)?;
+            self.timing_runs.push((count, delta));
         }
-        let Some(next_tick) = self.tick.checked_add(u64::from(count) * u64::from(delta)) else {
+        let Some(next_tick) = self
+            .next_tick
+            .checked_add(u64::from(count) * u64::from(delta))
+        else {
             return Err(invalid("MP4 fragment time overflow"));
         };
-        self.tick = next_tick;
+        self.next_tick = next_tick;
         return Ok(());
     }
 
@@ -88,9 +91,9 @@ impl Pending {
             _ => return Err(invalid("invalid MP4 fragment decode time")),
         };
         let origin = self
-            .origin_tick
-            .get_or_insert(if self.number == 0 { time } else { 0 });
-        if time.checked_sub(*origin) != Some(self.tick) {
+            .decode_origin
+            .get_or_insert(if self.next_packet == 0 { time } else { 0 });
+        if time.checked_sub(*origin) != Some(self.next_tick) {
             return Err(unsupported("discontinuous MP4 fragment time"));
         }
         return Ok(());
@@ -98,18 +101,18 @@ impl Pending {
 }
 
 pub(super) struct Fragments {
-    tracks: HashMap<u32, Defaults>,
+    track_defaults: HashMap<u32, TrackDefaults>,
     selected: u32,
-    origin: u64,
-    at: u64,
-    limit: u64,
-    origin_tick: Option<u64>,
+    file_origin: u64,
+    next_box: u64,
+    source_limit: u64,
+    decode_origin: Option<u64>,
     packet_limit: usize,
     allowance: usize,
-    runs: Vec<runs::Run>,
-    pub(super) largest: usize,
-    pub(super) hint: Option<u64>,
-    pub(super) target: Option<u64>,
+    packet_runs: Vec<runs::TrackRun>,
+    pub(super) largest_packet: usize,
+    pub(super) duration_hint: Option<u64>,
+    pub(super) seek_target: Option<u64>,
 }
 
 impl Fragments {
@@ -122,7 +125,7 @@ impl Fragments {
         packet_limit: usize,
         allowance: usize,
     ) -> io::Result<Self> {
-        let mut tracks = HashMap::new();
+        let mut track_defaults = HashMap::new();
         let mut boxes = extensions;
         while let Some((tag, body)) = next(&mut boxes)? {
             if &tag != b"trex" {
@@ -132,17 +135,17 @@ impl Fragments {
                 return Err(invalid("invalid MP4 track defaults"));
             }
             let id = word(body, 4)?;
-            let defaults = Defaults {
+            let defaults = TrackDefaults {
                 description: word(body, 8)?,
                 duration: word(body, 12)?,
                 size: word(body, 16)?,
             };
-            tracks.try_reserve(1).map_err(io::Error::other)?;
-            if id == 0 || tracks.insert(id, defaults).is_some() {
+            track_defaults.try_reserve(1).map_err(io::Error::other)?;
+            if id == 0 || track_defaults.insert(id, defaults).is_some() {
                 return Err(invalid("duplicate or zero MP4 track id"));
             }
         }
-        if !tracks.contains_key(&selected) {
+        if !track_defaults.contains_key(&selected) {
             return Err(invalid("missing MP4 audio track defaults"));
         }
         let movie_rate = super::rate(required(&movie.metadata, b"mvhd")?)?;
@@ -156,30 +159,30 @@ impl Fragments {
             media_header,
         )?;
         return Ok(Self {
-            tracks,
+            track_defaults,
             selected,
-            origin: movie.origin,
-            at: movie.at,
-            limit: movie.limit,
-            origin_tick: None,
+            file_origin: movie.origin,
+            next_box: movie.at,
+            source_limit: movie.limit,
+            decode_origin: None,
             packet_limit,
             allowance,
-            runs: Vec::new(),
-            largest: 0,
-            hint,
-            target: None,
+            packet_runs: Vec::new(),
+            largest_packet: 0,
+            duration_hint: hint,
+            seek_target: None,
         });
     }
 
-    pub(super) fn get(
+    pub(super) fn packet_range(
         &self,
         number: u32,
     ) -> Option<(u64, usize)> {
         let mut low = 0;
-        let mut high = self.runs.len();
+        let mut high = self.packet_runs.len();
         while low < high {
             let middle = low + (high - low) / 2;
-            if self.runs[middle].first <= number {
+            if self.packet_runs[middle].first_packet <= number {
                 low = middle + 1;
             } else {
                 high = middle;
@@ -188,26 +191,26 @@ impl Fragments {
         let Some(index) = low.checked_sub(1) else {
             return None;
         };
-        return Some(self.runs[index].get(number));
+        return Some(self.packet_runs[index].packet_range(number));
     }
 
     pub(super) fn finished(&self) -> bool {
-        return self.at >= self.limit;
+        return self.next_box >= self.source_limit;
     }
 
-    fn parse(
+    fn parse_fragment(
         &self,
         mut boxes: &[u8],
         at: u64,
         clock: &Clock,
-    ) -> io::Result<Pending> {
-        let mut pending = Pending {
-            number: clock.packet_count(),
-            largest: 0,
-            runs: Vec::new(),
-            times: Vec::new(),
-            tick: clock.ticks(),
-            origin_tick: self.origin_tick,
+    ) -> io::Result<PendingFragment> {
+        let mut pending = PendingFragment {
+            next_packet: clock.packet_count(),
+            largest_packet: 0,
+            packet_runs: Vec::new(),
+            timing_runs: Vec::new(),
+            next_tick: clock.ticks(),
+            decode_origin: self.decode_origin,
         };
         let mfhd = required(boxes, b"mfhd")?;
         if mfhd.len() != size_of::<[u32; 2]>() || word(mfhd, 0)? != 0 {
@@ -223,11 +226,17 @@ impl Fragments {
             let head = required(body, b"tfhd")?;
             let track = word(head, 4)?;
             let selected = track == self.selected;
-            let Some(defaults) = self.tracks.get(&track) else {
+            let Some(defaults) = self.track_defaults.get(&track) else {
                 return Err(invalid("unknown MP4 track fragment"));
             };
-            let mut state =
-                runs::Track::parse(head, defaults, selected, self.origin, at, implicit)?;
+            let mut state = runs::TrackFragment::parse(
+                head,
+                defaults,
+                selected,
+                self.file_origin,
+                at,
+                implicit,
+            )?;
             if selected {
                 if child(body, b"senc")?.is_some() {
                     return Err(unsupported("encrypted MP4 track fragment"));
@@ -239,10 +248,10 @@ impl Fragments {
             let mut fields = body;
             while let Some((name, run)) = next(&mut fields)? {
                 if &name == b"trun" {
-                    state.add(run, &mut pending, self.packet_limit)?;
+                    state.add_run(run, &mut pending, self.packet_limit)?;
                 }
             }
-            implicit = state.next;
+            implicit = state.next_offset;
         }
         if !found {
             return Err(invalid("MP4 fragment contains no tracks"));
@@ -265,8 +274,8 @@ impl Fragments {
         input: &mut R,
         clock: &mut Clock,
     ) -> io::Result<()> {
-        let mut at = self.at;
-        while let Some(item) = root::next_box(input, at, &mut self.limit)? {
+        let mut at = self.next_box;
+        while let Some(item) = root::next_box(input, at, &mut self.source_limit)? {
             let start = at;
             at = item.body.end;
             match &item.kind {
@@ -276,15 +285,15 @@ impl Fragments {
             }
             let mut bytes = Vec::new();
             root::append(input, &mut bytes, at - item.body.start, self.allowance)?;
-            let pending = self.parse(&bytes, start, clock)?;
-            if pending.runs.is_empty() {
+            let pending = self.parse_fragment(&bytes, start, clock)?;
+            if pending.packet_runs.is_empty() {
                 continue;
             }
             let mut floor = at;
             let mut end = at;
-            for run in &pending.runs {
-                while run.start >= end {
-                    let Some(data) = root::header(input, at, self.limit)? else {
+            for run in &pending.packet_runs {
+                while run.start_offset >= end {
+                    let Some(data) = root::header(input, at, self.source_limit)? else {
                         return Err(invalid("missing MP4 fragment media"));
                     };
                     at = data.body.end;
@@ -299,21 +308,21 @@ impl Fragments {
                         _ => {}
                     }
                 }
-                if run.start < floor || run.end > end {
+                if run.start_offset < floor || run.end_offset > end {
                     return Err(invalid("MP4 fragment packet outside media data"));
                 }
             }
-            self.runs
-                .try_reserve(pending.runs.len())
+            self.packet_runs
+                .try_reserve(pending.packet_runs.len())
                 .map_err(io::Error::other)?;
-            clock.extend(&pending.times)?;
-            self.at = at;
-            self.origin_tick = pending.origin_tick;
-            self.largest = self.largest.max(pending.largest);
-            self.runs.extend(pending.runs);
+            clock.extend(&pending.timing_runs)?;
+            self.next_box = at;
+            self.decode_origin = pending.decode_origin;
+            self.largest_packet = self.largest_packet.max(pending.largest_packet);
+            self.packet_runs.extend(pending.packet_runs);
             return Ok(());
         }
-        self.at = self.limit;
+        self.next_box = self.source_limit;
         return Ok(());
     }
 }

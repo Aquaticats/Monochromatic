@@ -4,8 +4,8 @@
 //! A later trun without a data offset starts where the previous run finished.
 
 use super::{
-    Defaults,
-    Pending,
+    PendingFragment,
+    TrackDefaults,
 };
 use crate::mp4::{
     boxes::{
@@ -43,51 +43,51 @@ fn take(bytes: &mut &[u8]) -> io::Result<u32> {
 
 /// The next implicit offset is local to one track fragment.
 /// Decode times and byte locations are retained for the selected track only.
-pub(super) struct Track {
-    base: u64,
-    pub(super) next: u64,
-    duration: u32,
-    size: u32,
-    empty: bool,
+pub(super) struct TrackFragment {
+    base_offset: u64,
+    pub(super) next_offset: u64,
+    default_duration: u32,
+    default_size: u32,
+    empty_samples: bool,
     selected: bool,
 }
 
 /// A run with no explicit size field can represent billions of packets.
 /// Its index uses one fixed width and never allocates per packet.
-pub(super) struct Run {
-    pub(super) first: u32,
-    pub(super) start: u64,
-    pub(super) end: u64,
-    width: u32,
-    offsets: Vec<u64>,
+pub(super) struct TrackRun {
+    pub(super) first_packet: u32,
+    pub(super) start_offset: u64,
+    pub(super) end_offset: u64,
+    fixed_size: u32,
+    variable_offsets: Vec<u64>,
 }
 
-impl Run {
-    pub(super) fn get(
+impl TrackRun {
+    pub(super) fn packet_range(
         &self,
         number: u32,
     ) -> (u64, usize) {
-        let relative = number - self.first;
-        if self.offsets.is_empty() {
+        let relative = number - self.first_packet;
+        if self.variable_offsets.is_empty() {
             return (
-                self.start + u64::from(relative) * u64::from(self.width),
-                self.width as usize,
+                self.start_offset + u64::from(relative) * u64::from(self.fixed_size),
+                self.fixed_size as usize,
             );
         }
         let index = relative as usize;
-        let before = self.offsets[index];
+        let before = self.variable_offsets[index];
         return (
-            self.start + before,
-            (self.offsets[index + 1] - before) as usize,
+            self.start_offset + before,
+            (self.variable_offsets[index + 1] - before) as usize,
         );
     }
 }
 
-impl Track {
+impl TrackFragment {
     /// Explicit base offsets are relative to the beginning of the input file.
     pub(super) fn parse(
         head: &[u8],
-        defaults: &Defaults,
+        defaults: &TrackDefaults,
         selected: bool,
         origin: u64,
         moof: u64,
@@ -100,7 +100,7 @@ impl Track {
         let Some(mut fields) = head.get(8..) else {
             return Err(invalid("short MP4 fragment header"));
         };
-        let base = if flags & BASE != 0 {
+        let base_offset = if flags & BASE != 0 {
             let value = u64::from_be_bytes(field(fields, 0)?);
             fields = &fields[size_of::<u64>()..];
             let Some(next) = origin.checked_add(value) else {
@@ -134,11 +134,11 @@ impl Track {
             return Err(unsupported("unexpected MP4 fragment description"));
         }
         return Ok(Self {
-            base,
-            next: base,
-            duration,
-            size,
-            empty: flags & EMPTY != 0,
+            base_offset,
+            next_offset: base_offset,
+            default_duration: duration,
+            default_size: size,
+            empty_samples: flags & EMPTY != 0,
             selected,
         });
     }
@@ -151,28 +151,28 @@ impl Track {
     /// A count with rows must fit exactly inside trun.
     /// In TypeScript,
     /// `if (count * rowBytes !== rest.length) throw badRun()`.
-    pub(super) fn add(
+    pub(super) fn add_run(
         &mut self,
         mut body: &[u8],
-        pending: &mut Pending,
+        pending: &mut PendingFragment,
         packet_limit: usize,
     ) -> io::Result<()> {
         let flags = take(&mut body)?;
         let count = take(&mut body)?;
         if flags & !(VERSION_ONE | DATA_OFFSET | FIRST_FLAGS | ROW) != 0
             || flags & FIRST_FLAGS != 0 && flags & FLAGS_ROW != 0
-            || self.empty && count > 0
+            || self.empty_samples && count > 0
         {
             return Err(unsupported("unsupported MP4 track run flags"));
         }
         let start = if flags & DATA_OFFSET != 0 {
             let relative = i64::from(take(&mut body)? as i32);
-            let Some(start) = self.base.checked_add_signed(relative) else {
+            let Some(start) = self.base_offset.checked_add_signed(relative) else {
                 return Err(invalid("MP4 fragment offset overflow"));
             };
             start
         } else {
-            self.next
+            self.next_offset
         };
         if flags & FIRST_FLAGS != 0 {
             take(&mut body)?;
@@ -182,12 +182,12 @@ impl Track {
             return Err(invalid("MP4 fragment count does not fit its table"));
         }
         if count == 0 {
-            self.next = start;
+            self.next_offset = start;
             return Ok(());
         }
         let variable = flags & SIZE_ROW != 0;
         let mut offsets = Vec::new();
-        let mut largest = if variable { 0 } else { self.size };
+        let mut largest = if variable { 0 } else { self.default_size };
         let mut bytes = u64::from(largest) * u64::from(count);
         if !variable && largest == 0 {
             return Err(invalid("missing MP4 fragment sample size"));
@@ -199,14 +199,14 @@ impl Track {
             offsets.push(0);
         }
         if self.selected && flags & DURATION_ROW == 0 {
-            pending.timing(count, self.duration)?;
+            pending.add_timing(count, self.default_duration)?;
         }
         if width > 0 {
             for row in body.chunks_exact(width) {
                 let mut at = 0;
                 if flags & DURATION_ROW != 0 {
                     if self.selected {
-                        pending.timing(1, word(row, at)?)?;
+                        pending.add_timing(1, word(row, at)?)?;
                     }
                     at += size_of::<u32>();
                 }
@@ -232,29 +232,32 @@ impl Track {
         let Some(next) = start.checked_add(bytes) else {
             return Err(invalid("MP4 fragment data overflow"));
         };
-        self.next = next;
+        self.next_offset = next;
         if self.selected {
             if largest as usize > packet_limit {
                 return Err(unsupported("oversized MP4 fragment packet"));
             }
-            if let Some(last) = pending.runs.last()
-                && last.end > start
+            if let Some(last) = pending.packet_runs.last()
+                && last.end_offset > start
             {
                 return Err(invalid("overlapping MP4 audio runs"));
             }
-            pending.largest = pending.largest.max(largest as usize);
-            pending.runs.try_reserve(1).map_err(io::Error::other)?;
-            pending.runs.push(Run {
-                first: pending.number,
-                start,
-                end: self.next,
-                width: self.size,
-                offsets,
+            pending.largest_packet = pending.largest_packet.max(largest as usize);
+            pending
+                .packet_runs
+                .try_reserve(1)
+                .map_err(io::Error::other)?;
+            pending.packet_runs.push(TrackRun {
+                first_packet: pending.next_packet,
+                start_offset: start,
+                end_offset: self.next_offset,
+                fixed_size: self.default_size,
+                variable_offsets: offsets,
             });
-            let Some(number) = pending.number.checked_add(count) else {
+            let Some(number) = pending.next_packet.checked_add(count) else {
                 return Err(invalid("too many MP4 fragment samples"));
             };
-            pending.number = number;
+            pending.next_packet = number;
         }
         return Ok(());
     }
