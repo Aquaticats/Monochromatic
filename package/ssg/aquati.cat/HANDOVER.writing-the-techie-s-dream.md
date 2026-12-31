@@ -1,6 +1,6 @@
 # Writing The Techie’s Dream
 
-## Writing handover at 2026-12-31T07:49:21-05:00
+## Writing handover at 2026-12-31T07:51:09-05:00
 
 **The author supplied the essay. Its body is unchanged by AI coaching.**
 OpenAI Codex wrote this handover,
@@ -85,6 +85,16 @@ In both cases the author can name a service that already exists and cannot affor
 
 ## You could have
 
+The author explains why “you could have” comes so readily to a programmer.
+
+> For tech, the alternative is often embarrassingly cheap or at least quantifiable.
+
+Codex suggests tying this to the opening about fast feedback.
+A developer can sometimes build both versions of an app and measure the difference in download size.
+Even when a change is expensive,
+the team can often estimate the work.
+The cost of a medical test can also be perfectly clear and still beyond someone’s means.
+
 The author distinguishes this observation from victim blaming.
 A choice can explain why someone faces a particular hardship.
 That alone tells us little about what their life would have been like had they chosen differently.
@@ -99,8 +109,7 @@ If the person really did make a mistake,
 why would that make them any less worthy of sympathy?
 
 Codex suggests a short exchange within the existing word budget.
-Repeat “you could have” once about a technical decision and once about the cost of getting a test.
-The speaker has silently assumed the alternative was available.
+Show why the advice works in the first case before repeating it in the second.
 Keep the author’s programming joke about an interface for receiving sympathy if it helps make the last point.
 Save the immigration example and questions of legal entitlement for a piece that can give them more space.
 
