@@ -12,11 +12,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Command showing the plan's `bins` line.
  */
 const SHOW_PLAN_BINS = String.raw`grep '"bins"' chromapm.plan.jsonc`;
@@ -51,8 +46,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -65,8 +59,7 @@ const scenario: Scenario = {
       label: 'plan bins line',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the plan bins',
     },
     {
@@ -79,8 +72,7 @@ const scenario: Scenario = {
       label: 'lock bins line',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the lock bins',
     },
     {
@@ -88,8 +80,7 @@ const scenario: Scenario = {
       text: EDIT_PLAN_BINS,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the edit',
     },
     {
@@ -102,8 +93,7 @@ const scenario: Scenario = {
       label: 'changed bins line',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the changed line',
     },
     {
@@ -116,8 +106,7 @@ const scenario: Scenario = {
       label: 'offline repair named by the refusal',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the refusal',
     },
     {
@@ -130,8 +119,7 @@ const scenario: Scenario = {
       label: 'offline rewrite summary',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the rewrite',
     },
     {
@@ -144,8 +132,7 @@ const scenario: Scenario = {
       label: 'current lock summary',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the check',
     },
     {

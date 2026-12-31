@@ -1,5 +1,31 @@
 # What replacing Symphonia would cost Music Player
 
+## Implementation result, 2026-12-31T13:31:34-05:00
+
+Codex completed the shared reader and tested it in both players under
+[D202 to D204](../../package/music-player/design/decisions.md).
+The [embedding example](../../package/audio-decode/core-rust/README.md) accepts a caller-owned input.
+Both applications now use Rust for playback,
+peak scanning and File details without spawning an audio program.
+Symphonia,
+FFmpeg and C Opus remain useful reference tools.
+The [license decision](../decision/music-player-third-party-licenses.md) records the adapted sources.
+
+- The [input comparison](../../package/audio-decode/core-rust/fixture-audit.md) includes
+  all 170 previously playable test inputs and a read-only pass over 4,431 local files.
+  The final FLAC optimization in `55ef59f9784` also completed the 1,626 local FLAC files.
+- The [playback results](../../package/audio-decode/core-rust.bench/README.md)
+  and [File details results](../../package/audio-file-facts/core-rust/README.md)
+  include the old control spread and the limits of the hardware evidence.
+  The owner said “No need to recheck.”
+  The final Pixel repetitions stopped after the affected middle cores passed.
+- The desktop and Android dependency graphs contain the same audio and metadata implementation.
+  The check included Linux with glibc and musl,
+  Windows MSVC on x86-64 and ARM64,
+  macOS on ARM64 and both Android architectures.
+  The actual Windows application checks used the GNU build under Wine.
+  No new release or installation on the owner's phone was part of this work.
+
 ## Implementation scope, 2026-12-31T05:59:30-05:00
 
 [D202 in the player decisions](../../package/music-player/design/decisions.md) authorises the port.
@@ -65,6 +91,8 @@ No owner review of this revision is recorded.
   `oxideav-opus`,
   `rusty-aac-decoder`,
   `rusty_mp3` and `rusty_vorbis`.
+  The AAC crate has since moved to `package/audio-decode/aac` with package name
+  `monochromatic-audio-decode-aac` on 2026-12-31.
   The player fallback and the independent File details reader still use Symphonia.
 
 At 09:15 Toronto time Codex estimated four to eight additional hours of active work.

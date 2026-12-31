@@ -30,7 +30,8 @@ jobs:
   check:
     name: Check README recordings
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # About 550 replays of 19 seconds on average (229 recordings measured on 2026-12-31), after the builds.
+    timeout-minutes: 120
     permissions:
       contents: read
       issues: write
@@ -67,6 +68,10 @@ jobs:
         run: |
           node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts
           sudo apt-get install --yes --no-install-recommends pkg-config libwayland-dev libxkbcommon-dev libdrm-dev libegl-dev clang libclang-dev
+
+      # Every recorded shell shows this prompt, and the recorder colors what bash was given with the second one.
+      - name: Build the prompt and the reader of bash commands
+        run: pants --no-pantsd export-codegen //package/async-prompt/cli:build //package/terminal-recording/bash-command-colors:build
 
       - name: Replay recordings and update the issue
         env:

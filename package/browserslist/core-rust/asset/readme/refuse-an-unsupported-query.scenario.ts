@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  What the recorder types, waits for and changes.
  */
 const scenario: Scenario = {
@@ -39,17 +34,15 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: 'cat unsupported.browserslistrc',
+      text: 'bat unsupported.browserslistrc',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the config',
     },
     {
@@ -62,14 +55,17 @@ const scenario: Scenario = {
       label: 'not implemented error',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the refused query',
       readingPauseMs: 1_500,
     },
     {
       kind: 'type',
       text: 'exit',
+      inShell: {
+        // Plain `exit` ends PowerShell with 0 whatever the last command returned.
+        pwsh: 'exit $LASTEXITCODE',
+      },
     },
     {
       kind: 'waitForExit',

@@ -12,11 +12,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Shell start-up that builds the sample lock and cache before the first prompt.
 
  @returns `.bashrc` text for the sample file
@@ -61,17 +56,15 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: 'cat .browserslistrc',
+      text: 'bat .browserslistrc',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the config',
     },
     {
@@ -79,8 +72,7 @@ const scenario: Scenario = {
       text: 'grep --regexp=version --regexp=firefoxEsr browserslist-data.lock.json',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the lock versions',
     },
     {
@@ -88,8 +80,7 @@ const scenario: Scenario = {
       text: 'monochromatic-browserslist resolve --config .browserslistrc',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the resolved target list',
       readingPauseMs: 1_500,
     },

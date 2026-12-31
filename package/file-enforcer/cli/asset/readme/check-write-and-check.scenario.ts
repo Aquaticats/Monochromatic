@@ -10,11 +10,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Configuration of the invented project: one `concat` rule generating `CLAUDE.md` from `AGENTS.md`.
  */
 const CONFIGURATION = [
@@ -50,8 +45,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -64,13 +58,16 @@ const scenario: Scenario = {
       label: 'both input files shown',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after showing the inputs',
     },
     {
       kind: 'type',
       text: 'file-enforcer check; echo "exit $?"',
+      inShell: {
+        fish: 'file-enforcer check; echo "exit $status"',
+        pwsh: 'file-enforcer check; echo "exit $LASTEXITCODE"',
+      },
     },
     {
       kind: 'waitFor',
@@ -83,8 +80,7 @@ const scenario: Scenario = {
       label: 'exit status of a drifting check',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the drifting check',
     },
     {
@@ -97,13 +93,16 @@ const scenario: Scenario = {
       label: 'write result',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after write',
     },
     {
       kind: 'type',
       text: 'file-enforcer check; echo "exit $?"',
+      inShell: {
+        fish: 'file-enforcer check; echo "exit $status"',
+        pwsh: 'file-enforcer check; echo "exit $LASTEXITCODE"',
+      },
     },
     {
       kind: 'waitFor',
@@ -116,8 +115,7 @@ const scenario: Scenario = {
       label: 'exit status of a clean check',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the clean check',
     },
     {

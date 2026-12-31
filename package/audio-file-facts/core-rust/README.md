@@ -46,7 +46,10 @@ FLAC and raw MPEG audio share the playback header readers.
 The CAF summary reads the packet count and valid frame count without creating the playback index.
 A FLAC stream written without a frame count can recover its duration from the last verified frame.
 No player registry or audio decoder needs to be initialized.
-[Source notices](NOTICE.md) identify the tag dictionary,
+The kinds of standard tags,
+their words,
+their groups and how their values are read live in one table in [src/standard_tag_table.rs](src/standard_tag_table.rs).
+[Source notices](NOTICE.md) identify the tag kinds and raw names,
 genre table and record types adapted from Symphonia.
 The application distributes those files under the MPL.
 No Symphonia crate is required.
@@ -56,6 +59,38 @@ Keep ID3v1 as a last resort for fields without a value.
 An unrecognized tag stays in Other tags.
 A malformed picture does not remove the text fields.
 Never follow a picture URL.
+
+## Comparison including both film fixtures, 2026-12-31T13:31:34-05:00
+
+Codex captured the new cases for [D188 and D202](../../music-player/design/decisions.md).
+No owner review of this revision is recorded.
+The two video fixtures replace the older `stretch.webm` test.
+The captured reports cover every label,
+value,
+order and layout flag in the 55 current repository inputs.
+
+Of 221 reports including the generated files and empty controls,
+181 matched the previous reader exactly.
+All previously recognized inputs still returned facts.
+Every hardware configuration returned the same reports.
+The added film with uncompressed video has an Opus stream that ends eight milliseconds after the picture.
+Commit `72ff72a096f` keeps its exact `MOVIE@DURATION` value and puts the combined 1,577 kbps under File.
+The audio stream alone has no declared bit rate.
+The two other films also preserve the audio timestamp separately.
+
+All 1,105 [header and display comparisons](header-times-with-both-films-2026-12-31.csv) met 1.00.
+The highest median ratio was 0.951 on Ryzen for `generated/id3v1after-tone-aac.caf`.
+Seven cases had a single round above the limit.
+One delayed file comparison for `tone-short-2.5.mp4` was inconclusive at nine rounds.
+The control medians differed by a factor of 1.171.
+A [27-round run on all 55 fixtures](file-requests-with-both-films-2026-12-31.csv) measured 0.587 on that file.
+The range of delayed median ratios was 0.210 to 0.743 on the same 100 microsecond delay per request.
+The previous implementation made 374 reads,
+267 seeks and 258 metadata queries in one pass.
+The current reader made 187 reads,
+245 seeks and no further metadata queries.
+Total bytes read fell from 482,922 to 341,117.
+The timings exclude UI rendering and the common time to obtain a handle in the in-memory comparisons.
 
 ## Row comparison, 2026-12-31T11:57:57-05:00
 

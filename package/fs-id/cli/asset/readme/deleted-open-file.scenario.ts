@@ -11,13 +11,8 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
- Command that creates a file, keeps it open on file descriptor 3 and removes
- its name.
+ Shell code that keeps a deleted file open. `sh` runs it, because fish and
+ PowerShell cannot open a file on a descriptor of their own.
  */
 const HOLD_DELETED_FILE = 'exec 3> notes.txt; rm notes.txt';
 
@@ -36,23 +31,12 @@ const scenario: Scenario = {
   rows: 8,
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: HOLD_DELETED_FILE,
-    },
-    {
-      kind: 'waitFor',
-      text: PROMPT,
-      label: 'prompt after the deleted file was opened',
-      readingPauseMs: 500,
-    },
-    {
-      kind: 'type',
-      text: `fs-id ${OPEN_DELETED_PATH}`,
+      text: `sh -c '${HOLD_DELETED_FILE}; fs-id ${OPEN_DELETED_PATH}'`,
     },
     {
       kind: 'waitFor',
@@ -60,13 +44,12 @@ const scenario: Scenario = {
       label: 'canonicalize failure naming the path',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the failed command',
     },
     {
       kind: 'type',
-      text: `fs-id --no-canonicalize ${OPEN_DELETED_PATH}`,
+      text: `sh -c '${HOLD_DELETED_FILE}; fs-id --no-canonicalize ${OPEN_DELETED_PATH}'`,
     },
     {
       kind: 'waitFor',
@@ -74,8 +57,7 @@ const scenario: Scenario = {
       label: 'identity line for the deleted open file',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the identity printed',
       readingPauseMs: 1_500,
     },

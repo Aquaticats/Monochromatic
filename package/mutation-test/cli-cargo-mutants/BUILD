@@ -16,7 +16,7 @@ adhoc_tool(
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",
-        "//:sandbox_tools_without_built_config_oxlint",
+        "//:sandbox_tools",
         "//:workspace_sources_package_mutation-test_cli-cargo-mutants",
         "//:external_inputs_package_mutation-test_cli-cargo-mutants",
     ],

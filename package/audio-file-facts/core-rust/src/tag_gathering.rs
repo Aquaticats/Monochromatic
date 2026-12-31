@@ -128,13 +128,13 @@ fn place_record(
     gathered: &mut Gathered,
     record: &TagRecord,
 ) {
-    let standard = record.standard.as_ref().and_then(standard_tag_entry);
-    let Some(found) = standard else {
+    let Some(standard) = record.standard.as_ref() else {
         gathered
             .other
             .add_value(&record.raw_key, &record.raw_text, false);
         return;
     };
+    let found = standard_tag_entry(standard);
     apply_entry(gathered, found, &record.raw_text);
 }
 
@@ -143,8 +143,7 @@ fn place_id3v1_record(
     gathered: &mut Gathered,
     record: &TagRecord,
 ) {
-    let standard = record.standard.as_ref().and_then(standard_tag_entry);
-    let Some(found) = standard else {
+    let Some(standard) = record.standard.as_ref() else {
         if !gathered.other.has_label(&record.raw_key) {
             gathered
                 .other
@@ -152,6 +151,7 @@ fn place_id3v1_record(
         }
         return;
     };
+    let found = standard_tag_entry(standard);
     if !entry_is_filled(gathered, &found) {
         apply_entry(gathered, found, &record.raw_text);
     }
@@ -268,6 +268,7 @@ fn push_unique(
     }
 }
 
+/// Orders two Release rows by the D188 display order.
 fn compare_release_rows(
     left: &FactRow,
     right: &FactRow,

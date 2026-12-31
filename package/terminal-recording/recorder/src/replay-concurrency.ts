@@ -2,7 +2,7 @@
  How many recordings one `replay` run checks at the same time.
 
  The default comes from Node's own processor answer, `os.availableParallelism()`,
- which reports the CPUs this process may run on (the affinity mask, and the
+ doubled. It reports the CPUs this process may run on (the affinity mask, and the
  cgroup quota on Node versions that honor it). A caller can override it with
  `--concurrency <count>`; the count must be a positive whole number.
  */
@@ -16,10 +16,14 @@ import {
 } from './errors.ts';
 
 /**
+ Recordings replayed at once for each processor. A replay types at reading
+ speed and mostly waits, and a processor has room for a second one meanwhile.
+ */
+export const REPLAYS_PER_PROCESSOR = 2;
+
+/**
  Default number of recordings replayed at once.
 
- A replay types at reading speed and mostly waits, so one replay per processor
- Node reports keeps every processor busy without oversubscribing it.
  `availableParallelism()` answers at least one, and the maximum keeps a
  hypothetical zero from stalling every replay.
 
@@ -33,7 +37,7 @@ import {
 export function defaultReplayConcurrency(): number {
   return Math.max(
     1,
-    availableParallelism(),
+    availableParallelism() * REPLAYS_PER_PROCESSOR,
   );
 }
 

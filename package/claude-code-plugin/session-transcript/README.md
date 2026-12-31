@@ -42,39 +42,153 @@ so the recordings of a comparison save it to a file and print its first and last
 
 Check a session whose latest request log holds the same messages:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/session-transcript/asset/readme/agree-with-latest-request.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/session-transcript/asset/readme/agree-with-latest-request-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/agree-with-latest-request-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/agree-with-latest-request-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/agree-with-latest-request-still-light.svg">
-<img src="asset/readme/agree-with-latest-request-animated-light.svg" width="1024" height="684" alt="Terminal recording: cat shows an invented session file, then session-transcript-check-against-request-log reports agreement with its request log and exit status 0.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/agree-with-latest-request-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/agree-with-latest-request-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/agree-with-latest-request-in-zsh-still-light.svg">
+<img src="asset/readme/agree-with-latest-request-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: cat shows an invented session file, then session-transcript-check-against-request-log reports agreement with its request log and exit status 0.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/session-transcript/asset/readme/agree-with-latest-request-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/agree-with-latest-request-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/agree-with-latest-request-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/agree-with-latest-request-in-bash-still-light.svg">
+<img src="asset/readme/agree-with-latest-request-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: cat shows an invented session file, then session-transcript-check-against-request-log reports agreement with its request log and exit status 0.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/session-transcript/asset/readme/agree-with-latest-request-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/agree-with-latest-request-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/agree-with-latest-request-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/agree-with-latest-request-in-fish-still-light.svg">
+<img src="asset/readme/agree-with-latest-request-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: cat shows an invented session file, then session-transcript-check-against-request-log reports agreement with its request log and exit status 0.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/session-transcript/asset/readme/agree-with-latest-request-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/agree-with-latest-request-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/agree-with-latest-request-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/agree-with-latest-request-in-pwsh-still-light.svg">
+<img src="asset/readme/agree-with-latest-request-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: cat shows an invented session file, then session-transcript-check-against-request-log reports agreement with its request log and exit status 0.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
 Choose an earlier request with `--request early`:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/session-transcript/asset/readme/check-an-earlier-request.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/session-transcript/asset/readme/check-an-earlier-request-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-an-earlier-request-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-an-earlier-request-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-an-earlier-request-still-light.svg">
-<img src="asset/readme/check-an-earlier-request-animated-light.svg" width="1024" height="618" alt="Terminal recording: head shows the first records of an invented session with two requests, then session-transcript-check-against-request-log --request early reports a tool-result-different disagreement and exit status 1.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-an-earlier-request-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-an-earlier-request-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-an-earlier-request-in-zsh-still-light.svg">
+<img src="asset/readme/check-an-earlier-request-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: head shows the first records of an invented session with two requests, then session-transcript-check-against-request-log --request early reports a tool-result-different disagreement and exit status 1.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/session-transcript/asset/readme/check-an-earlier-request-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-an-earlier-request-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-an-earlier-request-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-an-earlier-request-in-bash-still-light.svg">
+<img src="asset/readme/check-an-earlier-request-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: head shows the first records of an invented session with two requests, then session-transcript-check-against-request-log --request early reports a tool-result-different disagreement and exit status 1.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/session-transcript/asset/readme/check-an-earlier-request-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-an-earlier-request-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-an-earlier-request-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-an-earlier-request-in-fish-still-light.svg">
+<img src="asset/readme/check-an-earlier-request-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: head shows the first records of an invented session with two requests, then session-transcript-check-against-request-log --request early reports a tool-result-different disagreement and exit status 1.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/session-transcript/asset/readme/check-an-earlier-request-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-an-earlier-request-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-an-earlier-request-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-an-earlier-request-in-pwsh-still-light.svg">
+<img src="asset/readme/check-an-earlier-request-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: head shows the first records of an invented session with two requests, then session-transcript-check-against-request-log --request early reports a tool-result-different disagreement and exit status 1.">
+</picture>
+</a>
+
+</details>
 
 A file with no request log gets a short report and exit status 2:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/session-transcript/asset/readme/report-no-request-log.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/session-transcript/asset/readme/report-no-request-log-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/report-no-request-log-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/report-no-request-log-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/report-no-request-log-still-light.svg">
-<img src="asset/readme/report-no-request-log-animated-light.svg" width="1024" height="376" alt="Terminal recording: cat shows an invented session file with no request log, then session-transcript-check-against-request-log reports status no-request-log and exit status 2.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/report-no-request-log-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/report-no-request-log-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/report-no-request-log-in-zsh-still-light.svg">
+<img src="asset/readme/report-no-request-log-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: cat shows an invented session file with no request log, then session-transcript-check-against-request-log reports status no-request-log and exit status 2.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/session-transcript/asset/readme/report-no-request-log-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/report-no-request-log-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/report-no-request-log-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/report-no-request-log-in-bash-still-light.svg">
+<img src="asset/readme/report-no-request-log-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: cat shows an invented session file with no request log, then session-transcript-check-against-request-log reports status no-request-log and exit status 2.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/session-transcript/asset/readme/report-no-request-log-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/report-no-request-log-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/report-no-request-log-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/report-no-request-log-in-fish-still-light.svg">
+<img src="asset/readme/report-no-request-log-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: cat shows an invented session file with no request log, then session-transcript-check-against-request-log reports status no-request-log and exit status 2.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/session-transcript/asset/readme/report-no-request-log-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/report-no-request-log-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/report-no-request-log-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/report-no-request-log-in-pwsh-still-light.svg">
+<img src="asset/readme/report-no-request-log-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: cat shows an invented session file with no request log, then session-transcript-check-against-request-log reports status no-request-log and exit status 2.">
+</picture>
+</a>
+
+</details>
 
 The record layer reads the file,
 or a tail window of one,

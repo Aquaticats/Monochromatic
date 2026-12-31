@@ -2,6 +2,68 @@
 
 files(name="sources", sources=["**/*", "!dist/**", "!target/**"])
 
+# task //package/browser-selector/desktop-app:notices
+# Workspace: Cargo reads and writes its target folder and records it in the checkout
+adhoc_tool(
+    name="notices",
+    runnable="//:node",
+    args=[
+        "bin/third-party-notices.ts",
+        "--output",
+        "target/THIRD-PARTY-LICENSES.txt",
+    ],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    workspace_invalidation_sources=[
+        "../../third-party-notices/core/package.json",
+        "../../third-party-notices/core/rolldown.browser.config.ts",
+        "../../third-party-notices/core/src/**",
+        "../../third-party-notices/core/tsconfig.json",
+        "../../../LICENSE",
+        "../../../LICENSES/**",
+        "../../../.gitignore",
+        "../../../oxlint.config.ts",
+        "../../../unit_test_exempt_packages.json",
+        "../../../pnpm-lock.yaml",
+        "../../../pnpm-workspace.yaml",
+        "../../../.browserslistrc",
+        "../../../browserslist-data.lock.json",
+        "../../../chromapm.lock.json",
+        "../../../chromapm.plan.jsonc",
+        "../../../pants.toml",
+        "../../config/oxlint/src/**",
+        "../../config/oxlint/package.json",
+        "../../config/oxlint/tsconfig.json",
+        "../../config/oxlint/rolldown.node.config.ts",
+        "../../oxlint-plugin/*/src/**",
+        "../../oxlint-plugin/*/package.json",
+        "../../oxlint-plugin/*/tsconfig.json",
+        "../../oxlint-plugin/*/rolldown.node.config.ts",
+        "../shared-by-client-and-server/Cargo.toml",
+        "../shared-by-client-and-server/src/**",
+        "../../debounced-folder-watch/core-rust/Cargo.lock",
+        "../../debounced-folder-watch/core-rust/Cargo.toml",
+        "../../debounced-folder-watch/core-rust/LICENSES/**",
+        "../../debounced-folder-watch/core-rust/README.md",
+        "../../debounced-folder-watch/core-rust/src/**",
+        "../../starting-and-watching-programs/core-rust/Cargo.toml",
+        "../../starting-and-watching-programs/core-rust/src/**",
+        "about.toml",
+        "bin/**",
+        "Cargo.lock",
+        "Cargo.toml",
+        "LICENSES/**",
+        "README.md",
+        "src/**",
+    ],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
+
 # task //package/browser-selector/desktop-app:build
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(

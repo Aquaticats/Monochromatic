@@ -17,8 +17,8 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
   mkdir,
-  readdir,
   readFile,
+  readdir,
   stat,
   symlink,
   writeFile,
@@ -73,6 +73,11 @@ const PACKAGES = [
   `build-tools/${BUILD_TOOLS}`,
   'platform-tools',
 ];
+
+/**
+ A made-up NDK version.
+ */
+const NDK = '30.0.1';
 
 /**
  The product version of the run.
@@ -460,7 +465,13 @@ await describe({
             const run = await fixture.run({ command: [process.execPath, PROGRAM, 'cache-key-parts',], env: {}, },);
             expect(run.status,).toBe(0,);
             expect(run.githubOutput,).toBe(`toolchain=${TOOLCHAIN}\ncomponents=${androidComponentsDigest(PACKAGES,)}\n`,);
-            expect(androidComponentsDigest([...PACKAGES, 'ndk/29',],),).not.toBe(androidComponentsDigest(PACKAGES,),);
+            // The NDK stands in no lock row, so the key takes it from the machine: what one NDK linked is not another's.
+            const machine = `${fixture.runnerTemp}/machine-sdk`;
+            await mkdir(`${machine}/ndk/${NDK}/meta`, { recursive: true, },);
+            await writeFile(`${machine}/ndk/${NDK}/meta/abis.json`, '{}',);
+            const withNdk = await fixture.run({ command: [process.execPath, PROGRAM, 'cache-key-parts',], env: { ANDROID_HOME: machine, }, },);
+            expect(withNdk.githubOutput,).toContain(`components=${androidComponentsDigest([...PACKAGES, `ndk/${NDK}`,],)}\n`,);
+            expect(androidComponentsDigest([...PACKAGES, `ndk/${NDK}`,],),).not.toBe(androidComponentsDigest(PACKAGES,),);
           },
         },),
         ...([
@@ -486,13 +497,22 @@ await describe({
       name: 'export-android-sdk',
       children: [
         it({
-          name: 'hands both SDK names of the toolchain declaration to the job',
+          name: 'hands both SDK names of the toolchain declaration to the job, and links the machine\'s NDK into that SDK',
           fn: async function exportsNames() {
             await using fixture = await createStepFixture();
-            await put({ fixture, path: '.cache/chromapm.env.json', text: JSON.stringify({ ANDROID_HOME: '/opt/sdk', ANDROID_SDK_ROOT: '/opt/root', PATH: '/x', },), },);
-            const run = await fixture.run({ command: [process.execPath, PROGRAM, 'export-android-sdk',], env: {}, },);
+            const machine = `${fixture.runnerTemp}/machine-sdk`;
+            const sdk = `${fixture.runnerTemp}/installed-sdk`;
+            await mkdir(`${machine}/ndk/${NDK}/meta`, { recursive: true, },);
+            await writeFile(`${machine}/ndk/${NDK}/meta/abis.json`, '{}',);
+            await put({ fixture, path: '.cache/chromapm.env.json', text: JSON.stringify({ ANDROID_HOME: sdk, ANDROID_SDK_ROOT: '/opt/root', PATH: '/x', },), },);
+            const run = await fixture.run({
+              command: [process.execPath, PROGRAM, 'export-android-sdk',],
+              env: { ANDROID_HOME: machine, GITHUB_ACTIONS: 'true', },
+            },);
             expect(run.status,).toBe(0,);
-            expect(run.githubEnv,).toBe('ANDROID_HOME=/opt/sdk\nANDROID_SDK_ROOT=/opt/root\n',);
+            expect(run.githubEnv,).toBe(`ANDROID_HOME=${sdk}\nANDROID_SDK_ROOT=/opt/root\n`,);
+            expect(run.stdout,).toContain(`Android NDK ${NDK}`,);
+            expect(await readFile(`${sdk}/ndk/${NDK}/meta/abis.json`, 'utf8',),).toBe('{}',);
           },
         },),
         it({

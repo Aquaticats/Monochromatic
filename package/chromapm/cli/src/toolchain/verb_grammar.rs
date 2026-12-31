@@ -149,6 +149,12 @@ fn install_command(
                 .requires("lockfile-only")
                 .help("Use no network: rewrite the lock's declaration fields from the plan, keeping every resolved version; refuse an entry that needs resolving"),
         )
+        .arg(
+            Arg::new("same-allowance-as")
+                .long("same-allowance-as")
+                .value_name("FOLDER")
+                .help("Record that this folder may do what FOLDER may; FOLDER's folders list must be allowed on this computer"),
+        )
         .arg(global_flag());
 }
 
@@ -335,6 +341,12 @@ fn allow_command() -> Command {
                 .long("yes")
                 .action(ArgAction::SetTrue)
                 .help("Record the allowance without asking, for a script"),
+        )
+        .arg(
+            Arg::new("same-allowance-as")
+                .long("same-allowance-as")
+                .value_name("FOLDER")
+                .help("Record that this folder may do what FOLDER may; FOLDER's folders list must be allowed on this computer"),
         )
         .arg(global_flag());
 }

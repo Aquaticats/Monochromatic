@@ -47,14 +47,52 @@ Host a client with no display,
 take a screenshot,
 type `r` into it and take a second screenshot:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/nested-wayland-session/cli/asset/readme/headless-screenshot-and-input.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/nested-wayland-session/cli/asset/readme/headless-screenshot-and-input-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/headless-screenshot-and-input-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/headless-screenshot-and-input-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/headless-screenshot-and-input-still-light.svg">
-<img src="asset/readme/headless-screenshot-and-input-animated-light.svg" width="1024" height="596" alt="Terminal recording: a headless nested Wayland session starts a small client, cat shows the session log, screenshot before.png writes a PNG, type r recolours the client, screenshot after.png writes a second PNG, and file reports both as 320 x 200 PNGs.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/headless-screenshot-and-input-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/headless-screenshot-and-input-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/headless-screenshot-and-input-in-zsh-still-light.svg">
+<img src="asset/readme/headless-screenshot-and-input-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: a headless nested Wayland session starts a small client, cat shows the session log, screenshot before.png writes a PNG, type r recolours the client, screenshot after.png writes a second PNG, and file reports both as 320 x 200 PNGs.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/nested-wayland-session/cli/asset/readme/headless-screenshot-and-input-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/headless-screenshot-and-input-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/headless-screenshot-and-input-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/headless-screenshot-and-input-in-bash-still-light.svg">
+<img src="asset/readme/headless-screenshot-and-input-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: a headless nested Wayland session starts a small client, cat shows the session log, screenshot before.png writes a PNG, type r recolours the client, screenshot after.png writes a second PNG, and file reports both as 320 x 200 PNGs.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/nested-wayland-session/cli/asset/readme/headless-screenshot-and-input-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/headless-screenshot-and-input-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/headless-screenshot-and-input-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/headless-screenshot-and-input-in-fish-still-light.svg">
+<img src="asset/readme/headless-screenshot-and-input-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: a headless nested Wayland session starts a small client, cat shows the session log, screenshot before.png writes a PNG, type r recolours the client, screenshot after.png writes a second PNG, and file reports both as 320 x 200 PNGs.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/nested-wayland-session/cli/asset/readme/headless-screenshot-and-input-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/headless-screenshot-and-input-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/headless-screenshot-and-input-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/headless-screenshot-and-input-in-pwsh-still-light.svg">
+<img src="asset/readme/headless-screenshot-and-input-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: a headless nested Wayland session starts a small client, cat shows the session log, screenshot before.png writes a PNG, type r recolours the client, screenshot after.png writes a second PNG, and file reports both as 320 x 200 PNGs.">
+</picture>
+</a>
+
+</details>
 
 The session wrote `before.png` and `after.png` itself:
 before typing `r` the window is yellow with a blue square,
@@ -64,14 +102,52 @@ and after typing `r` it is green with a magenta square.
 
 Resize the screen and change the output scale while a client runs:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/nested-wayland-session/cli/asset/readme/resize-and-scale.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/nested-wayland-session/cli/asset/readme/resize-and-scale-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/resize-and-scale-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/resize-and-scale-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/resize-and-scale-still-light.svg">
-<img src="asset/readme/resize-and-scale-animated-light.svg" width="1024" height="530" alt="Terminal recording: a headless nested Wayland session takes a 320 x 200 screenshot, resize 480 240 makes the client repaint larger, scale 2 doubles the physical size, and file reports the three PNG sizes as 320 x 200, 480 x 240 and 960 x 480.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/resize-and-scale-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/resize-and-scale-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/resize-and-scale-in-zsh-still-light.svg">
+<img src="asset/readme/resize-and-scale-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: a headless nested Wayland session takes a 320 x 200 screenshot, resize 480 240 makes the client repaint larger, scale 2 doubles the physical size, and file reports the three PNG sizes as 320 x 200, 480 x 240 and 960 x 480.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/nested-wayland-session/cli/asset/readme/resize-and-scale-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/resize-and-scale-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/resize-and-scale-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/resize-and-scale-in-bash-still-light.svg">
+<img src="asset/readme/resize-and-scale-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: a headless nested Wayland session takes a 320 x 200 screenshot, resize 480 240 makes the client repaint larger, scale 2 doubles the physical size, and file reports the three PNG sizes as 320 x 200, 480 x 240 and 960 x 480.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/nested-wayland-session/cli/asset/readme/resize-and-scale-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/resize-and-scale-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/resize-and-scale-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/resize-and-scale-in-fish-still-light.svg">
+<img src="asset/readme/resize-and-scale-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: a headless nested Wayland session takes a 320 x 200 screenshot, resize 480 240 makes the client repaint larger, scale 2 doubles the physical size, and file reports the three PNG sizes as 320 x 200, 480 x 240 and 960 x 480.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/nested-wayland-session/cli/asset/readme/resize-and-scale-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/resize-and-scale-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/resize-and-scale-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/resize-and-scale-in-pwsh-still-light.svg">
+<img src="asset/readme/resize-and-scale-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: a headless nested Wayland session takes a 320 x 200 screenshot, resize 480 240 makes the client repaint larger, scale 2 doubles the physical size, and file reports the three PNG sizes as 320 x 200, 480 x 240 and 960 x 480.">
+</picture>
+</a>
+
+</details>
 
 With the software renderer there is no render node,
 so `nws.log` also warns that dmabuf falls back to version 3,

@@ -29,7 +29,8 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
 - `allow` shows the folders a checkout's list adds to `PATH`,
   asks,
   and records that this computer allows the list,
-  while `forbid` takes that allowance back.
+  or with `--same-allowance-as <folder>` records that this folder may do what that folder may,
+  while `forbid` takes those allowances back and writes its no-borrow marker.
 - `init` puts the hook that follows a checkout's folders on `PATH` into the shells' start files,
   or prints it for one shell,
   and `doctor` reports a shell without that line,
@@ -57,28 +58,104 @@ trusts that certificate and adds the exposure folder to `PATH`.
 Install the tools a lock names,
 link their programs and run one:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/install-a-locked-tool.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/install-a-locked-tool-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/install-a-locked-tool-still-light.svg">
-<img src="asset/readme/install-a-locked-tool-animated-light.svg" width="1024" height="376" alt="Terminal recording: chromapm shows an invented plan and lock, installs the locked tool from a local stand-in server, runs trimly, and chromapm list reports it in sync.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/install-a-locked-tool-in-zsh-still-light.svg">
+<img src="asset/readme/install-a-locked-tool-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: chromapm shows an invented plan and lock, installs the locked tool from a local stand-in server, runs trimly, and chromapm list reports it in sync.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/install-a-locked-tool-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/install-a-locked-tool-in-bash-still-light.svg">
+<img src="asset/readme/install-a-locked-tool-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: chromapm shows an invented plan and lock, installs the locked tool from a local stand-in server, runs trimly, and chromapm list reports it in sync.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/install-a-locked-tool-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/install-a-locked-tool-in-fish-still-light.svg">
+<img src="asset/readme/install-a-locked-tool-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: chromapm shows an invented plan and lock, installs the locked tool from a local stand-in server, runs trimly, and chromapm list reports it in sync.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/install-a-locked-tool-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/install-a-locked-tool-in-pwsh-still-light.svg">
+<img src="asset/readme/install-a-locked-tool-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: chromapm shows an invented plan and lock, installs the locked tool from a local stand-in server, runs trimly, and chromapm list reports it in sync.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
 Keep a plan and its lock in agreement and update declaration fields without the network:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/check-and-update-the-lock.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/check-and-update-the-lock-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-and-update-the-lock-still-light.svg">
-<img src="asset/readme/check-and-update-the-lock-animated-light.svg" width="1024" height="310" alt="Terminal recording: chromapm refuses a plan whose bins changed and names the offline command, rewrites the lock offline, and then verifies the digest.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-and-update-the-lock-in-zsh-still-light.svg">
+<img src="asset/readme/check-and-update-the-lock-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: chromapm refuses a plan whose bins changed and names the offline command, rewrites the lock offline, and then verifies the digest.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/check-and-update-the-lock-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-and-update-the-lock-in-bash-still-light.svg">
+<img src="asset/readme/check-and-update-the-lock-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: chromapm refuses a plan whose bins changed and names the offline command, rewrites the lock offline, and then verifies the digest.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/check-and-update-the-lock-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-and-update-the-lock-in-fish-still-light.svg">
+<img src="asset/readme/check-and-update-the-lock-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: chromapm refuses a plan whose bins changed and names the offline command, rewrites the lock offline, and then verifies the digest.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/check-and-update-the-lock-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-and-update-the-lock-in-pwsh-still-light.svg">
+<img src="asset/readme/check-and-update-the-lock-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: chromapm refuses a plan whose bins changed and names the offline command, rewrites the lock offline, and then verifies the digest.">
+</picture>
+</a>
+
+</details>
 
 A plan whose `bins` changed fails the frozen check,
 which names `chromapm install --lockfile-only --offline`;
@@ -86,14 +163,52 @@ that command rewrites the lock and keeps every resolved version.
 
 Check a downloaded file against the lock before running it:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/verify-a-downloaded-archive.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/verify-a-downloaded-archive-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/verify-a-downloaded-archive-still-light.svg">
-<img src="asset/readme/verify-a-downloaded-archive-animated-light.svg" width="1024" height="266" alt="Terminal recording: chromapm store status hashes a downloaded stand-in file and reports that its SHA-256 matches the lock for trimly 1.4.0 on linux-x64.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/verify-a-downloaded-archive-in-zsh-still-light.svg">
+<img src="asset/readme/verify-a-downloaded-archive-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: chromapm store status hashes a downloaded stand-in file and reports that its SHA-256 matches the lock for trimly 1.4.0 on linux-x64.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/verify-a-downloaded-archive-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/verify-a-downloaded-archive-in-bash-still-light.svg">
+<img src="asset/readme/verify-a-downloaded-archive-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: chromapm store status hashes a downloaded stand-in file and reports that its SHA-256 matches the lock for trimly 1.4.0 on linux-x64.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/verify-a-downloaded-archive-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/verify-a-downloaded-archive-in-fish-still-light.svg">
+<img src="asset/readme/verify-a-downloaded-archive-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: chromapm store status hashes a downloaded stand-in file and reports that its SHA-256 matches the lock for trimly 1.4.0 on linux-x64.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/verify-a-downloaded-archive-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/verify-a-downloaded-archive-in-pwsh-still-light.svg">
+<img src="asset/readme/verify-a-downloaded-archive-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: chromapm store status hashes a downloaded stand-in file and reports that its SHA-256 matches the lock for trimly 1.4.0 on linux-x64.">
+</picture>
+</a>
+
+</details>
 
 ## Project and account configuration
 
@@ -248,8 +363,9 @@ so a list counts only when the two files are the same.
 The hook needs no hash,
 no program and no search in a common record file.
 The folders from `monochromatic-dev` down to the copy are mode `0700`,
-the `list` file is mode `0600`,
-and the copy is written in one step,
+the `list` file,
+the `same-allowance-as` record and the `forbidden` marker are mode `0600`,
+and each is written in one step,
 through a temporary beside it and a rename.
 Two installs at the same time in different checkouts write different files,
 so each copy stays and no lock is needed.
@@ -266,9 +382,21 @@ It shows every folder in the list in plain words,
 asks for a yes or no answer,
 and copies the list bytes to the checkout's allowed path on a yes;
 `chromapm allow --yes` answers for a script without asking.
+`chromapm allow --same-allowance-as <folder>` records that this folder may do what `<folder>` may.
+The record is the file `same-allowance-as` beside this folder's allowed copy,
+holding the donor folder's physical path.
+The command writes it only when the donor's own folders list has a matching allowed copy,
+so a donor that only borrows lends nothing,
+and `chromapm install --same-allowance-as <folder>` writes the same record after an install.
+A downloaded folder cannot write that record because it stands in the person's private state folder;
+neither a `.git` file nor a record inside the folder grants anything.
 `chromapm forbid` finds the checkout the same way,
-removes its allowed `list` file,
-and removes the folders below `allowed-lists` that are empty then.
+removes its allowed `list` file and any `same-allowance-as` record,
+and writes a `forbidden` marker beside them.
+The marker stops borrowing there until `chromapm allow` or `chromapm install` clears it.
+Worktrees that exist before this record have their own allowed copy from the `chromapm install` the old wrapper ran there,
+so their own list keeps their tools;
+a folder with no allowed copy of its own borrows with one `chromapm allow --same-allowance-as <main folder>`.
 pnpm has no verb for allowing or forbidding a folder list,
 so these two names stand outside the pnpm-named verbs.
 This does not protect against a program that already runs as the person,
@@ -334,31 +462,27 @@ and why.
 
 The hook walks up from the current folder to the nearest folder that holds `.chromapm/environment.list`
 or `.git`.
-A folder whose `.git` is a file counts as a linked Git worktree only when that file names
-`<main checkout>/.git/worktrees/<name>` and the back pointer `<gitdir>/gitdir` names this worktree's own `.git`.
-A submodule,
-a relative gitdir,
-and a downloaded folder that claims another checkout's worktree are not linked worktrees.
-What applies in a linked worktree:
+It reads no `.git` file to borrow;
+what counts in a folder is:
 
-- When the worktree's own folders list is allowed on its own path,
-  the hook uses the worktree's own folders.
+- When the folder's own folders list is allowed on its own path,
+  the hook uses the folder's own folders.
 - Otherwise,
-  when the main checkout's list is allowed
-  and the worktree's own list has the same bytes as that allowed copy,
-  the hook uses the worktree's own folders.
+  when no `forbidden` marker stands there and its private `same-allowance-as` record names a donor whose own list is allowed,
+  and the folder's own list has the same bytes as the donor's allowed copy,
+  the hook uses the folder's own folders.
 - Otherwise,
-  when the main checkout's list is allowed,
-  the hook uses the main checkout's allowed folders.
-  If the worktree has a list of its own that differs,
+  when that record names an allowed donor,
+  the hook uses the donor's allowed folders.
+  If the folder has a list of its own that differs,
   a person's shell gets the `chromapm allow` hint once on entering,
   and an agent's shell gets no hint for this case.
-- When the main checkout's list is not allowed,
-  nothing is added and the hint behaves as before.
+- Otherwise nothing is added and the hint behaves as before;
+  a plain Git worktree with no record and no list gets the `chromapm allow` hint once on entering.
 
-`chromapm forbid` in a worktree leaves a marker beside that worktree's allowed copy,
-so neither the worktree's list nor the main checkout's counts there;
-`chromapm allow` or `chromapm install` there takes the marker away again.
+`chromapm forbid` writes a `forbidden` marker beside the folder's allowed copy,
+so neither its own list nor a borrowed record counts there;
+`chromapm allow` or `chromapm install` there clears the marker again.
 
 The hook compares the checkout's list with the allowed copy byte for byte,
 using the shell's own builtins and no hash,
@@ -391,7 +515,7 @@ keeps PowerShell's own location handlers and key bindings,
 and leaves the exit status of the last command unchanged.
 
 A list that is not allowed adds no folder of its own,
-and when no main checkout's folders count there either,
+and when no donor's allowed folders count there either,
 the hook says what to type each time you enter the project,
 and again when its list changed,
 but not at every prompt and not while you move around inside of it:
@@ -407,7 +531,7 @@ In an agent shell the folders `.cache/search-shadow-bin`,
 `.cache/pnpm-shadow-bin` and `.cache/cargo-shadow-bin` of an allowed checkout stand first on `PATH`,
 in that order,
 instead of behind the person's folders.
-That holds in a linked worktree too,
+That holds in a borrowed folder too,
 with the folders that count there.
 The hook counts in shells without a prompt too.
 fish reads `~/.config/fish/config.fish` in a shell that is not interactive.

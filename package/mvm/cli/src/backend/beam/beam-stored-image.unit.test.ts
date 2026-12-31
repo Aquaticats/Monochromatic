@@ -27,6 +27,7 @@ import {
   isBeamDevToolsTemplateName,
   createAsksEachPlaceInTurnBackend,
   createProviderRecordStore,
+  PRICE_LISTS_DIR_ENV,
   STORED_IMAGE_LIFETIME_MS,
   storedImageOfBeamTemplateRecord,
   storedImagesAt,
@@ -942,7 +943,10 @@ await describe({
         /**
          Environment variables the real Beam backend reads in this process.
          */
-        const beamValues = beamEnv({ state, },);
+        const beamValues = {
+          ...beamEnv({ state, },),
+          [PRICE_LISTS_DIR_ENV]: join(sandbox.home, '.cache', 'mvm', 'price-lists'),
+        };
         using _env = withEnvironments({ values: beamValues, },);
         await using _cleanup = {
           async [Symbol.asyncDispose](): Promise<void> {

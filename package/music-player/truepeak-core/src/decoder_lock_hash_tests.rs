@@ -84,7 +84,7 @@ fn changed_decoder_version_changes_id_and_unrelated_crate_does_not() {
     assert_eq!(decoder_stack_id_from_lock(&added_unrelated), base);
 
     let added_decoder = format!(
-        "{base_lock}\n[[package]]\nname = \"rusty-aac-decoder\"\nversion = \"0.6.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"eeee\"\n"
+        "{base_lock}\n[[package]]\nname = \"monochromatic-audio-decode-aac\"\nversion = \"0.6.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"eeee\"\n"
     );
     assert_ne!(decoder_stack_id_from_lock(&added_decoder), base);
 }
@@ -96,7 +96,8 @@ fn only_the_shipped_decoders_contribute_to_the_identity() {
     for auxiliary in [
         "oxideav-opus-tools",
         "monochromatic-audio-decode-test",
-        "rusty-aac-decoder-tools",
+        "monochromatic-audio-decode-aac-tools",
+        "rusty-aac-decoder",
         "rusty-mp3-decoder-tools",
         "rusty_vorbis_tools",
         "symphonia",
@@ -107,7 +108,11 @@ fn only_the_shipped_decoders_contribute_to_the_identity() {
         let with_extra = format!("{lock}\n[[package]]\nname = \"{auxiliary}\"\nversion = \"1\"\n");
         assert_eq!(decoder_stack_id_from_lock(&with_extra), current);
     }
-    for codec in ["rusty-aac-decoder", "opus1", "rusty-mp3-decoder"] {
+    for codec in [
+        "monochromatic-audio-decode-aac",
+        "opus1",
+        "rusty-mp3-decoder",
+    ] {
         let with_decoder = format!("{lock}\n[[package]]\nname = \"{codec}\"\nversion = \"1\"\n");
         assert_ne!(
             decoder_stack_id_from_lock(&with_decoder),

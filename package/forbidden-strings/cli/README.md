@@ -29,14 +29,52 @@ Scan named files against a rules file,
 with content findings,
 a redacted pathname segment and a clean file:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/forbidden-strings/cli/asset/readme/scan-files.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/forbidden-strings/cli/asset/readme/scan-files-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/scan-files-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/scan-files-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/scan-files-still-light.svg">
-<img src="asset/readme/scan-files-animated-light.svg" width="1144" height="310" alt="Terminal recording: forbidden-strings scans notes.txt and reports a content finding for each named rule, redacts a filename segment to [REDACTED], and exits with status 0 for a clean file.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/scan-files-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/scan-files-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/scan-files-in-zsh-still-light.svg">
+<img src="asset/readme/scan-files-in-zsh-animated-light.svg" width="1144" alt="Terminal recording: forbidden-strings scans notes.txt and reports a content finding for each named rule, redacts a filename segment to [REDACTED], and exits with status 0 for a clean file.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/forbidden-strings/cli/asset/readme/scan-files-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/scan-files-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/scan-files-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/scan-files-in-bash-still-light.svg">
+<img src="asset/readme/scan-files-in-bash-animated-light.svg" width="1144" alt="Terminal recording in bash: forbidden-strings scans notes.txt and reports a content finding for each named rule, redacts a filename segment to [REDACTED], and exits with status 0 for a clean file.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/forbidden-strings/cli/asset/readme/scan-files-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/scan-files-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/scan-files-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/scan-files-in-fish-still-light.svg">
+<img src="asset/readme/scan-files-in-fish-animated-light.svg" width="1144" alt="Terminal recording in fish: forbidden-strings scans notes.txt and reports a content finding for each named rule, redacts a filename segment to [REDACTED], and exits with status 0 for a clean file.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/forbidden-strings/cli/asset/readme/scan-files-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/scan-files-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/scan-files-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/scan-files-in-pwsh-still-light.svg">
+<img src="asset/readme/scan-files-in-pwsh-animated-light.svg" width="1144" alt="Terminal recording in PowerShell: forbidden-strings scans notes.txt and reports a content finding for each named rule, redacts a filename segment to [REDACTED], and exits with status 0 for a clean file.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
@@ -49,14 +87,52 @@ so the first command names only the file to scan.
 Scan every file under the working directory,
 including a dotfile:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/forbidden-strings/cli/asset/readme/scan-every-file.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/forbidden-strings/cli/asset/readme/scan-every-file-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/scan-every-file-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/scan-every-file-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/scan-every-file-still-light.svg">
-<img src="asset/readme/scan-every-file-animated-light.svg" width="1144" height="178" alt="Terminal recording: forbidden-strings --all scans a project folder, reports one finding in the dotfile .env, and exits with status 1.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/scan-every-file-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/scan-every-file-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/scan-every-file-in-zsh-still-light.svg">
+<img src="asset/readme/scan-every-file-in-zsh-animated-light.svg" width="1144" alt="Terminal recording: forbidden-strings --all scans a project folder, reports one finding in the dotfile .env, and exits with status 1.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/forbidden-strings/cli/asset/readme/scan-every-file-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/scan-every-file-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/scan-every-file-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/scan-every-file-in-bash-still-light.svg">
+<img src="asset/readme/scan-every-file-in-bash-animated-light.svg" width="1144" alt="Terminal recording in bash: forbidden-strings --all scans a project folder, reports one finding in the dotfile .env, and exits with status 1.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/forbidden-strings/cli/asset/readme/scan-every-file-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/scan-every-file-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/scan-every-file-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/scan-every-file-in-fish-still-light.svg">
+<img src="asset/readme/scan-every-file-in-fish-animated-light.svg" width="1144" alt="Terminal recording in fish: forbidden-strings --all scans a project folder, reports one finding in the dotfile .env, and exits with status 1.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/forbidden-strings/cli/asset/readme/scan-every-file-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/scan-every-file-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/scan-every-file-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/scan-every-file-in-pwsh-still-light.svg">
+<img src="asset/readme/scan-every-file-in-pwsh-animated-light.svg" width="1144" alt="Terminal recording in PowerShell: forbidden-strings --all scans a project folder, reports one finding in the dotfile .env, and exits with status 1.">
+</picture>
+</a>
+
+</details>
 
 Findings in several files can come in a different order each time;
 [Output](#output) shows how to sort them.
@@ -64,14 +140,52 @@ Findings in several files can come in a different order each time;
 Build the rules cache ahead of time,
 then scan without the cache warning:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/forbidden-strings/cli/asset/readme/compile-rules.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/forbidden-strings/cli/asset/readme/compile-rules-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/compile-rules-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/compile-rules-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/compile-rules-still-light.svg">
-<img src="asset/readme/compile-rules-animated-light.svg" width="1144" height="222" alt="Terminal recording: forbidden-strings compile-rules builds the rules cache silently, then a scan reports both findings without a cache warning.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/compile-rules-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/compile-rules-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/compile-rules-in-zsh-still-light.svg">
+<img src="asset/readme/compile-rules-in-zsh-animated-light.svg" width="1144" alt="Terminal recording: forbidden-strings compile-rules builds the rules cache silently, then a scan reports both findings without a cache warning.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/forbidden-strings/cli/asset/readme/compile-rules-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/compile-rules-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/compile-rules-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/compile-rules-in-bash-still-light.svg">
+<img src="asset/readme/compile-rules-in-bash-animated-light.svg" width="1144" alt="Terminal recording in bash: forbidden-strings compile-rules builds the rules cache silently, then a scan reports both findings without a cache warning.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/forbidden-strings/cli/asset/readme/compile-rules-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/compile-rules-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/compile-rules-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/compile-rules-in-fish-still-light.svg">
+<img src="asset/readme/compile-rules-in-fish-animated-light.svg" width="1144" alt="Terminal recording in fish: forbidden-strings compile-rules builds the rules cache silently, then a scan reports both findings without a cache warning.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/forbidden-strings/cli/asset/readme/compile-rules-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/compile-rules-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/compile-rules-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/compile-rules-in-pwsh-still-light.svg">
+<img src="asset/readme/compile-rules-in-pwsh-animated-light.svg" width="1144" alt="Terminal recording in PowerShell: forbidden-strings compile-rules builds the rules cache silently, then a scan reports both findings without a cache warning.">
+</picture>
+</a>
+
+</details>
 
 The `compile-rules` command prints nothing on success,
 and the following scan finds the compiled artifact,

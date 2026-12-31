@@ -83,6 +83,18 @@ function crate({
 const RELEASED_FILES: Readonly<Record<string, string>> = {
   'BUILD': '',
   ...crate({
+    folder: 'package/browser-selector/desktop-app',
+    paths: ['../shared-by-client-and-server', '../../debounced-folder-watch/core-rust',],
+  },),
+  ...crate({
+    folder: 'package/browser-selector/shared-by-client-and-server',
+    paths: [],
+  },),
+  ...crate({
+    folder: 'package/debounced-folder-watch/core-rust',
+    paths: [],
+  },),
+  ...crate({
     folder: 'package/ide/app',
     paths: ['../helper',],
   },),
@@ -268,6 +280,17 @@ await describe({
         expect(run.status,).toBe(0,);
         expect(run.githubOutput,).toBe('packages=package/ide/app package/ide/helper\n',);
         expect(run.stdout,).toContain('package/ide/app package/ide/helper',);
+      },
+    },),
+    it({
+      name: 'names the Browser Selector\'s crates and every crate they reach, sorted, as the packages output',
+      fn: async function browserSelectorCrates() {
+        await using fixture = await createStepFixture();
+        await commit({ fixture, files: RELEASED_FILES, },);
+        const run = await runPackages({ fixture, product: 'browser-selector', },);
+        expect(run.status,).toBe(0,);
+        expect(run.githubOutput,).toBe('packages=package/browser-selector/desktop-app package/browser-selector/shared-by-client-and-server package/debounced-folder-watch/core-rust\n',);
+        expect(run.stdout,).toContain('package/browser-selector/desktop-app package/browser-selector/shared-by-client-and-server package/debounced-folder-watch/core-rust',);
       },
     },),
     it({
