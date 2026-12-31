@@ -214,10 +214,55 @@ fn median(times: &[Duration]) -> Duration {
 }
 
 /// What:
-/// Times the interactive shell with and without the hook on the same typed lines,
-/// in alternating order.
+/// The start-file text of a control shell that does the same file work a prompt refresh cannot avoid:
+/// it checks the checkout's list and its allowed copy and reads both in one piece with the shell's own builtins,
+/// as the hook's read of them does.
 /// Why:
-/// The prompt refresh's cost is the difference between the two totals.
+/// A control that only runs typed no-op lines pays no file call,
+/// so a machine where file calls cost more than on the measuring computer made the hook's ratio rise
+/// with no change to the hook.
+/// Giving the control the same file calls keeps the ratio about the hook's own work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function promptControl(fixture: Fixture, shell: string): string { ... }
+/// ```
+fn prompt_control(
+    fixture: &shell_hooks::Fixture,
+    shell: &str,
+) -> String {
+    let list: String = fixture
+        .project
+        .join(".chromapm")
+        .join("environment.list")
+        .display()
+        .to_string();
+    let allowed: String = shell_hooks::allowed_file(&fixture.state, &fixture.project)
+        .display()
+        .to_string();
+    return match shell {
+        "bash" => format!(
+            "__speed_prompt_control() {{\n  local list_text=''\n  local allowed_text=''\n  if [[ -f '{list}' ]]; then IFS= read -r -d '' list_text < '{list}' || true; fi\n  if [[ -f '{allowed}' ]]; then IFS= read -r -d '' allowed_text < '{allowed}' || true; fi\n  [[ $list_text == \"$allowed_text\" ]]\n  return 0\n}}\nPROMPT_COMMAND=__speed_prompt_control\n"
+        ),
+        "zsh" => format!(
+            "__speed_prompt_control() {{\n  emulate -L zsh\n  local list_text=''\n  local allowed_text=''\n  local piece=''\n  local status=0\n  if [[ -f '{list}' ]]; then\n    {{ local status=0; while (( status == 0 )); do sysread -s 65536 piece; status=$?; if (( status == 0 )); then list_text+=$piece; fi; done; }} < '{list}'\n  fi\n  if [[ -f '{allowed}' ]]; then\n    {{ local status=0; while (( status == 0 )); do sysread -s 65536 piece; status=$?; if (( status == 0 )); then allowed_text+=$piece; fi; done; }} < '{allowed}'\n  fi\n  [[ $list_text == \"$allowed_text\" ]]\n  return 0\n}}\nautoload -Uz add-zsh-hook\nadd-zsh-hook preexec __speed_prompt_control\n"
+        ),
+        "fish" => format!(
+            "function __speed_prompt_control --on-event fish_preexec\n    set --local list_text ''\n    set --local list_rest ''\n    set --local allowed_text ''\n    set --local allowed_rest ''\n    if test -f '{list}'\n        begin\n            read -z list_text\n            read -z list_rest\n        end < '{list}'\n    end\n    if test -f '{allowed}'\n        begin\n            read -z allowed_text\n            read -z allowed_rest\n        end < '{allowed}'\n    end\n    test \"x$list_text\" = \"x$allowed_text\"\nend\n"
+        ),
+        _ => format!(
+            "function global:__speed_prompt_read([string]$file) {{\n  $bytes = [System.IO.File]::ReadAllBytes($file)\n  if ([System.Array]::IndexOf($bytes, [byte]0) -ge 0) {{ return '' }}\n  $null = [System.Text.Encoding]::UTF8.GetString($bytes)\n  return [System.Convert]::ToBase64String($bytes)\n}}\nfunction global:prompt {{\n  $list_key = ''\n  $allowed_key = ''\n  if ([System.IO.File]::Exists('{list}')) {{ $list_key = __speed_prompt_read '{list}' }}\n  if ([System.IO.File]::Exists('{allowed}')) {{ $allowed_key = __speed_prompt_read '{allowed}' }}\n  if ($list_key -ceq $allowed_key) {{ return '' }}\n  return ''\n}}\n"
+        ),
+    };
+}
+
+/// What:
+/// Times the interactive shell with and without the hook on the same typed lines,
+/// in alternating order,
+/// starting in the checkout.
+/// Why:
+/// The prompt refresh's cost is the difference between the two totals,
+/// and the control does the same list and allowed-copy file reads the hook cannot avoid.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -230,23 +275,56 @@ fn prompt_times(
     shell: &str,
 ) -> (Duration, Duration) {
     let commands: String = format!("{}\n", shell_hooks::noop_line(shell)).repeat(PROMPT_LINES);
+    let control: String = prompt_control(fixture, shell);
     let mut control_times: Vec<Duration> = Vec::new();
     let mut hook_times: Vec<Duration> = Vec::new();
     for round in 0..ROUNDS {
         let control_first: bool = round % 2 == 0;
         if control_first {
             let started = Instant::now();
-            let _ = shell_hooks::run_shell_arm(fixture, shell, &[], "", &commands, false);
+            let _ = shell_hooks::run_shell_arm_from(
+                fixture,
+                shell,
+                &fixture.project,
+                &[],
+                &control,
+                &commands,
+                false,
+            );
             control_times.push(started.elapsed());
             let started_hook = Instant::now();
-            let _ = shell_hooks::run_shell_arm(fixture, shell, &[], "", &commands, true);
+            let _ = shell_hooks::run_shell_arm_from(
+                fixture,
+                shell,
+                &fixture.project,
+                &[],
+                "",
+                &commands,
+                true,
+            );
             hook_times.push(started_hook.elapsed());
         } else {
             let started_hook = Instant::now();
-            let _ = shell_hooks::run_shell_arm(fixture, shell, &[], "", &commands, true);
+            let _ = shell_hooks::run_shell_arm_from(
+                fixture,
+                shell,
+                &fixture.project,
+                &[],
+                "",
+                &commands,
+                true,
+            );
             hook_times.push(started_hook.elapsed());
             let started = Instant::now();
-            let _ = shell_hooks::run_shell_arm(fixture, shell, &[], "", &commands, false);
+            let _ = shell_hooks::run_shell_arm_from(
+                fixture,
+                shell,
+                &fixture.project,
+                &[],
+                &control,
+                &commands,
+                false,
+            );
             control_times.push(started.elapsed());
         }
     }
