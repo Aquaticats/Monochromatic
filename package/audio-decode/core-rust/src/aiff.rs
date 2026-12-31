@@ -74,14 +74,13 @@ impl<R: Read + Seek> Playback<R> {
             Ok(header) => header,
             Err(error) => return Self::recover(input, start, error),
         };
-        // Match the previous player's packetization (Symphonia bf59f2e,
-        // symphonia-format-riff/src/common.rs MAX_FRAMES_PER_PACKET).
         // As in WAVE, use at most one u16 block of encoded bytes, unless a single
         // multichannel frame already exceeds that size.
-        const PACKET_FRAMES: u32 = 1152;
         let width = header.format.frame_bytes;
         let limit = (u32::from(u16::MAX) / width).max(1);
-        let block = PACKET_FRAMES.min(limit).min(header.format.frames);
+        let block = crate::pcm::PACKET_FRAMES
+            .min(limit)
+            .min(header.format.frames);
         let mut stream = Self {
             source: input,
             header,

@@ -105,6 +105,12 @@ pub(crate) fn signed16(
         .collect();
 }
 
+/// Preserve the previous player's packet boundaries for AIFF and WAVE G.711.
+/// Symphonia bf59f2e symphonia-format-riff/src/common.rs MAX_FRAMES_PER_PACKET
+/// applies to both,
+/// independent of channel count or stored sample width.
+pub(crate) const PACKET_FRAMES: u32 = 1152;
+
 /// G.711 uses a single byte to encode each sample in both laws.
 const CODES: usize = 1 << u8::BITS;
 

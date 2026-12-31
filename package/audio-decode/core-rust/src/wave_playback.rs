@@ -25,6 +25,7 @@ use std::io::{
 /// The playback probe uses the ordinary WAVE reader with footer inspection disabled.
 use super::{
     WaveReader,
+    format::Encoding,
     header,
 };
 
@@ -97,11 +98,13 @@ impl<R: Read + Seek> WaveProbe<R> {
         // the frame count down to a power of two before applying the reader's byte bound.
         const PACKETS_PER_SECOND: u32 = 10;
         let frames = (reader.rate() / PACKETS_PER_SECOND).max(1);
-        let block = if let super::format::Encoding::Adpcm(layout) = reader.header.format.encoding {
+        let block = match reader.header.format.encoding {
             // A compressed block is the smallest independently decodable input.
-            usize::from(layout.frames)
-        } else {
-            (1_usize << frames.ilog2()).min(reader.block_limit())
+            Encoding::Adpcm(layout) => usize::from(layout.frames),
+            Encoding::ALaw | Encoding::MuLaw => {
+                (crate::pcm::PACKET_FRAMES as usize).min(reader.block_limit())
+            }
+            _ => (1_usize << frames.ilog2()).min(reader.block_limit()),
         };
         let first = Some(reader.read_frames(block)?);
         return Ok(Self::Ready(WavePlayback {
