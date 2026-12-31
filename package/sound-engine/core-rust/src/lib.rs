@@ -26,10 +26,6 @@
 //! (see `doc/planning/music-player-desktop-the-sound-on-a-thread-of-its-own.md`,
 //! section "Whether the sound engine could be a package of its own").
 
-/// Gives this test binary an empty home before main.
-#[cfg(test)]
-use monochromatic_empty_home as _;
-
 /// The volume of the app itself.
 mod app_volume_stage;
 

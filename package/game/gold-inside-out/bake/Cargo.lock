@@ -19,7 +19,6 @@ name = "bake"
 version = "0.1.0"
 dependencies = [
  "glam",
- "monochromatic-empty-home",
  "png",
 ]
 
@@ -90,10 +89,6 @@ dependencies = [
  "adler2",
  "simd-adler32",
 ]
-
-[[package]]
-name = "monochromatic-empty-home"
-version = "0.1.0-alpha.1"
 
 [[package]]
 name = "png"

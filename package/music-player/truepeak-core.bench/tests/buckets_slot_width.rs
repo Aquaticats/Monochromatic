@@ -6,8 +6,6 @@
 //!  so using a slot index as a bin index seeds the wrong passage and the
 //!  bucket report counts a clamp the bones probe should have avoided.
 
-use monochromatic_empty_home as _;
-
 use std::fs;
 use std::path::{
     Path,

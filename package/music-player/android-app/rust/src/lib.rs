@@ -32,10 +32,6 @@
 //!  `JString`),
 //!  which are just the platform's fixed-width integers/floats and an opaque Java-string handle.
 
-/// Gives this test binary an empty home before main.
-#[cfg(test)]
-use monochromatic_empty_home as _;
-
 /// What:
 ///      `mod bench;` declares the decode-benchmark submodule (the sibling file `bench.rs`).
 ///  `mod NAME;` pulls that file in as a private child module.

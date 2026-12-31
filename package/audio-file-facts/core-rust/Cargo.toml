@@ -29,8 +29,6 @@ uniffi = { workspace = true, default-features = false, optional = true }
 
 # Lets the tests compare the speed of full row building against reading alone in turns.
 [dev-dependencies]
-# Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
-monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
 # Compare previous File details rows against captured ffprobe output without invoking it.
 serde_json = { workspace = true }
 monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }

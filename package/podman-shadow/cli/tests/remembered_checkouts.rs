@@ -1,7 +1,5 @@
 //! A call of podman from a test's own home leaves no record in the person's folders.
 
-use monochromatic_empty_home as _;
-
 #[path = "support/world.rs"]
 mod world;
 

@@ -249,17 +249,12 @@ version = "0.1.0-alpha.1"
 dependencies = [
  "anyhow",
  "clap",
- "monochromatic-empty-home",
  "rusqlite",
  "rustix",
  "serde",
  "serde_json",
  "tempfile",
 ]
-
-[[package]]
-name = "monochromatic-empty-home"
-version = "0.1.0-alpha.1"
 
 [[package]]
 name = "once_cell"

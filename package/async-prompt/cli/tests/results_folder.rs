@@ -600,6 +600,19 @@ fn run_child_test(
         .arg("--nocapture")
         .env_clear()
         .env(CHILD_MARKER, marker);
+    // What:
+    // `var_os` reads a variable of this process and answers `None` when it is unset.
+    // Why:
+    // The child is the same test binary. This variable tells it that its places were chosen on purpose,
+    // so it makes no empty home of its own and the unset runtime folder stays unset.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (process.env.MONOCHROMATIC_REAL_HOME !== undefined) env.MONOCHROMATIC_REAL_HOME = process.env.MONOCHROMATIC_REAL_HOME;
+    // ```
+    if let Some(real_home) = std::env::var_os("MONOCHROMATIC_REAL_HOME") {
+        command.env("MONOCHROMATIC_REAL_HOME", real_home);
+    }
     // `if let Some(value) = runtime_value` adds `XDG_RUNTIME_DIR` only when this case sets it.
     if let Some(value) = runtime_value {
         command.env("XDG_RUNTIME_DIR", value);

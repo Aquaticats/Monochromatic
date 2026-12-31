@@ -16,10 +16,6 @@
 //! `the_position_command_of_the_mac` (only there),
 //! `media_controls_thread`.
 
-/// Gives this test binary an empty home before main.
-#[cfg(test)]
-use monochromatic_empty_home as _;
-
 /// What:
 ///     `#[cfg(all(test, target_os = "linux"))]` compiles the next item only into the test program on Linux.
 /// Why:

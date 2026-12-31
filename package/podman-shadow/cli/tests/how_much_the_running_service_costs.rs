@@ -9,8 +9,6 @@
 //! The service that runs already starts no program:
 //! the scenario inside a real manager checks that no second unit appears.
 
-use monochromatic_empty_home as _;
-
 /// Import the borrowed path type.
 use std::path::Path;
 /// Import the span of processor time and the wall clock.

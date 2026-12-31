@@ -1,11 +1,6 @@
 //! Start-up:
 //! reads the options,
 //! opens the window and puts the parts together.
-
-/// Gives this test binary an empty home before main.
-#[cfg(test)]
-use monochromatic_empty_home as _;
-
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
 use bevy::time::TimeUpdateStrategy;

@@ -5,8 +5,6 @@
 //!  a hardcoded target from one corpus and hand-copied policy constants let the
 //!  definitive comparison use another corpus's budget or an outdated policy without saying so.
 
-use monochromatic_empty_home as _;
-
 use std::fs;
 use std::path::{
     Path,

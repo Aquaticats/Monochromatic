@@ -7,11 +7,6 @@
 //! buys no gear and no planes,
 //! `careless` never dodges,
 //! and the keys pressed can be written to a file that the game plays back.
-
-/// Gives this test binary an empty home before main.
-#[cfg(test)]
-use monochromatic_empty_home as _;
-
 use bevy::prelude::*;
 use bevy::state::app::StatesPlugin;
 use bevy::time::TimeUpdateStrategy;

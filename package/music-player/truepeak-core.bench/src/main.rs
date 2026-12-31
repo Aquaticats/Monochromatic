@@ -9,10 +9,6 @@
 //!  `--proportional`,
 //! `--zoom` or `--buckets`.
 
-/// Gives this test binary an empty home before main.
-#[cfg(test)]
-use monochromatic_empty_home as _;
-
 /// The FLAC byte-profile extractor the bucket report joins.
 mod bones_profiles;
 /// The bucket-first composite with the FLAC bones-guided probe.

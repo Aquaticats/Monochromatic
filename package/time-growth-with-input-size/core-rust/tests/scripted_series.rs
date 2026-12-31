@@ -13,8 +13,6 @@
 // The measured clock exists on Unix only, so this file is empty elsewhere.
 #![cfg(unix)]
 
-use monochromatic_empty_home as _;
-
 /// What:
 ///     `#[path = "..."] mod time_growth;` compiles the named file as a module of this test program,
 ///     as if its text stood here.

@@ -5,8 +5,6 @@
 //! no proxy option was given and no Podman configuration chose the setting,
 //! and the option goes before the image or context with the container's own words untouched.
 
-use monochromatic_empty_home as _;
-
 #[path = "support/world.rs"]
 mod world;
 

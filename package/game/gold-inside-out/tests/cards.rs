@@ -1,8 +1,5 @@
 //! Which graphics card draws,
 //! on made-up computers.
-
-use monochromatic_empty_home as _;
-
 use gold_inside_out::cards::*;
 
 fn card(name: &str, sort: Sort, total: u64, free: impl Into<Option<u64>>) -> Card {

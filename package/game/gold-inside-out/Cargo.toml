@@ -45,8 +45,6 @@ libloading = "0.8"
 libc = "0.2"
 
 [dev-dependencies]
-# Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
-monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
 image = { version = "0.25", default-features = false, features = ["png"] }
 # To check the shaders without a graphics card.
 naga = { version = "30.0.2", features = ["wgsl-in"] }

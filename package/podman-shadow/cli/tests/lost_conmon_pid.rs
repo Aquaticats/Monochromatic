@@ -6,8 +6,6 @@
 //! The process is a real child named `conmon` whose command line names the missing pid file,
 //! so the check proves the conditions of the troubleshooting page rather than a stand-in for them.
 
-use monochromatic_empty_home as _;
-
 #[path = "support/world.rs"]
 mod world;
 

@@ -15,8 +15,6 @@
 //! so `music-player-release.yml` runs it in its `turns` job on GitHub's runners.
 //! The desktop app README's section "Speed" says how to run it by hand.
 
-use monochromatic_empty_home as _;
-
 /// The fixtures that make the songs,
 /// take a turn and read the screen.
 mod desktop_player_speed_fixtures;

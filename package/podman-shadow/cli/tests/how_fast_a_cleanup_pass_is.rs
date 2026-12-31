@@ -23,8 +23,6 @@
 // ```
 #![cfg(target_os = "linux")]
 
-use monochromatic_empty_home as _;
-
 /// Import the comparison of two programs that take turns.
 /// What:
 ///     `compare_two_programs` holds one side against a control that runs twice each round

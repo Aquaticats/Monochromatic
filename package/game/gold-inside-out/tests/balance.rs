@@ -4,9 +4,6 @@
 //! each gets about as
 //! much done before it falls.
 //! Whoever changes a number of one plane finds out here.
-
-use monochromatic_empty_home as _;
-
 use gold_inside_out::game::{pilot::STYLES, planes::*};
 use gold_inside_out::trial::{Squad, average, many};
 use gold_inside_out::world::{level::Level, terrain::Terrain};

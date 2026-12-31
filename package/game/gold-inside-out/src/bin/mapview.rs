@@ -1,10 +1,5 @@
 //! Writes a picture of the whole stage from above,
 //! for checking the level.
-
-/// Gives this test binary an empty home before main.
-#[cfg(test)]
-use monochromatic_empty_home as _;
-
 use gold_inside_out::world::{level::Level, terrain::*};
 fn main() {
     let t0 = std::time::Instant::now();

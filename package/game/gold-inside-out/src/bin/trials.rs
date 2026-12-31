@@ -10,11 +10,6 @@
 //! `kestrel/?` with the others in another order each game.
 //! `late=600` starts every game ten seconds later,
 //! `up=1` with every upgrade one step up.
-
-/// Gives this test binary an empty home before main.
-#[cfg(test)]
-use monochromatic_empty_home as _;
-
 use gold_inside_out::game::{pilot, planes::KINDS};
 use gold_inside_out::trial::{Did, Game, SOURCES, Squad, kind, play};
 use gold_inside_out::world::{level::Level, terrain::Terrain};

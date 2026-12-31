@@ -10,10 +10,6 @@
 //! // ...one line per module...
 //! ```
 
-/// Gives this test binary an empty home before main.
-#[cfg(test)]
-use monochromatic_empty_home as _;
-
 /// What:
 /// `compile_error!` on any system other than Linux stops the build loudly.
 /// Why:

@@ -254,10 +254,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "monochromatic-empty-home"
-version = "0.1.0-alpha.1"
-
-[[package]]
 name = "monochromatic-installing-a-user-unit"
 version = "0.1.0-alpha.1"
 dependencies = [
@@ -289,7 +285,6 @@ version = "0.1.0-alpha.4"
 dependencies = [
  "clap",
  "libc",
- "monochromatic-empty-home",
  "monochromatic-installing-a-user-unit",
  "monochromatic-old-leftover-removal",
  "monochromatic-speed-comparison-in-turns",

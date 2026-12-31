@@ -15,10 +15,6 @@
 //!  The unit-test build of this binary keeps the console subsystem so the test harness prints as usual.
 #![cfg_attr(all(windows, not(test)), windows_subsystem = "windows")]
 
-/// Gives this test binary an empty home before main.
-#[cfg(test)]
-use monochromatic_empty_home as _;
-
 /// What:
 ///      `mod slint_generated;` loads the sibling `slint_generated.rs` module,
 ///           the private lint boundary around Rust emitted by Slint.

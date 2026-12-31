@@ -1,11 +1,6 @@
 //! A faux 3D plane game:
 //! the land is a height map drawn per pixel,
 //! everything that moves is a picture.
-
-/// Gives this test binary an empty home before main.
-#[cfg(test)]
-use monochromatic_empty_home as _;
-
 pub mod cards;
 pub mod frames;
 pub mod game;

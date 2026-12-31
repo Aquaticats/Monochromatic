@@ -3,9 +3,6 @@
 //! so it needs a screen and a graphics
 //! card (one that is only worked out by the processor will do):
 //! `pants --no-pantsd run //package/game/gold-inside-out:test.graphics`.
-
-use monochromatic_empty_home as _;
-
 use bevy::prelude::*;
 use gold_inside_out::render::between_bars;
 use gold_inside_out::tuning as t;

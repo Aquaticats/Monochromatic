@@ -10,10 +10,6 @@
 //! In TypeScript terms:
 //! a package index that re-exports two small modules.
 
-/// Gives this test binary an empty home before main.
-#[cfg(test)]
-use monochromatic_empty_home as _;
-
 /// What:
 ///     `mod recovery;` compiles `recovery.rs` as a private part of this crate.
 /// Why:

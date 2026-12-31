@@ -1,9 +1,6 @@
 //! Every pad takes one landing.
 //! When the plane that landed there has left,
 //! the pad is shut for good.
-
-use monochromatic_empty_home as _;
-
 use bevy::prelude::*;
 use gold_inside_out::game::planes::{Kind, Plane, Status, closed_to, fuel_to_pad};
 use gold_inside_out::game::shop::Order;

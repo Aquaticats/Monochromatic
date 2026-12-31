@@ -6,10 +6,6 @@
 //! never decodes sound,
 //! and lets both music player apps add what only they know through `KnownByTheApp`.
 
-/// Gives this test binary an empty home before main.
-#[cfg(test)]
-use monochromatic_empty_home as _;
-
 /// The chapters a file tells.
 mod chapter_facts;
 /// Decode captured reference results for regression tests only.

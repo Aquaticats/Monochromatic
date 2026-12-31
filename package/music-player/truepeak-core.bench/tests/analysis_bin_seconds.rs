@@ -6,8 +6,6 @@
 //!  second while their decoded totals used the real width,
 //!  so one report contradicted itself.
 
-use monochromatic_empty_home as _;
-
 use std::fs;
 use std::path::{
     Path,

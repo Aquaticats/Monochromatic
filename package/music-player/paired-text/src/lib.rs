@@ -5,10 +5,6 @@
 //! widths and tracking are physical pixels,
 //! independent of DPI.
 
-/// Gives this test binary an empty home before main.
-#[cfg(test)]
-use monochromatic_empty_home as _;
-
 /// Find safe cut positions in both names for wrapping and middle shortening.
 mod breaks;
 /// Break a headline into lines of about equal length.

@@ -6,10 +6,6 @@
 //! results and their tests live here once,
 //! so the desktop calls this crate and later rounds bind Android to it.
 
-/// Gives this test binary an empty home before main.
-#[cfg(test)]
-use monochromatic_empty_home as _;
-
 /// What:
 /// `pub mod display_path;` joins and sanitizes display paths.
 /// Why:

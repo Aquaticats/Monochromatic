@@ -4,8 +4,6 @@
 //! This file is a test program of its own,
 //! because the counting allocator serves the whole program.
 
-use monochromatic_empty_home as _;
-
 /// Import the parts index the apps search.
 /// What:
 ///     `SearchIndexParts` is the library held in immutable pieces,

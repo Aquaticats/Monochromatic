@@ -3,11 +3,6 @@
 //! routing creates deliveries,
 //! and host adapters claim them.
 //! The service serializes changes and owns the journal follower.
-
-/// Gives this test binary an empty home before main.
-#[cfg(test)]
-use monochromatic_empty_home as _;
-
 /// What:
 ///     `command` holds the command grammar and the wire request and response types.
 /// Why:
