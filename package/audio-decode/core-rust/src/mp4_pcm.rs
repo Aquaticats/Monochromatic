@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: LGPL-3.0-or-later
 //! What:
 //!     QuickTime File Format Sound Sample Descriptions versions zero and one.
 //!     An uncompressed audio sample description names the sample size and byte order,
