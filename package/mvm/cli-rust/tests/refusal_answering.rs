@@ -2,8 +2,7 @@
 //!     Real invocations of the built Rust `mvm` for wrong calls it must refuse itself,
 //!     and for calls it must still hand over.
 //! Why:
-//!     A wrong call must be refused by the Rust program with clap's own message
-//!     on standard error and status one,
+//!     A wrong call must be refused by the Rust program with clap's own message on standard error and status one,
 //!     without starting Node;
 //!     a call today's program accepts must still reach Node.
 //!
