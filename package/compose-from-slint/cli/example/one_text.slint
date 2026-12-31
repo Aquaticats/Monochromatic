@@ -1,0 +1,20 @@
+// Shows a text with its font size, weight, colour and alignment.
+export component OneText inherits Window {
+    width: 200px;
+    height: 40px;
+    background: white;
+
+    Text {
+        x: 4px;
+        y: 6px;
+        width: 180px;
+        height: 24px;
+        text: "Hello";
+        color: #336699;
+        font-size: 16px;
+        font-weight: 700;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        wrap: word-wrap;
+    }
+}
