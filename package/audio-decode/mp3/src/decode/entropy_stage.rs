@@ -59,13 +59,14 @@ pub(super) fn touched_lines(coded: usize) -> usize {
 /// lend it the reservoir while holding the transform state for `granule`.
 /// `Ok(true)`:
 /// every granule was silence standing in for missing main data.
-pub(super) fn entropy(
+pub(super) fn entropy<S>(
     reservoir: &mut reservoir::Reservoir,
     (spectrum, dirty): (&mut GranuleSpectrum, &mut [usize; 2]),
     header: &FrameHeader,
     side_info_bytes: &[u8],
     frame_main_data: &[u8],
-    mut granule: impl FnMut(&[GranuleSideInfo; 2], &mut GranuleSpectrum),
+    state: &mut S,
+    granule: fn(&mut S, &[GranuleSideInfo; 2], &mut GranuleSpectrum),
 ) -> Result<bool> {
     let channels = header.channel_mode.channels();
     let granules = header.version.granules();
@@ -137,7 +138,7 @@ pub(super) fn entropy(
             } else {
                 missing_bits -= len;
             }
-            granule(&si.granules[gr], spectrum);
+            granule(state, &si.granules[gr], spectrum);
             concealed += 1;
             continue;
         }
@@ -190,7 +191,7 @@ pub(super) fn entropy(
         // 7. Joint-stereo (MS / intensity) across the two channels.
         stereo::process(header, &si.granules[gr], &scalefac[gr][1], spectrum);
 
-        granule(&si.granules[gr], spectrum);
+        granule(state, &si.granules[gr], spectrum);
     }
     return Ok(concealed == granules);
 }

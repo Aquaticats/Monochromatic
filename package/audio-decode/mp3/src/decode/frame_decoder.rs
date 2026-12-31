@@ -103,6 +103,88 @@ use super::{
     transform_state::TransformState,
 };
 
+/// What the serial frame path lends to the entropy stage:
+/// the transform state,
+/// the channel count and the output vector.
+///
+/// What:
+///     `struct PcmSink` groups the three mutable inputs the per-granule callback needs for `decode_frame`.
+///     Its fields are borrowed for the duration of the entropy call.
+/// Why:
+///     Passing one state value and a named function path lets the entropy loop call the transform
+///     without a closure that captures those three variables.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PcmSink = { transform: TransformState; channels: number; pcm: number[] };
+/// ```
+struct PcmSink<'a> {
+    /// The transform state that turns one granule spectrum into PCM.
+    transform: &'a mut TransformState,
+    /// The number of coded channels in the frame being decoded.
+    channels: usize,
+    /// The output vector the frame's PCM samples append to.
+    pcm: &'a mut Vec<f32>,
+}
+
+/// Run one granule's transform and append its PCM samples to the frame output.
+///
+/// What:
+///     `fn write_granule(sink, side, spectrum)` calls `TransformState::granule_to_pcm` with the factored kernel
+///     selected and appends the result to `sink.pcm`.
+/// Why:
+///     `decode_frame` hands this named function path plus a `PcmSink` to `entropy`;
+///     the loop then calls it once per granule without a closure capturing the transform and output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeGranule(sink: PcmSink, side: [GranuleSideInfo, GranuleSideInfo], spectrum: GranuleSpectrum): void {
+///   sink.transform.granuleToPcm(side, spectrum, sink.channels, sink.pcm);
+/// }
+/// ```
+fn write_granule(
+    sink: &mut PcmSink<'_>,
+    side: &[GranuleSideInfo; 2],
+    spectrum: &mut GranuleSpectrum,
+) {
+    let PcmSink {
+        transform,
+        channels,
+        pcm,
+    } = sink;
+    // What: run the transform stage for this granule with the factored synthesis kernel.
+    // Why: the serial frame path writes samples directly into the frame's PCM vector.
+    transform.granule_to_pcm::<true>(side, spectrum, *channels, pcm);
+}
+
+/// Copy one finished granule into an owned work record for the pipeline entry point.
+///
+/// What:
+///     `fn collect_granule(out, side, spectrum)` pushes a [`GranuleWork`] cloning the side information and spectrum
+///     into `out`.
+/// Why:
+///     `decode_frame_entropy` hands this named function path plus the output vector to `entropy`;
+///     no closure needs to capture the output vector.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function collectGranule(out: GranuleWork[], side: [GranuleSideInfo, GranuleSideInfo], spectrum: GranuleSpectrum): void {
+///   out.push({ side: clone(side), spectrum: clone(spectrum) });
+/// }
+/// ```
+fn collect_granule(
+    out: &mut Vec<GranuleWork>,
+    side: &[GranuleSideInfo; 2],
+    spectrum: &mut GranuleSpectrum,
+) {
+    // What: append one owned work record with clones of the side info and spectrum.
+    // Why: the pipeline caller keeps these records after `entropy` returns and may send them to another thread.
+    out.push(GranuleWork {
+        side: side.clone(),
+        spectrum: spectrum.clone(),
+    });
+}
+
 /// One granule handed from the entropy stage to the transform stage.
 ///
 /// What:
@@ -366,15 +448,19 @@ impl Mp3Decode {
         // lastConcealed = entropy(reservoir, [spectrum, dirty], header, sideInfoBytes, frameMainData,
         //   (side, s) => transform.granuleToPcm(side, s, channels, pcm));
         // ```
+        let mut sink = PcmSink {
+            transform,
+            channels,
+            pcm: &mut pcm,
+        };
         *last_concealed = entropy(
             reservoir,
             (spectrum, dirty),
             header,
             side_info_bytes,
             frame_main_data,
-            |side, granule_spectrum| {
-                transform.granule_to_pcm::<true>(side, granule_spectrum, channels, &mut pcm)
-            },
+            &mut sink,
+            write_granule,
         )?;
         // The backstop for damage that is still valid syntax: see
         // `MAX_OUTPUT_AMPLITUDE`. The transform memory holds the same garbage,
@@ -455,12 +541,8 @@ impl Mp3Decode {
             header,
             side_info_bytes,
             frame_main_data,
-            |side, spectrum| {
-                out.push(GranuleWork {
-                    side: side.clone(),
-                    spectrum: spectrum.clone(),
-                });
-            },
+            &mut out,
+            collect_granule,
         )?;
         // What: return the vector of owned granule work records.
         // Why: the caller can send each record to another thread for the transform stage.
