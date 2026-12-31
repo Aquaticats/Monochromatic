@@ -1,3 +1,37 @@
+//! The tests of one granule's trip from transform state to PCM.
+//!
+//! What:
+//!     Three oracle tests compare the fast transform state against the straightforward per-channel functions:
+//!     one alternates mono and stereo granules to check that the two synthesis rings stay aligned,
+//!     one varies the height of a granule's silent top through every window shape and checks that skipping the silent tail
+//!     leaves the PCM bit-identical,
+//!     and one checks the watermark claim that the spectrum stays +0.0 above `touched_lines` for every stereo mode.
+//!     Example:
+//!     the first test's channel counts read 2,
+//!     1,
+//!     2,
+//!     1,
+//!     1,
+//!     1,
+//!     2,
+//!     2,
+//!     1,
+//!     1,
+//!     2,
+//!     so it crosses from stereo to mono and back several times while its PCM must match the unoptimized path sample for
+//!     sample.
+//! Why:
+//!     The transform state has three optimizations that are easy to break:
+//!     ring alignment across channel-count changes,
+//!     skipping silent subband tails,
+//!     and reusing one spectrum buffer with a dirty watermark.
+//!     Each test pins one of them to an independently computed answer.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // The three test cases below compare fast state methods with the direct per-channel functions.
+//! ```
+
     use crate::frame::{
         BlockType,
         GRANULE_LINES,
@@ -15,10 +49,8 @@
         synthesis,
     };
 
-/// Streams that change channel count leave the two synthesis rings at
-/// different heads;
-/// the PCM must be what rings rotated back to 0 after every
-/// granule give.
+/// Streams that change channel count leave the two synthesis rings at different heads;
+/// the PCM must be what rings rotated back to 0 after every granule give.
 #[test]
 fn channel_count_changes_keep_both_synthesis_rings_aligned() {
     let mut st = 0x1F12_3BB5u32;
@@ -53,8 +85,7 @@ fn channel_count_changes_keep_both_synthesis_rings_aligned() {
 }
 
 /// Granules whose spectra end at every height,
-/// in every window and in one or two
-/// channels,
+/// in every window and in one or two channels,
 /// alike or not:
 /// skipping their silent tops must not show in the PCM.
 #[test]
@@ -120,10 +151,8 @@ fn silent_tops_of_any_height_give_the_same_samples() {
 
 /// The claim `touched_lines` rests on:
 /// whatever a granule codes,
-/// its spectrum
-/// is +0.0 (not -0.0) from the watermark up once the transform is done,
-/// for
-/// every stereo mode.
+/// its spectrum is +0.0 (not -0.0) from the watermark up once the transform is done,
+/// for every stereo mode.
 #[test]
 fn spectrum_is_zero_above_the_watermark() {
     use crate::frame::ChannelMode;
