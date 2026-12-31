@@ -7928,6 +7928,14 @@ the owner decided:
 - The fork is `Aquaticat/accesskit`.
   Its crate `accesskit_winit` learns winit 0.31,
   and our copy of Slint switches AccessKit on again with it.
+- The port goes forward
+  ("Fix forward.
+  If you don't note that agents might just re-introduce EventLoopProxy<T> or the like."):
+  winit 0.31 has no generic user event,
+  so neither fork nor the player brings `EventLoopProxy<T>` back,
+  imitates it,
+  or keeps code for winit 0.30 alive beside the new one.
+  A request goes into a queue of our own and the loop is woken.
 - When AccessKit brings a version for winit 0.31 and Slint uses it,
   our copy of it goes.
 
