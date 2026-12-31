@@ -28,7 +28,6 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
@@ -526,10 +525,10 @@ class TwoLineNamesWiringTest {
                 val availablePx: Float = with(LocalDensity.current) { (411f - 32f).dp.toPx() }
                 /** One long word whose plain width fits one line and whose bold width wraps to a second line. */
                 val title: String = remember(measurer, plain, bold, availablePx) {
-                    (1..200).map { count -> "i".repeat(count) }.first { count ->
-                        measurer.measure(count, plain).size.width <= availablePx &&
-                            measurer.measure(count, bold).size.width > availablePx
-                    }
+                    (24..200).map { count -> "i".repeat(count) }.firstOrNull { candidate ->
+                        measurer.measure(candidate, plain).size.width <= availablePx &&
+                            measurer.measure(candidate, bold).size.width > availablePx
+                    } ?: error("no title width fits one plain line and wraps its bold line at $availablePx px")
                 }
                 /** The one row whose title the case observes. */
                 val entries = listOf(rowEntry(index = 1000, title = title, supportingLine = "mp3"))
