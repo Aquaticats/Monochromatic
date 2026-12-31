@@ -551,11 +551,18 @@ pub(super) fn named_copies(
 /// and every lock's answer together.
 mod the_read_of_every_known_lock;
 
-/// Re-exports the answer of every known lock together,
-/// which the passes of this command judge by.
+/// Re-exports the whole list's lock reader,
+/// which tests call.
+#[cfg(test)]
 pub(crate) use self::the_read_of_every_known_lock::named_by_all;
 /// Re-exports the order both reads walk the known locks in.
 pub(crate) use self::the_read_of_every_known_lock::the_locks_in_the_order_this_run_reads_them;
 /// Re-exports the read of one known lock,
 /// which the read taken again before a deletion asks one file at a time.
 pub(crate) use self::the_read_of_every_known_lock::what_one_lock_names;
+/// Re-exports the answer of every known lock together,
+/// which the passes of this command judge by.
+pub(crate) use self::the_read_of_every_known_lock::{
+    named_by_known_locks,
+    what_a_locks_text_names,
+};

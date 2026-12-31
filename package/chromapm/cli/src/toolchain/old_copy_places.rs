@@ -32,6 +32,8 @@ use std::path::{
     PathBuf,
 };
 
+/// Imports the folder record the visible checkouts come from.
+use super::installed_folders::evidence_of;
 /// Imports `cargo_bin_dir` from `super::layout`.
 use super::layout::cargo_bin_dir;
 /// Imports `Runner` from `super::runner`.
@@ -43,8 +45,6 @@ use super::scope::{
     ScopeKind,
     global_scope,
 };
-/// Imports `listed_worktrees` from `super::worktrees`.
-use super::worktrees::listed_worktrees;
 
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.
@@ -177,21 +177,22 @@ fn add_checkout_directories(
 }
 
 /// What:
-/// The checkouts of the repository the run can see:
-/// the scope's own worktree and every worktree git lists for it.
+/// The checkouts the run can see:
+/// the scope's own folder and every recorded folder that exists.
 /// A global run sees none,
 /// because the global scope has no repository.
 /// Why:
-/// A worktree git lists but whose directory is gone is skipped only when git marks it `prunable`;
-/// otherwise its links are unseen and the reason is recorded.
+/// The folder record replaces asking Git for a folder list;
+/// a missing recorded folder keeps only the tool versions its recorded lock names and does not block old-copy
+/// removal by itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function visibleCheckouts(scope: Scope, runner: Runner, places: Places): string[]
+/// function visibleCheckouts(scope: Scope, places: Places): string[]
 /// ```
 fn visible_checkouts(
     scope: &Scope,
-    runner: &dyn Runner,
+    _runner: &dyn Runner,
     places: &mut Places,
 ) -> Vec<PathBuf> {
     if scope.kind == ScopeKind::Global {
@@ -202,35 +203,16 @@ fn visible_checkouts(
         return Vec::new();
     }
     let mut checkouts: Vec<PathBuf> = vec![scope.root.clone()];
-    match listed_worktrees(runner, &scope.root) {
-        Ok(listed) => {
-            for worktree in listed {
-                if worktree.directory.is_dir() {
-                    checkouts.push(worktree.directory);
-                } else if !worktree.prunable {
-                    places.incomplete.push(format!(
-                        "the worktree {} is listed by git but its directory is missing and not marked prunable, so its links are unseen",
-                        shown_in_a_sentence(&worktree.directory)
-                    ));
-                } else {
-                    // What: a worktree git marks prunable whose directory is not there, which is a state the lock reader
-                    //  keeps and this cleanup used to pass over in silence.
-                    // Why: the directory may be on a disk that is not mounted, and a link in it to an old copy of this
-                    //  repository's own tool is unseen: the copy was then removed after the visible links moved, and
-                    //  the link dangled until that worktree's next install. One state read two ways is one state read
-                    //  wrongly in one of the two (F7 of the second-pass read of `0.2.7-alpha.29`).
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // places.incomplete.push(`the worktree ${dir} is listed by git and marked prunable while its directory is missing, so its links are unseen: mount that disk if the worktree is on one, or run \`git worktree prune\` if it is gone`);
-                    // ```
-                    places.incomplete.push(format!(
-                        "the worktree {} is listed by git and marked prunable while its directory is missing, so \
-                         its links are unseen; mount that disk if the worktree is on one, or run `git worktree \
-                         prune` if it is gone",
-                        shown_in_a_sentence(&worktree.directory)
-                    ));
-                }
+    match evidence_of(scope, false) {
+        Ok(evidence) => {
+            for entry in evidence.existing {
+                checkouts.push(entry.folder);
+            }
+            for file in evidence.unreadable {
+                places.incomplete.push(format!(
+                    "the folder record entry {} cannot be read, so its links are unseen",
+                    shown_in_a_sentence(&file)
+                ));
             }
         }
         Err(error) => places.incomplete.push(error.text()),
