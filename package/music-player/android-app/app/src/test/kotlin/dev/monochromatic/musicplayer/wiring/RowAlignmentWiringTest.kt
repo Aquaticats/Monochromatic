@@ -130,8 +130,8 @@ class RowAlignmentWiringTest {
         row(3, titleOf(3)),
     )
 
-    /** Shows the pane under [clearance] with the header and the list, and waits for its first frames. */
-    private fun show(clearance: PaneClearance) {
+    /** Shows the pane under [clearance] with [shownEntries] and the header, and waits for its first frames. */
+    private fun show(clearance: PaneClearance, shownEntries: List<TrackListEntry> = entries()) {
         composeTestRule.setContent {
             inputModes = LocalInputModeManager.current
             MaterialTheme(colorScheme = scheme) {
@@ -140,7 +140,7 @@ class RowAlignmentWiringTest {
                         Column(modifier = Modifier.fillMaxSize()) {
                             unfoldedTrackHeader(folderTitle = PANE_TITLE, onSettings = { }, onSearch = { })
                             trackListPane(
-                                entries = entries(),
+                                entries = shownEntries,
                                 onPlay = { },
                                 onOpenMenu = null,
                                 modifier = Modifier.weight(1f),
@@ -308,6 +308,48 @@ class RowAlignmentWiringTest {
         val middle: Int = playingRowMiddle()
         assertEquals("first pixel", scheme.surfaceContainerLow.toArgb(), rootPixel(0, middle))
         assertEquals("just before the clearance", scheme.surfaceContainerLow.toArgb(), rootPixel(20, middle))
+    }
+
+    // What:     `theSubfolderHeadingCountKeepsTheLeastRoomAboveThePlayingRow` checks the gap below a subfolder
+    //           heading's count line before the playing row's fill.
+    // Why:      With no room below the count the playing row's fill nearly touches the text; the brief asks for the
+    //           smallest room of 4 to 8 dp, the same number on both apps.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("subfolder heading room below", () => {
+    //   show([row(0), header("Salt Garden", 1), row(1)], playing = 1001);
+    //   const gap = rowBox("Track 01").top - countText("1 track").bottom;
+    //   expect(gap).toBeGreaterThanOrEqual(4 - slack);
+    //   expect(gap).toBeLessThanOrEqual(8 + slack);
+    //   expect(Math.abs(gap - 4)).toBeLessThanOrEqual(slack);
+    // });
+    // ```
+    /** A subfolder heading's count line keeps 4 dp, the smallest room of the 4 to 8 dp range, above the playing row. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theSubfolderHeadingCountKeepsTheLeastRoomAboveThePlayingRow() {
+        /** Least room in dp the brief allows below a subfolder heading's count line. */
+        val leastRoomDp: Float = 4f
+        /** Most room in dp the brief allows below a subfolder heading's count line. */
+        val mostRoomDp: Float = 8f
+        /** A page whose playing row sits directly under the subfolder heading. */
+        val shown: List<TrackListEntry> = listOf(
+            row(0, titleOf(0)),
+            TrackListEntry.HeaderEntry(name = "Salt Garden", trackCount = 1),
+            row(1, titleOf(1)),
+        )
+        show(clearance = PaneClearance(startDp = 0f, endDp = 0f), shownEntries = shown)
+        /** Bounds of the heading's count line. */
+        val countBounds: DpRect = textBounds("1 track")
+        /** Bounds of the playing row's box, whose fill begins at its top edge. */
+        val playingBounds: DpRect = rowBox(titleOf(1)).getUnclippedBoundsInRoot()
+        /** Space in dp between the count line's bottom and the top of the playing row. */
+        val gapDp: Float = playingBounds.top.value - countBounds.bottom.value
+        assertTrue(
+            "space below the subfolder heading's count is $gapDp dp, outside $leastRoomDp to $mostRoomDp dp",
+            gapDp >= leastRoomDp - EDGE_SLACK_DP && gapDp <= mostRoomDp + EDGE_SLACK_DP,
+        )
+        assertEquals("the smallest room of the range", leastRoomDp, gapDp, EDGE_SLACK_DP)
     }
 
     // What:     `theKeyboardRingLiesInsideTheBoxAndKeepsItsGapToTheText` checks the ring by pixels and bounds.

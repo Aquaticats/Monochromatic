@@ -1124,6 +1124,76 @@ fn every_cut_shuffle_name_takes_the_same_width_and_a_short_one_less() {
     );
 }
 
+// ---- Subfolder heading room above the row below ----
+
+// What:     `the_subfolder_heading_count_keeps_the_least_room_above_the_playing_row` checks the layout room below a
+//           subfolder heading's count line before the playing row's box.
+// Why:      The number of songs under a subfolder's name sat directly on the row below, whose fill nearly touched it;
+//           the brief asks for the range's smallest room, 4 px, the same number as Android.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// test("subfolder heading room below", () => {
+//   const app = windowWith(["Aster Vale/Moonrise.flac", "Aster Vale/Live/Still Water.flac"], playing = 1);
+//   const count = labelBox(app, "1 track", x >= 600);
+//   const playing = selectedRowBox(app, x >= 600);
+//   const gap = playing.top - (count.top + count.height);
+//   expect(gap).toBeGreaterThanOrEqual(4 - 0.5);
+//   expect(gap).toBeLessThanOrEqual(8 + 0.5);
+//   expect(Math.abs(gap - 4)).toBeLessThanOrEqual(0.5);
+// });
+// ```
+#[test]
+fn the_subfolder_heading_count_keeps_the_least_room_above_the_playing_row() {
+    // What:     `WIDE_WINDOW_PX` and `WINDOW_HEIGHT_PX` size the unfolded two-pane window; `LEAST_ROOM_PX` and
+    //           `MOST_ROOM_PX` are the brief's 4 to 8 px range; `EDGE_SLACK_PX` allows layout rounding.
+    // Why:      the room below the count is a relation between two rendered boxes.
+    const WIDE_WINDOW_PX: f32 = 1200.0;
+    const WINDOW_HEIGHT_PX: f32 = 800.0;
+    const LEAST_ROOM_PX: f32 = 4.0;
+    const MOST_ROOM_PX: f32 = 8.0;
+    const EDGE_SLACK_PX: f32 = 0.5;
+    // What:     `names` is an invented folder with one own track and one subfolder track.
+    // Why:      that folder's page has one track row, a subfolder header and then the playing track row.
+    let names: Vec<String> = vec![
+        "Aster Vale/Moonrise.flac".to_owned(),
+        "Aster Vale/Live/Still Water.flac".to_owned(),
+    ];
+    let (app, _host) = window_with(
+        WIDE_WINDOW_PX,
+        WINDOW_HEIGHT_PX,
+        &names,
+        Some(1),
+    );
+    // What:     `count` is the count text of the one visible subfolder header in the wide right pane.
+    // Why:      the header's count line is what the user sees under the subfolder name.
+    let mut counts: Vec<ElementHandle> = ElementHandle::find_by_accessible_label(&app, "1 track")
+        .filter(|element| return box_of(element).0 >= WIDE_WINDOW_PX / 2.0)
+        .collect();
+    assert_eq!(counts.len(), 1, "one subfolder heading count in the right pane");
+    let count = counts.remove(0);
+    let (_count_x, count_y, _count_w, count_h) = box_of(&count);
+    // What:     `playing` is the right pane's track row that is the playing row.
+    // Why:      its box is where the fill starts, directly below the heading.
+    let playing: ElementHandle = elements(&app, "TrackListPane::row-touch")
+        .into_iter()
+        .filter(|row| return box_of(row).0 >= WIDE_WINDOW_PX / 2.0)
+        .find(|row| return row.accessible_item_selected() == Some(true))
+        .expect("the playing row in the right pane");
+    let (_playing_x, playing_y, _playing_w, _playing_h) = box_of(&playing);
+    // What:     `gap` is the space from the count text's bottom edge to the playing row's top edge.
+    // Why:      adding the header's lower padding moves the playing fill down by that same distance.
+    let gap: f32 = playing_y - (count_y + count_h);
+    assert!(
+        gap >= LEAST_ROOM_PX - EDGE_SLACK_PX && gap <= MOST_ROOM_PX + EDGE_SLACK_PX,
+        "space below the subfolder heading's count is {gap} px, outside {LEAST_ROOM_PX} to {MOST_ROOM_PX} px"
+    );
+    assert!(
+        (gap - LEAST_ROOM_PX).abs() <= EDGE_SLACK_PX,
+        "the subfolder heading takes the range's smallest room, {gap} px"
+    );
+}
+
 // ---- VD1 and OV1 on the other lists: Settings, the editor page and Search ----
 
 #[test]
