@@ -71,21 +71,27 @@ impl Fixture {
     /// Writes a tracked-paths file holding the given NUL-separated paths.
     /// Why:
     /// The caller's list is how the command learns what Git tracks.
-    fn track(&self, paths: &[&str]) {
+    fn track(
+        &self,
+        paths: &[&str],
+    ) {
         let mut bytes: Vec<u8> = Vec::new();
         for path in paths {
             bytes.extend_from_slice(path.as_bytes());
             bytes.push(0);
         }
-        fs::write(self.directory.path().join("tracked-paths"), bytes)
-            .expect("write tracked paths");
+        fs::write(self.directory.path().join("tracked-paths"), bytes).expect("write tracked paths");
     }
 
     /// What:
     /// Writes a file and every folder above it inside the checkout.
     /// Why:
     /// A leave-out is judged by what stands where.
-    fn write(&self, relative: &str, bytes: &[u8]) {
+    fn write(
+        &self,
+        relative: &str,
+        bytes: &[u8],
+    ) {
         let path: PathBuf = self.checkout().join(relative);
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent).expect("make parent folder");
@@ -97,7 +103,10 @@ impl Fixture {
     /// Makes a folder and every folder above it inside the checkout.
     /// Why:
     /// Some rules judge a folder that must hold no file.
-    fn mkdir(&self, relative: &str) {
+    fn mkdir(
+        &self,
+        relative: &str,
+    ) {
         fs::create_dir_all(self.checkout().join(relative)).expect("make fixture folder");
     }
 
@@ -191,7 +200,11 @@ fn the_answer_lists_store_cache_and_cargo_leave_outs_and_keeps_the_wrappers_own(
     );
     fixture.mkdir(".claude/worktrees/.cli-git-worktree-copy-abc/.pnpm-store");
     fixture.mkdir("package/tracked/.pnpm-store");
-    fixture.track(&["package/tracked/.pnpm-store/keep.txt"]);
+    fixture.track(&[
+        "Cargo.toml",
+        "Cargo.lock",
+        "package/tracked/.pnpm-store/keep.txt",
+    ]);
     fixture.write("package/tracked/.pnpm-store/keep.txt", b"tracked");
 
     let output: Output = fixture.leave_out();
@@ -228,12 +241,18 @@ fn the_answer_lists_store_cache_and_cargo_leave_outs_and_keeps_the_wrappers_own(
 #[test]
 fn a_tracked_path_inside_a_target_keeps_only_what_holds_it() {
     let fixture: Fixture = Fixture::new();
-    fixture.write("Cargo.toml", b"[package]\nname = \"own\"\nversion = \"0.1.0\"\n");
-    fixture.write("Cargo.lock", b"[[package]]\nname = \"own\"\nversion = \"0.1.0\"\n");
+    fixture.write(
+        "Cargo.toml",
+        b"[package]\nname = \"own\"\nversion = \"0.1.0\"\n",
+    );
+    fixture.write(
+        "Cargo.lock",
+        b"[[package]]\nname = \"own\"\nversion = \"0.1.0\"\n",
+    );
     fixture.write("target/debug/.cargo-lock", b"");
     fixture.write("target/keep/tracked.txt", b"kept");
     fixture.mkdir("target/debug/incremental");
-    fixture.track(&["target/keep/tracked.txt"]);
+    fixture.track(&["Cargo.toml", "Cargo.lock", "target/keep/tracked.txt"]);
 
     let output: Output = fixture.leave_out();
     assert_eq!(
@@ -244,7 +263,10 @@ fn a_tracked_path_inside_a_target_keeps_only_what_holds_it() {
     );
     let named: Vec<String> = named_paths(&output);
     assert!(!named.contains(&String::from("target")), "{named:?}");
-    assert!(named.contains(&String::from("target/debug/incremental")), "{named:?}");
+    assert!(
+        named.contains(&String::from("target/debug/incremental")),
+        "{named:?}"
+    );
 }
 
 /// What:

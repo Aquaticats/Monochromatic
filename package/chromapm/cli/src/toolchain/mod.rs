@@ -374,6 +374,12 @@ pub mod tool_env;
 /// The `current` link beside the versions of a tool whose variable names its folder.
 pub mod the_current_link_beside_versions;
 
+/// What:
+/// The package and build state a copy of a checkout may leave out.
+/// Why:
+/// The Git wrapper calls `chromapm leaves-out` on the add's waiting path.
+pub mod leaves_out;
+
 /// The `install` command.
 pub mod sync;
 

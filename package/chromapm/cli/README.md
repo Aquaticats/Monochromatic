@@ -36,6 +36,8 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
   a line whose `chromapm` a new terminal cannot find,
   or a start-file block that loads an old `.cache/path` file.
 - `setup` writes the two user units that start one store's cleanup pass.
+- `leaves-out` prints the NUL-terminated relative paths of package and build state a copy may leave out,
+  with no network and no Git command.
 
 Every command that reads a plan,
 a lock or a store takes `--global` to act on the machine-wide pair instead of a checkout's,
@@ -1511,6 +1513,32 @@ llama-cpu-cli \
   the same run as `install` with tools,
   with at least one tool required on its command line,
   so a bare `add` is a usage error (status 2) (see "Adding a tool with install").
+- `chromapm leaves-out --folder <folder> --tracked-paths <file>`:
+  prints NUL-terminated paths relative to `<folder>` on standard output,
+  one for each file or folder a copy may leave out,
+  and nothing when there is none.
+  It reads only and uses no network.
+  It names package-manager and build-tool state:
+  the stores and caches `.pnpm-store`,
+  `.gradle`,
+  `.kotlin`,
+  `.zig-cache` and every nested `.cache`,
+  `incremental` and `zig-global-cache` below a `target` folder,
+  a `target` folder beside `Cargo.toml`,
+  and the Cargo profile `incremental` folders,
+  local package build folders and lock-dropped package and unit folders.
+  It leaves the root `.cache`,
+  other checkouts,
+  the wrapper's stage and trash,
+  run records and every tracked path and its folders alone;
+  the tracked paths come from the caller's file
+  (`git ls-files -z --full-name`),
+  because chromapm asks Git nothing.
+  It exits 0,
+  or exits 1 with one `chromapm leaves-out: <reason>` line on standard error
+  when a manifest,
+  lock,
+  folder or tracked-paths file it needs cannot be read.
 - `chromapm list`:
   compares the installed tools with the lock.
   Exits 1 on drift.
@@ -5831,6 +5859,9 @@ so a full disk or a pipeline that stopped reading changes what a caller reads an
   see "No compiler starts unless the command asks"),
   `list` found drift,
   `outdated` found a tool that would move,
+  `leaves-out` could not read a manifest,
+  lock,
+  folder or tracked-paths file it needs,
   or the only product a verb had,
   the report on standard output,
   did not reach that stream whole.
