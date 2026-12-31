@@ -422,6 +422,11 @@ mod ui_window_thread_cost_tests;
 #[path = "ui_picker_cost_tests.rs"]
 mod ui_picker_cost_tests;
 
+/// Temporary measurement of the track list's costs at three sizes.
+#[cfg(test)]
+#[path = "ui_lists_measure_tests.rs"]
+mod ui_lists_measure_tests;
+
 /// What the window does with the rows of a walk that still runs.
 #[cfg(test)]
 #[path = "ui_rows_of_a_walk_tests.rs"]
