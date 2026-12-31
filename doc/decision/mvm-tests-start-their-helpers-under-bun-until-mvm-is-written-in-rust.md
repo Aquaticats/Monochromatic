@@ -22,6 +22,22 @@ The page was **written by Claude**.
   no date was given.
 - Nothing else takes this as a reason to depend on Bun.
 
+## When mvm is stable enough for the rewrite
+
+Asked what "more stable" should mean,
+the owner answered on 2026-12-31 at about 11:30 -05:00:
+
+> That is,
+> nothing can be said to be wrong with it at a glance.
+
+And right after:
+
+> Yes I know that's a very loose definition,
+> and that's intentional.
+
+So no count of runs,
+no number of days and no list of conditions is derived from it.
+
 ## What differs between Bun and Node here
 
 The first whole run under Bun had one red test of 289 files:
