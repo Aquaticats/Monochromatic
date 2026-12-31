@@ -18,13 +18,13 @@ import {
   open
 } from 'node:fs/promises';
 import { join, } from 'node:path';
-import { createSopsFixture, } from '@monochromatic-dev/env-local-json-core/ts/fixture.ts';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { createSopsFixture, } from '@monochromatic-dev/env-local-json-core/ts/fixture.ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { spawnSync, } from 'node:child_process';
 import { setTimeout as wait, } from 'node:timers/promises';
 import {

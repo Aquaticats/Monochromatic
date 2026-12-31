@@ -23,12 +23,12 @@ import {
   join,
 } from 'node:path';
 import { promisify, } from 'node:util';
-import { NO_BUS, } from '@monochromatic-dev/desktop-notification-core/ts/recording-service-fixture.ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { NO_BUS, } from '@monochromatic-dev/desktop-notification-core/ts/recording-service-fixture.ts';
 import type { RunSummary, } from '../dist/final/node/index.mjs';
 import { RUNS_A_SHELL_COMMAND_SCENARIO, } from './stand-in-pi-runs-a-shell-command-plays-fixture.ts';
 import {
