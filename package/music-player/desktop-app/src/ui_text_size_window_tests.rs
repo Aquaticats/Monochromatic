@@ -223,7 +223,7 @@ fn sizes() -> TextSizes {
 
 /// What:
 /// `global_sizes` reads the four sizes the `TextSize` global holds,
-/// in pixels.
+/// in sp.
 /// Why:
 /// the markup starts from its own defaults,
 /// and the live window must show the state in the global.
@@ -238,7 +238,7 @@ fn global_sizes(app: &AppWindow) -> [f32; 4] {
 }
 
 /// What:
-/// `all_at` gives sizes with every element at `px`.
+/// `all_at` gives sizes with every element at `sp`.
 /// Why:
 /// a test sets one size for all four without stepping each.
 fn all_at(px: u16) -> TextSizes {
@@ -275,12 +275,12 @@ fn click_center(
 /// What:
 /// `number_label` builds the accessible label of one text-size number.
 /// Why:
-/// the label carries the name of the text it sizes and the size in pixels.
+/// the label carries the name of the text it sizes and the size in sp.
 fn number_label(
     element: TextElement,
     pixels: u16,
 ) -> String {
-    return format!("{}, {pixels} pixels", element.label());
+    return format!("{}, {pixels} sp", element.label());
 }
 
 /// What:
@@ -391,11 +391,11 @@ fn the_text_size_row_opens_the_page_beside_the_list_in_a_wide_window() {
     );
     let spoken = app.get_text_size_spoken().to_string();
     assert!(
-        spoken.contains("Pane titles 20 pixels"),
+        spoken.contains("Pane titles 20 sp"),
         "the row speaks each name, got {spoken:?}"
     );
     assert!(
-        spoken.contains("Track titles 14 pixels"),
+        spoken.contains("Track titles 14 sp"),
         "the row speaks the last size, got {spoken:?}"
     );
     assert_eq!(app.get_route(), Route::Settings.to_int());
@@ -586,19 +586,19 @@ fn a_size_change_shows_at_once_in_the_page_and_the_list_beside_it() {
         labelled(&app, "Text size")
             .accessible_description()
             .unwrap_or_default()
-            .contains("Pane titles 20 pixels")
+            .contains("Pane titles 20 sp")
     );
     labelled(&app, "Larger Pane titles").invoke_accessible_default_action();
     settle();
     assert_eq!(
         number_of(&app, row(0), 21).accessible_value().as_deref(),
-        Some("21 pixels")
+        Some("21 sp")
     );
     let summary = labelled(&app, "Text size")
         .accessible_description()
         .unwrap_or_default();
     assert!(
-        summary.contains("Pane titles 21 pixels"),
+        summary.contains("Pane titles 21 sp"),
         "the list row speaks the new value at once, got {summary:?}"
     );
     assert_eq!(
@@ -662,7 +662,7 @@ fn clicking_the_number_starts_typing_with_the_old_value_selected_and_enter_appli
         labelled(&app, "Text size")
             .accessible_description()
             .unwrap_or_default()
-            .contains("Pane titles 15 pixels")
+            .contains("Pane titles 15 sp")
     );
 }
 
@@ -767,7 +767,7 @@ fn a_number_out_of_range_becomes_the_nearest_allowed_one() {
     );
     assert_eq!(
         number_of(&app, row(3), 10).accessible_value().as_deref(),
-        Some("10 pixels")
+        Some("10 sp")
     );
 }
 
@@ -898,7 +898,7 @@ fn typing_does_not_fire_player_shortcuts() {
 /// `the_focused_number_announces_its_name_and_value` checks the accessible name and value.
 /// Why:
 /// D145 requires the keyboard holder to read like "Track titles,
-/// 14 pixels" with the value;
+/// 14 sp" with the value;
 /// the page opens with the first number focused.
 #[test]
 fn the_focused_number_announces_its_name_and_value() {
@@ -908,12 +908,12 @@ fn the_focused_number_announces_its_name_and_value() {
     assert_eq!(number.accessible_role(), Some(AccessibleRole::Spinbox));
     assert_eq!(
         number.accessible_label().as_deref(),
-        Some("Pane titles, 20 pixels")
+        Some("Pane titles, 20 sp")
     );
-    assert_eq!(number.accessible_value().as_deref(), Some("20 pixels"));
+    assert_eq!(number.accessible_value().as_deref(), Some("20 sp"));
     assert_eq!(focus_label(&app), "text-size-0-number");
     for element in [row(1), row(2), row(3)] {
-        let value = format!("{} pixels", element.default_px());
+        let value = format!("{} sp", element.default_px());
         let label = format!("{}, {value}", element.label());
         let handle = number_of(&app, element, element.default_px());
         assert_eq!(handle.accessible_label().as_deref(), Some(label.as_str()));
@@ -931,7 +931,7 @@ fn reset_puts_all_four_back_and_does_nothing_at_the_defaults() {
     let reset = labelled(&app, "Reset text sizes");
     assert!(
         reset.absolute_position().y
-            > labelled(&app, "Track titles, 14 pixels")
+            > labelled(&app, "Track titles, 14 sp")
                 .absolute_position()
                 .y
     );
@@ -1026,14 +1026,14 @@ fn a_saved_typed_size_is_the_same_record_as_a_button_change() {
     );
     assert_eq!(
         number_of(&app, row(2), 17).accessible_label().as_deref(),
-        Some("Folder names, 17 pixels")
+        Some("Folder names, 17 sp")
     );
     assert_eq!(app.get_text_size_summary(), "Custom sizes");
     assert!(
         labelled(&app, "Text size")
             .accessible_description()
             .unwrap_or_default()
-            .contains("Folder names 17 pixels")
+            .contains("Folder names 17 sp")
     );
 }
 
@@ -1064,18 +1064,18 @@ fn the_window_starts_at_the_default_sizes_and_saves_nothing() {
     assert_eq!(sizes(), TextSizes::default());
     assert!(app.get_text_sizes_default());
     assert_eq!(app.get_text_size_summary(), "Default sizes");
-    assert!(app.get_text_size_spoken().contains("Pane titles 20 pixels"));
+    assert!(app.get_text_size_spoken().contains("Pane titles 20 sp"));
     assert!(
         app.get_text_size_spoken()
-            .contains("Group heading letter 20 pixels")
+            .contains("Group heading letter 20 sp")
     );
     assert!(
         app.get_text_size_spoken()
-            .contains("Folder names 14 pixels")
+            .contains("Folder names 14 sp")
     );
     assert!(
         app.get_text_size_spoken()
-            .contains("Track titles 14 pixels")
+            .contains("Track titles 14 sp")
     );
     assert!(saves().is_empty());
 }

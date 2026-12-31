@@ -85,8 +85,8 @@ component TextSizeRow inherits Rectangle {
         }
         controls := NumberStepper {
             label: root.label;
-            unit: "px";
-            spoken-unit: "pixels";
+            unit: "sp";
+            spoken-unit: "sp";
             value: Math.round(root.value / 1px);
             minimum: Math.round(TextSize.min-size / 1px);
             maximum: Math.round(TextSize.max-size / 1px);

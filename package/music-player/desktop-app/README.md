@@ -2307,13 +2307,13 @@ and its spoken description still names each text and its size.
 The page has one row for each of the four texts:
 
 - the pane titles,
-  the title of the left pane and of the right pane (default 20 px);
+  the title of the left pane and of the right pane (default 20 sp);
 - the group heading letter,
-  which heads a group of folder names in the picker (default 20 px);
+  which heads a group of folder names in the picker (default 20 sp);
 - the folder names,
-  in the picker (default 14 px);
+  in the picker (default 14 sp);
 - the track titles,
-  in the track list (default 14 px).
+  in the track list (default 14 sp).
 
 Each row is the shared `NumberStepper` component in `ui/number_stepper.slint`,
 which knows nothing about text sizes and takes its label,
@@ -2326,7 +2326,7 @@ step and button descriptions from its caller,
 so the memory setting (D144) can reuse it.
 Its buttons and number cell keep a 48 px minimum height and grow when a line of the number is taller than 48 px at a larger system text scale.
 It has a 48 by 48 px minus button,
-a 60 by 48 px number cell showing the value and its `px` unit centred together with even space on both sides,
+a 60 by 48 px number cell showing the value and its `sp` unit centred together with even space on both sides,
 and a 48 by 48 px plus button,
 in a fixed 156 px row width at 100 percent so no digits or value changes move anything and the four rows line up;
 at a larger system text scale the cell grows only when the scaled number and unit outgrow it.
@@ -2344,7 +2344,7 @@ The Reset text sizes row sits under the four sizes and puts them all back to the
 at the defaults it is faded,
 says so in its line,
 and does nothing.
-At 10 px the minus button and at 32 px the plus button are outlined with a 1 px glyph in a faded color and do nothing,
+At 10 sp the minus button and at 32 sp the plus button are outlined with a 1 px glyph in a faded color and do nothing,
 so the range end shows by fill,
 weight and color together.
 
@@ -2356,15 +2356,15 @@ Only digits are accepted;
 letters and a pasted text containing anything but digits are refused,
 and an empty field keeps the old number.
 Enter or leaving the field applies the typed number,
-an out-of-range number becomes the nearest allowed size (10 to 32 px),
+an out-of-range number becomes the nearest allowed size (10 to 32 sp),
 and Escape restores the old number.
-The buttons step the applied value by 1 px,
+The buttons step the applied value by 1 sp,
 and clicking one while a draft is being typed applies the draft first and then steps it.
 Both buttons and typed numbers apply through the same path:
 the size changes at once in the page,
 in the list row beside it and in the live window,
 and is saved to the session file.
-Left and Right on a focused number step it by 1 px without starting to type.
+Left and Right on a focused number step it by 1 sp without starting to type.
 While the number field is being typed it sits in the text-field focus zone (7),
 so the player's bare-key shortcuts do not fire and Escape reaches the field first.
 
@@ -2377,7 +2377,7 @@ A screen reader hears "Smaller Track titles" and "Larger Track titles" on the bu
 and on the number,
 whose role is a spinbox,
 a name and value such as "Track titles,
-14 pixels" with the value "14 pixels" and the 10 to 32 limits.
+14 sp" with the value "14 sp" and the 10 to 32 limits.
 The stepper's step for assistive technology and each button's spoken description are properties its caller sets,
 so the memory setting can pass a step and wording such as "Larger,
 to 128 megabytes".

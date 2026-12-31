@@ -254,7 +254,7 @@ impl TextSizes {
         };
     }
 
-    /// `spoken_summary` names each text and its size in pixels for assistive technology,
+    /// `spoken_summary` names each text and its size in sp for assistive technology,
     /// in row order.
     /// Why:
     /// the Settings row announces what each number sizes while its visible line only says whether the sizes are the
@@ -263,13 +263,13 @@ impl TextSizes {
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// const spokenSummary = (sizes: TextSizes): string =>
-    ///   ALL.map((element) => `${element.label} ${sizes.get(element)} pixels`).join(", ");
+    ///   ALL.map((element) => `${element.label} ${sizes.get(element)} sp`).join(", ");
     /// ```
     #[must_use]
     pub fn spoken_summary(&self) -> String {
         let mut parts: Vec<String> = Vec::new();
         for element in TextElement::ALL {
-            parts.push(format!("{} {} pixels", element.label(), self.get(element)));
+            parts.push(format!("{} {} sp", element.label(), self.get(element)));
         }
         return parts.join(", ");
     }
@@ -307,7 +307,7 @@ pub fn size_or_default(
         key = element.session_key(),
         %value,
         default = element.default_px(),
-        "the saved text size is not a whole number of pixels from {MIN_TEXT_SIZE_PX} to {MAX_TEXT_SIZE_PX}; using the default",
+        "the saved text size is not a whole number of sp from {MIN_TEXT_SIZE_PX} to {MAX_TEXT_SIZE_PX}; using the default",
     );
     return element.default_px();
 }
