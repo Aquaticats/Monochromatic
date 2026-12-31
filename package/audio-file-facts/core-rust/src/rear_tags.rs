@@ -101,6 +101,43 @@ const ID3_BYTES: usize = 128;
 const APE_FOOTER: usize = 32;
 
 /// What:
+///     `is_zero_byte` reports whether a borrowed byte is the zero terminator.
+///     `byte: &u8` is one byte borrowed from a slice iterator.
+/// Why:
+///     Several APEv2 fields end at a zero byte.
+///     Passing this named function to an iterator avoids repeating the same closure at each call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isZeroByte(byte: number): boolean { return byte === 0; }
+/// ```
+fn is_zero_byte(byte: &u8) -> bool {
+    // Compare through the shared borrow without copying.
+    return *byte == 0;
+}
+
+/// What:
+///     `zero_position` finds the first zero byte in a borrowed slice.
+///     `bytes: &[u8]` is the slice to search.
+///     It returns `Option<usize>`:
+///     `Some` carries the byte index and `None` means no zero byte was found.
+/// Why:
+///     Each APEv2 key and the ID3v1 text fields end at a zero byte.
+///     One search helper keeps the same rule for every field.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function zeroPosition(bytes: Uint8Array): number | undefined {
+///   const index = bytes.indexOf(0);
+///   return index === -1 ? undefined : index;
+/// }
+/// ```
+fn zero_position(bytes: &[u8]) -> Option<usize> {
+    // `position` walks the slice in order and returns the first index where the named test is true.
+    return bytes.iter().position(is_zero_byte);
+}
+
+/// What:
 ///     `legacy` turns one complete 128-byte ID3v1 tag into low-priority tag records.
 ///     `tags: &[u8]` is the borrowed 128-byte tag slice.
 ///     `facts: &mut AudioFileFacts` is the facts record that receives the fields.
@@ -142,10 +179,7 @@ fn legacy(
         ("COMMENT", &tags[97..comment_end]),
     ] {
         // Find the first zero byte that ends the padded field; `unwrap_or` falls back to the full width.
-        let end = bytes
-            .iter()
-            .position(|byte| return *byte == 0)
-            .unwrap_or(bytes.len());
+        let end = zero_position(bytes).unwrap_or(bytes.len());
         // Borrow the meaningful part of the field before a terminator.
         let field = &bytes[..end];
         // An all-zero field carries no value.
@@ -252,7 +286,7 @@ fn items(
         // Everything after the eight-byte item header holds the key and value.
         let fields = &bytes[8..];
         // Find the zero byte ending the key; a missing terminator means the payload is truncated.
-        let Some(end) = fields.iter().position(|byte| return *byte == 0) else {
+        let Some(end) = zero_position(fields) else {
             break;
         };
         // Split the value of declared length from the remaining items; `split_at_checked` returns None on overflow.
@@ -270,7 +304,7 @@ fn items(
             // Kinds zero and two hold text values; kind two is an external link and still text.
             0 | 2 if len <= TAG_BYTES_LIMIT => {
                 // APEv2 text values can hold several zero-separated strings.
-                for part in value.split(|b| return *b == 0) {
+                for part in value.split(is_zero_byte) {
                     // APE's YEAR field becomes the release date row while other keys stay as written.
                     let label = if key.eq_ignore_ascii_case("year") {
                         "RELEASE_DATE"
@@ -288,7 +322,7 @@ fn items(
             // Kind one is binary; the cover art keys carry the picture bytes after a zero-terminated name.
             1 if key.to_ascii_lowercase().starts_with("cover art") => {
                 // Find the zero byte ending the cover's file name.
-                let Some(name_end) = value.iter().position(|b| return *b == 0) else {
+                let Some(name_end) = zero_position(value) else {
                     continue;
                 };
                 // Everything after that terminator is the encoded image.
@@ -410,10 +444,12 @@ pub(crate) fn read(
     input.read_exact(&mut tail[..length])?;
     // Borrow the bytes actually read; `&` is a read-only borrow.
     let bytes = &tail[..length];
-    // `last_chunk` returns the final 128 bytes only when the slice is long enough; `filter` keeps them only if they start with TAG.
-    let id3 = bytes
-        .last_chunk::<ID3_BYTES>()
-        .filter(|v| return v.starts_with(b"TAG"));
+    // `last_chunk` returns the final 128 bytes only when the slice is long enough.
+    // Keep those bytes only when they start with TAG.
+    let id3 = match bytes.last_chunk::<ID3_BYTES>() {
+        Some(candidate) if candidate.starts_with(b"TAG") => Some(candidate),
+        _ => None,
+    };
     // The APE footer, if present, sits immediately before an ID3v1 tag.
     let prefix = if id3.is_some() {
         &bytes[..length - ID3_BYTES]
