@@ -141,6 +141,7 @@ fn rules_for<'a>(
                     && candidate_folder.get(manifest_folder.len()) == Some(&b'/'));
             if contained {
                 local.insert(name.clone());
+                pending.push(candidate_folder.clone());
             }
         }
         if let Some(dependencies) = state.path_dependencies.get(&manifest_folder) {
