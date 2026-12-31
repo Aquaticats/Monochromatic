@@ -286,7 +286,9 @@ pub fn create_environment(
     choice: InputMethodChoice,
 ) -> Result<InputMethodEnvironment, String> {
     let sequence = INPUT_METHOD_SEQUENCE.fetch_add(1, Ordering::Relaxed);
-    let root = runtime_directory.join(format!("nws-ime-{}-{sequence}", std::process::id()));
+    // What: A short folder name keeps fcitx's own runtime files inside the Unix socket path limit.
+    // Why: The runtime directory may itself sit under a longer path in a test.
+    let root = runtime_directory.join(format!("i-{}-{sequence}", std::process::id()));
     let home = root.join("home");
     let config = root.join("config");
     let data = root.join("data");
