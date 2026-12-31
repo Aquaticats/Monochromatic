@@ -1,8 +1,8 @@
 # Writing The Techie’s Dream
 
-## Writing handover at 2026-12-31T08:27:26-05:00
+## Writing handover at 2026-12-31T09:09:42-05:00
 
-**The author supplied the essay. Its body is unchanged by AI coaching.**
+**The author wrote the body of the local site draft. Codex has left it unchanged.**
 OpenAI Codex wrote this handover,
 edited the title and description,
 added a tag,
@@ -14,6 +14,23 @@ The draft is local and uncommitted at `src/content/en/the-techie-s-dream.mdx` in
 The author asked for coaching and edits to the frontmatter.
 Keep the body in the author’s hands.
 Permission to share this handover covers the handover alone.
+The author also shared [separate AI drafts](#what-to-take-from-the-three-drafts) for critique.
+
+## The author’s limit for this essay
+
+> I'm not going to use any AI's any whole paragraph.
+> That's the limit I've set for me for this one.
+
+Codex withdraws the advice to use the ChatGPT draft’s opening and ending wholesale.
+Treat the drafts as examples of how a piece of writing works.
+The author will write the paragraphs.
+The review identifies ideas, evidence and effects worth studying.
+It leaves the wording to the author.
+
+Codex suggests starting each round of coaching with the author’s actual words.
+Point to where a reader follows the thought and where a step is missing.
+Suggest a small writing exercise and leave room for the author to try it.
+Keep the public account of AI help accurate even when the author writes every paragraph.
 
 ## What Codex changed
 
@@ -54,39 +71,109 @@ Keep the author’s “we techies” for shared experience.
 Give readers room to reach their own conclusions about the evidence.
 The argument should stand on its own without the author’s personal circumstances.
 
+## What to take from the three drafts
+
+The author asked “What'd you think?” and requested findings in the handover.
+Codex read the December 31 copies of `the-techie-s-dream-*-version.mdx` and their annotations.
+The names here follow the filenames.
+The ChatGPT file credits Codex.
+The author has chosen no version or wording.
+Counts use `wc --words` on Pandoc’s plain text after removing frontmatter,
+comments, headings, reference definitions and credits.
+Line numbers refer to the annotated files.
+
+**Codex ranks ChatGPT first, Claude second and Gemini third for this essay.**
+
+- **ChatGPT, 2,055 words.** The reader sees the same action twice and learns two different things about it.
+  The author picked the recommended library (lines 33 to 42 and 225 to 253).
+  The click alone cannot show how much say the author had.
+  A passenger can get off at St. George before and after Museum gets elevators (lines 269 to 323 and 1237 to 1269).
+  The trip can stay identical while the passenger gains a choice.
+  This makes the author’s point about judging someone’s choices without putting a judgment in the reader’s mouth.
+  The library arithmetic and the grant details each last long enough to lose sight of that connection.
+- **Claude, 1,767 words.** The clearest structure.
+  Start with a quick answer, the chance to try both alternatives and the ability to undo a choice.
+  Lose speed in the trial, then comparison and reversal in the donation decision.
+  Lines 125 to 132 show why people with a good hammer genuinely want to help.
+  The ordinary morning after a net has done its job (389 to 399) makes a statistical result feel real.
+  Give the later children the same consideration if that image stays.
+  The ending lists lessons once the reader has already felt them.
+  ChatGPT’s passenger gives the last word to the person living with the decision.
+- **Gemini, 2,843 words.** The most useful check on what gets lost in a cut.
+  Lines 143 to 165 compare Amodei’s clocks.
+  Lines 289 to 337 give both cases that Todd considers and the cost to each child.
+  Claude gets to that choice with fewer competing examples.
+  Gemini spends 1,096 words between the headings on medicine and the donor decision,
+  then opens a hiring argument just as the essay is ending.
+  Line 419 asks whose objection can change the outcome.
+  The library choice and the passenger give the author ways to explore that question.
+
+The strongest turn in the ChatGPT draft comes at lines 561 to 583.
+How confident would we have to be to start research?
+How confident would we have to be to ask somebody to wait for it?
+The forecast stays the same.
+The person bearing the cost of being wrong changes.
+That is what the author’s **pre-solved** adds.
+We can start making decisions on the strength of a solution long before anyone can use it.
+
+Keep the author’s bluntness when revising.
+ChatGPT’s joke at lines 386 to 415 lands because the writer catches themself wanting to know how to fix things.
+Its habit of giving every punchline a paragraph of its own wears thin.
+Read the body without the comments.
+Keep the pause for the joke and let the explanation run in ordinary paragraphs.
+Gemini often announces that it is being fair.
+Giving Todd room to make the case for waiting already does that work.
+
 ## Where to pick up the essay
 
 Read the latest draft before coaching.
+In the author’s opening, “or should work this way” changes what the sentence is doing.
+“Works” describes an expectation.
+“Should” lets a wish into the essay.
+The jump from that wish to “This is how” leaves the reader to supply the cause.
+Codex suggests trying one scene from the author’s work before explaining the pattern.
+What did the computer answer immediately?
+What did the author still have to decide?
+
 The author said “The essay must be focused.”
 Codex suggests one question to decide what stays.
 
 **When do we start counting a technical advance as a problem solved for the person who needs it?**
 
 The author has yet to choose the cuts or length.
-Codex recommends about 1,600 words.
+Codex suggests about 1,600 words using ChatGPT’s return to the station.
+The shorter title **The Techie’s Dream** fits that structure.
+The longer title on the site still suits Claude’s return to the compiler.
+Use the author’s own words for any first-person motives, memories or promises.
+In particular, Claude’s claim that nobody gets hurt by a software mistake goes far beyond this library test.
 
-- 300 words on “We have fast feedback loops” and [choosing a library](#what-went-into-choosing-a-library).
-  Keep the hammer and the genuine wish to help.
-  Show how much work goes into even a decision where we can test the alternatives.
-- 350 on the author’s definition of pre-solved problems.
-  Grant that scaling works.
-  Ask what justifies putting a delivery date on the benefits.
-- 250 on [when Amodei starts counting](#check-what-the-prediction-promises).
-  Start with his warning about the limits of intelligence.
-  Codex suggests using [remission and relapse](#what-the-medical-forecasts-would-take) to revisit fast feedback.
-  Compare the two forecasts and distinguish scientific progress from access to treatment.
-  What has to happen between a successful trial and a patient getting treatment?
-- 500 on [the choice Todd proposes](#what-happens-to-people-while-donors-wait).
-  Grant the arrival date and make both cases it supports.
-  Weigh saving one child now against saving two later.
-  Explain what the first child stands to lose even if the forecast comes true.
-  Use Táíwò’s question to ask who would act on the advice.
-- 200 to return to the author at the keyboard.
-  What can the author check, change and take responsibility for today?
-  This gives collaboration a place in the ending.
+- **250 words on the library.** Open with [third place and the recommendation](#what-went-into-choosing-a-library).
+  Keep the 284,005 words and the author’s “We have fast feedback loops.”
+  Let the reader see the work that bought that speed.
+  Explain in one sentence why changing priorities changes the ranking.
+  Call it the easy case.
+- **150 on the old directions.** Show the choice at St. George.
+  What can a perfect count of passengers tell us about [the trip they wanted](#what-a-choice-can-tell-us)?
+  Asking about a trip and [making that trip possible](#the-two-sets-of-directions) are different jobs.
+- **400 on the dream.** Keep the good hammer, the wish to help and the author’s definition of pre-solved.
+  Grant that scaling works and let ASI appear on both sides of the problem.
+  Quote [Amodei’s qualification](#check-what-the-prediction-promises) first and compare the two clocks.
+  ChatGPT omits the investor forecast and Claude leaves the starting date unclear.
+  Keep [the one-month result](#what-the-medical-forecasts-would-take) to bring back fast feedback.
+  End with the difference between starting research and asking someone else to wait.
+- **600 on the decision to wait.** [Give Todd his full argument](#what-happens-to-people-while-donors-wait).
+  Grant the arrival date, the two later lives and the full cost of losing the first.
+  Check for the imbalance illustrated by ChatGPT at lines 771 to 794.
+  Telling one child’s story can hide the other two.
+  Reporting the net gain can hide the first.
+  Return to what a commitment now lets organizers do before 2028.
+- **200 on the new directions.** Name a documented funding decision.
+  Return to the same passenger taking the same trip by choice.
+  What changed for the passenger that a count of trips would miss?
+  Find an ending in that observation.
 
-Codex suggests following the library example with [the limits of comparison](#what-a-choice-can-tell-us).
 The wheelchair, flying cars and agent counts compete with that argument for space.
+Codex would also leave Táíwò, Jev and the author’s medical circumstances in the notes for this version.
 The arguments about intelligence, evil, eugenics and nuclear restraint need a separate essay about power.
 Keep the research notes available if the author chooses a different example.
 
@@ -148,10 +235,16 @@ The author wants to acknowledge how often scaling works.
 
 > We techies have said "scaling is dead" many many times yet scaling is still improving LLMs.
 
-Codex suggests making that concession immediately after the definition.
+Codex suggests making the concession about scaling immediately after the definition.
 Past success explains the confidence.
 The word to examine is **sure**.
 What evidence takes us from expecting another improvement to counting on a particular solution by a particular date?
+
+Keep two uses of “solved” distinct.
+We already know how to build elevators.
+The rider needs somebody to fund, build and maintain one here.
+In a pre-solved problem the method itself is still missing.
+What joins the cases is how confidently we can give advice while the person taking it still lacks an option.
 
 The author includes artificial superintelligence (ASI) itself alongside cancer,
 the common cold and chronic diseases.
@@ -173,6 +266,8 @@ The author has made no final choice of wording.
   Spending more computation on an answer is another form of scaling.
   [The s1 researchers][s1] reported that extending the same model’s reasoning raised its score on the
   2024 American Invitational Mathematics Examination from 50% to 57%.
+  ChatGPT’s detail about [appending `Wait`][wait-token] when the model tries to stop is real.
+  The same word means something different when the person waiting needs a net.
   Keep these results distinct when discussing claims about the limits of training larger models.
 - **Timing.** [A December 2026 analysis hosted by Anthropic][pace] explicitly separates progress in AI capabilities
   from the time it takes to demonstrate that a proposed treatment works and obtain approval.
@@ -240,9 +335,14 @@ An early marker can support approval while studies to confirm clinical benefit r
   [Noninvasive methods][stimulation] already exist.
   In a [2026 randomized trial by Kratter and colleagues][remission],
   48 people with treatment-resistant depression received active or sham magnetic stimulation.
-  At one month, 50% of the active group and 20.8% of the sham group met the remission criteria.
+  Claude’s counts work well here.
+  At one month, 12 of 24 in the active group and 5 of 24 in the sham group met the remission criteria.
   How many stayed well for a year?
   The one-month result alone cannot answer that.
+  Claude’s year of follow-up (lines 242 to 248) comes from [Senova and colleagues][response].
+  That review measured sustained response among initial responders in other studies.
+  It cannot tell us how many of Kratter’s participants stayed in remission.
+  Codex would leave the second study out.
 - **Alzheimer’s disease.** [Age is the strongest known risk factor][aging].
   People can grow old without developing Alzheimer’s.
   Preventing that particular disease would still leave people subject to aging.
@@ -299,22 +399,43 @@ Then return to the actual decision.
 If this donor waits, which campaigns will lack funding?
 If this donor gives now, which later opportunities will other donors leave unfunded?
 How likely is the gain once research, funding and delivery time all count?
-The [question in Olúfẹ́mi O. Táíwò’s thread][taiwo] matters here.
-Who would act on the advice?
+In [his thread][taiwo], Olúfẹ́mi O. Táíwò imagines AI recommending action against its owners.
+He [asks what the people who control the technology would do with that advice][act].
+Gemini’s question at lines 363 to 365 captures the point about power.
+Applying it to malaria funding is the essayist’s step.
 Leave the final moral judgment to the author.
 
 ### What funding now buys
 
 [Cochrane’s review][trials] found lower child mortality with insecticide-treated nets than with no nets.
-In [August 2026, GiveWell announced][drc] a $276 million grant to the Against Malaria Foundation,
-co-funded with Coefficient Giving.
-It supports 92 million nets in the Democratic Republic of the Congo from 2027 through 2029.
+GiveWell [approved a US$276 million grant][grant] to the Against Malaria Foundation in May 2026
+and [announced it in August][drc].
+Coefficient Giving and GiveWell’s Top Charities Fund are funding it.
+The plan covers up to 92 million nets in the Democratic Republic of the Congo from 2027 through 2029.
 GiveWell estimates that 46 million would otherwise go undistributed and projects roughly 67,000 deaths averted.
 The author’s division, checked by Codex, gives about **$4,100 per projected death averted**.
 That is an average for this grant.
 It cannot establish what the next $4,100 would buy.
 Committing money at the start of the [planning cycle][plan] helps organizers schedule campaigns.
 Funding now and receiving protection now are separate events.
+
+ChatGPT’s strongest reply to Todd is at lines 998 to 1036 and 1079 to 1096.
+Who can make better use of the two years?
+The donor can spend them learning where to give.
+Organizers with a commitment can use them to plan, distribute nets and learn how long they last.
+The [grant record][grant] calls for surveys of whether nets reach households, get hung up and stay usable.
+Researchers in 2028 can learn from nets handed out in 2027.
+That particular evidence depends on somebody doing the work.
+It leaves open whether this donor’s money is needed for it.
+
+The grant also shows how to commit money while leaving a decision open.
+Under [notes 1, 2 and 15][grant],
+up to $54 million for up to 12 million of those nets depends on agreement with partners
+about a second campaign in up to five provinces.
+Keep this detail in reserve if the survey example suffices.
+Claude’s contrast between evidence and a forecast at line 385 is too neat.
+Both choices require forecasts.
+The question is what evidence supports each and what else we could learn by acting.
 
 ## Material outside the proposed outline
 
@@ -483,9 +604,20 @@ They include [tests of which processes stayed alive][job-tests].
 Codex recalculated the scores for the ten finalists.
 The original weights put `win-custody` first and `windows` third.
 Only two weights came from the author’s requirements.
-With the other weights at their defaults,
-giving more weight to licensing and dependency policy put `windows` first.
-The [author chose `windows`][job-choice] after seeing the tradeoffs.
+With the other five weights at one, `win-custody` beat `windows` by 52 to 51.
+Raising only licensing and dependency policy to three put `windows` ahead by 59 to 58.
+The original recommendation was suspended.
+The [author chose the option labeled “windows (Recommended)”][job-choice].
+ChatGPT’s opening works because the table and the recommendation answer different questions.
+The record gives the author’s selection and leaves their private reason open.
+
+The [`windows` test record][log] supports both proposed openings.
+At lines 743 to 758 the first two tests flagged PowerShell for staying alive when it was supposed to.
+The test needed fixing.
+At lines 889 to 900 the 56 milliseconds in Claude’s opening heading measure how long a process took to exit.
+The whole evaluation took far more work.
+Codex would save the PowerShell joke for another piece if the ranking opens this one.
+Avoid the deliberate echo between process survivors and children in Claude’s annotation at lines 59 to 62.
 
 Codex would keep the scoring details in the notes.
 The author being consulted illustrates [collaboration](#what-control-means-in-a-collaboration).
@@ -498,6 +630,22 @@ Including their 85 supporting Markdown files under `doc/audit/tech-*`
 and six directly cited `evidence-on-*` files brings the total to 1,088,472.
 The count includes commands, tables, repeated material and unfinished evaluations.
 It measures the written record and says nothing about how many hours the author spent on it.
+
+### The two sets of directions
+
+Codex checked the [Royal Ontario Museum’s March 2026 guide][rom] on page 3.
+It names St. George as the closest accessible subway station and warns that Museum is inaccessible.
+The [museum’s web directions][directions] checked December 31 name St. George and Museum.
+The [TTC confirms][lifts] that two elevators entered service on December 10.
+“St. George and Museum” condenses the new directions.
+Keep it as a paraphrase.
+The browser showed a verification screen for the museum.
+Codex retrieved the PDF and HTML directly and checked both passages in a local browser copy.
+
+The point of the ending is that choosing St. George still makes sense.
+Let the rider decide.
+The documents establish a change in the options available.
+They tell us nothing about an individual rider’s preference.
 
 ### Other examples
 
@@ -560,7 +708,7 @@ It measures the written record and says nothing about how many hours the author 
 
 After each round,
 update this file with the author’s decisions,
-any wording Codex contributed that entered the draft,
+any AI wording the author chose to use,
 and the evidence still needed.
 Tell the author what changed and flag any attribution they need to correct.
 Replace resolved questions with the current answer.
@@ -571,7 +719,8 @@ check the disclosure against the final text and give the author the public link.
 [mill]: https://www.gutenberg.org/files/34901/34901-h/34901-h.htm#Page_148
 [local]: https://humanisticsystems.com/2019/03/30/system-safety-seven-friends-of-explanation/
 [choosing]: ../../../.agents/skills/choosing-technology/SKILL.md#required-deliverables
-[job]: ../../../doc/audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.md?plain=1#L12-L38
+[job]: ../../../doc/audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.md?plain=1#L12-L39
+[log]: ../../../doc/audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.finalist-validation/windows.md
 [job-tests]: ../../../doc/audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.md?plain=1#L4549-L4566
 [job-choice]: ../../async-prompt/cli/doc/the-windows-crate-makes-the-job-object-the-worker-holds.md?plain=1#L81-L109
 [king]: https://kinginstitute.stanford.edu/publications/autobiography-martin-luther-king-jr/chapter-20-march-washington
@@ -580,6 +729,7 @@ check the disclosure against the final text and give the author the public link.
 [moral]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=terrible%20moral%20failure
 [models]: https://allenai.org/blog/olmicro#:~:text=Larger%20Olmicro%20models
 [s1]: https://arxiv.org/abs/2501.19393#:~:text=from%2050%25
+[wait-token]: https://arxiv.org/html/2501.19393v3#:~:text=appending
 [pace]: https://www.anthropic.com/research/acceleration-in-ai-capabilities#:~:text=AI%20geniuses
 [essay]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=Elimination%20of%20most%20cancer
 [parallel]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=massive%20parallelization
@@ -590,6 +740,7 @@ check the disclosure against the final text and give the author the public link.
 [iteration]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=especially%20in%20live%20humans
 [stimulation]: https://www.nimh.nih.gov/health/topics/brain-stimulation-therapies/brain-stimulation-therapies#part_7677
 [remission]: https://profiles.stanford.edu/bora-kim#:~:text=Stanford%20neuromodulation%20therapy%20for%20treatment
+[response]: https://doi.org/10.1016/j.brs.2018.10.001
 [aging]: https://www.alz.org/alzheimers-dementia/what-is-alzheimers#basics
 [prevent]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=Prevention%20of%20Alzheimer
 [dust]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=it%20isn%E2%80%99t%20magic%20fairy%20dust
@@ -607,8 +758,11 @@ check the disclosure against the final text and give the author the public link.
 [nets]: https://nitter.cf/ben_j_todd/status/2133497845458370869
 [later]: https://nitter.cf/ben_j_todd/status/2135709561168253404
 [taiwo]: https://bsky.app/profile/olufemiotaiwo.bsky.social/post/3n4xdvr52qc2c
+[act]: https://bsky.app/profile/olufemiotaiwo.bsky.social/post/3n4xdxcckcc2c
 [trials]: https://www.cochrane.org/evidence/CD000363_insecticide-treated-nets-preventing-malaria
 [drc]: https://blog.givewell.org/2026/08/24/announcing-our-largest-grant-to-date/
+[grant]:
+https://www.givewell.org/research/grants/Against-Malaria-Foundation-ITN-Campaigns-in-DRC-in-2027-2029-May-2026#Summary
 [plan]: https://blog.givewell.org/2026/08/24/announcing-our-largest-grant-to-date/#:~:text=planning%20cycle
 [control]: https://openai.com/index/people-must-remain-in-control-of-the-future/
 [overlap]: https://www.anthropic.com/institute/scaling-agents#:~:text=the%20median%20employee
@@ -626,6 +780,8 @@ check the disclosure against the final text and give the author the public link.
 [laser]: https://www.youtube.com/watch?v=ZyHrKD3SE-M
 [robot]: https://www.thomasnet.com/insights/unitree-quadruped-terrain-mobility-chair/#:~:text=%24100%2C000
 [station]: https://www.ttc.ca/TheInterchange/2026/October/Station-Spotlight-Museum-Station#:~:text=Opened%20in%201963
+[rom]: https://www.rom.on.ca/sites/default/files/2026-03/ENG_Accessibility_Guide_2026_mar24_Final.pdf#page=3
+[directions]: https://www.rom.on.ca/visit/accessibility#:~:text=The%20closest%20accessible%20subway%20stations
 [lifts]: https://www.ttc.ca/about-the-ttc/projects-and-plans/Museum#:~:text=December%2010%2C%202026
 [budget]: https://www.ttc.ca/All-public-meetings/board/2014/board-meetings-apr-30?tab=1#:~:text=%24240%20million
 [contract]: https://www.toronto.ca/legdocs/mmis/2025/ttc/bgrd/backgroundfile-258170.pdf#page=5

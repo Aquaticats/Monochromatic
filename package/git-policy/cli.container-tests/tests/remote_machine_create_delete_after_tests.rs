@@ -2,6 +2,8 @@
 //! on Google Cloud they say when the machine is deleted,
 //! on every other backend they are what they were.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::guest_options_backend::{
     guest_backend_of,
     kind_of,

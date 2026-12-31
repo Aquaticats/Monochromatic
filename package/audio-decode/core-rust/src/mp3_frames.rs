@@ -44,6 +44,8 @@ use rusty_mp3::header::{
 /// ```
 use std::io::{
     self,
+    BufRead,
+    BufReader,
     ErrorKind,
     Read,
     Seek,
@@ -82,6 +84,8 @@ pub(super) struct Layout {
     /// MPEG-1 uses a nine-bit reservoir pointer.
     /// Lower rates use eight bits.
     pub reservoir: usize,
+    /// Number of even the smallest packets sufficient to refill the reservoir after a seek.
+    pub lookback: u64,
 }
 
 /// Use the validated version and sample rate to bound compressed packets.
@@ -90,14 +94,28 @@ impl Layout {
     fn new(header: &FrameHeader) -> Self {
         let samples = header.version.samples_per_frame() as u64;
         let original_version = header.version == MpegVersion::V1;
-        let max_bits = if original_version { 320_000 } else { 160_000 };
-        let max_packet = samples * max_bits / (8 * u64::from(header.sample_rate)) + 1;
+        // The decoder tables exclude free-format streams and reserved bitrates.
+        let rates = if original_version {
+            rusty_mp3::tables::BITRATE_V1_L3
+        } else {
+            rusty_mp3::tables::BITRATE_V2_L3
+        };
+        // Header indices 1 through 14 cover the standard bitrates in kbit/s.
+        let size = |index: usize| {
+            return samples * u64::from(rates[index]) * 1000 / (8 * u64::from(header.sample_rate));
+        };
+        let max_packet = size(14) + 1;
+        let reservoir = if original_version { 511 } else { 255 };
+        // Allow for the 16-bit CRC even when the first observed packet has none.
+        let overhead = HEADER + 2 + header.side_info_len();
+        let minimum = (size(1) as usize).saturating_sub(overhead).max(1);
         return Self {
             rate: header.sample_rate,
             channels: header.channel_mode.channels() as u16,
             samples,
             max_packet,
-            reservoir: if original_version { 511 } else { 255 },
+            reservoir,
+            lookback: reservoir.div_ceil(minimum) as u64,
         };
     }
 
@@ -143,6 +161,8 @@ pub(super) struct Frames {
     pub offset: u64,
     /// Output format and packet bounds.
     pub layout: Layout,
+    /// Repeated frame headers have identical wire lengths and side information sizes.
+    cached: ([u8; HEADER], FrameHeader, usize),
 }
 
 /// Return a parsed frame only when its side information fits the encoded packet.
@@ -177,6 +197,7 @@ impl Frames {
             filled: HEADER,
             offset,
             layout: Layout::new(&header),
+            cached: (prefix, header.clone(), header.frame_size()),
         };
         frames.data[..HEADER].copy_from_slice(&prefix);
         if !frames.fill(input, header.frame_size())? {
@@ -191,6 +212,41 @@ impl Frames {
         return &self.data[..self.filled];
     }
 
+    /// What:
+    /// recognize a complete frame in the caller's current read-ahead window.
+    /// Why:
+    /// decode directly from that slice when available.
+    /// Split packets and interruptions
+    /// still use the resumable buffer.
+    /// All four header bytes must match to reuse a parse.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const header = prefix === cached.prefix ? cached.header : parse(prefix);
+    /// if (buffer.length >= header.size) decode(buffer.subarray(0, header.size));
+    /// ```
+    pub fn buffered(
+        &mut self,
+        bytes: &[u8],
+    ) -> Option<(FrameHeader, usize)> {
+        if self.filled != 0 {
+            return None;
+        }
+        let &prefix = bytes.first_chunk::<HEADER>()?;
+        if prefix != self.cached.0 {
+            let header = parse(prefix).filter(|h| return self.layout.accepts(h))?;
+            let length = header.frame_size();
+            self.cached = (prefix, header, length);
+        }
+        let (_, header, length) = &self.cached;
+        let packet = bytes.get(..*length)?;
+        if packet[side_start(header)] == 0 && timing::metadata(packet, header).is_some() {
+            // The ordinary reader skips any unexpected metadata packets.
+            return None;
+        }
+        return Some((header.clone(), *length));
+    }
+
     /// Return the handle to a previously observed frame offset.
     pub fn seek<R: Seek>(
         &mut self,
@@ -201,6 +257,58 @@ impl Frames {
         self.offset = offset;
         self.filled = 0;
         return Ok(());
+    }
+
+    /// What:
+    /// walk a run of equal-sized packets already present in the caller's buffer.
+    /// Why:
+    /// before the reservoir window,
+    /// seeking only needs the number of audio packets
+    /// and their lengths.
+    /// Copying every payload and reparsing an identical header
+    /// was slower than the previous player on a Tensor G1 efficiency core.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// while (count < limit && sameHeader(next) && !metadata(next)) advance(packetBytes);
+    /// ```
+    pub fn skip_buffered<R: Read>(
+        &mut self,
+        input: &mut BufReader<R>,
+        limit: u64,
+    ) -> io::Result<u64> {
+        // Held readers have no lookahead and short reads can leave a partial packet.
+        // Both must use the ordinary incremental packet path.
+        if self.filled != 0 || input.capacity() == 0 {
+            return Ok(0);
+        }
+        let bytes = input.fill_buf()?;
+        let Some(&prefix) = bytes.first_chunk::<HEADER>() else {
+            return Ok(0);
+        };
+        let Some(header) = parse(prefix).filter(|h| return self.layout.accepts(h)) else {
+            return Ok(0);
+        };
+        let size = header.frame_size();
+        let side = side_start(&header);
+        let mut count = 0;
+        for packet in bytes.chunks_exact(size) {
+            // A bitrate change or padding change ends the run at the exact next header.
+            if count == limit
+                || !packet.starts_with(&prefix)
+                || (packet[side] == 0 && timing::metadata(packet, &header).is_some())
+            {
+                break;
+            }
+            count += 1;
+        }
+        // Every counted packet fits fully inside the current buffer.
+        let skip = count as usize * size;
+        self.offset = self.offset.checked_add(skip as u64).ok_or_else(|| {
+            return io::Error::new(ErrorKind::InvalidData, "MP3 packet offset overflow");
+        })?;
+        input.consume(skip);
+        return Ok(count);
     }
 
     /// Fill only a known frame prefix.
@@ -223,7 +331,15 @@ impl Frames {
 
     /// Move by bytes that have already been read and checked.
     pub fn consume(&mut self) -> io::Result<()> {
-        self.offset = self.offset.checked_add(self.filled as u64).ok_or_else(|| {
+        return self.advance(self.filled);
+    }
+
+    /// Advance the common byte address after decoding from either source.
+    pub fn advance(
+        &mut self,
+        count: usize,
+    ) -> io::Result<()> {
+        self.offset = self.offset.checked_add(count as u64).ok_or_else(|| {
             return io::Error::new(ErrorKind::InvalidData, "MP3 packet offset overflow");
         })?;
         self.filled = 0;
@@ -266,7 +382,9 @@ impl Frames {
                 // As in the previous player, an incomplete final packet is never synthesized.
                 return Ok(None);
             }
-            if timing::metadata(self.packet(), &header).is_some() {
+            if self.data[side_start(&header)] == 0
+                && timing::metadata(self.packet(), &header).is_some()
+            {
                 self.consume()?;
                 continue;
             }

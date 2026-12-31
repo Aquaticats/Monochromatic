@@ -14,6 +14,10 @@
 //! const running = await startMachine(...); const problems = await prove(...); if (problems.length > 0) throw ...;
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the command-line collector of the proof programs.
 ///
 /// What:

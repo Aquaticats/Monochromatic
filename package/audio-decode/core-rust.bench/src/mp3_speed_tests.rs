@@ -94,11 +94,15 @@ enum Phase {
 /// even when the input lacks a filename.
 fn open(bytes: &[u8]) -> Box<Track<Cursor<&[u8]>>> {
     let Opened::Ready(track) =
-        Opened::open(Cursor::new(bytes), Access::Complete).expect("MP3 open")
+        Opened::open(Cursor::new(bytes), Access::Complete).expect("audio open")
     else {
-        panic!("native reader must accept a playable MP3");
+        panic!("native reader must accept a playable recording");
     };
-    assert!(matches!(*track, Track::Mp3(_)));
+    if bytes.starts_with(b"RIFF") {
+        assert!(matches!(*track, Track::Wave(_)));
+    } else {
+        assert!(matches!(*track, Track::Mp3(_)));
+    }
     return track;
 }
 
@@ -110,7 +114,7 @@ fn shared(
     let mut source = open(bytes);
     let mut output = Vec::new();
     loop {
-        let chunk = source.next_chunk().expect("MP3 block");
+        let chunk = source.next_chunk().expect("audio block");
         if first {
             return chunk;
         }
@@ -131,7 +135,7 @@ fn seek(
     if candidate {
         let mut source = open(bytes);
         let start = Instant::now();
-        source.seek_seconds(seconds).expect("native MP3 seek");
+        source.seek_seconds(seconds).expect("native seek");
         let samples = source.next_chunk().expect("first block after seek");
         return (start.elapsed(), samples);
     }
@@ -192,7 +196,12 @@ fn samples_match(
 ) {
     assert!(!prior.is_empty(), "{name} returned no reference samples");
     assert_eq!(prior.len(), new.len(), "{name} sample count");
-    let tolerance = 1.0 / 32768.0_f32;
+    // The integer ADPCM predictors must agree exactly with the previous player.
+    let tolerance = if name.ends_with(".wav") {
+        0.0
+    } else {
+        1.0 / 32768.0_f32
+    };
     assert!(
         prior
             .iter()
@@ -250,7 +259,7 @@ fn timed(
 
 /// Check the start,
 /// audible end and true midpoint before measuring those operations.
-fn check(
+pub(super) fn check(
     name: &str,
     bytes: &[u8],
     failures: &mut Vec<String>,
@@ -266,10 +275,27 @@ fn check(
     let seconds = midpoint as f64 / f64::from(source.rate());
     let (_, prior) = seek(bytes, seconds, false);
     let (_, new) = seek(bytes, seconds, true);
-    samples_match(name, &prior, &new);
     // An implementation that returned identical but misplaced packets would fail this check.
     let from = midpoint * channels;
     assert_eq!(new, current[from..from + new.len()], "{name} seek position");
+    assert_eq!(new.len(), prior.len(), "{name} samples after seek");
+    let sequential = &baseline[from..from + new.len()];
+    // At 8 kHz the previous seek returned different samples from the same decoder's
+    // continuous playback. The independent FFmpeg controls live in mp3_tests.rs.
+    // Use the previous continuous output as the accuracy reference on every track.
+    samples_match(name, sequential, &new);
+    if name == "seek-8khz.mp3" {
+        let previous_error = prior
+            .iter()
+            .zip(sequential)
+            .map(|(sample, expected)| return (sample - expected).abs())
+            .fold(0.0_f32, f32::max);
+        eprintln!(
+            "{name} maximum previous seek error against continuous playback {previous_error}"
+        );
+    } else {
+        samples_match(name, &prior, &new);
+    }
     timed(
         &format!("{name} first"),
         Phase::First,
@@ -293,7 +319,8 @@ fn check(
     );
 }
 
-/// Stereo MPEG-1 and mono MPEG-2 exercise different packet and reservoir sizes.
+/// Stereo MPEG-1,
+/// mono MPEG-2 and low-rate MPEG-2.5 exercise different reservoir histories.
 #[test]
 fn mp3_start_playback_and_seek_meet_the_old_cost() {
     let mut failures = Vec::new();
@@ -305,6 +332,11 @@ fn mp3_start_playback_and_seek_meet_the_old_cost() {
     check(
         "seek.mp3",
         include_bytes!("../../../music-player/desktop-app/fixture/seek.mp3"),
+        &mut failures,
+    );
+    check(
+        "seek-8khz.mp3",
+        include_bytes!("../../../music-player/desktop-app/fixture/seek-8khz.mp3"),
         &mut failures,
     );
     assert!(failures.is_empty(), "MP3 speed checks failed {failures:?}");

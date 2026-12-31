@@ -1,5 +1,7 @@
 //! The current gate orchestrator over the production machine binding and disposable native stand-in executables.
 
+use monochromatic_empty_home as _;
+
 #[path = "remote_verification_machine_support/capture.rs"]
 mod capture;
 #[path = "remote_verification_machine_support/case_paths.rs"]

@@ -664,6 +664,7 @@ name = "git-policy-cli-container-tests"
 version = "0.0.0"
 dependencies = [
  "clap",
+ "monochromatic-empty-home",
  "monochromatic-fs-path",
  "monochromatic-git-policy-cli",
  "monochromatic-javascript-text",
@@ -1455,6 +1456,10 @@ version = "0.1.0"
 dependencies = [
  "monochromatic-jsonc-edit",
 ]
+
+[[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "monochromatic-fix-packages-after-copying-a-folder"

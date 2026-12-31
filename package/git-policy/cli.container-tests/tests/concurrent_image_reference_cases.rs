@@ -11,6 +11,8 @@
 //! // import './e2e-native-container.ts' cases and assert outcomes
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// The recorded crates a replay declares in its made-up repository.
 #[path = "recorded_wrapper_crates/mod.rs"]
 mod recorded_wrapper_crates;

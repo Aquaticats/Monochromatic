@@ -9,6 +9,8 @@
 //! // node bin/report-root-part-changed.ts v1 v2
 //! ```
 
+use monochromatic_empty_home as _;
+
 mod root_part_changed_cli_support;
 
 use root_part_changed_cli_support::{

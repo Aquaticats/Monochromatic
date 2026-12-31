@@ -46,6 +46,7 @@ use rusty_mp3::Mp3Decode;
 /// ```
 use std::io::{
     self,
+    BufRead,
     BufReader,
     ErrorKind,
     Read,
@@ -101,6 +102,8 @@ struct State {
     timing: timing::Timing,
     /// Lazy sparse frame addresses shared between playback and seeks.
     index: seek::Index,
+    /// Only the first decoded frame after seeking needs external reservoir bytes.
+    reservoir: seek::Reservoir,
     /// The transform history stays on the heap across packet and cursor moves.
     decoder: Box<Mp3Decode>,
     /// Next encoded packet's number in the untrimmed timeline.
@@ -174,7 +177,7 @@ impl<R: Read + Seek> Probe<R> {
 
 /// Borrow the input until the first nonempty PCM block establishes that this file plays.
 fn prepare<R: Read + Seek>(
-    input: &mut R,
+    input: &mut BufReader<R>,
     origin: u64,
     complete: bool,
 ) -> io::Result<Option<(State, Vec<f32>)>> {
@@ -206,6 +209,7 @@ fn prepare<R: Read + Seek>(
     };
     let mut state = State {
         index: seek::Index::new(&frames),
+        reservoir: seek::Reservoir::default(),
         frames,
         timing,
         decoder: Box::new(Mp3Decode::new()),
@@ -226,7 +230,7 @@ impl State {
     /// Read until an audible block or the end of the recording.
     fn read<R: Read>(
         &mut self,
-        input: &mut R,
+        input: &mut BufReader<R>,
     ) -> io::Result<Vec<f32>> {
         let layout = self.frames.layout;
         let end = self.timing.end.unwrap_or(u64::MAX);
@@ -236,19 +240,34 @@ impl State {
                 self.ended = true;
                 break;
             }
-            let Some(header) = self.frames.next(input)? else {
-                self.ended = true;
-                break;
-            };
+            // Borrow complete frames directly. A held input may instead require multiple reads.
+            let (header, bytes, direct) =
+                if let Some((parsed, size)) = self.frames.buffered(input.buffer()) {
+                    (parsed, &input.buffer()[..size], size)
+                } else {
+                    let Some(parsed) = self.frames.next(input)? else {
+                        self.ended = true;
+                        break;
+                    };
+                    (parsed, self.frames.packet(), 0)
+                };
             self.index.remember(self.next, self.frames.offset);
             // The checked boundary excludes the MPEG header and any transport checksum.
-            let bytes = self.frames.packet();
             let side = frames::side_start(&header);
             let main = frames::main_start(&header);
-            let decoded = self
-                .decoder
-                .decode_frame(&header, &bytes[side..main], &bytes[main..]);
-            self.frames.consume()?;
+            let decoded = self.reservoir.decode(
+                &mut self.decoder,
+                &header,
+                &bytes[side..main],
+                &bytes[main..],
+            );
+            if direct != 0 {
+                // The read-ahead cursor must advance by exactly the borrowed packet.
+                input.consume(direct);
+                self.frames.advance(direct)?;
+            } else {
+                self.frames.consume()?;
+            }
             self.next += 1;
             // Invalid side information drops one packet. The decoder retains its main data
             // so a later valid frame can still refer to the corresponding reservoir bytes.
@@ -339,7 +358,8 @@ impl<R: Read + Seek> Playback<R> {
                 return Ok(());
             }
         }
-        self.first = None;
+        // A primed source has a verified reader position immediately after the first block.
+        let current = self.first.take().map(|_| return self.state.next);
         if self
             .state
             .timing
@@ -350,10 +370,13 @@ impl<R: Read + Seek> Playback<R> {
             return Ok(());
         }
         // Rebuild the reservoir only when repositioning the packet reader.
-        let Some(anchor) =
-            self.state
-                .index
-                .locate(&mut self.input, &mut self.state.frames, wanted)?
+        let Some(anchor) = self.state.index.locate(
+            &mut self.input,
+            &mut self.state.frames,
+            wanted,
+            &mut self.state.reservoir,
+            current,
+        )?
         else {
             self.state.ended = true;
             return Ok(());

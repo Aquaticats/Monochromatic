@@ -172,3 +172,83 @@ fn multiple_chunks_switch_packet_counts_and_preserve_wide_offsets() {
         assert!(Index::build(&broken, base..base + 108, 3, 8).is_err());
     }
 }
+
+/// What:
+/// A seekable but incomplete file with its leading bytes available.
+/// Why:
+/// Seeking to the end asks the downloader to move its window to the tail.
+/// Even a read straddling the first unavailable packet can block startup.
+/// In TypeScript,
+/// `read(offset, length) { if (offset + length > held) throw cancelled }`.
+struct Held<'a>(Cursor<&'a [u8]>);
+
+impl Seek for Held<'_> {
+    fn seek(
+        &mut self,
+        to: SeekFrom,
+    ) -> io::Result<u64> {
+        assert!(!matches!(to, SeekFrom::End(_)), "requested the tail");
+        return self.0.seek(to);
+    }
+}
+
+impl Read for Held<'_> {
+    fn read(
+        &mut self,
+        target: &mut [u8],
+    ) -> io::Result<usize> {
+        if target.len() as u64 + self.0.position() > self.0.get_ref().len() as u64 {
+            return Err(ErrorKind::WouldBlock.into());
+        }
+        return self.0.read(target);
+    }
+}
+
+/// Reorder the one-chunk Opus fixture as a fast-start file and move its offset.
+fn fast_start() -> (Vec<u8>, usize) {
+    let find = |tag: &[u8; 4]| {
+        return SONG
+            .windows(tag.len())
+            .position(|part| return part == tag)
+            .expect("fixture box")
+            - size_of::<u32>();
+    };
+    let movie = find(b"moov");
+    let media = find(b"mdat");
+    let head = media + (SONG.len() - movie) + size_of::<[u32; 2]>();
+    let mut content = [&SONG[..media], &SONG[movie..], &SONG[media..movie]].concat();
+    let first = media + (find(b"stco") - movie) + size_of::<[u32; 4]>();
+    content[first..first + size_of::<u32>()].copy_from_slice(&(head as u32).to_be_bytes());
+    return (content, head);
+}
+
+#[test]
+fn held_opens_at_the_head_and_reads_exactly_the_packet_requested() {
+    let (bytes, head) = fast_start();
+    let mut reference = Reader::try_open(Cursor::new(SONG), SONG.len())
+        .unwrap_or_else(|(_, error)| panic!("{error}"));
+    let first = reference
+        .next_packet()
+        .expect("read original")
+        .expect("packet");
+    let held = Held(Cursor::new(&bytes[..head + first.bytes.len()]));
+    let mut reader =
+        Reader::try_open_held(held, bytes.len()).unwrap_or_else(|(_, error)| panic!("{error}"));
+    assert_eq!(
+        reader.next_packet().expect("read").expect("first").bytes,
+        first.bytes
+    );
+    assert!(matches!(reader.next_packet(), Err(error) if error.kind() == ErrorKind::WouldBlock));
+    reader.seek_to_frame(0);
+    assert_eq!(
+        reader.next_packet().expect("read").expect("first").bytes,
+        first.bytes
+    );
+
+    let incomplete = Held(Cursor::new(&bytes[..head - 1]));
+    let Err((original, error)) = Reader::try_open_held(incomplete, bytes.len()) else {
+        panic!("missing the end of the media header");
+    };
+    assert_eq!(error.kind(), ErrorKind::WouldBlock);
+    assert_eq!(original.0.position(), 0);
+}

@@ -160,6 +160,7 @@ export type {
   ContainerImageOptions,
   ImageLabelQuery,
 } from './container-image-rebuild-on-changed-inputs.ts';
+export { environmentOfAnImageBuild, } from './image-build-temporary-folder.ts';
 export {
   createPacmanMirrorRetryWrapper,
   PACMAN_MIRROR_RETRY_COUNT,

@@ -5,6 +5,8 @@
 //! // gate manifest reference fixture tests
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "gate_manifest_fixture_support/mod.rs"]
 mod gate_manifest_fixture_support;
 

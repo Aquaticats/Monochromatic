@@ -1,5 +1,7 @@
 //! Integration seam and branch cases for the source move model port.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::source_move_model::DeclaredPairsInput;
 use git_policy_cli_container_tests::source_move_model::FolderModulePaths;
 use git_policy_cli_container_tests::source_move_model::MoveOptions;

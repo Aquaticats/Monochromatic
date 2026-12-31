@@ -1,5 +1,7 @@
 //! The bounded check command reference corpus and TypeScript unit test cases in Rust nextest.
 
+use monochromatic_empty_home as _;
+
 #[path = "bounded_check_command_support/bounded_check_command_cli_case_runner.rs"]
 pub mod bounded_check_command_cli_case_runner;
 #[path = "bounded_check_command_cases/bounded_check_command_cli_cases.rs"]

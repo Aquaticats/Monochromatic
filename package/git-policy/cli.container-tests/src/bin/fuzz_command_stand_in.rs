@@ -11,6 +11,10 @@
 //! // node scripts/stand-in.mjs rustc --print sysroot
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import serde's writing trait.
 ///
 /// What:
@@ -113,7 +117,7 @@ use std::path::{
 /// ```
 use std::process::ExitCode;
 
-/// The scripted answers,
+/// The scripted answers and the fake container counter,
 /// in the file `#[path]` names beside the library sources,
 /// where Cargo does not take it for a binary.
 ///
@@ -124,16 +128,17 @@ use std::process::ExitCode;
 #[path = "../fuzz_command_stand_in_answers.rs"]
 mod answers;
 
-/// Import the answering steps by name.
+/// Import the answering steps and the container counter by name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { emit, envOr, newlineText, statusOf } from '../fuzz_command_stand_in_answers.ts';
+/// import { emit, envOr, newlineText, nextCount, statusOf } from '../fuzz_command_stand_in_answers.ts';
 /// ```
 use answers::{
     emit,
     env_or,
     newline_text,
+    next_count,
     status_of,
 };
 
@@ -200,29 +205,6 @@ fn log_invocation(
     {
         let _ = log.write_all(line.as_bytes());
     }
-}
-
-/// What:
-///     read the whole number in `path` (zero when the file is missing or unreadable),
-///     add one,
-///     store it back and return the new number.
-/// Why:
-///     each fake container gets a fresh 64-hex-digit id from the counter file `podman-counter`,
-///     so two created containers never share an id.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const next = Number(readFileSync(path, 'utf8').trim() || '0') + 1;
-/// writeFileSync(path, `${next}\n`); return next;
-/// ```
-fn next_count(path: &Path) -> u64 {
-    let current: u64 = fs::read_to_string(path)
-        .ok()
-        .and_then(|text| return text.trim().parse::<u64>().ok())
-        .unwrap_or(0);
-    let next: u64 = current + 1;
-    let _ = fs::write(path, format!("{next}\n"));
-    return next;
 }
 
 /// What:

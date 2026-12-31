@@ -129,6 +129,15 @@ pub(crate) const TEST_SCOPE_RUNTIME_MAX: Duration = Duration::MAX;
 /// export function delegatedRoute(): Route  // throws, naming the test, where none can be had
 /// ```
 pub(crate) fn delegated_route() -> Route {
+    // What:     `reach_the_real_session` gives this process the runtime folder and the bus it was started with.
+    // Why:      The manager asked here is the one of the session, and the empty home of a test leads to none: every test
+    //           that needs a scope was then left out.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // reachTheRealSession();
+    // ```
+    monochromatic_empty_home::reach_the_real_session();
     return match detect_route(&RouteSettings::default()) {
         Ok(found) => found,
         Err(unavailable) => {

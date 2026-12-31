@@ -1,5 +1,7 @@
 //! Captured split placement destination folder and index cases replayed against the Rust port.
 
+use monochromatic_empty_home as _;
+
 mod split_placement_destinations_support;
 
 use split_placement_destinations_support::run_case;

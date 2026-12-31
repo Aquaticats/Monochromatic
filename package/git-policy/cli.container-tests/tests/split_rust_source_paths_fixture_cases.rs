@@ -1,5 +1,7 @@
 //! Captured TypeScript split source path cases replayed against the Rust port.
 
+use monochromatic_empty_home as _;
+
 mod split_rust_source_paths_support;
 
 use split_rust_source_paths_support::run_case;

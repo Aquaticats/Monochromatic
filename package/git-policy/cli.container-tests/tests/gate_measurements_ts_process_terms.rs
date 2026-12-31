@@ -3,6 +3,8 @@
 //! Why:
 //!  Process names and heaviest-first readings must keep every TypeScript term.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::gate_measurements_processes::{
     container_processes,
     process_label_of,

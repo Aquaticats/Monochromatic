@@ -1,6 +1,8 @@
 //! Replays every committed TypeScript case of `fixtures/remote-verdict`
 //! against the Rust port with inert injected backends.
 
+use monochromatic_empty_home as _;
+
 #[path = "remote_verdict_lifecycle_tests/binary_cases.rs"]
 mod binary_cases;
 #[path = "remote_verdict_lifecycle_tests/gate_beside_cases.rs"]

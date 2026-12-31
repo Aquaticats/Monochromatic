@@ -16,10 +16,8 @@
 
 
 import { landBranch, } from './land-a-branch-landing.ts';
-import {
-  runQuickChecksBeforeMain,
-  type QuickChecksRunner,
-} from './land-a-branch-running-the-checks.ts';
+import type { QuickChecksRunner, } from './land-a-branch-red-findings-on-main.ts';
+import { runQuickChecksBeforeMain, } from './land-a-branch-running-the-checks.ts';
 
 /**
  Reads the value of one `--flag=value` argument.

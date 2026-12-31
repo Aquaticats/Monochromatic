@@ -13,6 +13,10 @@
 //! // A throwaway Node script named node, podman or cargo.
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import JSON values for reading responses and writing invocation lines.
 ///
 /// What:

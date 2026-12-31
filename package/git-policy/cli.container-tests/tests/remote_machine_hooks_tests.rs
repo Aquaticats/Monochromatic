@@ -1,5 +1,7 @@
 //! Corpus and failure controls for the production rented machine hooks.
 
+use monochromatic_empty_home as _;
+
 #[path = "remote_machine_hooks_support/mod.rs"]
 mod support;
 

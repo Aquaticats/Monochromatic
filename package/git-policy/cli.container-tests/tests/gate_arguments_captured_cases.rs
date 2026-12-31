@@ -1,5 +1,7 @@
 //! Replays every committed gate-arguments TypeScript case against the Rust port.
 
+use monochromatic_empty_home as _;
+
 #[path = "gate_arguments_fixture_cases/gate_arguments_fixture_support.rs"]
 mod gate_arguments_fixture_support;
 #[path = "gate_arguments_fixture_cases/gate_arguments_replay_arguments.rs"]

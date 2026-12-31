@@ -1,5 +1,7 @@
 //! Replays the committed TypeScript reference corpus for rented machine controls.
 
+use monochromatic_empty_home as _;
+
 #[path = "remote_machine_reference_cases/remote_machine_reference_support.rs"]
 mod support;
 

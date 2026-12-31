@@ -12,6 +12,8 @@
 //! // native-lock-check.unit.test.ts cases run through node bin/native-lock-check.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the shared supervisor layer for the metadata deadline control.
 use git_policy_cli_container_tests::gate_checks_command::DefaultGateCommandLayer;
 /// Import the metadata query seam and its outcome record.

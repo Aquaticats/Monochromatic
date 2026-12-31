@@ -1,5 +1,7 @@
 //! Group record reading and refusal cases for the placement cycle.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::source_placement_group_record::ShelfKind;
 use git_policy_cli_container_tests::source_placement_reading_the_group_record::{
     group_of_record,

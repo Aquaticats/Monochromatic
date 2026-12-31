@@ -1,5 +1,7 @@
 //! Sidecar tests for the captured stand-in Cargo resolution cases.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::sidecar_locks_cargo::read_resolution_with_program;
 use git_policy_cli_container_tests::sidecar_locks_types::Resolution;
 use serde_json::Value;

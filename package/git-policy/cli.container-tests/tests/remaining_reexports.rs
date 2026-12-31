@@ -13,6 +13,8 @@
 //! // expect(roundSix({ root, sources })).toEqual(capturedReading);
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Shared fixture loading,
 /// runner and named case modules for the remaining re-export corpus.
 #[path = "remaining_reexports_support/mod.rs"]

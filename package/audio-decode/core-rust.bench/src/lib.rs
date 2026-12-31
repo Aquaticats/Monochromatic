@@ -19,3 +19,12 @@ mod mp3_speed_tests;
 
 #[cfg(test)]
 mod vorbis_speed_tests;
+
+#[cfg(test)]
+mod matroska_tests;
+
+#[cfg(test)]
+mod previous_seek;
+
+#[cfg(test)]
+mod alac_speed_tests;

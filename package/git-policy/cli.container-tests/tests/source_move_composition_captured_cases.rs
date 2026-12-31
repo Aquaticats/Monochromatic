@@ -3,6 +3,8 @@
 //! The composition cases use a disposable Git repository and a no-op formatter.
 //! The folder tests use real formatting and a Git program that records exact argument lists.
 
+use monochromatic_empty_home as _;
+
 mod git_calls_in_source_moves;
 
 mod source_move_composition_support;

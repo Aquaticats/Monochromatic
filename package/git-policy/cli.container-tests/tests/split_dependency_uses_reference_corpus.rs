@@ -11,6 +11,8 @@
 //! // for (const one of cases) assert.deepEqual(outcomeOf(one.request), one.expected);
 //! ```
 
+use monochromatic_empty_home as _;
+
 mod split_dependency_uses_support;
 
 use split_dependency_uses_support::run_case;

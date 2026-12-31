@@ -11,5 +11,7 @@
 //! // package/git-policy/cli/bin/the-crate-split-rounds-left-predicates.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "split_remaining_command_support/mod.rs"]
 mod support;

@@ -1,6 +1,10 @@
 //! Run the original container command against the captured TypeScript consumer during migration.
 //! The compiled entry point in cli.e2e uses this same host adapter.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the host adapter that runs one captured image command.
 ///
 /// What:

@@ -1,6 +1,8 @@
 //! TypeScript PID-namespace control unit-test terms,
 //! checked in Rust.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::remote_prepare_pid_control_words::{
     ACCOUNT_CONTROL_PROGRAM,
     CONTROL_DEADLINE_MILLISECONDS,

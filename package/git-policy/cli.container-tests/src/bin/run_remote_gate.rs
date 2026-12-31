@@ -3,6 +3,10 @@
 //! Machine and preparation operations whose modules are concurrent are bound
 //! through typed integration points that refuse instead of pretending success.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the process argument and environment readers.
 ///
 /// What:

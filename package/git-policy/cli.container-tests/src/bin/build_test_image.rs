@@ -10,6 +10,10 @@
 //! // node package/git-policy/cli/bin/build-git-test-image.ts [--memory <size>] [--cpus <count>] [--pids-limit <count>]
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the CLI body from the library.
 ///
 /// What:

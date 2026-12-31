@@ -26,8 +26,7 @@ use std::time::Instant;
 const TONE: &[u8] = include_bytes!("../../../music-player/desktop-app/fixture/tone.wav");
 /// The player's mono seek test uses a different rate and channel count.
 const SEEK: &[u8] = include_bytes!("../../../music-player/desktop-app/fixture/seek.wav");
-/// This file carries compressed IMA ADPCM samples,
-/// which require a different decoder.
+/// A native IMA recording whose width field disagrees with its four-bit block geometry.
 const ADPCM: &[u8] =
     include_bytes!("../../../music-player/desktop-app/fixture/invented-ima-adpcm-3bits.wav");
 
@@ -211,14 +210,25 @@ fn short_outer_riff_size_requires_all_declared_data_to_exist() {
 #[test]
 fn unsupported_codec_rewinds_for_another_reader_without_reopening() {
     let prefix_bytes = b"embedded";
-    let mut source = Cursor::new([prefix_bytes.as_slice(), ADPCM].concat());
+    // Layer III in a WAVE container requires a different packet reader.
+    let unsupported = unsupported_wave();
+    let mut source = Cursor::new([prefix_bytes.as_slice(), unsupported.as_slice()].concat());
     source.set_position(prefix_bytes.len() as u64);
     let Err((recovered, error)) = WaveReader::try_open(source) else {
-        panic!("compressed ADPCM cannot be read as PCM");
+        panic!("unsupported WAVE codec was claimed");
     };
     assert_eq!(error.kind(), ErrorKind::Unsupported);
     assert_eq!(recovered.position(), prefix_bytes.len() as u64);
-    assert_eq!(&recovered.get_ref()[prefix_bytes.len()..], ADPCM);
+    assert_eq!(&recovered.get_ref()[prefix_bytes.len()..], unsupported);
+}
+
+/// WAVE_FORMAT_MPEGLAYER3 is independent of native MPEG audio with a frame sync prefix.
+fn unsupported_wave() -> Vec<u8> {
+    const MPEG_LAYER_III: u16 = 0x0055;
+    return wave(&[
+        (b"fmt ", &prefix(MPEG_LAYER_III, 16, 1)),
+        (b"data", &[0; 4]),
+    ]);
 }
 
 #[test]
@@ -278,3 +288,7 @@ mod formats;
 /// errors and seeking.
 #[path = "wave_playback_tests.rs"]
 mod playback;
+
+/// Check compressed blocks against the previous player and independent FFmpeg samples.
+#[path = "adpcm_tests.rs"]
+mod adpcm_tests;

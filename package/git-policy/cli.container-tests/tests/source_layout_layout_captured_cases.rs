@@ -1,5 +1,7 @@
 //! Captured TypeScript layout layout cases replayed against the Rust port.
 
+use monochromatic_empty_home as _;
+
 mod source_layout_corpus_support;
 
 use source_layout_corpus_support::run_case;

@@ -3,6 +3,8 @@
 //! base,
 //! context and build tests with fake backends.
 
+use monochromatic_empty_home as _;
+
 #[path = "remote_prepare_gate_image_support/mod.rs"]
 mod support;
 

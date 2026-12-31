@@ -80,6 +80,7 @@ dependencies = [
  "aac-decoder 0.0.3",
  "opus1",
  "oxideav-opus",
+ "rusty-aac-decoder",
  "rusty_mp3",
  "rusty_vorbis",
 ]
@@ -223,6 +224,10 @@ dependencies = [
  "strength_reduce",
  "transpose",
 ]
+
+[[package]]
+name = "rusty-aac-decoder"
+version = "2.3.1"
 
 [[package]]
 name = "rusty_mp3"

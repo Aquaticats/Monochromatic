@@ -5,6 +5,8 @@
 //! folder-mover and file-mover callbacks without starting Git,
 //! using dry-run fixtures and the captured expected report bytes.
 
+use monochromatic_empty_home as _;
+
 #[path = "source_move_composition_support/source_move_composition_fixture.rs"]
 mod source_move_composition_fixture;
 #[path = "source_move_composition_support/source_move_composition_tree.rs"]

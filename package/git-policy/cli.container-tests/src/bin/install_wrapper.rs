@@ -10,6 +10,10 @@
 //! process.exitCode = await runGateMain({ main: nativeInstallMain });
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the install flow and the refusal exit status constant.
 ///
 /// What:

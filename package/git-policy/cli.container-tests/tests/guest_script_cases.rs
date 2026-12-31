@@ -1,5 +1,7 @@
 //! Captured case tests for the guest script control-word helpers.
 
+use monochromatic_empty_home as _;
+
 #[path = "guest_script_cases/support.rs"]
 mod support;
 

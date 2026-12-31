@@ -4,6 +4,8 @@
 //!  Each test runs one committed case from `fixtures/apply-source-move/cases`
 //!  through its real command binary with a native stand-in Git and a disposable fixture tree.
 
+use monochromatic_empty_home as _;
+
 /// The test directory holds the native Git stand-in and its invocation log.
 mod git_calls_in_source_moves;
 

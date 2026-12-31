@@ -167,7 +167,7 @@ const decoderGrants = [
   ['Ogg bitstream support', 'oggdec-MIT.txt',],
   ['AAC decoder and synthesis filter bank', 'aac-decoder-MIT.txt',],
   ['Opus decoder and original authors', 'opus1-BSD-3-Clause.txt',],
-  ['Mata Network MP3 and Vorbis decoders', 'mata-network-Apache-2.0.txt',],
+  ['Mata Network AAC, MP3 and Vorbis decoders', 'mata-network-Apache-2.0.txt',],
   ['MP3 math functions', 'rusty-mp3-libm.txt',],
   ['Vorbis setup data', 'rusty-vorbis-NOTICE.txt',],
 ] as const;

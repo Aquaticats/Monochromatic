@@ -10,6 +10,8 @@
 //! // package/git-policy/cli/bin/native-test-host-btrfs.unit.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import serde's JSON value for fixture access.
 ///
 /// What:

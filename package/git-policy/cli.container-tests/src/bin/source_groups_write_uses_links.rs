@@ -3,6 +3,10 @@
 //! This is the Rust replacement for `bin/native-write-uses-links.ts`.
 //! A dry run is the default and `--write` writes the links and removes their lines.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import clap's argument parsing derive.
 use clap::Parser;
 /// Import the module that writes the links and prints the report.

@@ -6,6 +6,8 @@
 //!  so a fault in the data or in the reader would only show on the real tree.
 //!  Each test here makes the same kind of reading through the Rust reader.
 
+use monochromatic_empty_home as _;
+
 /// Import the repository root helper.
 use git_policy_cli_container_tests::container_image_base_image_constants::repository_root;
 /// Import the concrete layout reader and collision checks.

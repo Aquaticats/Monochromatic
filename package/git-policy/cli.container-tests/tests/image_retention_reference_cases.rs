@@ -10,6 +10,8 @@
 //! // for (const case of cases) assert.equal(run(case.input), case.expected);
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Corpus loading and JSON value comparison helpers.
 #[path = "image_retention_reference_cases/image_retention_corpus_values.rs"]
 mod image_retention_corpus_values;

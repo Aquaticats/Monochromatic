@@ -30,7 +30,6 @@ use super::{
     SEEK_HEAD,
     cues,
 };
-use crate::opus::RATE;
 
 /// EBML identifier at the beginning of an encoded document.
 const EBML: u32 = 0x1a45_dfa3;
@@ -57,7 +56,7 @@ pub(super) struct Layout {
     /// Absolute offset of the Cues element,
     /// left unread until explicit seeking.
     pub(super) cues: Option<u64>,
-    /// Estimated container end before correcting for encoder delay and a start offset.
+    /// Estimated container end in output frames before correcting for encoder delay and offset.
     pub(super) declared_frames: Option<u64>,
     /// Moving video shares the file with this audio track.
     pub(super) video: bool,
@@ -103,7 +102,7 @@ const DEFAULT_SCALE: u64 = 1_000_000;
 fn read_scale(
     input: &mut Input<impl Read + Seek>,
     end: u64,
-) -> io::Result<(u64, Option<u64>)> {
+) -> io::Result<(u64, Option<f64>)> {
     let mut scale = DEFAULT_SCALE;
     let mut duration = None;
     while let Some(element) = input.next(Some(end))? {
@@ -123,11 +122,7 @@ fn read_scale(
         }
         input.skip(limit)?;
     }
-    let frames = duration.and_then(|ticks| {
-        let count = ticks * scale as f64 * f64::from(RATE) / 1_000_000_000.0;
-        return (count > 0.0 && count < u64::MAX as f64).then_some(count.round() as u64);
-    });
-    return Ok((scale, frames));
+    return Ok((scale, duration));
 }
 
 /// Read only as far as the opening cluster.
@@ -152,7 +147,7 @@ pub(super) fn layout(input: &mut Input<impl Read + Seek>) -> io::Result<Layout> 
     let mut scale = DEFAULT_SCALE;
     let base = input.at;
     let mut audio = None;
-    let mut declared_frames = None;
+    let mut duration_ticks = None;
     let mut cues = None;
     loop {
         let offset = input.at;
@@ -160,7 +155,7 @@ pub(super) fn layout(input: &mut Input<impl Read + Seek>) -> io::Result<Layout> 
             break;
         };
         match element.id {
-            INFO => (scale, declared_frames) = read_scale(input, element.limit()?)?,
+            INFO => (scale, duration_ticks) = read_scale(input, element.limit()?)?,
             SEEK_HEAD => {
                 if let Some(relative) = cues::location(input, element.limit()?)? {
                     cues = base.checked_add(relative);
@@ -178,6 +173,13 @@ pub(super) fn layout(input: &mut Input<impl Read + Seek>) -> io::Result<Layout> 
                         "Matroska tracks must precede the first Cluster",
                     ));
                 };
+                // Tracks and Info may arrive in either order. Convert only once both are known.
+                let declared_frames = duration_ticks.and_then(|ticks| {
+                    let count =
+                        ticks * scale as f64 * f64::from(track.codec.rate()) / 1_000_000_000.0;
+                    return (count > 0.0 && count < u64::MAX as f64)
+                        .then_some(count.round() as u64);
+                });
                 return Ok(Layout {
                     segment: base,
                     cues,

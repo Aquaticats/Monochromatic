@@ -6,6 +6,8 @@
 //! program.parse(['run', '--name', 'g', '--log-dir', '/logs', '--keep-guest', '--backend', 'ovh']);
 //! ```
 
+use monochromatic_empty_home as _;
+
 // Import the clap parser, typed command and conversion under test.
 use git_policy_cli_container_tests::guest_options_clap::{
     GuestBackendChoice,

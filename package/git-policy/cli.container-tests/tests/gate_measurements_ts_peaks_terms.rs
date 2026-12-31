@@ -5,6 +5,8 @@
 //!  lost events,
 //!  a surviving scope and a deadline.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::gate_measurements_peaks_recording::record_gate_container_peaks_with;
 use git_policy_cli_container_tests::gate_measurements_peaks_types::{
     GatePeakOutcome,

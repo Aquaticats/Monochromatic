@@ -9,6 +9,8 @@
 //! // assert.equal(sha256(readFile(path)), indexed.sha256);
 //! ```
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::container_image_sha256::sha256_hex;
 use serde_json::Value;
 use std::fs;

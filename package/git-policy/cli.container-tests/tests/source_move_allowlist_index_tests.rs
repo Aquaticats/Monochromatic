@@ -5,6 +5,8 @@
 //!  so its case list,
 //!  revision and digest must match the committed bytes.
 
+use monochromatic_empty_home as _;
+
 /// Import the image digest helper for fixture integrity.
 use git_policy_cli_container_tests::container_image_sha256::sha256_hex;
 /// Import JSON values for the index.

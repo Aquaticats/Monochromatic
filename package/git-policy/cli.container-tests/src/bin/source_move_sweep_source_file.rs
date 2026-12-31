@@ -4,6 +4,10 @@
 //! dirty-tree guard or mover yet,
 //! so each unlinked operation refuses by name until the integrating session connects the shared implementation.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the shared binary helpers of the three source-move entries.
 ///
 /// What:

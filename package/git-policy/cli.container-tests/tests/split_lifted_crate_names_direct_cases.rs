@@ -1,5 +1,7 @@
 //! Direct Rust controls for split lifted crate names branches the corpus does not reach.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::crate_loop_json_order::OrderedJson;
 use git_policy_cli_container_tests::crate_loop_json_order::ordered_json_from_str;
 use git_policy_cli_container_tests::split_lifted_crate_names_json_object_values::{

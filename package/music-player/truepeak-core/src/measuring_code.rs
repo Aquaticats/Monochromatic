@@ -65,7 +65,6 @@ pub const MEASURING_SOURCES: &[&str] = &[
     "src/inputs.rs",
     "src/meter.rs",
     "src/meter_filter.rs",
-    "src/mp4_packet_decoder.rs",
     "src/pcm_conversion.rs",
     "src/policy.rs",
     "src/probe.rs",

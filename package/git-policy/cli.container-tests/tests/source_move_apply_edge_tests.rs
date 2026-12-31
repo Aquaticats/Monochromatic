@@ -1,5 +1,7 @@
 //! Direct branch checks for the source-move-apply port beyond the captured corpus.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::source_move_apply_check::{
     CheckRunner,
     run_check,
