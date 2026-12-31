@@ -12,7 +12,6 @@
 //! // text.charAt(index), text.slice(start, end), text.indexOf(needle, from)
 //! ```
 
-
 /// Number of UTF-16 code units in one text.
 pub(crate) fn utf16_len(text: &str) -> usize {
     return text.encode_utf16().count();

@@ -31,7 +31,12 @@ fn order_matches_node_sort_and_comparison() {
 
 #[test]
 fn by_javascript_order_orders_owned_names() {
-    let mut names: Vec<String> = vec![String::from("b"), String::from("a"), String::from("\u{fffd}"), String::from("\u{1f600}")];
+    let mut names: Vec<String> = vec![
+        String::from("b"),
+        String::from("a"),
+        String::from("\u{fffd}"),
+        String::from("\u{1f600}"),
+    ];
     names.sort_by(by_javascript_order::<String>);
     assert_eq!(names, vec!["a", "b", "\u{1f600}", "\u{fffd}"]);
 }

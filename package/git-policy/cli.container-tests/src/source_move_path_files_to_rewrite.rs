@@ -13,8 +13,6 @@
 //! // import { filesToRewrite, levelMoves, everyEntryUnder, isATestFile, productionTextOf } from './native-source-folder-move-the-files-a-move-rewrites.ts';
 //! ```
 
-/// Import UTF-16 ordering for JavaScript's default sort.
-use monochromatic_javascript_text::javascript_order as compare_utf16;
 /// Import missing-path error classification.
 use crate::source_move_path_file_reading::is_missing_path_error;
 /// Import the mover's own file-name constants.
@@ -26,6 +24,8 @@ use crate::source_move_path_types::{
 };
 /// Import the shared source-tree file walk.
 use crate::source_placement_reading_the_source_tree::source_tree_files;
+/// Import UTF-16 ordering for JavaScript's default sort.
+use monochromatic_javascript_text::javascript_order as compare_utf16;
 /// Import filesystem entry types and paths.
 use std::fs;
 /// Import the borrowed path type.

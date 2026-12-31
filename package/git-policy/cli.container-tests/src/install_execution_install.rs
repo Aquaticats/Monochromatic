@@ -85,13 +85,6 @@ use crate::install_execution_sample_evidence::print_sample_evidence_with;
 /// import { runStep } from './native-install-step-runner.ts';
 /// ```
 use crate::install_execution_step_runner::run_step_with;
-/// Import the end trim helper.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // text.trimEnd()
-/// ```
-use monochromatic_javascript_text::trim_javascript_end as javascript_trim_end;
 /// Import the refusal type the command prints and exits one for.
 ///
 /// In TS you'd write (pseudocode):
@@ -106,13 +99,6 @@ use crate::installation_gate_error::InstallationGateError;
 /// import { machineGlobalLockRepair } from './native-install-global-lock.ts';
 /// ```
 use crate::installation_global_lock::machine_global_lock_repair;
-/// Import the JavaScript trimming rule and end trim helper.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // text.trim() and text.trimEnd()
-/// ```
-use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 /// Import the release floor check for the asked version.
 ///
 /// In TS you'd write (pseudocode):
@@ -143,6 +129,20 @@ use crate::installation_steps::{
     read_or_empty,
     step_name_of,
 };
+/// Import the JavaScript trimming rule and end trim helper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // text.trim() and text.trimEnd()
+/// ```
+use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
+/// Import the end trim helper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // text.trimEnd()
+/// ```
+use monochromatic_javascript_text::trim_javascript_end as javascript_trim_end;
 /// Import the path and clock types for one install run.
 ///
 /// In TS you'd write (pseudocode):

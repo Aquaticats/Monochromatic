@@ -21,6 +21,13 @@
 /// plantedUnitsEnvironmentVariable
 /// ```
 use crate::planted_units_control_units::PLANTED_UNITS_ENVIRONMENT_VARIABLE;
+/// Import JavaScript-compatible string quoting for name refusals.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.stringify(name);
+/// ```
+use monochromatic_javascript_text::javascript_json_string;
 /// Import the compact JSON writer for option refusals.
 ///
 /// In TS you'd write (pseudocode):
@@ -52,13 +59,6 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_systemd_run
 /// import { CargoMutantsToolingError } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts';
 /// ```
 use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_error::CargoMutantsToolingError;
-/// Import JavaScript-compatible string quoting for name refusals.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.stringify(name);
-/// ```
-use monochromatic_javascript_text::javascript_json_string;
 /// Import the shared launcher options record.
 ///
 /// In TS you'd write (pseudocode):

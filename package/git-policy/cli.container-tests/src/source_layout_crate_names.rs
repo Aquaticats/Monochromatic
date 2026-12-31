@@ -10,10 +10,10 @@
 //! // import { dataCrateNames, programCrate } from './native-source-layout.ts';
 //! ```
 
-/// Import the UTF-16 comparison JavaScript's default sort uses.
-use monochromatic_javascript_text::javascript_order as compare_utf16;
 /// Import the layout refusal type.
 use crate::source_layout_error::SourceLayoutError;
+/// Import the UTF-16 comparison JavaScript's default sort uses.
+use monochromatic_javascript_text::javascript_order as compare_utf16;
 
 /// What:
 ///  Every crate name the planning data spells,

@@ -49,9 +49,7 @@ use crate::concurrent_report_ledger_model::AttemptRecord;
 /// ```ts
 /// text.trim(); String(exitCode);
 /// ```
-use crate::seeded_random_number_text::{
-    javascript_number_to_string,
-};
+use crate::seeded_random_number_text::javascript_number_to_string;
 use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import serialization for the captured amend landing facts and verdict.
 /// What:

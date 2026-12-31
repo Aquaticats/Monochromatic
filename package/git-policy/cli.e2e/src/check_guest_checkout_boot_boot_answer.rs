@@ -56,19 +56,6 @@ use crate::check_guest_checkout_boot_constants::REBOOT_TIMEOUT_MILLISECONDS;
 /// import type { GuestFacts } from '../../bin/mvm-guest-guest-facts.ts';
 /// ```
 use crate::check_guest_checkout_boot_guest_ops::CheckoutBootGuest;
-/// Import JavaScript's `String.prototype.trim` over the guest's error stream.
-/// What:
-///     `trim_javascript` removes leading and trailing whitespace from a text the way ECMAScript's `trim` does,
-///     so a refusal reads the same words the TypeScript driver printed.
-/// Why:
-///     The refusals here quote `mvm exec`'s standard error after trimming it,
-///     and the ported tests assert those exact sentences.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const said = asked.stderr.trim();
-/// ```
-use monochromatic_javascript_text::trim_javascript;
 /// Import the injectable program boundary every guest command runs through.
 /// What:
 ///     `ProgramRunner` is the trait a guest runner implements to run one step with both streams in its log,
@@ -98,13 +85,6 @@ use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunne
 /// const asked = await answerOfHostCommand({ runner, request });
 /// ```
 use git_policy_cli_container_tests::guest_execution_step_commands::answer_of_host_command;
-/// Import the two-look missing-machine check and its one sentence.
-use git_policy_cli_container_tests::guest_script_machine_gone::{
-    MachineAnswer,
-    ask_machine_twice,
-    guest_host_no_machine_words,
-    machine_gone_sentence,
-};
 /// Import the builder of the guest's own command line.
 /// What:
 ///     `guest_command_line` wraps one shell script in a hostname check,
@@ -136,6 +116,13 @@ use git_policy_cli_container_tests::guest_options_command_line::guest_command_li
 use git_policy_cli_container_tests::guest_options_reboot_request::{
     reboot_request_line,
     shown_boot_id,
+};
+/// Import the two-look missing-machine check and its one sentence.
+use git_policy_cli_container_tests::guest_script_machine_gone::{
+    MachineAnswer,
+    ask_machine_twice,
+    guest_host_no_machine_words,
+    machine_gone_sentence,
 };
 /// Import the typed refusal the guest helpers return.
 /// What:
@@ -170,6 +157,19 @@ use git_policy_cli_container_tests::guest_script_step_ending::{
     GuestHostCommandRequest,
     GuestStepCommandRequest,
 };
+/// Import JavaScript's `String.prototype.trim` over the guest's error stream.
+/// What:
+///     `trim_javascript` removes leading and trailing whitespace from a text the way ECMAScript's `trim` does,
+///     so a refusal reads the same words the TypeScript driver printed.
+/// Why:
+///     The refusals here quote `mvm exec`'s standard error after trimming it,
+///     and the ported tests assert those exact sentences.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = asked.stderr.trim();
+/// ```
+use monochromatic_javascript_text::trim_javascript;
 /// Import the wall clock and duration types the reboot wait is measured with.
 /// What:
 ///     `SystemTime` is a moment read from the machine's wall clock,

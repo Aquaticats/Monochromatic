@@ -12,10 +12,10 @@
 //! import { maskMachineText, failedTestNamesOf, newFailedTestNamesOf, summaryLinesOf, stepIsBad } from './native-rented-branch-mask.ts';
 //! ```
 
-/// Import UTF-16 ordering for JavaScript string behavior.
-use monochromatic_javascript_text::javascript_order as compare_utf16;
 /// Import the supported known-pattern matcher.
 use crate::remote_branch_pattern::KnownPattern;
+/// Import UTF-16 ordering for JavaScript string behavior.
+use monochromatic_javascript_text::javascript_order as compare_utf16;
 
 /// Import the shared ASCII word-character test.
 use crate::remote_branch_mask_text::is_word_character;

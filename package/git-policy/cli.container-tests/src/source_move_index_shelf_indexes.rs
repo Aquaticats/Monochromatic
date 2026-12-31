@@ -9,8 +9,6 @@
 //! // import { shelfTexts } from './native-source-folder-move-the-top-docs-of-a-shelf.ts';
 //! ```
 
-/// Import the UTF-16 comparator.
-use monochromatic_javascript_text::javascript_order as compare_utf16;
 /// Import the file reader and narrow records.
 use crate::source_move_index_files_and_paths::read_text_or_missing;
 /// What:
@@ -52,6 +50,8 @@ use crate::source_placement::FilePlacement;
 /// const group: TheGroupOfEachTargetFolder = { ... };
 /// ```
 use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
+/// Import the UTF-16 comparator.
+use monochromatic_javascript_text::javascript_order as compare_utf16;
 /// What:
 ///  `BTreeMap` is a sorted map from one shelf name to its index text.
 ///  Its sibling `HashMap` would give those shelves no stable order.

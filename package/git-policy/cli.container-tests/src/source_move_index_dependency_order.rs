@@ -11,10 +11,10 @@
 //! // import { dependencyOrder } from './native-source-folder-move-an-indexs-file-list.ts';
 //! ```
 
-/// Import the UTF-16 comparator.
-use monochromatic_javascript_text::javascript_order as compare_utf16;
 /// Import the target folder file record.
 use crate::source_move_index_types::TargetFolderFile;
+/// Import the UTF-16 comparator.
+use monochromatic_javascript_text::javascript_order as compare_utf16;
 /// Import ordered maps for module uses and sets for module names.
 use std::collections::BTreeMap;
 /// What:

@@ -25,7 +25,6 @@ use crate::rented_options_javascript_text::{
     parse_javascript_number,
     safe_integer_of,
 };
-use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// What:
 ///  `machine_samples_of` and `timed_lines_of` parse the machine's two files.
 /// Why:
@@ -81,6 +80,7 @@ use crate::rented_options_timeline::{
     gate_stages_of,
     highest_memory_mib_of,
 };
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// What:
 ///  `REPORTED_STAGE_NAMES` lists the four stages in the order the report prints them.

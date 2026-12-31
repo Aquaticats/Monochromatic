@@ -100,9 +100,7 @@ use crate::scenario_file_hunks::{
 /// ```ts
 /// String(attempt.outcome.exitCode);
 /// ```
-use crate::seeded_random_number_text::{
-    javascript_number_to_string,
-};
+use crate::seeded_random_number_text::javascript_number_to_string;
 use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// What:

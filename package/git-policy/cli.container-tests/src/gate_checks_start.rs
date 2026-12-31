@@ -49,10 +49,10 @@ use crate::gate_verdict_check_answer_write::write_answers_started;
 use crate::gate_verdict_constants::RECORDED_CHECK_TASKS;
 /// Import the gate command refusal type.
 use crate::gate_verdict_error::NativeGateError;
-/// Import JavaScript trimming for deciding whether a printed line is blank.
-use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 /// Import the shared lexical path resolver matching Node's `path.resolve`.
 use crate::release_smoke_paths::resolve_path;
+/// Import JavaScript trimming for deciding whether a printed line is blank.
+use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 
 /// The task whose run is a gate's checks.
 ///

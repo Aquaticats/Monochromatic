@@ -9,16 +9,6 @@
 //! ```
 
 /// What:
-///  `trim_javascript_whitespace` and `timed_lines_of` normalize lines and parse stamped logs.
-/// Why:
-///  marker and control text are trimmed by JavaScript rules and canonical lines are timed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // import { trim_javascript_whitespace } from './rented_options_javascript_text.rs'; import { timed_lines_of } from './rented_options_log_lines.rs';
-/// ```
-use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
-/// What:
 ///  `timed_lines_of` splits a log into its lines and attaches the time each line carries.
 ///  Its sibling splitting on newlines would keep the timestamp as part of the control text.
 /// Why:
@@ -43,6 +33,16 @@ use crate::smoke_execution_host_control_requirements::{
     NOT_RUN_MARKER,
     needs_another_filesystem,
 };
+/// What:
+///  `trim_javascript_whitespace` and `timed_lines_of` normalize lines and parse stamped logs.
+/// Why:
+///  marker and control text are trimmed by JavaScript rules and canonical lines are timed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { trim_javascript_whitespace } from './rented_options_javascript_text.rs'; import { timed_lines_of } from './rented_options_log_lines.rs';
+/// ```
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// What:
 ///  `CONTROL_NOT_RUN_MARK` is the text every control line not run contains.

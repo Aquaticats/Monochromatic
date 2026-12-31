@@ -38,13 +38,6 @@ use crate::install_execution_paths::{
     JOURNAL_DEADLINE_MILLISECONDS,
     JOURNAL_START_MARGIN_MILLISECONDS,
 };
-/// Import the JavaScript-compatible end trim for the journal answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // answer.trimEnd()
-/// ```
-use monochromatic_javascript_text::trim_javascript_end as javascript_trim_end;
 /// Import the refusal type for an unreadable timing record.
 ///
 /// In TS you'd write (pseudocode):
@@ -80,6 +73,13 @@ use crate::installation_steps::{
     read_or_empty,
     timing_report_line,
 };
+/// Import the JavaScript-compatible end trim for the journal answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // answer.trimEnd()
+/// ```
+use monochromatic_javascript_text::trim_javascript_end as javascript_trim_end;
 /// Import `Path` for the installer working directory.
 ///
 /// In TS you'd write (pseudocode):

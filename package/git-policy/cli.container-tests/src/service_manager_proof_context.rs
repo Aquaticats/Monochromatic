@@ -16,17 +16,6 @@
 //! ```
 
 /// What:
-///  `trim_javascript_whitespace` trims both ends of a text by the whitespace set JavaScript's `trim` uses.
-///  Its sibling `str::trim` follows Unicode's White_Space property and would keep or drop different characters.
-/// Why:
-///  the proof's printed answers are read with the same trimming its TypeScript form used.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const trimmed = text.trim();
-/// ```
-use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
-/// What:
 ///  `CommandOutcome` is one finished command's exit status and captured streams,
 ///  `ProofCommandRunner` starts one program,
 ///  and `invoke_bounded_command` applies the allow-failure rule.
@@ -94,6 +83,17 @@ use crate::service_manager_proof_machine_types::{
     Machine,
     RunAnswer,
 };
+/// What:
+///  `trim_javascript_whitespace` trims both ends of a text by the whitespace set JavaScript's `trim` uses.
+///  Its sibling `str::trim` follows Unicode's White_Space property and would keep or drop different characters.
+/// Why:
+///  the proof's printed answers are read with the same trimming its TypeScript form used.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const trimmed = text.trim();
+/// ```
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// What:
 ///  `BTreeMap` is a sorted string-to-string map,
 ///  used for the injected disk-weight environment.

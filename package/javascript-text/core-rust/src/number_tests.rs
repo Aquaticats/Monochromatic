@@ -6,11 +6,11 @@
 //!  radix prefix and safe-integer answers a real Node run gave.
 
 use crate::number::{
+    MAX_SAFE_INTEGER,
     is_integer,
     is_safe_integer,
     parse_javascript_number,
     positive_safe_integer,
-    MAX_SAFE_INTEGER,
 };
 
 #[test]
@@ -88,11 +88,20 @@ fn number_rejects_what_javascript_rejects() {
 #[test]
 fn large_radix_literals_keep_javascript_answers() {
     // A 40-hex-digit value is finite in JavaScript; 200 hex digits overflow to Infinity.
-    assert_eq!(parse_javascript_number("0x1000000000000000000000000000000000000000"), 9.134385233318143e46);
-    assert_eq!(parse_javascript_number("0xffffffffffffffffffffffffffffffffffffffff"), 1.461501637330903e48);
+    assert_eq!(
+        parse_javascript_number("0x1000000000000000000000000000000000000000"),
+        9.134385233318143e46
+    );
+    assert_eq!(
+        parse_javascript_number("0xffffffffffffffffffffffffffffffffffffffff"),
+        1.461501637330903e48
+    );
     let huge: String = format!("0x{}", "f".repeat(400));
     assert_eq!(parse_javascript_number(&huge), f64::INFINITY);
-    assert_eq!(parse_javascript_number(&format!("0b{}", "1".repeat(1100))), f64::INFINITY);
+    assert_eq!(
+        parse_javascript_number(&format!("0b{}", "1".repeat(1100))),
+        f64::INFINITY
+    );
 }
 
 #[test]

@@ -28,19 +28,6 @@
 /// text.length;
 /// ```
 use crate::module_index_text_units::utf16_len;
-/// Import the shared ECMAScript trimming rule.
-/// What:
-///     `trim_javascript_whitespace` recognizes the ECMAScript whitespace set,
-///     including U+FEFF and excluding U+0085.
-///     The sibling `str::trim` uses Rust's set and would disagree on those two code points.
-/// Why:
-///     the captured line-comment continuation check and comment margin test call JavaScript `trim`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// gap.trim() === '';
-/// ```
-use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import the piece record,
 /// kind and line-feed code unit from the pieces module.
 /// What:
@@ -72,6 +59,19 @@ pub use crate::split_syntax_in_code_pieces::{
     block_comment_end_of,
     non_code_pieces_in,
 };
+/// Import the shared ECMAScript trimming rule.
+/// What:
+///     `trim_javascript_whitespace` recognizes the ECMAScript whitespace set,
+///     including U+FEFF and excluding U+0085.
+///     The sibling `str::trim` uses Rust's set and would disagree on those two code points.
+/// Why:
+///     the captured line-comment continuation check and comment margin test call JavaScript `trim`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// gap.trim() === '';
+/// ```
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// Code unit of an asterisk,
 /// the glob entry's character and a block comment's margin.

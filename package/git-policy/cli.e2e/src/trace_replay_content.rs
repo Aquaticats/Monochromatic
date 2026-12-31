@@ -10,7 +10,10 @@
 //! // synthesizeLine, joinLines, splitLines, synthesizeText, editText, synthesizeBinary
 //! ```
 
-use monochromatic_javascript_text::{javascript_max, javascript_min};
+use monochromatic_javascript_text::{
+    javascript_max,
+    javascript_min,
+};
 
 /// Import the deterministic random source these generators draw from.
 /// What:

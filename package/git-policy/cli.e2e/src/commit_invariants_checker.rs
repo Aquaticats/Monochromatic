@@ -51,9 +51,7 @@ use crate::commit_invariants_observation::{
 /// ```ts
 /// import { javascriptNumberToString, trimJavaScriptWhitespace } from './seeded-random-number-text';
 /// ```
-use crate::seeded_random_number_text::{
-    javascript_number_to_string,
-};
+use crate::seeded_random_number_text::javascript_number_to_string;
 use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// What:

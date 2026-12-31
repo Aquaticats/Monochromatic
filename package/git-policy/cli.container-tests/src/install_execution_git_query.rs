@@ -44,13 +44,6 @@ use crate::installation_git_common_directory::{
     GIT_DEADLINE_MILLISECONDS,
     GIT_PROGRAM,
 };
-/// Import JavaScript trimming for Git's common directory answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // .trim()
-/// ```
-use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 /// Import the lockfile name the diff names.
 ///
 /// In TS you'd write (pseudocode):
@@ -58,6 +51,13 @@ use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 /// import { lockFileName } from './native-install-steps.ts';
 /// ```
 use crate::installation_release_version::LOCK_FILE_NAME;
+/// Import JavaScript trimming for Git's common directory answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // .trim()
+/// ```
+use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 /// Import `Path` for the installer working directory.
 ///
 /// In TS you'd write (pseudocode):

@@ -14,7 +14,6 @@
 //! // import { entryLines, firstFew, isNameCharacter, lastSegmentOf, linesOf, nameInTree, oneLine, wordsOf } from './the-crate-split-rounds-left-lines.ts';
 //! ```
 
-
 /// Import the already ported Node POSIX base-name helper.
 /// What:
 ///     `basename_posix` keeps the last slash-separated component,
@@ -31,20 +30,6 @@
 /// basename(path);
 /// ```
 use crate::guest_script_host_paths::basename_posix;
-/// Import the shared ECMAScript trimming rule.
-/// What:
-///     `trim_javascript_whitespace` removes ECMAScript WhiteSpace and LineTerminator code points from both ends.
-///     The sibling `str::trim` uses Rust's Unicode whitespace,
-/// which keeps U+FEFF and trims U+0085 differently.
-/// Why:
-///     The captured helpers call JavaScript `String.prototype.trim` and `trimStart`,
-///     so entry lines and re-export indents must use the ECMAScript set.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// text.trim();
-/// ```
-use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import the existing path-based Node POSIX `relative` helper.
 /// What:
 ///     `relative_path` normalizes two paths lexically and joins parent steps with `/`.
@@ -88,6 +73,20 @@ pub use crate::source_placement_text_lines::{
     lines_of,
     words_of,
 };
+/// Import the shared ECMAScript trimming rule.
+/// What:
+///     `trim_javascript_whitespace` removes ECMAScript WhiteSpace and LineTerminator code points from both ends.
+///     The sibling `str::trim` uses Rust's Unicode whitespace,
+/// which keeps U+FEFF and trims U+0085 differently.
+/// Why:
+///     The captured helpers call JavaScript `String.prototype.trim` and `trimStart`,
+///     so entry lines and re-export indents must use the ECMAScript set.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// text.trim();
+/// ```
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import filesystem path types for borrowed path input.
 /// What:
 ///     `Path` is a borrowed filesystem path view and `PathBuf` is its owned sibling.

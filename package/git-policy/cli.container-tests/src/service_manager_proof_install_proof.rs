@@ -28,7 +28,6 @@ use crate::rented_options_javascript_text::{
     javascript_number_to_string,
     parse_javascript_number,
 };
-use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// What:
 ///  `INSTALL_MACHINE_UNITS` and `INSTALL_NOTES_FOLDER` size the install proof's machine and name its notes folder,
 ///  `OLDER_RELEASE` is the folder the previous Git release sits in,
@@ -158,6 +157,7 @@ use crate::service_manager_proof_options::InstallProofOptions;
 /// await makeWorktrees({ machine });
 /// ```
 use crate::service_manager_proof_worktrees::make_worktrees;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// What:
 ///  `installing_commit_is_landed` checks the installing commit's printed status.

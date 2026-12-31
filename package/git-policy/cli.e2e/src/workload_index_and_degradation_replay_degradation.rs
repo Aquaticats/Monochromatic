@@ -195,10 +195,7 @@ use crate::seeded_random::SeededRandom;
 /// and `trim_javascript_whitespace` trims the whitespace JavaScript's trim() trims.
 /// Why:
 ///     the degradation expectations report exit codes and stderr text exactly as the captured JavaScript run did.
-use crate::seeded_random_number_text::{
-    javascript_number_to_string,
-};
-use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
+use crate::seeded_random_number_text::javascript_number_to_string;
 /// Import seeded synthetic text generation.
 /// What:
 ///     `synthesize_text` generates canonical text bytes of a target size.
@@ -210,6 +207,7 @@ use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace
 /// import { synthesizeText } from './content-fixture';
 /// ```
 use crate::trace_replay_content::synthesize_text;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import the ordered environment and duration types.
 /// What:
 ///     `BTreeMap<String, String>` is the sorted environment map and `Duration` carries the barrier wait bound.

@@ -13,8 +13,6 @@
 
 use monochromatic_javascript_text::is_javascript_whitespace;
 
-/// Import JavaScript's whitespace trimming for page rows.
-use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import the mover's refusal and shared error types.
 use crate::source_move_model_error::SourceFolderMoveRefusalError;
 /// What:
@@ -46,6 +44,8 @@ use crate::source_move_model_records::TargetBlockFile;
 use crate::source_placement::SplitIndexPlacement;
 /// Import the line splitter matching JavaScript's `split('\n')`.
 use crate::source_placement_text_lines::lines_of;
+/// Import JavaScript's whitespace trimming for page rows.
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import sorted maps for folder blocks.
 use std::collections::BTreeMap;
 

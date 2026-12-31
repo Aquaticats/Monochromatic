@@ -13,9 +13,9 @@ use crate::rented_options_javascript_text::{
     parse_javascript_number,
     safe_integer_of,
 };
-use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import the memory peak record the parsed samples yield.
 use crate::rented_options_timeline::MemoryPeak;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// The marker printed after a log page so mvm's trailing newline strip keeps a page end.
 pub const PAGE_END_MARKER: &str = "RENTED-MACHINE-PAGE-END";

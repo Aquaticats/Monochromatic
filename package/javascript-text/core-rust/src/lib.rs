@@ -25,20 +25,20 @@
 //! export * from './math.ts';
 //! ```
 
+/// JSON string quoting with the escapes `JSON.stringify` writes.
+pub mod json_string;
+/// `Math.min` and `Math.max`,
+/// with JavaScript's NaN and signed-zero answers.
+pub mod math;
+/// The `Number(text)` conversion and the number predicates and spelling beside it.
+pub mod number;
+/// UTF-16 code-unit order,
+/// as JavaScript compares and sorts strings.
+pub mod utf16_order;
 /// Whitespace,
 /// the set `String.prototype.trim`,
 /// `trimStart` and `trimEnd` remove.
 pub mod whitespace;
-/// The `Number(text)` conversion and the number predicates and spelling beside it.
-pub mod number;
-/// JSON string quoting with the escapes `JSON.stringify` writes.
-pub mod json_string;
-/// UTF-16 code-unit order,
-/// as JavaScript compares and sorts strings.
-pub mod utf16_order;
-/// `Math.min` and `Math.max`,
-/// with JavaScript's NaN and signed-zero answers.
-pub mod math;
 
 pub use json_string::{
     javascript_json_string,
@@ -68,20 +68,20 @@ pub use whitespace::{
 };
 
 #[cfg(test)]
-#[path = "whitespace_tests.rs"]
-mod whitespace_tests;
-#[cfg(test)]
-#[path = "number_tests.rs"]
-mod number_tests;
+#[path = "javascript_answers_tests.rs"]
+mod javascript_answers_tests;
 #[cfg(test)]
 #[path = "json_string_tests.rs"]
 mod json_string_tests;
 #[cfg(test)]
-#[path = "utf16_order_tests.rs"]
-mod utf16_order_tests;
-#[cfg(test)]
 #[path = "math_tests.rs"]
 mod math_tests;
 #[cfg(test)]
-#[path = "javascript_answers_tests.rs"]
-mod javascript_answers_tests;
+#[path = "number_tests.rs"]
+mod number_tests;
+#[cfg(test)]
+#[path = "utf16_order_tests.rs"]
+mod utf16_order_tests;
+#[cfg(test)]
+#[path = "whitespace_tests.rs"]
+mod whitespace_tests;

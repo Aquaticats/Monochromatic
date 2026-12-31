@@ -15,12 +15,12 @@
 use crate::gate_measurements_cgroup_memory::fields_of;
 /// Import the shared whole-number text predicate.
 use crate::gate_verdict_arguments::is_whole_number_text;
-/// Import JavaScript-compatible whitespace trimming.
-use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 /// Import the absent-file answer of the operating system.
 use crate::scope_accounting_file_error_codes::is_missing;
 /// Import the shared process label reader.
 pub use crate::scope_accounting_process_labels::process_label_of;
+/// Import JavaScript-compatible whitespace trimming.
+use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 /// Import filesystem reading for the control-group process lists.
 use std::fs;
 /// Import the input/output error type for an unreadable process or scope.

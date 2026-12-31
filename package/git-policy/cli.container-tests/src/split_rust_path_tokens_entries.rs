@@ -11,8 +11,6 @@
 //! // import { braceListFrom } from './the-crate-split-rounds-left-entries-in-a-brace-list.ts';
 //! ```
 
-/// Import JavaScript whitespace trimming for one character.
-use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import the shared non-code piece type and its walk.
 use crate::source_placement_code_regions::{
     NonCodePiece,
@@ -42,6 +40,8 @@ use crate::split_rust_path_tokens_comment_places::{
     comment_held_at,
     is_the_comments_margin,
 };
+/// Import JavaScript whitespace trimming for one character.
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import serde traits for fixture answer records.
 use serde::{
     Deserialize,

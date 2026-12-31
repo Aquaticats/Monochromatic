@@ -13,7 +13,10 @@
 //! // package/git-policy/cli/bin/native-gate-proof.ts: containerLimitsOf, limitsAtLeast
 //! ```
 
-use monochromatic_javascript_text::{parse_javascript_number, trim_javascript};
+use monochromatic_javascript_text::{
+    parse_javascript_number,
+    trim_javascript,
+};
 
 /// What:
 ///  `use std::io::Write` imports the trait whose methods write diagnostics into an output sink.

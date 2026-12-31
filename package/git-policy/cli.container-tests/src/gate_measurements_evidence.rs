@@ -14,10 +14,10 @@
 
 /// Import the container role type.
 use crate::gate_measurements_types::GateContainerRole;
-/// Import JavaScript-compatible whitespace trimming.
-use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 /// Import the operating system's absent-file answer.
 use crate::scope_accounting_file_error_codes::is_missing;
+/// Import JavaScript-compatible whitespace trimming.
+use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 /// Import filesystem metadata and file opening.
 use std::fs;
 /// Import seek positions for reading only appended bytes.

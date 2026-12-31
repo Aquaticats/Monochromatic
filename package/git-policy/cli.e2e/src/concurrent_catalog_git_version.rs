@@ -21,9 +21,7 @@
 /// ```ts
 /// text.trim(); String(Number(part));
 /// ```
-use crate::seeded_random_number_text::{
-    javascript_number_to_string,
-};
+use crate::seeded_random_number_text::javascript_number_to_string;
 
 /// What:
 ///  Oldest Git whose `git merge-tree` accepts `--merge-base`.

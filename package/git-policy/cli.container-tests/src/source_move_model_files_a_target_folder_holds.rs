@@ -13,8 +13,6 @@
 
 use monochromatic_javascript_text::is_javascript_whitespace as is_whitespace;
 
-/// Import JavaScript's whitespace trimming for Rust source lines.
-use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import the boundary traits for the test predicate and file reads.
 use crate::source_move_model_boundaries::ReadsTextOrNothing;
 /// What:
@@ -82,6 +80,8 @@ use crate::source_placement::FilePlacement;
 use crate::source_placement_reading_where_a_file_stands::dirname_of;
 /// Import the line splitter matching JavaScript's `split('\n')`.
 use crate::source_placement_text_lines::lines_of;
+/// Import JavaScript's whitespace trimming for Rust source lines.
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import sorted maps and sets for texts and names.
 use std::collections::BTreeMap;
 /// What:

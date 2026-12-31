@@ -12,7 +12,10 @@
 //! import { nearestPidsLimit, ownPidsLimit, casesWithin, casesWithinRun, processLimitMessage, mentionsProcessLimit } from './process-limits.ts';
 //! ```
 
-use monochromatic_javascript_text::{javascript_max as js_max, javascript_min as js_min};
+use monochromatic_javascript_text::{
+    javascript_max as js_max,
+    javascript_min as js_min,
+};
 
 /// Import JavaScript number and limit interpretations.
 use crate::claim_identity_number_text::{
