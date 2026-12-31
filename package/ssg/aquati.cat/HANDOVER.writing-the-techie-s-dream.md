@@ -1,6 +1,6 @@
 # Writing The Techie’s Dream
 
-## Writing handover at 2026-12-31T06:55:47-05:00
+## Writing handover at 2026-12-31T07:08:00-05:00
 
 **The author supplied the essay. Its body is unchanged by AI coaching.**
 OpenAI Codex wrote this handover,
@@ -97,6 +97,14 @@ The author has made no final choice of wording.
   in what he estimates will be less than a decade.
   Codex could not verify a specific prediction about the common cold.
   Keep it as the author’s example.
+- **Access to treatment.** The author points out that patients can struggle to get treatments that already exist.
+  [Amodei acknowledges this gap][equity] and expresses less confidence about overcoming inequality.
+  Codex suggests a pharmacy counter as the transition from discovery to access.
+  In [Statistics Canada’s 2021 survey][rx],
+  among adults who took or were prescribed medication in the preceding year,
+  17% without prescription insurance and 7% with it reported cost prevented them from following a prescription.
+  These figures describe one barrier to taking medication.
+  They do not measure unmet treatment needs overall.
 - **AI.** [Amodei’s forecast][power] depends on continued gains from scaling.
   His term is “powerful AI”.
   “Pre-solved” and ASI are the author’s framing.
@@ -296,6 +304,8 @@ check the disclosure against the final text and give the author the public link.
 [s1]: https://arxiv.org/abs/2501.19393#:~:text=from%2050%25
 [pace]: https://www.anthropic.com/research/acceleration-in-ai-capabilities#:~:text=AI%20geniuses
 [essay]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=Elimination%20of%20most%20cancer
+[equity]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=I%20am%20not%20as%20confident
+[rx]: https://www150.statcan.gc.ca/n1/daily-quotidien/221102/dq221102a-eng.htm#:~:text=17%25%20of%20people%20without
 [power]: https://darioamodei.com/post/policy-on-the-ai-exponential#:~:text=If%20these%20scaling%20laws
 [video]: https://www.youtube.com/watch?v=9BHDFF_3T9w&t=2437s
 [altruism]: https://www.effectivealtruism.org/articles/introduction-to-effective-altruism
