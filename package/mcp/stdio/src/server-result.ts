@@ -49,6 +49,66 @@ export function serverInfoMeta(
 
 //endregion
 
+//region Envelope: the fields every result carries beside its payload
+
+/**
+ Builds the fields every result carries, whatever it answers.
+
+ @param serverInfo - Identity stamped into result metadata.
+
+ @returns Fields to spread after the payload.
+
+ @example
+ ```ts
+ resultEnvelope({ serverInfo: { name: 'mvm', version: '0.1.0' } });
+ // { resultType: 'complete', _meta: { … } }
+ ```
+ */
+function resultEnvelope(
+  { serverInfo, }: { readonly serverInfo: Implementation; },
+): Pick<ListToolsResult, 'resultType' | '_meta'> {
+  return {
+    resultType: RESULT_TYPE_COMPLETE,
+    _meta: serverInfoMeta({ serverInfo, },),
+  };
+}
+
+/**
+ Builds the fields of a result that a client may keep for a while.
+
+ @param serverInfo - Identity stamped into result metadata.
+
+ @param cache - Freshness hint telling clients how long to reuse the payload.
+
+ @returns Fields to spread after the payload.
+
+ @example
+ ```ts
+ cachedEnvelope({
+   serverInfo: { name: 'mvm', version: '0.1.0' },
+   cache: { ttlMs: 0, cacheScope: 'private' },
+ });
+ // { resultType: 'complete', _meta: { … }, ttlMs: 0, cacheScope: 'private' }
+ ```
+ */
+function cachedEnvelope(
+  {
+    serverInfo,
+    cache,
+  }: {
+    readonly serverInfo: Implementation;
+    readonly cache: CacheHint;
+  },
+): Pick<ListToolsResult, 'resultType' | '_meta' | 'ttlMs' | 'cacheScope'> {
+  return {
+    ...resultEnvelope({ serverInfo, },),
+    ttlMs: cache.ttlMs,
+    cacheScope: cache.cacheScope,
+  };
+}
+
+//endregion
+
 //region Discovery result: answers `server/discover`
 
 /**
@@ -87,13 +147,13 @@ export function buildDiscoverResult(
   },
 ): DiscoverResult {
   return {
-    resultType: RESULT_TYPE_COMPLETE,
     supportedVersions: SUPPORTED_PROTOCOL_VERSIONS,
     capabilities,
-    ttlMs: cache.ttlMs,
-    cacheScope: cache.cacheScope,
     ...((instructions === undefined) ? {} : { instructions, }),
-    _meta: serverInfoMeta({ serverInfo, },),
+    ...cachedEnvelope({
+      serverInfo,
+      cache,
+    },),
   };
 }
 
@@ -135,11 +195,11 @@ export function buildListToolsResult(
   },
 ): ListToolsResult {
   return {
-    resultType: RESULT_TYPE_COMPLETE,
     tools,
-    ttlMs: cache.ttlMs,
-    cacheScope: cache.cacheScope,
-    _meta: serverInfoMeta({ serverInfo, },),
+    ...cachedEnvelope({
+      serverInfo,
+      cache,
+    },),
   };
 }
 
@@ -180,11 +240,11 @@ export function buildListResourcesResult(
   },
 ): ListResourcesResult {
   return {
-    resultType: RESULT_TYPE_COMPLETE,
     resources,
-    ttlMs: cache.ttlMs,
-    cacheScope: cache.cacheScope,
-    _meta: serverInfoMeta({ serverInfo, },),
+    ...cachedEnvelope({
+      serverInfo,
+      cache,
+    },),
   };
 }
 
@@ -220,11 +280,11 @@ export function buildReadResourceResult(
   },
 ): ReadResourceResult {
   return {
-    resultType: RESULT_TYPE_COMPLETE,
     contents,
-    ttlMs: cache.ttlMs,
-    cacheScope: cache.cacheScope,
-    _meta: serverInfoMeta({ serverInfo, },),
+    ...cachedEnvelope({
+      serverInfo,
+      cache,
+    },),
   };
 }
 
@@ -265,8 +325,7 @@ export function buildToolCallResult(
 ): ToolCallResult & McpResult {
   return {
     ...result,
-    resultType: RESULT_TYPE_COMPLETE,
-    _meta: serverInfoMeta({ serverInfo, },),
+    ...resultEnvelope({ serverInfo, },),
   };
 }
 
