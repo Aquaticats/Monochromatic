@@ -77,8 +77,10 @@ export component PermissionsPage inherits Rectangle {
                     Focus.ring-visible = false;
                     root.back();
                 }
-                Tip {
-                    text: "Back (\{Keys.texts.back})";
+                Tooltip {
+                    Tip {
+                        text: "Back (\{Keys.texts.back})";
+                    }
                 }
             }
             // The page's only control, so it takes the keyboard when the narrow page appears: Enter and Space go back, and

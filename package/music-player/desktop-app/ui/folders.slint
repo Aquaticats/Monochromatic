@@ -404,8 +404,10 @@ export component FolderPickerPane inherits Rectangle {
                             root.select-folder(entry.name);
                         }
                         // The full name for a name that ended in an ellipsis; the accessible label is always the full name.
-                        if name-label.preferred-width > name-label.width : Tip {
-                            text: entry.name;
+                        if name-label.preferred-width > name-label.width : Tooltip {
+                            Tip {
+                                text: entry.name;
+                            }
                         }
                     }
                 }

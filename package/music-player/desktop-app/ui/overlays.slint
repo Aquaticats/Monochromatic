@@ -218,8 +218,10 @@ export component FeedbackOverlay inherits Rectangle {
                                 card.action-hover = self.has-hover;
                             }
                             // Only the Undo message has an action, and its chord stands here as on other controls (D163).
-                            Tip {
-                                text: "\{item.action-label} (\{Keys.texts.undo})";
+                            Tooltip {
+                                Tip {
+                                    text: "\{item.action-label} (\{Keys.texts.undo})";
+                                }
                             }
                         }
                         action-stop := FocusStop {

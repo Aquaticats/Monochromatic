@@ -90,8 +90,10 @@ component IconTarget inherits Rectangle {
             Focus.ring-visible = false;
             root.clicked();
         }
-        Tip {
-            text: "\{root.tip}";
+        Tooltip {
+            Tip {
+                text: "\{root.tip}";
+            }
         }
     }
     stop := PlayerStop {
@@ -189,8 +191,10 @@ component OpenPill inherits Rectangle {
             Focus.ring-visible = false;
             root.clicked();
         }
-        Tip {
-            text: "Open a folder (\{Keys.texts.open-folder})";
+        Tooltip {
+            Tip {
+                text: "Open a folder (\{Keys.texts.open-folder})";
+            }
         }
     }
     open-stop := PlayerStop {
@@ -291,8 +295,10 @@ export component CoverTopRow inherits Rectangle {
                 Focus.ring-visible = false;
                 root.toggle-picker(false);
             }
-            Tip {
-                text: "Folders (\{Keys.texts.folder-trigger})";
+            Tooltip {
+                Tip {
+                    text: "Folders (\{Keys.texts.folder-trigger})";
+                }
             }
         }
         trigger-stop := PlayerStop {

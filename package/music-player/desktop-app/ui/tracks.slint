@@ -429,8 +429,10 @@ export component TrackListPane inherits Rectangle {
                             vertical-alignment: center;
                             wrap: no-wrap;
                             overflow: elide;
-                            if title-text.preferred-width > title-text.width : Tip {
-                                text: entry.title;
+                            if title-text.preferred-width > title-text.width : Tooltip {
+                                Tip {
+                                    text: entry.title;
+                                }
                             }
                         }
                         if entry.supporting != "" : supporting-text := Text {
@@ -460,8 +462,10 @@ export component TrackListPane inherits Rectangle {
                             vertical-alignment: center;
                             wrap: no-wrap;
                             overflow: elide;
-                            if header-text.preferred-width > header-text.width : Tip {
-                                text: entry.title;
+                            if header-text.preferred-width > header-text.width : Tooltip {
+                                Tip {
+                                    text: entry.title;
+                                }
                             }
                         }
                         Text {

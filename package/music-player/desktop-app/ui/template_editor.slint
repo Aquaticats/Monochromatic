@@ -188,8 +188,10 @@ export component TemplateEditor inherits Rectangle {
                 Focus.ring-visible = false;
                 root.back();
             }
-            Tip {
-                text: "Back (\{Keys.texts.back})";
+            Tooltip {
+                Tip {
+                    text: "Back (\{Keys.texts.back})";
+                }
             }
         }
         back-stop := FocusStop {
@@ -258,8 +260,10 @@ export component TemplateEditor inherits Rectangle {
                 Focus.ring-visible = false;
                 root.reset();
             }
-            Tip {
-                text: "Reset to default (\{Keys.texts.editor-reset})";
+            Tooltip {
+                Tip {
+                    text: "Reset to default (\{Keys.texts.editor-reset})";
+                }
             }
         }
         reset-stop := FocusStop {

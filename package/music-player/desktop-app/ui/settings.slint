@@ -719,8 +719,10 @@ export component SettingsPage inherits Rectangle {
                 Focus.ring-visible = false;
                 root.back();
             }
-            Tip {
-                text: "Back (\{Keys.texts.back})";
+            Tooltip {
+                Tip {
+                    text: "Back (\{Keys.texts.back})";
+                }
             }
         }
         back-stop := FocusStop {

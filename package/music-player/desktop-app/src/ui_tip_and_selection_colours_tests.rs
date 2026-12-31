@@ -334,7 +334,7 @@ fn hover_until_tip(
 /// }
 /// ```
 fn active_tip(app: &crate::AppWindow) -> (f32, f32, f32, f32) {
-    // Prefer the player's tip component, then the old full-name surface, then Slint's wrapper.
+    // Prefer the player's tip surface, then the old full-name surface, then Slint's wrapper.
     for type_name in ["Tip", "FullNameTip", "ToolTipImpl"] {
         for element in ElementHandle::find_by_element_type_name(app, type_name) {
             if element.size().width > 0.0 && element.size().height > 0.0 {
@@ -525,7 +525,9 @@ fn assert_tip_colours(
 /// What:
 /// `assert_selection_colours(rendered, field, scheme_name)` checks a selected field's highlight and text colours.
 /// Why:
-/// a field that keeps Slint's selection colours paints neither the player's primary fill nor its on-primary text.
+/// a field that keeps Slint's selection colours paints neither the player's primary fill nor its on-primary text;
+/// the text colour is counted inside the selection fill's own box,
+/// because in the light scheme on-primary is white and the field's canvas is white too.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -534,9 +536,17 @@ fn assert_tip_colours(
 ///   const fill = channelColor(theme.primary);
 ///   const content = channelColor(theme.onPrimary);
 ///   const frame = rendered.frame();
-///   const pixels = pixelsInside(frame, boxOf(field));
-///   assert(countOf(pixels, fill) >= LEAST_SELECTION_FILL_PIXELS, `${scheme}: selection background is not primary`);
-///   assert(countOf(pixels, content) >= LEAST_TEXT_PIXELS, `${scheme}: selection text is not on-primary`);
+///   const area = boxOf(field);
+///   // Find the pixels equal to the selection fill and their bounding box.
+///   let fillCount = 0, left = infinity, top = infinity, right = -1, bottom = -1;
+///   for (let y = ceil(area.y); y < floor(area.y + area.height); y++)
+///     for (let x = ceil(area.x); x < floor(area.x + area.width); x++)
+///       if (frame.at(x, y) === fill) { fillCount++; left = min(left, x); top = min(top, y); right = max(right, x); bottom = max(bottom, y); }
+///   assert(fillCount >= LEAST_SELECTION_FILL_PIXELS);
+///   let contentCount = 0;
+///   for (let y = top; y <= bottom; y++)
+///     for (let x = left; x <= right; x++) if (frame.at(x, y) === content) contentCount++;
+///   assert(contentCount >= LEAST_TEXT_PIXELS);
 /// }
 /// ```
 fn assert_selection_colours(
@@ -549,22 +559,50 @@ fn assert_selection_colours(
     let fill: [u8; 3] = channel_color(theme.get_primary());
     let content: [u8; 3] = channel_color(theme.get_on_primary());
     let frame: Frame = rendered.frame();
-    let pixels: Vec<[u8; 3]> = pixels_inside(&frame, box_of(field));
-    let fill_count: usize = count_of(&pixels, fill);
-    let content_count: usize = count_of(&pixels, content);
-    println!(
-        "{scheme_name}: selection fill {}, content {}; field paints the fill {fill_count} times and the content {content_count} times",
-        hex(fill),
-        hex(content)
-    );
+    let area: (f32, f32, f32, f32) = box_of(field);
+    let top: usize = area.1.ceil().max(0.0) as usize;
+    let left: usize = area.0.ceil().max(0.0) as usize;
+    let bottom: usize = (area.1 + area.3).floor().max(0.0) as usize;
+    let right: usize = (area.0 + area.2).floor().max(0.0) as usize;
+    // Bounding box of the selection fill pixels inside the field.
+    let mut fill_count: usize = 0;
+    let mut fill_left: usize = usize::MAX;
+    let mut fill_top: usize = usize::MAX;
+    let mut fill_right: usize = 0;
+    let mut fill_bottom: usize = 0;
+    for y in top..bottom.min(frame.height) {
+        for x in left..right.min(frame.width) {
+            if frame.at(x, y) == fill {
+                fill_count += 1;
+                fill_left = fill_left.min(x);
+                fill_top = fill_top.min(y);
+                fill_right = fill_right.max(x);
+                fill_bottom = fill_bottom.max(y);
+            }
+        }
+    }
     assert!(
         fill_count >= LEAST_SELECTION_FILL_PIXELS,
         "{scheme_name}: the selected text's fill must be primary {}, which paints only {fill_count} pixels",
         hex(fill)
     );
+    // Count the selection's letter colour inside the fill's own box.
+    let mut content_count: usize = 0;
+    for y in fill_top..=fill_bottom {
+        for x in fill_left..=fill_right {
+            if frame.at(x, y) == content {
+                content_count += 1;
+            }
+        }
+    }
+    println!(
+        "{scheme_name}: selection fill {}, content {}; field paints the fill {fill_count} times and the content {content_count} times inside the selection",
+        hex(fill),
+        hex(content)
+    );
     assert!(
         content_count >= LEAST_TEXT_PIXELS,
-        "{scheme_name}: the selected text must be on-primary {}, which paints only {content_count} pixels",
+        "{scheme_name}: the selected text must be on-primary {}, which paints only {content_count} pixels inside the selection",
         hex(content)
     );
 }

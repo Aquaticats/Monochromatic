@@ -256,8 +256,10 @@ export component DeckAsAButton inherits Rectangle {
                 Focus.ring-visible = false;
                 root.open-requested();
             }
-            Tip {
-                text: "\{"Show the playback controls (" + Keys.texts.play + " plays or pauses)"}";
+            Tooltip {
+                Tip {
+                    text: "\{"Show the playback controls (" + Keys.texts.play + " plays or pauses)"}";
+                }
             }
         }
         button-stop := PlayerStop {

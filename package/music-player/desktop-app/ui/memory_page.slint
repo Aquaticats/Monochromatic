@@ -211,8 +211,10 @@ export component MemoryPage inherits Rectangle {
                     root.commit-number-editing();
                     root.back();
                 }
-                Tip {
-                    text: "Back (\{Keys.texts.back})";
+                Tooltip {
+                    Tip {
+                        text: "Back (\{Keys.texts.back})";
+                    }
                 }
             }
             back-stop := FocusStop {
