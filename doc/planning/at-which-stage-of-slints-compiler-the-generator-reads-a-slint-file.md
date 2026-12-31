@@ -471,7 +471,8 @@ then the counters were read.
   does not use the helper:
   `built_count` comes from the height of the pane and `first_row` from the scroll position,
   so it holds only the rows in view.
-  Why its frames took longer is not known.
+  The extra work in a frame that changed one row is counted in
+  [the frame-work audit record](../audit/music-player-generated-list-frame-work-2026-12-31.md).
   (Corrected on 2026-12-31T14:52:00-05:00;
   the page had named the rows kept alive as the cause.)
 

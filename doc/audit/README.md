@@ -94,6 +94,7 @@ moved there on 2026-12-15.
 - [`linkup-search-cli-axios.md`](linkup-search-cli-axios.md)
 - [`mgn-test-literal-audit.md`](mgn-test-literal-audit.md)
 - [`mise-keep-vs-build-own.md`](mise-keep-vs-build-own.md)
+- [`music-player-generated-list-frame-work-2026-12-31.md`](music-player-generated-list-frame-work-2026-12-31.md)
 - [`music-player-release-build-measurements-2026-10-15.md`](music-player-release-build-measurements-2026-10-15.md)
 - [`music-player-truepeak-quarter-measure-answer.md`](music-player-truepeak-quarter-measure-answer.md)
 - [`music-player-truepeak-quarter-measure.md`](music-player-truepeak-quarter-measure.md)
