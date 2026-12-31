@@ -31,12 +31,6 @@
 /// posix.basename('/'); // ''
 /// ```
 pub fn basename(path: &str) -> &str {
-    let without_trailing_slashes: &str = path.trim_end_matches('/');
-    if without_trailing_slashes.is_empty() {
-        return "";
-    }
-    return match without_trailing_slashes.rsplit_once('/') {
-        Some((_folder, name)) => name,
-        None => without_trailing_slashes,
-    };
+    let trimmed: &str = path.trim_end_matches('/');
+    return trimmed.rsplit('/').next().unwrap_or("");
 }

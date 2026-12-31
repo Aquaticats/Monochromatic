@@ -12,6 +12,17 @@
 //! // standin.mjs: record JSON call, look up standin.json answer, exit
 //! ```
 
+/// What:
+///  `basename` takes the last component of a path as Node's `path.posix.basename` does.
+/// Why:
+///  Stand-in configs index pushed,
+///  pulled and log files by their last component as Node spells it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { posix } from 'node:path'; posix.basename(path);
+/// ```
+use monochromatic_fs_path::basename;
 /// Import the serde derive that writes each recorded call as JSON.
 ///
 /// What:
@@ -258,27 +269,6 @@ fn record_call(
     let _written = file.write_all(format!("{line}\n").as_bytes());
 }
 
-/// The base name of one path text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// basename(path);
-/// ```
-fn base_name(text: &str) -> String {
-    // Take the final path component, or the whole text when none exists.
-    // Why: Stand-in configs index pushed, pulled and log files by base name.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return basename(text);
-    // ```
-    let path: &Path = Path::new(text);
-    return match path.file_name().and_then(|name| return name.to_str()) {
-        Some(name) => name.to_owned(),
-        None => text.to_owned(),
-    };
-}
-
 /// Find one word in an argument list.
 ///
 /// In TS you'd write (pseudocode):
@@ -400,7 +390,7 @@ fn run_mvm(
             .get(push_at.saturating_add(2))
             .map(String::as_str)
             .unwrap_or("");
-        let name: String = base_name(from);
+        let name: String = basename(from).to_owned();
         let status: i32 = status_by(config.get("pushStatusByFile"), name.as_str()).unwrap_or(0);
         write_stream(&mut std::io::stdout(), text_at(Some(config), "pushStdout"));
         write_stream(&mut std::io::stderr(), text_at(Some(config), "pushStderr"));
@@ -415,7 +405,7 @@ fn run_mvm(
             .get(pull_at.saturating_add(3))
             .map(String::as_str)
             .unwrap_or("");
-        let name: String = base_name(shared_file);
+        let name: String = basename(shared_file).to_owned();
         let status: i32 = status_by(config.get("pullStatusByFile"), name.as_str()).unwrap_or(0);
         if status == 0 {
             let content: &str =
@@ -430,7 +420,7 @@ fn run_mvm(
         let rest: &[String] = after_double_dash(args);
         if index_of(rest, "tail").is_some() {
             let shared_file: &str = rest.last().map(String::as_str).unwrap_or("");
-            let name: String = base_name(shared_file);
+            let name: String = basename(shared_file).to_owned();
             let line: &str =
                 text_at(config.get("lastLineByFile"), name.as_str()).unwrap_or("DONE=0\n");
             let status: i32 =
@@ -442,7 +432,7 @@ fn run_mvm(
         }
         if index_of(rest, "test").is_some() {
             let shared_file: &str = rest.last().map(String::as_str).unwrap_or("");
-            let name: String = base_name(shared_file);
+            let name: String = basename(shared_file).to_owned();
             exit(status_by(config.get("fileProbeStatusByFile"), name.as_str()).unwrap_or(0));
         }
         if index_of(rest, "install").is_some() {
@@ -461,7 +451,7 @@ fn run_mvm(
                 .get(sh_at.saturating_add(1))
                 .map(String::as_str)
                 .unwrap_or("");
-            let base: String = base_name(script_path);
+            let base: String = basename(script_path).to_owned();
             let log: String = base
                 .strip_suffix(".launch.sh")
                 .unwrap_or(base.as_str())
@@ -496,7 +486,7 @@ fn main() {
     let all_arguments: Vec<String> = std::env::args().collect();
     let program: String = all_arguments
         .first()
-        .map(|word| return base_name(word))
+        .map(|word| return basename(word.as_str()).to_owned())
         .unwrap_or_else(|| return String::from("standin"));
     let argument_words: Vec<String> = all_arguments.into_iter().skip(1).collect();
     // Read the JSON configuration, defaulting to an empty object when absent or malformed.

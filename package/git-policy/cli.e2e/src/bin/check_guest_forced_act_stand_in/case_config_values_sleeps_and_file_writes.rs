@@ -12,6 +12,16 @@
 //! export { configValue, stringField, integerField, statusOf, sleepMilliseconds, writeFile, basenameOf };
 //! ```
 
+/// What:
+///  `basename` takes the last component of a path as Node's `path.posix.basename` does.
+/// Why:
+///  The stand-in keys files and its own role by the path's last component as Node spells it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { posix } from 'node:path'; posix.basename(value);
+/// ```
+use monochromatic_fs_path::basename;
 /// Import the parsed JSON value the case config is.
 ///
 /// What:
@@ -128,9 +138,5 @@ pub(super) fn write_file(
 
 /// The base name of one path.
 pub(super) fn basename_of(value: &str) -> String {
-    let trimmed: &str = value.trim_end_matches('/');
-    return match trimmed.rsplit_once('/') {
-        Some((_folder, name)) => name.to_owned(),
-        None => trimmed.to_owned(),
-    };
+    return basename(value).to_owned();
 }
