@@ -50,8 +50,8 @@ pub fn slint_scale_factor_override() -> Option<f64> {
     let override_text = std::env::var("SLINT_SCALE_FACTOR").ok();
     let parsed = override_text
         .as_deref()
-        .and_then(|text| text.parse::<f32>().ok())
-        .filter(|value| *value > 0.0)
+        .and_then(|text| return text.parse::<f32>().ok())
+        .filter(|value| return *value > 0.0)
         .map(f64::from);
     return parsed;
 }
@@ -66,8 +66,8 @@ fn slint_scale_factor_from_text(
     override_text: Option<&str>,
 ) -> f64 {
     let override_scale = override_text
-        .and_then(|text| text.parse::<f32>().ok())
-        .filter(|value| *value > 0.0)
+        .and_then(|text| return text.parse::<f32>().ok())
+        .filter(|value| return *value > 0.0)
         .map(f64::from);
     return override_scale.unwrap_or(os_scale);
 }
@@ -168,12 +168,12 @@ fn available_content_pixels_x11() -> Option<(u32, u32)> {
         Some(atom) => {
             let desktop_atom = intern_atom(b"_NET_CURRENT_DESKTOP");
             let desktop: u32 = desktop_atom
-                .and_then(|desktop_atom| {
+                .and_then(|current_desktop_atom| {
                     let reply = connection
                         .get_property(
                             false,
                             root,
-                            desktop_atom,
+                            current_desktop_atom,
                             x11rb::protocol::xproto::AtomEnum::CARDINAL,
                             0,
                             1,
@@ -290,17 +290,13 @@ fn frame_extents_x11(
             AtomEnum::CARDINAL,
             0,
             4,
-        ) {
-            if let Ok(reply) = cookie.reply() {
-                if let Some(mut values) = reply.value32() {
-                    if let (Some(left), Some(right), Some(top), Some(bottom)) =
-                        (values.next(), values.next(), values.next(), values.next())
-                    {
-                        extents = Some((left, right, top, bottom));
-                        break;
-                    }
-                }
-            }
+        ) && let Ok(reply) = cookie.reply()
+            && let Some(mut values) = reply.value32()
+            && let (Some(left), Some(right), Some(top), Some(bottom)) =
+                (values.next(), values.next(), values.next(), values.next())
+        {
+            extents = Some((left, right, top, bottom));
+            break;
         }
         std::thread::sleep(FRAME_EXTENTS_POLL_INTERVAL);
     }
