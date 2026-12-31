@@ -90,7 +90,8 @@ fn a_program_of_the_session_finds_its_display_and_kwin_grants_permissions() {
 #[ignore = "needs kwin_wayland and fcitx5; run via the test.kwin Pants target"]
 fn a_hidden_kwin_starts_fcitx_through_the_wayland_launcher() {
     // The desktop file in `kwinrc` names the launcher that asks the session bus to start fcitx.
-    let kwin_rc = "[Wayland]\nInputMethod=/usr/share/applications/fcitx5-wayland-launcher.desktop\n";
+    let kwin_rc =
+        "[Wayland]\nInputMethod=/usr/share/applications/fcitx5-wayland-launcher.desktop\n";
     let kwin = HiddenKwin::start(env!("CARGO_TARGET_TMPDIR"), "fcitx-launcher", kwin_rc);
     // What:     `/bin/sh` asks the session's `gdbus` for every bus name and succeeds only when
     //           `org.fcitx.Fcitx5` is one of them.
