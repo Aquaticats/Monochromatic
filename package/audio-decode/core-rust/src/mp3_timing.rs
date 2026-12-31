@@ -55,7 +55,7 @@ pub(super) const HEADER: usize = 4;
 /// while (prefix.startsWith("ID3")) offset += 10 + tagLength + footerLength;
 /// return [offset, readBytes(offset, 4)];
 /// ```
-pub(super) fn first_header<R: Read + Seek>(
+pub(crate) fn first_header<R: Read + Seek>(
     input: &mut R,
     mut offset: u64,
 ) -> io::Result<(u64, [u8; HEADER])> {

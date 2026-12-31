@@ -13,6 +13,10 @@
 //! // the stand-in service fixture script used by the TypeScript reference capture
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the clap parser derive.
 /// What:
 ///     `Parser` turns a struct's fields into a command-line parser (siblings `ValueEnum` and `Subcommand` describe values and modes).

@@ -13,6 +13,8 @@
 //! for (const testCase of cases) expect(actual).toEqual(testCase.expected);
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Include the disposable case workspace helper.
 ///
 /// In TS you'd write (pseudocode):

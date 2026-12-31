@@ -10,6 +10,8 @@
 //! // for (const testCase of fixture.cases) assert.deepEqual(run(testCase.input), testCase.expected);
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the checker under test.
 /// What:
 ///     These functions are the pure public surface compared with the captured TypeScript outputs.

@@ -14,7 +14,10 @@ use std::io::{
 };
 
 #[path = "mp4_boxes.rs"]
-mod boxes;
+pub mod boxes;
+#[path = "mp4_picture.rs"]
+mod picture;
+pub use picture::moving_picture_duration;
 #[path = "mp4_description.rs"]
 mod description;
 #[path = "mp4_fragments.rs"]
@@ -31,6 +34,14 @@ pub use description::{
     Description,
 };
 use locations::Index;
+pub use locations::{
+    TextSample,
+    text_samples,
+};
+pub use root::{
+    Header,
+    header,
+};
 use track::rate;
 
 fn invalid(reason: &'static str) -> io::Error {
@@ -269,6 +280,9 @@ impl<R: Read + Seek> Reader<R> {
     }
 }
 
+#[cfg(test)]
+#[path = "mp4_fragment_tests.rs"]
+mod fragment_tests;
 #[cfg(test)]
 #[path = "mp4_reader_tests.rs"]
 mod tests;

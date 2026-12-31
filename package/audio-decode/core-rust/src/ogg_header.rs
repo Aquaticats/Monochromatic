@@ -50,7 +50,7 @@ pub struct OpusHeader {
 /// The ID and comment packets each end on a page boundary.
 /// In TypeScript,
 /// `return laces.at(-1) < 255` after checking all preceding laces.
-fn header_ends(page: &Page) -> io::Result<bool> {
+pub(super) fn header_ends(page: &Page) -> io::Result<bool> {
     let Some((&last, prior)) = page.laces.split_last() else {
         return Err(invalid("Ogg Opus header page has no segments"));
     };

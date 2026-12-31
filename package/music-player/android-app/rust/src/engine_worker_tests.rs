@@ -302,7 +302,7 @@ impl std::io::Seek for GoneFile {
     }
 }
 
-impl symphonia::core::io::MediaSource for GoneFile {
+impl monochromatic_audio_decode::source::MediaSource for GoneFile {
     fn is_seekable(&self) -> bool {
         return true;
     }

@@ -1,4 +1,9 @@
 //! main support for the forbidden-strings scanner.
+
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// The standalone process owns panic output;
 ///  loading the library never changes a host's hook.
 mod process_boundary;

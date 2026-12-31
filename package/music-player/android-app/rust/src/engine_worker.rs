@@ -696,7 +696,7 @@ pub(crate) fn worker_run<O: AudioOutput>(
 fn handle_load_boxed<O: AudioOutput>(
     state: &mut WorkerState<O>,
     control: &Arc<Control>,
-    file: Box<dyn symphonia::core::io::MediaSource>,
+    file: Box<dyn monochromatic_audio_decode::source::MediaSource>,
     held: Option<monochromatic_file_read_ahead::HeldFile>,
     starting_gain: f32,
 ) {
@@ -753,7 +753,7 @@ fn handle_load_boxed<O: AudioOutput>(
 fn handle_load<O: AudioOutput>(
     state: &mut WorkerState<O>,
     control: &Arc<Control>,
-    file: impl symphonia::core::io::MediaSource + 'static,
+    file: impl monochromatic_audio_decode::source::MediaSource + 'static,
     starting_gain: f32,
 ) {
     handle_load_boxed(state, control, Box::new(file), None, starting_gain);

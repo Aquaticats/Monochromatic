@@ -173,3 +173,22 @@ mod seeking;
 /// unsupported track features and duration bounds.
 #[path = "matroska_cue_tests.rs"]
 mod cue_tests;
+
+#[test]
+fn metadata_cursor_uses_absolute_positions_and_rejects_stale_ranges() {
+    let payload = element(&[0x9f], &[2]);
+    let prefix = b"prefix";
+    let mut source = Cursor::new([prefix.as_slice(), &payload].concat());
+    source.set_position(prefix.len() as u64);
+    let mut input = super::elements::Input::open(source).expect("metadata input");
+    let first = input.position();
+    assert_eq!(first, prefix.len() as u64);
+    let field = input.next(None).expect("header").expect("field");
+    assert_eq!(field.id, 0x9f);
+    let end = field.limit().expect("size");
+    assert!(input.integer(first, false).is_err());
+    assert_eq!(input.integer(end, false).expect("channels"), 2);
+    input.jump(first).expect("rewind");
+    input.skip(end).expect("skip");
+    assert!(input.next(None).expect("EOF").is_none());
+}

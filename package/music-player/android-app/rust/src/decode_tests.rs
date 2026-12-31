@@ -1,220 +1,96 @@
-//! Tests for the decode loop's handling of persistent source I/O errors.
+//! Android playback,
+//! seek,
+//! metering and provider error controls.
 
 use super::*;
-use std::io::Cursor;
-use symphonia::core::audio::{
-    AudioBuffer,
-    AudioSpec as SymphoniaAudioSpec,
-    Channels,
-    GenericAudioBufferRef,
-};
-use symphonia::core::codecs::{
-    CodecInfo,
-    audio::{
-        AudioCodecParameters,
-        AudioDecoder,
-        FinalizeResult,
-        well_known::CODEC_ID_PCM_S16LE,
-    },
-};
-use symphonia::core::errors::Error;
-use symphonia::core::formats::{
-    FORMAT_ID_NULL,
-    FormatInfo,
-    FormatReader,
-    MediaInfo,
-    SeekMode,
-    SeekTo,
-    SeekedTo,
-    Track,
-};
-use symphonia::core::io::MediaSourceStream;
-use symphonia::core::meta::{
-    Metadata,
-    MetadataLog,
-};
-use symphonia::core::packet::{
-    Packet,
-    PacketRef,
-};
-use symphonia::core::units::{
-    Duration,
-    Timestamp,
+use std::io::{
+    self,
+    ErrorKind,
+    Read,
+    Seek,
+    SeekFrom,
 };
 
-// A format reader with one damaged packet and one good one,
-// after which the card is gone.
-struct FailingFormat {
-    format_info: FormatInfo,
-    media_info: MediaInfo,
-    tracks: Vec<Track>,
-    metadata_log: MetadataLog,
-    calls: usize,
+/// A provider with damaged bytes between two valid packets.
+/// Once the
+/// readable prefix ends,
+/// every further read reports the same device failure.
+struct LostCard(Cursor<Vec<u8>>);
+
+impl Read for LostCard {
+    fn read(
+        &mut self,
+        output: &mut [u8],
+    ) -> io::Result<usize> {
+        if self.0.position() >= self.0.get_ref().len() as u64 {
+            return Err(io::Error::other("the card is gone"));
+        }
+        return self.0.read(output);
+    }
 }
 
-// The FormatReader implementation that hands out the two packets.
-impl FormatReader for FailingFormat {
-    // Returns the fixed container description.
-    fn format_info(&self) -> &FormatInfo {
-        return &self.format_info;
-    }
-
-    // Returns the fixed media description.
-    fn media_info(&self) -> &MediaInfo {
-        return &self.media_info;
-    }
-
-    // Returns the empty metadata log.
-    fn metadata(&mut self) -> Metadata<'_> {
-        return self.metadata_log.metadata();
-    }
-
-    // Refuses seeks; this test only pulls packets.
+impl Seek for LostCard {
     fn seek(
         &mut self,
-        _mode: SeekMode,
-        _to: SeekTo,
-    ) -> Result<SeekedTo, Error> {
-        return Err(Error::Unsupported("not seeked"));
-    }
-
-    // Returns no tracks; the loop matches the packet track id directly.
-    fn tracks(&self) -> &[Track] {
-        return &self.tracks;
-    }
-
-    // Yields a packet without bytes, one with bytes, and then the error of a card that is gone.
-    fn next_packet(&mut self) -> Result<Option<Packet>, Error> {
-        self.calls += 1;
-        let bytes: Vec<u8> = match self.calls {
-            1 => Vec::new(),
-            2 => vec![1],
-            _ => return Err(Error::IoError(std::io::Error::other("the card is gone"))),
-        };
-        return Ok(Some(Packet::new(
-            1,
-            Timestamp::new(0),
-            Duration::new(0),
-            bytes,
-        )));
-    }
-
-    // Returns an empty media stream; unused by this test.
-    fn into_inner<'s>(self: Box<Self>) -> MediaSourceStream<'s>
-    where
-        Self: 's,
-    {
-        return MediaSourceStream::new(Box::new(Cursor::new(Vec::<u8>::new())), Default::default());
+        _: SeekFrom,
+    ) -> io::Result<u64> {
+        panic!("unexpected pipe seek");
     }
 }
 
-// A decoder that needs bytes for its one frame of silence.
-struct OneFrameDecoder {
-    codec_info: CodecInfo,
-    codec_params: AudioCodecParameters,
-    buffer: AudioBuffer<f32>,
-}
-
-// The AudioDecoder implementation that tells a packet that ends too early from a whole one.
-impl AudioDecoder for OneFrameDecoder {
-    // Resets nothing because there is no decoder state.
-    fn reset(&mut self) {}
-
-    // Returns the fixed codec description.
-    fn codec_info(&self) -> &CodecInfo {
-        return &self.codec_info;
+impl MediaSource for LostCard {
+    fn is_seekable(&self) -> bool {
+        return false;
     }
-
-    // Returns the fixed codec parameters.
-    fn codec_params(&self) -> &AudioCodecParameters {
-        return &self.codec_params;
-    }
-
-    // Answers a packet that ends too early as symphonia's decoders do: with an I/O error about its bytes.
-    fn decode_ref(
-        &mut self,
-        packet: &PacketRef<'_>,
-    ) -> Result<GenericAudioBufferRef<'_>, Error> {
-        if packet.data.is_empty() {
-            return Err(Error::IoError(std::io::Error::from(
-                std::io::ErrorKind::UnexpectedEof,
-            )));
-        }
-        return Ok(GenericAudioBufferRef::F32(&self.buffer));
-    }
-
-    // Reports no verification result.
-    fn finalize(&mut self) -> FinalizeResult {
-        return FinalizeResult {
-            verify_ok: None,
-        };
-    }
-
-    // Returns the empty buffer.
-    fn last_decoded(&self) -> GenericAudioBufferRef<'_> {
-        return GenericAudioBufferRef::F32(&self.buffer);
+    fn byte_len(&self) -> Option<u64> {
+        return None;
     }
 }
 
-// A packet that ends too early is skipped and the track goes on; a card that is gone ends it with its error.
 #[test]
 fn a_damaged_packet_is_skipped_and_a_failed_source_ends_the_track() {
-    let mut codec_params = AudioCodecParameters::new();
-    codec_params.for_codec(CODEC_ID_PCM_S16LE);
-    codec_params.with_sample_rate(44100);
-    codec_params.with_channels(Channels::Discrete(1));
-    let codec_info = CodecInfo {
-        short_name: "test",
-        long_name: "test",
-        profiles: &[],
-    };
-    let mut buffer = AudioBuffer::new(SymphoniaAudioSpec::new(44100, Channels::Discrete(1)), 1);
-    buffer.render_silence(None);
-    let format = FailingFormat {
-        format_info: FormatInfo {
-            format: FORMAT_ID_NULL,
-            short_name: "test",
-            long_name: "test",
-        },
-        media_info: MediaInfo::default(),
-        tracks: Vec::new(),
-        metadata_log: MetadataLog::default(),
-        calls: 0,
-    };
-    let mut source = SymphoniaSource {
-        format: Some(Box::new(format)),
-        flac: None,
-        joined_flac: Default::default(),
-        he_aac: None,
-        decoder: Some(Box::new(OneFrameDecoder {
-            codec_info,
-            codec_params,
-            buffer,
-        })),
-        track_id: 1,
-        spec: AudioSpec {
-            rate: 44100,
-            channels: 1,
-            duration_secs: 0.0,
-        },
-        pending: None,
-        n_frames: None,
-        time_base: None,
-        origin: None,
-        place: None,
-        last: Default::default(),
-    };
+    // ffprobe n9.1 reports the fifth and tenth packet offsets in seek.mp3.
+    const DAMAGED: usize = 1063;
+    const GONE: usize = 2108;
+    let original = std::fs::read(fixture("seek.mp3")).expect("fixture");
+    let mut bytes = original[..GONE].to_vec();
+    bytes.splice(DAMAGED..DAMAGED, [0xff, 0, 0, 0]);
+    let mut source =
+        open_media_source(Box::new(LostCard(Cursor::new(bytes)))).expect("probe before loss");
+    let mut expected = open_media_source(Box::new(Cursor::new(original))).expect("control");
+    let mut heard = 0;
+    loop {
+        match source.next_chunk() {
+            Ok(chunk) => {
+                assert!(!chunk.is_empty(), "the failed card was reported as EOF");
+                assert_eq!(chunk, expected.next_chunk().expect("reference packet"));
+                heard += 1;
+            }
+            Err(error) => {
+                assert!(error.is_failed_read());
+                assert!(
+                    matches!(error,PlayerError::Io(cause) if cause.to_string()=="the card is gone")
+                );
+                break;
+            }
+        }
+    }
+    assert!(heard >= 5, "must play beyond the damaged packet");
+}
 
-    let sound = source
-        .decode_next_raw()
-        .expect("the packet after the damaged one plays");
-    assert_eq!(sound.len(), 1);
-
-    let error = source
-        .decode_next_raw()
-        .expect_err("the error of the card must be returned");
-
-    assert!(matches!(error, PlayerError::Decode(Error::IoError(_))));
+#[test]
+fn decoder_self_test_uses_real_pcm_and_invalid_descriptors_are_rejected() {
+    assert!(self_test());
+    assert!(open_borrowed_fd(-1).is_err());
+    assert!(open_borrowed_fd_for_measuring(-1).is_err());
+    for kind in [
+        ErrorKind::WouldBlock,
+        ErrorKind::UnexpectedEof,
+        ErrorKind::InvalidData,
+        ErrorKind::Unsupported,
+    ] {
+        assert!(!PlayerError::from(io::Error::from(kind)).is_failed_read());
+    }
 }
 
 // A fixture path beside the desktop fixtures both crates test.
@@ -226,16 +102,10 @@ fn fixture(name: &str) -> std::path::PathBuf {
     .join(name);
 }
 
-/// What:
-/// test a demuxed FLAC through Android's actual source constructor and packet loop.
-/// Why:
-/// checking only the audio cannot distinguish two decoders that agree sample for sample.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const source = new SymphoniaSource(format, track, track.id);
-/// while (source.nextChunk().length) assert(!source.decoder);
-/// ```
+/// A provider descriptor can lack an extension.
+/// Verify that FLAC uses the
+/// shared reader through the entire stream,
+/// including a seek after EOF.
 #[test]
 fn shared_flac_plays_the_android_recordings_without_constructing_a_fallback() {
     for name in [
@@ -244,29 +114,9 @@ fn shared_flac_plays_the_android_recordings_without_constructing_a_fallback() {
         "loud-32-bit-mid-side.flac",
         "invented-flac-768khz.flac",
     ] {
-        // Open the actual fixture, preserving its metadata blocks.
-        let file = std::fs::File::open(fixture(name)).expect("FLAC recording");
-        let media = MediaSourceStream::new(Box::new(file), Default::default());
-        // The Android file descriptor path can lack a filename or extension.
-        let format = symphonia::default::get_probe()
-            .probe(
-                &Hint::new(),
-                media,
-                FormatOptions::default(),
-                MetadataOptions::default(),
-            )
-            .expect("FLAC reader");
-        let track = format
-            .first_track_known_codec(TrackType::Audio)
-            .expect("audio track")
-            .clone();
-        let id = track.id;
-        let mut source = SymphoniaSource::new(format, track, id).expect("FLAC stream");
-        // A fallback created for any packet remains present for later seeks.
-        assert!(
-            source.flac.is_some() && source.decoder.is_none(),
-            "{name} opened"
-        );
+        let file = File::open(fixture(name)).expect("FLAC recording");
+        let mut source = open_track(Box::new(file), None).expect("FLAC stream");
+        assert!(matches!(*source, Track::Flac(_)), "{name} opened");
         let mut count = 0;
         loop {
             let samples = source.next_chunk().expect("FLAC packet");
@@ -275,15 +125,20 @@ fn shared_flac_plays_the_android_recordings_without_constructing_a_fallback() {
             }
             count += samples.len();
         }
-        assert!(count > 0 && source.decoder.is_none(), "{name} decoded");
-        source.seek(0.0).expect("seek with only the shared decoder");
+        assert!(
+            count > 0 && matches!(*source, Track::Flac(_)),
+            "{name} decoded"
+        );
+        source
+            .seek_seconds(0.0)
+            .expect("seek with only the shared decoder");
         assert!(
             !source
                 .next_chunk()
                 .expect("first replayed packet")
                 .is_empty()
         );
-        assert!(source.decoder.is_none(), "{name} replayed");
+        assert!(matches!(*source, Track::Flac(_)), "{name} replayed");
     }
 }
 
@@ -384,31 +239,43 @@ fn shared_he_aac_profiles_seek_and_measure_on_android() {
     }
 }
 
-// One tick of a Matroska track in frames at `rate`, from its own time base.
-fn frames_per_tick(
-    path: &std::path::Path,
+// Read Matroska's actual TimestampScale from the Segment Info element.
+// RFC 9559 defines it in nanoseconds, defaulting to a millisecond.
+pub(super) fn frames_per_tick(
+    path: &Path,
     rate: u32,
 ) -> usize {
-    let file = std::fs::File::open(path).expect("the fixture opens for its time base");
-    let stream = symphonia::core::io::MediaSourceStream::new(Box::new(file), Default::default());
-    let mut hint = symphonia::core::formats::probe::Hint::new();
-    if let Some(extension) = path.extension().and_then(std::ffi::OsStr::to_str) {
-        hint.with_extension(extension);
+    use monochromatic_audio_decode::matroska::elements::Input;
+    const SEGMENT: u32 = 0x1853_8067;
+    const INFO: u32 = 0x1549_a966;
+    const TIMESTAMP_SCALE: u32 = 0x2a_d7_b1;
+    const NANOS_PER_SECOND: u64 = 1_000_000_000;
+    let file = File::open(path).expect("fixture");
+    let mut input = Input::open(file).expect("Matroska input");
+    let mut limit = None;
+    for wanted in [SEGMENT, INFO] {
+        loop {
+            let element = input
+                .next(limit)
+                .expect("element")
+                .expect("Matroska parent");
+            if element.id == wanted {
+                limit = element.end;
+                break;
+            }
+            input.skip(element.limit().expect("end")).expect("child");
+        }
     }
-    let format = symphonia::default::get_probe()
-        .probe(
-            &hint,
-            stream,
-            symphonia::core::formats::FormatOptions::default(),
-            symphonia::core::meta::MetadataOptions::default(),
-        )
-        .expect("the fixture probes for its time base");
-    let track = format
-        .first_track_known_codec(symphonia::core::formats::TrackType::Audio)
-        .expect("the fixture has an audio track");
-    let time_base = track.time_base.expect("Matroska has a time base");
-    let frames =
-        i64::from(rate) * i64::from(time_base.numer.get()) / i64::from(time_base.denom.get());
+    let mut scale = NANOS_PER_SECOND / 1000;
+    while let Some(element) = input.next(limit).expect("info child") {
+        let end = element.limit().expect("end of info child");
+        if element.id == TIMESTAMP_SCALE {
+            scale = input.integer(end, false).expect("TimestampScale");
+            break;
+        }
+        input.skip(end).expect("next value");
+    }
+    let frames = u64::from(rate) * scale / NANOS_PER_SECOND;
     return usize::try_from(frames.max(1)).expect("a tick covers frames");
 }
 

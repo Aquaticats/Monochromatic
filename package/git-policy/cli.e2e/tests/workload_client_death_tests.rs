@@ -10,6 +10,8 @@
 //! // tests for scenario-sigkill-fixture and scenario-lock-gc-fixture
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the metadata and repository option controls.
 /// What:
 ///     The module compares captured metadata and seeded options with the Rust port.

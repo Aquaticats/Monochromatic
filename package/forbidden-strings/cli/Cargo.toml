@@ -96,6 +96,10 @@ tracing-subscriber = { workspace = true, features = ["env-filter"] }
 [target.'cfg(unix)'.dependencies]
 libc = { workspace = true }
 
+[dev-dependencies]
+# Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
+monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
+
 # The thread's processor clock for `tests/time_grows_linearly.rs`, which reads
 # `package/time-growth-with-input-size/core-rust/src/lib.rs` with `#[path]` (that package's README says why).
 # A test dependency, so the scanner's runtime dependency surface stands.

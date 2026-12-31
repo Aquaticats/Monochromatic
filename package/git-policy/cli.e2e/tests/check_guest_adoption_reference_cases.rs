@@ -6,6 +6,8 @@
 //!  logs,
 //!  output and rejections.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_e2e::check_guest_adoption_fixture;
 
 #[path = "check_guest_adoption_support/check_guest_adoption_case_arm_runner.rs"]

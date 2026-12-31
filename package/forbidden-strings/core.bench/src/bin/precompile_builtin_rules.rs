@@ -19,6 +19,10 @@
 //! const { names, set } = compileRules(await readFile(rules)); await writeFile(bin, set.toBytes()); await writeFile(sidecar, names.join('\n'));
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///  The scanner's compiler of a rule text.
 /// Why:

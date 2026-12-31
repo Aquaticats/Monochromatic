@@ -29,6 +29,61 @@ struct Chunk {
     offset: u64,
 }
 
+/// The text payload of one QuickTime chapter and its start in media ticks.
+pub struct TextSample {
+    pub tick: u64,
+    pub data: Range<u64>,
+}
+
+/// What:
+/// Locate chapter text samples without reading the audio payload.
+/// Why:
+/// A track reference points to text stored in mdat.
+/// Use the same
+/// offset and range checks as playback and respect the caller's tag limits.
+/// The input is an stbl body and the body range of the containing mdat.
+/// In TypeScript,
+/// `for (const chapter of index) readRange(chapter.data)`.
+pub fn text_samples(
+    table: &[u8],
+    media: Range<u64>,
+    limit: usize,
+    bytes: usize,
+) -> io::Result<Vec<TextSample>> {
+    let count = word(required(table, b"stsz")?, 8)?;
+    if count as usize > limit {
+        return Err(unsupported("too many MP4 chapter samples"));
+    }
+    let index = Index::build(table, media, count, bytes)?;
+    let runs = rows(required(table, b"stts")?, size_of::<[u32; 2]>())?;
+    let mut samples = Vec::new();
+    samples
+        .try_reserve_exact(count as usize)
+        .map_err(io::Error::other)?;
+    let mut tick = 0;
+    let mut number = 0;
+    for run in runs.as_chunks::<8>().0 {
+        let length = word(run, 0)?;
+        let delta = word(run, 4)?;
+        if length > count - number {
+            return Err(invalid("MP4 chapter run exceeds its size table"));
+        }
+        for _ in 0..length {
+            let (start, size) = index.get(number);
+            samples.push(TextSample {
+                tick,
+                data: start..start + size as u64,
+            });
+            tick += u64::from(delta);
+            number += 1;
+        }
+    }
+    if number != count {
+        return Err(invalid("MP4 chapters missing timestamps"));
+    }
+    return Ok(samples);
+}
+
 pub(super) struct Index {
     chunks: Vec<Chunk>,
     sizes: Sizes,

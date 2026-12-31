@@ -131,3 +131,30 @@ fn measure_page_verification_and_packet_framing_on_the_seek_fixture() {
     assert_eq!(frames, 57_912 - u64::from(reader.header().pre_skip));
     eprintln!("Ogg Opus framing: {frames} audible frames in {elapsed:?}");
 }
+
+/// The original granule timeline drives the duration and bit rate in File details.
+/// A missing audible packet is still useful metadata.
+#[test]
+fn file_details_preserves_the_container_clock_even_on_cropped_and_silent_files() {
+    for (data, channel_count, frames) in [
+        (TONE, 2, 14712),
+        (SHORT, 2, 14520),
+        (SEEK, 1, 57912),
+        (OFFSET, 2, 38712),
+        (NO_SOUND, 1, 5112),
+    ] {
+        let description = super::Description::read(&mut Cursor::new(data)).expect("Opus metadata");
+        assert_eq!(description.codec, "Opus");
+        assert_eq!(description.channels, channel_count);
+        assert_eq!(description.rate, RATE);
+        // FFmpeg n9.1 duration_ts includes the initial position and pre-skip.
+        assert_eq!(description.frames, Some(frames));
+        let comments = description.comments();
+        assert!(!comments.starts_with(b"OpusTags"));
+        assert!(
+            comments
+                .windows(b"libopus".len())
+                .any(|text| return text == b"libopus")
+        );
+    }
+}

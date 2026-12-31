@@ -1,5 +1,7 @@
 //! Binary-boundary pathname tests with disposable inputs and rule files.
 
+use monochromatic_empty_home as _;
+
 /// Imports ordinary filesystem operations for isolated fixtures.
 use std::fs;
 /// Imports the absolute path type for disposable fixtures.

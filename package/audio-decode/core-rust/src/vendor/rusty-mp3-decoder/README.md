@@ -1,4 +1,4 @@
-# MP3 frame decoder for the embedded audio reader
+# MPEG audio frame decoders for the embedded audio reader
 
 The [frame decoder](src/decode/mod.rs) comes from `rusty_mp3` 1.9.0,
 copyright 2026 Mata Network,
@@ -42,3 +42,20 @@ The owner has not reviewed this revision.
 The [playback comparison](../../../../core-rust.bench/src/mp3_speed_tests.rs)
 checks decoded samples and time against the previous player for startup,
 complete playback and seeking.
+
+## Layer I and Layer II, 2026-12-31T09:34:44-05:00
+
+Codex restored [the Layer I and II decoder](src/layer12.rs) and its bit reader from the same upstream package.
+Layer II uses the same AArch64 synthesis path as Layer III.
+Layer I has only twelve subband samples per packet and uses the shorter block interface.
+The upstream decoder tests including Layer I and II passed on Ryzen.
+The owner has not reviewed this revision.
+
+## Layer I synthesis, 2026-12-31T09:51:46-05:00
+
+Codex changed [Layer I](src/layer12.rs) to visit only subbands with allocated codes.
+[The synthesis filter bank](src/decode/synthesis.rs) keeps its circular history between packets
+and applies the factored transform in four time slots at a time on x86-64 and AArch64.
+The original twelve-slot block function remains the comparison for both mono and stereo.
+The imported decoder tests passed on Ryzen and compiled for Android AArch64.
+The owner has not reviewed this revision.

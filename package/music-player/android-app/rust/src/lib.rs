@@ -1,6 +1,6 @@
 //! Native bridge for the full-Rust engine flavor.
 //!
-//! JNI entry points plus the ported decode path (Symphonia and the shared Rust decoder).
+//! JNI entry points plus the shared Rust decoder.
 //!  The self-tests prove the toolchain and decoders cross-compile and run on the GrapheneOS device;
 //!  `nativeDecodeBenchmark` times native decode-to-PCM so it
 //! can be compared head to head against the Media3 MediaCodec baseline.
@@ -53,7 +53,6 @@ mod bench;
 ///           for `engine.rs`,
 ///  `engine_worker.rs`,
 ///  `error.rs`,
-///  `opus.rs`,
 ///  `output.rs`,
 ///           and `truepeak.rs`.
 /// Why:
@@ -372,18 +371,7 @@ mod music_folder_owners_by_handle;
 mod music_folder_paths;
 /// The JNI entries for measured levels and the listening place.
 mod music_folder_write_jni;
-/// What:
-///      `mod opus;` declares a LOCAL child module named `opus` (`opus.rs`),
-///           our own Opus glue.
-/// Why:
-///       The source handles container timestamps while the shared library decodes the audio.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as opus from "./opus";
-/// ```
-#[cfg(any(target_os = "android", test))]
-mod opus;
+
 /// What:
 ///      `mod output;` declares the `output` child module (`output.rs`),
 ///  the AAudio (Android's low-latency audio) output backend.
@@ -824,61 +812,18 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeOpu
 #[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
 /// What:
-///      Same JNI-entry declaration shape:
-///  `pub extern "system"`,
-///  mangled name,
-///           `<'local>` lifetime,
-///  unused `_env`/`_class`,
-///  `-> jint`.
+/// Probe and decode PCM through the Android source factory.
 /// Why:
-///       A self-test slot that forces symphonia's registries to initialize.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function nativeSymphoniaSelfTest(_env: EnvUnowned, _class: JClass): number { ... }
-/// ```
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeSymphoniaSelfTest<
+/// The JNI smoke test exercises the same decoder as a provider descriptor.
+/// In TypeScript,
+/// `return Number(decoder.selfTest())`.
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeDecoderSelfTest<
     'local,
 >(
     _env: EnvUnowned<'local>,
     _class: JClass<'local>,
 ) -> jint {
-    // What:     `std::hint::black_box(symphonia::default::get_probe());`. The inner
-    //           `symphonia::default::get_probe()` builds the container prober.
-    //           `std::hint::black_box(x)` is a compiler hint that takes a value and
-    //           hands it straight back, but makes the optimizer treat it as "used for
-    //           real" so it cannot delete the call as dead code. `::` are path
-    //           separators (module/function navigation).
-    // Why:      We want the prober to actually initialize on-device; without
-    //           `black_box`, the optimizer could notice we throw the result away and
-    //           skip the work, defeating the self-test.
-    // Gotcha:   `black_box` is NOT a no-op you can delete; removing it changes whether
-    //           the optimizer runs the call at all.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // symphonia.getProbe(); // (no black_box concept needed in TS)
-    // ```
-    std::hint::black_box(symphonia::default::get_probe());
-    // What:     `std::hint::black_box(symphonia::default::get_codecs());` does the
-    //           same for the codec registry: build it, and prevent the optimizer from
-    //           eliding the call.
-    // Why:      Force the codec registry to initialize on-device too.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // symphonia.getCodecs();
-    // ```
-    std::hint::black_box(symphonia::default::get_codecs());
-    // What:     `1` is the tail expression (no trailing `;`), so it is the function's
-    //           return value: report success.
-    // Why:      Both registries initialized; tell Kotlin "ok" (1).
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return 1;
-    // ```
-    return 1;
+    return jint::from(decode::self_test());
 }
 
 // What:     `#[unsafe(no_mangle)]`: keep the symbol name for JVM lookup.

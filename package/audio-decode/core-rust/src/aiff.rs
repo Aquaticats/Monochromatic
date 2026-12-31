@@ -24,6 +24,8 @@ use std::io::{
 /// compression identifiers and extended sample rates.
 #[path = "aiff_format.rs"]
 mod format;
+/// The COMM fields shared by File details and playback.
+pub use format::Format as Description;
 /// Locate a bounded,
 /// contiguous audio span inside FORM.
 #[path = "aiff_header.rs"]
@@ -128,7 +130,7 @@ impl<R: Read + Seek> Playback<R> {
     /// Duration of valid audio,
     /// excluding SSND alignment bytes.
     pub fn duration_secs(&self) -> f64 {
-        return f64::from(self.header.format.frames) / f64::from(self.rate());
+        return self.header.format.duration_secs();
     }
 
     /// Upper bound for the player's held-file read-ahead window.

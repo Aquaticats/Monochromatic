@@ -5,7 +5,18 @@
 
 /// Reuse the same timing arms,
 /// sample checks and seek calls as WAVE ADPCM.
-use crate::mp3_speed_tests::check;
+#[path = "aiff_stream_speed.rs"]
+mod stream;
+
+/// Each phase has its own sample and timing requirement.
+fn check(
+    name: &str,
+    bytes: &[u8],
+    failures: &mut Vec<String>,
+) {
+    crate::mp3_speed_tests::check(name, bytes, failures);
+    stream::check(name, bytes, failures);
+}
 
 /// Match Symphonia's MAX_FRAMES_PER_PACKET from symphonia-format-riff/src/common.rs.
 /// Use enough complete stereo packets for both a long decode and a midpoint seek

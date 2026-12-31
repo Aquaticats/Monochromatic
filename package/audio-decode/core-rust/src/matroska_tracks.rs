@@ -84,7 +84,7 @@ fn entry(
     input: &mut Input<impl Read + Seek>,
     end: u64,
     selected: bool,
-    video: &mut bool,
+    summary: &mut Summary,
 ) -> io::Result<Option<Track>> {
     let mut number = 0;
     let mut kind = 0;
@@ -135,7 +135,9 @@ fn entry(
         input.skip(limit)?;
     }
     let codec_id = &id[..used];
-    *video |= kind == VIDEO && !matches!(codec_id, b"V_MJPEG" | b"V_PNG");
+    summary.audio |= kind == AUDIO;
+    summary.video |=
+        kind == VIDEO && !matches!(codec_id, b"V_MJPEG" | b"V_PNG" | b"V_WEBP" | b"V_GIF");
     if kind != AUDIO || selected {
         return Ok(None);
     }
@@ -174,24 +176,50 @@ fn entry(
     }));
 }
 
-/// Preserve first-audio selection even if a later track is easier to decode.
-pub(super) fn first_audio(
+/// Track kinds alone suffice to size the read-ahead window.
+#[derive(Default)]
+struct Summary {
+    audio: bool,
+    video: bool,
+}
+
+/// The background header probe skips every CodecPrivate and never constructs a decoder.
+fn scan(
     input: &mut Input<impl Read + Seek>,
     end: u64,
-) -> io::Result<(Track, bool)> {
+    select: bool,
+) -> io::Result<(Option<Track>, Summary)> {
     let mut audio = None;
-    let mut video = false;
+    let mut summary = Summary::default();
     while let Some(element) = input.next(Some(end))? {
         let limit = element.limit()?;
         if element.id == TRACK_ENTRY
-            && let Some(track) = entry(input, limit, audio.is_some(), &mut video)?
+            && let Some(track) = entry(input, limit, !select || audio.is_some(), &mut summary)?
         {
             audio = Some(track);
         }
         input.skip(limit)?;
     }
+    return Ok((audio, summary));
+}
+
+/// A picture-only file has no playable sound for the music player to hold.
+pub(super) fn has_sound_and_video(
+    input: &mut Input<impl Read + Seek>,
+    end: u64,
+) -> io::Result<bool> {
+    let (_, summary) = scan(input, end, false)?;
+    return Ok(summary.audio && summary.video);
+}
+
+/// Preserve first-audio selection even if a later track is easier to decode.
+pub(super) fn first_audio(
+    input: &mut Input<impl Read + Seek>,
+    end: u64,
+) -> io::Result<(Track, bool)> {
+    let (audio, summary) = scan(input, end, true)?;
     let Some(track) = audio else {
         return Err(unsupported("No Matroska audio track"));
     };
-    return Ok((track, video));
+    return Ok((track, summary.video));
 }

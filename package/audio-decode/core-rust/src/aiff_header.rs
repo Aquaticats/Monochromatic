@@ -80,18 +80,14 @@ pub(super) fn read(
         let next = at + padded;
         match &tag {
             b"COMM" => {
-                let mut fields = [0; 18];
-                let mut codec = *b"NONE";
-                let required = fields.len() + if compressed { codec.len() } else { 0 };
+                let mut fields = [0; 22];
+                let required = if compressed { 22 } else { 18 };
                 if length < required as u64 || common.is_some() {
                     return Err(invalid("short or repeated AIFF COMM"));
                 }
-                source.read_exact(&mut fields)?;
-                if compressed {
-                    source.read_exact(&mut codec)?;
-                }
+                source.read_exact(&mut fields[..required])?;
                 at += required as u64;
-                common = Some(Format::parse(&fields, codec)?);
+                common = Some(Format::from_comm(&fields[..required], compressed)?);
             }
             b"SSND" => {
                 if sound.is_some() || length < HEADER_BYTES {

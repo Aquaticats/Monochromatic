@@ -15,6 +15,8 @@
 //! const given = await environmentAGuestDriversChildIsGiven();
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the bounded child wait.
 /// What:
 ///  `output_of_within_bound` waits for a started driver with a deadline and captures both streams.

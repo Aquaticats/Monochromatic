@@ -16,11 +16,6 @@ use std::io::Seek;
 /// Names the place to go back to.
 use std::io::SeekFrom;
 
-/// An empty hint:
-/// the header alone names the format,
-/// as for the load.
-use symphonia::core::formats::probe::Hint;
-
 /// The reader the load itself opens a file with.
 use crate::decode;
 /// What an opened file reads as.
@@ -48,7 +43,7 @@ pub(crate) fn can_start(mut file: File) -> bool {
     let Ok(looked_at) = file.try_clone() else {
         return true;
     };
-    let starts = decode::open_media_source(Box::new(looked_at), Hint::new())
+    let starts = decode::open_media_source(Box::new(looked_at))
         .as_deref()
         .map(has_sound)
         .unwrap_or(false);
@@ -63,11 +58,10 @@ pub(crate) fn can_start(mut file: File) -> bool {
 pub(crate) fn can_start_held(held: &HeldFile) -> bool {
     let length = held.stamp().map(|stamp| return stamp.size);
     let source = crate::read_ahead::reader_source(held, length);
-    let starts =
-        decode::open_media_source_with_held(Box::new(source), Hint::new(), Some(held.clone()))
-            .as_deref()
-            .map(has_sound)
-            .unwrap_or(false);
+    let starts = decode::open_media_source_with_held(Box::new(source), Some(held.clone()))
+        .as_deref()
+        .map(has_sound)
+        .unwrap_or(false);
     return starts;
 }
 

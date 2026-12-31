@@ -9,6 +9,8 @@
 //! const child = spawnSync(driver, args, { env });
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///  The filesystem helpers that build isolated error-case layouts.
 ///  These borrow paths (sibling owned `String` paths would lose path handling).

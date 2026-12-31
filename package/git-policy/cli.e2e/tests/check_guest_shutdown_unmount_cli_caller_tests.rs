@@ -11,6 +11,8 @@
 //! const run = await runGateCommand({ program: process.execPath, args: [driver, ...argv], environment });
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Include the disposable case workspace helper.
 ///
 /// In TS you'd write (pseudocode):

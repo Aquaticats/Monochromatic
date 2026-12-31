@@ -5,6 +5,8 @@
 //!  not only the shipped binary,
 //!  so its validation and dispatch paths need their own controls.
 
+use monochromatic_empty_home as _;
+
 #[path = "check_guest_propagation_support/check_guest_propagation_case_comparison.rs"]
 mod check_guest_propagation_case_comparison;
 #[path = "check_guest_propagation_support/check_guest_propagation_case_workspace.rs"]

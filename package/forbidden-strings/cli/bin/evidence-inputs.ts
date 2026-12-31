@@ -61,6 +61,18 @@ const engineInputs: readonly string[] = [
 ];
 
 /**
+ Files snapshot-sources copies from the engine's empty-home test harness path dev-dependency.
+ */
+const emptyHomeInputs: readonly string[] = [
+  'package/test-harness/empty-home-rust/Cargo.toml',
+  'package/test-harness/empty-home-rust/Cargo.lock',
+  'package/test-harness/empty-home-rust/src',
+  'package/test-harness/empty-home-rust/tests',
+  'package/test-harness/empty-home-rust/README.md',
+  'package/test-harness/empty-home-rust/LICENSES',
+];
+
+/**
  Entries of the fuzz sidecar that enter its artifact.
  */
 const fuzzInputs: readonly string[] = [
@@ -101,6 +113,7 @@ function startingPaths(fuzzing: boolean): readonly string[] {
     ...engineInputs.map(function inEngine(file) {
       return `${engine}/${file}`;
     }),
+    ...emptyHomeInputs,
     ...(fuzzing ? fuzzInputs.map(function inFuzz(file) {
       return `${scanner}.fuzz/${file}`;
     }) : []),

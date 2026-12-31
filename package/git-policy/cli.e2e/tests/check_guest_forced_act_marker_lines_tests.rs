@@ -14,6 +14,8 @@
 //! markersNamingNoPhase({ markers, phases });
 //! ```
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::rented_options_javascript_text::is_ascii_digits;
 use git_policy_cli_container_tests::source_layout_rust_module::rust_source_file_of_module;
 use git_policy_cli_e2e::check_guest_forced_act_marker_source::driver_markers;
