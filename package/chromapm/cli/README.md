@@ -19,6 +19,8 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
 - `install` (alias `i`) and `add` bring the lock's tools to this machine:
   `add` is the spelling that requires at least one request on its command line,
   and `install` given tools does the same work.
+  `install --frozen-lockfile --background` does only local work and starts one worker for each missing locked tool,
+  and `fetch status [--folder <folder>]` reports those workers' tools (see "Background downloads and fetch status").
 - `update` (aliases `up` and `upgrade`),
   `outdated`,
   `list` (alias `ls`) and `bin` move,
@@ -2549,6 +2551,48 @@ The entry the command writes carries the three fields a request and its route se
   `install --lockfile-only --offline` resolves nothing,
   so it adds nothing either.
   Both refuse before the plan is touched and name the switch to drop.
+
+### Background downloads and fetch status
+
+`chromapm install --frozen-lockfile --background` links and reuses every tool that is already on this computer,
+and for each locked tool whose version is nowhere here it starts one background worker that downloads it.
+The command returns 0 without opening a connection,
+and prints one line per missing tool:
+
+`chromapm install: fetching <id> <version> in the background; status: chromapm fetch status --folder <folder>`
+
+Without `--background` an install is unchanged and downloads missing tools itself.
+
+The worker keeps one record per folder and lock digest under `<data home>/monochromatic-dev/chromapm/fetches/`,
+with a lock file beside the record and the worker's output in the log file there.
+It downloads missing tools one by one into the existing staging directory,
+publishes each with the existing completion marker and rename,
+and then links what is installed with a local sync.
+A failure records its cause in the record and leaves any existing version directory and links untouched.
+
+`chromapm fetch status [--folder <folder>]` reads that folder's record and prints one line per tracked tool:
+`waiting`,
+`downloading`,
+`done`,
+or `failed` followed by the cause.
+A failed record also prints how long remains before its next attempt and the install command that retries it.
+
+A failed or offline fetch is not retried by a loop that runs on.
+The next `install --background` tries again at once,
+and `list` retries a failed record once its growing delay has passed,
+doubling from thirty seconds up to one hour.
+`list` prints a tool in the record as a `fetch` line with its state instead of a drift line.
+
+The worker starts in a session of its own with `setsid`,
+no standard input,
+and its output in the record's log file,
+so it outlives the command,
+its terminal,
+and a caller that ends its own process group.
+It does not leave the caller's cgroup:
+where a caller kills its whole cgroup and no user service manager exists to give the worker a transient scope,
+the worker is ended with it.
+No unit file is written.
 
 ### Installing a plan that is ahead of the lock
 

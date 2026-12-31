@@ -46,9 +46,13 @@ pub(super) fn list_verb(
 ) -> i32 {
     return match run_status(scope, env, &ProcessRunner, &Host::current()) {
         Ok(status_report) => {
+            let text: String = super::super::fetch_states_in_list::rewrite_list_text_for_fetches(
+                scope,
+                status_report.text,
+            );
             // The report is the whole product of `list`, so a caller whose stream did not take it has not
             // received the answer this verb had for it.
-            let reached = crate::notices::report(&status_report.text);
+            let reached = crate::notices::report(&text);
             reached.the_status_when_the_report_is_the_only_product(i32::from(status_report.drifted))
         }
         Err(error) => report(&error),

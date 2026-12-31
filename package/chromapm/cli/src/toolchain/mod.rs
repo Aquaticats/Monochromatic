@@ -149,6 +149,21 @@ pub(crate) mod the_process_table_this_run_reads;
 /// The staging directory and completion marker of an archive install.
 pub mod archive_staging;
 
+/// The grammar of the `fetch` verb.
+mod fetch_command;
+/// The background fetch record,
+/// its lock and error,
+/// and the worker process.
+mod fetch_record;
+/// The record lock and the two places that start a worker.
+mod fetch_scheduling;
+/// The status lines `list` takes from a fetch record.
+mod fetch_states_in_list;
+/// The worker process of a background fetch.
+mod fetch_worker;
+/// Starts the fetch worker as a detached process.
+mod start_the_fetch_worker;
+
 /// The per-tree launcher for repository-published tools.
 pub mod launcher;
 

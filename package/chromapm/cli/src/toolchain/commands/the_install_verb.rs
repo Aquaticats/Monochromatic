@@ -33,8 +33,11 @@ use super::super::context::{
     Context,
     Host,
 };
-/// Imports `connect_or_explain` from `super::super::http`.
-use super::super::http::connect_or_explain;
+/// Imports `NoNetwork` and `connect_or_explain` from `super::super::http`.
+use super::super::http::{
+    NoNetwork,
+    connect_or_explain,
+};
 /// Imports what this module uses from `super::super::install_argument`.
 use super::super::install_argument::{
     AddRefusal,
@@ -59,6 +62,7 @@ use super::super::sync::{
     FrozenReason,
     LockPolicy,
     run_lockfile_only,
+    run_sync_in_the_background,
     run_sync_with_named,
 };
 /// Imports the lines `install` prints for a sync.
@@ -163,6 +167,7 @@ pub(super) fn install_verb(
     let frozen_flag: bool = matches.get_flag("frozen-lockfile");
     let lockfile_only: bool = matches.get_flag("lockfile-only");
     let offline: bool = matches.get_flag("offline");
+    let background: bool = matches.get_flag("background");
     // What: a copy of the scope (`.clone()`) with the person's answer about compiling set,
     //  and `&` lending that copy under the old name.
     // Why: the installers read the answer from the scope, and the caller's scope is only lent to this verb.
@@ -186,7 +191,20 @@ pub(super) fn install_verb(
         Some(given) => given.cloned().collect(),
         None => Vec::new(),
     };
-    let http = connect_or_explain();
+    // What: a background install with no tool names gets a client that refuses every request.
+    // Why: its synchronous face probes and links only, so building the real client would load certificates for work
+    //  this command never does; a missing tool goes to the worker instead.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const http = background && arguments.length === 0 && !lockfileOnly ? NoNetwork : connectOrExplain();
+    // ```
+    let http: Box<dyn super::super::http::HttpGet> =
+        if background && arguments.is_empty() && !lockfile_only {
+            Box::new(NoNetwork)
+        } else {
+            connect_or_explain()
+        };
     let host: Host = Host::current();
     let mut named: Vec<String> = Vec::new();
     if !arguments.is_empty() {
@@ -264,16 +282,24 @@ pub(super) fn install_verb(
     let same_allowance_as: Option<&str> = matches
         .get_one::<String>("same-allowance-as")
         .map(String::as_str);
-    return match run_sync_with_named(
-        scope,
-        env,
-        &ProcessRunner,
-        http.as_ref(),
-        &host,
-        policy,
-        &named,
-    ) {
-        Ok(sync_report) => {
+    let synced: Result<(super::super::sync::SyncReport, Vec<(String, String)>), _> = if background {
+        run_sync_in_the_background(scope, env, &ProcessRunner, &host)
+    } else {
+        match run_sync_with_named(
+            scope,
+            env,
+            &ProcessRunner,
+            http.as_ref(),
+            &host,
+            policy,
+            &named,
+        ) {
+            Ok(report) => Ok((report, Vec::new())),
+            Err(error) => Err(error),
+        }
+    };
+    return match synced {
+        Ok((sync_report, missing)) => {
             crate::notices::report_line(&format!(
                 "chromapm install: platform {}, root {}, exposure {}",
                 host.platform,
@@ -281,6 +307,28 @@ pub(super) fn install_verb(
                 shown_in_a_sentence(&scope.exposure_dir)
             ));
             crate::notices::report(&format_sync_report(&sync_report));
+            if !missing.is_empty() {
+                let digest = match super::super::load::load_agreeing(scope) {
+                    Ok((_plan, lock)) => super::super::lock::lock_digest(&lock),
+                    Err(error) => return report(&error),
+                };
+                match super::super::fetch_scheduling::schedule_fetches(scope, &digest, &missing) {
+                    Ok(()) => {
+                        for (id, version) in &missing {
+                            crate::notices::report_line(&format!(
+                                "chromapm install: fetching {id} {version} in the background; status: chromapm fetch status --folder {}",
+                                shown_in_a_sentence(&scope.root)
+                            ));
+                        }
+                    }
+                    Err(error) => {
+                        crate::notices::report_line(&format!(
+                            "chromapm install: warning: the background fetch could not be started: {}",
+                            error.text()
+                        ));
+                    }
+                }
+            }
             // What: the checkout's folder list and the allowance of the bytes this run wrote.
             // Why: a project without tools still needs the list a shell hook reads after `cd`,
             //  and a person's `chromapm install` is what allows the list on this computer.

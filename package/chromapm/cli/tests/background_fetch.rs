@@ -1,0 +1,634 @@
+//! End-to-end controls of `chromapm install --frozen-lockfile --background`
+//! and `chromapm fetch status`:
+//! the command answers without opening a connection,
+//! the worker downloads and publishes with the existing staging,
+//! a refused connection leaves its cause in the record,
+//! a killed worker leaves a record the next look takes up,
+//! and two installs at once make one download.
+
+use monochromatic_empty_home as _;
+
+use std::fs;
+use std::io::{
+    BufRead,
+    BufReader,
+    Write,
+};
+use std::os::unix::fs::PermissionsExt;
+use std::path::PathBuf;
+use std::process::{
+    Child,
+    ChildStdin,
+    ChildStdout,
+    Command,
+    Stdio,
+};
+use std::sync::atomic::{
+    AtomicUsize,
+    Ordering,
+};
+use std::sync::mpsc::{
+    self,
+    Receiver,
+};
+use std::time::{
+    Duration,
+    Instant,
+};
+
+use chromapm::toolchain::hash::sha256_hex;
+use chromapm::toolchain::lock::{
+    parse_lock,
+    render_lock,
+};
+use chromapm::toolchain::scope::ScopeKind;
+use rustix::process::{
+    Pid,
+    Signal,
+    kill_process,
+};
+
+/// The archive's bytes served by the local TLS server.
+const PROGRAM: &[u8] = b"#!/bin/sh\necho trimly\n";
+
+/// Counts fixture run files so two commands at once write separate logs.
+static RUN_COUNTER: AtomicUsize = AtomicUsize::new(0);
+
+/// What one run of the built command wrote.
+struct RunResult {
+    /// The exit code,
+    /// if the process ended by exiting.
+    code: Option<i32>,
+    /// Standard output.
+    stdout: String,
+    /// Standard error.
+    stderr: String,
+}
+
+/// A disposable project,
+/// home and TLS materials.
+struct Fixture {
+    /// The root of this control's disposable tree.
+    directory: tempfile::TempDir,
+    /// The archive downloaded by the lock.
+    archive: Vec<u8>,
+    /// The local port named in the lock.
+    port: u16,
+}
+
+impl Fixture {
+    /// Builds a project with one missing locked archive tool.
+    fn new(port: u16) -> Fixture {
+        let directory =
+            tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make fixture root");
+        let fixture = Fixture {
+            directory,
+            archive: Vec::new(),
+            port,
+        };
+        fs::create_dir_all(fixture.home()).expect("make home");
+        fs::create_dir_all(fixture.work()).expect("make work");
+        fs::create_dir_all(fixture.table()).expect("make process table folder");
+        fixture.openssl(&[
+            "req",
+            "-x509",
+            "-newkey",
+            "rsa:2048",
+            "-nodes",
+            "-keyout",
+            fixture.key_path().to_str().expect("key path"),
+            "-out",
+            fixture.cert_path().to_str().expect("cert path"),
+            "-days",
+            "1",
+            "-subj",
+            "/CN=localhost",
+            "-addext",
+            "subjectAltName=IP:127.0.0.1,DNS:localhost",
+        ]);
+        let source = fixture.directory.path().join("archive-src");
+        fs::create_dir_all(&source).expect("make archive source");
+        let program = source.join("trimly");
+        fs::write(&program, PROGRAM).expect("write program");
+        fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).expect("make executable");
+        let archive_path = fixture.directory.path().join("trimly-1.0.0.tar.gz");
+        let status = Command::new("tar")
+            .env_clear()
+            .env("PATH", "/usr/bin:/bin")
+            .env("HOME", fixture.home())
+            .args([
+                "--create",
+                "--gzip",
+                "--file",
+                archive_path.to_str().expect("archive path"),
+                "--directory",
+                source.to_str().expect("source path"),
+                "trimly",
+            ])
+            .status()
+            .expect("start tar");
+        assert!(status.success(), "tar made the archive");
+        let archive = fs::read(&archive_path).expect("read archive");
+        let digest = sha256_hex(&archive);
+        let url = format!("https://127.0.0.1:{}/trimly-1.0.0.tar.gz", port);
+        let plan = r#"{
+  "schemaVersion": 1,
+  "tools": {
+    "trimly": {
+      "request": "github:example/trimly@1.0.0",
+      "route": "archive",
+      "bins": ["trimly"]
+    }
+  }
+}
+"#;
+        let unsigned = format!(
+            r#"{{
+  "schemaVersion": 1,
+  "generatedFrom": "chromapm.plan.jsonc",
+  "tools": {{
+    "trimly": {{
+      "request": "github:example/trimly@1.0.0",
+      "version": "1.0.0",
+      "route": "archive",
+      "bins": ["trimly"],
+      "env": {{}},
+      "options": {{}},
+      "artifacts": {{
+        "linux-x64": {{ "url": "{url}", "sha256": "{digest}" }}
+      }}
+    }}
+  }}
+}}
+"#
+        );
+        let parsed =
+            parse_lock(ScopeKind::Repo, &unsigned, "chromapm.lock.json").expect("lock parses");
+        fs::write(fixture.work().join("chromapm.plan.jsonc"), plan).expect("write plan");
+        fs::write(
+            fixture.work().join("chromapm.lock.json"),
+            render_lock(&parsed),
+        )
+        .expect("write lock");
+        let mut fixture = fixture;
+        fixture.archive = archive;
+        return fixture;
+    }
+
+    /// The disposable home.
+    fn home(&self) -> PathBuf {
+        return self.directory.path().join("home");
+    }
+
+    /// The checkout holding plan and lock.
+    fn work(&self) -> PathBuf {
+        return self.directory.path().join("work");
+    }
+
+    /// An empty process-table stand-in for the built command.
+    fn table(&self) -> PathBuf {
+        return self.directory.path().join("process-table");
+    }
+
+    /// The TLS certificate the client trusts.
+    fn cert_path(&self) -> PathBuf {
+        return self.directory.path().join("cert.pem");
+    }
+
+    /// The TLS key the local server uses.
+    fn key_path(&self) -> PathBuf {
+        return self.directory.path().join("key.pem");
+    }
+
+    /// Runs `openssl` with the test's environment.
+    fn openssl(
+        &self,
+        arguments: &[&str],
+    ) {
+        let status = Command::new("openssl")
+            .env_clear()
+            .env("PATH", "/usr/bin:/bin")
+            .env("HOME", self.home())
+            .args(arguments)
+            .status()
+            .expect("start openssl");
+        assert!(status.success(), "openssl {arguments:?}");
+    }
+
+    /// Creates a command pointed at the fixture.
+    fn command(
+        &self,
+        arguments: &[&str],
+    ) -> Command {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_chromapm"));
+        command
+            .env_clear()
+            .env("HOME", self.home())
+            .env("PATH", "/usr/bin:/bin")
+            .env("SSL_CERT_FILE", self.cert_path())
+            .env("GIT_CEILING_DIRECTORIES", self.directory.path())
+            .env("CHROMAPM_TEST_PROCESS_TABLE", self.table())
+            .current_dir(self.work())
+            .args(arguments)
+            .stdin(Stdio::null());
+        return command;
+    }
+
+    /// Spawns the built command and saves its streams to files.
+    fn spawn(
+        &self,
+        arguments: &[&str],
+    ) -> (Child, PathBuf, PathBuf) {
+        let number = RUN_COUNTER.fetch_add(1, Ordering::SeqCst);
+        let out = self.directory.path().join(format!("out-{number}"));
+        let err = self.directory.path().join(format!("err-{number}"));
+        let out_file = fs::File::create(&out).expect("create stdout file");
+        let err_file = fs::File::create(&err).expect("create stderr file");
+        let mut command = self.command(arguments);
+        command.stdout(Stdio::from(out_file));
+        command.stderr(Stdio::from(err_file));
+        let child = command.spawn().expect("start chromapm");
+        return (child, out, err);
+    }
+
+    /// Waits for a spawned command,
+    /// killing it at the deadline.
+    fn wait(
+        &self,
+        mut child: Child,
+        out: &PathBuf,
+        err: &PathBuf,
+        deadline: Duration,
+    ) -> RunResult {
+        let started = Instant::now();
+        loop {
+            match child.try_wait().expect("poll chromapm") {
+                Some(status) => {
+                    return RunResult {
+                        code: status.code(),
+                        stdout: fs::read_to_string(out).unwrap_or_default(),
+                        stderr: fs::read_to_string(err).unwrap_or_default(),
+                    };
+                }
+                None if started.elapsed() > deadline => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    panic!(
+                        "chromapm did not answer before {deadline:?}: stdout {!}, stderr {}",
+                        fs::read_to_string(out).unwrap_or_default(),
+                        fs::read_to_string(err).unwrap_or_default()
+                    );
+                }
+                None => std::thread::sleep(Duration::from_millis(20)),
+            }
+        }
+    }
+
+    /// Runs one built command with a deadline.
+    fn run(
+        &self,
+        arguments: &[&str],
+        deadline: Duration,
+    ) -> RunResult {
+        let (child, out, err) = self.spawn(arguments);
+        return self.wait(child, &out, &err, deadline);
+    }
+
+    /// Runs `fetch status --folder` and returns its text.
+    fn fetch_status(&self) -> String {
+        let folder = self.work().to_string_lossy().into_owned();
+        let result = self.run(
+            &["fetch", "status", "--folder", &folder],
+            Duration::from_secs(10),
+        );
+        assert_eq!(result.code, Some(0), "{}{}", result.stdout, result.stderr);
+        return format!("{}{}", result.stdout, result.stderr);
+    }
+
+    /// Polls `fetch status` until its text holds `needle`.
+    fn wait_for_status(
+        &self,
+        needle: &str,
+    ) -> String {
+        let started = Instant::now();
+        let mut last = String::new();
+        loop {
+            last = self.fetch_status();
+            if last.contains(needle) {
+                return last;
+            }
+            if started.elapsed() > Duration::from_secs(10) {
+                panic!("fetch status never held {needle:?}: {last}");
+            }
+            std::thread::sleep(Duration::from_millis(25));
+        }
+    }
+
+    /// The JSON in the one fetch record under the home.
+    fn record(&self) -> serde_json::Value {
+        let folder = self
+            .home()
+            .join(".local/share/monochromatic-dev/chromapm/fetches");
+        let entries = fs::read_dir(&folder).expect("read fetch record folder");
+        for entry in entries {
+            let path = entry.expect("record entry").path();
+            if path.extension().and_then(|part| return part.to_str()) == Some("json") {
+                let text = fs::read_to_string(&path).expect("read fetch record");
+                return serde_json::from_str(&text).expect("record is JSON");
+            }
+        }
+        panic!("no fetch record in {}", folder.display());
+    }
+
+    /// Polls the fetch record until it names a live worker process id.
+    fn wait_for_worker_pid(&self) -> u32 {
+        let started = Instant::now();
+        loop {
+            let record = self.record();
+            if let Some(pid) = record.get("worker_pid").and_then(|value| value.as_u64()) {
+                if pid != 0 {
+                    return u32::try_from(pid).expect("pid fits");
+                }
+            }
+            if started.elapsed() > Duration::from_secs(5) {
+                panic!("record never named a worker: {record}");
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+}
+
+/// A local TLS server whose response waits until the test sends it.
+struct TlsServer {
+    /// The `openssl s_server` process.
+    child: Child,
+    /// The pipe that sends the response.
+    stdin: ChildStdin,
+    /// The request lines the server received.
+    requests: Receiver<String>,
+    /// Whether the server was already stopped.
+    stopped: bool,
+}
+
+impl TlsServer {
+    /// Starts a server on the fixture's port and sends it the fixture certificate.
+    fn start(fixture: &Fixture) -> TlsServer {
+        let mut child = Command::new("openssl")
+            .env_clear()
+            .env("PATH", "/usr/bin:/bin")
+            .env("HOME", fixture.home())
+            .args([
+                "s_server",
+                "-accept",
+                &format!("127.0.0.1:{}", fixture.port),
+                "-cert",
+                fixture.cert_path().to_str().expect("cert path"),
+                "-key",
+                fixture.key_path().to_str().expect("key path"),
+                "-quiet",
+            ])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("start openssl s_server");
+        let stdin = child.stdin.take().expect("server stdin");
+        let stdout: ChildStdout = child.stdout.take().expect("server stdout");
+        let (sender, requests) = mpsc::channel();
+        std::thread::spawn(move || {
+            let reader = BufReader::new(stdout);
+            for line in reader.lines() {
+                if let Ok(line) = line {
+                    if line.starts_with("GET ") {
+                        let _ = sender.send(line);
+                    }
+                }
+            }
+        });
+        let started = Instant::now();
+        loop {
+            if std::net::TcpStream::connect(("127.0.0.1", fixture.port)).is_ok() {
+                break;
+            }
+            if started.elapsed() > Duration::from_secs(5) {
+                panic!("local TLS server never listened");
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        std::thread::sleep(Duration::from_millis(50));
+        return TlsServer {
+            child,
+            stdin,
+            requests,
+            stopped: false,
+        };
+    }
+
+    /// Waits for one `GET` request line.
+    fn request(
+        &self,
+        timeout: Duration,
+    ) -> String {
+        return self
+            .requests
+            .recv_timeout(timeout)
+            .unwrap_or_else(|error| panic!("no worker request: {error}"));
+    }
+
+    /// Asserts that no further request arrives within `wait`.
+    fn no_more_requests(
+        &self,
+        wait: Duration,
+    ) {
+        match self.requests.recv_timeout(wait) {
+            Err(mpsc::RecvTimeoutError::Timeout) => {}
+            Err(mpsc::RecvTimeoutError::Disconnected) => {}
+            Ok(line) => panic!("a second worker requested {line}"),
+        }
+    }
+
+    /// Sends a complete HTTP response with `body`.
+    fn respond(
+        &mut self,
+        body: &[u8],
+    ) {
+        write!(
+            self.stdin,
+            "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+            body.len()
+        )
+        .expect("write response headers");
+        self.stdin.write_all(body).expect("write response body");
+        self.stdin.flush().expect("flush response");
+    }
+
+    /// Stops the server and waits for it.
+    fn stop(&mut self) {
+        if !self.stopped {
+            let _ = self.child.kill();
+            let _ = self.child.wait();
+            self.stopped = true;
+        }
+    }
+}
+
+impl Drop for TlsServer {
+    /// Stops the server if a test ended early.
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+/// Picks a localhost port with nothing listening.
+fn free_port() -> u16 {
+    let listener =
+        std::net::TcpListener::bind(("127.0.0.1", 0)).expect("bind an unused localhost port");
+    return listener.local_addr().expect("local address").port();
+}
+
+/// The command answers at once while the server holds the download,
+/// and the connection comes from the worker.
+#[test]
+fn a_background_install_answers_before_the_download_and_the_worker_connects() {
+    let port = free_port();
+    let fixture = Fixture::new(port);
+    let mut server = TlsServer::start(&fixture);
+    let result = fixture.run(
+        &["install", "--frozen-lockfile", "--background"],
+        Duration::from_secs(15),
+    );
+    assert_eq!(result.code, Some(0), "{}{}", result.stdout, result.stderr);
+    assert!(
+        result.stdout.contains("fetching trimly 1.0.0"),
+        "{}",
+        result.stdout
+    );
+    assert!(
+        !fixture.work().join(".cache/chromapm-bin/trimly").exists(),
+        "no link names the missing program"
+    );
+    assert!(
+        !fixture
+            .work()
+            .join(".cache/chromapm-launchers/trimly")
+            .exists(),
+        "no launcher names the missing program"
+    );
+    let request = server.request(Duration::from_secs(10));
+    assert!(request.contains("GET /trimly-1.0.0.tar.gz"), "{request}");
+    let status = fixture.wait_for_status("downloading");
+    assert!(status.contains("trimly 1.0.0"), "{status}");
+    server.respond(&fixture.archive);
+    let done = fixture.wait_for_status("done");
+    assert!(done.contains("trimly 1.0.0"), "{done}");
+    let installed = fixture
+        .home()
+        .join(".local/share/monochromatic-dev/toolchain/trimly/1.0.0/trimly");
+    assert!(installed.is_file(), "{}", installed.display());
+    server.stop();
+}
+
+/// A refused connection leaves its cause in `fetch status`,
+/// and the next install tries again instead of keeping the failed state.
+#[test]
+fn a_refused_connection_leaves_the_cause_and_the_next_install_tries_again() {
+    let port = free_port();
+    let fixture = Fixture::new(port);
+    let first = fixture.run(
+        &["install", "--frozen-lockfile", "--background"],
+        Duration::from_secs(15),
+    );
+    assert_eq!(first.code, Some(0), "{}{}", first.stdout, first.stderr);
+    let failed = fixture.wait_for_status("failed");
+    assert!(failed.contains("trimly 1.0.0"), "{failed}");
+    assert!(
+        failed.to_lowercase().contains("refused"),
+        "the cause is a refused connection: {failed}"
+    );
+    let mut server = TlsServer::start(&fixture);
+    let second = fixture.run(
+        &["install", "--frozen-lockfile", "--background"],
+        Duration::from_secs(15),
+    );
+    assert_eq!(second.code, Some(0), "{}{}", second.stdout, second.stderr);
+    let request = server.request(Duration::from_secs(10));
+    assert!(request.contains("GET /trimly-1.0.0.tar.gz"), "{request}");
+    server.respond(&fixture.archive);
+    fixture.wait_for_status("done");
+    server.stop();
+}
+
+/// A killed worker leaves a record whose next look starts a worker again.
+#[test]
+fn a_killed_worker_leaves_a_record_the_next_look_takes_up() {
+    let port = free_port();
+    let fixture = Fixture::new(port);
+    let mut server = TlsServer::start(&fixture);
+    let result = fixture.run(
+        &["install", "--frozen-lockfile", "--background"],
+        Duration::from_secs(15),
+    );
+    assert_eq!(result.code, Some(0), "{}{}", result.stdout, result.stderr);
+    let _first_request = server.request(Duration::from_secs(10));
+    fixture.wait_for_status("downloading");
+    let pid = fixture.wait_for_worker_pid();
+    kill_process(Pid::from_raw(pid as i32).expect("pid"), Signal::KILL).expect("kill the worker");
+    let dead = Instant::now();
+    loop {
+        if !std::path::Path::new(&format!("/proc/{pid}")).exists() {
+            break;
+        }
+        assert!(
+            dead.elapsed() < Duration::from_secs(5),
+            "worker stayed alive"
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let next = fixture.run(
+        &["install", "--frozen-lockfile", "--background"],
+        Duration::from_secs(15),
+    );
+    assert_eq!(next.code, Some(0), "{}{}", next.stdout, next.stderr);
+    let second_request = server.request(Duration::from_secs(10));
+    assert!(
+        second_request.contains("GET /trimly-1.0.0.tar.gz"),
+        "{second_request}"
+    );
+    server.respond(&fixture.archive);
+    fixture.wait_for_status("done");
+    server.stop();
+}
+
+/// Two installs at once make one worker and one download.
+#[test]
+fn two_installs_at_once_make_one_download() {
+    let port = free_port();
+    let fixture = Fixture::new(port);
+    let mut server = TlsServer::start(&fixture);
+    let (first, first_out, first_err) =
+        fixture.spawn(&["install", "--frozen-lockfile", "--background"]);
+    let (second, second_out, second_err) =
+        fixture.spawn(&["install", "--frozen-lockfile", "--background"]);
+    let first_result = fixture.wait(first, &first_out, &first_err, Duration::from_secs(15));
+    let second_result = fixture.wait(second, &second_out, &second_err, Duration::from_secs(15));
+    assert_eq!(
+        first_result.code,
+        Some(0),
+        "{}{}",
+        first_result.stdout,
+        first_result.stderr
+    );
+    assert_eq!(
+        second_result.code,
+        Some(0),
+        "{}{}",
+        second_result.stdout,
+        second_result.stderr
+    );
+    let request = server.request(Duration::from_secs(10));
+    assert!(request.contains("GET /trimly-1.0.0.tar.gz"), "{request}");
+    server.no_more_requests(Duration::from_millis(700));
+    server.respond(&fixture.archive);
+    fixture.wait_for_status("done");
+    server.stop();
+}

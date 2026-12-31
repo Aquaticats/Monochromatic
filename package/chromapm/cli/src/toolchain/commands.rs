@@ -38,6 +38,8 @@ mod the_allow_and_forbid_verbs;
 mod the_bin_verb;
 /// The `doctor` verb.
 mod the_doctor_verb;
+/// The `fetch` verb.
+mod the_fetch_verb;
 /// The `init` verb.
 mod the_init_verb;
 /// The `install` verb.
@@ -68,6 +70,8 @@ use self::the_allow_and_forbid_verbs::{
 use self::the_bin_verb::bin_verb;
 /// Imports the `doctor` verb.
 use self::the_doctor_verb::doctor_verb;
+/// Imports the `fetch` verb.
+use self::the_fetch_verb::fetch_verb;
 /// Imports the `init` verb.
 use self::the_init_verb::init_verb;
 /// Imports the `install` verb.
@@ -133,6 +137,9 @@ pub fn dispatch(
     }
     if name == "leaves-out" {
         return Some(leaves_out_verb(matches));
+    }
+    if name == "fetch" {
+        return Some(fetch_verb(matches, &env));
     }
     let home: PathBuf = match home_dir(&env) {
         Ok(found) => found,
