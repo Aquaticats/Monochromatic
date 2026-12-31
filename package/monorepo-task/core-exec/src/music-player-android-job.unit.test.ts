@@ -13,15 +13,15 @@
 import {
   describe,
   expect,
-  import {,
   it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
   mkdir,
   readFile,
   readdir,
   stat,
   symlink,
   writeFile,
-  } from '@monochromatic-dev/test-harness-core/ts';,
 } from 'node:fs/promises';
 import {
   dirname,
