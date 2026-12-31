@@ -26,8 +26,8 @@
     "rust-macos-clippy": "used on Linux only: it depends on starting-and-watching-programs and disposable-test-folders, which do not compile for macOS"
   },
   "package/git-policy/cli": {
-    "rust-windows-clippy": "another session is changing the Git wrapper, which is released for Linux only; psm and aws-lc-sys compile C and assembly with a Windows compiler the Linux runner lacks",
-    "rust-macos-clippy": "another session is changing the Git wrapper, which is released for Linux only; aws-lc-sys compiles C with Apple's compiler, which the Linux runner lacks"
+    "rust-windows-clippy": "released for Linux only; psm and aws-lc-sys compile C and assembly with a Windows compiler the Linux runner lacks",
+    "rust-macos-clippy": "released for Linux only; aws-lc-sys compiles C with Apple's compiler, which the Linux runner lacks"
   },
   "package/linter/monochromatic-lint": {
     "rust-windows-clippy": "its dependency psm assembles with Microsoft's assembler, which the Linux runner lacks, so Clippy for Windows takes a Windows runner; its own Windows code is a few lines, which the Windows release build compiles"
@@ -43,8 +43,8 @@
     "rust-macos-clippy": "Linux only by design: src/lib.rs stops a build for any other system with compile_error!"
   },
   "package/starting-and-watching-programs/core-rust": {
-    "rust-windows-clippy": "another session is changing the crate; its tests and its test-only switches need disposable-test-folders, which does not compile for Windows",
-    "rust-macos-clippy": "another session is changing the crate; its own macOS code does not compile, and its tests need disposable-test-folders, which does not either"
+    "rust-windows-clippy": "no program for Windows uses it; it depends on parallel-work-within-a-budget, and its tests on disposable-test-folders, which do not compile for Windows",
+    "rust-macos-clippy": "no program for macOS uses it; its own macOS code does not compile, and its tests need disposable-test-folders, which does not either"
   },
   "package/test-harness/empty-home-rust": {
     "rust-windows-clippy": "test support whose Windows code is one static in .CRT$XCU; no Windows runner lints this crate",
