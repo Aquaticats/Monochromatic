@@ -700,27 +700,23 @@ impl Layer12Header {
     }
 
     /// What:
-    ///     `size_at` computes the frame size in bytes for an arbitrary bitrate `kbps`,
+    ///     `size_at` computes the frame size in bytes from the header's `bitrate_kbps`,
     ///     including the four header bytes and any CRC:
     ///     Layer I uses `(12 * bitrate / rate + padding) * 4`,
     ///     and Layer II uses `144 * bitrate / rate + padding`.
     /// Why:
-    ///     Frame sizing,
-    ///     free-format bounds and free-format bitrate derivation all need the same formula,
-    ///     and passing `kbps` lets the free-format code ask for hypothetical frame sizes.
+    ///     `frame_size` needs this formula for a table-bitrate frame;
+    ///     the header's kbps value is read once here.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// sizeAt(kbps: number): number {
-    ///   const rate = Math.max(this.sampleRate, 1), bps = kbps * 1000;
+    /// sizeAt(): number {
+    ///   const rate = Math.max(this.sampleRate, 1), bps = this.bitrateKbps * 1000;
     ///   return this.layer === 'I' ? ((12 * bps / rate | 0) + (this.padding ? 1 : 0)) * 4
     ///     : (144 * bps / rate | 0) + (this.padding ? 1 : 0);
     /// }
     /// ```
-    fn size_at(
-        &self,
-        kbps: u32,
-    ) -> usize {
+    fn size_at(&self) -> usize {
         // What: `self.sample_rate as usize` widens the Hz value for size arithmetic,
         // and `.max(1)` keeps the divisor non-zero even for a constructed header with a zero rate.
         // Why: Division by zero would panic; a real parsed header always has a nonzero rate.
@@ -730,15 +726,15 @@ impl Layer12Header {
         // const rate = Math.max(this.sampleRate, 1);
         // ```
         let rate = (self.sample_rate as usize).max(1);
-        // What: `kbps as usize * 1000` converts kilobits per second to bits per second.
+        // What: `self.bitrate_kbps as usize * 1000` converts kilobits per second to bits per second.
         // Why: The frame-size formulas multiply bits per second by 12 or 144 (bits per frame per kbps)
         // before dividing by the sample rate.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const bps = kbps * 1000;
+        // const bps = this.bitrateKbps * 1000;
         // ```
-        let bps = kbps as usize * 1000;
+        let bps = self.bitrate_kbps as usize * 1000;
         // What: The `match` picks the Layer I or Layer II integer formula and returns it.
         // `usize::from(self.padding)` turns the boolean padding flag into 0 or 1.
         // Why: Layer I frames are counted in 4-byte slots and padded by one slot;
@@ -766,17 +762,17 @@ impl Layer12Header {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// frameSize(): number | undefined { return this.isFreeFormat() ? undefined : this.sizeAt(this.bitrateKbps); }
+    /// frameSize(): number | undefined { return this.isFreeFormat() ? undefined : this.sizeAt(); }
     /// ```
     #[must_use]
     pub fn frame_size(&self) -> Option<usize> {
         // What: The `if` returns `None` for a free-format frame and
-        // `Some(self.size_at(self.bitrate_kbps))` otherwise, where `Some` wraps the present value.
+        // `Some(self.size_at())` otherwise, where `Some` wraps the present value.
         // Why: Only a table-bitrate frame has a known size from its header alone.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return this.isFreeFormat() ? undefined : this.sizeAt(this.bitrateKbps);
+        // return this.isFreeFormat() ? undefined : this.sizeAt();
         // ```
         if self.is_free_format() {
             return None;
@@ -786,9 +782,9 @@ impl Layer12Header {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return this.sizeAt(this.bitrateKbps);
+        // return this.sizeAt();
         // ```
-        return Some(self.size_at(self.bitrate_kbps));
+        return Some(self.size_at());
     }
 
     /// What:
