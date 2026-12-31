@@ -76,7 +76,8 @@ const STALE_CACHE_AGE_MS = 2 * 60 * 60 * 1_000;
 
 /**
  Onionoo response fixture holding one port-443 IPv4 endpoint, one non-443
- endpoint, and one port-443 IPv6 endpoint; the expected CIDR list follows from it.
+ endpoint, one port-443 IPv6 endpoint, and texts that are no address; the expected
+ CIDR list follows from it.
  */
 const ONIONOO_RESPONSE_SOURCE = JSON.stringify({
   relays: [{
@@ -84,6 +85,10 @@ const ONIONOO_RESPONSE_SOURCE = JSON.stringify({
       '192.0.2.1:443',
       '192.0.2.2:9001',
       '[2001:db8::1]:443',
+      // None of these is an address, and the second would open the firewall to everything.
+      'relay.example:443',
+      '0.0.0.0/0,192.0.2.3:443',
+      '[::/0,2001:db8::2]:443',
     ],
   },],
 },);

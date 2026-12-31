@@ -121,10 +121,9 @@ export function exportTargetsForSubpath({
     );
     return targetStringsOf(exportsField[key],)
       .map(function substituteWildcard(target: string,): string {
-        return target.replace(
-          '*',
-          captured,
-        );
+        // Node puts the captured text at every star of the target, and as it is, with no meaning given to a `$` in it.
+        return target.split('*',)
+          .join(captured,);
       },);
   }
   return [];

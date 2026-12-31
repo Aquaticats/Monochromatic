@@ -51,12 +51,11 @@ const SEGMENTS_THAT_LEAVE_THE_FOLDER: ReadonlySet<string> = new Set<string>([
 
 /**
  What a path may end with in a sentence and still name its file: a full stop, or the separator of a folder the sentence ends on.
-
- The regex is one character class with one quantifier and an end anchor, so it is linear in the run of path characters it is given
- and backtracks nowhere.
  */
-// oxlint-disable-next-line no-restricted-syntax/no-regex -- one character class anchored at the end of a path word, linear.
-const PUNCTUATION_AFTER_A_PATH = /[./]+$/u;
+const PUNCTUATION_AFTER_A_PATH: ReadonlySet<string> = new Set([
+  '.',
+  PATH_SEPARATOR,
+],);
 
 //endregion Constants
 
@@ -121,10 +120,14 @@ export function pathsTheReportNames({ reportText, }: { readonly reportText: stri
  ```
  */
 function withoutPunctuationAfterAPath({ written, }: { readonly written: string },): string {
-  return written.replace(
-    PUNCTUATION_AFTER_A_PATH,
-    '',
-  );
+  // Read from the end, so a long run of full stops costs its length once and not once for each of its characters.
+  for (let end = written.length; end > 0; end -= 1) {
+    if (!PUNCTUATION_AFTER_A_PATH.has(written.charAt(end - 1,),)) return written.slice(
+      0,
+      end,
+    );
+  }
+  return '';
 }
 
 /**
