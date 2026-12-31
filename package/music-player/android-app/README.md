@@ -882,7 +882,9 @@ They cover the Compose call sites that no pure function can reach:
   the keyboard ring sits just inside the rounded row (outer ring at the edge,
   near ring inside it,
   corner bare),
-  and the row clips its indication to the rounded shape.
+  the row clips its indication to the rounded shape,
+  and the result of the playing song starts with a 4 dp `primary` bar along its rounded shape's start edge and a bold
+  title while the other rows stay plain.
   The window insets are dispatched to the composition root with `ViewCompat.dispatchApplyWindowInsets`,
   and keyboard focus needs `InputModeManager.requestInputMode(InputMode.Keyboard)` first,
   because a Compose test starts in touch mode,
@@ -2913,6 +2915,13 @@ centered in the same 48 dp slot as Back (D58),
 and a rounded 21.3 dp shape that starts 8 dp before the content
 and carries the press indication and the keyboard ring just inside its edge (D117,
 D120).
+The result of the current track carries the track list's mark (D36):
+a 4 dp `primary` bar on the start edge of its rounded shape,
+drawn by
+[`PlayingRowBar.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PlayingRowBar.kt),
+and a bold title.
+Its activation pauses or resumes the music (D73,
+D127).
 The empty and no-result states put a 32 dp magnifier in a 72 dp `secondaryContainer` circle
 above a `titleMedium` title at weight 500.
 They start 72 dp under the divider on both panels,
