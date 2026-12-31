@@ -1725,6 +1725,10 @@
         "kind": "workspace",
         "path": "package/env-local-json/core"
       },
+      "@monochromatic-dev/fs-path-tool-folders": {
+        "kind": "workspace",
+        "path": "package/fs-path/tool-folders"
+      },
       "@monochromatic-dev/logger-core": {
         "kind": "workspace",
         "path": "package/logger/core"
@@ -4303,6 +4307,10 @@
         "kind": "workspace",
         "path": "package/fs-path/core"
       },
+      "@monochromatic-dev/fs-path-tool-folders": {
+        "kind": "workspace",
+        "path": "package/fs-path/tool-folders"
+      },
       "@monochromatic-dev/gradle-switch-library-sites": {
         "kind": "workspace",
         "path": "package/gradle/switch-library-sites"
@@ -6821,6 +6829,10 @@
         "kind": "workspace",
         "path": "package/container-limit/core"
       },
+      "@monochromatic-dev/fs-path-tool-folders": {
+        "kind": "workspace",
+        "path": "package/fs-path/tool-folders"
+      },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
@@ -6962,6 +6974,10 @@
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
         "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/fs-path-tool-folders": {
+        "kind": "workspace",
+        "path": "package/fs-path/tool-folders"
       },
       "@monochromatic-dev/logger-core": {
         "kind": "workspace",
