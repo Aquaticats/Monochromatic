@@ -271,7 +271,7 @@ the update-host list is enforced by `wg-quicker`'s route watcher
   so `exec -a pi /usr/bin/curl` does not match,
   and a checkout of that package runs the same entry and matches too.
   Tests read the root and package `BUILD` files,
-  the verb grammar in `package/chromapm/cli/src/toolchain/verb_grammar.rs` and `cli.rs`,
+  the verb grammar in `package/chromapm/cli/src/toolchain/verb_grammar.rs` with the file its other verbs stand in and `cli.rs`,
   and the launcher script.
   They fail when a fetching task or verb is missing from the list,
   when a listed name no longer exists,
