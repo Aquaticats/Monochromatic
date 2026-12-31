@@ -301,6 +301,7 @@ pub(crate) fn track_rows_with_lines(
                 supporting: SharedString::from(row.supporting.as_str()),
                 current: row.current,
                 index: row.index,
+                title_wrapped: row_lines.title > 1,
                 title_cut: row_lines.title_cut,
                 supporting_cut: row_lines.supporting_cut,
             };

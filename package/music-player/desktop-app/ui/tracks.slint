@@ -22,6 +22,8 @@ export struct TrackListRow {
     current: bool,
     // Library index that `play` and `open-menu` report back. Ignored for headers.
     index: int,
+    // Whether the title takes a second line, so a row without a caption starts 12 px down like one with a caption.
+    title-wrapped: bool,
     // Whether the title needs more than two lines, so it ends in an ellipsis on the second and gets the full-name tooltip.
     title-cut: bool,
     // Whether the supporting line or header count needs more than two lines and gets the full-text tooltip.
@@ -481,10 +483,10 @@ export component TrackListPane inherits Rectangle {
                         height: parent.height;
                         padding-left: root.text-inset;
                         padding-right: root.text-inset;
-                        padding-top: entry.supporting == "" && title-text.preferred-height <= root.title-line + 0.01px ? 0px : 12px;
+                        padding-top: entry.supporting == "" && !entry.title-wrapped ? 0px : 12px;
                         padding-bottom: 0px;
                         // A row without a second line centers its title in the 48 px target; one with a second line starts 12 px down.
-                        alignment: entry.supporting == "" ? LayoutAlignment.center : LayoutAlignment.start;
+                        alignment: entry.supporting == "" && !entry.title-wrapped ? LayoutAlignment.center : LayoutAlignment.start;
                         spacing: 2px;
 
                         // Up to two lines (D207); a name that needs more ends in an ellipsis on the second line. The full

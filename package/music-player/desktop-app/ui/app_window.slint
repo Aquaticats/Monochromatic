@@ -64,9 +64,13 @@ export component AppWindow inherits Window {
         // The list measures its names at the width of the pane that is now on screen.
         TrackLayout.pane-width-changed(root.unfolded ? root.width / 2 : root.width);
     }
-    // A width change keeps the folded and the unfolded list wrapped at their own widths (D207).
+    // A width change keeps the folded and the unfolded list wrapped at their own widths (D207), and tells an open
+    // File details dialog so it lays out again.
     changed width => {
         TrackLayout.pane-width-changed(root.unfolded ? root.width / 2 : root.width);
+        if (root.details-open) {
+            root.details-layout-changed();
+        }
     }
 
     // Settings on a wide window (D110): the list pane takes the default split ratio 0.3636 of the window width, rounded
@@ -440,11 +444,6 @@ export component AppWindow inherits Window {
             key-scope.focus();
             Focus.return-to = root.details-return-stop;
             Focus.return-tick += 1;
-        }
-    }
-    changed width => {
-        if (root.details-open) {
-            root.details-layout-changed();
         }
     }
     callback menu-request(int);
