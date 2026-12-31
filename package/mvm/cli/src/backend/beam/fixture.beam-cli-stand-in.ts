@@ -350,6 +350,12 @@ type StandInWorld = {
    */
   readonly phaseSendCounts?: Readonly<Record<string, number>>;
   /**
+   Claim files of sendings the case holds back before they claim, kept by the
+   stand-in itself. A start question calls only these absent; any other sending
+   claims as soon as its program runs, however slowly this machine starts it.
+   */
+  readonly claimsHeldBack?: readonly string[];
+  /**
    How many `test -e` questions the stand-in holds without answering before it
    answers normally.
    */
@@ -1513,6 +1519,71 @@ async function claimPhaseStart({
 }
 
 /**
+ Notes that one sending has arrived and does not claim its phase yet, so a start
+ question may call its claim absent.
+
+ @param claimPath - guest claim file path, absent when the script has no claim
+ */
+async function noteClaimHeldBack(claimPath: string | typeof NO_CLAIM_PATH,): Promise<void> {
+  if ((typeof claimPath) === 'symbol')
+    return;
+  await editWorld(function addHeldBack(current,) {
+    return {
+      ...current,
+      claimsHeldBack: [
+        ...(current.claimsHeldBack ?? []),
+        claimPath,
+      ],
+    };
+  },);
+}
+
+/**
+ Reads one claim file for a start question, waiting while its sending is still
+ being started: mvm asks after a short wait, and on a slow machine the program of
+ the sending itself may not run yet.
+
+ @param guestPath - guest claim file path the question names
+
+ @param name - full machine name
+
+ @returns the claim, or {@link NO_SAVED_FILE} once its sending is known to be held back
+ */
+async function claimOnceItsSendingRuns({
+  guestPath,
+  name,
+}: {
+  readonly guestPath: string;
+  readonly name: string;
+},): Promise<Buffer | typeof NO_SAVED_FILE> {
+  /**
+   When this bounded wait gives up.
+   */
+  const deadline = Date.now() + LAST_RESORT_MS;
+  while (Date.now() < deadline) {
+    /**
+     World as it stands now.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- one look at a time
+    const world = await readWorld();
+    /**
+     Claim as it stands now.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- one look at a time
+    const saved = await readGuestFile({
+      guestPath,
+      name,
+      world,
+    },);
+    if ((saved !== NO_SAVED_FILE) || (world.claimsHeldBack ?? []).includes(guestPath,))
+      return saved;
+    // oxlint-disable-next-line no-await-in-loop -- one pause between looks
+    await delay(PHASE_LOOK_MS,);
+  }
+  return NO_SAVED_FILE;
+}
+
+/**
  Records that one phase command actually ran in the stand-in's state.
 
  @param contains - scenario text naming the phase
@@ -1826,6 +1897,24 @@ async function vmExec({
    Whatever this command wrote on standard input.
    */
   const input = await readStdin();
+  /**
+   Script this command runs through a shell.
+   */
+  const script = command[2] ?? '';
+  /**
+   Whether the case itself says how this phase starts.
+   */
+  const startIsScripted = (world.phaseSends ?? []).some(function namesPhase(entry,) {
+    return script.includes(entry.contains,);
+  },);
+  if ((!startIsScripted) && ((await claimPhaseStart({
+    claimPath: claimPathFromScript(script,),
+    name,
+    token: claimTokenFromScript(script,),
+  },)) === 'taken')) {
+    answerClaimTaken(asJson,);
+    return;
+  }
   if (world.execContainsReplies !== undefined) {
     /**
      Reply matching this command body, when one is scripted.
@@ -1909,10 +1998,9 @@ async function vmExec({
     /**
      Saved claim file, or the absent sentinel.
      */
-    const saved = await readGuestFile({
+    const saved = await claimOnceItsSendingRuns({
       guestPath,
       name,
-      world,
     },);
     if (saved === NO_SAVED_FILE) {
       answerJson({
@@ -2291,6 +2379,7 @@ async function vmExec({
     };
     if (((phaseEntry.behavior === 'never-starts') && (sendIndex === 0))
       || (phaseEntry.behavior === 'never-starts-always')) {
+      await noteClaimHeldBack(claimPath,);
       await heldUntilReleased(stateDirectory,);
       return;
     }
@@ -2320,6 +2409,7 @@ async function vmExec({
     }
     if (phaseEntry.behavior === 'first-holds-second-fails') {
       if (sendIndex === 0) {
+        await noteClaimHeldBack(claimPath,);
         await waitForPhaseSends({
           atLeast: 2,
           contains: phaseEntry.contains,
@@ -2368,6 +2458,7 @@ async function vmExec({
     }
     if (phaseEntry.behavior === 'starts-late') {
       if (sendIndex === 0) {
+        await noteClaimHeldBack(claimPath,);
         await waitForPhaseSends({
           atLeast: 2,
           contains: phaseEntry.contains,
