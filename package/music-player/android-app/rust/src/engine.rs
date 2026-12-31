@@ -402,6 +402,28 @@ impl Engine {
     }
 
     /// What:
+    ///      `pub fn new()` on a host test build starts an engine over the test's stand-in output.
+    /// Why:
+    ///      The host tests call the JNI entries Kotlin calls,
+    ///      and those entries create their engine through `Engine::new`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static new(): Engine { return Engine.spawnWithOutput(new FakeSpeaker()); }
+    /// ```
+    #[cfg(all(test, not(target_os = "android")))]
+    pub fn new() -> Result<Engine, std::io::Error> {
+        // What:     `FakeSpeaker::default()` makes the stand-in output the engine's tests hear through.
+        // Why:      The host has no AAudio; the test calls only state that needs no sound.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return Engine.spawnWithOutput(new FakeSpeaker());
+        // ```
+        return Engine::spawn_with_output(engine_worker::test_output::FakeSpeaker::default());
+    }
+
+    /// What:
     ///      `pub(crate) fn spawn_with_output<O>(output: O) -> Result<Engine, std::io::Error>`.
     ///  `<O>` is a type parameter for the output;
     ///  `AudioOutput + Send + 'static` says it opens outputs,

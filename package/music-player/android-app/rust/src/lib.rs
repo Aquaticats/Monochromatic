@@ -102,7 +102,7 @@ mod engine;
 /// ```ts
 /// import "./engine_jni"; // its exports register themselves
 /// ```
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 mod engine_jni;
 /// The entries Kotlin calls to read the next track ahead.
 /// Compiled for the tests on the host too,
@@ -120,13 +120,13 @@ mod engine_jni_read_ahead;
 /// ```ts
 /// import "./engine_jni_read_stopped";
 /// ```
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 mod engine_jni_read_stopped;
 /// Closing every file this process holds on a card or drive that is about to be taken away.
 #[cfg(any(target_os = "android", test))]
 mod files_on_a_leaving_volume;
 /// The entry Kotlin calls for that.
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 mod files_on_a_leaving_volume_jni;
 /// Takes the interrupt of the volume service before it ends the process.
 /// Also compiled for the tests on Linux,

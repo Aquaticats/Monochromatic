@@ -55,6 +55,7 @@ use crate::engine;
 /// ```ts
 /// import * as logging from "./logging";
 /// ```
+#[cfg(target_os = "android")]
 use crate::logging;
 /// What:
 ///      `use jni::EnvUnowned;` imports the per-call interface pointer the JVM passes
@@ -171,6 +172,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     // }
     // ```
     // Install the logcat subscriber once (idempotent) before any native work logs.
+    #[cfg(target_os = "android")]
     logging::init();
     match engine::Engine::new() {
         // What:     `Ok(engine_value) => Box::into_raw(Box::new(engine_value)) as jlong`.
@@ -1179,3 +1181,8 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeCan
     };
     return crate::opening_probe::can_start(std::fs::File::from(owned));
 }
+
+/// The test that calls the exported entries on a released engine handle.
+#[cfg(test)]
+#[path = "engine_jni_tests.rs"]
+mod tests;
