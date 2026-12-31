@@ -18,26 +18,68 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
 import dev.monochromatic.musicplayer.HostKeyLocalReveal
 import dev.monochromatic.musicplayer.HostKeyLocalRevealFolder
 import dev.monochromatic.musicplayer.LocalPlayingIndex
 import dev.monochromatic.musicplayer.LocalTrackRowLines
+import dev.monochromatic.musicplayer.TRACK_LIST_TAG
+import dev.monochromatic.musicplayer.core.TemplateBridge
 import dev.monochromatic.musicplayer.core.TrackListEntry
 import dev.monochromatic.musicplayer.core.TrackMeasure
 import dev.monochromatic.musicplayer.core.TrackRowLineSource
 import dev.monochromatic.musicplayer.trackListPane
 import java.util.concurrent.ConcurrentHashMap
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+/** Template whose supporting line is the file extension, so every invented row shows `mp3`. */
+private const val EXTENSION_LINE_TEMPLATE: String = "\$mi(ext)\$"
+
+/** The supporting line that [EXTENSION_LINE_TEMPLATE] gives the invented `.mp3` rows. */
+private const val EXTENSION_LINE: String = "mp3"
+
+/** Rows of the long page the first-frame scroll and scroll-step cases draw. */
+private const val ROW_LINE_PAGE_ROWS: Int = 64
+
+/** Row of the long page a case opens the list on. */
+private const val OPENING_MIDDLE_ROW: Int = 5_000
+
+/** Extra rows after [OPENING_MIDDLE_ROW] so the opened page extends below the screen. */
+private const val MIDDLE_PAGE_ROWS: Int = OPENING_MIDDLE_ROW + ROW_LINE_PAGE_ROWS
+
+/** Rows the fling case scrolls through. */
+private const val FLING_ROWS: Int = 1_000
+
+/** Rows one fling step moves, which is smaller than one block of neighboring rows. */
+private const val FLING_STEP_ROWS: Int = 10
+
+/** Rows a block of neighboring rows holds, the unit the shared crate's calls are counted in. */
+private const val EXPECTED_BLOCK_ROWS: Int = 32
+
+/** Most frames a case waits for the list to show the row it opened on. */
+private const val OPENING_FRAME_LIMIT: Int = 20
+
+/** Slack in pixels when comparing a first-frame row height with its settled height. */
+private const val HEIGHT_SLACK_PX: Float = 1f
 
 // What:     `class TrackListPaneWiringTest` groups the cases of the real track list pane.
 // Why:      The pane reads the playing index, the reveal counts and the row-line source from composition locals and
@@ -396,5 +438,208 @@ class TrackListPaneWiringTest {
         )
         show(flatPage(count = 8), HostInputs(), lines)
         assertEquals(1, countNodesWithText("mp3"))
+    }
+
+    /** Bounds in root pixels of the clickable row whose merged text includes [title]. */
+    private fun rowRect(title: String): Rect =
+        composeTestRule.onNode(hasClickAction() and hasText(title)).fetchSemanticsNode().boundsInRoot
+
+    /** Text parts of one merged semantics node, which carry the row's title and supporting line. */
+    private fun textsOf(node: SemanticsNode): List<String> =
+        node.config.getOrNull(SemanticsProperties.Text)?.map { part -> part.text }.orEmpty()
+
+    /** Visible row titles, filtered to rows whose box overlaps the list viewport. */
+    private fun shownRowTitles(): Set<String> {
+        /** Bounds of the list viewport, whose edges decide what is on screen. */
+        val viewport: Rect = composeTestRule.onNodeWithTag(TRACK_LIST_TAG).fetchSemanticsNode().boundsInRoot
+        return composeTestRule.onAllNodes(hasClickAction()).fetchSemanticsNodes()
+            .filter { node -> node.boundsInRoot.bottom > viewport.top && node.boundsInRoot.top < viewport.bottom }
+            .map { node -> textsOf(node).first() }
+            .toSet()
+    }
+
+    /** A row source over the invented `.mp3` page whose lines all come from the shared crate. */
+    private fun extensionLines(count: Int): TrackRowLineSource = TrackRowLineSource.forPage(
+        pageItems = pageItemsOf(count = count, folder = "Album"),
+        template = EXTENSION_LINE_TEMPLATE,
+        measureOf = { null },
+    )
+
+    /** Renders [entries] with the clock stopped, so the caller can inspect the first frame it asks for. */
+    private fun showWithoutAdvancing(entries: List<TrackListEntry>, inputs: HostInputs, lines: TrackRowLineSource) {
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.setContent { paneUnderTest(entries = entries, inputs = inputs, lines = lines) }
+    }
+
+    /** The first node carrying [title] that the list has drawn, or null when the row is not composed yet. */
+    private fun rowNode(title: String): SemanticsNode? =
+        composeTestRule.onAllNodes(hasClickAction() and hasText(title)).fetchSemanticsNodes().firstOrNull()
+
+    // What:     `@Test fun aRowScrollingIntoViewHasItsLineAndFinalHeightInItsFirstFrame()` checks a newly visible row.
+    // Why:      The list learned its visible rows one frame late, so a row entering the screen drew one line high and
+    //           grew in its second frame, moving every row below it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("row entering has its line and height then", () => { /* scroll one row, inspect that frame */ });
+    // ```
+    /** One row scrolled into view shows its line and settled height in the frame it first appears. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aRowScrollingIntoViewHasItsLineAndFinalHeightInItsFirstFrame() {
+        /** Inputs of a host with no track playing. */
+        val inputs = HostInputs()
+        /** Source that gives every row the extension line. */
+        val lines = extensionLines(ROW_LINE_PAGE_ROWS)
+        show(flatPage(count = ROW_LINE_PAGE_ROWS), inputs, lines)
+        /** Titles on screen before the scroll. */
+        val shownBefore: Set<String> = shownRowTitles()
+        /** Title of the first row below the screen before the scroll. */
+        val entering: String = (0 until ROW_LINE_PAGE_ROWS).map { track -> titleOf(track) }
+            .first { title -> title !in shownBefore }
+        /** One row pitch in pixels, which the scroll moves the list by. */
+        val pitch: Float = rowRect(titleOf(0)).height
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.onNodeWithTag(TRACK_LIST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { scroll ->
+            scroll(0f, pitch)
+        }
+        composeTestRule.mainClock.advanceTimeByFrame()
+        /** Row that entered, as drawn in the frame it first appears. */
+        val first: SemanticsNode = rowNode(entering) ?: error("the row $entering did not appear in the scroll frame")
+        /** Height of the entering row in that first frame. */
+        val firstHeight: Float = first.boundsInRoot.height
+        /** Whether that first frame already carries its supporting line. */
+        val lineInFirstFrame: Boolean = textsOf(first).contains(EXTENSION_LINE)
+        composeTestRule.mainClock.autoAdvance = true
+        composeTestRule.waitForIdle()
+        /** Height of the same row once every line has arrived. */
+        val settledHeight: Float = rowRect(entering).height
+        assertTrue("the entering row shows its line in its first frame", lineInFirstFrame)
+        assertEquals("the entering row's first-frame height", settledHeight, firstHeight, HEIGHT_SLACK_PX)
+    }
+
+    // What:     `@Test fun aListOpeningInItsMiddleDrawsItsRowsCompleteInTheirFirstFrame()` checks the opening frame.
+    // Why:      The warm-up batch held only the first rows of the page, so every row around a far playing track had no
+    //           line in the frame the list first showed them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("opening at row 5000", () => { render(playing = 6000); /* inspect first row frame */ });
+    // ```
+    /** Every row the list shows around row 5000 has its line and settled height in its first frame. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aListOpeningInItsMiddleDrawsItsRowsCompleteInTheirFirstFrame() {
+        /** Inputs of a host playing the far track. */
+        val inputs = HostInputs()
+        inputs.playing.value = libraryIndexOf(OPENING_MIDDLE_ROW)
+        /** Source that gives every row the extension line. */
+        val lines = extensionLines(MIDDLE_PAGE_ROWS)
+        showWithoutAdvancing(flatPage(count = MIDDLE_PAGE_ROWS), inputs, lines)
+        /** Title of the far row the page opens on. */
+        val target: String = titleOf(OPENING_MIDDLE_ROW)
+        /** The row node in the first frame it is composed, or null while it is not shown yet. */
+        var targetNode: SemanticsNode? = rowNode(target)
+        var frames = 0
+        while (targetNode == null && frames < OPENING_FRAME_LIMIT) {
+            composeTestRule.mainClock.advanceTimeByFrame()
+            frames += 1
+            targetNode = rowNode(target)
+        }
+        assertNotNull("the list opened on row $OPENING_MIDDLE_ROW within $OPENING_FRAME_LIMIT frames", targetNode)
+        /** Titles of the rows the list shows in that first frame. */
+        val firstTitles: Set<String> = shownRowTitles()
+        /** Height in the first frame of each shown row, by title. */
+        val firstHeights: Map<String, Float> = firstTitles.associateWith { title -> rowRect(title).height }
+        /** Whether every shown row already carries its supporting line in that first frame. */
+        val missingLine: List<String> = firstTitles.filter { title ->
+            val node: SemanticsNode = rowNode(title) ?: error("the row $title disappeared")
+            !textsOf(node).contains(EXTENSION_LINE)
+        }
+        composeTestRule.mainClock.autoAdvance = true
+        composeTestRule.waitForIdle()
+        /** Settled height of each shown row, read after every frame ran. */
+        val settledHeights: Map<String, Float> = firstTitles.associateWith { title -> rowRect(title).height }
+        assertEquals("rows missing their line in the first frame of the middle page", emptyList<String>(), missingLine)
+        for ((title, firstHeight) in firstHeights) {
+            assertEquals(
+                "first-frame height of $title",
+                settledHeights.getValue(title),
+                firstHeight,
+                HEIGHT_SLACK_PX,
+            )
+        }
+    }
+
+    // What:     `@Test fun aScrollStepReadsNoRowLineAgainInsideItsBlock()` checks the cost of a one-row scroll.
+    // Why:      A new map per scroll step made every row in view read its line again and compose again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("scroll step reads no line again", () => { const before = reads(); scroll(row); expect(reads()).toEqual(before); });
+    // ```
+    /** Scrolling one row inside a block reads no row's line again, so no row on screen composes again. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aScrollStepReadsNoRowLineAgainInsideItsBlock() {
+        /** Count of measure reads per library index. */
+        val reads = ConcurrentHashMap<Int, Int>()
+        /** Source whose every row read is counted. */
+        val lines = TrackRowLineSource.forPage(
+            pageItems = pageItemsOf(count = ROW_LINE_PAGE_ROWS, folder = "Album"),
+            template = EXTENSION_LINE_TEMPLATE,
+            measureOf = { index ->
+                reads.merge(index, 1, Int::plus)
+                TrackMeasure(durationSec = 1.0)
+            },
+        )
+        show(flatPage(count = ROW_LINE_PAGE_ROWS), HostInputs(), lines)
+        /** Reads made while the list first drew its rows. */
+        val before: Map<Int, Int> = reads.toMap()
+        /** One row pitch in pixels. */
+        val pitch: Float = rowRect(titleOf(0)).height
+        composeTestRule.onNodeWithTag(TRACK_LIST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { scroll ->
+            scroll(0f, pitch)
+        }
+        composeTestRule.waitForIdle()
+        assertEquals("rows whose line is read again for one row of scroll", before, reads.toMap())
+    }
+
+    // What:     `@Test fun aFlingThroughAThousandRowsCallsTheCrateOncePerBlock()` counts the JNI crossings.
+    // Why:      Lines still come from the shared crate in few calls; a batch per row or per scroll step would cross
+    //           the border far more often than one call for each block of neighboring rows.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("fling calls per block", () => { const calls = count(); scrollThrough(1000); expect(calls).toBeLessThanOrEqual(...); });
+    // ```
+    /** Scrolling through a thousand rows crosses the crate once per block of neighboring rows, not per step. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aFlingThroughAThousandRowsCallsTheCrateOncePerBlock() {
+        /** Source whose lines all cross the shared crate's border. */
+        val lines = extensionLines(FLING_ROWS)
+        TemplateBridge.callCount = 0
+        show(flatPage(count = FLING_ROWS), HostInputs(), lines)
+        /** One row pitch in pixels. */
+        val pitch: Float = rowRect(titleOf(0)).height
+        /** Pixels one fling step moves the list. */
+        val stepPx: Float = pitch * FLING_STEP_ROWS
+        var steps = 0
+        /** Most steps that could still be needed to reach the last row. */
+        val mostSteps: Int = FLING_ROWS / FLING_STEP_ROWS + FLING_STEP_ROWS
+        while (countNodesWithText(titleOf(FLING_ROWS - 1)) == 0 && steps < mostSteps) {
+            composeTestRule.onNodeWithTag(TRACK_LIST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { scroll ->
+                scroll(0f, stepPx)
+            }
+            composeTestRule.waitForIdle()
+            steps += 1
+        }
+        assertTrue(
+            "the fling reached the last row",
+            countNodesWithText(titleOf(FLING_ROWS - 1)) > 0,
+        )
+        /** Calls the shared crate received while the list opened and scrolled through those rows. */
+        val calls: Long = TemplateBridge.callCount
+        println("row line calls across $FLING_ROWS rows: $calls")
+        /** Blocks of neighboring rows the fling could touch. */
+        val blocks: Int = (FLING_ROWS + EXPECTED_BLOCK_ROWS - 1) / EXPECTED_BLOCK_ROWS
+        assertTrue("crate calls across $FLING_ROWS rows: $calls, at most one per block ($blocks)", calls <= blocks.toLong())
     }
 }
