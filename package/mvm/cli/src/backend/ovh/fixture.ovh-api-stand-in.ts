@@ -42,6 +42,7 @@ import {
   type OvhSshKey,
 } from '../../../dist/final/node/index.mjs';
 import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 //region Constants
 
@@ -665,7 +666,7 @@ export async function installEnv({
     MVM_OVH_PROJECT_ID: STAND_IN_PROJECT,
     MVM_OVH_DATA_DIR: dir,
     MVM_OVH_SSH_COMMAND: JSON.stringify(sshCommand ?? [
-      process.execPath,
+      STAND_IN_RUNTIME,
       FAKE_SSH_PATH,
     ],),
     MVM_FAKE_OVH_SSH_CALLS: join(
