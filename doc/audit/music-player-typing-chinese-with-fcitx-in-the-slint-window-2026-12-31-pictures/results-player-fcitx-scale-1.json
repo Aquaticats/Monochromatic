@@ -1,0 +1,160 @@
+{
+  "program": "/home/user/Monochromatic/.claude/worktrees/player-what-the-review-of-2026-12-31-found/package/music-player/desktop-app/target/debug/music-player",
+  "kind": "player",
+  "method": "fcitx",
+  "scale": "1",
+  "fields": {
+    "search": {
+      "compose": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "grow": {
+        "error": "Error: timed out waiting for preedit ni"
+      },
+      "backspace": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "space-chooses": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "digit-chooses": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "enter-chooses": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "escape": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "click-elsewhere": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "song-change": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "resize": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "single-keys": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "search-while-composing": {
+        "error": "Error: timed out waiting for preedit nihao"
+      }
+    },
+    "template-one-line": {
+      "compose": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "grow": {
+        "error": "Error: timed out waiting for preedit ni"
+      },
+      "backspace": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "space-chooses": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "digit-chooses": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "enter-chooses": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "escape": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "click-elsewhere": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "song-change": {
+        "note": "no song control is visible beside this field"
+      },
+      "resize": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "single-keys": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "search-while-composing": {
+        "note": "only Search shows results beside this field"
+      }
+    },
+    "template-several-lines": {
+      "compose": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "grow": {
+        "error": "Error: timed out waiting for preedit ni"
+      },
+      "backspace": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "space-chooses": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "digit-chooses": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "enter-chooses": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "escape": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "click-elsewhere": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "song-change": {
+        "note": "no song control is visible beside this field"
+      },
+      "resize": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "single-keys": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "search-while-composing": {
+        "note": "only Search shows results beside this field"
+      }
+    },
+    "number-stepper": {
+      "compose": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "grow": {
+        "error": "Error: timed out waiting for preedit ni"
+      },
+      "backspace": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "space-chooses": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "digit-chooses": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "enter-chooses": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "escape": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "click-elsewhere": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "song-change": {
+        "note": "no song control is visible beside this field"
+      },
+      "resize": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "single-keys": {
+        "error": "Error: timed out waiting for preedit nihao"
+      },
+      "search-while-composing": {
+        "note": "only Search shows results beside this field"
+      }
+    }
+  }
+}
