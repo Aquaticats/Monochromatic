@@ -17,6 +17,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
+  chmod,
   mkdir,
   readFile,
   readdir,
@@ -225,18 +226,34 @@ const PRIVILEGED_COMMANDS = [
 ] as const;
 
 /**
+ Shell functions that write one JSON string or one JSON array of words, with backslashes and quotes escaped.
+ */
+const SHELL_JSON_FUNCTIONS = `
+json_escape() {
+  local text="$1"
+  text="\${text//\\\\/\\\\\\\\}"
+  text="\${text//"/\\\\"}"
+  printf '%s' "$text"
+}
+json_words() {
+  local first=1
+  local word
+  printf '['
+  for word in "$@"; do
+    if [ "$first" = 1 ]; then first=0; else printf ','; fi
+    printf '"%s"' "$(json_escape "$word")"
+  done
+  printf ']'
+}
+`;
+
+/**
  Source of the stand-in `sudo`: records its arguments and runs the named command from the stand-ins on `PATH`, so each
  command is a stand-in of its own.
  */
-const FAKE_SUDO_SOURCE = `
-const { spawnSync } = require('node:child_process');
-const fs = require('node:fs');
-const path = require('node:path');
-const args = process.argv.slice(2);
-fs.appendFileSync(path.join(process.env.FAKE_RECORD_DIRECTORY, '${SUDO_CALLS_FILE}'), JSON.stringify(args) + '\\n');
-const result = spawnSync(args[0], args.slice(1), { stdio: 'inherit', env: process.env });
-if (result.error) { console.error(String(result.error)); process.exit(1); }
-process.exit(result.status ?? 1);
+const FAKE_SUDO_SOURCE = `${SHELL_JSON_FUNCTIONS}
+printf '%s\\n' "$(json_words "$@")" >> "$FAKE_RECORD_DIRECTORY/${SUDO_CALLS_FILE}"
+exec "$@"
 `;
 
 /**
@@ -244,14 +261,11 @@ process.exit(result.status ?? 1);
  `FAKE_TEST_STATUS` (1, not a character device, unless set), and fails when `FAKE_FAIL_PROGRAM` names it.
  */
 function privilegedCommandSource(name: string,): string {
-  return `
-const fs = require('node:fs');
-const path = require('node:path');
-const args = process.argv.slice(2);
-fs.appendFileSync(path.join(process.env.FAKE_RECORD_DIRECTORY, '${COMMAND_CALLS_FILE}'), JSON.stringify({ program: ${JSON.stringify(name,)}, args }) + '\\n');
-if (${JSON.stringify(name,)} === '${TEST_PROGRAM}') process.exit(Number(process.env.FAKE_TEST_STATUS ?? 1));
-if (process.env.FAKE_FAIL_PROGRAM === ${JSON.stringify(name,)}) process.exit(Number(process.env.FAKE_FAIL_STATUS ?? 1));
-process.exit(0);
+  return `${SHELL_JSON_FUNCTIONS}
+printf '{"program":"%s","args":%s}\\n' '${name}' "$(json_words "$@")" >> "$FAKE_RECORD_DIRECTORY/${COMMAND_CALLS_FILE}"
+if [ '${name}' = '${TEST_PROGRAM}' ]; then exit "\${FAKE_TEST_STATUS:-1}"; fi
+if [ "\${FAKE_FAIL_PROGRAM:-}" = '${name}' ]; then exit "\${FAKE_FAIL_STATUS:-1}"; fi
+exit 0
 `;
 }
 
@@ -259,13 +273,49 @@ process.exit(0);
  Source of the stand-in `df`: answers `FAKE_DF_STATUS` (0 unless set), and prints `FAKE_DF_AVAIL` as the available bytes.
  */
 const FAKE_DF_SOURCE = `
-const status = Number(process.env.FAKE_DF_STATUS ?? 0);
-if (status !== 0) {
-  process.stderr.write('df: /cache: No such file or directory\\n');
-  process.exit(status);
-}
-process.stdout.write('Avail\\n' + (process.env.FAKE_DF_AVAIL ?? '${PLENTY_OF_CACHE_BYTES}') + '\\n');
+status="\${FAKE_DF_STATUS:-0}"
+if [ "$status" != 0 ]; then
+  printf 'df: /cache: No such file or directory\\n' >&2
+  exit "$status"
+fi
+printf 'Avail\\n%s\\n' "\${FAKE_DF_AVAIL:-${PLENTY_OF_CACHE_BYTES}}"
 `;
+
+/**
+ Writes one shell stand-in program into the fixture's programs folder.
+
+ @param fixture - Disposable runner
+
+ @param name - File name on `PATH`
+
+ @param source - Shell script source, without the interpreter line
+ */
+async function writeShellProgram({
+  fixture,
+  name,
+  source,
+}: {
+  readonly fixture: StepFixture;
+  readonly name: string;
+  readonly source: string;
+},): Promise<void> {
+  /**
+   Where the program stands, in the folder that comes first on `PATH`.
+   */
+  const path = join(
+    fixture.root,
+    'programs',
+    name,
+  );
+  await writeFile(
+    path,
+    `#!/bin/bash\n${source}`,
+  );
+  await chmod(
+    path,
+    0o755,
+  );
+}
 
 /**
  Writes every stand-in program of this step into the fixture's programs folder.
@@ -274,11 +324,13 @@ process.stdout.write('Avail\\n' + (process.env.FAKE_DF_AVAIL ?? '${PLENTY_OF_CAC
  */
 async function writeStandIns(fixture: StepFixture,): Promise<void> {
   await Promise.all([
-    fixture.writeProgram({
+    writeShellProgram({
+      fixture,
       name: 'sudo',
       source: FAKE_SUDO_SOURCE,
     },),
-    fixture.writeProgram({
+    writeShellProgram({
+      fixture,
       name: 'df',
       source: FAKE_DF_SOURCE,
     },),
@@ -291,7 +343,8 @@ async function writeStandIns(fixture: StepFixture,): Promise<void> {
       source: FAKE_CGROUP_PROGRAM_SOURCE,
     },),
     ...PRIVILEGED_COMMANDS.map(function writeCommand(name: string,) {
-      return fixture.writeProgram({
+      return writeShellProgram({
+        fixture,
         name,
         source: privilegedCommandSource(name,),
       },);

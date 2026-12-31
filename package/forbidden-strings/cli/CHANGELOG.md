@@ -4,7 +4,7 @@ What changes for users of the `forbidden-strings` crate,
 newest first,
 for every version published on crates.io.
 
-## Unreleased
+## 0.8.0
 
 `--all` now honors `.gitignore` in a directory with no Git repository above it,
 instead of scanning files the ignore file excludes.

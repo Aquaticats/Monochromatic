@@ -543,6 +543,7 @@ await describe({
               'files(name="b", sources=[":a"])',
             ].join('\n',);
             const read = buildDeclarationsOf(text,);
+            expect(buildDeclarationsOf(text,),).toBe(read,);
             expect(read.present,).toBe(true,);
             if (!read.present) return;
             expect(read.value

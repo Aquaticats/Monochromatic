@@ -512,18 +512,23 @@ await describe({
            Both calls running at once.
            */
           const host = await hostEntry();
+          /**
+           Answers once the first call holds the host and starts making the base.
+           */
+          const firstMakes = Promise.withResolvers<void>();
           const firstCall = hyperVBaseOf({
             host,
             onLine: function collect(line,) {
               firstLines.push(line,);
+              if (line.startsWith('making the Hyper-V base',))
+                firstMakes.resolve();
             },
           },);
-          await new Promise<void>(function pause(resolve,) {
-            setTimeout(
-              resolve,
-              150,
-            );
-          },);
+          // A first call that ends without making the base ends the wait too, and the checks of its lines then fail.
+          await Promise.race([
+            firstMakes.promise,
+            firstCall,
+          ],);
           const secondCall = hyperVBaseOf({
             host,
             onLine: function collect(line,) {
