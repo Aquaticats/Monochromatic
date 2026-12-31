@@ -37,6 +37,7 @@ import {
 } from './fixture.wait-for-systemd-run-calls.ts';
 import { installCompiledProgramBuilder, } from './fixture.compiled-program-builder.ts';
 import { it, } from './fixture.test-limits.ts';
+import { STAND_IN_RUNTIME, } from './fixture.stand-in-runtime.ts';
 
 //region Disposable home and stand-ins
 
@@ -58,7 +59,7 @@ const PODMAN_STATE = join(home, 'fake-podman-state',);
 await mkdir(PODMAN_STATE, { recursive: true, },);
 process.env.MVM_FAKE_PODMAN_DIR = PODMAN_STATE;
 process.env.MVM_PODMAN_COMMAND = JSON.stringify([
-  process.execPath,
+  STAND_IN_RUNTIME,
   join(import.meta.dirname, 'fixture.fake-podman.ts',),
 ],);
 /**

@@ -20,6 +20,7 @@ import {
 
 import { readHostNoteFiles, } from '../../../dist/final/node/index.mjs';
 import { withEnv, } from './fixture.host-note-stand-in.ts';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 /**
  Longest fixed standard error the stand-in writes, above the excerpt's two ends.
@@ -85,7 +86,7 @@ await describe({
             MVM_HOST_CONNECTION_PROBE_MS: '500',
             MVM_HOST_COMMAND_TIMEOUT_MS: '30000',
             MVM_HOST_SSH_COMMAND: JSON.stringify([
-              process.execPath,
+              STAND_IN_RUNTIME,
               program,
             ],),
             XDG_RUNTIME_DIR: SHORT_RUNTIME,

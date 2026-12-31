@@ -40,6 +40,7 @@ import {
   WINDOWS_RUN_COMMIT_COMMAND_PATH,
   WINDOWS_RUN_COMMIT_SETUP_PATH,
 } from '../../windows-guest-paths.ts';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 /* oxlint-enable test-import/require-eventual-artifact */
 
 /**
@@ -6460,7 +6461,7 @@ async function main(): Promise<number> {
        Background process that holds the connection until its idle time ends.
        */
       const holder = spawn(
-        process.execPath,
+        STAND_IN_RUNTIME,
         [
           process.argv[1] ?? '',
           '--hold',

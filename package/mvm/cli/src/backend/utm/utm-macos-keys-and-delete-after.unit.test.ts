@@ -35,6 +35,7 @@ import {
   readHostNotes,
   utmBackend,
 } from '../../../dist/final/node/index.mjs';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 //region Fixtures
 
@@ -142,13 +143,13 @@ async function withWorld<T>(world: World, fn: () => Promise<T>,): Promise<T> {
     MVM_HOST_COMMAND_TIMEOUT_MS: '30000',
     MVM_HOST_CONNECTION_IDLE_SECONDS: '30',
     MVM_HOST_CONNECTION_PROBE_MS: '300',
-    MVM_HOST_SSH_COMMAND: JSON.stringify([process.execPath, SSH_STAND_IN,],),
+    MVM_HOST_SSH_COMMAND: JSON.stringify([STAND_IN_RUNTIME, SSH_STAND_IN,],),
     MVM_UTMCTL_COMMAND: JSON.stringify(['utmctl',],),
     MVM_UTMCTL_TIMEOUT_MS: '30000',
     MVM_UTM_DATA_DIR: join(world.state, 'utm-data',),
     [MACOS_BASE_BUNDLE_ENV]: world.baseBundle,
     [MACOS_LEASES_PATH_ENV]: join(world.state, 'dhcpd_leases',),
-    MVM_UTM_SSH_COMMAND: JSON.stringify([process.execPath, GUEST_SSH_STAND_IN,],),
+    MVM_UTM_SSH_COMMAND: JSON.stringify([STAND_IN_RUNTIME, GUEST_SSH_STAND_IN,],),
     MVM_UTM_MACOS_SHUTDOWN_WAIT_MS: '200',
     XDG_RUNTIME_DIR: SHORT_RUNTIME,
   };

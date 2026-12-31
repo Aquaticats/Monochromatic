@@ -39,6 +39,7 @@ import type { FixedImageSpec, } from '../dist/final/node/index.mjs';
 import { installCompiledProgramBuilder, } from './fixture.compiled-program-builder.ts';
 import { qcow2Header, } from './fixture.qcow2-header.ts';
 import { it, } from './fixture.test-limits.ts';
+import { STAND_IN_RUNTIME, } from './fixture.stand-in-runtime.ts';
 
 //region Disposable home and stand-in host tools
 
@@ -68,7 +69,7 @@ await mkdir(
 );
 process.env.MVM_FAKE_PODMAN_DIR = FAKE_PODMAN_STATE;
 process.env.MVM_PODMAN_COMMAND = JSON.stringify([
-  process.execPath,
+  STAND_IN_RUNTIME,
   join(
     import.meta.dirname,
     'fixture.fake-podman.ts',
@@ -92,7 +93,7 @@ const FAKE_VIRSH_PATH = join(
 );
 
 process.env.MVM_VIRSH_COMMAND = JSON.stringify([
-  process.execPath,
+  STAND_IN_RUNTIME,
   FAKE_VIRSH_PATH,
 ],);
 await installCompiledProgramBuilder({ home, },);

@@ -18,6 +18,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 /**
  Path of the stand-in source file.
@@ -59,7 +60,7 @@ function standInIn({
    The ended stand-in.
    */
   const ended = spawnSync(
-    process.execPath,
+    STAND_IN_RUNTIME,
     [STAND_IN_SOURCE, ...args,],
     { cwd, encoding: 'utf8', },
   );
