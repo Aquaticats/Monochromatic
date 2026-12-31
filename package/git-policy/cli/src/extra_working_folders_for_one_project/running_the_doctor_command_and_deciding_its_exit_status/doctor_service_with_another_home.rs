@@ -245,6 +245,31 @@ fn other_home_value(
     return Some(found);
 }
 
+/// Whether a byte is an ASCII digit,
+/// for the process number a process folder is named with.
+/// Why:
+///  Every entry of `/proc` whose name is not digits is no process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isDigitByte = (byte: number) => byte >= 48 && byte <= 57;
+/// ```
+fn is_digit_byte(byte: &u8) -> bool {
+    return byte.is_ascii_digit();
+}
+
+/// Whether a byte ends a word of a process's command line.
+/// Why:
+///  A process's words are separated by NUL bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isZeroByte = (byte: number) => byte === 0;
+/// ```
+fn is_zero_byte(byte: &u8) -> bool {
+    return *byte == 0;
+}
+
 /// What:
 ///  One line for each service of this repository whose home differs from `own_home`.
 /// Why:
@@ -268,7 +293,7 @@ fn lines_in(
     let mut text: String = String::new();
     for entry in listing.flatten() {
         let name: String = entry.file_name().to_string_lossy().into_owned();
-        if name.is_empty() || !name.bytes().all(|byte| return byte.is_ascii_digit()) {
+        if name.is_empty() || !name.bytes().all(is_digit_byte) {
             continue;
         }
         let Ok(pid) = name.parse::<u32>() else {
@@ -277,11 +302,18 @@ fn lines_in(
         let CommandLine::Words(bytes) = command_line_of(&entry, pid, own_user) else {
             continue;
         };
-        let words: Vec<&[u8]> = bytes.split(|byte| return *byte == 0).collect();
+        let words: Vec<&[u8]> = bytes.split(is_zero_byte).collect();
         let Some(instance) = service_instance(words.as_slice()) else {
             continue;
         };
-        if !instances.iter().any(|known| return known == &instance) {
+        let mut known_instance: bool = false;
+        for known in instances {
+            if known == &instance {
+                known_instance = true;
+                break;
+            }
+        }
+        if !known_instance {
             continue;
         }
         let Some(environment) = environment_of(entry.path().as_path()) else {

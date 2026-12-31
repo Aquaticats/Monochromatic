@@ -104,14 +104,14 @@
 //!   the names one `git worktree add` creates.
 //! - `rule_name_description.rs`:
 //!   which branch and worktree names one command creates.
-//! - `policy_real_home.rs`:
-//!   the real-home policy:
-//!   a repository whose wrapper state lives under this account's home is refused from another home.
 //! - `the_answers_a_policy_gives.rs`:
 //!   nothing found,
 //!   one finding about the command,
 //!   and the answer of a repository fact that could not be read,
 //!   which every check of this folder ends with.
+//! - `policy_real_home.rs`:
+//!   the real-home policy:
+//!   a repository whose wrapper state lives under this account's home is refused from another home.
 //! - `policy_shallow_fetch.rs`:
 //!   the shallow-fetch policy:
 //!   a fetch or pull that would cut the history every linked worktree shares is refused.
