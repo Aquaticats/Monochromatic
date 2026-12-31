@@ -1,4 +1,4 @@
-//! Progressive MP4 playback.
+//! Progressive and fragmented MP4 playback.
 //! Decode pre-roll before exposing samples,
 //! including fully trimmed AAC blocks.
 
@@ -161,7 +161,7 @@ impl<R: Read + Seek> Playback<R> {
     }
 
     pub(crate) fn duration_secs(&self) -> f64 {
-        return self.reader.clock().frames() as f64 / f64::from(self.reader.description().rate);
+        return self.reader.duration_frames().unwrap_or(0) as f64 / f64::from(self.reader.description().rate);
     }
 
     /// What:
@@ -232,7 +232,7 @@ impl<R: Read + Seek> Playback<R> {
         let history = (u64::from(info.rate) * u64::from(history_ms)).div_ceil(1000);
         // A reset now discards all AAC history, including perceptual noise.
         // An overshoot can go directly to EOF without reconstructing a tail.
-        let origin = if target >= self.reader.clock().frames() {
+        let origin = if self.reader.fully_indexed() && target >= self.reader.clock().frames() {
             target
         } else {
             target.saturating_sub(history)
