@@ -206,3 +206,30 @@ fn malformed_fields_and_unsupported_compression_do_not_claim_the_handle() {
 
 #[path = "aiff_stream_tests.rs"]
 mod stream;
+
+#[test]
+fn common_fields_report_sound_without_reading_an_audio_payload() {
+    use super::Description;
+    let plain = common(2, 48_000, 20);
+    assert!(Description::from_comm(&plain[..plain.len() - 1], false).is_err());
+    assert!(Description::from_comm(&plain, true).is_err());
+    let pcm = Description::from_comm(&plain, false).expect("AIFF");
+    assert_eq!(pcm.rate(), 48_000);
+    assert_eq!(pcm.channels(), 2);
+    assert_eq!(pcm.duration_secs(), 1.0);
+    assert_eq!(pcm.bits_per_sample(), Some(20));
+    assert_eq!(pcm.bit_rate_bps(), 48_000 * 2 * 24);
+    assert_eq!(pcm.codec_name(), "PCM");
+    assert!(!pcm.is_float());
+    for (code, name) in [(b"alaw", "A-law"), (b"ulaw", "mu-law")] {
+        let fields = [common(1, 48_000, 16), code.to_vec()].concat();
+        let law = Description::from_comm(&fields, true).expect("G.711");
+        assert_eq!(law.bits_per_sample(), None);
+        assert_eq!(law.bit_rate_bps(), 48_000 * 8);
+        assert_eq!(law.codec_name(), name);
+    }
+    let fields = [common(2, 48_000, 64), b"fl64".to_vec()].concat();
+    let float = Description::from_comm(&fields, true).expect("float");
+    assert!(float.is_float());
+    assert_eq!(float.bits_per_sample(), Some(64));
+}

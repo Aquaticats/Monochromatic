@@ -37,7 +37,7 @@ mod cues;
 /// import * as elements from "./matroska_elements";
 /// ```
 #[path = "matroska_elements.rs"]
-mod elements;
+pub mod elements;
 /// Segment clock,
 /// first audio and moving picture selection.
 #[path = "matroska_layout.rs"]

@@ -90,7 +90,7 @@ fn encoding(
 
 /// The stored width and original precision can differ,
 /// even for uncompressed sound.
-pub(super) struct Format {
+pub struct Format {
     /// Interleaved samples per frame.
     pub(super) channels: u16,
     /// Presentation length,
@@ -110,9 +110,75 @@ pub(super) struct Format {
 /// Read the fixed prefix of COMM.
 /// Skip the optional display name in the chunk walker.
 impl Format {
+    /// Parse the fixed COMM prefix without touching audio or optional descriptive text.
+    /// AIFF needs 18 bytes.
+    /// AIFF-C needs four additional bytes for the compression tag.
+    pub fn from_comm(
+        fields: &[u8],
+        aifc: bool,
+    ) -> io::Result<Self> {
+        let Some((common, extra)) = fields.split_first_chunk::<18>() else {
+            return Err(invalid("short AIFF COMM"));
+        };
+        let tag = if aifc {
+            *extra
+                .first_chunk::<4>()
+                .ok_or_else(|| return invalid("short AIFF-C compression tag"))?
+        } else {
+            *b"NONE"
+        };
+        return Self::parse(common, tag);
+    }
+
+    /// Interleaved samples per frame.
+    pub fn channels(&self) -> u16 {
+        return self.channels;
+    }
+
+    /// Whole sample frames per second.
+    pub fn rate(&self) -> u32 {
+        return self.rate;
+    }
+
+    /// Audible duration declared by COMM,
+    /// excluding block alignment bytes.
+    pub fn duration_secs(&self) -> f64 {
+        return f64::from(self.frames) / f64::from(self.rate);
+    }
+
+    /// Significant linear PCM precision.
+    /// G.711 codes do not have a fixed linear precision.
+    pub fn bits_per_sample(&self) -> Option<u32> {
+        if matches!(self.encoding, Encoding::ALaw | Encoding::MuLaw) {
+            return None;
+        }
+        let bits = self.frame_bytes / u32::from(self.channels) * u8::BITS;
+        return Some(bits - self.mask.trailing_zeros());
+    }
+
+    /// True for IEEE single and double precision.
+    pub fn is_float(&self) -> bool {
+        return matches!(self.encoding, Encoding::Float32 | Encoding::Float64);
+    }
+
+    /// Exact data rate from the stored width,
+    /// including all channels.
+    pub fn bit_rate_bps(&self) -> u64 {
+        return u64::from(self.frame_bytes) * u64::from(self.rate) * u64::from(u8::BITS);
+    }
+
+    /// Compression name for the player or plain PCM for an uncompressed layout.
+    pub fn codec_name(&self) -> &'static str {
+        return match self.encoding {
+            Encoding::ALaw => "A-law",
+            Encoding::MuLaw => "mu-law",
+            _ => "PCM",
+        };
+    }
+
     /// Eighteen common bytes,
     /// plus the AIFF-C compression tag when present.
-    pub(super) fn parse(
+    fn parse(
         fields: &[u8; 18],
         tag: [u8; 4],
     ) -> io::Result<Self> {
