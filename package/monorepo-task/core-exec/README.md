@@ -7200,7 +7200,8 @@ and the id in the step's name is what tells their records apart:
   `sandbox-deps-drift`,
   which checks `sandbox-deps.json` against the manifest built from `pnpm-lock.yaml` without a build,
   and runs only when the lock,
-  the manifest or its generator changed.
+  the manifest,
+  its generator or a file that every check shares changed.
 - `ci-push-checks-plugin-bundles-v2`:
   `plugin-bundles`.
 - `ci-push-checks-package-test-kinds-v2`:

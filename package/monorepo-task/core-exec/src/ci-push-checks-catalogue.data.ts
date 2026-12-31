@@ -321,7 +321,7 @@ function checkOfFastSubsetTask(task: FastSubsetTask,): PushCheck {
  `chromapm` compares the plan with the lock, `pnpr` renders its own configuration, and the local pass reads the tree after
  the install. The gate read of the plan put scoping them to rest: a drift check that skips the tree it should have
  compared proves nothing, so they run at every head and their range is only what the reader is told. The sandbox
- dependency manifest check runs only when the lock, the manifest or its generator changed.
+ dependency manifest check runs only when the lock, the manifest, its generator or a shared input changed.
  */
 const DRIFT_CHECKS: readonly PushCheck[] = [
   {
@@ -383,7 +383,6 @@ const DRIFT_CHECKS: readonly PushCheck[] = [
       'sandbox-deps.json',
       'package/monorepo-task/pants-build/src/',
     ],
-    sharedInputs: [],
     wholeTree: false,
     alwaysRun: false,
   },
