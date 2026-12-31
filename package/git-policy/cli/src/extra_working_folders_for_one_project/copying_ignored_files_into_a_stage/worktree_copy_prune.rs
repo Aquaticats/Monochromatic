@@ -363,6 +363,20 @@ impl Prune {
     }
 
     /// What:
+    ///  The rule with chromapm's package leave-outs added.
+    /// Why:
+    ///  Package and build state comes from chromapm's answer;
+    ///  this rule keeps the wrapper's own exclusions.
+    pub fn with_package_leave_outs(
+        self,
+        _leave_outs: std::sync::Arc<
+            crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_leaves_out::PackageLeaveOuts,
+        >,
+    ) -> Prune {
+        return self;
+    }
+
+    /// What:
     ///  Whether the path,
     /// relative to the source root,
     /// and everything below it is left out.

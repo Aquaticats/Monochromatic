@@ -271,6 +271,11 @@ pub mod worktree_copy_other_file_systems;
 /// and the path validation every selection passes.
 pub mod worktree_copy_selection;
 
+/// The package leave-outs a copy asks chromapm for,
+/// and the one line a missing,
+/// old or failing chromapm gives.
+pub mod worktree_copy_leaves_out;
+
 /// What a copy from a main checkout leaves out:
 /// caches,
 /// optionally run records,
