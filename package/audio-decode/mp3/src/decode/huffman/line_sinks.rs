@@ -411,11 +411,7 @@ fn build_small_powers() -> [f64; 32] {
     // for (let v = 0; v < 32; v++) table[v] = v < 16 ? pow[v] : -pow[32 - v];
     // ```
     for v in 0..32 {
-        table[v] = if v < 16 {
-            pow[v]
-        } else {
-            -pow[32 - v]
-        };
+        table[v] = if v < 16 { pow[v] } else { -pow[32 - v] };
     }
     // What:
     //     `return table;` hands the filled array to the `OnceLock`.

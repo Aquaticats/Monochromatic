@@ -340,8 +340,7 @@ pub(super) fn build_pair(t: &PairTable) -> FastPair {
         if !esc && len_bits + s <= bits {
             for sb in 0..(1u32 << s) {
                 let [vx, vy] = apply_signs([x, y], sb, s);
-                let e =
-                    (len_bits + s) as u16 | ((vx as u16 & 31) << 5) | ((vy as u16 & 31) << 10);
+                let e = (len_bits + s) as u16 | ((vx as u16 & 31) << 5) | ((vy as u16 & 31) << 10);
                 fill(&mut lut, bits, (u32::from(code) << s) | sb, len_bits + s, e);
             }
         } else {
