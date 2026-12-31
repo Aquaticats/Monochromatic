@@ -470,6 +470,33 @@ fn a_file_below_run_without_a_host_path_is_not_taken_from_here() {
     assert!(stays && stage.in_trash("info").is_empty());
 }
 
+/// A folder chosen in the desktop's dialog lies below the document portal,
+/// and a portal that writes no host path cannot trash it either way.
+#[test]
+fn a_file_of_a_chosen_folder_without_a_host_path_is_told_before_the_portal_is_asked() {
+    let stage = Stage::new("unused.flac");
+    let _portal = stage.portal(Portal::Refuses);
+    let base = std::env::var_os("XDG_RUNTIME_DIR").expect("XDG_RUNTIME_DIR is set");
+    let served = Path::new(&base)
+        .join("doc")
+        .join(format!("chosen-folder-{}", std::process::id()));
+    let folder = served.join("Chosen folder");
+    std::fs::create_dir_all(&folder).expect("a folder of the document portal");
+    let track = folder.join("a.flac");
+    std::fs::write(&track, b"the sound").expect("track");
+    let told = move_to_trash(&track, &stage.surroundings());
+    let stays = track.exists();
+    std::fs::remove_dir_all(&served).expect("removed");
+    assert_ne!(
+        told.err(),
+        Some(MoveFailure::Other(
+            "the trash portal answered 0".to_string()
+        )),
+        "the file must not be asked of the trash portal first"
+    );
+    assert!(stays && stage.in_trash("info").is_empty());
+}
+
 /// The person's trash is given,
 /// and the file is in no folder of theirs.
 #[test]
