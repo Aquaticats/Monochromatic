@@ -5599,6 +5599,51 @@ The narrowing is the decision of the round that wrote it,
 not the owner's.
 `src/ci-push-checks-android-app-selection.unit.test.ts` holds these.
 
+### The Android device tests check
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-31,
+no review by another vendor has read it.
+
+`music-player-android-device-tests` is one check in a job of its own.
+It runs `test:instrumented`,
+the 19 instrumented cases in six classes under `app/src/androidTest`,
+and `test:instrumented:device`,
+which runs `PeakSweepWorkerTest`,
+against a debug APK of the app and its native library.
+`src/ci-push-checks-android-app-device-tests.ts` installs the emulator and the `aosp_atd` API 37.2 x86_64 system image
+into the locked Android SDK,
+creates a disposable AVD under `RUNNER_TEMP`,
+boosts it headless with software rendering,
+checks that `adb emu avd path` names that AVD,
+runs the two tasks in order and ends the emulator whatever happened.
+It passes a task only when its exit status is 0 and `bin/instrumented-runner.ts` prints its summary line with every
+case passed and none skipped;
+otherwise the job gate ends the job red and names the task to run again.
+The check shares the host-check job's inputs,
+its programs,
+the toolchain lock and plan,
+and it starts on every change to `package/music-player/android-app/` plus the daily run.
+
+Measured on a GitHub-hosted `ubuntu-latest` runner in run 53030471073 on 2026-12-31
+with a filtered install of `package/monorepo-task/core-exec`:
+the job took 10 minutes 0 seconds after a 4 minute 34 second queue wait,
+and its setup steps before the check took 1 minute 31 seconds.
+The check step took 8 minutes 28 seconds:
+Android SDK package install 24.0 s,
+AVD creation 1.6 s,
+emulator boot 26.5 s,
+the native build 3 minutes 42 seconds,
+the Gradle APK build 3 minutes 17 seconds,
+`test:instrumented` 7 minutes 17 seconds including both builds and its 14 s suite,
+`test:instrumented:device` 18.4 s,
+and emulator stop 0.8 s.
+The emulator's own setup and stop was 52.8 seconds of the run.
+The failure proof in run 53032894394 broke `readLicenseNoticesAsset` in `LicensesPage.kt`:
+the check exited 1 naming the two failing `LicenseNoticesAssetTest` cases,
+while the other instrumented task passed.
+
 ### The Windows firewall tests check
 
 Status:
