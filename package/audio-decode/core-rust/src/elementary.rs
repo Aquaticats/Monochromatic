@@ -1120,7 +1120,7 @@ impl Decoder {
                 } else if trim != 0 {
                     samples.drain(..trim as usize * mpeg.channels());
                 }
-                // `Ok(samples)` returns the trimmed subband samples as this arm’s success result.
+                // `Ok(samples)` returns the subband output after snapping off the requested front frames.
                 Ok(samples)
             }
             // Any other decoder and encoding pairing means a coding change occurred inside one stream.

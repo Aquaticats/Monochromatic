@@ -277,7 +277,7 @@ impl Restart {
                 }
             }
         }
-        // `result` is returned as this function's success value.
+        // `result` now holds the reservoir capacity, per-frame overhead and warm-up length for this layer and MPEG version.
         return result;
     }
 }
@@ -535,7 +535,7 @@ impl PacketDecoder {
             // if (packet.length === 0) return;
             // ```
             if packet.is_empty() {
-                // `Ok(())` returns the unit success value for the completed rule.
+                // `Ok(())` reports that every frame in the priming packet was checked and its main data retained.
                 return Ok(());
             }
         }

@@ -378,7 +378,7 @@ impl<'a> Frame<'a> {
         // frame.data = data;
         // ```
         frame.data = data;
-        // `Ok(frame)` wraps the completed frame as this function's success result.
+        // `Ok(frame)` hands back the frame whose bytes and header facts are now aligned at this packet position.
         return Ok(frame);
     }
 
@@ -838,7 +838,7 @@ impl PacketDecoder {
             // `Err(invalid(...))` returns the fixed layout-change error before any decode happens.
             return Err(invalid("MPEG packet layout changed within a track"));
         }
-        // `Ok(())` is the unit success value meaning all three checks passed.
+        // `Ok(())` reports that rate, width and layer family all matched so the caller may decode this frame.
         return Ok(());
     }
 
@@ -962,7 +962,7 @@ impl PacketDecoder {
             // if (packet.length === 0) return count;
             // ```
             if packet.is_empty() {
-                // `Ok(count)` wraps the total as the success result.
+                // `Ok(count)` returns the accumulated per-channel frames once the packet cursor is empty.
                 return Ok(count);
             }
         }
@@ -1270,7 +1270,7 @@ impl PacketDecoder {
         if before != 0 {
             output.drain(..before * width);
         }
-        // `Ok(output)` returns the trimmed interleaved sample vector as this call's success result.
+        // `Ok(output)` returns the trimmed interleaved samples only after all frames in the packet advanced decoder history.
         return Ok(output);
     }
 

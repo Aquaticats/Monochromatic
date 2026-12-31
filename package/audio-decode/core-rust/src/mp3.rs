@@ -134,7 +134,6 @@ use rusty_mp3::Mp3Decode;
 
 /// What:
 ///     `std::io` is Rust's standard input and output module,
-///     used through the names imported below.
 ///     `BufRead` adds the buffer-consumption method used for direct reads;
 ///     `BufReader` wraps the caller's source with read-ahead or zero capacity;
 ///     `ErrorKind` is the broad error category compared by `declined`;
@@ -879,10 +878,9 @@ fn layout<R: Read + Seek>(
         duration_secs: duration,
     };
     // What:
-    //     `Ok(Some((frames, timing, metadata)))` wraps the three values in the optional success result for the caller.
+    //     `Ok(Some((frames, timing, metadata)))` returns the live scanner, timing and metadata together from this successful layout.
     // Why:
-    //     Playback needs the live frame scanner and timing,
-    //     while `details` takes only the metadata from the same tuple.
+    //     Playback keeps the scanner and timing, while `details` takes only the metadata from the same tuple.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -1301,7 +1299,7 @@ impl State {
             if skip != 0 {
                 samples.drain(..skip as usize * width);
             }
-            // `Ok(samples)` returns the first audible block as this call's success result.
+            // `Ok(samples)` returns the first block that survived history, concealment, end and wanted clipping.
             return Ok(samples);
         }
         // What:
@@ -1413,7 +1411,7 @@ impl<R: Read + Seek> Playback<R> {
         // if (this.first) { const saved = this.first; this.first = undefined; return saved; }
         // ```
         if let Some(samples) = self.first.take() {
-            // `Ok(samples)` wraps the saved block in the success result.
+            // `Ok(samples)` delivers the probed block before any new packet is read.
             return Ok(samples);
         }
         // What:

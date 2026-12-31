@@ -317,7 +317,7 @@ impl<R: Read + Seek> Playback<R> {
         // ```
         self.offset = end;
         self.retry = false;
-        // `Ok(Some(header))` wraps the parsed header in the present optional success result.
+        // `Ok(Some(header))` commits the packet only after its body filled `data` and its offset was stored.
         return Ok(Some(header));
     }
 
@@ -371,7 +371,7 @@ impl<R: Read + Seek> Playback<R> {
         // if (this.first) { const saved = this.first; this.first = undefined; return saved; }
         // ```
         if let Some(samples) = self.first.take() {
-            // `Ok(samples)` wraps the saved block as this call’s success result.
+            // `Ok(samples)` delivers the probed block once; the next call will read a fresh packet.
             return Ok(samples);
         }
         // What:
@@ -476,7 +476,7 @@ impl<R: Read + Seek> Playback<R> {
             if trim >= header.samples() {
                 continue;
             }
-            // `Ok(samples)` returns the audible trimmed block as this call’s success result.
+            // `Ok(samples)` returns this packet only when its trim leaves audible samples after the target frame.
             return Ok(samples);
         }
         // What:

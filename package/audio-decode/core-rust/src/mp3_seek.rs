@@ -399,7 +399,7 @@ impl Reservoir {
         let decoded = decoder.decode_frame(header, &adjusted[..side.len()], &self.bytes);
         // `self.bytes.clear()` empties the cache after decoding, so following frames use only the decoder’s own state.
         self.bytes.clear();
-        // `decoded` is returned as this call’s result, including any decoder error unchanged.
+        // `decoded` passes the first warm-up frame’s samples or its error back; the reservoir is already cleared for the next frame.
         return decoded;
     }
 }

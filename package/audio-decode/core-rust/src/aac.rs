@@ -989,9 +989,9 @@ impl Decoder {
         // ```
         data.truncate((frames - front - back) * width);
         // What:
-        //     `Ok(data)` wraps the trimmed vector as this function's success result.
+        //     `Ok(data)` hands the already trimmed interleaved vector to the player.
         // Why:
-        //     The player receives interleaved floats ready to mix or measure.
+        //     The decoded block and both trims are complete, so this success result carries samples ready to mix or measure.
         //
         // In TS you'd write (pseudocode):
         // ```ts
