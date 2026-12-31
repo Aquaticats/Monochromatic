@@ -1,4 +1,9 @@
 import { join, } from 'node:path';
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
 import { NO_OPTIONAL_READS, } from './optional-source-reports.ts';
 import { surveySources, } from './survey.ts';
 import { resolvePaths, } from '../paths.ts';
@@ -10,11 +15,6 @@ import {
   NOT_FOUND,
   type Found,
 } from '../found.ts';
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import type { SourceReport, } from '../types.ts';
 

@@ -11,12 +11,12 @@ import {
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
 import { createConf, } from '../dist/final/neutral/index.mjs';
 

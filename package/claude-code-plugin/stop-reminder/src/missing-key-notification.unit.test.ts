@@ -11,15 +11,15 @@
  */
 
 import {
-  buildRustPrograms,
-  NO_BUS,
-  startRecordingService,
-} from '@monochromatic-dev/claude-code-plugin-source/running-committed-hooks-in-tests/private-bus-that-records-notifications';
-import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  buildRustPrograms,
+  NO_BUS,
+  startRecordingService,
+} from '@monochromatic-dev/claude-code-plugin-source/running-committed-hooks-in-tests/private-bus-that-records-notifications';
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   type ChildProcess,

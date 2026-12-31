@@ -3,12 +3,12 @@
  @module
  */
 
+import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import {
   normalizeContext,
   type AssistantMessage,
   type TranscriptContext,
 } from '@earendil-works/pi-ai';
-import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import { estimateRequestTokens, } from '../dist/final/node/index.mjs';
 
 /**

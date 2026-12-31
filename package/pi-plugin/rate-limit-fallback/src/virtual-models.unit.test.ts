@@ -3,6 +3,7 @@
  @module
  */
 
+import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import {
   getSupportedThinkingLevels,
   type Api,
@@ -10,7 +11,6 @@ import {
   type ModelThinkingLevel,
 } from '@earendil-works/pi-ai';
 import type { ExtensionVirtualModel, } from '@earendil-works/pi-coding-agent';
-import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import {
   PI_FALLBACK_CONTEXT_WINDOW,
   PI_FALLBACK_MAX_TOKENS,

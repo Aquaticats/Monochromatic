@@ -1,12 +1,11 @@
 import { writeFile, } from 'node:fs/promises';
-import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { join, } from 'node:path';
-
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { join, } from 'node:path';
 
 import { readHelperRequest, } from '../dist/final/node/index.mjs';
 

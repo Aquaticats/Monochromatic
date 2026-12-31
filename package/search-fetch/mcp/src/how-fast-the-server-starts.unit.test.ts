@@ -4,8 +4,8 @@
  @module
  */
 
-import { expectToolListWithinTimesOfAnEmptyServer, } from '@monochromatic-dev/mcp-stdio/ts/time-a-started-server.ts';
 import { describe, it, } from '@monochromatic-dev/test-harness-core/ts';
+import { expectToolListWithinTimesOfAnEmptyServer, } from '@monochromatic-dev/mcp-stdio/ts/time-a-started-server.ts';
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { join, } from 'node:path';
 import { fileURLToPath, } from 'node:url';

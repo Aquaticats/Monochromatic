@@ -8,13 +8,13 @@
  */
 
 import {
-  QWEN_TOKEN_PLAN_INDIVIDUAL_CREDENTIAL_NAME,
-} from '@monochromatic-dev/agent-harness-shared-qwen-token-plan-individual-listing/ts';
-import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  QWEN_TOKEN_PLAN_INDIVIDUAL_CREDENTIAL_NAME,
+} from '@monochromatic-dev/agent-harness-shared-qwen-token-plan-individual-listing/ts';
 import type {
   ApiKeyCredential,
   AuthContext,

@@ -17,6 +17,11 @@
 import { execFile, } from 'node:child_process';
 import { randomUUID, } from 'node:crypto';
 import { mkdtemp, rm, } from 'node:fs/promises';
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   isAbsolute,
@@ -28,11 +33,6 @@ import {
 import { promisify, } from 'node:util';
 
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 
 import { constants, } from '../dist/final/node/index.mjs';
 

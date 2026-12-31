@@ -2,7 +2,6 @@
   "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/mvm-cli",
   "description": "Ephemeral VM manager with pluggable backends.",
-  "emptyHomeForTests": true,
   "type": "module",
   "private": true,
   "main": "src/index.ts",
@@ -99,7 +98,7 @@
     "ws": "catalog:",
     "@monochromatic-dev/computer-load-core": "workspace:*"
   },
-  "version": "0.0.429",
+  "version": "0.0.430",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

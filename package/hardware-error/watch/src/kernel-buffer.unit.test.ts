@@ -5,12 +5,12 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   CLOCKSOURCE_TIMEOUT_BUFFER_LINE,
   CLOCKSOURCE_TIMEOUT_LINE,

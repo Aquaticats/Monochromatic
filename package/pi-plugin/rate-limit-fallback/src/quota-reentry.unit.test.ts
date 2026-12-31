@@ -3,8 +3,8 @@
  @module
  */
 
-import { syntheticLegacyWeeklyWindow, syntheticSubscription, syntheticWeeklyWindow, } from './synthetic-quota-fixture.ts';
 import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
+import { syntheticLegacyWeeklyWindow, syntheticSubscription, syntheticWeeklyWindow, } from './synthetic-quota-fixture.ts';
 import extension, { QUOTA_READ_INTERVAL_MS, } from '../dist/final/node/index.mjs';
 import {
   collect,

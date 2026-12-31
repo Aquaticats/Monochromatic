@@ -1,8 +1,8 @@
 /** Empty SDK cycle lists must not hide configured model restrictions. @module */
 import { mkdir, mkdtemp, rm, writeFile, } from 'node:fs/promises';
+import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { join, } from 'node:path';
-import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import { resolveEffectiveScope, } from '../dist/final/node/index.mjs';
 import { fixtureModel, } from './test-fixtures.ts';
 

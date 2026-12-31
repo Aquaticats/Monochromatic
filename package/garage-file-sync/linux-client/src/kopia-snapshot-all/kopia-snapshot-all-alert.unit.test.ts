@@ -5,16 +5,16 @@
  */
 
 import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
   buildRecordingService,
 } from '@monochromatic-dev/desktop-notification-core/ts/rust-programs-fixture.ts';
 import {
   startRecordingService,
 } from '@monochromatic-dev/desktop-notification-core/ts/recording-service-fixture.ts';
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { setTimeout as delay, } from 'node:timers/promises';
 import {

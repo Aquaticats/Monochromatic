@@ -6,12 +6,12 @@
 
 import { setTimeout as delay, } from 'node:timers/promises';
 
-import { MS_PER_SECOND, } from '@monochromatic-dev/const-core/ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { MS_PER_SECOND, } from '@monochromatic-dev/const-core/ts';
 import {
   createSearchFetchClient,
   DEEPSEEK_FETCH_ENDPOINT,

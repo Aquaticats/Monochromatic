@@ -24,17 +24,16 @@
  */
 
 import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
   array,
   assert,
   integer,
   property,
 } from 'fast-check';
-
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 
 import {
   treeArbitraries,

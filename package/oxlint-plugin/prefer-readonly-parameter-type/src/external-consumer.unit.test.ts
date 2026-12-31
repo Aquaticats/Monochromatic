@@ -7,6 +7,11 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   join,
@@ -16,12 +21,6 @@ import { fileURLToPath, } from 'node:url';
 
 import spawn from 'nano-spawn';
 import { version as tsrsVersion, } from 'tsrs';
-
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 
 /** Package root whose built publication artifact is staged. */
 const PACKAGE_ROOT = fileURLToPath(new URL('../', import.meta.url,),);

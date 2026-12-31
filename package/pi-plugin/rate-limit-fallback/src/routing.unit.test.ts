@@ -3,6 +3,7 @@
  @module
  */
 
+import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import {
   createAssistantMessageEventStream,
   lazyStream,
@@ -10,7 +11,6 @@ import {
   type SimpleStreamOptions,
 } from '@earendil-works/pi-ai';
 import { streamSimple as streamCompletions, } from '@earendil-works/pi-ai/api/openai-completions';
-import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import extension, { PROVIDER_ID, } from '../dist/final/node/index.mjs';
 import {
   assistant,

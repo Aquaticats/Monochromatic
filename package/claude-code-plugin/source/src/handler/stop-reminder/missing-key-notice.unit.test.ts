@@ -6,14 +6,14 @@
  */
 
 import {
-  DesktopNotificationError,
-  type PostNotificationOptions,
-} from '@monochromatic-dev/desktop-notification-core/ts';
-import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  DesktopNotificationError,
+  type PostNotificationOptions,
+} from '@monochromatic-dev/desktop-notification-core/ts';
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   readdir,

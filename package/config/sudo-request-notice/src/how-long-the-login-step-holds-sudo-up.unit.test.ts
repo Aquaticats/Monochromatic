@@ -10,13 +10,13 @@ import { once, } from 'node:events';
 import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { startRecordingService, } from '@monochromatic-dev/desktop-notification-core/ts/recording-service-fixture.ts';
-import { buildRecordingService, } from '@monochromatic-dev/desktop-notification-core/ts/rust-programs-fixture.ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { startRecordingService, } from '@monochromatic-dev/desktop-notification-core/ts/recording-service-fixture.ts';
+import { buildRecordingService, } from '@monochromatic-dev/desktop-notification-core/ts/rust-programs-fixture.ts';
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { expectWithinTimesOfControl, } from '@monochromatic-dev/test-harness-core/ts/time-against-control-with-report.ts';
 

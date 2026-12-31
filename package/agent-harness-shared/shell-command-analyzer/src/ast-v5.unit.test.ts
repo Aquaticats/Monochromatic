@@ -9,8 +9,8 @@
  @module
  */
 
-import { analyzeShellCommand, } from '@monochromatic-dev/agent-harness-shared-shell-command-analyzer';
 import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
+import { analyzeShellCommand, } from '@monochromatic-dev/agent-harness-shared-shell-command-analyzer';
 
 //region Fixtures
 

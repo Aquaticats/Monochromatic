@@ -8,17 +8,17 @@
 import { createHash, } from 'node:crypto';
 
 import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
   createLogger,
   type Logger,
   type LogRecord,
   type Sink,
   tagged,
 } from '@monochromatic-dev/logger-core/ts';
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 
 import {
   authorized,

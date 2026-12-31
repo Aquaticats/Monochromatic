@@ -7,12 +7,12 @@
  @module
  */
 
+import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import {
   expectAnswerWithinTimesOfDoingNothing,
   makeHookFixture,
   runAsTheManifestDoes,
 } from '@monochromatic-dev/claude-code-plugin-source/running-committed-hooks-in-tests';
-import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import { readFile, } from 'node:fs/promises';
 import {
   join,

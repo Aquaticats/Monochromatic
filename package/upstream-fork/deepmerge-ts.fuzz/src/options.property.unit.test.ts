@@ -27,18 +27,17 @@
  */
 
 import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
   array,
   assert,
   oneof,
   property,
   tuple,
 } from 'fast-check';
-
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 
 import { treeArbitraries, } from './arbitraries.ts';
 import { fuzzRunPlan, } from './fuzz-budget.ts';

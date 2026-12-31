@@ -1,9 +1,9 @@
-import { findingKeys, } from './pass.ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { findingKeys, } from './pass.ts';
 import {
   CLOCKSOURCE_TIMEOUT_BUFFER_LINE,
   CLOCKSOURCE_TIMEOUT_LINE,

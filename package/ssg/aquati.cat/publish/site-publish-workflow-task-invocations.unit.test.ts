@@ -26,11 +26,11 @@
  @module
  */
 
-import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
 import {
   describe,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
 import { readFile, } from 'node:fs/promises';
 import {
   dirname,

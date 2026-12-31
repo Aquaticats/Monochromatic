@@ -8,14 +8,14 @@ import {
 import { join, } from 'node:path';
 
 import {
-  createFakeExtensionHost,
-  type FakeExtensionHostOptions,
-} from '@monochromatic-dev/pi-shared-extension-verification/ts';
-import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  createFakeExtensionHost,
+  type FakeExtensionHostOptions,
+} from '@monochromatic-dev/pi-shared-extension-verification/ts';
 
 import spawnPi, {
   byPidDir,

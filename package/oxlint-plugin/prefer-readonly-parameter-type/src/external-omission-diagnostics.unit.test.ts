@@ -19,6 +19,11 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   dirname,
@@ -27,12 +32,6 @@ import {
 import { fileURLToPath, } from 'node:url';
 
 import spawn from 'nano-spawn';
-
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 
 /**
  Authored dependency name, which must not name anything installed.
