@@ -2,6 +2,7 @@
   "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/wg-cli-quicker",
   "description": "CLI that brings a WireGuard interface up and down like wg-quick, but parses the config in TypeScript so a very large AllowedIPs value cannot hang startup.",
+  "emptyHomeForTests": true,
   "type": "module",
   "private": true,
   "main": "src/tunnel.ts",
