@@ -4,8 +4,8 @@
  A whole run nobody waits for (the schedule and a manual dispatch over the whole tree) puts every job it starts into one of
  a fixed set of numbered concurrency slots. Each slot is a concurrency group of the run with `queue: max`, so one job runs
  at a time in each slot and the rest wait in FIFO order. A branch check for chosen checks or packages takes no slot: every
- one of its jobs has a group of its own. The plan writes the slot number into each running matrix leg that holds a GitHub
- machine, and the workflow gives each single-machine job its own numbered slot.
+ one of its jobs has a group of its own. The check chooser writes the slot number into each running matrix leg that
+ holds a GitHub machine, and the workflow gives each single-machine job its own numbered slot.
 
  @module
  */
@@ -162,7 +162,7 @@ function isObjectRecord(value: unknown,): value is Record<string, unknown> {
 /**
  One matrix with a slot number on each leg, and the next slot number after it.
 
- @param matrix - the matrix JSON text the plan built
+ @param matrix - the matrix JSON text the check chooser built
 
  @param firstSlot - the first slot number this matrix takes
 

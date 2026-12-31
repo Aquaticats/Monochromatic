@@ -6,7 +6,7 @@
  on one of them. A change of `chromapm.lock.json` selects every package only when one of its rows that runs the lint
  changed: the Node, pnpm and Pants the job installs, and the file-enforcer whose write step prepares the checkout.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

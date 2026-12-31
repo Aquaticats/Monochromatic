@@ -194,7 +194,7 @@ await describe({
       name: staticFilesOf.name,
       children: [
         it({
-          name: 'diffs from the range\'s commit to the head over the static pathspecs, when the plan gave a commit',
+          name: 'diffs from the range\'s commit to the head over the static pathspecs, when the check chooser gave a commit',
           fn: async () => {
             /**
              The stand-in Git and what it was asked.

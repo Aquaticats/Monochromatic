@@ -226,7 +226,7 @@ await describe({
           },
         },),
         it({
-          name: 'reads both ends of every changed manifest in one batch when the plan supplies a many-file reader',
+          name: 'reads both ends of every changed manifest in one batch when the check chooser supplies a many-file reader',
           fn: async () => {
             /**
              Each commit the batch reader was asked for.

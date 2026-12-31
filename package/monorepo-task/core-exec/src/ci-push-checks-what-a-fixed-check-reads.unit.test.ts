@@ -132,7 +132,7 @@ function textsOfOnePath({
 }
 
 /**
- What the plan answers for some fixed checks on one range.
+ What the check chooser answers for some fixed checks on one range.
 
  @param checkIds - the checks' ids
 
@@ -164,7 +164,7 @@ async function decisionsOf({
   readonly headCommit?: string;
 },): Promise<ReadonlyMap<string, CheckDecision>> {
   /**
-   The decisions the plan wrote.
+   The decisions the check chooser wrote.
    */
   const decisions = await planOf({
     kind: 'request',
@@ -631,7 +631,7 @@ await describe({
              */
             const roots = prRootBuilds();
             /**
-             What the plan answers for the fixed checks on that request.
+             What the check chooser answers for the fixed checks on that request.
              */
             const fixedChecks = CHECK_CATALOGUE.filter(function isFixed(check: PushCheck,): boolean {
               return (![

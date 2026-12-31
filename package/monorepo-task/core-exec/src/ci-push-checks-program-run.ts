@@ -1,5 +1,5 @@
 /**
- Running one program the push-checks plan reads through, without a shell and within its output and time bounds.
+ Running one program the check chooser reads through, without a shell and within its output and time bounds.
 
  @module
  */
@@ -14,7 +14,7 @@ import { text as readText, } from 'node:stream/consumers';
 import { SelectionError, } from './ci-push-checks-error.ts';
 import type { ProgramRun, } from './ci-push-checks-types.ts';
 
-//region Running the two programs the plan reads through
+//region Running the two programs the check chooser reads through
 
 /**
  The longest a single `git` or `gh` read may take before it is ended, in milliseconds.
@@ -142,4 +142,4 @@ export async function runProgram({
   }
 }
 
-//endregion Running the two programs the plan reads through
+//endregion Running the two programs the check chooser reads through

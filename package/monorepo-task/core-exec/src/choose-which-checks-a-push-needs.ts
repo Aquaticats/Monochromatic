@@ -14,13 +14,13 @@
 
  ```sh
  # decide for this run and append the answers to $GITHUB_OUTPUT
- node package/monorepo-task/core-exec/src/ci-push-checks.ts
+ node package/monorepo-task/core-exec/src/choose-which-checks-a-push-needs.ts
 
  # compare the queue entry with BASE before starting the plan
- node package/monorepo-task/core-exec/src/ci-push-checks.ts --merge-group-scope
+ node package/monorepo-task/core-exec/src/choose-which-checks-a-push-needs.ts --merge-group-scope
 
  # print the record step each check is recorded by, for the workflow's own step names
- node package/monorepo-task/core-exec/src/ci-push-checks.ts --print-record-steps
+ node package/monorepo-task/core-exec/src/choose-which-checks-a-push-needs.ts --print-record-steps
  ```
 
  @module

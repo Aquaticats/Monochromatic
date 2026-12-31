@@ -1,7 +1,7 @@
 /**
- The Windows crate-test check of `.github/workflows/push-checks.yml`: each crate the plan selected has its locked
- dependencies fetched and its tests run once with nextest, one crate after another, because some tests change shared
- settings of Windows.
+ The Windows crate-test check of `.github/workflows/push-checks.yml`: each crate the check chooser selected has its
+ locked dependencies fetched and its tests run once with nextest, one crate after another, because some tests change
+ shared settings of Windows.
 
  A crate is green only when nextest ended with status 0 and its summary line says that tests ran: a suite that runs no
  test fails. A red crate is named in an error annotation with the tests that did not pass, and is carried in the state
@@ -471,7 +471,7 @@ export async function switchFirewallOn({
 /**
  Fetches and tests each selected crate, one after another.
 
- @param folders - the crate folders the plan selected
+ @param folders - the crate folders the check chooser selected
 
  @param cwd - the checkout root
 

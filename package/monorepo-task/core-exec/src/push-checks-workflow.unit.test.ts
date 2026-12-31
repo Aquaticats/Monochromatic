@@ -1,9 +1,9 @@
 /**
  Pins the shape of `.github/workflows/push-checks.yml`: the one workflow every push check runs.
 
- The plan replaced nine per-push workflows with this one, so what used to be pinned by nine files is pinned here: the
- triggers, the concurrency rule, one record step per check guarded by that check's own outcome, every heavy job's `if`
- reading nothing but the plan, and the last job that turns the results into the commit's status.
+ The check chooser replaced nine per-push workflows with this one, so what used to be pinned by nine files is pinned
+ here: the triggers, the concurrency rule, one record step per check guarded by that check's own outcome, every heavy
+ job's `if` reading nothing but the plan, and the last job that turns the results into the commit's status.
 
  The file is read as text, because a workflow is checked exactly as the runner reads it, and every case names the check or
  the job it is about rather than a line number. The record step names are not typed here: they come from the catalogue
@@ -81,7 +81,7 @@ const STEP_FIELD_LEAD = '        ';
 /**
  The job that holds the one checkout and the plan.
  */
-const PLAN_JOB = 'plan';
+const CHECK_CHOOSER_JOB = 'choose-checks';
 /**
  The job that holds the quick checks.
  */
@@ -130,8 +130,8 @@ const RUNNER_OF_PLATFORM = new Map<string, string>([
 ]);
 
 /**
- The jobs whose machine the plan chooses, with the name of the cache volume each keeps on a Namespace machine. The last
- step of such a job ends green there, because Namespace keeps the volume only of a green job.
+ The jobs whose machine the check chooser chooses, with the name of the cache volume each keeps on a Namespace machine.
+ The last step of such a job ends green there, because Namespace keeps the volume only of a green job.
  */
 const NAMESPACE_CACHE_TAG_OF_JOB = new Map<string, string>([
   ['closure-rust', 'nscloud-cache-tag-push-checks-closure-rust-with-file-times',],
@@ -456,7 +456,7 @@ function jobHeaderOf({ job, }: { readonly job: WorkflowJob; },): readonly string
 
  @example
  ```ts
- needsOf({ job: jobOf({ id: 'quick' }) }); // ['plan']
+ needsOf({ job: jobOf({ id: 'quick' }) }); // ['choose-checks']
  ```
  */
 function needsOf({ job, }: { readonly job: WorkflowJob; },): readonly string[] {
@@ -593,14 +593,14 @@ function outcomeGuardOf({ check, }: { readonly check: PushCheck; },): string {
 }
 
 /**
- The checks the plan runs in the quick job.
+ The checks the check chooser runs in the quick job.
  */
 const QUICK_CHECKS = CHECK_CATALOGUE.filter(function isQuick(check: PushCheck,): boolean {
   return check.job === QUICK_JOB;
 },);
 
 /**
- The checks the plan runs in a heavy job.
+ The checks the check chooser runs in a heavy job.
  */
 const HEAVY_CHECKS = CHECK_CATALOGUE.filter(function isHeavy(check: PushCheck,): boolean {
   return check.job !== QUICK_JOB;
@@ -706,15 +706,15 @@ await describe({
             expect(JOBS.length,).toBeGreaterThan(2,);
             expect(JOBS.map(function idOf(job: WorkflowJob,): string {
               return job.id;
-            },),).toContain(PLAN_JOB,);
+            },),).toContain(CHECK_CHOOSER_JOB,);
             expect(JOBS.map(function idOf(job: WorkflowJob,): string {
               return job.id;
             },),).toContain(QUICK_JOB,);
             expect(JOBS.map(function idOf(job: WorkflowJob,): string {
               return job.id;
             },),).toContain(STATUS_JOB,);
-            expect(stepsOf({ job: jobOf({ id: PLAN_JOB, },), },).length,).toBeGreaterThan(1,);
-            expect(recordStepsOf({ job: jobOf({ id: PLAN_JOB, },), },).length,).toBeGreaterThan(1,);
+            expect(stepsOf({ job: jobOf({ id: CHECK_CHOOSER_JOB, },), },).length,).toBeGreaterThan(1,);
+            expect(recordStepsOf({ job: jobOf({ id: CHECK_CHOOSER_JOB, },), },).length,).toBeGreaterThan(1,);
             expect(stepsOf({ job: jobOf({ id: QUICK_JOB, },), },).length,).toBeGreaterThan(1,);
             expect(recordStepsOf({ job: jobOf({ id: QUICK_JOB, },), },).length,).toBeGreaterThan(1,);
           },
@@ -926,9 +926,9 @@ await describe({
                     .startsWith('uses:',);
                 },);
               /**
-               Whether this is the plan job, which owns no slot and runs before every other job.
+               Whether this is the check chooser's job, which owns no slot and runs before every other job.
                */
-              const isPlan = job.id === PLAN_JOB;
+              const isPlan = job.id === CHECK_CHOOSER_JOB;
               expect(declares({
                 lines: job.lines,
                 key: 'concurrency',
@@ -1131,7 +1131,7 @@ await describe({
              */
             const job = jobOf({ id: 'oxlint-packages', },);
             expect(job.id,).not.toBe(QUICK_JOB,);
-            expect(needsOf({ job, },),).toStrictEqual(['plan',],);
+            expect(needsOf({ job, },),).toStrictEqual(['choose-checks',],);
             /**
              The Oxlint job's steps, in the order the runner runs them.
              */
@@ -1155,8 +1155,8 @@ await describe({
              The lint step's whole text, which holds its environment block.
              */
             const lintText = (steps[oxlintAt]?.lines ?? []).join('\n',);
-            expect(lintText,).toContain(`SINCE: \${{ needs.plan.outputs.check-oxlint-packages-since }}`,);
-            expect(lintText,).toContain(`PACKAGES: \${{ needs.plan.outputs.check-oxlint-packages-packages }}`,);
+            expect(lintText,).toContain(`SINCE: \${{ needs.choose-checks.outputs.check-oxlint-packages-since }}`,);
+            expect(lintText,).toContain(`PACKAGES: \${{ needs.choose-checks.outputs.check-oxlint-packages-packages }}`,);
             expect(lintText,).toContain(`SHARD: \${{ matrix.shard }}/\${{ matrix.shards }}`,);
             /**
              The job's matrix, which expands the shards the plan computed and lets every leg finish when one is red.
@@ -1164,7 +1164,7 @@ await describe({
             const theJobText = job.lines.join('\n',);
             expect(theJobText,).toContain('strategy:');
             expect(theJobText,).toContain('fail-fast: false');
-            expect(theJobText,).toContain(`include: \${{ fromJSON(needs.plan.outputs.check-oxlint-packages-matrix) }}`,);
+            expect(theJobText,).toContain(`include: \${{ fromJSON(needs.choose-checks.outputs.check-oxlint-packages-matrix) }}`,);
             // A shard whose step failed ends red through the job's last step, which every job with a check carries.
             expect(steps.at(-1,)?.fields.get('run',),).toBe(GATE_RUN,);
             // The quick job's checks and the heavy Linux job do not carry the linter and do not need its job.
@@ -1227,7 +1227,7 @@ await describe({
              */
             const job = jobOf({ id: 'closure-rust', },);
             expect(job.id,).not.toBe(QUICK_JOB,);
-            expect(needsOf({ job, },),).toStrictEqual(['plan',],);
+            expect(needsOf({ job, },),).toStrictEqual(['choose-checks',],);
             expect(valueOfKey({
               lines: jobHeaderOf({ job, },),
               key: 'runs-on',
@@ -1235,7 +1235,7 @@ await describe({
             expect(valueOfKey({
               lines: jobHeaderOf({ job, },),
               key: 'if',
-            },),).toContain(`needs.plan.outputs.check-closure-rust-runs == 'true'`,);
+            },),).toContain(`needs.choose-checks.outputs.check-closure-rust-runs == 'true'`,);
             /**
              The closure rule job's steps, in the order the runner runs them.
              */
@@ -1246,7 +1246,7 @@ await describe({
             const jobText = job.lines.join('\n',);
             expect(jobText,).toContain('strategy:');
             expect(jobText,).toContain('fail-fast: false');
-            expect(jobText,).toContain(`include: \${{ fromJSON(needs.plan.outputs.check-closure-rust-matrix) }}`,);
+            expect(jobText,).toContain(`include: \${{ fromJSON(needs.choose-checks.outputs.check-closure-rust-matrix) }}`,);
             expect(steps.at(-1,)?.fields.get('run',),).toBe(GATE_RUN,);
             /**
              The step that installs the Rust toolchain and the component the closure rule reads.
@@ -1304,13 +1304,13 @@ await describe({
             expect(prepareAt,).toBeGreaterThan(librariesAt,);
             expect(lintAt,).toBeGreaterThan(prepareAt,);
             const prepareText = (steps[prepareAt]?.lines ?? []).join('\n',);
-            expect(prepareText,).toContain(`PACKAGES: \${{ needs.plan.outputs.check-closure-rust-packages }}`,);
+            expect(prepareText,).toContain(`PACKAGES: \${{ needs.choose-checks.outputs.check-closure-rust-packages }}`,);
             expect(prepareText,).toContain(`SHARD: \${{ matrix.shard }}/\${{ matrix.shards }}`,);
             const lintStep = steps[lintAt];
             expect(lintStep?.fields.get('continue-on-error',),).toBe('true',);
             expect(lintStep?.fields.get('run',),).toContain('ci-push-checks-closure-changed.ts',);
             const lintText = (lintStep?.lines ?? []).join('\n',);
-            expect(lintText,).toContain(`PACKAGES: \${{ needs.plan.outputs.check-closure-rust-packages }}`,);
+            expect(lintText,).toContain(`PACKAGES: \${{ needs.choose-checks.outputs.check-closure-rust-packages }}`,);
             expect(lintText,).toContain(`SHARD: \${{ matrix.shard }}/\${{ matrix.shards }}`,);
             expect(lintStep?.fields.get('run',) ?? '',).not.toContain('${{');
           },
@@ -1402,12 +1402,12 @@ await describe({
           },
         },),
         it({
-          name: 'carries every check with a known pass forward in the plan job right after the plan step, so a failed or cut-off job cannot lose it or invent one',
+          name: 'carries every check with a known pass forward in the check chooser\'s job right after the plan step, so a failed or cut-off job cannot lose it or invent one',
           fn: async () => {
             /**
-             The plan job's steps, in the order the runner runs them.
+             The check chooser job's steps, in the order the runner runs them.
              */
-            const steps = stepsOf({ job: jobOf({ id: PLAN_JOB, },), },);
+            const steps = stepsOf({ job: jobOf({ id: CHECK_CHOOSER_JOB, },), },);
             /**
              Where the carry steps must stand.
              */
@@ -1417,14 +1417,14 @@ await describe({
             expect(planAt,).toBeGreaterThanOrEqual(0,);
             for (const check of CHECK_CATALOGUE) {
               /**
-               Every record step of this check in the plan job.
+               Every record step of this check in the check chooser's job.
                */
-              const records = recordStepsOf({ job: jobOf({ id: PLAN_JOB, },), },)
+              const records = recordStepsOf({ job: jobOf({ id: CHECK_CHOOSER_JOB, },), },)
                 .filter(function isThisCheck(candidate: { readonly check: PushCheck },): boolean {
                   return candidate.check.id === check.id;
                 },);
               /**
-               The plan job's carry record step for this check.
+               The check chooser job's carry record step for this check.
                */
               const carry = records.find(function isCarry(candidate) {
                 return candidate.name.includes(`check-${check.id}-carry`,);
@@ -1442,7 +1442,7 @@ await describe({
               expect(carryAt,).toBeGreaterThan(planAt,);
             }
             // The carry steps stand immediately after the plan step and nothing else of the job follows them.
-            expect(recordStepsOf({ job: jobOf({ id: PLAN_JOB, },), },)
+            expect(recordStepsOf({ job: jobOf({ id: CHECK_CHOOSER_JOB, },), },)
               .every(function isCarry(record) {
                 return record.name.includes('-carry',);
               },),).toBe(true,);
@@ -1548,7 +1548,7 @@ await describe({
             /**
              Every value that names a runner value without being an expression, which the runner would hand over as that
              literal text: run 47671949236 of the workflow handed the heavy Linux loop the twelve characters
-             `needs.plan` and the words after them, and the loop selected no task at all.
+             `needs.choose-checks` and the words after them, and the loop selected no task at all.
              */
             const bare: string[] = [];
             for (const line of LINES) {
@@ -1597,7 +1597,8 @@ await describe({
               },);
               expect(guard,).toContain('!cancelled()',);
               /**
-               The guard with the plan's own answers and the operators removed, which must leave nothing behind.
+               The guard with the check chooser's own answers and the operators removed, which must leave nothing
+               behind.
                */
               let rest = guard.replaceAll('!cancelled()', '',)
                 .replaceAll('&&', '',)
@@ -1609,7 +1610,7 @@ await describe({
               for (const check of HEAVY_CHECKS.filter(function isInJob(candidate: PushCheck,): boolean {
                 return candidate.job === id;
               },)) {
-                rest = rest.replaceAll(`needs.plan.outputs.check-${check.id}-runs == 'true'`, '',);
+                rest = rest.replaceAll(`needs.choose-checks.outputs.check-${check.id}-runs == 'true'`, '',);
               }
               expect(rest.trim(),).toBe('',);
             }
@@ -1728,7 +1729,7 @@ await describe({
                 return candidate.id === id;
               },);
               expect(check?.job,).toBe('host-evidence-linux',);
-              expect(guard,).toContain(`needs.plan.outputs.check-${id}-runs == 'true'`,);
+              expect(guard,).toContain(`needs.choose-checks.outputs.check-${id}-runs == 'true'`,);
               /**
                Every record step of this check in the shared job.
                */
@@ -1778,7 +1779,7 @@ await describe({
           },
         },),
         it({
-          name: 'runs the expensive unit suites in the heavy Linux job only when the plan selects the check, and installs tmux and dbus before they start',
+          name: 'runs the expensive unit suites in the heavy Linux job only when the check chooser selects the check, and installs tmux and dbus before they start',
           fn: async () => {
             /**
              The heavy Linux job's steps, in the order the runner runs them.
@@ -1798,7 +1799,7 @@ await describe({
                 return (candidate.fields.get('id',) ?? '') === id;
               },);
               expect(step,).toBeDefined();
-              expect(step?.fields.get('if',) ?? '',).toContain(`needs.plan.outputs.check-${id}-runs == 'true'`,);
+              expect(step?.fields.get('if',) ?? '',).toContain(`needs.choose-checks.outputs.check-${id}-runs == 'true'`,);
               expect(step?.fields.get('continue-on-error',),).toBe('true',);
               expect(step?.fields.get('run',),).toBe(`pants --no-pantsd export-codegen ${task}`,);
             }
@@ -1820,16 +1821,16 @@ await describe({
              The tmux and dbus install step's own lines.
              */
             const tmux = steps[tmuxAt];
-            expect(tmux?.fields.get('if',) ?? '',).toContain('needs.plan.outputs.check-expensive-unit-tests-runs == \'true\'',);
+            expect(tmux?.fields.get('if',) ?? '',).toContain('needs.choose-checks.outputs.check-expensive-unit-tests-runs == \'true\'',);
             expect((tmux?.lines ?? []).join('\n',),).toContain('apt-get install --yes --no-install-recommends tmux dbus',);
           },
         },),
         it({
-          name: 'runs the cargo-shadow test suite only when the plan selects it, after installing its tools, enabling user namespaces, starting a lingering user manager and giving it the io controller',
+          name: 'runs the cargo-shadow test suite only when the check chooser selects it, after installing its tools, enabling user namespaces, starting a lingering user manager and giving it the io controller',
           fn: async () => {
             const job = jobOf({ id: 'cargo-shadow-suite', },);
             const steps = stepsOf({ job, },);
-            expect(job.lines.join('\n',),).toContain('needs.plan.outputs.check-cargo-shadow-suite-runs == \'true\'',);
+            expect(job.lines.join('\n',),).toContain('needs.choose-checks.outputs.check-cargo-shadow-suite-runs == \'true\'',);
             const heavy = jobOf({ id: 'heavy-linux', },).lines.join('\n',);
             expect(heavy,).not.toContain('cargo-shadow-suite');
             expect(heavy,).not.toContain('Give the cargo-shadow suite');
@@ -2106,9 +2107,9 @@ await describe({
       ],
     },),
     //endregion The nested compositor's build cache
-    //region The jobs whose machine the plan chooses
+    //region The jobs whose machine the check chooser chooses
     describe({
-      name: 'the jobs whose machine the plan chooses',
+      name: 'the jobs whose machine the check chooser chooses',
       children: [
         it({
           name: 'take a Namespace machine only when the matrix leg says so, prepare it before any other program, and keep a cache of their own',
@@ -2151,7 +2152,7 @@ await describe({
             /**
              The plan step, whose environment reads the input.
              */
-            const planSteps = stepsOf({ job: jobOf({ id: PLAN_JOB, },), },);
+            const planSteps = stepsOf({ job: jobOf({ id: CHECK_CHOOSER_JOB, },), },);
             /**
              The plan step's environment lines.
              */
@@ -2178,7 +2179,7 @@ await describe({
         },),
       ],
     },),
-    //endregion The jobs whose machine the plan chooses
+    //endregion The jobs whose machine the check chooser chooses
     //region The step that turns a job red
     describe({
       name: 'the last step of each job with a check',
@@ -2201,7 +2202,7 @@ await describe({
                The step's whole text, which holds its environment block.
                */
               const text = (last?.lines ?? []).join('\n',);
-              expect(text,).toContain(`CHECKS_RUN: \${{ needs.plan.outputs.checks-run }}`,);
+              expect(text,).toContain(`CHECKS_RUN: \${{ needs.choose-checks.outputs.checks-run }}`,);
               expect(text,).toContain(`STEPS: \${{ toJSON(steps) }}`,);
             }
           },
@@ -2297,26 +2298,26 @@ await describe({
       name: 'which job each job waits for',
       children: [
         it({
-          name: 'waits for the plan job alone, except the quick job, the two publish starts and the status job, which also wait for the quick job',
+          name: 'waits for the check chooser\'s job alone, except the quick job, the two publish starts and the status job, which also wait for the quick job',
           fn: async () => {
             /**
              What each job's `needs` must name.
              */
             const expected = new Map<string, readonly string[]>([
-              [PLAN_JOB, [],],
-              [QUICK_JOB, ['plan',],],
+              [CHECK_CHOOSER_JOB, [],],
+              [QUICK_JOB, ['choose-checks',],],
               ...HEAVY_JOB_IDS.map(function planOnly(id: string,): readonly [string, readonly string[]] {
                 return [
                   id,
                   id === 'music-player-desktop-tests'
-                    ? ['plan', 'music-player-desktop-tests-run',]
-                    : ['plan',],
+                    ? ['choose-checks', 'music-player-desktop-tests-run',]
+                    : ['choose-checks',],
                 ];
               },),
-              ['music-player-desktop-tests-run', ['plan',],],
-              ['start-publish-after-package-tests', ['plan', 'quick', 'package-tests', 'browser-tests',],],
+              ['music-player-desktop-tests-run', ['choose-checks',],],
+              ['start-publish-after-package-tests', ['choose-checks', 'quick', 'package-tests', 'browser-tests',],],
               ['start-publish-after-the-other-package-checks', [
-                'plan', 'quick', 'package-tests', 'browser-tests', 'heavy-linux', 'host-evidence-linux',
+                'choose-checks', 'quick', 'package-tests', 'browser-tests', 'heavy-linux', 'host-evidence-linux',
               ],],
               [STATUS_JOB, JOBS.filter(function isNotStatus(job: WorkflowJob,): boolean {
                 return job.id !== STATUS_JOB;
@@ -2397,12 +2398,12 @@ await describe({
              The step's whole text, which holds the environment block.
              */
             const text = (step?.lines ?? []).join('\n',);
-            expect(text,).toContain(`PLAN: \${{ toJSON(needs.plan.outputs) }}`,);
+            expect(text,).toContain(`PLAN: \${{ toJSON(needs.choose-checks.outputs) }}`,);
             // The status reads only the plan and each job's outputs and results; a job no longer waits in a group of
             // its own, so it reads no annotation and needs no token.
             expect(text,).not.toContain('GH_TOKEN');
             // The plan and quick jobs each report through their own result and outputs.
-            expect(text,).toContain(`PLAN_RESULT: \${{ needs.plan.result }}`,);
+            expect(text,).toContain(`PLAN_RESULT: \${{ needs.choose-checks.result }}`,);
             expect(text,).toContain(`QUICK_RESULT: \${{ needs.quick.result }}`,);
             expect(text,).toContain(`QUICK_OUTPUTS: \${{ toJSON(needs.quick.outputs) }}`,);
             for (const id of HEAVY_JOB_IDS) {
@@ -2447,7 +2448,7 @@ await describe({
              The scan step's own environment.
              */
             const scan = (steps[scanAt]?.lines ?? []).join('\n',);
-            expect(scan,).toContain(`FORBIDDEN_STRINGS_BASELINE: \${{ needs.plan.outputs.check-forbidden-strings-since }}`,);
+            expect(scan,).toContain(`FORBIDDEN_STRINGS_BASELINE: \${{ needs.choose-checks.outputs.check-forbidden-strings-since }}`,);
             expect(scan,).toContain(`FORBIDDEN_STRINGS_LIST: \${{ secrets.FORBIDDEN_STRINGS_LIST }}`,);
           },
         },),
@@ -2512,7 +2513,7 @@ await describe({
              */
             const guard = steps[testsAt]?.fields.get('if',) ?? '';
             expect(guard,).toContain('!cancelled()',);
-            expect(guard,).toContain(`needs.plan.outputs.check-package-tests-runs == 'true'`,);
+            expect(guard,).toContain(`needs.choose-checks.outputs.check-package-tests-runs == 'true'`,);
             expect(guard,).toContain(`steps.needs.outputs.scanner != 'yes' || steps.scanner-install.outcome == 'success'`,);
             // Both steps read the leg's machine group so a split leg reads only its own packages.
             for (const at of [prepareAt, testsAt,]) {
@@ -2523,17 +2524,17 @@ await describe({
       ],
     },),
     //endregion The package-tests job's scanner install
-    //region The history the plan deepens
+    //region The history the check chooser deepens
     describe({
-      name: 'the history the plan deepens',
+      name: 'the history the check chooser deepens',
       children: [
         it({
           name: 'checks out this commit without file contents and with every commit, and runs the plan after it',
           fn: async () => {
             /**
-             The plan job's steps, in the order the file declares them.
+             The check chooser job's steps, in the order the file declares them.
              */
-            const steps = stepsOf({ job: jobOf({ id: PLAN_JOB, },), },);
+            const steps = stepsOf({ job: jobOf({ id: CHECK_CHOOSER_JOB, },), },);
             /**
              Where the checkout stands, so the order is part of the case.
              */
@@ -2541,7 +2542,7 @@ await describe({
               return step.fields.get('name',) === CHECKOUT_STEP_NAME;
             },);
             /**
-             Where the plan runs.
+             Where the check chooser runs.
              */
             const planAt = steps.findIndex(function isPlan(step: WorkflowStep,): boolean {
               return step.fields.get('id',) === 'plan';
@@ -2558,7 +2559,7 @@ await describe({
             expect(checkout,).toContain('fetch-depth: 0',);
             expect(checkout,).toContain('persist-credentials: false',);
             expect((steps[planAt]?.fields.get('run',) ?? ''),).toBe(
-              'node package/monorepo-task/core-exec/src/ci-push-checks.ts',
+              'node package/monorepo-task/core-exec/src/choose-which-checks-a-push-needs.ts',
             );
           },
         },),
@@ -2566,9 +2567,9 @@ await describe({
           name: 'takes the checkout the last plan left before it checks out, on a Namespace machine alone, and empties it after a failed checkout',
           fn: async () => {
             /**
-             The plan job's steps, in the order the file declares them.
+             The check chooser job's steps, in the order the file declares them.
              */
-            const steps = stepsOf({ job: jobOf({ id: PLAN_JOB, },), },);
+            const steps = stepsOf({ job: jobOf({ id: CHECK_CHOOSER_JOB, },), },);
             /**
              What each step is named.
              */
@@ -2592,7 +2593,7 @@ await describe({
           name: 'plans and ends a run on Namespace machines, and leaves the daily run, a fork and the way back to GitHub\'s',
           fn: async () => {
             for (const id of [
-              PLAN_JOB,
+              CHECK_CHOOSER_JOB,
               'status',
             ]) {
               /**
@@ -2621,18 +2622,18 @@ await describe({
         },),
       ],
     },),
-    //endregion The history the plan deepens
-    //region The plan's own record list
+    //endregion The history the check chooser deepens
+    //region The check chooser's own record list
     describe({
       name: 'the plan',
       children: [
         it({
-          name: 'publishes every answer the record steps and the heavy jobs read, so a job can never read a name the plan does not write',
+          name: 'publishes every answer the record steps and the heavy jobs read, so a job can never read a name the check chooser does not write',
           fn: async () => {
             /**
-             The plan job's outputs, which publish the plan's answers by name.
+             The check chooser job's outputs, which publish the plan's answers by name.
              */
-            const planHeader = jobHeaderOf({ job: jobOf({ id: PLAN_JOB, },), },);
+            const planHeader = jobHeaderOf({ job: jobOf({ id: CHECK_CHOOSER_JOB, },), },);
             const outputs = children({
               lines: planHeader,
               keyAt: planHeader.findIndex(function isKey(line: string,): boolean {
@@ -2667,6 +2668,6 @@ await describe({
         },),
       ],
     },),
-    //endregion The plan's own record list
+    //endregion The check chooser's own record list
   ],
 },);

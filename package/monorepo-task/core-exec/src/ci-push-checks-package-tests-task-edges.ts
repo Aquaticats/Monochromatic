@@ -2,7 +2,7 @@
  The dependency graph of the package tests selection: the manifests' own edges plus those a package's tasks and
  `tsconfig.json` add.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

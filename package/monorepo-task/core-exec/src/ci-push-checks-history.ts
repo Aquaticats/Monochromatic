@@ -27,7 +27,7 @@ import {
 //region How far back the history is deepened
 
 /**
- The remote the workflow's own and the plan's own fetch both read.
+ The remote the workflow's own and the check chooser's own fetch both read.
  */
 const REMOTE = 'origin';
 
@@ -39,7 +39,7 @@ const REMOTE = 'origin';
 const FETCHED_MAIN_REFSPEC = '+refs/heads/main:refs/remotes/origin/main';
 
 /**
- How far before the oldest run it may read the plan deepens the checkout.
+ How far before the oldest run it may read the check chooser deepens the checkout.
 
  A run's `created_at` is GitHub's moment and a commit's date is Git's, and a commit can be made some time before the push
  that carries it, so deepening to the run's own moment alone could miss the commit it names. Measured on 2026-12-06 over

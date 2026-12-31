@@ -4,7 +4,7 @@
  A step is read from the workflow text, so a new step is a step from the day it is added: it counts at once, and the
  table of judgements has to name it before the test beside this module passes again.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

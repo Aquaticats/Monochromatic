@@ -33,7 +33,7 @@ export type CheckEnds = {
    */
   readonly namespaceEndMilliseconds?: number;
   /**
-   What the plan assumed for a time the measured lists do not hold.
+   What the check chooser assumed for a time the measured lists do not hold.
    */
   readonly assumptions: readonly string[];
   /**
@@ -216,7 +216,7 @@ export function sumOf<Item>({
 /**
  How many legs a matrix's JSON names.
 
- @param matrix - the matrix text the plan writes
+ @param matrix - the matrix text the check chooser writes
 
  @returns the number of legs
 

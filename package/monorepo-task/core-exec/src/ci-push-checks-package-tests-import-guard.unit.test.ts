@@ -87,7 +87,7 @@ const PACKAGE_FOLDERS: readonly string[] = readdirSync(join(
 },);
 
 /**
- Each package's `BUILD` text, as the plan reads it.
+ Each package's `BUILD` text, as the check chooser reads it.
  */
 const BUILD_FILES: ReadonlyMap<string, string> = new Map(PACKAGE_FOLDERS
   .map(function entryOf(folder: string,) {

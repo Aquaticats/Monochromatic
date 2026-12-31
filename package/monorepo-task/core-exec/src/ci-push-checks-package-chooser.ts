@@ -9,7 +9,7 @@ import type { PackageDecision, } from './ci-push-checks-per-package-decision.ts'
 /**
  How one check that decides package by package is planned.
  */
-export type PackagePlanner = {
+export type PackageChooser = {
   /**
    Makes the check's decision.
    */
