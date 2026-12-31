@@ -1816,6 +1816,8 @@ llama-cpu-cli \
   defaulting to the current folder.
   It reads no Cargo configuration file,
   as the wrapper's guard reads only the environment today.
+  It compares device numbers instead of pnpm's hard-link probe,
+  so it does not see a folder on the same file system that refuses a write.
 - `chromapm bin [--json]`:
   prints the directory the executables are linked into;
   with `--json`,
