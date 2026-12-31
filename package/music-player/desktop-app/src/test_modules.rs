@@ -266,6 +266,12 @@ mod ui_focus_ring_pages_tests;
 #[path = "ui_search_restyle_tests.rs"]
 mod ui_search_restyle_tests;
 
+/// Rendered window tests of D207:
+/// names in Search and the folder picker take two lines at most.
+#[cfg(test)]
+#[path = "ui_names_two_lines_window_tests.rs"]
+mod ui_names_two_lines_window_tests;
+
 /// Rendered tests of the track menu:
 /// the ring on a row (D117) and the card's color and outline (D119).
 #[cfg(test)]

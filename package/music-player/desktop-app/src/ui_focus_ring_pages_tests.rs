@@ -106,10 +106,16 @@ fn the_search_result_ring_is_just_inside_the_rounded_shape_of_the_row() {
         .map(|index| {
             return crate::SearchRow {
                 kind: 1,
-                title_segments: ModelRc::new(VecModel::from(vec![segment(&format!(
+                title_first: ModelRc::new(VecModel::from(vec![segment(&format!(
                     "Result {index}"
                 ))])),
-                parent_segments: ModelRc::new(VecModel::from(vec![segment("Folder")])),
+                title_second: ModelRc::new(VecModel::from(Vec::new())),
+                title_cut: false,
+                title_full: format!("Result {index}").into(),
+                parent_first: ModelRc::new(VecModel::from(vec![segment("Folder")])),
+                parent_second: ModelRc::new(VecModel::from(Vec::new())),
+                parent_cut: false,
+                parent_full: "Folder".into(),
                 has_parent: true,
                 current: false,
                 playing: false,

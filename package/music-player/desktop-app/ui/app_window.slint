@@ -70,6 +70,10 @@ export component AppWindow inherits Window {
     // A width change keeps the folded and the unfolded list wrapped at their own widths (D207), and tells an open
     // File details dialog so it lays out again.
     changed width => {
+        // Search breaks its names for the pane's width.
+        if (root.route == 1) {
+            root.search-width-changed();
+        }
         TrackLayout.pane-width-changed(root.unfolded ? root.width / 2 : root.width);
         if (root.details-open) {
             root.details-layout-changed();
@@ -440,6 +444,8 @@ export component AppWindow inherits Window {
             Focus.return-tick += 1;
         }
     }
+    // Fired when the window's width changes while Search is open, so its rows wrap for the new pane width.
+    callback search-width-changed();
     callback menu-request(int);
     callback menu-select(int);
     callback menu-dismiss();

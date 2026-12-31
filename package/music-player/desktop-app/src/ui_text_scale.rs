@@ -112,6 +112,7 @@ pub(crate) fn set_text_scale(
     };
     FACTOR.set(text_scale);
     set_text_scale_on(app, text_scale);
+    crate::ui_search_apply::relayout(app);
     if let Some(index) = top_row {
         let lines = crate::ui_lists::publish_track_layout(
             app,

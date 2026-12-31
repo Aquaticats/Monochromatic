@@ -47,27 +47,27 @@ export global PickerLayout {
     in-out property <length> sample-height: 0px;
     // Height of the whole content, with the inset under the last line.
     pure callback content-height(length, length, length, int) -> length;
-    content-height(line-width, heading-height, name-height, generation) => {
+    content-height(line-width, heading-height, name-line-height, generation) => {
         return root.sample-height;
     }
     // How many rows to build for a pane scrolled to the first length and as tall as the second.
     pure callback built-count(length, length, length, length, length, int) -> int;
-    built-count(scroll, view, line-width, heading-height, name-height, generation) => {
+    built-count(scroll, view, line-width, heading-height, name-line-height, generation) => {
         return root.sample.length;
     }
     // The row for a slot of those.
     pure callback built(int, length, length, length, length, length, int) -> FolderName;
-    built(slot, scroll, view, line-width, heading-height, name-height, generation) => {
+    built(slot, scroll, view, line-width, heading-height, name-line-height, generation) => {
         return root.sample[slot];
     }
     // Top of a folder's name, or -1px when the list has none.
     pure callback name-top(string, length, length, length, int) -> length;
-    name-top(name, line-width, heading-height, name-height, generation) => {
+    name-top(name, line-width, heading-height, name-line-height, generation) => {
         return -1px;
     }
     // Top of a rail cell's heading under its gap, or -1px when the list has no such cell.
     pure callback heading-top(string, length, length, length, int) -> length;
-    heading-top(key, line-width, heading-height, name-height, generation) => {
+    heading-top(key, line-width, heading-height, name-line-height, generation) => {
         return -1px;
     }
     // How many folder names the list has.
@@ -78,7 +78,7 @@ export global PickerLayout {
     // New scroll offset of the rail, from the top and positive down, that shows the first through last letter in view whole.
     // Takes the names scroll offset and view height, the line width and heading height, the rail's offset, height and cell height.
     pure callback rail-offset(length, length, length, length, length, int, length, length, length) -> length;
-    rail-offset(scroll, view, line-width, heading-height, name-height, generation, offset, height, cell-height) => {
+    rail-offset(scroll, view, line-width, heading-height, name-line-height, generation, offset, height, cell-height) => {
         return offset;
     }
 }
@@ -162,12 +162,13 @@ export component FolderPickerPane inherits Rectangle {
     // 30 px for it), and it grows with a larger letter so the letter never runs into the first name of its cell.
     // 1.5 is the tallest line of the heading's fallback fonts (Japanese heading letters are taller than Inter).
     property <length> heading-height: 8px + max(30px, Sp.of(TextSize.group-heading / 1px) * 1.5);
-    // Height of a folder name row: the 48 px touch target, or the name line at 1.5 (the tallest fallback line).
-    property <length> name-height: max(48px, Sp.of(TextSize.folder-name / 1px) * 1.5);
+    // Height of one line of a folder name: 24 px at the default name size, and it grows with a larger folder name so
+    // two lines keep their room. Flow in src/ui_picker/flow.rs turns it into the one-line and two-line row heights.
+    property <length> name-line-height: TextSize.line-height(TextSize.folder-name);
     // How far the names are scrolled, from the top.
     property <length> scrolled: -names-flick.content-y;
     // The rows built now. The copy of the picker in the layout that is not shown builds none.
-    property <int> built-count: root.active ? PickerLayout.built-count(root.scrolled, names-flick.height, root.line-width, root.heading-height, root.name-height, PickerLayout.generation) : 0;
+    property <int> built-count: root.active ? PickerLayout.built-count(root.scrolled, names-flick.height, root.line-width, root.heading-height, root.name-line-height, PickerLayout.generation) : 0;
     // Changes with each new list, for the handler below.
     property <int> generation: PickerLayout.generation;
     // Set when the pane opened while its list was still being made, so it opens at the current cell when it arrives.
@@ -178,10 +179,10 @@ export component FolderPickerPane inherits Rectangle {
         if (!root.active) {
             return;
         }
-        if (PickerLayout.heading-top(key, root.line-width, root.heading-height, root.name-height, PickerLayout.generation) >= 0px) {
+        if (PickerLayout.heading-top(key, root.line-width, root.heading-height, root.name-line-height, PickerLayout.generation) >= 0px) {
             names-flick.content-y = max(
                 names-flick.height - names-flick.content-height,
-                min(0px, -PickerLayout.heading-top(key, root.line-width, root.heading-height, root.name-height, PickerLayout.generation)));
+                min(0px, -PickerLayout.heading-top(key, root.line-width, root.heading-height, root.name-line-height, PickerLayout.generation)));
         }
     }
 
@@ -215,7 +216,7 @@ export component FolderPickerPane inherits Rectangle {
             names-flick.height,
             root.line-width,
             root.heading-height,
-            root.name-height,
+            root.name-line-height,
             PickerLayout.generation,
             -rail.content-y,
             rail.height,
@@ -247,7 +248,7 @@ export component FolderPickerPane inherits Rectangle {
     changed ring-tick => {
         // Scroll just enough to bring the 48 px target, with an 8 px margin, inside the viewport.
         if (root.active && list-stop.has-focus) {
-            root.keep-name-visible(PickerLayout.name-top(root.ring-folder, root.line-width, root.heading-height, root.name-height, PickerLayout.generation));
+            root.keep-name-visible(PickerLayout.name-top(root.ring-folder, root.line-width, root.heading-height, root.name-line-height, PickerLayout.generation));
         }
     }
     // The selected name comes into view when the current folder changes through Search, a shuffle or a folder key chord
@@ -255,7 +256,7 @@ export component FolderPickerPane inherits Rectangle {
     // out of view is centered.
     changed reveal-tick => {
         if (root.active) {
-            root.reveal-name(PickerLayout.name-top(root.current-folder, root.line-width, root.heading-height, root.name-height, PickerLayout.generation));
+            root.reveal-name(PickerLayout.name-top(root.current-folder, root.line-width, root.heading-height, root.name-line-height, PickerLayout.generation));
         }
     }
 
@@ -480,7 +481,7 @@ export component FolderPickerPane inherits Rectangle {
             width: max(0px, root.width - 48px);
             height: root.height;
             content-width: self.width;
-            content-height: root.active ? PickerLayout.content-height(root.line-width, root.heading-height, root.name-height, PickerLayout.generation) + root.bottom-inset : 16px;
+            content-height: root.active ? PickerLayout.content-height(root.line-width, root.heading-height, root.name-line-height, PickerLayout.generation) + root.bottom-inset : 16px;
             // The picker on screen publishes where its names are scrolled to, and the rail follows the letters in view.
             changed content-y => {
                 if (root.active) {
@@ -493,7 +494,7 @@ export component FolderPickerPane inherits Rectangle {
             }
             for slot in root.built-count: name-row := Rectangle {
                 // The row this slot shows. A slot is reused as the names scroll, so it shows a different row over time.
-                property <FolderName> entry: PickerLayout.built(slot, root.scrolled, names-flick.height, root.line-width, root.heading-height, root.name-height, PickerLayout.generation);
+                property <FolderName> entry: PickerLayout.built(slot, root.scrolled, names-flick.height, root.line-width, root.heading-height, root.name-line-height, PickerLayout.generation);
                 // Heading rows after the first add a 16 px gap above them, the section gap of the Android list.
                 property <length> section-gap: self.entry.section-start && self.entry.y > 0px ? 16px : 0px;
                 property <bool> selected: !self.entry.section-start && self.entry.name == root.current-folder;
@@ -537,8 +538,8 @@ export component FolderPickerPane inherits Rectangle {
                             root.pointer-focus = false;
                             root.select-folder(entry.name);
                         }
-                        // The full name for a name that ended in an ellipsis; the accessible label is always the full name.
-                        if name-label.preferred-width > name-label.width : Tooltip {
+                        // The full name only while the name is cut; the accessible label is always the full name.
+                        if name-measure.preferred-height > name-label.height : Tooltip {
                             Tip {
                                 text: entry.name;
                             }
@@ -563,8 +564,10 @@ export component FolderPickerPane inherits Rectangle {
                     height: parent.height;
                     alignment: center;
                     name-label := Text {
-                        min-height: 48px;
-                        wrap: no-wrap;
+                        // Two lines at most, then an ellipsis on the second (D207).
+                        width: parent.width;
+                        max-lines: 2;
+                        wrap: word-wrap;
                         overflow: elide;
                         text: name-row.entry.section-start ? "" : name-row.entry.name;
                         accessible-role: none;
@@ -575,6 +578,21 @@ export component FolderPickerPane inherits Rectangle {
                         vertical-alignment: center;
                         color: name-row.selected ? Theme.primary : Theme.on-surface;
                     }
+                }
+                // Invisible copy of the name at the same width with no line limit, whose natural height tells whether
+                // the two lines of the drawn name leave any of the name out for the tooltip.
+                name-measure := Text {
+                    visible: false;
+                    x: 4px;
+                    y: 0px;
+                    width: parent.width - 8px;
+                    height: parent.height;
+                    text: name-row.entry.section-start ? "" : name-row.entry.name;
+                    font-size: Sp.of(TextSize.folder-name / 1px);
+                    font-weight: name-row.selected ? 500 : 400;
+                    wrap: word-wrap;
+                    color: transparent;
+                    accessible-role: none;
                 }
                 // Keyboard ring around the 48 px target of the folder under the ring, flush outside it. The names column
                 // keeps 8 px of margin around a ringed name when it scrolls it into view, which is more than the 3 px the
