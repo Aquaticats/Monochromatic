@@ -215,10 +215,6 @@ pub fn push_hint_field(
     }
 }
 
-    result.push('"');
-    return result;
-}
-
 /// What:
 ///  Render one engine-failure event as a line-terminated JSON object.
 ///       `u64` is an unsigned 64-bit integer for the per-invocation event number.

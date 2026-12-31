@@ -145,12 +145,6 @@ fn ordered_entries(entries: &[(String, GateProfileJson)]) -> Vec<&(String, GateP
     return ordered;
 }
 
-    }
-    // What: `push` appends the closing quote character.
-    // Why:  the string literal ends there.
-    output.push('"');
-}
-
 /// Append one indentation level `depth` times.
 ///
 /// What:
