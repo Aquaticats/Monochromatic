@@ -411,7 +411,7 @@ await describe({
       children: [
         it({
           name: 'keeps the Linux user cache path under home .cache monochromatic-dev',
-          fn: () => {
+          fn: async () => {
             using _platform = replacePropertyValue({ target: process, name: 'platform', value: 'linux', },);
             using _env = withEnvironmentVariables({
               changes: [
@@ -425,7 +425,7 @@ await describe({
         },),
         it({
           name: 'keeps the macOS user cache path under home .cache monochromatic-dev',
-          fn: () => {
+          fn: async () => {
             using _platform = replacePropertyValue({ target: process, name: 'platform', value: 'darwin', },);
             using _env = withEnvironmentVariables({
               changes: [
@@ -439,7 +439,7 @@ await describe({
         },),
         it({
           name: 'uses an absolute XDG_CACHE_HOME under monochromatic-dev',
-          fn: () => {
+          fn: async () => {
             using _platform = replacePropertyValue({ target: process, name: 'platform', value: 'linux', },);
             using _env = withEnvironmentVariables({
               changes: [
@@ -453,7 +453,7 @@ await describe({
         },),
         it({
           name: 'ignores a relative XDG_CACHE_HOME, as the XDG base directory rules say',
-          fn: () => {
+          fn: async () => {
             using _platform = replacePropertyValue({ target: process, name: 'platform', value: 'linux', },);
             using _env = withEnvironmentVariables({
               changes: [
@@ -467,7 +467,7 @@ await describe({
         },),
         it({
           name: 'puts the Windows user cache path under LOCALAPPDATA monochromatic-dev',
-          fn: () => {
+          fn: async () => {
             /**
              Whether the test process itself runs on Windows, so the fixture path is already a Windows path.
              */
@@ -496,7 +496,7 @@ await describe({
         },),
         it({
           name: 'keeps RUNNER_TEMP as the parent in Actions',
-          fn: () => {
+          fn: async () => {
             using _platform = replacePropertyValue({ target: process, name: 'platform', value: 'linux', },);
             using _env = withEnvironmentVariables({
               changes: [
