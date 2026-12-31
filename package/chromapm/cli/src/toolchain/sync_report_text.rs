@@ -67,12 +67,6 @@ pub fn format_sync_report(report: &SyncReport) -> String {
             report.reused_account.join(", ")
         ));
     }
-    if !report.reused_source.is_empty() {
-        text.push_str(&format!(
-            "chromapm install: reused from the source folder: {}\n",
-            report.reused_source.join(", ")
-        ));
-    }
     for line in &report.reconciled {
         text.push_str(&format!("chromapm install: {line}\n"));
     }

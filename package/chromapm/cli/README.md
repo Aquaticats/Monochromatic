@@ -19,8 +19,7 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
 - `install` (alias `i`) and `add` bring the lock's tools to this machine:
   `add` is the spelling that requires at least one request on its command line,
   and `install` given tools does the same work.
-  `install --folder <folder>` works on that checkout instead of the one the command was started in,
-  and `--reuse-from <source>` looks in that folder's launcher and link records before installing a locked tool.
+  `install --folder <folder>` works on that checkout instead of the one the command was started in.
 - `update` (aliases `up` and `upgrade`),
   `outdated`,
   `list` (alias `ls`) and `bin` move,
@@ -718,10 +717,6 @@ The repository scope is found from the working directory by the nearest `chromap
 or from `MONOCHROMATIC_WORKTREE_ROOT`.
 `install --folder <folder>` uses that folder instead;
 a folder that is missing or holds no plan is refused in one line.
-`install --reuse-from <source>` adds the source folder's launcher and link records to the places a locked tool is looked for,
-reusing a record only when its version is the locked one and its program is there;
-a missing source is refused in one line,
-and a source holding nothing usable is not an error.
 
 A row taken out of the plan leaves on the next full `install`:
 the exposure link it declared,
@@ -1624,7 +1619,7 @@ llama-cpu-cli \
   writes nothing,
   installs nothing,
   and exits 1 when something would move.
-- `chromapm install [<tool>...] [--frozen-lockfile | --no-frozen-lockfile] [--compile-on-this-computer] [--folder <folder>] [--reuse-from <source>]`:
+- `chromapm install [<tool>...] [--frozen-lockfile | --no-frozen-lockfile] [--compile-on-this-computer] [--folder <folder>]`:
   with a tool,
   first adds the ones the plan does not hold yet and then installs,
   as `pnpm i -g <package>` does
@@ -1651,11 +1646,6 @@ llama-cpu-cli \
   and one line names these tools.
   Only what is missing there is installed into the run's own data folder.
   chromapm itself only reads the account's folder.
-  With `--reuse-from <source>`,
-  the source folder's launcher records and exposure links are checked before a tool counts as missing,
-  and a tool found there at the locked version,
-  with its program present,
-  is reused and its links and launchers are made for the run's folder.
   With `--folder <folder>`,
   the run acts on `<folder>` as if it had been started inside it.
 - `chromapm add <tool>... [--frozen-lockfile | --no-frozen-lockfile] [--compile-on-this-computer] [--global]`:

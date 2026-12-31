@@ -159,13 +159,8 @@ fn install_command(
             Arg::new("folder")
                 .long("folder")
                 .value_name("FOLDER")
+                .conflicts_with("global")
                 .help("Install for FOLDER instead of the checkout the command was started in"),
-        )
-        .arg(
-            Arg::new("reuse-from")
-                .long("reuse-from")
-                .value_name("FOLDER")
-                .help("Reuse FOLDER's launcher and link records before installing a locked tool"),
         )
         .arg(global_flag());
 }

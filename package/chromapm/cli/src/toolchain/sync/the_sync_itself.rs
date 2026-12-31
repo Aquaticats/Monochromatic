@@ -65,8 +65,6 @@ use super::super::the_current_link_beside_versions::{
     foreign_entry_warning,
     settle_after_install,
 };
-/// Imports the reuse decision for the account and the source folder.
-use super::super::the_source_folders_reused_tools::reuse_before_install;
 /// Imports `write_tool_env` from `super::super::tool_env`.
 use super::super::tool_env::write_tool_env;
 /// Imports the recovery of a killed install and the newest-only rule applied to an older repository tool.
@@ -155,15 +153,19 @@ pub fn sync_tools(
     }
     // An update retry looks up its prerequisites with the original context after sync.
     // Keep those installs available there after this temporary selection goes away.
-    let mut selected_scope = if only.is_none() {
+    let selected_scope = if only.is_none() {
         super::super::system_packages::for_install_or_list(supplied)
     } else {
         std::borrow::Cow::Borrowed(supplied.scope)
     };
-    let reused = reuse_before_install(supplied, &mut selected_scope, only.is_none());
     let ctx = &Context {
         scope: &selected_scope,
         ..*supplied
+    };
+    let reused = if only.is_none() {
+        super::super::the_accounts_installed_tools::the_accounts_reused_tools(ctx)
+    } else {
+        None
     };
     let mut selected_rows: Vec<&LockedTool> = Vec::new();
     for tool in sync_order(ctx.tools) {
@@ -210,11 +212,6 @@ pub fn sync_tools(
     // ```
     let mut staying_rows: Vec<LockedTool> = Vec::new();
     for tool in &selected_rows {
-        if ctx.scope.reused_programs.contains_key(&tool.declaration.id) {
-            report.unchanged.push(tool.declaration.id.clone());
-            report.reused_source.push(tool.declaration.id.clone());
-            continue;
-        }
         // What:
         // the step of a `rustup-components` row, which is the parts step and nothing else.
         // Why:

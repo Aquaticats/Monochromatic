@@ -1,18 +1,14 @@
 //! What:
-//! The controls of `chromapm install --folder <folder> --reuse-from <source>`:
+//! The controls of `chromapm install --folder <folder>`:
 //! installing for a folder from another one,
-//! reusing a locked tool from the source folder's records,
-//! and the one-line refusals for a folder or source that is missing.
+//! and the one-line refusals for a folder that is missing or holds no plan.
 //! Why:
-//! The Git wrapper calls `chromapm install --frozen-lockfile --folder <folder> --reuse-from <source>`
-//! after making a folder,
-//! so the result must match an install started inside that folder,
-//! a tool only the source folder's records know must be reused without a download,
-//! and a source record of another version or with a missing program must not be taken.
+//! The Git wrapper calls `chromapm install --frozen-lockfile --folder <folder>` after making a folder,
+//! so the result must match an install started inside that folder.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const output = runChromapm(['install', '--frozen-lockfile', '--folder', folder, '--reuse-from', source]);
+//! const output = runChromapm(['install', '--frozen-lockfile', '--folder', folder]);
 //! expect(output.status).toBe(0);
 //! ```
 
@@ -31,9 +27,9 @@ use std::fs;
 /// A link or launcher record only counts when its program can be found as an executable file.
 use std::os::unix::fs::PermissionsExt;
 /// What:
-/// The symbolic-link call the fixtures use for the store's `current` link and the exposure links.
+/// The symbolic-link call the fixtures use for the store's `current` link.
 /// Why:
-/// A source folder's records are links beside launcher records.
+/// An installed tool is found through its `current` link.
 use std::os::unix::fs::symlink;
 /// What:
 /// Borrowed and owned filesystem paths.
@@ -53,20 +49,13 @@ use std::process::{
     Output,
 };
 
-/// The launcher record type and its rendering,
-/// so a source fixture writes the record the installer reads.
-use chromapm::toolchain::launcher::{
-    LaunchRecord,
-    record_path,
-    render_record,
-};
 /// The plan and lock readers and writers,
 /// so a fixture signs its lock the way the program signs one.
 use chromapm::toolchain::lock::{
     parse_lock,
     render_lock,
 };
-/// The scope kind the lock and launcher records use.
+/// The scope kind the lock uses.
 use chromapm::toolchain::scope::ScopeKind;
 /// The plan and lock file names the commands read.
 use chromapm::toolchain::scope::{
@@ -85,16 +74,6 @@ const PUBLISHED_BIN: &str = "sample";
 const PUBLISHED_REQUEST: &str = "github:Aquaticats/Monochromatic@0.2.0";
 const PUBLISHED_TAG_PREFIX: &str = "monochromatic-";
 const PUBLISHED_VERSION: &str = "0.2.0";
-
-/// The published cargo-binstall tool fixture's id,
-/// crate,
-/// bin,
-/// request and version.
-const CARGO_ID: &str = "sample";
-const CARGO_CRATE: &str = "monochromatic-sample";
-const CARGO_BIN: &str = "sample";
-const CARGO_REQUEST: &str = "cargo:monochromatic-sample@latest";
-const CARGO_VERSION: &str = "1.2.3";
 
 /// What:
 /// Writes an executable stand-in program and every folder above it.
@@ -149,7 +128,7 @@ fn published_plan() -> String {
 /// What:
 /// The lock body of the published archive fixture at `version`.
 /// Why:
-/// One helper gives both the same and the other-version controls a lock the parser accepts.
+/// The lock names the version the fixture planted in the store.
 fn published_lock(version: &str) -> String {
     return format!(
         r#"{{
@@ -171,56 +150,9 @@ fn published_lock(version: &str) -> String {
 }
 
 /// What:
-/// The plan text of the published cargo-binstall fixture.
-/// Why:
-/// A third-party cargo route lets a stand-in `cargo` show that the installer was or was not started.
-fn cargo_plan() -> String {
-    return format!(
-        r#"{{
-  "schemaVersion": 1,
-  "tools": {{
-    "{CARGO_ID}": {{
-      "request": "{CARGO_REQUEST}",
-      "route": "cargo-binstall",
-      "manager": "cargo",
-      "packageId": "{CARGO_CRATE}",
-      "bins": ["{CARGO_BIN}"]
-    }}
-  }}
-}}
-"#
-    );
-}
-
-/// What:
-/// The lock body of the published cargo-binstall fixture at `version`.
-/// Why:
-/// The version decides whether a source folder's record matches the locked one.
-fn cargo_lock(version: &str) -> String {
-    return format!(
-        r#"{{
-  "schemaVersion": 1,
-  "generatedFrom": "chromapm.plan.jsonc",
-  "tools": {{
-    "{CARGO_ID}": {{
-      "request": "{CARGO_REQUEST}",
-      "version": "{version}",
-      "route": "cargo-binstall",
-      "manager": "cargo",
-      "packageId": "{CARGO_CRATE}",
-      "bins": ["{CARGO_BIN}"],
-      "artifacts": {{}}
-    }}
-  }}
-}}
-"#
-    );
-}
-
-/// What:
 /// The toolchain root under one home.
 /// Why:
-/// Both the destination and the source fixture put their copies under the home's default data folder.
+/// The fixture plants its program under the home's default data folder.
 fn toolchain_root(home: &Path) -> PathBuf {
     return home
         .join(".local")
@@ -249,77 +181,6 @@ fn plant_published_archive(home: &Path) {
     .expect("write the completion marker");
     symlink(PUBLISHED_VERSION, root.join(PUBLISHED_ID).join("current"))
         .expect("point current at the planted version");
-}
-
-/// What:
-/// Plants a source folder's own launcher,
-/// link record and lock for the published cargo fixture at `version`.
-/// Why:
-/// This is the state the Git wrapper's source folder has after an earlier install:
-/// a lock naming the version,
-/// a launcher record naming the real program,
-/// and an exposure link to that launcher.
-fn plant_source_records(
-    source: &Path,
-    source_home: &Path,
-    version: &str,
-) -> PathBuf {
-    fs::create_dir_all(source).expect("make the source folder");
-    fs::write(
-        source.join(LOCK_FILE_NAME),
-        format!(
-            r#"{{"schemaVersion":1,"generatedFrom":"chromapm.plan.jsonc","tools":{{"{CARGO_ID}":{{"version":"{version}"}}}}}}"#
-        ),
-    )
-    .expect("write the source lock");
-    let crate_dir: PathBuf = toolchain_root(source_home).join("cargo").join(CARGO_CRATE);
-    let version_dir: PathBuf = crate_dir.join(version);
-    let program_in_version: PathBuf = version_dir.join("bin").join(CARGO_BIN);
-    write_executable(&program_in_version);
-    fs::write(
-        version_dir.join(".crates.toml"),
-        format!(
-            "[v1]\n\"{CARGO_CRATE} {version} (registry+https://example.invalid/index)\" = [\"{CARGO_BIN}\"]\n"
-        ),
-    )
-    .expect("write cargo's install record");
-    let current: PathBuf = crate_dir.join("current");
-    symlink(version, &current).expect("point the source current link at the version");
-    let real: PathBuf = current.join("bin").join(CARGO_BIN);
-    let launcher_dir: PathBuf = source.join(".cache").join("chromapm-launchers");
-    fs::create_dir_all(&launcher_dir).expect("make the source launcher folder");
-    let launcher: PathBuf = launcher_dir.join(CARGO_BIN);
-    write_executable(&launcher);
-    let record = LaunchRecord {
-        tool_id: CARGO_ID.to_string(),
-        lock_file: source.join(LOCK_FILE_NAME),
-        real: real.clone(),
-        scope: ScopeKind::Repo,
-    };
-    fs::write(record_path(&launcher), render_record(&record)).expect("write the launch record");
-    let exposure: PathBuf = source.join(".cache").join("chromapm-bin");
-    fs::create_dir_all(&exposure).expect("make the source exposure folder");
-    symlink(&launcher, exposure.join(CARGO_BIN)).expect("link the source exposure bin");
-    return real;
-}
-
-/// What:
-/// A stand-in `cargo` that records its start in `marker` and fails.
-/// Why:
-/// Its marker shows whether an install that should reuse a source tool tried to install it instead.
-fn plant_poison_cargo(
-    programs: &Path,
-    marker: &Path,
-) {
-    fs::create_dir_all(programs).expect("make the programs folder");
-    let path: PathBuf = programs.join("cargo");
-    write_executable(&path);
-    fs::write(
-        &path,
-        format!("#!/bin/sh\n: > '{}'\nexit 1\n", marker.display()),
-    )
-    .expect("write the poison cargo");
-    fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).expect("make it executable");
 }
 
 /// What:
@@ -464,227 +325,27 @@ fn a_folder_install_started_from_another_folder_matches_one_started_inside() {
         first.contains_key(&PathBuf::from(".cache/chromapm-launchers").join(PUBLISHED_BIN)),
         "the install made the launcher"
     );
-    clear_generated_entries(&folder);
 
     let folder_word: &str = folder.to_str().expect("utf-8 folder path");
-    let outside = run_chromapm(
-        &home,
-        &programs,
-        &elsewhere,
-        &["install", "--frozen-lockfile", "--folder", folder_word],
-    );
-    assert!(
-        outside.status.success(),
-        "{}",
-        String::from_utf8_lossy(&outside.stderr)
-    );
-    let second = snapshot_of(&folder);
-    assert_eq!(
-        second, first,
-        "an install given --folder made the same links, launchers and records as one started inside"
-    );
-}
-
-#[test]
-fn a_tool_only_the_source_folders_records_know_is_reused_without_a_download() {
-    let directory = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make fixture root");
-    let source_home: PathBuf = directory.path().join("source-home");
-    let source: PathBuf = directory.path().join("source");
-    let home: PathBuf = directory.path().join("home");
-    let destination: PathBuf = directory.path().join("destination");
-    let programs: PathBuf = directory.path().join("programs");
-    let marker: PathBuf = directory.path().join("cargo-was-started");
-    fs::create_dir_all(&source_home).expect("make source home");
-    fs::create_dir_all(&home).expect("make home");
-    let real: PathBuf = plant_source_records(&source, &source_home, CARGO_VERSION);
-    plant_poison_cargo(&programs, &marker);
-    write_plan_and_lock(&destination, &cargo_plan(), &cargo_lock(CARGO_VERSION));
-
-    let source_word: &str = source.to_str().expect("utf-8 source path");
-    let folder_word: &str = destination.to_str().expect("utf-8 folder path");
-    let output = run_chromapm(
-        &home,
-        &programs,
-        directory.path(),
-        &[
-            "install",
-            "--frozen-lockfile",
-            "--folder",
-            folder_word,
-            "--reuse-from",
-            source_word,
-        ],
-    );
-    assert!(
-        output.status.success(),
-        "{}{}",
-        String::from_utf8_lossy(&output.stdout),
-        String::from_utf8_lossy(&output.stderr)
-    );
-    assert!(
-        !marker.exists(),
-        "the source folder's record was reused, so cargo was never started"
-    );
-    let link: PathBuf = destination
-        .join(".cache")
-        .join("chromapm-bin")
-        .join(CARGO_BIN);
-    assert!(link.exists(), "the destination exposure link exists");
-    let destination_launcher: PathBuf = destination
-        .join(".cache")
-        .join("chromapm-launchers")
-        .join(CARGO_BIN);
-    let record = chromapm::toolchain::launcher::parse_record(
-        &fs::read_to_string(record_path(&destination_launcher)).expect("the destination record"),
-    )
-    .expect("a destination launch record");
-    assert_eq!(
-        record.real, real,
-        "the destination launcher runs the source folder's program"
-    );
-}
-
-#[test]
-fn a_source_record_with_another_version_is_not_taken() {
-    let directory = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make fixture root");
-    let source_home: PathBuf = directory.path().join("source-home");
-    let source: PathBuf = directory.path().join("source");
-    let home: PathBuf = directory.path().join("home");
-    let destination: PathBuf = directory.path().join("destination");
-    let programs: PathBuf = directory.path().join("programs");
-    let marker: PathBuf = directory.path().join("cargo-was-started");
-    fs::create_dir_all(&source_home).expect("make source home");
-    fs::create_dir_all(&home).expect("make home");
-    plant_source_records(&source, &source_home, "9.9.9");
-    plant_poison_cargo(&programs, &marker);
-    write_plan_and_lock(&destination, &cargo_plan(), &cargo_lock(CARGO_VERSION));
-
-    let source_word: &str = source.to_str().expect("utf-8 source path");
-    let folder_word: &str = destination.to_str().expect("utf-8 folder path");
-    let output = run_chromapm(
-        &home,
-        &programs,
-        directory.path(),
-        &[
-            "install",
-            "--frozen-lockfile",
-            "--folder",
-            folder_word,
-            "--reuse-from",
-            source_word,
-        ],
-    );
-    assert!(
-        !output.status.success(),
-        "the other version was not taken, so the missing locked version failed"
-    );
-    assert!(
-        marker.exists(),
-        "the installer ran because the source folder's other version was not reused"
-    );
-    assert!(
-        !destination
-            .join(".cache")
-            .join("chromapm-bin")
-            .join(CARGO_BIN)
-            .exists(),
-        "no exposure link was made for the version that is not locked"
-    );
-}
-
-#[test]
-fn a_source_record_whose_program_is_missing_is_not_taken() {
-    let directory = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make fixture root");
-    let source_home: PathBuf = directory.path().join("source-home");
-    let source: PathBuf = directory.path().join("source");
-    let home: PathBuf = directory.path().join("home");
-    let destination: PathBuf = directory.path().join("destination");
-    let programs: PathBuf = directory.path().join("programs");
-    let marker: PathBuf = directory.path().join("cargo-was-started");
-    fs::create_dir_all(&source_home).expect("make source home");
-    fs::create_dir_all(&home).expect("make home");
-    plant_source_records(&source, &source_home, CARGO_VERSION);
-    let real: PathBuf = toolchain_root(&source_home)
-        .join("cargo")
-        .join(CARGO_CRATE)
-        .join(CARGO_VERSION)
-        .join("bin")
-        .join(CARGO_BIN);
-    fs::remove_file(&real).expect("remove the source program");
-    plant_poison_cargo(&programs, &marker);
-    write_plan_and_lock(&destination, &cargo_plan(), &cargo_lock(CARGO_VERSION));
-
-    let source_word: &str = source.to_str().expect("utf-8 source path");
-    let folder_word: &str = destination.to_str().expect("utf-8 folder path");
-    let output = run_chromapm(
-        &home,
-        &programs,
-        directory.path(),
-        &[
-            "install",
-            "--frozen-lockfile",
-            "--folder",
-            folder_word,
-            "--reuse-from",
-            source_word,
-        ],
-    );
-    assert!(
-        !output.status.success(),
-        "the source record without its program was not taken"
-    );
-    assert!(
-        marker.exists(),
-        "the installer ran because the source record's program was missing"
-    );
-    assert!(
-        !destination
-            .join(".cache")
-            .join("chromapm-bin")
-            .join(CARGO_BIN)
-            .exists(),
-        "no exposure link was made from a record whose program is gone"
-    );
-}
-
-#[test]
-fn a_source_folder_holding_nothing_usable_is_not_an_error() {
-    let directory = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make fixture root");
-    let home: PathBuf = directory.path().join("home");
-    let source: PathBuf = directory.path().join("empty-source");
-    let destination: PathBuf = directory.path().join("destination");
-    let programs: PathBuf = directory.path().join("programs");
-    fs::create_dir_all(&home).expect("make home");
-    fs::create_dir_all(&source).expect("make the empty source folder");
-    fs::create_dir_all(&programs).expect("make programs");
-    plant_published_archive(&home);
-    write_plan_and_lock(
-        &destination,
-        &published_plan(),
-        &published_lock(PUBLISHED_VERSION),
-    );
-
-    let source_word: &str = source.to_str().expect("utf-8 source path");
-    let folder_word: &str = destination.to_str().expect("utf-8 folder path");
-    let output = run_chromapm(
-        &home,
-        &programs,
-        directory.path(),
-        &[
-            "install",
-            "--frozen-lockfile",
-            "--folder",
-            folder_word,
-            "--reuse-from",
-            source_word,
-        ],
-    );
-    assert!(
-        output.status.success(),
-        "{}{}",
-        String::from_utf8_lossy(&output.stdout),
-        String::from_utf8_lossy(&output.stderr)
-    );
+    for word in [folder_word, "../work"] {
+        clear_generated_entries(&folder);
+        let outside = run_chromapm(
+            &home,
+            &programs,
+            &elsewhere,
+            &["install", "--frozen-lockfile", "--folder", word],
+        );
+        assert!(
+            outside.status.success(),
+            "{}",
+            String::from_utf8_lossy(&outside.stderr)
+        );
+        assert_eq!(
+            snapshot_of(&folder),
+            first,
+            "an install given --folder {word} made the same links, launchers and records as one started inside"
+        );
+    }
 }
 
 #[test]
@@ -730,34 +391,22 @@ fn a_folder_that_does_not_exist_is_refused_in_one_line() {
 }
 
 #[test]
-fn a_source_folder_that_does_not_exist_is_refused_in_one_line() {
+fn a_folder_and_the_global_toolchain_are_refused_together() {
     let directory = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make fixture root");
     let home: PathBuf = directory.path().join("home");
-    let folder: PathBuf = directory.path().join("work");
-    let source: PathBuf = directory.path().join("missing-source");
     let programs: PathBuf = directory.path().join("programs");
     fs::create_dir_all(&home).expect("make home");
     fs::create_dir_all(&programs).expect("make programs");
-    write_plan_and_lock(
-        &folder,
-        &published_plan(),
-        &published_lock(PUBLISHED_VERSION),
-    );
-    let folder_word: &str = folder.to_str().expect("utf-8 folder path");
-    let source_word: &str = source.to_str().expect("utf-8 source path");
     let output = run_chromapm(
         &home,
         &programs,
         directory.path(),
-        &[
-            "install",
-            "--frozen-lockfile",
-            "--folder",
-            folder_word,
-            "--reuse-from",
-            source_word,
-        ],
+        &["install", "--global", "--folder", "."],
     );
-    assert!(!output.status.success(), "a missing source is refused");
-    assert!(is_one_line(&output), "the refusal is one line");
+    assert!(!output.status.success(), "two targets are refused");
+    let said: String = String::from_utf8_lossy(&output.stderr).into_owned();
+    assert!(
+        said.contains("--folder") && said.contains("--global"),
+        "the refusal names both options: {said}"
+    );
 }

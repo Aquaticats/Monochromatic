@@ -150,18 +150,25 @@ pub fn dispatch(
     } else {
         None
     };
-    let resolved: Result<Scope, ToolchainError> = if !global && let Some(folder) = folder_word {
-        let path: PathBuf = PathBuf::from(folder);
-        if !path.is_dir() {
-            Err(ToolchainError::config(format!(
+    // What: `fs::canonicalize` answers the folder's absolute path with every link and `..` resolved,
+    //  and fails when there is no such folder;
+    //  `join` with an absolute word keeps that word.
+    // Why: the links and launchers carry this path,
+    //  so a relative word gives the same ones as an install started inside the folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const found = fs.realpathSync(path.resolve(startDirectory(), folder))
+    // ```
+    let resolved: Result<Scope, ToolchainError> = if let Some(folder) = folder_word {
+        match std::fs::canonicalize(start_directory().join(folder)) {
+            Err(_) => Err(ToolchainError::config(format!(
                 "chromapm {name}: the folder {folder} does not exist"
-            )))
-        } else if !path.join(PLAN_FILE_NAME).is_file() {
-            Err(ToolchainError::config(format!(
-                "chromapm {name}: the folder {folder} has no {PLAN_FILE_NAME}"
-            )))
-        } else {
-            repo_scope(&path, &env)
+            ))),
+            Ok(path) if !path.join(PLAN_FILE_NAME).is_file() => Err(ToolchainError::config(
+                format!("chromapm {name}: the folder {folder} has no {PLAN_FILE_NAME}"),
+            )),
+            Ok(path) => repo_scope(&path, &env),
         }
     } else {
         resolve_scope_for_verb(name, global, &start_directory(), &env)
