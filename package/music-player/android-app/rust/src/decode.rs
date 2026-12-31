@@ -460,8 +460,10 @@ pub(crate) fn open_media_source_with_held(
     held: Option<HeldFile>,
 ) -> Result<Box<dyn Source>, PlayerError> {
     // What:
-    //     `open_track(source, held.as_ref())` opens the track while borrowing the held option;
-    //     `held.as_ref()` converts `Option<HeldFile>` into `Option<&HeldFile>` without moving the file.
+    //     `open_track(source, held.as_ref())` opens the track while borrowing the held option,
+    //     `held.as_ref()` converts `Option<HeldFile>` into `Option<&HeldFile>` without moving the file,
+    //     the `?` unwraps the returned track or returns its error,
+    //     and `Ok(...)` lets the boxed `AndroidTrack` coerce to the boxed `dyn Source` this function returns.
     // Why:
     //     The opening function only needs to read the held file,
     //     and keeping the owned option here lets the caller retain its handle while the track opens.
@@ -470,7 +472,7 @@ pub(crate) fn open_media_source_with_held(
     // ```ts
     // return openTrack(source, held);
     // ```
-    return open_track(source, held.as_ref());
+    return Ok(open_track(source, held.as_ref())?);
 }
 
 /// What:
@@ -772,8 +774,8 @@ fn open_file(
 /// ```
 fn is_half_scale_sample(samples: Vec<f32>) -> bool {
     // What:
-    //     `samples.as_slice() == [0.5]` compares the decoded samples with a one-element array containing 0.5.
-    //     `as_slice()` borrows the vector's contents as a slice without copying.
+    //     `samples == [0.5]` compares the decoded vector with a one-element array containing 0.5,
+    //     using the standard equality that compares the vector's elements with the array's.
     // Why:
     //     A silent decoder would produce zeros, so this exact value shows the PCM path produced the signed sample.
     //
@@ -781,7 +783,7 @@ fn is_half_scale_sample(samples: Vec<f32>) -> bool {
     // ```ts
     // return samples.length === 1 && samples[0] === 0.5;
     // ```
-    return samples.as_slice() == [0.5];
+    return samples == [0.5];
 }
 
 /// What:
