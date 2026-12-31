@@ -104,17 +104,6 @@ mod huffman;
 /// ```
 mod ics;
 /// What:
-///     `prof` provides stage timing scopes and the SIMD-versus-scalar element census,
-///     compiled to no-ops without the `profile` feature.
-/// Why:
-///     The vectorisation work needed timings and reachability counts without paying for them in playback builds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * from "./prof.ts";
-/// ```
-pub mod prof;
-/// What:
 ///     `sbr` implements HE-AAC spectral band replication and parametric stereo,
 ///     plus the capability report.
 /// Why:
