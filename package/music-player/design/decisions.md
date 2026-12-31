@@ -7728,3 +7728,77 @@ Slint has the element since 1.18.0.
 A wrapping flexbox in a scroll area,
 which looped on 1.17,
 draws on 1.19.1.
+
+### D215. Both apps have the page Text size, and its sizes are in sp (2026-12-31T13:58:20-05:00)
+
+Asked whether Android should get the page where the desktop sets the sizes of four kinds of text,
+on top of the system's own size,
+the owner answered:
+"1,
+and change the units to sp."
+The first option was "Both apps get it".
+
+- The four sizes are sp in both apps:
+  a size a person sets still grows and shrinks with the system's text size.
+  The page names the unit so;
+  `px` goes from its words.
+- This replaces the line of D145 that Android has no such setting.
+  That line was the implementer's reading and not an answer of the owner.
+- The page is not written a second time in Kotlin:
+  Android gets it with the Settings screens that are generated from the desktop's files (D211).
+  This half is **written by Claude**.
+
+Rejected:
+the page on the desktop only,
+and in neither app.
+
+### D216. A folder whose name begins with an accented Latin letter stands under the plain letter (2026-12-31T13:58:20-05:00)
+
+The desktop gave `Ö` and `É` letters of their own in the strip beside the folder names,
+Android put them under `O` and `E`.
+The owner chose "Under the plain letter" for both.
+Letters of other scripts are not touched by this.
+
+Rejected:
+a letter of its own,
+which is right for languages such as Swedish and makes the strip longer.
+
+### D217. How the other differences between the two apps are settled (2026-12-31T13:58:20-05:00)
+
+Three records list what the two apps do differently without a reason in the device
+([lists](../../../doc/audit/music-player-what-the-lists-of-the-two-apps-do-differently-2026-12-31.md),
+[controls and frame](../../../doc/audit/music-player-what-the-controls-and-the-frame-of-the-two-apps-do-differently-2026-12-31.md),
+[Settings](../../../doc/audit/music-player-what-the-settings-of-the-two-apps-do-differently-2026-12-31.md)).
+Where one app can do more,
+both get it (D213).
+What follows is **written by Claude**,
+open to a veto;
+each is built when its screen moves,
+and not twice.
+
+- What a screen reader is told is the richer of the two:
+  headings,
+  lists with their count,
+  a message when Search finds nothing,
+  a mistake in a template.
+- Every keyboard way of one app works in the other:
+  arrow keys in the results of Search (D106 asks for it),
+  the strip of letters,
+  double Shift,
+  `Ctrl+O` in a wide window.
+- The song menu opens at the pointer for a mouse,
+  and at the row for a finger or the keyboard.
+- Left and Right on the seek bar move by five seconds,
+  Page Up and Page Down by a tenth of the song.
+  On the volume they move by five percent,
+  Page Up and Page Down by ten.
+- A message stays as long as its text takes to read (the desktop's rule),
+  and longer when the system asks for longer (Android's).
+- The memory for track levels has a page of its own in both apps,
+  as the owner chose for Text size (D146).
+- `Reset to default` in the template editor stands in the header,
+  in room that is always kept free.
+- A song that takes long to open shows the small circle in its row.
+- File details of a file that cannot be read keep their rows and say "Unknown" (D188).
+- The label "Open folder" becomes "Open" and then the picture alone where the room ends,
+  so both words of D139 stay in use.
