@@ -58,6 +58,25 @@ fn at_130_percent_14_becomes_18_8() {
     close(scaled_px(14.0, &table), 18.8);
 }
 
+/// At 105 percent the table is Google's 1.05 row:
+/// 14 becomes 14.8,
+/// which is less than 14 times 1.05 would be.
+#[test]
+fn at_105_percent_14_becomes_14_8() {
+    let table = table_for_factor(1.05);
+    close(table[3], 14.8);
+    close(scaled_px(14.0, &table), 14.8);
+}
+
+/// At 125 percent the table interpolates between Google's 1.2 and 1.3 rows:
+/// 14 sits halfway between 17.2 and 18.8.
+#[test]
+fn at_125_percent_14_interpolates_between_neighbouring_rows() {
+    let table = table_for_factor(1.25);
+    close(table[3], 18.0);
+    close(scaled_px(14.0, &table), 18.0);
+}
+
 /// Below 103 percent and above 200 percent every size scales by the factor itself.
 #[test]
 fn below_103_and_above_200_percent_the_scale_is_linear() {
