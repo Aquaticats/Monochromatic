@@ -148,19 +148,18 @@ fn noise_energy_outside_window_refuses_the_frame() {
 
 #[test]
 fn decoded_frames_reuse_the_quantised_scratch_buffer() {
-    let mut dec = crate::decode::Decoder::with_stream_config(crate::config::StreamConfig::lc(
-        2, 44_100, 1,
-    ))
-    .expect("AAC-LC mono decoder builds");
+    let mut dec =
+        crate::decode::Decoder::with_stream_config(crate::config::StreamConfig::lc(2, 44_100, 1))
+            .expect("AAC-LC mono decoder builds");
     dec.decode(&sce_noise(100, 256 + 10, &[]), None)
         .expect("fixture frame decodes");
-    let element = dec.elements[0][0].as_ref().expect("mono SCE exists");
-    assert!(element.ch[0].data.quant.capacity() >= 1024);
-    let pointer = element.ch[0].data.quant.as_ptr();
+    let first = dec.elements[0][0].as_ref().expect("mono SCE exists");
+    assert!(first.ch[0].data.quant.capacity() >= 1024);
+    let pointer = first.ch[0].data.quant.as_ptr();
     dec.decode(&sce_noise(100, 256 + 10, &[]), None)
         .expect("fixture frame decodes");
-    let element = dec.elements[0][0].as_ref().expect("mono SCE exists");
-    assert_eq!(element.ch[0].data.quant.as_ptr(), pointer);
+    let second = dec.elements[0][0].as_ref().expect("mono SCE exists");
+    assert_eq!(second.ch[0].data.quant.as_ptr(), pointer);
 }
 
 #[test]

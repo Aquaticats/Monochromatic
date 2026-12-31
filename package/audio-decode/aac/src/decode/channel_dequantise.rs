@@ -75,7 +75,7 @@ pub(crate) fn dequantise_bands(
     swb: &[u16],
     max_sfb: usize,
     cd: &mut ChannelData,
-    quant: &mut Vec<i32>,
+    quant: &mut [i32],
     fused: &[bool; 128],
     pulse: Option<&Pulse>,
     pow43: &[f32],
