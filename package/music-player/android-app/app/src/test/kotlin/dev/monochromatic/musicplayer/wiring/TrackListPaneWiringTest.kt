@@ -81,6 +81,9 @@ private const val OPENING_FRAME_LIMIT: Int = 20
 /** Slack in pixels when comparing a first-frame row height with its settled height. */
 private const val HEIGHT_SLACK_PX: Float = 1f
 
+/** Prefix of every invented track title, which tells a row's title text from its supporting line. */
+private const val TRACK_TITLE_PREFIX: String = "Track "
+
 // What:     `class TrackListPaneWiringTest` groups the cases of the real track list pane.
 // Why:      The pane reads the playing index, the reveal counts and the row-line source from composition locals and
 //           hands them to the scroll rules and to every row; a wrong argument at any of those calls passes every
@@ -448,15 +451,20 @@ class TrackListPaneWiringTest {
     private fun textsOf(node: SemanticsNode): List<String> =
         node.config.getOrNull(SemanticsProperties.Text)?.map { part -> part.text }.orEmpty()
 
-    /** Visible row titles, filtered to rows whose box overlaps the list viewport. */
-    private fun shownRowTitles(): Set<String> {
+    /** Title part of one merged row node, which is the text that starts with [TRACK_TITLE_PREFIX]. */
+    private fun titleOfNode(node: SemanticsNode): String =
+        textsOf(node).first { part -> part.startsWith(TRACK_TITLE_PREFIX) }
+
+    /** Visible row nodes whose box overlaps the list viewport. */
+    private fun shownRowNodes(): List<SemanticsNode> {
         /** Bounds of the list viewport, whose edges decide what is on screen. */
         val viewport: Rect = composeTestRule.onNodeWithTag(TRACK_LIST_TAG).fetchSemanticsNode().boundsInRoot
         return composeTestRule.onAllNodes(hasClickAction()).fetchSemanticsNodes()
             .filter { node -> node.boundsInRoot.bottom > viewport.top && node.boundsInRoot.top < viewport.bottom }
-            .map { node -> textsOf(node).first() }
-            .toSet()
     }
+
+    /** Visible row titles, filtered to rows whose box overlaps the list viewport. */
+    private fun shownRowTitles(): Set<String> = shownRowNodes().map { node -> titleOfNode(node) }.toSet()
 
     /** A row source over the invented `.mp3` page whose lines all come from the shared crate. */
     private fun extensionLines(count: Int): TrackRowLineSource = TrackRowLineSource.forPage(
@@ -553,15 +561,18 @@ class TrackListPaneWiringTest {
             targetNode = rowNode(target)
         }
         assertNotNull("the list opened on row $OPENING_MIDDLE_ROW within $OPENING_FRAME_LIMIT frames", targetNode)
-        /** Titles of the rows the list shows in that first frame. */
-        val firstTitles: Set<String> = shownRowTitles()
+        /** Rows the list shows in that first frame. */
+        val firstRows: List<SemanticsNode> = shownRowNodes()
         /** Height in the first frame of each shown row, by title. */
-        val firstHeights: Map<String, Float> = firstTitles.associateWith { title -> rowRect(title).height }
+        val firstHeights: Map<String, Float> =
+            firstRows.associate { node -> titleOfNode(node) to node.boundsInRoot.height }
         /** Whether every shown row already carries its supporting line in that first frame. */
-        val missingLine: List<String> = firstTitles.filter { title ->
-            val node: SemanticsNode = rowNode(title) ?: error("the row $title disappeared")
-            !textsOf(node).contains(EXTENSION_LINE)
-        }
+        val missingLine: List<String> = firstRows
+            .map { node -> titleOfNode(node) }
+            .filter { title ->
+                val node: SemanticsNode = rowNode(title) ?: error("the row $title disappeared")
+                !textsOf(node).contains(EXTENSION_LINE)
+            }
         composeTestRule.mainClock.autoAdvance = true
         composeTestRule.waitForIdle()
         /** Settled height of each shown row, read after every frame ran. */
