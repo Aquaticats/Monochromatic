@@ -713,6 +713,11 @@ mod correction_pass;
 #[path = "binary_commit_shape_tree_tests.rs"]
 mod commit_shape_tree;
 
+/// A named commit takes every named file whose content the rules of this commit rewrite,
+/// with a changed `.gitattributes` in the commit or in the worktree above a named path.
+#[path = "binary_commit_changed_attributes_tests.rs"]
+mod commit_changed_attributes;
+
 /// The Git version text a commit records in the user's cache directory,
 /// and when it trusts it.
 #[path = "binary_version_cache_tests.rs"]
