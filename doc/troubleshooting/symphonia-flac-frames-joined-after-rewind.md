@@ -1,4 +1,4 @@
-# Symphonia 0.6.1 joins FLAC frames on rewind and reports an early end
+# Symphonia 0.6.1 ends FLAC early on rewind or with a trailing APEv2 tag
 
 ## Symptom
 
@@ -161,6 +161,129 @@ No Symphonia exemption appeared in `.out-of-scope/`.
 
 The report already contains the reproduction and the proposed change.
 No additional draft or external message was needed.
+
+## APEv2 after the audio, 2026-12-31T10:51:12-05:00
+
+Codex also reproduced a different early end on the first pass through `tone.flac`.
+The owner has not reviewed this revision.
+The player now reads native FLAC itself.
+The previous reader remains a test control.
+
+### Symptom and cause
+
+With a paired APEv2 header and footer appended,
+the pinned reader delivered 13,824 of the declared 14,400 stereo frames,
+then returned `IoError(Kind(UnexpectedEof))`.
+No rewind was involved.
+The original file and the copy ending with ID3v1 both produced all 14,400 frames.
+
+The final-fragment branch at [`symphonia-bundle-flac/src/parser.rs:433 to 438`][tag-strip]
+shortens the fragment for a terminal ID3v1 signature.
+The APEv2 bytes remained attached to the final frame.
+
+```rust
+// symphonia-bundle-flac/src/parser.rs:434-436
+if !found_next && buf.len() > 128 && &buf[buf.len() - 128..buf.len() - 125] == b"TAG" {
+    buf.truncate(buf.len() - 128);
+}
+```
+
+[`symphonia-bundle-flac/src/parser.rs:110 to 122`][crc]
+uses the last two bytes as the CRC footer.
+The appended record changes that boundary.
+
+```rust
+// symphonia-bundle-flac/src/parser.rs:113,115,119
+let (top, bottom) = data.split_at(total_len - 2);
+let footer = FragmentFooter::new(bottom);
+let crc_match = footer.crc == crc16.crc();
+```
+
+[`symphonia-bundle-flac/src/parser.rs:229 to 277`][packet]
+holds an unmatched fragment for a possible later merge.
+At physical EOF the last accepted frame still ends at 13,824.
+
+```rust
+// symphonia-bundle-flac/src/parser.rs:261-266
+else {
+    // A range of fragments has not been found that forms a packet.
+    self.push_fragment(frag);
+
+    return None;
+}
+```
+
+[`symphonia-bundle-flac/src/parser.rs:469 to 484`][early]
+returns the read error when the accepted packets fall short.
+
+```rust
+// symphonia-bundle-flac/src/parser.rs:476,478,483
+let num_frames = sync.ts + u64::from(sync.dur);
+if num_frames < num_total_frames {
+    return Err(Error::IoError(err));
+}
+```
+
+### Verification and workaround
+
+Add this test to the `tests/rewind.rs` harness and run the same nextest command.
+
+```rust
+// tests/rewind.rs
+#[test]
+fn end_tags() {
+    let dir = std::path::PathBuf::from(std::env::var_os("PLAYER_FIXTURES").unwrap());
+    let plain = std::fs::read(dir.join("tone.flac")).unwrap();
+    let mut id3 = vec![0; 128];
+    id3[..3].copy_from_slice(b"TAG");
+    let mut ape = Vec::new();
+    for flags in [0xa000_0000_u32, 0x8000_0000] {
+        ape.extend_from_slice(b"APETAGEX");
+        for field in [2000_u32, 32, 0, flags, 0, 0] {
+            ape.extend_from_slice(&field.to_le_bytes());
+        }
+    }
+    for trailer in [Vec::new(), id3, ape] {
+        let data = [plain.as_slice(), &trailer].concat();
+        let media = MediaSourceStream::new(Box::new(std::io::Cursor::new(data)), Default::default());
+        let mut reader = symphonia::default::get_probe()
+            .probe(&Hint::default(), media, Default::default(), Default::default()).unwrap();
+        drain(reader.as_mut());
+    }
+}
+```
+
+The control produced four packets for clean and ID3v1 inputs,
+then three followed by `Err(IoError(Kind(UnexpectedEof)))` for APEv2.
+The [boundary control](../../package/audio-decode/core-rust/src/prefix_tag_tests.rs) at `141a45ba63e`
+compares both complete and held playback against the source WAV,
+including the 576-frame final packet.
+Run `pants --no-pantsd export-codegen //package/audio-decode/core-rust:test`.
+Suppressing the read error in the old reader did not recover those samples.
+The workaround requires a correct stream boundary.
+A raw concatenation of complete FLAC files does not form a continuous timestamp sequence.
+The first stream's declared length remains authoritative.
+
+### Upstream filing decision for appended tags
+
+Nothing to add to [pull request 533][tag-pr].
+`gh pr list --repo pdeljanov/Symphonia --state all --search id3v1` found the existing report and fix.
+
+- The reader reproduced the failure without player decoding.
+- The contributor already supplied a patch for trailer recognition.
+- ID3v1 has explicit support in the pinned parser.
+  The proposed change also covers APEv2.
+- [The project's communication rule][policy] excludes AI-generated submissions except translations.
+- The pull request was open when checked.
+  `gh release list --repo pdeljanov/Symphonia --limit 4` showed `v0.6.1` as latest.
+- Codex tested the native player path.
+  The contributor supplied tests for the proposed fix.
+
+[tag-strip]: https://github.com/Aquaticat/Symphonia/blob/bf59f2eeb47fe2271f881ff28a7eb8f1fa32bcc1/symphonia-bundle-flac/src/parser.rs#L433-L438
+[crc]: https://github.com/Aquaticat/Symphonia/blob/bf59f2eeb47fe2271f881ff28a7eb8f1fa32bcc1/symphonia-bundle-flac/src/parser.rs#L110-L122
+[packet]: https://github.com/Aquaticat/Symphonia/blob/bf59f2eeb47fe2271f881ff28a7eb8f1fa32bcc1/symphonia-bundle-flac/src/parser.rs#L229-L277
+[early]: https://github.com/Aquaticat/Symphonia/blob/bf59f2eeb47fe2271f881ff28a7eb8f1fa32bcc1/symphonia-bundle-flac/src/parser.rs#L469-L484
+[tag-pr]: https://github.com/pdeljanov/Symphonia/pull/533
 
 [seek]: https://github.com/Aquaticat/Symphonia/blob/bf59f2eeb47fe2271f881ff28a7eb8f1fa32bcc1/symphonia-bundle-flac/src/demuxer.rs#L342-L358
 [reset]: https://github.com/Aquaticat/Symphonia/blob/bf59f2eeb47fe2271f881ff28a7eb8f1fa32bcc1/symphonia-bundle-flac/src/parser.rs#L558-L563
