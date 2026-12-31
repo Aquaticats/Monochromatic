@@ -15,6 +15,8 @@
 //! test('no shipped line reads PATH as text', () => { /* read src/**.rs and look for the text read */ });
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// What:
 /// `use std::fs;` imports the file-system module,
 /// which is how the guard reads the shipped source files.

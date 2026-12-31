@@ -15,6 +15,10 @@
 //! process.exit(invokedAs === 'pnpm' ? runShim(process.argv.slice(2)) : runCli(process.argv));
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Imports the functions of this package's own library crate (`pnpm_shadow`,
 /// declared in `Cargo.toml`).
 use pnpm_shadow::cli::run_cli;
