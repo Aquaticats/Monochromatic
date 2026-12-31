@@ -1,8 +1,8 @@
 //! The explicit Slint winit backend the entry point installs before the first window.
 //!
 //! What:
-//! `install_explicit_backend` builds Slint's winit backend with the window-attributes hook that stamps the
-//! Wayland app id,
+//! `install_explicit_backend` builds Slint's winit backend,
+//! stamps the Wayland app id through Slint's own API,
 //! honors the software-renderer escape hatch,
 //! and leaves Slint's own backend selection alone while `SLINT_MCP_PORT` is set.
 //! Why:
@@ -26,17 +26,17 @@ use crate::main_startup_failure::{
 use anyhow::Result;
 /// What:
 /// `use i_slint_backend_winit::Backend` brings Slint's winit backend,
-/// built explicitly so a window-attributes hook can run.
+/// built explicitly so the software-renderer choice is fixed before the first window exists.
 /// Why:
-/// the default backend selector gives no hook to set the Wayland app id.
+/// the player pins the renderer from `SLINT_BACKEND` itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Backend } from "slint-winit-backend";
 /// ```
 use i_slint_backend_winit::Backend;
-/// Import the launcher module whose app-id hook the backend installs.
-use music_player::launcher;
+/// Import the platform identity whose app id the window carries.
+use music_player::identity::app_id;
 /// Import the startup step the backend build reports a failure under.
 use music_player::startup_failure::StartupStep;
 
@@ -103,7 +103,7 @@ fn add_installed_chinese_fonts_to_han_fallback() {
 }
 
 /// Install Slint's winit backend explicitly,
-/// with a window-attributes hook that stamps the Wayland app id,
+/// stamp the Wayland app id through Slint's API,
 /// unless `SLINT_MCP_PORT` lets Slint choose the backend itself.
 /// What:
 /// the explicit backend must exist before the first window locks in the default platform;
@@ -112,20 +112,20 @@ fn add_installed_chinese_fonts_to_han_fallback() {
 /// KDE attaches taskbar progress to the running window only when the window's app id matches the `.desktop` file,
 /// and the embedded MCP server needs Slint's own backend selection.
 pub(super) fn install_explicit_backend() -> Result<()> {
-    // What:     Install Slint's winit backend explicitly, with a window-attributes
-    //           hook that stamps the Wayland app id. This `{ ... }` is a BARE BLOCK
+    // What:     Install Slint's winit backend explicitly and stamp the Wayland app id.
+    //           This `{ ... }` is a BARE BLOCK
     //           SCOPE: the locals inside (`builder`, `backend`, ...) are dropped at
     //           its closing brace. This MUST happen before the first window is
     //           created (which would lock in the default platform).
     // Why:      KDE attaches taskbar progress to the running window only when the
-    //           window's app id matches the `.desktop` file; the default backend
-    //           selector offers no hook to set it.
+    //           window's app id matches the `.desktop` file.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // if (process.env.SLINT_MCP_PORT === undefined) {
-    //   const backend = winitBackend({ windowAttributesHook: setWindowAppId });
+    //   const backend = winitBackend();
     //   slint.setPlatform(backend);
+    //   slint.setXdgAppId(appId());
     // }
     // ```
     //
@@ -141,19 +141,16 @@ pub(super) fn install_explicit_backend() -> Result<()> {
     //           let Slint pick the backend, honoring SLINT_BACKEND; the Wayland app-id
     //           hook is the only thing dropped, and only for that test-only run.
     if std::env::var_os("SLINT_MCP_PORT").is_none() {
-        // What:     `let mut builder = Backend::builder().with_window_attributes_hook(launcher::set_window_app_id);`.
-        //           `Backend::builder()` starts a backend builder; `.with_window_attributes_hook(fn)`
-        //           registers the app-id hook (passed by name). `mut` marks the
+        // What:     `let mut builder = Backend::builder();`.
+        //           `Backend::builder()` starts a backend builder. `mut` marks the
         //           binding MUTABLE because a later line may reassign `builder`.
-        // Why:      The hook runs for each window Slint creates (here, the one); `mut`
-        //           is needed because the software-renderer branch reassigns it.
+        // Why:      `mut` is needed because the software-renderer branch reassigns it.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // let builder = Backend.builder().withWindowAttributesHook(setWindowAppId);
+        // let builder = Backend.builder();
         // ```
-        let mut builder =
-            Backend::builder().with_window_attributes_hook(launcher::set_window_app_id);
+        let mut builder = Backend::builder();
         // What:     `let force_software = match std::env::var("SLINT_BACKEND") { Ok(value) =>
         //           value.contains("software"), Err(_) => false };` is true when the variable names the software
         //           renderer. `var(...)` returns `Result<String, _>`, and an unset variable counts as false.
@@ -213,6 +210,16 @@ pub(super) fn install_explicit_backend() -> Result<()> {
         // ```
         slint::platform::set_platform(Box::new(backend))
             .expect("no Slint platform should already be set");
+        // What:     `slint::set_xdg_app_id(app_id())` stores the Wayland app id and X11
+        //           `WM_CLASS` on the platform context before the first window is shown.
+        // Why:      KDE matches the window to its `.desktop` file by that id; Slint fills
+        //           winit's Wayland `with_name` and X11 name from it when it creates a window.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // slint.setXdgAppId(appId()); // throws PlatformError
+        // ```
+        slint::set_xdg_app_id(app_id())?;
         // Slint 1.19.1 asks Windows for one fallback family for every Han character and gets a
         // Japanese one (slint-ui/slint#14829); parley 0.12.0 through 0.14.0 still carry that fault
         // (fontique src/backend/dwrite.rs). Remove this call and the `unstable-fontique-013`
