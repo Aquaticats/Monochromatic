@@ -38,51 +38,15 @@ pub const SIGNAL_EXIT_STATUS: i32 = 1;
 pub use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::output_capture::STEP_OUTPUT_LIMIT as CAPTURED_OUTPUT_LIMIT;
 
 /// What:
-///  The Linux signal numbers mapped to the names Node reports.
-///  `i32` is a signed 32-bit integer,
-///  the type signal numbers use (siblings `u8`,
-///  `i64`).
+///  `signal_name` names one Linux signal number the way Node reports it.
 /// Why:
-///  `runCaptured` captures the signal name,
-///  and the portable status report needs the same spelling.
+///  `runCaptured` captures the signal name and the portable status report needs the same spelling.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const signalNames: Record<number, string> = { 1: 'SIGHUP', ... };
+/// import { signalName } from '@monochromatic-dev/starting-and-watching-programs';
 /// ```
-const SIGNAL_NAMES: [(i32, &str); 31] = [
-    (1, "SIGHUP"),
-    (2, "SIGINT"),
-    (3, "SIGQUIT"),
-    (4, "SIGILL"),
-    (5, "SIGTRAP"),
-    (6, "SIGABRT"),
-    (7, "SIGBUS"),
-    (8, "SIGFPE"),
-    (9, "SIGKILL"),
-    (10, "SIGUSR1"),
-    (11, "SIGSEGV"),
-    (12, "SIGUSR2"),
-    (13, "SIGPIPE"),
-    (14, "SIGALRM"),
-    (15, "SIGTERM"),
-    (16, "SIGSTKFLT"),
-    (17, "SIGCHLD"),
-    (18, "SIGCONT"),
-    (19, "SIGSTOP"),
-    (20, "SIGTSTP"),
-    (21, "SIGTTIN"),
-    (22, "SIGTTOU"),
-    (23, "SIGURG"),
-    (24, "SIGXCPU"),
-    (25, "SIGXFSZ"),
-    (26, "SIGVTALRM"),
-    (27, "SIGPROF"),
-    (28, "SIGWINCH"),
-    (29, "SIGIO"),
-    (30, "SIGPWR"),
-    (31, "SIGSYS"),
-];
+use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name;
 
 /// What:
 ///  The typed result of one supervised program.
@@ -171,25 +135,6 @@ impl BoundedToolOutput {
 }
 
 /// What:
-///  Names a Linux signal number the way Node's `signal` field does.
-/// Why:
-///  Exit statuses on Unix expose a number,
-///  while the TypeScript interface exposes `SIGKILL` and its siblings.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// os.constants.signals[number] ?? `SIG${number}`;
-/// ```
-pub fn signal_name_of(signal_number: i32) -> String {
-    for (number, name) in SIGNAL_NAMES {
-        if number == signal_number {
-            return String::from(name);
-        }
-    }
-    return format!("SIG{signal_number}");
-}
-
-/// What:
 ///  Converts one finished child's exit status into the report's status and signal name.
 /// Why:
 ///  A signal end reports status one and the signal name,
@@ -206,7 +151,13 @@ pub fn status_and_signal_of(status: std::process::ExitStatus) -> (i32, Option<St
         return (code, None);
     }
     if let Some(number) = status.signal() {
-        return (SIGNAL_EXIT_STATUS, Some(signal_name_of(number)));
+        return (
+            SIGNAL_EXIT_STATUS,
+            Some(match signal_name(number) {
+                Some(name) => String::from(name),
+                None => format!("SIG{number}"),
+            }),
+        );
     }
     return (SIGNAL_EXIT_STATUS, None);
 }

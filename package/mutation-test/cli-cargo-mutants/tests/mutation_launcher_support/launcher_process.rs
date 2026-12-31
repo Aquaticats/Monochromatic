@@ -31,6 +31,17 @@ use crate::fixture_values::{
 };
 /// Import the signal name parser from the native fixture helper library.
 use monochromatic_mutation_test_cli_cargo_mutants::bounded_tool_fixture_actions::signal_named;
+/// Import the shared signal name table.
+/// What:
+///     `signal_name` turns a terminating signal number into Node's `SIGTERM`-style name.
+/// Why:
+///     The captured interruption row records `SIGTERM`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { signalName } from '@monochromatic-dev/starting-and-watching-programs';
+/// ```
+use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name;
 /// Import process id and signal types for the launcher interruption row.
 use rustix::process::{
     Pid,
@@ -224,25 +235,6 @@ fn wait_until_gone(
         }
         std::thread::sleep(Duration::from_millis(20));
     }
-}
-
-/// What:
-///  Name one signal number with its Node spelling.
-/// Why:
-///  The captured interruption row records `SIGTERM`.
-fn signal_name(number: i32) -> String {
-    // What: Match the common signals against typed rustix constants.
-    // Why: Comparing raw numbers against named constants avoids bare numbers.
-    if number == Signal::TERM.as_raw() {
-        return String::from("SIGTERM");
-    }
-    if number == Signal::INT.as_raw() {
-        return String::from("SIGINT");
-    }
-    if number == Signal::KILL.as_raw() {
-        return String::from("SIGKILL");
-    }
-    return format!("SIG{number}");
 }
 
 /// What:
@@ -460,9 +452,18 @@ pub fn run_fixture_case(
     }
     // What: Return the observed outcome before the fixture directory is removed.
     // Why: Every field owns its text or parsed JSON after cleanup.
+    // What: `match` reads the terminating signal number, if one ended the launcher.
+    // Why:  The captured row compares the signal word against Node's.
+    let signal_word: Option<String> = match status.signal() {
+        Some(number) => Some(match signal_name(number) {
+            Some(name) => String::from(name),
+            None => format!("SIG{number}"),
+        }),
+        None => None,
+    };
     return Observed {
         exit_code: status.code(),
-        signal: status.signal().map(signal_name),
+        signal: signal_word,
         stdout: normalize_text(stdout_text.as_str(), root),
         stderr: normalize_text(stderr_text.as_str(), root),
         paths,
