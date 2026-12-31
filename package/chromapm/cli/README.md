@@ -46,9 +46,10 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
   a line whose `chromapm` a new terminal cannot find,
   or a start-file block that loads an old `.cache/path` file.
 - `setup` writes the two user units that start one store's cleanup pass.
-- `catalog-specifiers --folder <folder> [<manifest>...]` judges the manifest bytes a caller sends on standard
-  input against the `pnpm-workspace.yaml` bytes it sends there too,
-  and prints one JSON object per finding.
+- `catalog-specifiers --folder <folder> --which [--unfinished] [--all-tracked <file>]` names the paths whose
+  snapshot bytes the check wants,
+  and `catalog-specifiers --folder <folder>` judges those framed bytes against the workspace catalog and
+  prints one JSON object per finding.
 - `leaves-out` prints the NUL-terminated relative paths of package and build state a copy may leave out,
   with no network and no Git command.
 
@@ -1941,27 +1942,53 @@ llama-cpu-cli \
   `pathDirs`
   and `bins` as JSON for the IDE launcher.
   It reads only the plan and the file system.
-- `chromapm catalog-specifiers --folder <folder> [<manifest>...]`:
-  judges each manifest path against the catalog-specifier rule with the workspace bytes the caller supplies,
-  and prints one JSON object on each line for every finding.
-  It exits 0 also when it finds some,
-  and exits 1 with one `chromapm catalog-specifiers: <reason>` line on standard error when the workspace bytes
-  or the input frames cannot be read,
+- `chromapm catalog-specifiers --folder <folder> --which [--unfinished] [--all-tracked <file>]`:
+  reads changed paths on standard input,
+  each ended by a NUL byte and relative to `<folder>` with any bytes,
+  and prints on standard output the paths whose content the check wants,
+  each ended by NUL,
+  in the order the second call takes them.
+  Nothing wanted prints nothing and exits 0.
+  A wanted path need not be among the changed ones:
+  the workspace file is wanted whenever a manifest is judged as a whole.
+  When the workspace file `pnpm-workspace.yaml` is among the changed paths,
+  the first call needs every tracked path:
+  it prints nothing and exits 4,
+  `CATALOG_SPECIFIERS_NEEDS_ALL_TRACKED_EXIT_CODE` in `src/constants.rs`,
+  and the caller calls again with `--which --all-tracked <file>`,
+  a file of NUL-ended relative paths,
+  to get the wanted workspace file and every tracked `package.json` beside the changed unsupported manifests.
+  `--unfinished` says the paths are one step of a commit that is not whole (`git add`):
+  only spelling is judged,
+  the workspace file is not wanted and every tracked path is not needed.
+  It exits 1 with one `chromapm catalog-specifiers: <reason>` line on standard error
+  when the changed paths or the all-tracked file cannot be read,
+  or when the wanted paths did not reach standard output whole.
+- `chromapm catalog-specifiers --folder <folder>`:
+  reads one frame for each path the first call named,
+  in that order:
+  a big-endian 64-bit path byte count,
+  the path bytes,
+  one presence byte,
+  `0` when the file does not exist in the snapshot and `1` when a big-endian 64-bit content byte count and
+  that many content bytes follow;
+  the paths leave the command line,
+  because a commit can touch more manifests than a command line holds.
+  It finds the workspace file among the frames by its name `pnpm-workspace.yaml`.
+  It judges each present manifest against the catalog-specifier rule,
+  prints one JSON object on each line for every finding,
+  exits 0 also when it finds some,
+  and exits 1 with one `chromapm catalog-specifiers: <reason>` line on standard error
+  when the workspace bytes or the frames cannot be read,
   or when the report did not reach standard output whole.
+  An absent frame reports nothing,
+  as a deleted manifest cannot add a literal version.
   It starts no program,
   uses no network and writes no file.
   It reads no file under `<folder>`:
-  the folder is the workspace root relative manifest paths are named from,
-  and an absolute path under it is named by its relative part in the finding.
+  the folder is the workspace root the relative paths are named from.
   The bytes come on standard input because the Git wrapper judges a commit snapshot,
   which can differ from the files in the folder.
-  The standard input is a sequence of frames:
-  first one presence byte,
-  `0` when the snapshot has no `pnpm-workspace.yaml` and `1` when a big-endian 64-bit byte count and that
-  many bytes follow it;
-  then for each manifest path on the command line,
-  in the same order,
-  one big-endian 64-bit byte count and that many bytes.
   Each finding is a JSON object with `kind`,
   `path` (with undecodable path bytes shown as the replacement character),
   `pathBytes` (the exact path bytes as an array of numbers),
@@ -1974,12 +2001,8 @@ llama-cpu-cli \
   so `package.json5`,
   `package.yaml` and `package.yml` are reported and any other file is ignored,
   as in the wrapper's policy.
-  A caller that judges a push passes `0` for the workspace presence byte,
+  A caller that judges a push or an unfinished commit wants no workspace file,
   which checks specifiers by spelling only.
-  Deleted candidates and submodule entries are not sent,
-  as the wrapper's policy does not look at them,
-  and a caller whose workspace file changed sends every tracked manifest,
-  as that policy does.
 - `chromapm setup [--global] [--no-enable] [--unit-directory <folder>]`:
   writes the two systemd user units that start one store's cleanup pass when an install leaves the marker in that
   store,

@@ -10,26 +10,22 @@
 //!  state,
 //!  child,
 //!  rendering,
-//!  per-event handling) lives in its own module,
+//!  nested window events) lives in its own module,
 //!  and this file only connects them and owns the event loop.
 
 /// What:
 ///      Grouped `use` of the shared-memory import trait,
-///  the winit event enum,
 ///  the event loop,
 ///  and the display.
 /// Why:
-///       `run` and `handle_winit_event` reference these.
+///       `run` references these.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ImportMemWl, WinitEvent, EventLoop, Display } from "smithay";
+/// import { ImportMemWl, EventLoop, Display } from "smithay";
 /// ```
 use smithay::{
-    backend::{
-        renderer::ImportMemWl,
-        winit::WinitEvent,
-    },
+    backend::renderer::ImportMemWl,
     reexports::{
         calloop::EventLoop,
         wayland_server::Display,
@@ -78,9 +74,9 @@ use crate::{
     control,
     launcher_listen::LauncherLog,
     lazy_error_text::failed_error,
+    nested_window_events::on_winit_event,
     plasma_services::PlasmaServices,
     private_bus::PrivateBus,
-    render::redraw,
     state::Compositor,
     systemd::Isolation,
 };
@@ -458,32 +454,6 @@ pub fn run(config: Config) -> Result<i32> {
     return Ok(state.child_exit_code.unwrap_or(0));
 }
 
-/// Dispatch one winit event:
-///  resize the output,
-///  redraw,
-///  or stop on close.
-///
-/// What:
-///      `fn on_winit_event(event: WinitEvent, _metadata: &mut (), state: &mut Compositor)`.
-///  The event-loop callback of the winit source.
-///  The unit-typed `_metadata` is the source's per-event metadata slot,
-///  which the winit source leaves empty.
-/// Why:
-///       The loop takes a callable with this signature;
-///  naming the function replaces a closure that only forwarded to `handle_winit_event`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function onWinitEvent(event, _metadata, state) { handleWinitEvent(event, state); }
-/// ```
-fn on_winit_event(
-    event: WinitEvent,
-    _metadata: &mut (),
-    state: &mut Compositor,
-) {
-    handle_winit_event(event, state);
-}
-
 /// What:
 ///      `fn address_of_bus(bus: &Arc<PrivateBus>) -> String`.
 ///  The private bus's address as an owned `String`.
@@ -528,61 +498,4 @@ fn accessibility_address_of(service: &Arc<Mutex<crate::a11y_service::A11yService
 /// ```
 fn flush_after_dispatch(current: &mut Compositor) {
     crate::protocol_flush::finish_dispatch(&mut current.display_handle);
-}
-
-/// What:
-///      `fn handle_winit_event(event: WinitEvent, state: &mut Compositor)`.
-///  Private per-event handler.
-/// Why:
-///       Keep the event match out of `run` so `run` reads as pure orchestration.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function handleWinitEvent(event, state) { ... }
-/// ```
-fn handle_winit_event(
-    event: WinitEvent,
-    state: &mut Compositor,
-) {
-    // What:     `match event { ... }`. Match the winit event enum. Only the variants the
-    //           fixture cares about are handled; `_ => {}` ignores the rest (including
-    //           `Input`, since the fixture injects its own input via the control API).
-    // Why:      React to the parent window being resized or closed, and to redraw ticks.
-    match event {
-        WinitEvent::Resized {
-            size,
-            ..
-        } => {
-            // What:     `WinitEvent::Resized { size, .. }` binds the new framebuffer size and
-            //           ignores the other field (`..`), the parent output's scale.
-            // Why:      The parent changed the nested window's size. `parent_resized` keeps
-            //           the logical size through the parent's rounding and follows a real
-            //           change at the current nested scale. The parent's own scale is never
-            //           adopted, so the nested scale stays what `--scale` and `scale` set.
-            crate::screen::parent_resized(state, size);
-        }
-        WinitEvent::Redraw => {
-            // What:     `redraw(state)`. Composite and present one frame; a failure ends the session.
-            // Why:      A redraw was requested (by us or the parent).
-            if let Err(error) = redraw(state) {
-                state.fail(error);
-            }
-        }
-        WinitEvent::CloseRequested => {
-            // What:     Ask the child module what closing the window should do and follow
-            //           the answer: request graceful client shutdown while a child lives,
-            //           otherwise stop the loop.
-            // Why:      Stopping the loop with a live child dropped its handle without
-            //           killing it, leaving the hosted app and its wrapper running.
-            match crate::child::window_close_action(state.child.is_some()) {
-                crate::child::WindowCloseAction::RequestShutdown => {
-                    crate::child::request_hosted_client_shutdown(state);
-                }
-                crate::child::WindowCloseAction::StopLoop => {
-                    state.loop_signal.stop();
-                }
-            }
-        }
-        _ => {}
-    }
 }
