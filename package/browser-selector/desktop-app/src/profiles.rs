@@ -1,4 +1,5 @@
-//! Reads the profile metadata used by the supported native browser launchers.
+//! Reads Firefox's profile metadata,
+//! and says what a profile is for every browser the picker offers profiles of.
 
 /// Imports the file,
 /// path,
@@ -84,19 +85,42 @@ pub(crate) struct Profile {
 }
 
 /// What:
+/// One Firefox profile folder under the name Firefox recorded and under its real name.
+/// Why:
+/// The recorded name starts the browser,
+/// because Firefox writes the name it was started with into `profiles.ini` for good.
+/// A program that keeps profiles in memory puts a link in the folder's place,
+/// and the real name behind that link is gone after the next restart of the computer.
+/// The real name only tells whether two records mean one folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ProfileDirectory = { recorded: Path; real: Path; belowRoot: boolean };
+/// ```
+struct ProfileDirectory {
+    /// The folder as Firefox recorded it,
+    /// with its links kept.
+    recorded: PathBuf,
+    /// The same folder with every link resolved.
+    real: PathBuf,
+    /// Whether the record names a folder below Firefox's root.
+    below_root: bool,
+}
+
+/// What:
 /// Holds a Firefox profile plus the browser installation last observed using it.
 /// Why:
 /// Native Firefox variants can share a profile catalog while running separate instances.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type FirefoxProfile = { name: string; path: Path; platform?: Path };
+/// type FirefoxProfile = { name: string; directory: ProfileDirectory; platform?: Path };
 /// ```
 pub(crate) struct FirefoxProfile {
     /// Name shown in the picker.
     name: String,
-    /// Canonical directory passed to `--profile`.
-    path: PathBuf,
+    /// The profile's folder under its recorded and its real name.
+    directory: ProfileDirectory,
     /// Canonical application directory recorded by Firefox.
     platform: Option<PathBuf>,
 }
@@ -167,31 +191,90 @@ fn group_profiles(path: &Path) -> Vec<(String, String)> {
 }
 
 /// What:
-/// Resolves an existing profile directory from a path relative to Firefox's data root.
+/// Whether one part of a path is a plain name,
+/// and neither the root nor a step upwards.
 /// Why:
-/// Canonical paths deduplicate the toolkit and SQLite entries for a group member.
+/// A path of plain names stays below the folder it is joined to.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function profileDirectory(root: Path, storedPath: string): Path | undefined;
+/// const isPlainName = (part: string) => part !== '/' && part !== '..' && part !== '.';
+/// ```
+fn is_plain_name(part: Component<'_>) -> bool {
+    return matches!(part, Component::Normal(_));
+}
+
+/// What:
+/// Finds an existing profile directory from a path relative to Firefox's data root.
+/// Why:
+/// Real paths deduplicate the toolkit and SQLite entries for a group member,
+/// and the recorded path starts the browser.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function profileDirectory(root: Path, storedPath: string): ProfileDirectory | undefined;
 /// ```
 fn profile_directory(
     root: &Path,
     stored_path: &str,
     follow: &mut dyn FnMut(&Path, SourceFolder),
-) -> Option<PathBuf> {
+) -> Option<ProfileDirectory> {
     if stored_path.is_empty() {
         return None;
     }
     // Joining an absolute path preserves it. Firefox also supports profiles outside the data root.
-    let candidate = root.join(stored_path);
-    follow(&candidate, SourceFolder::Profile);
-    let path = fs::canonicalize(&candidate).ok()?;
-    if path.is_dir() {
-        follow(&path, SourceFolder::Profile);
-        return Some(path);
+    let recorded = root.join(stored_path);
+    follow(&recorded, SourceFolder::Profile);
+    let real = fs::canonicalize(&recorded).ok()?;
+    if real.is_dir() {
+        follow(&real, SourceFolder::Profile);
+        // An absolute path and one with `..` have components that are not plain names.
+        let below_root = Path::new(stored_path).components().all(is_plain_name);
+        return Some(ProfileDirectory {
+            recorded,
+            real,
+            below_root,
+        });
     }
     return None;
+}
+
+/// What:
+/// Whether a profile's record names a folder below Firefox's root.
+/// Why:
+/// Such a record outlives the folder a link leads to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isNamedBelowRoot = (profile: FirefoxProfile) => profile.directory.belowRoot;
+/// ```
+fn is_named_below_root(profile: &FirefoxProfile) -> bool {
+    return profile.directory.below_root;
+}
+
+/// What:
+/// Keeps one profile per real folder.
+/// A later record replaces an earlier one,
+/// except when it leads around Firefox's root to a folder that a record below the root already names.
+/// Why:
+/// Firefox that was once started with the real name of a linked profile adds a second record of it,
+/// and that record dies with the folder behind the link.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function keepProfile(profiles: Map<Path, FirefoxProfile>, found: FirefoxProfile): void;
+/// ```
+fn keep_profile(
+    profiles: &mut BTreeMap<PathBuf, FirefoxProfile>,
+    found: FirefoxProfile,
+) {
+    let named_below_root = profiles
+        .get(&found.directory.real)
+        .is_some_and(is_named_below_root);
+    if named_below_root && !found.directory.below_root {
+        return;
+    }
+    profiles.insert(found.directory.real.clone(), found);
 }
 
 /// What:
@@ -203,7 +286,7 @@ fn profile_directory(
 /// ```ts
 /// function singleComponent(name: string): boolean;
 /// ```
-fn single_component(name: &str) -> bool {
+pub(crate) fn single_component(name: &str) -> bool {
     let path = Path::new(name);
     let mut parts = path.components();
     // The matched component must equal the original to reject alternate slash spellings.
@@ -241,23 +324,23 @@ pub(crate) fn firefox_profiles_at_following(
             && single_component(store.as_str())
         {
             // The anchor's last platform also gives an installation for a new member with no compatibility file yet.
-            let parent_platform = match anchor.as_deref() {
-                Some(path) => last_platform(path, follow),
+            let parent_platform = match anchor.as_ref() {
+                Some(directory) => last_platform(&directory.real, follow),
                 None => None,
             };
             let database = group_root.join(format!("{store}.sqlite"));
             groups.insert(database, parent_platform);
         }
-        if let Some(path) = anchor
+        if let Some(directory) = anchor
             && let Ok(name) = index.string(group, "Name")
         {
-            let platform = last_platform(&path, follow);
-            profiles.insert(
-                path.clone(),
+            let platform = last_platform(&directory.real, follow);
+            keep_profile(
+                &mut profiles,
                 FirefoxProfile {
                     name: name.to_string(),
                     platform,
-                    path,
+                    directory,
                 },
             );
         }
@@ -281,15 +364,15 @@ pub(crate) fn firefox_profiles_at_following(
         let mut members = Vec::new();
         let mut platforms = std::collections::BTreeSet::new();
         for (name, stored_path) in rows {
-            if let Some(path) = profile_directory(root, &stored_path, follow) {
-                let platform = last_platform(&path, follow);
+            if let Some(directory) = profile_directory(root, &stored_path, follow) {
+                let platform = last_platform(&directory.real, follow);
                 if let Some(found) = &platform {
                     platforms.insert(found.clone());
                 }
                 members.push(FirefoxProfile {
                     name,
                     platform,
-                    path,
+                    directory,
                 });
             }
         }
@@ -304,7 +387,7 @@ pub(crate) fn firefox_profiles_at_following(
             if member.platform.is_none() {
                 member.platform = fallback.clone();
             }
-            profiles.insert(member.path.clone(), member);
+            keep_profile(&mut profiles, member);
         }
     }
     return profiles.into_values().collect();
@@ -325,7 +408,7 @@ pub(crate) fn firefox_profiles_in_following(
         for profile in firefox_profiles_at_following(folder, follow) {
             if !profiles
                 .iter()
-                .any(|stored| return stored.path == profile.path)
+                .any(|stored| return stored.directory.real == profile.directory.real)
             {
                 profiles.push(profile);
             }
@@ -364,73 +447,14 @@ pub(crate) fn profiles_for_firefox(
         // `--new-tab` receives the URI appended by the common launcher.
         let arguments = vec![
             "--profile".into(),
-            profile.path.clone().into_os_string(),
+            profile.directory.recorded.clone().into_os_string(),
             "--new-tab".into(),
         ];
         selected.push(Profile {
             name: profile.name.clone(),
-            directory: profile.path.clone(),
+            directory: profile.directory.recorded.clone(),
             arguments,
         });
     }
     return selected;
-}
-
-/// What:
-/// Reads display names and directory keys from Helium's `Local State` file,
-/// telling `follow` of the folder before reading it.
-/// Why:
-/// Passing a name in place of the directory key can create a new Chromium profile.
-pub(crate) fn helium_profiles_following(
-    root: &Path,
-    follow: &mut dyn FnMut(&Path, SourceFolder),
-) -> Vec<Profile> {
-    follow(root, SourceFolder::HeliumRoot);
-    let Ok(canonical_root) = fs::canonicalize(root) else {
-        return Vec::new();
-    };
-    follow(&canonical_root, SourceFolder::HeliumRoot);
-    let Ok(content) = fs::read(canonical_root.join("Local State")) else {
-        return Vec::new();
-    };
-    let Ok(state) = serde_json::from_slice::<serde_json::Value>(&content) else {
-        return Vec::new();
-    };
-    let Some(entries) = state
-        .pointer("/profile/info_cache")
-        .and_then(serde_json::Value::as_object)
-    else {
-        return Vec::new();
-    };
-
-    let mut profiles = Vec::new();
-    // Supply the exact root explicitly so Helium cannot resolve the key under a different root.
-    let mut data_argument = OsString::from("--user-data-dir=");
-    data_argument.push(&canonical_root);
-    for (key, details) in entries {
-        if !single_component(key)
-            || details["is_omitted"].as_bool() == Some(true)
-            || matches!(key.as_str(), "Guest Profile" | "System Profile")
-        {
-            continue;
-        }
-        let directory = canonical_root.join(key);
-        if !directory.is_dir() {
-            continue;
-        }
-        let name = details["name"]
-            .as_str()
-            .filter(|text| return !text.is_empty())
-            .unwrap_or(key);
-        let arguments = vec![
-            data_argument.clone(),
-            format!("--profile-directory={key}").into(),
-        ];
-        profiles.push(Profile {
-            name: name.to_owned(),
-            directory,
-            arguments,
-        });
-    }
-    return profiles;
 }

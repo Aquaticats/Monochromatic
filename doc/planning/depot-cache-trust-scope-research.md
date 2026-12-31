@@ -11,7 +11,7 @@
 
 This experiment compares actual benign-marker restoration from sibling branches in this repository.
 It executes no application checkout or application tests.
-The [machine receipt](../audit/depot-cache-trust-scope-2026-10-18.evidence.json)
+The machine receipt (removed file `depot-cache-trust-scope-2026-10-18.evidence.json`)
 records the admission before dispatch and will retain actual outcomes.
 
 The separate compute-proxy guard is `USD 0.10`.

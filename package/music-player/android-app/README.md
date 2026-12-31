@@ -72,19 +72,24 @@ The phone's own library (MediaStore) lists no films:
 that would need the permission to see videos and would put every camera video among the songs,
 so films are listed only from a chosen folder (D193).
 The [shared reader](../../audio-decode/core-rust/src/playback.rs) recognizes seekable files by their contents.
-For Opus in WebM and Matroska it follows cues and cluster boundaries,
-and it uses each block's discard padding to trim the final samples.
-Other tracks use
-[the fork's cue handling](../../../doc/troubleshooting/symphonia-matroska-cue-seek-lands-at-zero-timestamp.md).
-The [shared Rust decoder](../../audio-decode/core-rust/README.md) handles PCM and floating-point WAVE,
-native FLAC and Opus in Ogg,
-WebM and Matroska.
-It applies Opus gain,
-pre-skip and end trims.
-Complete progressive MP4 files use the [shared MP4 reader](../../audio-decode/core-rust/src/mp4.rs).
-Symphonia still decodes AAC-LC and ALAC packets and reads fragmented or partially available MP4 files.
-The shared HE-AAC and HE-AAC v2 decoders use the output rate and channel layout after reconstruction.
+The [shared Rust library](../../audio-decode/core-rust/README.md) decodes audio in process.
+It accepts a file descriptor through the app’s existing native bridge.
+For WebM and Matroska it follows cues and cluster boundaries.
+It applies Opus gain and trims encoder delay and discard padding.
+It handles native and Ogg FLAC,
+Ogg Vorbis,
+MP3,
+raw AAC,
+WAVE and AIFF.
+The [MP4 reader](../../audio-decode/core-rust/src/mp4.rs) handles progressive and fragmented files,
+including AAC-LC,
+HE-AAC,
+HE-AAC v2,
+ALAC and Opus.
+High-efficiency AAC uses the reconstructed sample rate and channel layout.
 Playback excludes the lead-in and padding cut by the M4A file.
+[File details](../../audio-file-facts/core-rust/README.md) reads tags,
+duration and sound information through the same native library.
 
 A file manager or another app can hand one song or several to the player
 ([D171](../design/decisions.md),

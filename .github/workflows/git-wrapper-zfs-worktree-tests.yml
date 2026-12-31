@@ -105,6 +105,13 @@ jobs:
     # The module build measure includes the Ubuntu package install and the OpenZFS build; updated after measurement.
     timeout-minutes: 30
     steps:
+      - name: Take the stored copy of the repository
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        # Why a stored copy, and what happens without one: .github/workflows/store-the-repository-for-the-next-jobs.yml.
+        with: &stored-repository
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Checkout the commit to test
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -156,6 +163,9 @@ jobs:
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
     steps:
+      - name: Take the stored copy of the repository
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with: *stored-repository
       - name: Checkout the commit to test
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -223,6 +233,9 @@ jobs:
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
     steps:
+      - name: Take the stored copy of the repository
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with: *stored-repository
       - name: Checkout the commit to test
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -291,6 +304,9 @@ jobs:
     # test (95.844 s in measured-add-suite-times.ts); 30 minutes leaves room for a cold runner.
     timeout-minutes: 30
     steps:
+      - name: Take the stored copy of the repository
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with: *stored-repository
       - name: Checkout the commit to test
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -363,6 +379,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - name: Take the stored copy of the repository
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with: *stored-repository
       - name: Checkout the commit to test
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -441,6 +460,9 @@ jobs:
     # The last job only reads the downloaded logs; 15 minutes leaves room for the artifact download and tail print.
     timeout-minutes: 15
     steps:
+      - name: Take the stored copy of the repository
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with: *stored-repository
       - name: Checkout the commit to test
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -494,6 +516,9 @@ jobs:
       # leaves the weight out; the memory, processor and process limits stay.
       CONTAINER_LIMIT_DISK_WEIGHT: 'off'
     steps:
+      - name: Take the stored copy of the repository
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with: *stored-repository
       - name: Checkout the commit to test
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:

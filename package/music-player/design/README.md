@@ -392,10 +392,10 @@ Since D135 the 2×2 block and the one-per-row arrangement give the name its whol
 and since D136 a one-row `Shuffle` cell takes the width the other three segments leave,
 so the `Camellia` cap now decides only whether one row fits.
 
-Each round embeds its visual evidence,
-option assessments,
+Each round holds its option assessments,
 recommendation,
-and answer controls in one file.
+and answer controls in one file,
+and shows its visual evidence from image files in `questions/render/` and `questions/evidence/`.
 Questionnaire HTML follows the viewer's light or dark system preference;
 never force a light review surface.
 Each review file is rendered and interaction-checked.

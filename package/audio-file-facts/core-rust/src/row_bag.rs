@@ -116,47 +116,48 @@ impl RowBag {
         self.by_label.insert(label.to_string(), index);
     }
 
-    /// Turns the collected rows into finished rows,
-    /// common labels first in the given order.
-    pub(crate) fn rows_in_order(
-        &self,
+    /// What:
+    /// Transfer labels and values to the finished rows in display order.
+    /// Why:
+    /// Most sections are empty or contain one field.
+    /// Constructing a map of
+    /// all possible labels on each open did work even for empty sections.
+    /// The priority lists are fixed by the dialog,
+    /// independent of file size.
+    /// In TypeScript,
+    /// `return rows.sort(byDisplayOrder).map(finish)`.
+    pub(crate) fn into_rows(
+        mut self,
         priority: &[&str],
     ) -> Vec<FactRow> {
-        let mut priority_map: HashMap<&str, usize> = HashMap::new();
-        let mut priority_index = 0;
-        while priority_index < priority.len() {
-            priority_map.insert(priority[priority_index], priority_index);
-            priority_index += 1;
-        }
-        let mut ranked: Vec<(usize, &RowValue)> = Vec::new();
-        for entry in self.entries.iter() {
-            let rank = match priority_map.get(entry.label.as_str()) {
-                Some(found) => *found,
-                None => priority.len(),
-            };
-            ranked.push((rank, entry));
-        }
-        ranked.sort_by(compare_ranked_rows);
-        let mut rows: Vec<FactRow> = Vec::new();
-        for (_, entry) in ranked {
-            let mut value = entry.values.join("; ");
-            if !entry.stands_below {
-                value = value.replace('\n', " ");
-            }
-            rows.push(FactRow {
-                label: entry.label.clone(),
-                value,
-                stands_below_its_label: entry.stands_below,
+        if !priority.is_empty() && self.entries.len() > 1 {
+            self.entries.sort_by_key(|entry| {
+                return priority
+                    .iter()
+                    .position(|label| return *label == entry.label)
+                    .unwrap_or(priority.len());
             });
         }
-        return rows;
+        return self
+            .entries
+            .into_iter()
+            .map(|mut entry| {
+                let value = if entry.values.len() == 1 {
+                    entry.values.pop().expect("one value")
+                } else {
+                    entry.values.join("; ")
+                };
+                let text = if !entry.stands_below && value.contains('\n') {
+                    value.replace('\n', " ")
+                } else {
+                    value
+                };
+                return FactRow {
+                    label: entry.label,
+                    value: text,
+                    stands_below_its_label: entry.stands_below,
+                };
+            })
+            .collect();
     }
-}
-
-/// Orders ranked rows by their priority number.
-fn compare_ranked_rows(
-    left: &(usize, &RowValue),
-    right: &(usize, &RowValue),
-) -> std::cmp::Ordering {
-    return left.0.cmp(&right.0);
 }

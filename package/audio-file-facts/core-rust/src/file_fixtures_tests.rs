@@ -460,3 +460,23 @@ fn external_footers_also_belong_to_non_mpeg_audio() {
         assert!(!title.contains("Old"));
     }
 }
+
+/// The byte pair is valid UTF-8 but is two characters in the footer.
+/// The ASCII fast path must not change how Latin-1 bytes are interpreted.
+#[test]
+fn a_legacy_footer_keeps_latin_one_and_does_not_emit_empty_fields() {
+    let mut footer = id3v1_tag("abc", "Singer", "", "", 3);
+    footer[3..6].copy_from_slice(&[0xc3, 0xa9, 0]);
+    let bytes = [flac_file(&[], false), footer].concat();
+    let facts = read_facts(Cursor::new(bytes), None).expect("FLAC");
+    let groups = ordered_groups(Some(&facts), &app_for_tests());
+    assert_eq!(
+        find_row(&groups, "", "Title").map(row_text),
+        Some("\u{c3}\u{a9}")
+    );
+    assert_eq!(
+        find_row(&groups, "", "Artist").map(row_text),
+        Some("Singer")
+    );
+    assert_eq!(find_row(&groups, "", "Album").map(row_text), None);
+}

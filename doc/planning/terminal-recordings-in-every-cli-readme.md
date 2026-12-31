@@ -526,6 +526,8 @@ its readme can embed true video."
   in bash,
   zsh with `zsh-syntax-highlighting`,
   and fish.
+  The pictures are in
+  [the comparison page](terminal-recordings-with-color-compared.html).
   Zsh and fish color commands,
   options,
   strings and existing files as they are typed.

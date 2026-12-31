@@ -119,7 +119,7 @@ The Depot preparation attempt `zrnlbjx4xr` in run `1v4l9tglbt` failed after 56.6
 The repaired preparation attempt `5947wjvb9c` in run `tg907s5kfs` succeeded after 102.819 provider seconds.
 Both attempts remain setup usage;
 neither is evidence that a selected validation check ran.
-The [retained observations](depot-complete-ci-accounting-2026-10-16.evidence.json) preserve their workflow revisions,
+The retained observations (removed file `depot-complete-ci-accounting-2026-10-16.evidence.json`) preserve their workflow revisions,
 provider timestamps,
 log hashes,
 and scanner identity excerpts.
@@ -310,7 +310,7 @@ with 54 passes and one failure;
 Missing locked-toolchain Clippy components and fail-fast recovery belong to the harness,
 separate from these source outcomes.
 
-The [Android consumer evidence](depot-complete-android-2026-10-16.evidence.json)
+The Android consumer evidence (removed file `depot-complete-android-2026-10-16.evidence.json`)
 matches all 15 test identities independently derived from the frozen Kotlin source and its hashes.
 The local consumer run took 6.041 seconds,
 with 13 passes,
@@ -768,7 +768,7 @@ even if every emitted package result passes.
 External gates remain required entries rather than disappearing during adapter work.
 The selector's discovery algorithm still needs independent positive and negative controls;
 the accounting reconciler validates its frozen output rather than inventing the affected set.
-The [retained verification evidence](depot-complete-ci-accounting-2026-10-16.evidence.json)
+The retained verification evidence (removed file `depot-complete-ci-accounting-2026-10-16.evidence.json`)
 records these checks and the exercised collector.
 
 Scoped Markdown lint passed,

@@ -909,9 +909,9 @@ on a release or a manual run of that workflow.
 
 ## Codecs
 
-For formats outside the shared readers,
-Symphonia identifies the container and the first supported audio track.
-Symphonia comes from [this project's fork](https://github.com/Aquaticat/Symphonia) (D195).
+The current desktop build requires AVX2 on x86.
+On Arm the supported performance baseline is Apple M1 or Tensor G1 and newer.
+The [shared Rust decoder](../../audio-decode/core-rust/README.md) runs inside the app.
 The player lists `.flac`,
 `.wav`,
 `.wave`,
@@ -936,29 +936,23 @@ and a picture-only file is refused as having no audio track.
 An Ogg file joined from several streams (`cat a.ogg b.ogg > c.ogg`) plays only its first one
 ([issue 7331](https://github.com/Aquaticats/Monochromatic/issues/7331)).
 The [shared reader](../../audio-decode/core-rust/src/playback.rs) recognizes seekable files by their contents.
-For Opus in WebM and Matroska it follows cues and cluster boundaries,
-and it uses each block's discard padding to trim the final samples.
-Other tracks use
-[the fork's cue handling](../../../doc/troubleshooting/symphonia-matroska-cue-seek-lands-at-zero-timestamp.md).
+The same code reads complete files and the parts already available during read-ahead.
+It returns samples to playback and true-peak measurement.
 
-- The [shared Rust WAVE reader](../../audio-decode/core-rust/src/wave.rs) handles ordinary PCM and float files.
-  The [FLAC reader](../../audio-decode/core-rust/src/flac_playback.rs) reads and seeks in native FLAC files.
-  Files outside these paths retain the previous reader or decoder.
-- Symphonia decoders for MP3,
-   Vorbis (Ogg),
-   AAC-LC and ALAC (MP4),
-   ADPCM,
-   AIFF.
-   Gapless decoding is on,
-   so the lead-in and padding an M4A file cuts (its edit list or `iTunSMPB` comment)
-   and a short last sample of a fixed-block track are not played.
-- The [shared Rust decoder](../../audio-decode/core-rust/README.md) uses `opus1` for Opus.
-  It reads Ogg Opus and the first audio track of supported Matroska and WebM files.
-  The [shared MP4 reader](../../audio-decode/core-rust/src/mp4.rs) handles complete progressive files.
-  Symphonia still reads fragmented or partially available MP4 files.
-  Opus playback applies output gain and trims at 48 kHz for mono and stereo.
-- Both high-efficiency AAC profiles in MP4 use the [shared Rust decoder](../../audio-decode/core-rust/src/aac.rs).
-  The first audio track is selected even when video comes first.
+- WAVE and AIFF support integer and floating-point PCM and G.711.
+  WAVE also supports Microsoft and IMA ADPCM.
+- The [FLAC reader](../../audio-decode/core-rust/src/flac_playback.rs) handles high bit depths and sample rates.
+  The Ogg readers support FLAC,
+  Opus and Vorbis.
+- The MPEG readers handle MP3 and the earlier audio layers.
+  The raw AAC reader follows ADTS packet headers.
+- [Matroska and WebM](../../audio-decode/core-rust/src/matroska.rs) use cues and cluster boundaries for seeking.
+  Codec delay and discard padding determine the audible interval.
+- [MP4 and M4A](../../audio-decode/core-rust/src/mp4.rs) support progressive and fragmented tracks.
+  The player respects edit lists,
+  validated iTunes gapless information and the audio duration of a short final packet.
+- Opus uses `opus1` at 48 kHz for mono and stereo.
+  It applies output gain and excludes the encoder delay and end padding.
 
 ### Play an HE-AAC file
 
@@ -996,20 +990,21 @@ both peak paths,
 the position reached by a seek and the sound after a rewind.
 The mended-file tests use `fixture/invented-matroska.mka`,
 a synthetic Matroska tone carrying every element the old list named.
-Each missing-element file opens and plays through Symphonia alone,
+Each missing-element file opens and plays through the shared reader,
 seeks,
 and measures the same peak as the fixture without the fault.
 A Matroska file with junk after an unknown-size Segment header opens the same way.
 The WAV IMA ADPCM test uses `fixture/invented-ima-adpcm-3bits.wav`,
-which declares 3 bits and plays through Symphonia;
-a truncated copy stays refused.
+which declares 3 bits but stores 4-bit codes.
+The block layout distinguishes it from actual 3-bit recordings.
+A truncated copy stays refused.
 The 32-bit FLAC test uses `fixture/loud-32-bit-mid-side.flac`,
-a loud synthetic mid-side stereo tone that now decodes near full scale through Symphonia,
+a synthetic mid-side stereo tone that decodes near full scale,
 and checks playback,
 seeking and both peak paths.
 The 768 kHz FLAC test uses `fixture/invented-flac-768khz.flac`,
-which Symphonia reads and plays itself.
-AIFF has no committed fixture or decode test.
+which the native FLAC reader handles directly.
+[The AIFF tests](../../audio-decode/core-rust/src/aiff_tests.rs) generate PCM and floating-point samples in memory.
 
 ## Background measuring and what is heard
 
@@ -1116,7 +1111,7 @@ What still waits for the drive:
   and the held file lets go after its one unanswered read returns.
 - A seek to a place that is not in memory yet waits for that place,
   and the same newer commands end that wait with a `WouldBlock` read and leave the file usable;
-  `Interrupted` would make symphonia's `read_exact` retry in a loop at once.
+  `Interrupted` would make Rust's `read_exact` retry at once.
 - A freshness question about an already held file runs on a helper thread,
   so the same newer commands end its wait too.
 - Staging the next song waits on nothing:

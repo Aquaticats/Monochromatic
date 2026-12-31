@@ -383,6 +383,37 @@ How it works stands in the README of
 [`core-exec`](../../package/monorepo-task/core-exec/README.md),
 under "A change under `package/monorepo-task/`".
 
+## Every job starts from a stored copy of the repository
+
+On 2026-12-31 the owner was shown that 955 jobs of one day downloaded the whole repository,
+about 45 seconds each,
+and chose in the question tool:
+
+> 2. Everything
+
+That option had described the risk too small and the saving too large,
+so the owner was asked again the same day,
+only about the jobs that make or publish a release:
+GitHub unpacks a stored entry without checking it,
+so whoever changes it controls the job and its right to publish,
+and these jobs save only about 13 of 550 machine minutes a day.
+The owner then chose:
+
+> 1. All but these jobs (Recommended)
+
+A test keeps both sides:
+every other job starts from the copy,
+and these jobs download everything fresh.
+How it works stands in [CI caching policy](ci-caching.md),
+under "The stored copy of the repository".
+
+## Small easy wins count
+
+On 2026-12-31 the owner was told that one repair saves only about 6 seconds in each job,
+and answered:
+
+> No small easy win is too small to get.
+
 ## Nothing is measured when the answer changes nothing
 
 > Why would you waste time and compute for a long measure for stuff we're going to get rid of anyway?

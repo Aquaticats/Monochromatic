@@ -10,7 +10,7 @@ Each `cargo build` returned zero,
 and each independent executable passed its public library checks.
 Every sccache statistics object nevertheless contained `compile_fails=1`.
 Each also recorded 20 compiler requests and eight non-cacheable requests.
-The [full receipt](../audit/depot-sccache-fresh-jobs-2026-10-18.evidence.json)
+The full receipt (removed file `depot-sccache-fresh-jobs-2026-10-18.evidence.json`)
 preserves the counters and command outcomes.
 
 ## Root cause boundary

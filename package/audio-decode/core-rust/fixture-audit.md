@@ -1,4 +1,4 @@
-# Music Player input coverage, 2026-12-31T11:00:15-05:00
+# Music Player input coverage, 2026-12-31T11:51:21-05:00
 
 Codex generated and checked this comparison for [D202](../../music-player/design/decisions.md).
 The owner has not reviewed this revision.
@@ -18,7 +18,8 @@ CAF,
 Matroska,
 QuickTime and MP4.
 
-The expanded comparison used revision `646640f440d`.
+Codex repeated the expanded comparison after the [Ogg chain repair](src/ogg_chain.rs) in `96e0b689468`.
+Only the complete reads of `chain-tone.ogg` and `chain-tone.opus` changed from the `646640f440d` run.
 The [saved comparison](fixture-audit-counts-2026-12-31.tsv) counts files,
 including synthetic variants of the same source.
 
@@ -28,15 +29,15 @@ including synthetic variants of the same source.
   `picture-only.webm` or `nosound.opus`.
 - Of 161 generated inputs,
   both modes played all 119 previously playable ones.
-  They also played 11 that the reference did not finish.
+  They also returned audio for 13 that the reference did not finish.
   These included AAC in MP4 with leading tags or padding,
   FLAC and G.711 in CAF and 64-bit integer WAVE.
 - Only complete access played the PCM and IMA CAF inputs with an unknown audio chunk length.
   Held access lacks the end offset needed to determine that chunk's extent.
-- Only held access returned audio for the concatenated Ogg Vorbis and Opus files.
-  It returned the first stream.
+- Both modes play the first recording of the concatenated Ogg Vorbis and Opus files.
+  Both stop after its 14,400 stereo frames.
   The previous reader required a reset at the boundary.
-  These are **not** completed multi-stream playbacks.
+  Further recordings are outside the player’s single-track behavior.
 - The remaining 27 generated inputs produced no complete track in either implementation.
   The report includes unsupported codecs,
   containers and invalid combinations.
@@ -90,9 +91,18 @@ Compared with the previous path,
 counts differed for 11 repository inputs and 18 generated inputs.
 The mismatches include Matroska and WebM end trimming,
 fragmented AAC in MP4 and native FLAC ending in foreign bytes.
-See [the playback checks](../core-rust.bench/README.md) for sample and timing controls.
-This report measures input coverage.
-It does not establish sample equality or speed.
+The [Matroska alignment check](matroska-lengths.md) accounts for 26 differences,
+including all 11 in the player fixtures.
+The delay and padding match the audible packet intervals.
+
+For the [fragmented AAC check](src/mp4_clock.rs),
+`ffprobe` reports `start_pts=0` and `duration_ts=15424` at 48 kHz on `mp4-fragmented.m4a`.
+Its final packet starts at frame 15,360 and lasts 64 frames.
+The reader therefore returns 30,848 interleaved stereo samples.
+The old reader and an unrestricted FFmpeg PCM pipe emitted 32,768,
+including an extra 960 frames of transform padding.
+The control in `f1929a3e7b7` protects that presentation boundary.
+The [playback checks](../core-rust.bench/README.md) separately measure speed and compare samples.
 
 The audit counts `UnexpectedEof` after any output from the historical FLAC reference as an end.
 It returned 13,824 frames instead of 14,400 on `apeafter-tone.flac`.

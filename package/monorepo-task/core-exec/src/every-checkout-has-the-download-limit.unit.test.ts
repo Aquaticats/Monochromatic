@@ -62,6 +62,7 @@ const LOW_SPEED_TIME = '60';
  */
 type CheckoutStep = {
   readonly uses?: unknown;
+  readonly run?: unknown;
   readonly env?: Readonly<Record<string, unknown>>;
   readonly with?: Readonly<Record<string, unknown>>;
 };
@@ -140,6 +141,22 @@ function checkoutsOf(job: Job,): readonly CheckoutStep[] {
  */
 function asksLate(checkout: CheckoutStep,): boolean {
   return (checkout.with?.filter !== undefined) || (checkout.with?.['sparse-checkout'] !== undefined);
+}
+
+/**
+ Whether a step fetches commits without the contents of their files, which Git then asks for when one is read.
+
+ @param step - Step to read
+
+ @returns true when its command names a filter
+
+ @example
+ ```ts
+ fetchesWithoutContents({ run: 'git fetch --filter=blob:none origin main' });
+ ```
+ */
+function fetchesWithoutContents(step: CheckoutStep,): boolean {
+  return ((typeof step.run) === 'string') && step.run.startsWith('git fetch ',) && step.run.includes(' --filter=',);
 }
 
 /**
@@ -397,10 +414,11 @@ function limitProblemsOf({
   }
   for (const [jobId, job,] of checkoutJobs) {
     /**
-     Whether a checkout of this job asks for its files only after its fetch.
+     Whether a checkout or a later fetch of this job asks for files only after its fetch.
      */
     const late = checkoutsOf(job,)
-      .some(asksLate,);
+      .some(asksLate,)
+      || (job.steps ?? []).some(fetchesWithoutContents,);
     if (late) {
       if (job.env?.GIT_HTTP_LOW_SPEED_LIMIT !== '0')
         problems.push(`${path} job ${jobId} checks out late and sets no GIT_HTTP_LOW_SPEED_LIMIT of '0'`,);

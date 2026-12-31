@@ -25,4 +25,6 @@ as a reference for building new pages that conform to the site's existing visual
 ## Viewing
 
 Open `src/index.html` directly in a browser.
-All screenshots are embedded as base64 AVIF data URIs: no server required.
+The page shows the screenshots from `screenshot/` and the tile pictures from `image/`,
+so keep those folders beside `src/`.
+No server is required.

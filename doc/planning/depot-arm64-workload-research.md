@@ -21,7 +21,7 @@ The original artifact is `01a14f36-f474-743c-a8ae-9b448f73f983`,
 named `arm64-repository-functional`,
 with API size `31598` bytes.
 Its original ZIP and actual consumer results are independently validated in the
-[functional receipt](../audit/depot-arm64-functional-2026-10-18.evidence.json)
+functional receipt (removed file `depot-arm64-functional-2026-10-18.evidence.json`)
 and retained source archive (`../audit/depot-arm64-functional-2026-10-18.sources.json.gz`).
 `depot-arm64-functional-2026-10-18.sources.json.gz` left the tree on 2026-11-13.
 `doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
@@ -73,7 +73,7 @@ The all-feature graph uses pure-Rust Turso,
 fake samples,
 and disposable databases;
 it does not require a paid provider or live audio.
-See the [Rust receipt](../audit/depot-rust-coverage-2026-10-18.evidence.json).
+See the Rust receipt (removed file `depot-rust-coverage-2026-10-18.evidence.json`).
 
 The matched TypeScript owner is `//package/upstream-fork/p-limit:test:unit`.
 Its unchanged AMD64 source passed in GitHub Actions run `39105587003`,

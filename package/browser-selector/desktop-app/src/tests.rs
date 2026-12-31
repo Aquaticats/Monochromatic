@@ -12,6 +12,7 @@ use gio::prelude::FileExt;
 
 /// Imports the app entry points exercised by these tests.
 use crate::{
+    helium_profiles,
     profiles,
     target,
 };
@@ -190,10 +191,133 @@ fn helium_uses_the_directory_key_and_ignores_stale_rows() -> anyhow::Result<()> 
         "../..":{"name":"Outside"}
     }}}"#,
     )?;
-    let found =
-        profiles::helium_profiles_following(root, &mut |_: &Path, _: profiles::SourceFolder| {});
+    let found = helium_profiles::helium_profiles_following(
+        root,
+        &mut |_: &Path, _: profiles::SourceFolder| {},
+    );
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].name, "Work");
     assert_eq!(found[0].arguments[1], "--profile-directory=Profile 7");
+    return Ok(());
+}
+
+/// What:
+/// Puts a link in a Firefox profile's place,
+/// as a program that keeps profiles in memory does,
+/// and adds the second record Firefox makes when it was once started with the folder behind the link.
+/// Why:
+/// Firefox writes the name it is started with into `profiles.ini`,
+/// and the folder behind the link is gone after the next restart of the computer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// assert.deepEqual(profilesForFirefox(catalog, release)[0].arguments[1], join(root, 'work'));
+/// ```
+#[test]
+fn firefox_starts_with_the_recorded_name_of_a_linked_profile() -> anyhow::Result<()> {
+    let fixture = fixture()?;
+    let root = fixture.path().join("firefox");
+    let in_memory = fixture.path().join("memory/user-firefox-work");
+    let release = fixture.path().join("release");
+    for directory in [&root.join("Profile Groups"), &in_memory, &release] {
+        fs::create_dir_all(directory)?;
+    }
+    let executable = release.join("firefox");
+    fs::write(&executable, "")?;
+    fs::write(
+        in_memory.join("compatibility.ini"),
+        format!("[Compatibility]\nLastPlatformDir={}\n", release.display()),
+    )?;
+    std::os::unix::fs::symlink(&in_memory, root.join("work"))?;
+    fs::write(
+        root.join("profiles.ini"),
+        "[Profile0]\nName=Anchor\nIsRelative=1\nPath=work\nStoreID=fixture\n",
+    )?;
+    let database = rusqlite::Connection::open(root.join("Profile Groups/fixture.sqlite"))?;
+    database.execute_batch(
+        "CREATE TABLE Profiles (name TEXT, path TEXT);\
+         INSERT INTO Profiles VALUES ('Original profile', 'work'),\
+         ('Profile 1', '../memory/user-firefox-work');",
+    )?;
+
+    let found = profiles::firefox_profiles_at_following(
+        &root,
+        &mut |_: &Path, _: profiles::SourceFolder| {},
+    );
+    let offered = profiles::profiles_for_firefox(&found, &executable, false);
+    let names: Vec<&str> = offered
+        .iter()
+        .map(|profile| return profile.name.as_str())
+        .collect();
+    assert_eq!(names, ["Original profile"]);
+    let recorded = root.join("work");
+    assert_eq!(offered[0].arguments[1], recorded.as_os_str());
+    assert_eq!(offered[0].directory, recorded);
+    return Ok(());
+}
+
+/// What:
+/// Records a Firefox profile outside Firefox's own folder and nowhere else.
+/// Why:
+/// People keep profiles on other drives,
+/// and such a record is the only way to that profile.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// assert.equal(profilesForFirefox(catalog, release)[0].arguments[1], elsewhere);
+/// ```
+#[test]
+fn firefox_profile_outside_the_root_stays_offered() -> anyhow::Result<()> {
+    let fixture = fixture()?;
+    let root = fixture.path().join("firefox");
+    let elsewhere = fixture.path().join("other drive/work");
+    fs::create_dir_all(&root)?;
+    fs::create_dir_all(&elsewhere)?;
+    fs::write(
+        root.join("profiles.ini"),
+        format!(
+            "[Profile0]\nName=Work\nIsRelative=0\nPath={}\n",
+            elsewhere.display()
+        ),
+    )?;
+    let found = profiles::firefox_profiles_at_following(
+        &root,
+        &mut |_: &Path, _: profiles::SourceFolder| {},
+    );
+    let offered = profiles::profiles_for_firefox(&found, Path::new("firefox"), true);
+    assert_eq!(offered.len(), 1);
+    assert_eq!(offered[0].arguments[1], elsewhere.as_os_str());
+    return Ok(());
+}
+
+/// What:
+/// Puts a link in the place of Helium's folder.
+/// Why:
+/// The list of browsers stays in memory while the folder behind a link can move.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// assert.equal(heliumProfiles(root)[0].arguments[0], `--user-data-dir=${root}`);
+/// ```
+#[test]
+fn helium_starts_with_the_name_of_a_linked_folder() -> anyhow::Result<()> {
+    let fixture = fixture()?;
+    let in_memory = fixture.path().join("memory/user-helium");
+    fs::create_dir_all(in_memory.join("Profile 7"))?;
+    fs::write(
+        in_memory.join("Local State"),
+        r#"{"profile":{"info_cache":{"Profile 7":{"name":"Work"}}}}"#,
+    )?;
+    let root = fixture.path().join("helium");
+    std::os::unix::fs::symlink(&in_memory, &root)?;
+    let found = helium_profiles::helium_profiles_following(
+        &root,
+        &mut |_: &Path, _: profiles::SourceFolder| {},
+    );
+    assert_eq!(found.len(), 1);
+    let mut data_argument = std::ffi::OsString::from("--user-data-dir=");
+    data_argument.push(&root);
+    assert_eq!(found[0].arguments[0], data_argument);
+    assert_eq!(found[0].directory, root.join("Profile 7"));
     return Ok(());
 }

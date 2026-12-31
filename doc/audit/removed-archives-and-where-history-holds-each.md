@@ -103,24 +103,51 @@ its note sits on the nearest enclosing entry this repository wrote.
 These are the sites where that happened,
 listed so the reader can find the note:
 
-- `doc/audit/depot-toml-reconciliation-2026-10-17.evidence.json`,
+- `doc/audit/depot-toml-reconciliation-2026-10-17.evidence.json` (removed),
   field `/continuation/pilotRecovery/issueComment` names `doc/audit/depot-toml-mutation-native-2026-10-17.evidence.json.gz`;
   the note is on `/continuation/pilotRecovery`.
-- `doc/audit/depot-toml-reconciliation-2026-10-17.evidence.json`,
+- `doc/audit/depot-toml-reconciliation-2026-10-17.evidence.json` (removed),
   field `/historicalIndependentCoverage/closureIssue/receipt/issue/comments/0` names `doc/audit/depot-toml-full-mutation-2026-10-17.evidence.zip`;
   the note is on `/historicalIndependentCoverage/closureIssue/receipt/issue`.
-- `doc/audit/depot-toml-reconciliation-2026-10-17.evidence.json`,
+- `doc/audit/depot-toml-reconciliation-2026-10-17.evidence.json` (removed),
   field `/historicalIndependentCoverage/closureIssue/receipt/issue/comments/0` names `doc/audit/depot-toml-full-reconciliation-2026-10-17.evidence.json.gz`;
   the note is on `/historicalIndependentCoverage/closureIssue/receipt/issue`.
-- `doc/audit/depot-toml-reconciliation-2026-10-17.evidence.json`,
+- `doc/audit/depot-toml-reconciliation-2026-10-17.evidence.json` (removed),
   field `/issues/3` names `doc/audit/depot-toml-mutation-native-2026-10-17.evidence.json.gz`;
   the note is on `the document root`.
-- `doc/audit/depot-toml-reconciliation-2026-10-17.evidence.json`,
+- `doc/audit/depot-toml-reconciliation-2026-10-17.evidence.json` (removed),
   field `/mutationRunnerSpawnControl/sourceIssue/issue` names `doc/audit/depot-toml-spawn-control-2026-10-17.evidence.zip`;
   the note is on `/mutationRunnerSpawnControl/sourceIssue`.
-- `doc/audit/depot-toml-reconciliation-2026-10-17.evidence.json`,
+- `doc/audit/depot-toml-reconciliation-2026-10-17.evidence.json` (removed),
   field `/sourceMethodLookupIncident/issue` names `doc/audit/depot-toml-mutation-native-2026-10-17.evidence.json.gz`;
   the note is on `/sourceMethodLookupIncident`.
+
+## Depot evidence files, removed on 2026-12-31
+
+The owner dropped Depot on 2026-11-01 and on 2026-12-31 said:
+"Remove depot evidence files.
+Yes,
+just remove them."
+and "Whoever refer to them can just say the files were removed."
+
+So the recorded data of the Depot trial left the tree:
+every `doc/audit/depot-*.json` and `doc/audit/depot-*.evidence.cited-records.md`.
+The written Depot reports in `doc/audit/` stay,
+and so do the planning files in `doc/planning/`.
+A document that named one of the files now says beside the name that it was removed.
+Quoted command output and captured review text keep the bare name.
+
+Commit `096bf047c5fda2dc400a9a76ddc0ec6bb668d641` is the last that holds them all:
+
+```sh
+# list the removed files
+git ls-tree --name-only 096bf047c5fda2dc400a9a76ddc0ec6bb668d641 doc/audit/ | rg '/depot-.*(\.json|\.evidence\.cited-records\.md)$'
+# print one of them
+git show 096bf047c5fda2dc400a9a76ddc0ec6bb668d641:doc/audit/<file name>
+```
+
+The captured device output that a test of the Android music player reads now sits beside that test,
+in `package/music-player/android-app/bin/captured-instrumentation-output-of-the-device-pass-of-2026-10-16.txt`.
 
 ## Planning records, `doc/planning/depot-*`
 
@@ -487,7 +514,7 @@ listed so the reader can find the note:
   SHA-256 `cd9fff9610f40cbfd39ce9292ef104f8b7b7ef16e61d5c834fbcc71b7f78c40f`,
   last changed in commit `16d4af7a756729fdbeb440825883f84f62d1c0b3`,
   printed by `git show 16d4af7a756729fdbeb440825883f84f62d1c0b3:doc/audit/depot-buildkit-platform-campaign-2026-10-18.sources.json.gz`.
-  Its cited records are kept in `doc/audit/depot-buildkit-platform-campaign-2026-10-18.sources.cited-records.json`.
+  Its cited records are kept in `doc/audit/depot-buildkit-platform-campaign-2026-10-18.sources.cited-records.json` (removed).
   What the documents cite is kept,
   trimmed to the two Dockerfile records;
   the `depot-cargo-wrapper-boundary.json` record the platform ledger names is not,
@@ -663,7 +690,7 @@ listed so the reader can find the note:
   last changed in commit `9c4121a4a43255323184d203dddf4740137323a8`,
   printed by `git show 9c4121a4a43255323184d203dddf4740137323a8:doc/audit/depot-logger-host-development-2026-10-17.evidence.json.gz`.
   Its only naming file,
-  `doc/audit/depot-final-recovery-2026-10-17.evidence.json`,
+  `doc/audit/depot-final-recovery-2026-10-17.evidence.json` (removed),
   records at `/commonManifestTransportControls` its own digest
   `1a6f6aaee60910a6fe44c653308648ba8a19abf2dc3713ebe05e227ff1390369`
   of the 1043537 bytes at commit `8c70741076b02238bc9dab9fc10443dd9aea77e2`.
@@ -708,7 +735,7 @@ listed so the reader can find the note:
   18768 bytes and SHA-256 `e5d29d600540f529c333ec3bb0bf259dde04d2b1fd76af16428d58c03142a2a2`,
   held by commit `c1cef256ba096dca3879b4d9f04e633b0fe7b4a2`.
   That record is `/outOfSnapshotFollowOns/1/sourceAdmission/sourceArchive` in
-  `doc/audit/depot-owned-allocation-ledger-2026-10-18.evidence.json`,
+  `doc/audit/depot-owned-allocation-ledger-2026-10-18.evidence.json` (removed),
   and the note beside it says the same.
   The version tracked last is the pair above.
 - `doc/audit/depot-native-ci-document-source-review-2026-10-18.evidence.json.gz`:
@@ -755,7 +782,7 @@ listed so the reader can find the note:
   387034 bytes and SHA-256 `a7a144cce9c0798f5e9a578e23d153f0375772b59fd21dde61edce2beacb8ae2`,
   held by commit `39ef85953417eb49705aef425c07d29e5da4e455`.
   That record is `/input/sourceArchive` in
-  `doc/audit/depot-owned-allocation-follow-on-independent-2026-10-18.evidence.json`,
+  `doc/audit/depot-owned-allocation-follow-on-independent-2026-10-18.evidence.json` (removed),
   and the note beside it says the same.
   The version tracked last is the pair above.
 - `doc/audit/depot-owned-allocation-follow-on-independent-2026-10-18.sources.json.gz`:
@@ -808,7 +835,7 @@ listed so the reader can find the note:
   SHA-256 `a6ef79bb57f66ffb891ff54dba0aa2744eb435bb6735a323cd2ccecfe51f650f`,
   last changed in commit `f4ea52b61326f9b00d7a0971b1e467aeb7c159ff`,
   printed by `git show f4ea52b61326f9b00d7a0971b1e467aeb7c159ff:doc/audit/depot-rust-coverage-2026-10-18.receipts.json.gz`.
-  Its cited records are kept in `doc/audit/depot-rust-coverage-2026-10-18.receipts.cited-records.json`.
+  Its cited records are kept in `doc/audit/depot-rust-coverage-2026-10-18.receipts.cited-records.json` (removed).
 - `doc/audit/depot-rust-legacy-owner-search-2026-10-18.sources.json.gz`:
   14951 bytes,
   SHA-256 `957707da9ae62aea184452d44c749ae026f5acce24b01e67aaba81467738a05e`,
@@ -839,7 +866,7 @@ listed so the reader can find the note:
   SHA-256 `31e45cf2ad99de72d9253c70e1057f050f985c617c1d69a2ee3402f5ec1fa5e3`,
   last changed in commit `eb5da82579aa99ab8a4486262736fd05f5b6d603`,
   printed by `git show eb5da82579aa99ab8a4486262736fd05f5b6d603:doc/audit/depot-toml-full-mutation-2026-10-17.evidence.zip`.
-  Its cited records are kept in `doc/audit/depot-toml-full-mutation-2026-10-17.evidence.cited-records.md`.
+  Its cited records are kept in `doc/audit/depot-toml-full-mutation-2026-10-17.evidence.cited-records.md` (removed).
 - `doc/audit/depot-toml-full-reconciliation-2026-10-17.evidence.json.gz`:
   710921 bytes,
   SHA-256 `7bbdb669aec26a41aec88713f77ad39311cc5777caa112d06099c8eaea279c39`,
@@ -855,7 +882,7 @@ listed so the reader can find the note:
   SHA-256 `88073f4fd7a6e22b0c268e63d70eca7e89b01448174917b712adc34a98bcac12`,
   last changed in commit `5d3d964bf514a741fc664fd5401340082a908e7c`,
   printed by `git show 5d3d964bf514a741fc664fd5401340082a908e7c:doc/audit/depot-toml-spawn-control-2026-10-17.evidence.zip`.
-  Its cited records are kept in `doc/audit/depot-toml-spawn-control-2026-10-17.evidence.cited-records.md`.
+  Its cited records are kept in `doc/audit/depot-toml-spawn-control-2026-10-17.evidence.cited-records.md` (removed).
 
 ## Records kept in the tree for a removed archive
 
@@ -868,7 +895,7 @@ the records that back the statements are kept as plain text beside the documents
 and every other removed archive is named only as the place the raw material was kept,
 which this record resolves.
 
-### `doc/audit/depot-buildkit-platform-campaign-2026-10-18.sources.cited-records.json`
+### `doc/audit/depot-buildkit-platform-campaign-2026-10-18.sources.cited-records.json` (removed)
 
 The two `.files[]` records the documents cite by commit and path,
 with their bodies:
@@ -884,7 +911,7 @@ Cut from `doc/audit/depot-buildkit-platform-campaign-2026-10-18.sources.json.gz`
 The archive is 3573335 bytes,
 SHA-256 `cd9fff9610f40cbfd39ce9292ef104f8b7b7ef16e61d5c834fbcc71b7f78c40f`.
 
-### `doc/audit/depot-rust-coverage-2026-10-18.receipts.cited-records.json`
+### `doc/audit/depot-rust-coverage-2026-10-18.receipts.cited-records.json` (removed)
 
 The extension object the research record walks to by `run.run_id`,
 and the `selected` entry it names.
@@ -893,7 +920,7 @@ Cut from `doc/audit/depot-rust-coverage-2026-10-18.receipts.json.gz` at commit `
 The archive is 11483893 bytes,
 SHA-256 `a6ef79bb57f66ffb891ff54dba0aa2744eb435bb6735a323cd2ccecfe51f650f`.
 
-### `doc/audit/depot-toml-full-mutation-2026-10-17.evidence.cited-records.md`
+### `doc/audit/depot-toml-full-mutation-2026-10-17.evidence.cited-records.md` (removed)
 
 The two fixture members the audit records with `error: embedded-json-syntax`,
 as text.
@@ -902,7 +929,7 @@ Cut from `doc/audit/depot-toml-full-mutation-2026-10-17.evidence.zip` at commit 
 The archive is 12057855 bytes,
 SHA-256 `31e45cf2ad99de72d9253c70e1057f050f985c617c1d69a2ee3402f5ec1fa5e3`.
 
-### `doc/audit/depot-toml-spawn-control-2026-10-17.evidence.cited-records.md`
+### `doc/audit/depot-toml-spawn-control-2026-10-17.evidence.cited-records.md` (removed)
 
 The two fixture members the audit records with `error: embedded-json-syntax`,
 as text.

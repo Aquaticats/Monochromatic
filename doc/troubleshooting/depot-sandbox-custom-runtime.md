@@ -78,7 +78,7 @@ That positive control does not reconstruct the lost actual operation.
 
 ## Verification
 
-The [retained receipt][evidence] contains source,
+The retained receipt (removed file `depot-sdk-custom-runtime-2026-10-18.evidence.json`) contains source,
 registry admission,
 both failed attempts,
 the successful consumer,
@@ -186,4 +186,3 @@ The separate deployed documentation contradiction is retained in the
 No external issue or comment was posted.
 
 [reference]: https://depot.dev/docs/api/sandbox-sdk-reference
-[evidence]: ../audit/depot-sdk-custom-runtime-2026-10-18.evidence.json

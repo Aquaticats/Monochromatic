@@ -823,7 +823,7 @@ const cases = [
       '<form id="review-form"><textarea name="policy"></textarea>'
     )
   },
-  // A plausible whole number that the embedded pixels do not show.
+  // A plausible whole number that the image's pixels do not show.
   {
     rule: 'label-clearance-pixels',
     phase: 'validate',

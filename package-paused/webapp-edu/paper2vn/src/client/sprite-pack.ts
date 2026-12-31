@@ -7,7 +7,7 @@
  */
 
 /**
- * Pose-keyed sprite URLs (data URIs in the placeholder pack).
+ * Pose-keyed sprite URLs, relative to the page.
  */
 type CharacterPoses = Record<string, string>;
 

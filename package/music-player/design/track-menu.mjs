@@ -187,7 +187,7 @@ for (const capture of manifest.witnesses) {
     width,
     height,
     density: 390,
-    source: `data:image/png;base64,${png.toString('base64')}`
+    source: `evidence/${file}`
   };
 }
 if (JSON.stringify(Object.keys(images)

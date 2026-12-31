@@ -14,3 +14,6 @@
 # change one line, so it is limited to these append-only logs (owner decision, 2026-11-03; reasoning in
 # doc/planning/cli-git-merge-auto-resolution.md).
 doc/handover/*.md merge=union
+
+# We use Pants, not Bazel
+BUILD linguist-language=Python

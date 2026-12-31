@@ -9,9 +9,9 @@ import { join } from 'node:path';
 import {
   hasPreselectedRadio,
   occurrencesOf,
-  pngPayloads,
   usesClipboardApi,
 } from './command-question.markup-scan.mjs';
+import { findPngReferences } from './evidence-text-scan.mjs';
 
 const root = process.cwd();
 // This round is archived: its template and page live in `questions/archive`, and
@@ -111,25 +111,33 @@ function basename({
   return `command-md3-${kind}${variant}-${mode}-${size}`;
 }
 
-/** Reads the exact native PNG that will be embedded in one picture source. */
-function encodedImage(scene) {
+/** Names one native PNG as the archived page has to write it, from `questions/archive`. */
+function imageUrl(scene) {
+  return `../render/${basename(scene)}.png`;
+}
+
+/** Names the baseline header comparison the same way. */
+const referenceUrl = '../evidence/command-md3-baseline-header-comparison.png';
+
+/** Reads the bytes a page reference shows, resolved from the page as a browser resolves it. */
+function shownImage(url) {
   return readFileSync(join(
-    renderPath,
-    `${basename(scene)}.png`
-  ))
-    .toString('base64');
+    outputPath,
+    '..',
+    url
+  ));
 }
 
 /** Produces a native-pixel preview pair for one independent candidate or stress state. */
 function cardHtml(scene) {
-  const dark = `data:image/png;base64,${encodedImage({
+  const dark = imageUrl({
     ...scene,
     mode: 'dark'
-  })}`;
-  const light = `data:image/png;base64,${encodedImage({
+  });
+  const light = imageUrl({
     ...scene,
     mode: 'light'
-  })}`;
+  });
   const label = `${scene.kind
     .toUpperCase()}${scene.variant} · ${labels[scene.kind]}${scene.size === 'compact' ? '' : ` · ${scene.size}`}`;
   const width = scene.size === 'wide' ? 1_100 : (scene.size === 'stress' ? 360 : 480);
@@ -142,7 +150,7 @@ function cardHtml(scene) {
   </figure>`;
 }
 
-/** Replaces each independent question and state-probe slot with embedded native rasters. */
+/** Replaces each independent question and state-probe slot with native rasters. */
 function build() {
   const template = readFileSync(
     templatePath,
@@ -165,18 +173,11 @@ function build() {
     template
   );
   if (!html.includes('__MD3_REFERENCE__')) throw new Error('Command template lost the baseline header reference.');
-  const reference = readFileSync(join(
-    root,
-    'questions',
-    'evidence',
-    'command-md3-baseline-header-comparison.png'
-  ))
-    .toString('base64');
   writeFileSync(
     outputPath,
     html.replace(
       '__MD3_REFERENCE__',
-      `data:image/png;base64,${reference}`
+      referenceUrl
     )
   );
   console.log('Built self-contained separable command-bar questionnaire.');
@@ -218,26 +219,16 @@ function validate() {
   }
   const scenes = Object.values(groups)
     .flat();
-  const urls = pngPayloads(html);
-  const reference = readFileSync(join(
-    root,
-    'questions',
-    'evidence',
-    'command-md3-baseline-header-comparison.png'
-  ))
-    .toString('base64');
+  const urls = findPngReferences({ text: html });
   if ((urls.length !== ((scenes.length
     * 2)
     + 1)) || (new Set(urls).size !== ((scenes.length
       * 2)
       + 1))) {
-    throw new Error(`Command questionnaire carries ${urls.length} data URLs and ${new Set(urls).size} distinct rasters; expected ${(scenes.length * 2) + 1} each.`);
+    throw new Error(`Command questionnaire names ${urls.length} images and ${new Set(urls).size} distinct rasters; expected ${(scenes.length * 2) + 1} each.`);
   }
-  const referenceImage = Buffer.from(
-    reference,
-    'base64'
-  );
-  if ((urls.filter((url) => url === reference)
+  const referenceImage = shownImage(referenceUrl);
+  if ((urls.filter((url) => url === referenceUrl)
     .length
     !== 1) ||
     (referenceImage.subarray(
@@ -259,17 +250,14 @@ function validate() {
         ...scene,
         mode
       });
-      const encoded = encodedImage({
+      const expectedUrl = imageUrl({
         ...scene,
         mode
       });
-      if (urls.filter((url) => url === encoded)
+      if (urls.filter((url) => url === expectedUrl)
         .length
-        !== 1) throw new Error(`${key}: embedded raster missing or stale.`);
-      const image = Buffer.from(
-        encoded,
-        'base64'
-      );
+        !== 1) throw new Error(`${key}: raster missing from the page or named twice.`);
+      const image = shownImage(expectedUrl);
       if (image.subarray(
         0,
         8
@@ -297,16 +285,16 @@ function validate() {
     const figure = figures[index];
     const expectedCode = `${scene.kind
       .toUpperCase()}${scene.variant}`;
-    const captures = pngPayloads(figure);
+    const captures = findPngReferences({ text: figure });
     const expectedWidth = scene.size === 'wide' ? 1_100 : (scene.size === 'stress' ? 360 : 480);
     const expectedHeight = scene.size === 'compact' ? 600 : 640;
     if ((!figure.includes(`data-label="${expectedCode} ·`)) || (captures.length !== 2)
       ||
-      (captures[0] !== encodedImage({
+      (captures[0] !== imageUrl({
         ...scene,
         mode: 'dark'
       }))
-      || (captures[1] !== encodedImage({
+      || (captures[1] !== imageUrl({
         ...scene,
         mode: 'light'
       }))

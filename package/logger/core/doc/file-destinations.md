@@ -3,8 +3,13 @@
 ## Consumer contract
 
 Default Node logging first tries the nearest ancestor `node_modules/.monochromatic` directory.
-A missing project or a failed project-file probe falls back to persistent user state.
-The fallback is verified before one console notice identifies the destination and why it was needed.
+Without a project,
+or when the project-file probe fails,
+records go to persistent user state,
+which is verified first.
+A missing project is an ordinary start and is not reported.
+A failed probe is:
+one console notice identifies the destination and why it was needed.
 The notice uses a direct host console because logging through the sink itself would recurse.
 Both fallback notices and direct internal error diagnostics use the console sink's terminal-control neutralizer.
 The adversarial filename catalog fails on the published `0.4.3` artifact before that repair.

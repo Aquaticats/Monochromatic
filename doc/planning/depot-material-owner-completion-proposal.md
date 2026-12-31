@@ -10,8 +10,8 @@
 This proposal closes the remaining authored IDE,
 terminal,
 file-manager and design owner gaps against frozen application `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`.
-The [machine
-proposal](../audit/depot-material-owner-concrete-proposal-2026-10-18.evidence.json) retains exact owner/task paths,
+The machine
+proposal (removed file `depot-material-owner-concrete-proposal-2026-10-18.evidence.json`) retains exact owner/task paths,
 argument vectors,
 prerequisite producers,
 source hashes,
@@ -20,7 +20,7 @@ No new allocation is admitted by this document.
 
 ## Deciding existing evidence
 
-The [independent retained-evidence search](../audit/depot-rust-legacy-owner-search-2026-10-18.evidence.json)
+The independent retained-evidence search (removed file `depot-rust-legacy-owner-search-2026-10-18.evidence.json`)
 inventoried 169 files and searched 168,
 excluding the static assertion catalog explicitly.
 It validated 94 original/embedded ZIPs,
@@ -29,8 +29,8 @@ No qualifying actual outcome or binary-enumeration candidate joined the selected
 The current music-player host cohort is a standalone Cargo workspace with music-player binary targets.
 Its outcomes do not execute the IDE,
 terminal or file-manager owners.
-The [Kotlin owner is already
-qualified](../audit/depot-kotlin-gradle-owner-join-2026-10-18.evidence.json) and receives no new allocation.
+The Kotlin owner is already
+qualified (removed file `depot-kotlin-gradle-owner-join-2026-10-18.evidence.json`) and receives no new allocation.
 
 ## Exact finite profiles
 

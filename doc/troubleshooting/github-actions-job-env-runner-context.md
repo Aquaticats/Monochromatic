@@ -93,7 +93,7 @@ The [context availability reference][contexts] excludes `job` from `jobs.<job_id
 and includes it for step environments.
 Moving the service expression to a consuming step was accepted in the subsequent profile.
 The final service run `39113547458` has six successful GitHub jobs.
-The [context and positive-control receipt](../audit/depot-container-prerequisites-2026-10-18.evidence.json)
+The context and positive-control receipt (removed file `depot-container-prerequisites-2026-10-18.evidence.json`)
 retains both job-count API responses and the exact historical workflow path,
 `.github/workflows/readonly-semantic-bridge.yml`.
 The later Git initialization and Node-loader failures are separate incidents in the

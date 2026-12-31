@@ -133,3 +133,6 @@ mod fixture_rows_tests;
 
 #[cfg(test)]
 mod tag_boundaries_tests;
+
+#[cfg(test)]
+mod file_access_tests;

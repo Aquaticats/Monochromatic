@@ -7,7 +7,7 @@ The seven complete UTC days from October 8 through October 14,
 representing 1,133 distinct head commits.
 These workflow records provide the replay's observed arrival stream;
 the interval does not include the October 15 trial workload.
-The [evidence file](depot-change-stream-2026-10-15.evidence.json) retains every observed event,
+The evidence file (removed file `depot-change-stream-2026-10-15.evidence.json`) retains every observed event,
 its tree changes,
 its classification,
 API query provenance,
@@ -21,7 +21,7 @@ The empty historical interval is absent observed coverage,
 not a latency improvement or evidence that the expanded target is inexpensive.
 The prior-week stream supports a proposed coverage-demand replay;
 it cannot establish music-player CI time saved against that week's production jobs.
-[Unfiltered workflow controls and introduction commits](depot-change-stream-2026-10-15.evidence.json)
+Unfiltered workflow controls and introduction commits (removed file `depot-change-stream-2026-10-15.evidence.json`)
 
 ## Source and completeness
 
@@ -37,7 +37,7 @@ No daily query exceeded the API's 1,000-result filtered-search limit,
 so no subday partition was needed.
 The collected run numbers are consecutive across the entire observed interval.
 [API semantics][runs-api],
-[retrieval ledger](depot-change-stream-2026-10-15.evidence.json)
+retrieval ledger (removed file `depot-change-stream-2026-10-15.evidence.json`)
 
 The preceding boundary is run `37704307262`,
 created October 7 at `23:48:15Z`,
@@ -49,7 +49,7 @@ No transition moves to a head outside the previous head's descendant history.
 The API collection uses 42 recorded queries,
 including completeness controls and current branch-rule reads.
 [Boundary run](https://github.com/Aquaticats/Monochromatic/actions/runs/37704307262),
-[retrieval ledger](depot-change-stream-2026-10-15.evidence.json)
+retrieval ledger (removed file `depot-change-stream-2026-10-15.evidence.json`)
 
 The evidence is complete relative to the workflow history returned by GitHub.
 It cannot recover deleted workflow runs or pushes for which GitHub never created a run.
@@ -58,7 +58,7 @@ not the exact push-event timestamp or a commit's author/committer time.
 Distinct runs with the same unchanged head remain distinct observations;
 the classification identifies those transitions instead of silently charging another build.
 [API semantics][runs-api],
-[event records](depot-change-stream-2026-10-15.evidence.json)
+event records (removed file `depot-change-stream-2026-10-15.evidence.json`)
 
 ## Observed arrivals and direct changes
 
@@ -78,7 +78,7 @@ The retained scan conclusions are 1,031 successes,
 and 3 failures.
 Those are the scan workflow's conclusions,
 not the result of a hypothetical expanded suite.
-[Daily counts and scan conclusions](depot-change-stream-2026-10-15.evidence.json)
+Daily counts and scan conclusions (removed file `depot-change-stream-2026-10-15.evidence.json`)
 
 Direct changes appear in overlapping groups:
 
@@ -105,7 +105,7 @@ Documentation-only and unchanged-tree observations are separate classifications.
 The evidence's `method.selector` records what counts as documentation and root configuration;
 it is a reviewable selection policy,
 not proof that documentation never affects a package's behavior.
-[Direct-group definitions and per-event paths](depot-change-stream-2026-10-15.evidence.json)
+Direct-group definitions and per-event paths (removed file `depot-change-stream-2026-10-15.evidence.json`)
 
 The tree comparison uses consecutive observed main heads,
 including deletions and without rename collapsing.
@@ -116,7 +116,7 @@ Each event retains `introducedCommitCount`,
 `removedCommitCount`,
 `previousObservedHeadSha`,
 and `changedPaths` for inspection.
-[Transition evidence](depot-change-stream-2026-10-15.evidence.json)
+Transition evidence (removed file `depot-change-stream-2026-10-15.evidence.json`)
 
 ## Proposed affected-check mapping
 
@@ -131,7 +131,7 @@ Android,
 and TypeScript groups.
 Root TypeScript dependency/configuration/task-utility changes select TypeScript and browser groups.
 The separate direct classifications allow a later replay to compare narrower validated selection.
-[Selector and per-event reasons](depot-change-stream-2026-10-15.evidence.json)
+Selector and per-event reasons (removed file `depot-change-stream-2026-10-15.evidence.json`)
 
 Under that proposed selector,
 the week's candidate group counts are:
@@ -150,7 +150,7 @@ It represents a candidate representative suite,
 not all TypeScript execution required by those changes.
 The `otherPackage` count must not be priced as one uniform job:
 affected packages and their tasks differ.
-[Projected counts](depot-change-stream-2026-10-15.evidence.json)
+Projected counts (removed file `depot-change-stream-2026-10-15.evidence.json`)
 
 Each event also carries the reverse-consumer closure from the repository's package manifests
 at the exact `snapshotCommit` recorded in the evidence.
@@ -162,7 +162,7 @@ It is current-manifest evidence for the proposed future workflow,
 not a reconstruction of every historical package graph.
 Undeclared source imports and renamed historical packages remain a selection limitation.
 The shared Rust/audio edges are recorded explicitly rather than inferred from npm manifests.
-[Manifest snapshot and event closures](depot-change-stream-2026-10-15.evidence.json),
+Manifest snapshot and event closures (removed file `depot-change-stream-2026-10-15.evidence.json`),
 [desktop dependency](../../package/music-player/desktop-app/Cargo.toml),
 [Android dependency](../../package/music-player/android-app/rust/Cargo.toml)
 
@@ -189,7 +189,7 @@ Git history independently places their introduction on October 15 UTC.
 The commits display October 14 in their recorded `-04:00` timezone,
 which is why a local-date reading can accidentally include them in the wrong daily interval.
 The evidence preserves those original timestamp strings and the API's UTC creation timestamps.
-[Introduction and query controls](depot-change-stream-2026-10-15.evidence.json)
+Introduction and query controls (removed file `depot-change-stream-2026-10-15.evidence.json`)
 
 There are consequently no historical job records or exact-head platform pairs for this requested week.
 The daily union of the empty music-job set is recorded as zero,
@@ -201,7 +201,7 @@ job `started_at`/`completed_at` records,
 including rerun attempts,
 would be necessary.
 [Job API semantics][jobs-api],
-[empty interval records](depot-change-stream-2026-10-15.evidence.json)
+empty interval records (removed file `depot-change-stream-2026-10-15.evidence.json`)
 
 October 15 platform observations remain a separate reference in the
 [trial report](depot-trial-2026-10-15.md#monthly-plan-scenarios).
@@ -220,7 +220,7 @@ with no required-status-check rule in that response.
 These current reads do not establish historical enforcement settings.
 The future coverage proposal's required work therefore must be specified explicitly;
 it cannot be inferred from an existing GitHub required-check list.
-[Branch response and effective rules](depot-change-stream-2026-10-15.evidence.json),
+Branch response and effective rules (removed file `depot-change-stream-2026-10-15.evidence.json`),
 [branch-rule API][rules-api]
 
 The relevant current workload definitions remain the [expanded inventory](../planning/depot-expanded-coverage.md),
@@ -255,7 +255,7 @@ documentation-only changes,
 and explicit releases according to their respective policies.
 Model superseding eligible intermediate validation separately from release runs,
 and state the assumed cancellation and scheduling policy.
-[Replay inputs](depot-change-stream-2026-10-15.evidence.json),
+Replay inputs (removed file `depot-change-stream-2026-10-15.evidence.json`),
 [agreed trial boundaries](../planning/depot-ci-trial.md)
 
 The seven-day distribution is a historical sample with a large October 14 contribution.

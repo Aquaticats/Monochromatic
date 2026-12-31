@@ -13,7 +13,7 @@ with this exact message:
 
 No sandbox ID was returned for that request.
 Default amd64/Arm64 images and an explicitly selected existing Depot Registry Arm64 image worked.
-The [evidence][evidence] preserves both the rejection and accepted controls.
+The evidence (removed file `depot-developer-sandbox-sdk-2026-10-18.evidence.json`) preserves both the rejection and accepted controls.
 
 ## Root cause and source trace
 
@@ -196,6 +196,5 @@ No issue or comment was sent.
 Nothing fileable is proposed for the documented registry boundary.
 The unresolved listing observation remains in the local research evidence rather than an unsupported root-cause report.
 
-[evidence]: ../audit/depot-developer-sandbox-sdk-2026-10-18.evidence.json
 [disk-note]: https://github.com/depot/docs/pull/188
 [research]: ../planning/depot-developer-pool-capabilities-research.md

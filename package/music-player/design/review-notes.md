@@ -495,15 +495,19 @@ The user:
 
 ### The current rule
 
-Every design-question round is one self-contained HTML form.
+Every design-question round is one HTML form,
+self-contained except for its images,
+video and audio.
 The user withdrew the general visible-window requirement on 2026-09-09 because it was added in error.
 Window activation and monitor placement are not completion gates;
 headless browser verification is valid.
 The quoted request records what was asked in that incident,
 not a continuing requirement to open every HTML artifact.
-Embed every visual candidate,
-option assessment,
-ranked recommendation and answer control in the file.
+Put every option assessment,
+ranked recommendation and answer control in the file,
+and show every visual candidate from an image file beside it,
+linked by relative path
+([why](../../../doc/decision/html-pages-link-their-images-video-and-audio.md)).
 End with free text.
 Require no external stylesheet,
 script,
@@ -603,16 +607,19 @@ Prepared output now hides on any input change until regenerated.
 Separately,
 the validator proved each source PNG existed but not that the bytes displayed in the form matched it;
 a swapped data URL would have passed.
-Validation now compares every displayed data URL with its named raster byte-for-byte and samples disclosed folder,
+Validation then compared every displayed data URL with its named raster byte-for-byte and sampled disclosed folder,
 rail,
 deck,
 and current-row pixels against resolved role values.
+Since 2026-12-31 the forms link their rasters,
+so the named file is what the viewer sees,
+and validation checks which file each picture names and reads that file.
 
 ### The rule
 
 A prepared answer must die with its inputs,
-and a generated artifact's checks must cover the bytes the viewer sees,
-not only the files on disk.
+and a generated artifact's checks must cover the picture the viewer sees in each place,
+not only that the files exist.
 
 ## 5n. A component was improvised without reading the spec page that owns it
 
@@ -937,9 +944,10 @@ Do not reduce the 48dp interaction minimum to achieve this alignment.
     no hedge words.
     Every rule in this file and in decisions.md is to be read as binding,
     not advisory.
-9. **Every design-question round is one self-contained HTML form**.
-   Embed the built visual options,
-    pros,
+9. **Every design-question round is one HTML form that links its pictures**.
+   Show the built visual options from image files beside the form,
+    linked by relative path.
+   Put in the form itself the pros,
     cons,
     ranked recommendation,
     answer controls
@@ -990,9 +998,10 @@ Do not reduce the 48dp interaction minimum to achieve this alignment.
      or container while titles retain full row width.
 14. **Prepared answers invalidate with their inputs**.
      Changing any radio group or the free-text correction hides prepared output until it is regenerated.
-15. **Embedded evidence is validated as displayed bytes**.
-     Questionnaire validators compare each data URL with its named source raster and sample disclosed role mappings
-    pixel by pixel.
+15. **Evidence is validated as displayed**.
+     Questionnaire validators check that each picture names its own source raster,
+    read that file,
+    and sample disclosed role mappings pixel by pixel.
 16. **Nothing is locked by hash**.
      No check refuses a page,
     template,

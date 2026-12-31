@@ -330,6 +330,10 @@ and Helium desktop launchers.
 Profile choices use standard native desktop commands with a single URL field.
 Firefox profiles come from `profiles.ini` and read-only SQLite group databases,
 including groups outside the legacy index.
+A browser is started with the folder name it recorded itself,
+and links in that name are kept,
+because [Firefox writes the name it is started with into `profiles.ini`](
+../../../doc/troubleshooting/firefox-profile-missing-after-a-start-with-the-path-behind-a-link.md).
 When several Firefox channels are installed,
 a profile's compatibility metadata or its group's last-used installation determines which browser can open it.
 Helium profiles come from `Local State`.
@@ -358,7 +362,7 @@ each behind a module name that names no system:
 - in the server:
   finding browsers and profiles (`browser_discovery_on_linux.rs`;
   the readers of profile lists,
-  `profiles.rs`,
+  `profiles.rs` and `helium_profiles.rs`,
   are shared),
   opening with a registered application (`registered_applications_through_gio_on_linux.rs`),
   the color scheme (`color_scheme_from_the_desktop_portal_on_linux.rs`;

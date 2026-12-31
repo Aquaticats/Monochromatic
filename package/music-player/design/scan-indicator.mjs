@@ -602,7 +602,7 @@ for (const [index, capture] of manifest.witnesses
     height,
     density: 390,
     statusNote,
-    source: `data:image/png;base64,${png.toString('base64')}`
+    source: `evidence/${file}`
   };
 }
 const exact = JSON.stringify(Object.keys(images)
@@ -614,7 +614,7 @@ need({
 });
 //endregion
 
-//region Label clearance re-measured from the embedded images, so the stated pixels are not only asserted
+//region Label clearance re-measured from the images the page shows, so the stated pixels are not only asserted
 // A pixel is ink when any channel differs from the control's interior background by more than 24 of 255.
 // On each row crossed by the label, the clear gap is the background run between an outline run and the
 // nearest label run. A run much wider than the outline stroke means label ink merged into the outline.
@@ -874,7 +874,7 @@ if (process.argv[2] === 'build') {
     need({
       rule: 'label-clearance-pixels',
       holds: clearanceMatchesPixels(capture),
-      detail: `${capture.file}: stated label clearance differs from the embedded pixels`
+      detail: `${capture.file}: stated label clearance differs from the pixels of its image`
     });
   }
   console.log('Validated exact offline native scan-indicator evidence, authored-state limits and label clearance pixels.');

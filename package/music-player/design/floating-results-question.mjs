@@ -4,7 +4,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 
-/** Embed the verified, sanitized inner-panel capture into an offline design question. */
+/** Show the verified, sanitized inner-panel capture in an offline design question. */
 const root = process.cwd();
 const question = join(
   root,
@@ -18,10 +18,11 @@ const outputFile = join(
   question,
   'floating-results-review.html'
 );
+// The page and its image sit in one tree, so the page names the image relative to itself.
+const captureUrl = 'render/search-floating-inner-results-light-s200.png';
 const capture = readFileSync(join(
   question,
-  'render',
-  'search-floating-inner-results-light-s200.png'
+  captureUrl
 ));
 if ((capture.subarray(
   0,
@@ -55,7 +56,6 @@ if (chunks.some(type => [
 ].includes(type))) {
   throw new Error('Floating capture contains private metadata.');
 }
-const embedded = `data:image/png;base64,${capture.toString('base64')}`;
 const template = readFileSync(
   templateFile,
   'utf8'
@@ -65,7 +65,7 @@ if (template.split('__FLOATING_IMAGE__')
   !== 2) throw new Error('Capture slot must occur once.');
 const expected = template.replace(
   '__FLOATING_IMAGE__',
-  embedded
+  captureUrl
 );
 const action = process.argv[2];
 if (action === 'build') {

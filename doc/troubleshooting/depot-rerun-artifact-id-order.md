@@ -102,7 +102,7 @@ The second attempt's artifacts join their current API attempt IDs;
 the five jobs across both attempts have ten distinct provider sandbox IDs.
 It avoids asking a same-name selector to infer chronology from IDs.
 It retains separate immutable names instead of replacing old artifacts.
-The [public receipt](../audit/depot-native-orchestration-2026-10-18.evidence.json)
+The public receipt (removed file `depot-native-orchestration-2026-10-18.evidence.json`)
 retains fifteen original ZIPs across the failing fixed-name and passing content-bound campaigns.
 Raw Action logs remain private because they contain signed download URLs.
 The workaround trades unchanged names for content-addressed names;

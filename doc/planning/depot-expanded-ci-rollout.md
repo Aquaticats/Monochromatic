@@ -119,14 +119,14 @@ SDK VM profiles.
 
 Native automatic registration is proven for `pull_request` and for `push` on the default branch,
 for both PR-merge and direct-push landing.
-See [the registration evidence](../audit/depot-registration-control-2026-10-18.evidence.json).
+See the registration evidence (removed file `depot-registration-control-2026-10-18.evidence.json`).
 The matrix still uses explicit dispatch so admission and duplicate execution stay under control.
 
 Paused-session SSH,
 `--ssh-after-step`,
 tmate and interactive session strings are excluded from the matrix.
 The bounded paused-session qualification did not reach a job and remains unqualified
-([paused-session evidence](../audit/depot-paused-session-qualification-2026-10-18.evidence.json)).
+(paused-session evidence (removed file `depot-paused-session-qualification-2026-10-18.evidence.json`)).
 A future debug-feature decision may revisit it.
 
 ### Current baselines
@@ -163,7 +163,7 @@ At revision `4f3d5a65`:
   the only failure annotation is the tolerated tool-install step.
   This is the first known-good fast-subset baseline.
 
-The [baseline evidence](../audit/depot-current-baseline-2026-10-18.evidence.json) retains the compressed logs.
+The baseline evidence (removed file `depot-current-baseline-2026-10-18.evidence.json`) retains the compressed logs.
 The static baseline is advisory;
 the fast-subset unit baseline is valid;
 the whole-repository unit baseline is invalid until a prepared build succeeds;

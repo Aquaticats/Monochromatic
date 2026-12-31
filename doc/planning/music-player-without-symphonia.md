@@ -14,6 +14,32 @@ The effort estimates that excluded Opus and retained the metadata fallback descr
 - Keep FFmpeg for reference comparisons.
   Remove the player runtime dependency when the replacement covers HE-AAC and HE-AAC v2.
 
+## Removing the app dependencies, 2026-12-31T11:51:21-05:00
+
+The owner requested the port,
+in-process operation and case-by-case speed parity,
+including an early replacement of C Opus.
+Codex implemented and tested the migration.
+No owner review of this revision is recorded.
+
+- Commit `1413e3df179` removed the final desktop playback fallback.
+  The desktop and Android production locks no longer include Symphonia or C Opus.
+  The [standalone library](../../package/audio-decode/core-rust/README.md) accepts an input handle.
+  The [old player](../../package/audio-decode/core-rust.bench/src/previous_player.rs) remains a test control.
+- The [input audit](../../package/audio-decode/core-rust/fixture-audit.md)
+  covers 54 repository and 161 generated files.
+  All 169 prior successes played in complete and held modes.
+  The audit accounts for the different sample counts and identifies the extra formats that opened.
+- Commit `68d1f117b6d` preserved external tags across container types.
+  Commit `0dfa1926bd1` reduced repeated storage calls in File details.
+  The [captured reports](../../package/audio-file-facts/core-rust/src/fixture_rows.json) cover every repository input.
+- The Linux desktop suite passed 2,683 selected tests.
+  The Android native suite passed 254 and the emulator passed all 19 device tests.
+  The ordinary desktop and shared meter suites leave explicitly ignored tests out of their totals.
+  Release comparisons use the measured hardware described in
+  [the timing record](../../package/audio-decode/core-rust.bench/README.md).
+  No public release was part of the implementation.
+
 ## Standalone playback, 2026-12-31T09:21:52-05:00
 
 The owner asked for progress and an estimate.

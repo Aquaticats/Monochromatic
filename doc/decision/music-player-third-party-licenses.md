@@ -919,6 +919,38 @@ The Android app also takes UniFFI from `https://github.com/mozilla/uniffi-rs` by
 and its notice and about.toml name that source there.
 Every other crate in the notice stays from crates.io as recorded above.
 
+## Shipping the embedded audio library, 2026-12-31T12:14:03-05:00
+
+The owner requested the migration in [D202](../../package/music-player/design/decisions.md).
+Codex implemented the notice changes and checked both applications.
+No owner review of this revision is recorded.
+
+[D195](../../package/music-player/design/decisions.md) describes the source used in `0.2.1-alpha.6`.
+On `main` the pinned fork remains a benchmark control.
+The applications no longer link its crates or the C Opus library.
+The [File details notices](../../package/audio-file-facts/core-rust/NOTICE.md) identify
+the tag types,
+field names and genre table adapted from Symphonia under MPL-2.0.
+Ship the modified source at the release tag and include the MPL text.
+
+The [decoder notices](../../package/audio-decode/core-rust/NOTICE.md) cover the FFmpeg translations,
+adapted AAC and MP3 implementations,
+Vorbis data and Opus authors.
+The [generator](../../package/music-player/desktop-app/bin/third-party-notices.ts) includes the local credits.
+Matching license texts grouped by `cargo-about` can otherwise leave out the original authors.
+Commit `89ecb9ee325` checks the new names and notices during packaging.
+Commit `de26fe3dad8` includes the shared packages in offline Flatpak builds.
+
+The Linux binary's `--licenses` output matched all 2,899,002 bytes of the generated file.
+The Android debug APK contained a 2,671,318-byte `assets/THIRD-PARTY-LICENSES.txt`.
+Both contained the File details notice,
+the MPL text,
+`opus1`,
+`oxideav-opus` and `rusty_vorbis`.
+The Android instrumented license test also passed.
+These checks used local builds.
+No release was published.
+
 ## Alternatives rejected
 
 - cargo-deny `licenses`:

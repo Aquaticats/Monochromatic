@@ -1403,6 +1403,17 @@ HTML you write follows the viewer's system color scheme:
 build and verify light and dark,
 and open it in the current system mode.
 
+HLM:
+HTML you write is self-contained except for multimedia:
+styles,
+scripts and fonts go inside the page,
+while images,
+video and audio are files beside it,
+linked by relative path,
+never `data:` URLs.
+A page opened from disk loads them.
+[Why](doc/decision/html-pages-link-their-images-video-and-audio.md).
+
 ### TSDoc comments
 
 TSD:

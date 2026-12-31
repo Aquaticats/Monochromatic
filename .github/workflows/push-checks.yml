@@ -136,6 +136,7 @@ jobs:
       records: ${{ steps.plan.outputs.records }}
       checks-run: ${{ steps.plan.outputs.checks-run }}
       checks-failed: ${{ steps.plan.outputs.checks-failed }}
+      quick-runs: ${{ steps.plan.outputs.quick-runs }}
       check-build-logger-core-runs: ${{ steps.plan.outputs.check-build-logger-core-runs }}
       check-build-logger-core-since: ${{ steps.plan.outputs.check-build-logger-core-since }}
       check-build-logger-core-record: ${{ steps.plan.outputs.check-build-logger-core-record }}
@@ -673,9 +674,11 @@ jobs:
       queue: max
     name: quick checks
     needs: choose-checks
+# A run started by hand for other checks has none for this job, which then only set up a machine.
+    if: ${{ needs.choose-checks.outputs.quick-runs != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
-# This checkout asks for the files only after its fetch, and the action tries no such request again.
+# The fetch of main's history leaves the file contents out, so Git asks for each when it is read and tries no such request again.
     env:
       GIT_HTTP_LOW_SPEED_LIMIT: '0'
     outputs:
@@ -695,29 +698,28 @@ jobs:
       package-test-kinds-outcome: ${{ steps.package-test-kinds.outcome }}
       plugin-bundles-outcome: ${{ steps.plugin-bundles.outcome }}
     steps:
+      - name: Take the stored copy of the repository
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+# Why a stored copy, and what happens without one: .github/workflows/store-the-repository-for-the-next-jobs.yml. Each job
+# writes the values out, because the check chooser compares the lines of each job alone and cannot follow a YAML alias.
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Check out this commit
-        id: checkout
-        continue-on-error: true
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         env:
-# The files come in one download after the fetch, which the action tries only once: in run 51928558014 one crawled for
-# 654 seconds. The limit ends it after a minute, and the next step starts over without one.
+# The job's own zero is for what is asked for later; this download has the limit every other checkout has.
           GIT_HTTP_LOW_SPEED_LIMIT: ${{ (inputs.no-enforce-download-speed || vars.NO_ENFORCE_DOWNLOAD_SPEED == 'true') && '0' || '1000000' }}
         with:
-# A partial clone: the quick checks read file contents, never a blob of a commit they do not hold, and the fetch
-# below brings the commits their ranges are measured against.
-          filter: blob:none
-          fetch-depth: 1
-          persist-credentials: false
-      - name: Check out this commit again after a failed download
-        if: ${{ steps.checkout.outcome == 'failure' }}
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        with:
-          filter: blob:none
+# Every file at once: a checkout that left the contents out took 74 to 89 seconds where this one took 43 to 46, and with
+# the stored copy it takes about ten (runs 52994296302 and 52995165619).
           fetch-depth: 1
           persist-credentials: false
       - name: Fetch the history the ranges are measured against
-        run: git fetch --no-tags --prune origin +refs/heads/main:refs/remotes/origin/main
+# Without the file contents: the merge commit of a pull request shares no history with the stored copy, so this fetch can
+# bring all of main's commits.
+        run: git fetch --no-tags --prune --filter=blob:none origin +refs/heads/main:refs/remotes/origin/main
       - name: Fetch the commit the forbidden-strings scan starts at
         if: ${{ !cancelled() && needs.choose-checks.outputs.check-forbidden-strings-runs == 'true' && needs.choose-checks.outputs.check-forbidden-strings-since != 'whole-tree' }}
         env:
@@ -960,6 +962,12 @@ jobs:
       oxlint-packages-outcome-3: ${{ matrix.namespace == true && matrix.shard == 3 && steps.oxlint-packages.outcome || '' }}
       oxlint-packages-outcome-4: ${{ matrix.namespace == true && matrix.shard == 4 && steps.oxlint-packages.outcome || '' }}
     steps:
+      - name: Take the stored copy of the repository
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -1043,6 +1051,12 @@ jobs:
       package-tests-outcome-15: ${{ matrix.namespace == true && matrix.shard == 15 && steps.package-tests.outcome || '' }}
       package-tests-outcome-16: ${{ matrix.namespace == true && matrix.shard == 16 && steps.package-tests.outcome || '' }}
     steps:
+      - name: Take the stored copy of the repository
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -1142,6 +1156,12 @@ jobs:
 # file or directory`); this tells package/container-limit/core to leave it out.
       CONTAINER_LIMIT_DISK_WEIGHT: 'off'
     steps:
+      - name: Take the stored copy of the repository
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -1203,6 +1223,12 @@ jobs:
       rust-lint-outcome-1: ${{ matrix.namespace == true && matrix.shard == 1 && steps.rust-lint.outcome || '' }}
       rust-lint-outcome-2: ${{ matrix.namespace == true && matrix.shard == 2 && steps.rust-lint.outcome || '' }}
     steps:
+      - name: Take the stored copy of the repository
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -1288,6 +1314,12 @@ jobs:
     outputs:
       closure-rust-outcome: ${{ steps.closure-rust.outcome }}
     steps:
+      - name: Take the stored copy of the repository
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -1419,6 +1451,12 @@ jobs:
 # disk weight is refused.
       CONTAINER_LIMIT_DISK_WEIGHT: 'off'
     steps:
+      - name: Take the stored copy of the repository
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -1565,6 +1603,12 @@ jobs:
 # A hosted runner gives the job's account no io controller, so a container started with a disk weight is refused.
       CONTAINER_LIMIT_DISK_WEIGHT: 'off'
     steps:
+      - name: Take the stored copy of the repository
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -1641,6 +1685,12 @@ jobs:
 # A hosted runner gives the job's account no io controller, so a container started with a disk weight is refused.
       CONTAINER_LIMIT_DISK_WEIGHT: 'off'
     steps:
+      - name: Take the stored copy of the repository
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -1732,6 +1782,12 @@ jobs:
 # GitHub's hosted VM has no usable hardware renderer, so the guard scripts render on Mesa's CPU Vulkan adapter.
       MONOCHROMATIC_GUARD_RENDER_MODE: cpu-vulkan-for-tests
     steps:
+      - name: Take the stored copy of the repository
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -1773,6 +1829,12 @@ jobs:
     outputs:
       mvm-cli-unit-tests-under-node-outcome: ${{ steps.mvm-cli-unit-tests-under-node.outcome }}
     steps:
+      - name: Take the stored copy of the repository
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -1829,6 +1891,12 @@ jobs:
       unit-p-map-outcome: ${{ steps.tasks.outputs.unit-p-map-outcome }}
       unit-toml-edit-core-outcome: ${{ steps.tasks.outputs.unit-toml-edit-core-outcome }}
     steps:
+      - name: Take the stored copy of the repository
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -1986,6 +2054,12 @@ jobs:
     outputs:
       build-monochromatic-lint-outcome: ${{ steps.tasks.outputs.build-monochromatic-lint-outcome }}
     steps:
+      - name: Take the stored copy of the repository
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -2025,6 +2099,12 @@ jobs:
     outputs:
       cargo-shadow-suite-outcome: ${{ steps.cargo-shadow-suite.outcome }}
     steps:
+      - name: Take the stored copy of the repository
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -2104,6 +2184,12 @@ jobs:
       # to leave it out.
       CONTAINER_LIMIT_DISK_WEIGHT: 'off'
     steps:
+      - name: Take the stored copy of the repository
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -2371,6 +2457,12 @@ jobs:
       linter-kotlin-outcome: ${{ steps.linter-kotlin.outcome }}
       music-player-android-app-outcome: ${{ steps.music-player-android-app.outcome }}
     steps:
+      - name: Take the stored copy of the repository
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:

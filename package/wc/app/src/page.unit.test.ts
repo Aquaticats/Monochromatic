@@ -11,23 +11,15 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  FAVICON_PNG_FILE,
   FAVICON_SIZE,
+  FAVICON_SVG_FILE,
   FREQUENCY_COLUMN_LABELS,
   renderPage,
 } from '../dist/final/node/index.mjs';
 
 /**
- Fixture base64 payload standing in for the favicon PNG bytes.
- */
-const FAVICON_FIXTURE_BASE64 = 'iVBORw0KGgo=';
-
-/**
- Fixture base64 payload standing in for the favicon SVG markup.
- */
-const FAVICON_SVG_FIXTURE_BASE64 = 'PHN2Zy8+';
-
-/**
- Renders the page from fixture CSS/JS/favicon inputs, the shared
+ Renders the page from fixture CSS/JS inputs, the shared
  arrangement for every markup assertion below.
  
  @returns complete document rendered from fixtures
@@ -37,8 +29,6 @@ function renderFixturePage(): string {
     {
       css: '',
       js: '',
-      faviconSvgBase64: FAVICON_SVG_FIXTURE_BASE64,
-      faviconPngBase64: FAVICON_FIXTURE_BASE64,
     },
   );
 }
@@ -56,8 +46,6 @@ await describe({
           {
             css: 'body{color:red}',
             js: 'console.log(1)',
-            faviconSvgBase64: FAVICON_SVG_FIXTURE_BASE64,
-            faviconPngBase64: FAVICON_FIXTURE_BASE64,
           },
         );
 
@@ -79,8 +67,8 @@ await describe({
       },
     },),
     it({
-      name: 'inlines the favicon as SVG and PNG data URI links, vector first',
-      fn: async function inlinesFaviconDataUris(): Promise<void> {
+      name: 'links the favicon as SVG and PNG files, vector first, and embeds no picture',
+      fn: async function linksFaviconFiles(): Promise<void> {
         /**
          Complete document rendered from fixture inputs.
          */
@@ -91,17 +79,18 @@ await describe({
          icons prefer it.
          */
         const svgLink =
-          `<link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml;base64,${FAVICON_SVG_FIXTURE_BASE64}">`;
+          `<link rel="icon" type="image/svg+xml" sizes="any" href="${FAVICON_SVG_FILE}">`;
 
         /**
          Raster fallback link.
          */
         const pngLink =
-          `<link rel="icon" type="image/png" sizes="${FAVICON_SIZE}x${FAVICON_SIZE}" href="data:image/png;base64,${FAVICON_FIXTURE_BASE64}">`;
+          `<link rel="icon" type="image/png" sizes="${FAVICON_SIZE}x${FAVICON_SIZE}" href="${FAVICON_PNG_FILE}">`;
 
         expect(html,).toContain(svgLink,);
         expect(html,).toContain(pngLink,);
         expect(html.indexOf(svgLink,),).toBeLessThan(html.indexOf(pngLink,),);
+        expect(html.includes('data:image/',),).toBe(false,);
       },
     },),
     it({

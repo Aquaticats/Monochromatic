@@ -4,6 +4,9 @@
 //! No format registry,
 //! audio decoder or external command is needed for this query.
 
+#[path = "header_input.rs"]
+mod header_input;
+
 use crate::{
     ordering::finalize_facts,
     public_types::AudioFileFacts,
@@ -23,9 +26,10 @@ pub(crate) const VISUAL_BYTES_LIMIT: usize = 16 * 1024 * 1024;
 /// and the chapters.
 /// Never decodes sound.
 pub fn read_facts(
-    mut source: impl Read + Seek,
+    input: impl Read + Seek,
     extension: Option<&str>,
 ) -> Option<AudioFileFacts> {
+    let mut source = header_input::HeaderInput::open(input).ok()?;
     let mut leading = AudioFileFacts::default();
     let magic = signature(&mut source, &mut leading)?;
     let mut facts = read_container(&mut source, extension, &magic, leading)?;

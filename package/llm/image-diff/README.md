@@ -62,12 +62,6 @@ Embed the pale green image with one provider:
 The recording shows the first eight lines of `result.json` with `sed`,
 leaving the 1024-number embedding vector out of the cast.
 
-Known issue:
-the line that starts with `logger file sink:` appears in both recordings.
-It is an internal notice in a folder with no `node_modules` in it or above it,
-and nothing is wrong when you see it
-([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
-
 ## How it works
 
 Images are converted to high-dimensional embedding vectors via multimodal embedding APIs.

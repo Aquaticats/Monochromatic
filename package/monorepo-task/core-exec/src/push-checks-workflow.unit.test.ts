@@ -390,6 +390,34 @@ function stepsOf({ job, }: { readonly job: WorkflowJob; },): readonly WorkflowSt
 }
 
 /**
+ The step each job takes the stored copy of the repository with.
+ */
+const STORED_COPY_STEP = 'Take the stored copy of the repository';
+
+/**
+ One job's text without the step that takes the stored copy, for a rule about the caches of the job's own.
+
+ @param id - the job's id
+
+ @returns the lines of its other steps
+
+ @example
+ ```ts
+ textWithoutTheStoredCopy({ id: 'cargo-shadow-suite' });
+ ```
+ */
+function textWithoutTheStoredCopy({ id, }: { readonly id: string; },): string {
+  return stepsOf({ job: jobOf({ id, },), },)
+    .filter(function isAnother(step: WorkflowStep,): boolean {
+      return step.fields.get('name',) !== STORED_COPY_STEP;
+    },)
+    .flatMap(function linesOf(step: WorkflowStep,): readonly string[] {
+      return step.lines;
+    },)
+    .join('\n',);
+}
+
+/**
  The value of one key of a block of lines, at whatever depth the key stands.
 
  @param lines - the block to read
@@ -959,7 +987,7 @@ await describe({
             expect(LINES.includes('      no-enforce-download-speed:',),).toBe(true,);
             for (const job of JOBS) {
               /**
-               Whether the job's checkout asks for file contents only after its fetch.
+               Whether the job's checkout or a later fetch asks for file contents only after the fetch.
                */
               const asksLate = job.lines
                 .some(function isLate(line: string,): boolean {
@@ -967,7 +995,9 @@ await describe({
                    The line without its indentation.
                    */
                   const text = line.trim();
-                  return text.startsWith('filter: blob:none',) || text.startsWith('sparse-checkout:',);
+                  return text.startsWith('filter: blob:none',)
+                    || text.startsWith('sparse-checkout:',)
+                    || (text.startsWith('run: git fetch ',) && text.includes(' --filter=blob:none ',));
                 },);
               expect(job.lines
                 .includes("      GIT_HTTP_LOW_SPEED_LIMIT: '0'",),).toBe(asksLate,);
@@ -1895,7 +1925,7 @@ await describe({
             /**
              The linter release build job's text.
              */
-            const linter = jobOf({ id: 'build-monochromatic-lint', },).lines.join('\n',);
+            const linter = textWithoutTheStoredCopy({ id: 'build-monochromatic-lint', },);
             expect(linter,).toContain('uses: ./.github/actions/rust-toolchain-setup',);
             expect(linter,).not.toContain('components:',);
             expect(linter,).not.toContain('repo-tools-setup',);
@@ -1904,7 +1934,7 @@ await describe({
             /**
              The cargo-shadow suite job's text.
              */
-            const cargoShadow = jobOf({ id: 'cargo-shadow-suite', },).lines.join('\n',);
+            const cargoShadow = textWithoutTheStoredCopy({ id: 'cargo-shadow-suite', },);
             expect(cargoShadow,).toContain('uses: ./.github/actions/rust-toolchain-setup',);
             expect(cargoShadow,).toContain('components: rustfmt',);
             expect(cargoShadow,).toContain('tools: nextest',);
@@ -2202,7 +2232,14 @@ await describe({
               expect(runsOn,).toContain('(matrix.namespace != true)',);
               expect(machinesChosenBy(runsOn,)[1]?.startsWith('nscloud-',),).toBe(true,);
               expect(runsOn,).toContain(`"${tag}"`,);
-              expect(stepsOf({ job, },)[1]?.fields.get('uses',),).toBe('./.github/actions/namespace-machine-setup',);
+              /**
+               The job's steps from its checkout on; only the stored copy of the repository comes before it.
+               */
+              const [stored, checkout, prepared,] = stepsOf({ job, },);
+              expect(stored?.fields.get('name',),).toBe(STORED_COPY_STEP,);
+              expect(checkout?.fields.get('uses',)
+                ?.startsWith('actions/checkout@',),).toBe(true,);
+              expect(prepared?.fields.get('uses',),).toBe('./.github/actions/namespace-machine-setup',);
             }
           },
         },),
@@ -2717,7 +2754,7 @@ await describe({
                 return line.trim() === 'outputs:';
               },),
             },);
-            for (const key of ['event', 'head', 'records', 'bounded', 'checks-run', 'checks-failed',]) {
+            for (const key of ['event', 'head', 'records', 'bounded', 'checks-run', 'checks-failed', 'quick-runs',]) {
               expect(outputs,).toContain(`      ${key}: \${{ steps.plan.outputs.${key} }}`,);
             }
             for (const check of CHECK_CATALOGUE) {
@@ -2732,6 +2769,8 @@ await describe({
              The quick job's outputs, which publish its checks' own outcomes by name.
              */
             const quickHeader = jobHeaderOf({ job: jobOf({ id: QUICK_JOB, },), },);
+            // An answer that is missing starts the job, so a plan that could not say it never leaves a quick check out.
+            expect(valueOfKey({ lines: quickHeader, key: 'if', },),).toBe(`\${{ needs.choose-checks.outputs.quick-runs != 'false' }}`,);
             const quickOutputs = children({
               lines: quickHeader,
               keyAt: quickHeader.findIndex(function isKey(line: string,): boolean {

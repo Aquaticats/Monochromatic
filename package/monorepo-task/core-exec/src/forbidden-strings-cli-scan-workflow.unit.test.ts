@@ -151,12 +151,11 @@ await describe({
         // A candidate revision is trusted only when its own workflow copy carries the marker, and this very file must
         // carry it too, or no run can ever prove a tree and every push would scan the whole tree.
         expect(WORKFLOW,).toContain(VALIDATED_TREE_MARKER,);
-        // The link steps read each link's stored target text out of the tree's blobs. This checkout holds no blob until a
-        // run asks for one, which a partial clone answers from the remote, so the history the ranges are measured
-        // against is a separate fetch.
-        expect(WORKFLOW,).toContain('          filter: blob:none\n',);
+        // The link steps read each link's stored target text out of the tree's blobs. The checkout holds every blob of its
+        // own commit, and the history the ranges are measured against is a separate fetch without blobs, which the remote
+        // answers when one is read.
         expect(WORKFLOW,).toContain(
-          'run: git fetch --no-tags --prune origin +refs/heads/main:refs/remotes/origin/main\n',
+          'run: git fetch --no-tags --prune --filter=blob:none origin +refs/heads/main:refs/remotes/origin/main\n',
         );
         // `gh run list` is the read-only read of this workflow's past runs; statuses and tags would need write scope.
         expect(WORKFLOW,).toContain('  actions: read',);
