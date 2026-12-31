@@ -163,6 +163,8 @@ mod private_sound_server {
                 wait_for(&rx, &mut seen, "playback starts", |line| {
                     return line == "playing:true";
                 });
+                // Opening the folder reports it is not playing yet; only a stop after this point is a failure.
+                let after_playing_started = seen.len();
                 let mut before = 0.0;
                 wait_for(
                     &rx,
@@ -214,7 +216,9 @@ mod private_sound_server {
                     "the listener was told the press was unheard: {seen:?}"
                 );
                 assert!(
-                    !seen.iter().any(|line| return line == "playing:false"),
+                    !seen[after_playing_started..]
+                        .iter()
+                        .any(|line| return line == "playing:false"),
                     "playback stopped when the server was taken apart: {seen:?}"
                 );
                 engine.send(Command::Quit);

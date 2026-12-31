@@ -170,15 +170,32 @@ impl Recording {
     fn of(sink: &str) -> Recording {
         let folder = std::env::var_os("XDG_RUNTIME_DIR").expect("the private server's folder");
         let file = std::path::PathBuf::from(folder).join(format!("{sink}.raw"));
+        // `--raw` exists from PipeWire 1.3.81; older programs reject it and write raw samples to a file already.
+        let help = std::process::Command::new("pw-record")
+            .arg("--help")
+            .stdin(std::process::Stdio::null())
+            .output()
+            .map(|answer| {
+                return format!(
+                    "{}{}",
+                    String::from_utf8_lossy(&answer.stdout),
+                    String::from_utf8_lossy(&answer.stderr)
+                );
+            })
+            .unwrap_or_default();
+        let mut arguments: Vec<&str> = Vec::new();
+        if help.contains("--raw") {
+            arguments.push("--raw");
+        }
+        arguments.extend([
+            "--format=f32",
+            "--rate=48000",
+            "--channels=2",
+            "--target",
+            sink,
+        ]);
         let child = std::process::Command::new("pw-record")
-            .args([
-                "--raw",
-                "--format=f32",
-                "--rate=48000",
-                "--channels=2",
-                "--target",
-                sink,
-            ])
+            .args(&arguments)
             .args(["-P", "{ stream.capture.sink=true node.name=recording }"])
             .arg(&file)
             // The test's output is read to its end, which a recorder left holding it would put off for ever.
