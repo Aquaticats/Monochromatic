@@ -1,0 +1,155 @@
+device,fixture,phase,median_ratio,control_spread,paired_min,paired_max,control_min,control_max
+Ryzen 9 7950X,tone.wav,first,0.391,1.003,0.283,0.397,0.969,1.015
+Ryzen 9 7950X,tone.wav,whole,0.157,1.028,0.134,0.189,0.863,1.294
+Ryzen 9 7950X,seek.wav,first,0.142,1.047,0.148,0.167,0.929,1.083
+Ryzen 9 7950X,seek.wav,whole,0.174,1.008,0.150,0.192,0.890,1.358
+Ryzen 9 7950X,tone.flac,first,0.650,1.018,0.565,0.854,0.798,1.050
+Ryzen 9 7950X,tone.flac,whole,0.715,1.019,0.680,0.797,0.930,1.040
+Ryzen 9 7950X,tone-cover.flac,first,0.611,1.034,0.591,0.793,0.860,1.172
+Ryzen 9 7950X,tone-cover.flac,whole,0.699,1.046,0.671,0.765,0.948,1.176
+Ryzen 9 7950X,seek.flac,first,0.579,1.045,0.529,0.695,0.863,1.041
+Ryzen 9 7950X,seek.flac,whole,0.656,1.016,0.601,0.741,0.847,1.108
+Ryzen 9 7950X,loud-32-bit-mid-side.flac,first,0.738,1.006,0.675,0.826,0.940,1.161
+Ryzen 9 7950X,loud-32-bit-mid-side.flac,whole,0.731,1.007,0.638,0.794,0.880,1.181
+Ryzen 9 7950X,invented-flac-768khz.flac,first,0.593,1.005,0.557,0.800,0.905,1.146
+Ryzen 9 7950X,invented-flac-768khz.flac,whole,0.642,1.033,0.542,0.716,0.834,1.331
+Ryzen 9 7950X,tone.opus,first,0.786,1.024,0.655,0.881,0.747,1.354
+Ryzen 9 7950X,tone.opus,whole,0.821,1.046,0.700,1.119,0.913,1.092
+Ryzen 9 7950X,seek.opus,first,0.509,1.038,0.485,0.618,0.887,1.088
+Ryzen 9 7950X,seek.opus,whole,0.601,1.031,0.559,0.656,0.886,1.116
+Ryzen 9 7950X,tone-short-2.5.opus,first,0.611,1.028,0.550,0.681,0.866,1.319
+Ryzen 9 7950X,tone-short-2.5.opus,whole,0.874,1.055,0.833,0.911,0.867,1.074
+Ryzen 9 7950X,seek.webm,first,0.565,1.007,0.544,0.737,0.772,1.175
+Ryzen 9 7950X,seek.webm,whole,0.584,1.051,0.561,0.666,0.864,1.134
+Ryzen 9 7950X,tone.mka,first,0.806,1.032,0.617,0.973,0.866,1.150
+Ryzen 9 7950X,tone.mka,whole,0.809,1.038,0.722,0.848,0.815,1.171
+Ryzen 9 7950X,tone-short-2.5.mka,first,0.799,1.002,0.773,0.975,0.957,1.058
+Ryzen 9 7950X,tone-short-2.5.mka,whole,0.891,1.005,0.814,1.020,0.888,1.129
+Ryzen 9 7950X,stretch.webm,first,0.925,1.010,0.842,0.958,0.961,1.229
+Ryzen 9 7950X,stretch.webm,whole,0.804,1.036,0.680,0.924,0.735,1.167
+Ryzen 9 7950X,offset.opus,first,0.764,1.001,0.748,1.241,0.981,1.183
+Ryzen 9 7950X,offset.opus,whole,0.807,1.000,0.744,0.867,0.929,1.084
+Apple M1,tone.wav,first,0.255,1.047,0.227,0.259,0.966,1.055
+Apple M1,tone.wav,whole,0.192,1.001,0.188,0.198,0.928,1.066
+Apple M1,seek.wav,first,0.137,1.002,0.143,0.149,1.000,1.059
+Apple M1,seek.wav,whole,0.239,1.000,0.238,0.238,0.993,1.004
+Apple M1,tone.flac,first,0.535,1.001,0.534,0.537,0.996,1.004
+Apple M1,tone.flac,whole,0.589,1.000,0.575,0.590,0.995,1.045
+Apple M1,tone-cover.flac,first,0.531,1.001,0.527,0.533,0.991,1.007
+Apple M1,tone-cover.flac,whole,0.590,1.001,0.587,0.593,0.999,1.004
+Apple M1,seek.flac,first,0.567,1.000,0.565,0.587,0.993,1.007
+Apple M1,seek.flac,whole,0.640,1.001,0.640,0.641,0.999,1.002
+Apple M1,loud-32-bit-mid-side.flac,first,0.808,1.000,0.804,0.809,0.996,1.004
+Apple M1,loud-32-bit-mid-side.flac,whole,0.857,1.000,0.855,0.859,0.996,1.003
+Apple M1,invented-flac-768khz.flac,first,0.478,1.001,0.475,0.482,0.992,1.000
+Apple M1,invented-flac-768khz.flac,whole,0.581,1.001,0.580,0.583,0.999,1.004
+Apple M1,tone.opus,first,0.652,1.001,0.650,0.653,0.996,1.006
+Apple M1,tone.opus,whole,0.644,1.002,0.641,0.646,0.995,1.004
+Apple M1,seek.opus,first,0.462,1.000,0.459,0.464,0.998,1.007
+Apple M1,seek.opus,whole,0.616,1.000,0.613,0.616,1.000,1.008
+Apple M1,tone-short-2.5.opus,first,0.523,1.000,0.498,0.560,0.997,1.105
+Apple M1,tone-short-2.5.opus,whole,0.714,1.001,0.711,0.715,0.990,1.002
+Apple M1,seek.webm,first,0.583,1.004,0.583,0.587,0.994,1.003
+Apple M1,seek.webm,whole,0.591,1.000,0.590,0.626,0.998,1.019
+Apple M1,tone.mka,first,0.734,1.000,0.732,0.741,0.995,1.002
+Apple M1,tone.mka,whole,0.650,1.003,0.643,0.652,0.993,1.016
+Apple M1,tone-short-2.5.mka,first,0.736,1.001,0.736,0.742,0.995,1.005
+Apple M1,tone-short-2.5.mka,whole,0.721,1.000,0.718,0.723,0.998,1.010
+Apple M1,stretch.webm,first,0.855,1.004,0.853,0.861,0.997,1.006
+Apple M1,stretch.webm,whole,0.648,1.000,0.644,0.649,0.988,1.004
+Apple M1,offset.opus,first,0.645,1.000,0.643,0.648,0.996,1.004
+Apple M1,offset.opus,whole,0.644,1.000,0.637,0.645,0.995,1.006
+Pixel 6 core 6,tone.wav,first,0.358,1.026,0.321,0.401,0.946,1.049
+Pixel 6 core 6,tone.wav,whole,0.395,1.005,0.390,0.437,0.927,1.008
+Pixel 6 core 6,seek.wav,first,0.201,1.008,0.195,0.217,0.975,1.024
+Pixel 6 core 6,seek.wav,whole,0.448,1.003,0.441,0.458,0.996,1.013
+Pixel 6 core 6,tone.flac,first,0.630,1.003,0.610,0.637,0.988,1.012
+Pixel 6 core 6,tone.flac,whole,0.785,1.002,0.778,0.796,0.991,1.014
+Pixel 6 core 6,tone-cover.flac,first,0.596,1.001,0.576,0.604,0.987,1.009
+Pixel 6 core 6,tone-cover.flac,whole,0.783,1.001,0.749,0.848,0.979,1.027
+Pixel 6 core 6,seek.flac,first,0.505,1.008,0.495,0.515,0.975,1.010
+Pixel 6 core 6,seek.flac,whole,0.682,1.002,0.670,0.738,0.989,1.004
+Pixel 6 core 6,loud-32-bit-mid-side.flac,first,0.702,1.006,0.700,0.716,0.977,1.024
+Pixel 6 core 6,loud-32-bit-mid-side.flac,whole,0.694,1.001,0.688,0.712,0.971,1.015
+Pixel 6 core 6,invented-flac-768khz.flac,first,0.460,1.020,0.448,0.494,0.961,1.021
+Pixel 6 core 6,invented-flac-768khz.flac,whole,0.786,1.000,0.781,0.796,0.984,1.029
+Pixel 6 core 6,tone.opus,first,0.311,1.016,0.293,0.328,0.930,1.048
+Pixel 6 core 6,tone.opus,whole,0.658,1.011,0.653,0.669,0.967,1.033
+Pixel 6 core 6,seek.opus,first,0.217,1.002,0.213,0.222,0.958,1.031
+Pixel 6 core 6,seek.opus,whole,0.700,1.002,0.680,0.733,0.967,1.027
+Pixel 6 core 6,tone-short-2.5.opus,first,0.261,1.005,0.245,0.266,0.964,1.058
+Pixel 6 core 6,tone-short-2.5.opus,whole,0.660,1.002,0.646,0.674,0.973,1.015
+Pixel 6 core 6,seek.webm,first,0.243,1.008,0.226,0.247,0.961,1.094
+Pixel 6 core 6,seek.webm,whole,0.700,1.001,0.675,0.706,0.988,1.028
+Pixel 6 core 6,tone.mka,first,0.335,1.013,0.327,0.346,0.965,1.020
+Pixel 6 core 6,tone.mka,whole,0.658,1.002,0.640,0.683,0.986,1.015
+Pixel 6 core 6,tone-short-2.5.mka,first,0.233,1.015,0.220,0.247,0.963,1.061
+Pixel 6 core 6,tone-short-2.5.mka,whole,0.678,1.000,0.670,0.679,0.992,1.016
+Pixel 6 core 6,stretch.webm,first,0.362,1.012,0.342,0.373,0.942,1.036
+Pixel 6 core 6,stretch.webm,whole,0.710,1.009,0.685,0.729,0.973,1.028
+Pixel 6 core 6,offset.opus,first,0.312,1.004,0.301,0.320,0.967,1.031
+Pixel 6 core 6,offset.opus,whole,0.653,1.010,0.641,0.660,0.978,1.028
+Pixel 6 core 4,tone.wav,first,0.375,1.003,0.338,0.389,0.957,1.054
+Pixel 6 core 4,tone.wav,whole,0.413,1.038,0.392,0.432,0.924,1.019
+Pixel 6 core 4,seek.wav,first,0.188,1.005,0.181,0.205,0.970,1.025
+Pixel 6 core 4,seek.wav,whole,0.447,1.001,0.443,0.451,0.989,1.017
+Pixel 6 core 4,tone.flac,first,0.597,1.003,0.581,0.605,0.994,1.015
+Pixel 6 core 4,tone.flac,whole,0.798,1.005,0.779,0.878,0.985,1.010
+Pixel 6 core 4,tone-cover.flac,first,0.576,1.000,0.553,0.580,0.992,1.016
+Pixel 6 core 4,tone-cover.flac,whole,0.791,1.001,0.772,0.811,0.943,1.062
+Pixel 6 core 4,seek.flac,first,0.426,1.004,0.420,0.443,0.994,1.017
+Pixel 6 core 4,seek.flac,whole,0.754,1.002,0.754,0.784,0.984,1.033
+Pixel 6 core 4,loud-32-bit-mid-side.flac,first,0.927,1.009,0.910,0.931,0.999,1.017
+Pixel 6 core 4,loud-32-bit-mid-side.flac,whole,0.903,1.002,0.900,0.945,0.990,1.016
+Pixel 6 core 4,invented-flac-768khz.flac,first,0.421,1.006,0.328,0.434,0.975,1.455
+Pixel 6 core 4,invented-flac-768khz.flac,whole,0.782,1.001,0.756,0.791,0.946,1.007
+Pixel 6 core 4,tone.opus,first,0.309,1.002,0.299,0.313,0.983,1.040
+Pixel 6 core 4,tone.opus,whole,0.659,1.005,0.646,0.663,0.979,1.020
+Pixel 6 core 4,seek.opus,first,0.215,1.004,0.208,0.220,0.978,1.014
+Pixel 6 core 4,seek.opus,whole,0.707,1.002,0.701,0.710,0.979,1.017
+Pixel 6 core 4,tone-short-2.5.opus,first,0.248,1.008,0.238,0.260,0.979,1.021
+Pixel 6 core 4,tone-short-2.5.opus,whole,0.662,1.004,0.654,0.666,0.980,1.022
+Pixel 6 core 4,seek.webm,first,0.239,1.004,0.226,0.252,0.966,1.017
+Pixel 6 core 4,seek.webm,whole,0.707,1.005,0.688,0.727,0.971,1.008
+Pixel 6 core 4,tone.mka,first,0.330,1.010,0.319,0.336,0.984,1.053
+Pixel 6 core 4,tone.mka,whole,0.669,1.005,0.659,0.675,0.979,1.032
+Pixel 6 core 4,tone-short-2.5.mka,first,0.239,1.007,0.233,0.244,0.975,1.011
+Pixel 6 core 4,tone-short-2.5.mka,whole,0.665,1.001,0.659,0.668,0.984,1.011
+Pixel 6 core 4,stretch.webm,first,0.348,1.006,0.332,0.355,0.971,1.027
+Pixel 6 core 4,stretch.webm,whole,0.742,1.001,0.736,0.764,0.996,1.026
+Pixel 6 core 4,offset.opus,first,0.305,1.011,0.294,0.308,0.948,1.024
+Pixel 6 core 4,offset.opus,whole,0.662,1.002,0.652,0.663,0.967,1.007
+Pixel 6 core 0,tone.wav,first,0.395,1.001,0.374,0.430,0.971,1.026
+Pixel 6 core 0,tone.wav,whole,0.401,1.021,0.401,0.498,0.937,1.003
+Pixel 6 core 0,seek.wav,first,0.229,1.007,0.223,0.272,0.985,1.020
+Pixel 6 core 0,seek.wav,whole,0.496,1.021,0.455,0.524,0.929,1.041
+Pixel 6 core 0,tone.flac,first,0.422,1.005,0.406,0.434,0.981,1.013
+Pixel 6 core 0,tone.flac,whole,0.651,1.022,0.646,0.717,0.967,1.056
+Pixel 6 core 0,tone-cover.flac,first,0.399,1.002,0.392,0.517,0.985,1.010
+Pixel 6 core 0,tone-cover.flac,whole,0.658,1.022,0.628,0.680,0.990,1.159
+Pixel 6 core 0,seek.flac,first,0.405,1.009,0.395,0.428,0.979,1.014
+Pixel 6 core 0,seek.flac,whole,0.681,1.015,0.667,0.696,0.958,1.058
+Pixel 6 core 0,loud-32-bit-mid-side.flac,first,0.624,1.001,0.604,0.634,0.992,1.062
+Pixel 6 core 0,loud-32-bit-mid-side.flac,whole,0.677,1.003,0.664,0.720,0.953,1.024
+Pixel 6 core 0,invented-flac-768khz.flac,first,0.336,1.021,0.319,0.567,0.885,1.016
+Pixel 6 core 0,invented-flac-768khz.flac,whole,0.722,1.007,0.719,0.741,0.947,1.035
+Pixel 6 core 0,tone.opus,first,0.325,1.005,0.295,0.342,0.919,1.152
+Pixel 6 core 0,tone.opus,whole,0.699,1.005,0.681,0.723,0.974,1.040
+Pixel 6 core 0,seek.opus,first,0.233,1.001,0.187,0.251,0.907,1.057
+Pixel 6 core 0,seek.opus,whole,0.736,1.008,0.730,0.752,0.983,1.018
+Pixel 6 core 0,tone-short-2.5.opus,first,0.267,1.008,0.215,0.297,0.947,1.072
+Pixel 6 core 0,tone-short-2.5.opus,whole,0.699,1.031,0.700,0.720,0.981,1.083
+Pixel 6 core 0,seek.webm,first,0.259,1.007,0.225,0.274,0.985,1.045
+Pixel 6 core 0,seek.webm,whole,0.733,1.011,0.700,0.750,0.986,1.033
+Pixel 6 core 0,tone.mka,first,0.345,1.011,0.314,0.378,0.948,1.045
+Pixel 6 core 0,tone.mka,whole,0.693,1.020,0.681,0.705,0.958,1.022
+Pixel 6 core 0,tone-short-2.5.mka,first,0.265,1.002,0.244,0.285,0.953,1.049
+Pixel 6 core 0,tone-short-2.5.mka,whole,0.729,1.005,0.694,0.757,0.992,1.026
+Pixel 6 core 0,stretch.webm,first,0.348,1.012,0.297,0.372,0.985,1.072
+Pixel 6 core 0,stretch.webm,whole,0.772,1.011,0.746,0.802,0.941,1.030
+Pixel 6 core 0,offset.opus,first,0.317,1.001,0.278,0.329,0.911,1.041
+Pixel 6 core 0,offset.opus,whole,0.706,1.007,0.683,0.732,0.932,1.057
+Ryzen 9 7950X HE-AAC,tone.he-aac.m4a,first,0.013,1.031,0.011,0.014,0.954,1.532
+Ryzen 9 7950X HE-AAC,tone.he-aac.m4a,whole,0.430,1.024,0.343,0.476,0.960,1.538
+Ryzen 9 7950X HE-AAC,ticks.he-aac-v2.m4a,first,0.013,1.004,0.011,0.021,0.958,1.057
+Ryzen 9 7950X HE-AAC,ticks.he-aac-v2.m4a,whole,0.501,1.017,0.484,0.531,0.962,1.044
