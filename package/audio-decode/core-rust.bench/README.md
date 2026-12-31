@@ -21,7 +21,7 @@ FLAC and Opus fixture comparison checks every audible sample before timing.
 PCM and FLAC must match exactly.
 Opus may differ by one signed 16-bit step.
 For `seek.webm`,
-`stretch.webm` and `tone.mka`,
+`test-pattern-with-sound.webm` and `tone.mka`,
 the old path retained 24 extra frames because it expressed the final 648 frames of padding in whole milliseconds.
 The test separately checks FFmpeg's exact output size and compares the entire audible prefix.
 
@@ -80,7 +80,8 @@ held input,
 peak scan and packet access where applicable.
 The highest median ratios on each configuration were as follows.
 
-- Ryzen 9 7950X with AVX2 measured 0.985 on first sound from `stretch.webm`.
+- Ryzen 9 7950X with AVX2 measured 0.985 on first sound from `stretch.webm`,
+  a noisier 15-second test film that `test-pattern-with-sound.webm` replaced on 2026-12-31.
 - Apple M1 measured 0.917 on the `float32.mka` peak scan.
 - Pixel 6 Tensor G1 cores 6,
   4 and 0 measured 0.940,
@@ -146,8 +147,7 @@ Apple silicon and both Android ABIs.
 
 ## Hardware check, 2026-12-31T07:39:02-05:00
 
-The owner required equal or better speed on supported hardware in
-[D203](../../music-player/design/decisions.md).
+The owner required equal or better speed on supported hardware in [D203](../../music-player/design/decisions.md).
 Codex ran the same optimized Rust test on Linux on a Ryzen 9 7950X,
 macOS on an Apple M1 and Android on a Pixel 6.
 The phone ran the test executable in an isolated scratch folder with CPU affinity set only on the test.
@@ -160,7 +160,7 @@ No review of this record by the owner has been recorded.
   opening `tone.wav` on Ryzen took 1.348 times the old time.
 - Before the duration scan started borrowing buffered packets,
   the first sound in `tone-short-2.5.mka` took 1.375 times the old time on Ryzen and 1.289 on M1.
-  Interleaved video in `stretch.webm` also exposed a 1.045 ratio on Ryzen.
+  Interleaved video in the removed `stretch.webm` also exposed a 1.045 ratio on Ryzen.
 - On Pixel core 4,
   the `tone.flac` whole-file ratio was 1.104.
   Reading multiple unary codes per byte brought that to 1.062.
