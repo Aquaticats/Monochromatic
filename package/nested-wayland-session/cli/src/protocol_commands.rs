@@ -202,6 +202,10 @@ pub enum Command {
     Gpu,
     /// Read the hosted application's accessibility tree.
     Accessibility,
+    /// Report the input method's preedit,
+    /// committed text,
+    /// caret and candidate place.
+    Ime,
     /// Read recorded screen reader speech after a sequence number once quiet.
     Speech(
         /// The speech read parameters.

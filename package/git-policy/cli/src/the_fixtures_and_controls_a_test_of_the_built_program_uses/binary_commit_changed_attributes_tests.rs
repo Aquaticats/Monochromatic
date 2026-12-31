@@ -276,6 +276,63 @@ fn a_named_commit_takes_the_files_the_changed_attributes_it_brings() {
     }
 }
 
+/// A named commit takes the files whose rules come in a `.gitattributes` the base commit does not hold,
+/// at the top and in a folder,
+/// after the `git add` a new file needs.
+#[test]
+fn a_named_commit_takes_the_files_of_a_new_attributes_file() {
+    for (label, rules_file, text_file) in [
+        ("top", ".gitattributes", "a.txt"),
+        ("folder", "folder/.gitattributes", "folder/a.txt"),
+    ] {
+        let fixture: Fixture = fixture(format!("attrs-new-file-{label}").as_str());
+        let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+        git(
+            &fixture,
+            repo.as_path(),
+            &["config", "filter.upper.clean", "tr a-z A-Z"],
+        );
+        git(
+            &fixture,
+            repo.as_path(),
+            &["config", "filter.upper.smudge", "cat"],
+        );
+        std::fs::create_dir_all(repo.join("folder")).expect("folder");
+        std::fs::write(repo.join(text_file), "one\n").expect("text file");
+        stamp_old(repo.join(text_file).as_path());
+        git(&fixture, repo.as_path(), &["add", "--", text_file]);
+        git(
+            &fixture,
+            repo.as_path(),
+            &["commit", "--quiet", "--message=base"],
+        );
+        keep_maintenance_in_the_foreground(&fixture, repo.as_path());
+        std::fs::write(repo.join(rules_file), NEW_RULES).expect("new rules file");
+        git(&fixture, repo.as_path(), &["add", "--", rules_file]);
+        let result: Observed = run_commit(
+            &fixture,
+            repo.as_path(),
+            &[
+                "commit",
+                "--quiet",
+                "--message=rules",
+                "--",
+                rules_file,
+                text_file,
+            ],
+        );
+        let said: String = stderr_of(&result);
+        assert_eq!(result.code, Some(0), "{label}: {said}");
+        assert_eq!(
+            blob(&fixture, repo.as_path(), text_file),
+            "ONE\n",
+            "{label}: the stored bytes follow the new rules"
+        );
+        assert_nothing_left(&fixture, repo.as_path());
+        remove_settled(&fixture);
+    }
+}
+
 /// A changed `.gitattributes` counts only tracked files whose rules differ from the base commit's,
 /// and prints no line when every tracked file's rules stay the same.
 #[test]

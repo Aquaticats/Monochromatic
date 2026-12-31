@@ -56,7 +56,7 @@ type CargoInvocation = {
  testingStartOf({ group: ['cargo', 'nextest', 'run'], before: [] }); // 3
  ```
  */
-function testingStartOf({
+export function testingStartOf({
   group,
   before,
 }: {

@@ -180,6 +180,18 @@ pub struct Config {
     ///       Override the measured default limit used when `--isolate` is set.
     pub app_tasks_max: Option<u32>,
 
+    /// Which input method to start beside the hosted program,
+    ///  when `--input-method` was given.
+    ///
+    /// What:
+    ///      `pub input_method: Option<InputMethodChoice>`.
+    ///  `None` leaves the session without any input method protocol or helper.
+    /// Why:
+    ///       One option turns on fcitx,
+    ///      its private bus and folders,
+    ///      and the text-input-v3 globals.
+    pub input_method: Option<crate::input_method_choice::InputMethodChoice>,
+
     /// Whether to serve the private accessibility bus.
     pub accessibility: bool,
 

@@ -28,17 +28,17 @@ fn main() {
         println!("cargo:rerun-if-changed={relative}");
     }
     // Watching each decoder directory also detects codec modules added or removed after this build.
-    let decoder_dirs: Vec<PathBuf> = measuring_code::DECODER_SOURCE_DIRS
+    let decoder_dirs: Vec<(&str, PathBuf)> = measuring_code::DECODER_SOURCE_TREES
         .iter()
-        .map(|relative| return root.join(relative))
+        .map(|tree| return (tree.domain, root.join(tree.relative)))
         .collect();
-    for decoder_dir in &decoder_dirs {
+    for (_, decoder_dir) in &decoder_dirs {
         println!("cargo:rerun-if-changed={}", decoder_dir.display());
     }
-    // Compute the stable identity over the meter and both decoder packages' canonicalized production sources.
-    let decoder_refs: Vec<&std::path::Path> = decoder_dirs
+    // Compute the stable identity over the meter and every decoder package's canonicalized production sources.
+    let decoder_refs: Vec<(&str, &std::path::Path)> = decoder_dirs
         .iter()
-        .map(|path| return path.as_path())
+        .map(|(domain, path)| return (*domain, path.as_path()))
         .collect();
     let id = measuring_code::measuring_code_id_of_dirs(&root, &decoder_refs);
     // Cargo sets OUT_DIR to the build-script output folder.

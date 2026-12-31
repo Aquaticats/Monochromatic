@@ -116,7 +116,7 @@ mod timing;
 pub(crate) use timing::first_header as first_after_id3;
 
 /// What:
-///     `rusty_mp3::Mp3Decode` is the imported stateful Layer III decoder from `src/vendor/rusty-mp3-decoder`.
+///     `rusty_mp3::Mp3Decode` is the imported stateful Layer III decoder from `package/audio-decode/mp3`.
 ///     It keeps the bit reservoir,
 ///     spectral overlap and synthesis filter history across frames.
 ///     Its sibling `rusty_mp3::layer12` in the packet reader handles Layers I and II.
@@ -127,7 +127,7 @@ pub(crate) use timing::first_header as first_after_id3;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // No Node module decodes MP3. The Rust crate in src/vendor/rusty-mp3-decoder supplies it.
+/// // No Node module decodes MP3. The Rust crate in package/audio-decode/mp3 supplies it.
 /// type Mp3Decode = { decodeFrame(header: FrameHeader, side: Uint8Array, main: Uint8Array): Float32Array };
 /// ```
 use rusty_mp3::Mp3Decode;

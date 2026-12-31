@@ -513,7 +513,7 @@ adhoc_tool(
 adhoc_tool(
     name="test",
     runnable="//:cargo",
-    args=["nextest", "run", "--release"],
+    args=["nextest", "run"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -561,12 +561,20 @@ adhoc_tool(
     log_output=True,
 )
 
-# task //package/sound-engine/core-rust:test:debug
+# task //package/sound-engine/core-rust:test:speed
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
+# The speed tests on the optimised program a user gets, for the builds that are handed out; test runs them too.
 adhoc_tool(
-    name="test.debug",
+    name="test.speed",
     runnable="//:cargo",
-    args=["nextest", "run"],
+    args=[
+        "nextest",
+        "run",
+        "--release",
+        "--lib",
+        "-E",
+        "test(/(^|::)ring_producer_speed_tests::/)",
+    ],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
