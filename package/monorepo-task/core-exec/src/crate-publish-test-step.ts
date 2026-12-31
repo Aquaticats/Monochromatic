@@ -183,7 +183,10 @@ async function test(): Promise<void> {
   if (speedCheck !== '') say(`${crate} has its speed check in ${speedCheck}; this job runs none of its speed tasks.`,);
   else {
     /* oxlint-disable eslint/no-await-in-loop -- the speed tasks run one after another so no two heavy steps share the machine. */
-    for (const { task, nextest, } of await speedTasksOf({
+    for (const {
+      task,
+      nextest,
+    } of await speedTasksOf({
       folder,
       cwd,
     },)) {

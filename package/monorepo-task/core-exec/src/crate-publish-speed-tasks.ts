@@ -8,9 +8,15 @@
 import {
   readFile,
 } from 'node:fs/promises';
-import { join, posix, } from 'node:path';
+import {
+  join,
+  posix,
+} from 'node:path';
 
-import { targetsIn, } from './ci-push-checks-build-targets.ts';
+import {
+  targetsIn,
+  type BuildTarget,
+} from './ci-push-checks-build-targets.ts';
 import {
   pathFacts,
 } from './github-actions-step-support.ts';
@@ -56,14 +62,42 @@ export function speedTasksIn({
    Whether the package folder's last word says its tasks measure speed, as a `.bench` sidecar does.
    */
   const folderMeasuresSpeed = measuresSpeed(posix.basename(folder,),);
-  return [...targetsIn(buildText,).entries(),]
-    .filter(function isSpeedTask([name, target,],): boolean {
+  /**
+   The targets of the `BUILD` file, by name.
+   */
+  const byName = targetsIn(buildText,);
+  /**
+   The target entries in the file's order.
+   */
+  const entries = Array.from(byName.entries(),);
+  return entries
+    .filter(function isSpeedTask(
+      [
+        name,
+        target,
+      ]: readonly [
+        string,
+        BuildTarget,
+      ],
+    ): boolean {
       return (target.kind !== 'files') && (folderMeasuresSpeed || measuresSpeed(name,));
     },)
-    .map(function taskOf([name, target,],): SpeedTask {
+    .map(function taskOf(
+      [
+        name,
+        target,
+      ]: readonly [
+        string,
+        BuildTarget,
+      ],
+    ): SpeedTask {
+      /**
+       The target's own text.
+       */
+      const { text, } = target;
       return {
         task: `//${folder}:${name}`,
-        nextest: target.text.includes('nextest',),
+        nextest: text.includes('nextest',),
       };
     },);
 }
