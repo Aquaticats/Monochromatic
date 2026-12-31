@@ -1410,8 +1410,12 @@ fn with_another_worktree(
         .join("another-worktree");
     fs::create_dir_all(&directory).expect("make the other worktree");
     fs::write(directory.join("chromapm.lock.json"), lock).expect("write the other lock");
-    super::installed_folders::record_folder(&rig.scope.state_dir, &directory, Some(lock))
-        .expect("record the other folder");
+    if super::installed_folders::record_folder(&rig.scope.state_dir, &directory, Some(lock))
+        .is_err()
+    {
+        super::installed_folders::record_folder(&rig.scope.state_dir, &directory, None)
+            .expect("record the other folder");
+    }
     return directory;
 }
 

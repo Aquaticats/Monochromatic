@@ -48,12 +48,16 @@ fn record_folders(
     for directory in directories {
         let lock_text: Option<String> =
             fs::read_to_string(directory.join("chromapm.lock.json")).ok();
-        super::installed_folders::record_folder(
+        if super::installed_folders::record_folder(
             &rig.scope.state_dir,
             directory,
             lock_text.as_deref(),
         )
-        .expect("record the folder");
+        .is_err()
+        {
+            super::installed_folders::record_folder(&rig.scope.state_dir, directory, None)
+                .expect("record the folder");
+        }
     }
 }
 
@@ -255,6 +259,8 @@ fn the_places_of_a_repository_run_are_local_bin_the_global_farm_and_every_checko
 #[test]
 fn a_missing_recorded_folder_keeps_its_versions_and_does_not_block_old_copy_removal() {
     let rig = Rig::new();
+    fs::create_dir_all(rig.scope.root.join(".cache").join("cli-git-bin"))
+        .expect("make the scope's link directory");
     let gone_parent: PathBuf = rig._directory.path().join("gone-parent");
     let gone: PathBuf = gone_parent.join("gone");
     fs::create_dir_all(&gone).expect("make the recorded folder");

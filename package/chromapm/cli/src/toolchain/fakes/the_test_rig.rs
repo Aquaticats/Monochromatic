@@ -183,12 +183,36 @@ impl Rig {
             }
             let lock_text: Option<String> =
                 std::fs::read_to_string(folder.join("chromapm.lock.json")).ok();
-            let _ = super::super::installed_folders::record_folder(
+            if super::super::installed_folders::record_folder(
                 &self.scope.state_dir,
                 &folder,
                 lock_text.as_deref(),
-            );
+            )
+            .is_err()
+            {
+                let _ = super::super::installed_folders::record_folder(
+                    &self.scope.state_dir,
+                    &folder,
+                    None,
+                );
+            }
         }
+    }
+
+    /// Writes an unreadable entry in the folder record,
+    /// so the record read reports a place it could not see.
+    /// Why:
+    /// The old-copy cleanup keeps its copy while a checkout's links are unseen,
+    /// and an unreadable record entry is
+    /// that state now that no Git listing is asked.
+    pub(crate) fn plant_an_unreadable_folder_record_entry(&self) -> std::path::PathBuf {
+        let file: std::path::PathBuf =
+            super::super::installed_folders::installed_folders_root(&self.scope.state_dir)
+                .join("an-unreadable-entry.json");
+        std::fs::create_dir_all(file.parent().expect("a parent"))
+            .expect("make the record folder");
+        std::fs::write(&file, "not json").expect("write an unreadable entry");
+        return file;
     }
 }
 

@@ -86,6 +86,9 @@ mod the_known_locks_read_again_tests;
 /// in the window between the read the plan was made from and the deletion.
 #[cfg(test)]
 mod the_lock_a_control_rewrites_while_the_prune_runs;
+/// The effect a control makes at the folder record read of a prune.
+#[cfg(test)]
+mod the_effect_a_control_makes_at_the_folder_record_read;
 /// The marker an install left in the store,
 /// taken away before the pass deletes anything.
 mod the_marker_the_pass_removes;
@@ -144,6 +147,9 @@ pub(in crate::toolchain) use self::the_known_locks_read_again::{
 /// which the read taken again before a deletion runs first.
 #[cfg(test)]
 pub(in crate::toolchain) use self::the_lock_a_control_rewrites_while_the_prune_runs::the_lock_a_control_rewrites_while_the_prune_runs;
+/// Re-exports the hook a control poses a folder record read effect with.
+#[cfg(test)]
+pub(in crate::toolchain) use self::the_effect_a_control_makes_at_the_folder_record_read::the_effect_a_control_makes_at_the_folder_record_read;
 /// Re-exports the command `cli.rs` hands the parsed arguments to.
 pub use self::the_prune_command::run_prune_command;
 /// Re-exports the cleanup of the version directories no lock names.

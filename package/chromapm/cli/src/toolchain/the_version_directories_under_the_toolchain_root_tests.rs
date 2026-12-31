@@ -29,6 +29,7 @@ use super::prune_cargo::{
     a_scan_that_holds_nothing,
     prune_toolchain,
     read_the_table_as,
+    the_effect_a_control_makes_at_the_folder_record_read,
     the_line_about_a_version_a_lock_names_now,
     the_lock_a_control_rewrites_while_the_prune_runs,
 };
@@ -1146,15 +1147,12 @@ fn a_copy_that_finishes_while_the_locks_are_read_is_not_in_the_plan() {
     // ```
     let finished: std::cell::Cell<bool> = std::cell::Cell::new(false);
     let finishing_directory: PathBuf = directory.clone();
-    rig.runner.on(
-        "git -C",
-        Box::new(move |_request| {
-            if finished.replace(true) {
-                return;
-            }
-            write_executable(&finishing_directory.join("bin").join("goserve"));
-        }),
-    );
+    let _armed = the_effect_a_control_makes_at_the_folder_record_read(Box::new(move || {
+        if finished.replace(true) {
+            return;
+        }
+        write_executable(&finishing_directory.join("bin").join("goserve"));
+    }));
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
     let planned: Vec<PathBuf> =
@@ -1563,18 +1561,15 @@ fn a_copy_that_arrives_while_the_locks_are_read_is_not_in_the_plan() {
     // ```
     let planted: std::cell::Cell<bool> = std::cell::Cell::new(false);
     let arriving_root: PathBuf = root.clone();
-    rig.runner.on(
-        "git -C",
-        Box::new(move |_request| {
-            if planted.replace(true) {
-                return;
-            }
-            let directory: PathBuf = version_directory(&arriving_root, "uv", "0.14.0");
-            write_executable(&directory.join("bin").join("uv"));
-            write_complete_marker(&directory, "uv", "0.14.0", SAMPLE_SHA256)
-                .expect("mark the arriving copy");
-        }),
-    );
+    let _armed = the_effect_a_control_makes_at_the_folder_record_read(Box::new(move || {
+        if planted.replace(true) {
+            return;
+        }
+        let directory: PathBuf = version_directory(&arriving_root, "uv", "0.14.0");
+        write_executable(&directory.join("bin").join("uv"));
+        write_complete_marker(&directory, "uv", "0.14.0", SAMPLE_SHA256)
+            .expect("mark the arriving copy");
+    }));
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
     let planned: Vec<PathBuf> =

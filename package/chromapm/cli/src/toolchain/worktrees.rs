@@ -75,9 +75,11 @@ use super::error::ToolchainError;
 use super::runner::Runner;
 /// Imports the scope whose folders are recorded.
 use super::scope::Scope;
-/// Imports the rule a path inside a printed command obeys,
-/// which keeps a folder in a sentence one word a shell reads back.
-use crate::a_path_in_a_printed_line::quoted_for_a_shell;
+/// Imports the rules a path inside a printed command or sentence obeys.
+use crate::a_path_in_a_printed_line::{
+    quoted_for_a_shell,
+    shown_in_a_sentence,
+};
 
 /// What:
 /// One known lock a run could not read,
@@ -233,18 +235,12 @@ pub fn known_locks(
     seen.insert(own_physical);
     for entry in evidence.existing {
         let lock: PathBuf = entry.folder.join(LOCK_FILE_NAME);
-        let physical: PathBuf = fs::canonicalize(&lock).unwrap_or_else(|_| return lock.clone());
-        if lock.symlink_metadata().is_ok() {
-            if seen.insert(physical) {
-                discovered.push(lock);
-            }
+        if lock.symlink_metadata().is_err() {
             continue;
         }
-        if !entry.tools.is_empty() {
-            recorded.push(RecordedLock {
-                file: lock,
-                text: lock_text_of(&entry.tools),
-            });
+        let physical: PathBuf = fs::canonicalize(&lock).unwrap_or_else(|_| return lock.clone());
+        if seen.insert(physical) {
+            discovered.push(lock);
         }
     }
     for entry in evidence.kept {
@@ -262,7 +258,7 @@ pub fn known_locks(
             state: format!(
                 "is behind the folder {}, which is missing and whose lock was not recorded when the record was made, \
                  so what it might name cannot be read",
-                entry.folder.display()
+                shown_in_a_sentence(&entry.folder)
             ),
             remedy: format!(
                 "mount that disk if the folder is on one, or run `chromapm forget {folder}` if it is gone"

@@ -324,6 +324,8 @@ pub(crate) fn prune_toolchain_report(
     //  a dry run reads the same evidence and changes nothing.
     let _: super::super::installed_folders::FolderEvidence =
         super::super::installed_folders::evidence_of(scope, !dry_run)?;
+    #[cfg(test)]
+    super::the_effect_a_control_makes_at_the_folder_record_read::the_effect_a_control_armed_now();
     // What: every lock this decision reads, from one place, so the version cleanup and the manager retirement
     //  cannot come to read different sets of locks,
     //  and the read taken again before each deletion walks this same list.

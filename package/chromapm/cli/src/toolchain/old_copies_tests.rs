@@ -491,15 +491,12 @@ fn a_record_that_says_the_old_copy_is_newer_than_the_managed_one_keeps_it() {
 }
 
 #[test]
-fn a_git_listing_that_fails_keeps_the_copy_but_still_moves_the_links_it_can_see() {
+fn an_unreadable_folder_record_entry_keeps_the_copy_but_still_moves_the_links_it_can_see() {
     let scene = Scene::new();
     scene.write_old_copy();
     let managed = scene.install_managed("0.4.5");
     make_link(&scene.local_git(), &scene.old_copy());
-    scene
-        .rig
-        .runner
-        .fail("git -C", "fatal: not a git repository");
+    scene.rig.plant_an_unreadable_folder_record_entry();
     let plans = plan_old_copies(&scene.context(), &[]);
     assert_eq!(plans.plans[0].repoints.len(), 1, "{plans:?}");
     assert!(
@@ -514,7 +511,7 @@ fn a_git_listing_that_fails_keeps_the_copy_but_still_moves_the_links_it_can_see(
     assert_eq!(fs::read_link(scene.local_git()).expect("a link"), managed);
     assert!(
         scene.old_copy().exists(),
-        "a checkout's link could be hiding in a place git would not tell"
+        "a checkout's link could be hiding in a place the folder record could not tell"
     );
     assert_eq!(outcome.warnings.len(), 1);
 }
@@ -1231,10 +1228,7 @@ fn the_preview_for_a_kept_copy_gives_the_reason_and_the_moves_install_would_stil
     scene.write_old_copy();
     scene.install_managed("0.4.5");
     make_link(&scene.local_git(), &scene.old_copy());
-    scene
-        .rig
-        .runner
-        .fail("git -C", "fatal: not a git repository");
+    scene.rig.plant_an_unreadable_folder_record_entry();
     let lines = preview_lines(&plan_old_copies(&scene.context(), &[]));
     assert_eq!(lines.len(), 1);
     assert!(

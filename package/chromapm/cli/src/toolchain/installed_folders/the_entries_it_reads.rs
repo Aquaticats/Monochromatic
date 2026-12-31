@@ -156,8 +156,7 @@ fn read_entries(root: &Path) -> (Vec<InstalledFolderEntry>, Vec<PathBuf>) {
             if kind.is_dir() {
                 children.push(path);
             } else if kind.is_file() {
-                let name: String = entry.file_name().to_string_lossy().to_string();
-                if name.ends_with(".json") {
+                if path.extension().and_then(|extension| return extension.to_str()) == Some("json") {
                     match read_one_entry(&path) {
                         Some(entry) => entries.push(entry),
                         None => unreadable.push(path),
@@ -439,7 +438,8 @@ fn provably_deleted(entry: &InstalledFolderEntry) -> bool {
     }
     #[cfg(unix)]
     {
-        return metadata.dev() == entry.parent_device;
+        return metadata.dev() == entry.parent_device
+            && metadata.ino() == entry.parent_inode;
     }
     #[cfg(not(unix))]
     {

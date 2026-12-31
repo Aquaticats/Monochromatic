@@ -34,6 +34,7 @@ use super::prune_cargo::{
     read_the_table_as,
     the_line_about_a_lock_this_run_cannot_read,
     the_line_about_a_version_a_lock_names_now,
+    the_effect_a_control_makes_at_the_folder_record_read,
     the_lock_a_control_rewrites_while_the_prune_runs,
 };
 
@@ -871,16 +872,13 @@ fn a_version_another_prune_removed_before_this_one_reached_it_is_no_failure() {
     // ```
     let taken: std::cell::Cell<bool> = std::cell::Cell::new(false);
     let the_copy_the_other_run_takes: PathBuf = taken_by_the_other_run.clone();
-    rig.runner.on(
-        "git -C",
-        Box::new(move |_request| {
-            if taken.replace(true) {
-                return;
-            }
-            fs::remove_dir_all(&the_copy_the_other_run_takes)
-                .expect("the other run takes its version");
-        }),
-    );
+    let _armed = the_effect_a_control_makes_at_the_folder_record_read(Box::new(move || {
+        if taken.replace(true) {
+            return;
+        }
+        fs::remove_dir_all(&the_copy_the_other_run_takes)
+            .expect("the other run takes its version");
+    }));
     rig.record_folder_listing("git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
@@ -1113,17 +1111,14 @@ fn an_installation_that_lands_while_the_prune_runs_is_never_deleted() {
     }
     // Another run finishes installing 1.2.0 while this prune lists worktrees, before it reads any lock.
     let installed_into = root.clone();
-    rig.runner.on(
-        "git -C",
-        Box::new(move |_request| {
-            finish_install(
-                &version_directory(&installed_into, "fd-find", "1.2.0"),
-                "fd-find",
-                "1.2.0",
-                &["fd"],
-            );
-        }),
-    );
+    let _armed = the_effect_a_control_makes_at_the_folder_record_read(Box::new(move || {
+        finish_install(
+            &version_directory(&installed_into, "fd-find", "1.2.0"),
+            "fd-find",
+            "1.2.0",
+            &["fd"],
+        );
+    }));
     rig.record_folder_listing("git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
@@ -1376,22 +1371,19 @@ fn the_link_is_not_pointed_at_a_version_a_concurrent_install_already_removed() {
     .expect("write");
     // Another command finishes 1.1.0, points `current` at it and retires 1.0.0 while this run lists worktrees.
     let installed_into = root.clone();
-    rig.runner.on(
-        "git -C",
-        Box::new(move |_request| {
-            finish_install(
-                &version_directory(&installed_into, crate_name, "1.1.0"),
-                crate_name,
-                "1.1.0",
-                &[crate_name],
-            );
-            let link = current_link(&installed_into, crate_name);
-            let _ = fs::remove_file(&link);
-            std::os::unix::fs::symlink("1.1.0", link).expect("point at the new install");
-            fs::remove_dir_all(version_directory(&installed_into, crate_name, "1.0.0"))
-                .expect("retire the old one");
-        }),
-    );
+    let _armed = the_effect_a_control_makes_at_the_folder_record_read(Box::new(move || {
+        finish_install(
+            &version_directory(&installed_into, crate_name, "1.1.0"),
+            crate_name,
+            "1.1.0",
+            &[crate_name],
+        );
+        let link = current_link(&installed_into, crate_name);
+        let _ = fs::remove_file(&link);
+        std::os::unix::fs::symlink("1.1.0", link).expect("point at the new install");
+        fs::remove_dir_all(version_directory(&installed_into, crate_name, "1.0.0"))
+            .expect("retire the old one");
+    }));
     rig.record_folder_listing("git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
@@ -1437,20 +1429,17 @@ fn the_link_already_naming_a_newer_finished_version_is_not_moved_back() {
     )
     .expect("write");
     let installed_into = root.clone();
-    rig.runner.on(
-        "git -C",
-        Box::new(move |_request| {
-            finish_install(
-                &version_directory(&installed_into, crate_name, "1.1.0"),
-                crate_name,
-                "1.1.0",
-                &[crate_name],
-            );
-            let link = current_link(&installed_into, crate_name);
-            let _ = fs::remove_file(&link);
-            std::os::unix::fs::symlink("1.1.0", link).expect("point at the new install");
-        }),
-    );
+    let _armed = the_effect_a_control_makes_at_the_folder_record_read(Box::new(move || {
+        finish_install(
+            &version_directory(&installed_into, crate_name, "1.1.0"),
+            crate_name,
+            "1.1.0",
+            &[crate_name],
+        );
+        let link = current_link(&installed_into, crate_name);
+        let _ = fs::remove_file(&link);
+        std::os::unix::fs::symlink("1.1.0", link).expect("point at the new install");
+    }));
     rig.record_folder_listing("git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
@@ -1511,15 +1500,12 @@ fn the_link_is_settled_when_the_version_the_plan_keeps_has_vanished() {
     // for (const version of ['1.0.0', '1000.0.1', '1000.0.2']) rmSync(versionDirectory(root, crateName, version), { recursive: true });
     // ```
     let installed_into = root.clone();
-    rig.runner.on(
-        "git -C",
-        Box::new(move |_request| {
-            for version in ["1.0.0", "1000.0.1", "1000.0.2"] {
-                fs::remove_dir_all(version_directory(&installed_into, crate_name, version))
-                    .expect("retire a kept version");
-            }
-        }),
-    );
+    let _armed = the_effect_a_control_makes_at_the_folder_record_read(Box::new(move || {
+        for version in ["1.0.0", "1000.0.1", "1000.0.2"] {
+            fs::remove_dir_all(version_directory(&installed_into, crate_name, version))
+                .expect("retire a kept version");
+        }
+    }));
     rig.record_folder_listing("git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
@@ -1679,20 +1665,17 @@ fn the_link_removal_leaves_a_current_that_names_a_version_installed_meanwhile() 
         .expect("a lock that names nothing");
     // Another command finishes installing 1.2.0 and points `current` at it while this run lists worktrees.
     let installed_into = root.clone();
-    rig.runner.on(
-        "git -C",
-        Box::new(move |_request| {
-            finish_install(
-                &version_directory(&installed_into, "monochromatic-lint", "1.2.0"),
-                "monochromatic-lint",
-                "1.2.0",
-                &["monochromatic-lint"],
-            );
-            let link = current_link(&installed_into, "monochromatic-lint");
-            let _ = fs::remove_file(&link);
-            std::os::unix::fs::symlink("1.2.0", link).expect("point at the new install");
-        }),
-    );
+    let _armed = the_effect_a_control_makes_at_the_folder_record_read(Box::new(move || {
+        finish_install(
+            &version_directory(&installed_into, "monochromatic-lint", "1.2.0"),
+            "monochromatic-lint",
+            "1.2.0",
+            &["monochromatic-lint"],
+        );
+        let link = current_link(&installed_into, "monochromatic-lint");
+        let _ = fs::remove_file(&link);
+        std::os::unix::fs::symlink("1.2.0", link).expect("point at the new install");
+    }));
     rig.record_folder_listing("git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
@@ -1903,15 +1886,12 @@ fn an_explicit_lock_that_vanishes_before_it_is_read_refuses_the_prune_and_delete
     let clone_lock = write_lock(&rig._directory.path().join("clone"), "fd-find", "1.1.0");
     let moved_aside = clone_lock.with_file_name("chromapm.lock.json.moved");
     let vanished = clone_lock.clone();
-    // A concurrent command renames the lock away while this run lists worktrees, before it reads any lock.
-    rig.runner.on(
-        "git -C",
-        Box::new(move |_request| {
-            if vanished.exists() {
-                fs::rename(&vanished, &moved_aside).expect("move the lock aside");
-            }
-        }),
-    );
+    // A concurrent command renames the lock away while this run reads the folder record, before it reads any lock.
+    let _armed = the_effect_a_control_makes_at_the_folder_record_read(Box::new(move || {
+        if vanished.exists() {
+            fs::rename(&vanished, &moved_aside).expect("move the lock aside");
+        }
+    }));
     rig.record_folder_listing("git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,

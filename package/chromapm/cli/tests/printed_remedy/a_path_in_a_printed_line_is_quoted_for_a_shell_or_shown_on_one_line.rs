@@ -3,7 +3,7 @@
 //! and that a path it prints inside a command reaches a shell as one word.
 //! Why:
 //! A person's folder,
-//! their data folder and the worktrees of their repository may hold a space,
+//! their data folder and the folders chromapm recorded may hold a space,
 //! a quote,
 //! a line break or a terminal escape character,
 //! and every one of them reaches a sentence or a command this tool prints.
@@ -12,8 +12,8 @@
 //! the one sentence a record that cannot be read prints came out as five lines,
 //! the second of which read as `chromapm install --global/...`:
 //! the path had written a line of the tool's own words.
-//! And the remedy for a locked worktree whose directory is gone printed a command,
-//! `git worktree unlock <the path>`,
+//! And the remedy for a folder recorded before the record existed printed a command,
+//! `chromapm forget <the path>`,
 //! which a shell read as five or seven words rather than one,
 //! so the command named files that are not there.
 //! Both are held here against what a shell's own parser makes of the text,
@@ -279,99 +279,59 @@ impl Account {
     /// A checkout in this account,
     /// whose plan declares no tool,
     /// whose lock this tool wrote,
-    /// and whose `git` knows a locked worktree in a folder whose name ends with the account's value.
+    /// and a folder recorded with an empty lock whose parent is gone,
+    /// whose name ends with the account's value.
     /// Why:
-    /// The remedy for a locked worktree whose directory is gone names two commands with that worktree's path,
+    /// The remedy for a folder missing before its lock was recorded names `chromapm forget` with that folder's path,
     /// which is the command case of this control.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const checkout = account.makeACheckoutWithALockedWorktreeWhoseDirectoryIsGone();
+    /// const checkout = account.makeACheckoutWhoseRecordedFolderIsOnAMissingParent();
     /// ```
-    fn make_a_checkout_with_a_locked_worktree_whose_directory_is_gone(&self) -> (PathBuf, PathBuf) {
+    fn make_a_checkout_whose_recorded_folder_is_on_a_missing_parent(&self) -> (PathBuf, PathBuf) {
         let checkout: PathBuf = self.home().join("checkout");
         fs::create_dir_all(&checkout).expect("make the checkout");
-        run_git(&checkout, &["init", "--quiet", "."]);
-        fs::write(checkout.join("tracked"), "x\n").expect("write a tracked file");
-        run_git(&checkout, &["add", "tracked"]);
-        run_git(
-            &checkout,
-            &[
-                "-c",
-                "user.email=a@b.c",
-                "-c",
-                "user.name=a",
-                "commit",
-                "--quiet",
-                "--message",
-                "one",
-                "--",
-                "tracked",
-            ],
-        );
-        fs::write(
-            checkout.join("chromapm.plan.jsonc"),
-            "{\n  \"schemaVersion\": 1,\n  \"tools\": {}\n}\n",
-        )
-        .expect("write the checkout's plan");
+        let empty_plan: &str = "{\n  \"schemaVersion\": 1,\n  \"tools\": {}\n}\n";
+        fs::write(checkout.join("chromapm.plan.jsonc"), empty_plan)
+            .expect("write the checkout's plan");
+        let path_text: String = self.path_text();
         let install = self.shell(
             &format!("{PROGRAM_NAME} install --lockfile-only"),
             &checkout,
-            OsStr::new(&self.path_text()),
+            OsStr::new(&path_text),
         );
         assert!(
             install.status.success(),
             "the checkout's lock is written: {}",
             both_streams(&install)
         );
-        let tree: PathBuf = self.home().join(format!("tree{}", self.value));
-        let tree_text: String = tree.to_string_lossy().to_string();
-        run_git(
-            &checkout,
-            &["worktree", "add", "--quiet", "--detach", tree_text.as_str()],
+        let parent: PathBuf = self.root.path().join("disk-away");
+        let tree: PathBuf = parent.join(format!("tree{}", self.value));
+        fs::create_dir_all(&tree).expect("make the recorded folder");
+        fs::write(tree.join("chromapm.plan.jsonc"), empty_plan)
+            .expect("write the recorded folder's plan");
+        fs::copy(
+            checkout.join("chromapm.lock.json"),
+            tree.join("chromapm.lock.json"),
+        )
+        .expect("write the recorded folder's lock");
+        let recorded = self.shell(
+            &format!("{PROGRAM_NAME} install --frozen-lockfile"),
+            &tree,
+            OsStr::new(&path_text),
         );
-        run_git(&checkout, &["worktree", "lock", tree_text.as_str()]);
-        // What: the worktree's folder, moved out of the path git knows it by.
-        // Why: a locked registration whose directory is gone is the state whose remedy names the two commands,
-        //  and moving the folder leaves git's own list untouched.
+        assert!(
+            recorded.status.success(),
+            "the folder's record entry is written: {}",
+            both_streams(&recorded)
+        );
+        // What: the parent folder holding the recorded folder, taken away.
+        // Why: a missing parent is what a disk that is not mounted leaves, and the remedy names `chromapm forget`.
         let moved_aside: PathBuf = self.root.path().join("moved-aside");
-        fs::rename(&tree, &moved_aside).expect("move the worktree's folder aside");
+        fs::rename(&parent, &moved_aside).expect("move the recorded folder's parent away");
         return (checkout, tree);
     }
-}
-
-/// What:
-/// Runs one `git` command with `-C folder` and this test's own `PATH`,
-/// and fails the control on a refusal.
-/// Why:
-/// The worktree list this control's state rests on is git's own,
-/// so a fixture git refused would build a state a person never sees,
-/// and the wrapper this machine has for `git` carries rules of its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const runGit = (folder: string, args: string[]): void => { execFileSync('git', ['-C', folder, ...args], { env: { PATH: SYSTEM_PATH } }); };
-/// ```
-fn run_git(
-    folder: &Path,
-    arguments: &[&str],
-) {
-    // What: the folder's path as one word, which is what `-C` is given.
-    // Why: the arguments are a list of borrowed texts, so the folder has to outlive the list.
-    let folder_text: String = folder.to_string_lossy().to_string();
-    let mut all: Vec<&str> = vec!["-C", folder_text.as_str()];
-    all.extend_from_slice(arguments);
-    let ran: Output = Command::new("git")
-        .args(all)
-        .env_clear()
-        .env("PATH", SYSTEM_PATH)
-        .output()
-        .expect("git runs");
-    assert!(
-        ran.status.success(),
-        "git -C {folder_text} {arguments:?} failed: {}",
-        both_streams(&ran)
-    );
 }
 
 /// What:
@@ -522,7 +482,7 @@ fn a_path_in_a_printed_command_reaches_a_shell_as_one_word() {
     for value in VALUES_GIT_CAN_REPORT {
         let account: Account = Account::new(value);
         let (checkout, tree) =
-            account.make_a_checkout_with_a_locked_worktree_whose_directory_is_gone();
+            account.make_a_checkout_whose_recorded_folder_is_on_a_missing_parent();
         let path_text: String = account.path_text();
         let pruned: Output = account.shell(
             &format!("{PROGRAM_NAME} store prune"),
@@ -531,49 +491,37 @@ fn a_path_in_a_printed_command_reaches_a_shell_as_one_word() {
         );
         let printed: String = both_streams(&pruned);
         assert!(
-            printed.contains("whose directory is missing"),
-            "the prune prints the remedy for the locked worktree whose directory is gone, for a worktree named {value:?}: {printed}"
+            printed.contains("which is missing and whose lock was not recorded"),
+            "the prune prints the remedy for the recorded folder on a missing parent, for a folder named {value:?}: {printed}"
         );
-        // What: every command the remedy presents, which are the two that clear the entry.
-        // Why: a sentence that presented one command and dropped the other would pass a control that read one.
+        // What: every command the remedy presents, which is the one that forgets the entry.
+        // Why: a sentence that presented another command would pass a control that read only some of them.
         let commands: Vec<String> = commands_a_line_prints(&printed);
         assert_eq!(
             commands.len(),
-            2,
-            "the remedy presents two commands, to unlock the entry and to remove it, for a worktree named {value:?}: {printed}"
+            1,
+            "the remedy presents the forget command, for a folder named {value:?}: {printed}"
         );
-        // What: the words each command's arguments make, which must be the verb and the worktree's own path.
+        // What: the words the command's arguments make, which must be the verb and the folder's own path.
         // Why: a folder named with a space made five words, so the pasted command named files that are not there.
         let expected: Vec<Vec<u8>> = vec![
-            b"worktree".to_vec(),
-            b"unlock".to_vec(),
+            b"forget".to_vec(),
             tree.as_os_str().as_bytes().to_vec(),
         ];
         let words: Vec<Vec<u8>> =
-            words_of_the_printed_command(&printed, "git worktree unlock ", "git ");
+            words_of_the_printed_command(&printed, "chromapm forget ", "chromapm ");
         assert_eq!(
             words, expected,
-            "the unlock command reads as {words:?} and the worktree is {tree:?}"
-        );
-        let expected_removal: Vec<Vec<u8>> = vec![
-            b"worktree".to_vec(),
-            b"remove".to_vec(),
-            tree.as_os_str().as_bytes().to_vec(),
-        ];
-        let removal: Vec<Vec<u8>> =
-            words_of_the_printed_command(&printed, "git worktree remove ", "git ");
-        assert_eq!(
-            removal, expected_removal,
-            "the removal command reads as {removal:?} and the worktree is {tree:?}"
+            "the forget command reads as {words:?} and the folder is {tree:?}"
         );
         // What: the same text read by a real shell's own parser.
         // Why: the parser above is only as good as its agreement with the shell a person pastes into.
         assert_eq!(
             the_words_from_bash(&String::from(
-                &command_of(&printed, "git worktree unlock ")[4..]
+                &command_of(&printed, "chromapm forget ")[8..]
             )),
             expected,
-            "bash reads the printed unlock command as the same two words"
+            "bash reads the printed forget command as the same two words"
         );
     }
 }

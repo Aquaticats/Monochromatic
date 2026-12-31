@@ -1222,7 +1222,7 @@ fn an_older_copy_in_the_other_root_stays_while_a_place_could_not_be_searched_but
     let lock = duo.lock_repository("0.4.5");
     duo.install_under(&duo.repository_root(), "0.4.5");
     duo.install_under(&duo.global_root(), "0.4.4");
-    duo.rig.runner.fail("git -C", "fatal: not a git repository");
+    duo.rig.plant_an_unreadable_folder_record_entry();
     let plans = plan_old_copies(&duo.context(&duo.rig.scope, &lock), &[]);
     assert_eq!(plans.losers.len(), 1, "{plans:?}");
     assert!(
@@ -1236,7 +1236,7 @@ fn an_older_copy_in_the_other_root_stays_while_a_place_could_not_be_searched_but
     apply_old_copies(&duo.context(&duo.rig.scope, &lock), &plans);
     assert!(
         version_directory(&duo.global_root(), GIT_CRATE, "0.4.4").exists(),
-        "kept: a checkout's launcher could be hiding where git would not tell"
+        "kept: a checkout's launcher could be hiding where the folder record could not tell"
     );
 
     // The same search failure does not keep the scope's own older copy: nothing else points into it.
@@ -1244,7 +1244,7 @@ fn an_older_copy_in_the_other_root_stays_while_a_place_could_not_be_searched_but
     let own_lock = own.lock_repository("0.4.4");
     own.install_under(&own.repository_root(), "0.4.4");
     own.install_under(&own.global_root(), "0.4.5");
-    own.rig.runner.fail("git -C", "fatal: not a git repository");
+    own.rig.plant_an_unreadable_folder_record_entry();
     let own_plans = plan_old_copies(&own.context(&own.rig.scope, &own_lock), &[]);
     assert_eq!(own_plans.losers[0].kept, None, "{own_plans:?}");
 }
