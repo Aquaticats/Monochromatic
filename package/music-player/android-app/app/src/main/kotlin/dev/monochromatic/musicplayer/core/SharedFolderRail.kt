@@ -129,6 +129,27 @@ data class RailSection(
     val cells: List<RailCell>,
 )
 
+// What:     `HALVES_OF_CHARACTERS` is the range of the numbers Kotlin uses for the two halves of an emoji or another
+//           character that does not fit into one `Char` (surrogates).
+// Why:      A half alone is no character: the bridge to Rust refuses it and the app ends.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const isHalf = (codePoint: number) => codePoint >= 0xD800 && codePoint <= 0xDFFF;
+// ```
+/** The numbers of the halves that two `Char`s make one character from. */
+private val HALVES_OF_CHARACTERS: IntRange = Char.MIN_SURROGATE.code..Char.MAX_SURROGATE.code
+
+// What:     `NO_SUCH_CHARACTER` is U+FFFD, the sign programs show in place of text they cannot read.
+// Why:      It keeps the place of a broken first character, so the positions of all later folders stay right.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const NO_SUCH_CHARACTER = "\uFFFD".codePointAt(0);
+// ```
+/** Stands for half a character at the start of a folder name. */
+private const val NO_SUCH_CHARACTER: Int = '\uFFFD'.code
+
 // What:     `fun railFor(names: List<String>): List<RailSection>` binds the shared rail's positions to the caller's
 //           names.
 // Why:      The crate owns every grouping, label and order; this maps each cell's positions to references to the
@@ -137,7 +158,7 @@ data class RailSection(
 // In TS you'd write (pseudocode):
 // ```ts
 // const railFor = (names: string[]): RailSection[] => {
-//   const initials = names.map((name) => name === "" ? "\0" : [...name][0]).join("");
+//   const initials = names.map((name) => name === "" ? "\0" : [...name][0].toWellFormed()).join("");
 //   return railIndicesForInitials(initials).map((section) => ({
 //     script: section.script,
 //     label: section.label,
@@ -157,12 +178,18 @@ fun railFor(names: List<String>): List<RailSection> {
         if (name.isEmpty()) {
             initials.append('\u0000')
         } else {
-            /** First UTF-16 unit of the name, the start of its leading Unicode scalar. */
-            val first: Char = name[0]
-            initials.append(first)
-            if (first.isHighSurrogate() && name.length > 1) {
-                initials.append(name[1])
-            }
+            // What:     `name.codePointAt(0)` reads the first whole character: both halves of an emoji as one number, or
+            //           the lone half when its other half is missing.
+            // Why:      Rust text holds no lone half, and the answer counts characters, so each name hands over exactly
+            //           one: a lone half becomes the sign for "no such character", which stands under `#`.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // initials += String.fromCodePoint(name.codePointAt(0)).toWellFormed();
+            // ```
+            /** The name's first character, or half of one when the name was cut there. */
+            val first: Int = name.codePointAt(0)
+            initials.appendCodePoint(if (first in HALVES_OF_CHARACTERS) NO_SUCH_CHARACTER else first)
         }
     }
     /** Generated sections whose cells name their members by positions in [names]. */
@@ -220,6 +247,17 @@ internal fun foldedLatinBase(first: Char): Char? {
     // ```
     if (first in 'A'..'Z' || first in 'a'..'z') {
         return first
+    }
+    // What:     `first.isSurrogate()` asks whether this `Char` is only half of a character, as in an emoji.
+    // Why:      A song called "😀 song.mp3" arrives here with the first half of its emoji. No such character has a plain
+    //           Latin letter, and Rust text cannot hold a half, so asking the shared rule would end the app.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!first.isWellFormed()) return null;
+    // ```
+    if (first.isSurrogate()) {
+        return null
     }
     /** Answer already recorded for this leading character, or null before the first ask. */
     val cached: String? = foldedInitialBases[first]
