@@ -645,6 +645,14 @@ import androidx.compose.ui.text.input.ImeAction
 // text-align: center;
 // ```
 import androidx.compose.ui.text.style.TextAlign
+
+// What:     `import androidx.compose.ui.text.style.TextOverflow` names how a name ends when it exceeds two lines.
+// Why:      D207 ends a name that needs more than two lines with an ellipsis on the second.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { TextOverflow } from "compose/ui/text";
+// ```
 import androidx.compose.ui.text.style.TextOverflow
 
 // What:     `import androidx.compose.ui.unit.Dp` and `dp` name every size and inset in density-independent units.
