@@ -60,6 +60,28 @@ impl<'a> Bits<'a> {
     }
 
     /// What:
+    /// Restore a mono channel's separately stored low bytes in one pass.
+    /// Why:
+    /// 24-bit streams such as seek.alac.m4a put an unaligned byte
+    /// before the residuals for every sample.
+    /// All share the same bit offset.
+    /// The overlapping two-byte windows permit vectorized loads and shifts.
+    /// In TypeScript,
+    /// `out[i] = out[i] << 8 | readByte(bits, offset + i * 8)`.
+    pub(super) fn restore_bytes(&self, samples: &mut [i32]) -> io::Result<()> {
+        // Decoding the following residuals guarantees the extra lookahead byte.
+        let bytes = self.data[self.at / u8::BITS as usize..]
+            .get(..=samples.len())
+            .ok_or_else(|| return invalid("Truncated ALAC low bytes"))?;
+        let shift = u8::BITS - (self.at % u8::BITS as usize) as u32;
+        for (sample, &pair) in samples.iter_mut().zip(bytes.array_windows::<2>()) {
+            let byte = (u16::from_be_bytes(pair) >> shift) as u8;
+            *sample = (*sample << u8::BITS) | i32::from(byte);
+        }
+        return Ok(());
+    }
+
+    /// What:
     /// Place upcoming bits at the high end of one 64-bit register.
     /// Why:
     /// Even the longest escape needs only nine prefix bits and
