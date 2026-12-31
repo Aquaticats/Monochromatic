@@ -605,7 +605,11 @@ a refused write and a full card to distinct `io::ErrorKind` values
 `PermissionDenied`,
 `StorageFull`).
 The app's own folder `music-folder-library` holds the notes and installation writer number
-and is excluded from backup and device transfer in both `backup_rules.xml` and `data_extraction_rules.xml`.
+and stays off a new phone:
+both `backup_rules.xml` and `data_extraction_rules.xml` include only the settings preference file `settings.xml`,
+so the opened folder,
+the saved song and its place,
+caches and the ledger are not copied.
 
 ## The kept list of a folder of another provider
 
@@ -1335,7 +1339,7 @@ Use durable decisions for architecture and maintenance context:
 
 Invert theme starts off.
 Turn it on to use the light palette while the system is dark and the dark palette while it is light.
-The player remembers the switch in its session preferences and follows subsequent system changes.
+The player remembers the switch in its settings preferences and follows subsequent system changes.
 Text stays at the system size.
 
 ## Volume in Settings
@@ -1359,7 +1363,7 @@ The arrow keys move by one percentage and Page Up and Page Down by ten,
 counted in percentages and not in places on the bar,
 so they leave both ends as well.
 The change is heard while the slider moves through a ramp only long enough not to click,
-and the percentage is written to the session preferences under `app_volume_percent` when the drag ends.
+and the percentage is written to the settings preferences under `app_volume_percent` when the drag ends.
 A kept value that is missing or unreadable counts as 100%,
 a value below zero counts as 100%,
 and a value over 100 counts as 100.
@@ -1402,7 +1406,7 @@ and an empty field keeps the old value.
 While Automatic holds,
 the number shows Automatic's size,
 and touching a button or typing chooses a size.
-The choice is stored in the session preferences,
+The choice is stored in the settings preferences,
 where a missing or unreadable value reads as Automatic,
 and is applied once at start and at each change through `applyTrackLevelMemoryLimit` in
 [`TrackLevelMemoryLimitApplier.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackLevelMemoryLimitApplier.kt).
@@ -2630,7 +2634,7 @@ A Search result for a track follows the same rule (D127):
 through `activateRow`,
 so it also starts with the setting on) and toggles with `togglePlay` for the current one;
 `wiring/PlayerHostWiringTest` taps a result through the real host.
-The setting is stored by `SessionStore` in the `session` preferences under `auto_play_on_select`,
+The setting is stored by `SessionStore` in the `settings` preferences under `auto_play_on_select`,
 outside `Session`
 (a missing key is on,
 D133),
