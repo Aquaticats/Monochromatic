@@ -40,8 +40,9 @@ Application and native entry points:
 The committed [`BUILD`](BUILD) file is the command interface for the package.
 Its native build uses `cargo-ndk` to compile `arm64-v8a` for physical devices and `x86_64` for emulators,
 then places both shared libraries under `app/src/main/jniLibs` for Gradle packaging.
-[`app/build.gradle.kts`](app/build.gradle.kts) defines the single Android application module and its debug and
-release variants.
+[`app/build.gradle.kts`](app/build.gradle.kts) defines the single Android application module,
+its debug and release variants,
+and the trial `screensonce` variant that builds the side-by-side list app under its own application id.
 
 ## Songs opened from another app
 
@@ -748,6 +749,13 @@ pants --no-pantsd export-codegen //package/music-player/android-app:run.release
   so the installed app is never replaced or wiped.
 - `build:release` rebuilds the native libraries and assembles the optimized,
   non-debuggable release APK.
+- `:app:assembleScreensonce` assembles the trial "Lists side by side" APK at
+  `app/build/outputs/apk/screensonce/app-screensonce.apk`
+  under `dev.monochromatic.musicplayer.screensonce`,
+  release-like (R8,
+  not debuggable) and debug-signed,
+  with no permission,
+  service or notification.
   The release variant uses the debug signing key so it can be installed without a separate keystore,
   unless `MUSIC_PLAYER_KEYSTORE_FILE`,
   `MUSIC_PLAYER_KEYSTORE_PASSWORD`,
