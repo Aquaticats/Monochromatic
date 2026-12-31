@@ -713,6 +713,9 @@ androidComponents {
             if (variant.buildType == "debug" && universal) {
                 output.outputFileName.set("app-debug.apk")
             }
+            if (variant.buildType == "screensonce" && universal) {
+                output.outputFileName.set("app-screensonce.apk")
+            }
         }
         variant.sources.assets?.addGeneratedSourceDirectory(thirdPartyLicensesAsset, ThirdPartyLicensesAssetTask::outputDirectory)
     }
