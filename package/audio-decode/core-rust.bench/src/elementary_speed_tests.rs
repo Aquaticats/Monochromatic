@@ -41,3 +41,7 @@ fn elementary_start_playback_and_seek_meet_the_previous_cost() {
         "elementary audio speed checks failed {failures:?}"
     );
 }
+
+/// Include bounded read counts and speed for the duration estimate in File details.
+#[path = "elementary_metadata_speed.rs"]
+mod metadata;
