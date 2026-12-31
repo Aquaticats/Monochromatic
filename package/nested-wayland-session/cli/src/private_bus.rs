@@ -285,6 +285,7 @@ impl PrivateBus {
     /// ```ts
     /// function startUnder(runtimeDirectory: string, label: string, spawnContext: string): PrivateBus
     /// ```
+    #[cfg(test)]
     fn start_under(
         runtime_directory: &Path,
         label: &str,

@@ -26,10 +26,7 @@ use std::{
         Write,
     },
     os::unix::net::UnixStream,
-    path::{
-        Path,
-        PathBuf,
-    },
+    path::PathBuf,
     process::{
         Child,
         Command,
@@ -183,7 +180,7 @@ fn start(
         command.arg("--input-method").arg(value);
     }
     command.arg("--").arg(&client);
-    command
+    let compositor = command
         .env("XDG_RUNTIME_DIR", &runtime)
         .env("HOME", home.join("home"))
         .env("XDG_CONFIG_HOME", home.join("config"))
