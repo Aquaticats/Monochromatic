@@ -525,14 +525,16 @@ fn spawn_current_track_measurement(
     // startWorker(() => { /* measure, cache, send */ });
     // ```
     thread::spawn(move || {
-        // What:     Keep this worker from measuring when a newer track took over or a measurement runs.
-        // Why:      Skipping fast leaves this wait short, so only the playing track's measurement goes on.
+        // What:     Stop this worker when a newer track took over, and wait while another measurement runs.
+        // Why:      Skipping fast leaves only the playing track's measurement going on.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // measurements.waitForTurn(generation);
+        // if (!measurements.waitForTurn(generation)) return;
         // ```
-        measurements.wait_for_turn(generation);
+        if !measurements.wait_for_turn(generation) {
+            return;
+        }
         // What:     Ask the cache first for this track's saved decision.
         // Why:      The controller's thread never waits for the actor, so the worker asks it off that thread;
         //           a cached answer skips the whole-file measurement.

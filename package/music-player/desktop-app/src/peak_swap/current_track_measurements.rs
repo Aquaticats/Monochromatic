@@ -92,42 +92,43 @@ impl CurrentTrackMeasurements {
 
     /// Wait until this measurement may go on,
     /// or end when this track is no longer the newest one.
+    /// Returns whether the worker should go on to measure.
     pub(crate) fn wait_for_turn(
         &self,
         generation: u64,
-    ) {
+    ) -> bool {
         let mut counts = crate::mutex_poison_recovery::lock_recovering_from_poison(&self.counts);
         #[cfg(test)]
         {
             counts.entered += 1;
         }
         loop {
-            // What:     Leave when a newer track started after this worker was spawned.
+            // What:     Stop when a newer track started after this worker was spawned.
             // Why:      The listener skipped this song, so it must start no decoder of its own.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (counts.newestGeneration !== generation) return;
+            // if (counts.newestGeneration !== generation) return false;
             // ```
             if counts.newest_generation != generation {
                 #[cfg(test)]
                 {
                     counts.left_before_measuring += 1;
                 }
-                return;
+                return false;
             }
-            // What:     Leave when no other current-track measurement is decoding now.
-            // Why:      The place is free, so this worker goes on to measure.
+            // What:     Go on when no other current-track measurement is decoding now.
+            // Why:      The place is free, so this worker measures.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (counts.running === 0) return;
+            // if (counts.running === 0) return true;
             // ```
             if counts.running == 0 {
-                return;
+                return true;
             }
             // What:     Park until a track start or a finished measurement wakes this worker.
-            // Why:      A skip wakes it to end, and a finished decode wakes it to take the free place.
+            // Why:      A skip wakes it to stop, and a finished decode wakes it to take the free place.
             //
             // In TS you'd write (pseudocode):
             // ```ts
