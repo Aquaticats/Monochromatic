@@ -467,19 +467,23 @@ fn exercise_composition(
         bail!("candidate {candidate} is not placed at caret {caret}");
     }
     let during_path = session.runtime.join("d.png");
-    let reply = ask(&session, &format!("screenshot {}", during_path.display()))?;
-    if reply != "ok" {
-        bail!("screenshot during preedit answered {reply}");
-    }
-    let during = image::open(&during_path).context("opening the during screenshot")?;
-    let candidate_pixels = changed_pixels(&before, &during, candidate_rect, scale);
-    if candidate_pixels == 0 {
-        bail!("the candidate window at {candidate} changed no pixel in the screenshot");
-    }
-    let preedit_pixels = differing_pixels(&during, (90, 70, 340, 30), scale, [0x30, 0x50, 0x70]);
-    if preedit_pixels == 0 {
-        bail!("the unfinished text drew no pixel in the field");
-    }
+    wait_for(&session, "the candidate and preedit to draw", || {
+        let reply = ask(&session, &format!("screenshot {}", during_path.display()))?;
+        if reply != "ok" {
+            return Ok(None);
+        }
+        let during = match image::open(&during_path) {
+            Ok(image) => image,
+            Err(_) => return Ok(None),
+        };
+        let candidate_pixels = changed_pixels(&before, &during, candidate_rect, scale);
+        let preedit_pixels =
+            differing_pixels(&during, (90, 70, 340, 30), scale, [0x30, 0x50, 0x70]);
+        if candidate_pixels > 0 && preedit_pixels > 0 {
+            return Ok(Some((candidate_pixels, preedit_pixels)));
+        }
+        return Ok(None);
+    })?;
     let reply = ask(&session, "key space")?;
     if reply != "ok" {
         bail!("key space answered {reply}");
@@ -522,15 +526,22 @@ fn exercise_composition(
         bail!("preedit after commit is {preedit_after:?}");
     }
     let after_path = session.runtime.join("a.png");
-    let reply = ask(&session, &format!("screenshot {}", after_path.display()))?;
-    if reply != "ok" {
-        bail!("screenshot after commit answered {reply}");
-    }
-    let after = image::open(&after_path).context("opening the after screenshot")?;
-    let committed_pixels = differing_pixels(&after, (90, 70, 340, 30), scale, [0x30, 0x50, 0x70]);
-    if committed_pixels == 0 {
-        bail!("the committed text drew no pixel in the field");
-    }
+    wait_for(&session, "the committed text to draw", || {
+        let reply = ask(&session, &format!("screenshot {}", after_path.display()))?;
+        if reply != "ok" {
+            return Ok(None);
+        }
+        let after = match image::open(&after_path) {
+            Ok(image) => image,
+            Err(_) => return Ok(None),
+        };
+        let committed_pixels =
+            differing_pixels(&after, (90, 70, 340, 30), scale, [0x30, 0x50, 0x70]);
+        if committed_pixels > 0 {
+            return Ok(Some(()));
+        }
+        return Ok(None);
+    })?;
     return Ok(());
 }
 
