@@ -18,6 +18,11 @@
  */
 
 import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
   fauxAssistantMessage,
   fauxProvider,
   type AssistantMessage,
@@ -26,11 +31,6 @@ import {
 } from '@earendil-works/pi-ai';
 import type { SessionEntry, } from '@earendil-works/pi-coding-agent';
 import * as v from 'valibot';
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 import {
   AdvisorOperationError,
   type AdvisorConfig,

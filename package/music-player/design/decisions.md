@@ -7312,6 +7312,20 @@ go from the specs and look at prior-art.”
 Codex chose the standalone `oxideav-opus` implementation for Opus after testing the alternatives.
 The [decoder evidence](../../audio-decode/core-rust/README.md) records the comparison and its limits.
 
+#### Reading existing implementations, 2026-12-31T09:03:10-05:00
+
+The owner clarified “This is not a clean room port.
+We are free to read what others are doing,
+including but not limited to for example Symphonia.”
+
+Read the pinned Symphonia fork directly alongside FFmpeg,
+format specifications and other implementations.
+Preserve licence terms and attribution for any source adaptation.
+Check output against independent references when implementations disagree.
+The target remains the shared,
+in-process Rust library in D202 and D204.
+An implementation used for reference need not remain in either product.
+
 #### Replacing the installed programs, 2026-12-31T06:47:05-05:00
 
 D202 supersedes the installed HE-AAC and File details paths in D190.
@@ -7393,8 +7407,9 @@ No review of this revision by the owner is recorded.
 - `83faeed28c8` adapted the MIT `aac-decoder` source.
   The original HE-AAC whole-file comparison exceeded parity on Ryzen at 1.003.
   Avoiding a PCM copy alone left that result unchanged.
-  The [synthesis filter bank](../../audio-decode/core-rust/src/vendor/aac-decoder/src/sbr/qmf.rs)
-  computes independent samples in parallel without changing the order of operations for a sample.
+  At that revision the synthesis filter bank in `src/vendor/aac-decoder/src/sbr/qmf.rs`
+  computed independent samples in parallel without changing the order of operations for a sample.
+  The [current AAC source](../../audio-decode/core-rust/src/vendor/rusty-aac-decoder) replaced it on 2026-12-31.
   Keeping a source copy adds maintenance work.
   The registry version remains a separate control for every output sample.
 - `9b42485ecc4` connected both players.

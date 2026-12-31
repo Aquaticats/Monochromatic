@@ -12,5 +12,7 @@
 //! // package/git-policy/cli/bin/the-crate-split-rounds-left-whether-a-library-has-left.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "split_lifted_path_claims_support/mod.rs"]
 mod support;

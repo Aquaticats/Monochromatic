@@ -4,6 +4,8 @@
 //!  The captured fixture cases and each named TypeScript unit test must keep passing against the Rust port,
 //!  including rejected inputs and every printed refusal.
 
+use monochromatic_empty_home as _;
+
 mod gate_profile_support;
 
 use gate_profile_support::gate_profile_podman_command_cases;

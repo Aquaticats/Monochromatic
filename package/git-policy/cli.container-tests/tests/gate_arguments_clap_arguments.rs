@@ -1,5 +1,7 @@
 //! Checks the clap arguments new gate and scope CLIs flatten.
 
+use monochromatic_empty_home as _;
+
 use clap::Parser;
 use git_policy_cli_container_tests::gate_arguments_caps::{
     GateCaps,

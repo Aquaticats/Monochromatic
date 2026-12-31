@@ -10,6 +10,8 @@
 //! // package/git-policy/cli/bin/the-crate-split-rounds-left-re-exports-in-a-text-and-of-an-inline-module.unit.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Shared fixture loading,
 /// typed records and index verification.
 #[path = "split_module_exports_test_support/mod.rs"]

@@ -12,6 +12,8 @@
 //! // package/git-policy/cli/bin/the-crate-split-rounds-left-read-from-the-tree.unit.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Shared fixture,
 /// capture and case modules.
 #[path = "remaining_child_placement_support/mod.rs"]

@@ -1,5 +1,7 @@
 //! The production interrupt notice watch in a disposable child probe.
 
+use monochromatic_empty_home as _;
+
 #[path = "remote_verification_machine_support/case_paths.rs"]
 mod case_paths;
 #[path = "remote_verification_machine_support/json_object.rs"]

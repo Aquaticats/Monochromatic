@@ -9,13 +9,13 @@
 
 import { dirname, } from 'node:path';
 
-import { resolveRealGit, } from '@monochromatic-dev/git-executable-core/ts';
-import type { PreToolUseInput, } from '@monochromatic-dev/claude-code-plugin-hook-type/ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { resolveRealGit, } from '@monochromatic-dev/git-executable-core/ts';
+import type { PreToolUseInput, } from '@monochromatic-dev/claude-code-plugin-hook-type/ts';
 
 import {
   guardrailHandler,

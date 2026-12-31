@@ -8,6 +8,9 @@
  The run's log is public and the findings are not, so it says how many are open and where to read them, and nothing about
  what they are.
 
+ It ends red as well when GitHub could not process the newest result of a part of the scan. GitHub then keeps the part's older
+ findings and names no new one, while the job that made the result ends green ("Unknown Error", run 52971411916).
+
  Reads `GH_TOKEN` (which `gh` itself uses, with `security-events: read`) and `GITHUB_REPOSITORY` (`owner/name`).
 
  Imports only `node:` modules and sibling files that do, because the job runs it right after checkout, on the runner's own
@@ -89,11 +92,54 @@ async function openFindingsOf(repository: string,): Promise<number> {
   );
 }
 
+/**
+ The parts of the scan whose newest result on `main` GitHub could not process.
+
+ @param repository - `owner/name`
+
+ @returns each part's category, none when all were processed
+
+ @throws {@link Error} When GitHub does not list the results, so a failed request never counts as all processed
+
+ @example
+ ```ts
+ await unprocessedPartsOf('owner/name'); // ['/language:rust/most-crates']
+ ```
+ */
+async function unprocessedPartsOf(repository: string,): Promise<readonly string[]> {
+  /**
+   One line for each part whose newest result carries an error.
+   */
+  const answer = await runProgram({
+    file: 'gh',
+    args: [
+      'api',
+      `repos/${repository}/code-scanning/analyses?tool_name=CodeQL&ref=refs/heads/main&per_page=100`,
+      '--jq',
+      'group_by(.category) | map(max_by(.created_at)) | .[] | select(.error != "") | .category',
+    ],
+    cwd: process.cwd(),
+    captureStdout: true,
+  },);
+  if (answer.status !== 0) throw new Error(`GitHub did not list the CodeQL results: gh ended with status ${String(answer.status,)}`,);
+  return answer.stdout
+    .split('\n',)
+    .filter(function isPart(line: string,): boolean {
+      return line !== '';
+    },);
+}
+
 await runStep(async function failWhileAFindingIsOpen(): Promise<void> {
   /**
    The repository whose findings are counted.
    */
   const repository = requiredEnvironment('GITHUB_REPOSITORY',);
+  /**
+   The parts whose findings are not the newest ones.
+   */
+  const unprocessed = await unprocessedPartsOf(repository,);
+  for (const part of unprocessed)
+    say(`::error::GitHub could not process the newest CodeQL result of ${part}, so its findings are the older ones. Start the scan again.`,);
   /**
    How many findings are open.
    */
@@ -101,6 +147,6 @@ await runStep(async function failWhileAFindingIsOpen(): Promise<void> {
   say(`Open CodeQL findings: ${String(open,)}`,);
   if (open > 0) {
     say(`::error::${String(open,)} CodeQL finding(s) are open. Repair each one, or dismiss it with a reason: https://github.com/${repository}/security/code-scanning?query=is%3Aopen+tool%3ACodeQL`,);
-    throw new StepExitError(1,);
   }
+  if ((open > 0) || (unprocessed.length > 0)) throw new StepExitError(1,);
 },);

@@ -9,14 +9,14 @@
  */
 
 import {
-  isContextOverflow,
-  type AssistantMessage,
-} from '@earendil-works/pi-ai';
-import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  isContextOverflow,
+  type AssistantMessage,
+} from '@earendil-works/pi-ai';
 import {
   SIZE_REFUSAL,
   UNRECOGNIZED_REFUSAL,

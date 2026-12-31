@@ -1,12 +1,12 @@
 import {
-  isWhitespaceChar,
-  isWordChar,
-} from '@monochromatic-dev/oxlint-plugin-shared/ts';
-import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  isWhitespaceChar,
+  isWordChar,
+} from '@monochromatic-dev/oxlint-plugin-shared/ts';
 
 import {
   closeValueOfOpenBracket,

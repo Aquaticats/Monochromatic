@@ -2,14 +2,15 @@
 //!  How the fuzz command stand-in reads a scripted answer and gives it out:
 //!  a variable with a default,
 //!  a status number,
-//!  the output pair with its exit status and a line with its ending.
+//!  the output pair with its exit status and a line with its ending,
+//!  and the counter that gives each fake container its own number.
 //! Why:
 //!  Each program the stand-in acts as answers through these,
 //!  so the binary file reads as the programs it stands in for.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export { envOr, statusOf, emit, newlineText };
+//! export { envOr, statusOf, emit, newlineText, nextCount };
 //! ```
 
 /// Import the process environment.
@@ -25,6 +26,19 @@
 /// process.env;
 /// ```
 use std::env;
+/// Import file system calls for the fake container counter.
+///
+/// What:
+///     `std::fs` reads and writes files on disk;
+///     its sibling `std::io` holds streams and errors.
+/// Why:
+///     `next_count` reads and writes the stand-in's counter file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as fs from 'node:fs';
+/// ```
+use std::fs;
 /// Import the trait that writes bytes to a stream.
 ///
 /// What:
@@ -38,6 +52,19 @@ use std::env;
 /// process.stdout.write(text);
 /// ```
 use std::io::Write;
+/// Import the borrowed path type for the counter file.
+///
+/// What:
+///     `Path` borrows one file-system path;
+///     its sibling `PathBuf` owns one.
+/// Why:
+///     `next_count` reads the counter file the caller names without owning it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // path: string
+/// ```
+use std::path::Path;
 /// Import the process status type.
 ///
 /// What:
@@ -136,4 +163,27 @@ pub(crate) fn newline_text(text: &str) -> String {
         return String::new();
     }
     return format!("{text}\n");
+}
+
+/// What:
+///     read the whole number in `path` (zero when the file is missing or unreadable),
+///     add one,
+///     store it back and return the new number.
+/// Why:
+///     each fake container gets a fresh 64-hex-digit id from the counter file `podman-counter`,
+///     so two created containers never share an id.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const next = Number(readFileSync(path, 'utf8').trim() || '0') + 1;
+/// writeFileSync(path, `${next}\n`); return next;
+/// ```
+pub(crate) fn next_count(path: &Path) -> u64 {
+    let current: u64 = fs::read_to_string(path)
+        .ok()
+        .and_then(|text| return text.trim().parse::<u64>().ok())
+        .unwrap_or(0);
+    let next: u64 = current + 1;
+    let _ = fs::write(path, format!("{next}\n"));
+    return next;
 }

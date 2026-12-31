@@ -11,12 +11,12 @@
 import {
   setTimeout as delay,
 } from 'node:timers/promises';
-import { HTTP_INTERNAL_SERVER_ERROR, } from '@monochromatic-dev/const-core/ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { HTTP_INTERNAL_SERVER_ERROR, } from '@monochromatic-dev/const-core/ts';
 
 /**
  Error text only the requested body stream can produce, so a log record

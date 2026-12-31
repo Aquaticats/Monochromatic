@@ -29,13 +29,13 @@ import {
 } from 'node:fs/promises';
 import { dirname, join, resolve as resolvePath, } from 'node:path';
 
-import { wait, } from '@monochromatic-dev/async-time-core/ts';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   ADVISOR_REVIEWER_MARKER_VALUE,

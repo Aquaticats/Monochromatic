@@ -1,5 +1,7 @@
 //! Tests of the GitHub runner release-check scripts and verdict helpers.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::gate_verdict_check_answer_names::answers_directory_of;
 use git_policy_cli_container_tests::gate_verdict_constants::RECORDED_CHECK_TASKS;
 use git_policy_cli_container_tests::github_release_check_checks::{

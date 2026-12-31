@@ -1,5 +1,7 @@
 //! Captured TypeScript source move model cases replayed against the Rust port.
 
+use monochromatic_empty_home as _;
+
 mod source_move_model_corpus_support;
 
 use source_move_model_corpus_support::run_case;

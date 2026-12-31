@@ -14,11 +14,11 @@
 import { readdir, readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
 import {
   describe,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
 
 import { VISUAL_VARIANTS, } from './layout.ts';
 import {

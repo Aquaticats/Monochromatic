@@ -1,5 +1,7 @@
 //! The TypeScript unit-test cases whose behavior this module boundary owns.
 
+use monochromatic_empty_home as _;
+
 mod split_lifted_crate_names_fixture_support;
 
 use git_policy_cli_container_tests::split_lifted_crate_names_sentences::{

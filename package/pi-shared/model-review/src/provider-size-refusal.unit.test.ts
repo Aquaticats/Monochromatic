@@ -9,12 +9,12 @@
  @module
  */
 
-import { isContextOverflow, } from '@earendil-works/pi-ai';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { isContextOverflow, } from '@earendil-works/pi-ai';
 
 import {
   readProviderSizeRefusal,

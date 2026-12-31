@@ -10,6 +10,10 @@
 //! // const answer = loadRecordedAnswer(); recordInvocation(); write(answer.stdout); exit(answer.status);
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the signal helpers for the signaled-query control.
 ///
 /// What:

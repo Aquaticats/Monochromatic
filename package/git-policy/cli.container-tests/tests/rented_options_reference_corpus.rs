@@ -10,6 +10,8 @@
 //! // for (const testCase of cases) assert.deepEqual(run(testCase), testCase.expected);
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///  the configuration and gate option case replay module.
 /// Why:

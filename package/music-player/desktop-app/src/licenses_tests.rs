@@ -187,7 +187,6 @@ fn the_notices_script_finds_its_files_under_a_path_with_a_space() {
     let decoder_directory = "package/audio-decode/core-rust/LICENSES";
     let grants = [
         "oggdec-MIT.txt",
-        "aac-decoder-MIT.txt",
         "opus1-BSD-3-Clause.txt",
         "mata-network-Apache-2.0.txt",
         "rusty-mp3-libm.txt",

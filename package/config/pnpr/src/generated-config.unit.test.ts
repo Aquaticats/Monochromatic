@@ -11,15 +11,15 @@ import {
   resolve,
 } from 'node:path';
 
-import nanoSpawn from 'nano-spawn';
-
-import { settleWithin, } from '@monochromatic-dev/async-time-core/ts';
 import {
   describe,
   expect,
   it,
   type TestContext,
 } from '@monochromatic-dev/test-harness-core/ts';
+import nanoSpawn from 'nano-spawn';
+
+import { settleWithin, } from '@monochromatic-dev/async-time-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {

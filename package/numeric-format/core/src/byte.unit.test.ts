@@ -5,14 +5,14 @@
  */
 
 import {
+  describe,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
   BYTES_PER_GIB,
   BYTES_PER_KIB,
   BYTES_PER_MIB,
 } from '@monochromatic-dev/const-core/ts';
-import {
-  describe,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 
 import {
   formatBytes,

@@ -10,17 +10,17 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import {
   NO_BUS,
   startRecordingService,
 } from '@monochromatic-dev/desktop-notification-core/ts/recording-service-fixture.ts';
 import { buildRecordingService, } from '@monochromatic-dev/desktop-notification-core/ts/rust-programs-fixture.ts';
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import { showSudoRequest, } from '../dist/final/node/index.mjs';

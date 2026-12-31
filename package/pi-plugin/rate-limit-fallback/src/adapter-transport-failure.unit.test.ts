@@ -4,9 +4,9 @@
  */
 
 import type { AssistantMessage, } from '@earendil-works/pi-ai';
+import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import { streamSimple as streamCompletions, } from '@earendil-works/pi-ai/api/openai-completions';
 import { streamSimple as streamResponses, } from '@earendil-works/pi-ai/api/openai-responses';
-import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import {
   collect,
   MEMBER_KEY,

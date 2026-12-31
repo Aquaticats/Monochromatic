@@ -13,6 +13,10 @@
 //! if (problems.length > 0) process.exitCode = 1;
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the clap parser derive for the command line.
 /// What:
 ///     `Parser` generates a typed command line reader from the struct fields.

@@ -5,16 +5,16 @@
  */
 
 import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
   type Api,
   type Model,
   fauxAssistantMessage,
   fauxProvider,
 } from '@earendil-works/pi-ai';
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 import {
   AdvisorOperationError,
   type AdvisorConfig,

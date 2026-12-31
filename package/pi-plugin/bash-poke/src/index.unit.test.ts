@@ -5,15 +5,15 @@
  */
 
 import { mkdtemp, mkdir, rm, writeFile, } from 'node:fs/promises';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { join, } from 'node:path';
-
-import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { join, } from 'node:path';
+
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
 import bashPoke, {
   constants,

@@ -7,15 +7,11 @@ use super::{
     invalid,
     unsupported,
 };
-use std::io::{
-    self,
-    Read,
-    Seek,
-    SeekFrom,
-};
-use std::ops::Range;
+use std::io;
 
-pub(super) fn field<const N: usize>(
+/// A fixed-width field in an already bounded box,
+/// or InvalidData if truncated.
+pub fn field<const N: usize>(
     bytes: &[u8],
     at: usize,
 ) -> io::Result<[u8; N]> {
@@ -26,7 +22,8 @@ pub(super) fn field<const N: usize>(
         .ok_or_else(|| return invalid("short MP4 field"));
 }
 
-pub(super) fn word(
+/// A big-endian word from a bounded MP4 box.
+pub fn word(
     bytes: &[u8],
     at: usize,
 ) -> io::Result<u32> {
@@ -36,7 +33,7 @@ pub(super) fn word(
 const HEADER: usize = size_of::<[u32; 2]>();
 
 /// A missing child is distinct from one with a truncated header or body.
-pub(super) fn next<'a>(bytes: &mut &'a [u8]) -> io::Result<Option<([u8; 4], &'a [u8])>> {
+pub fn next<'a>(bytes: &mut &'a [u8]) -> io::Result<Option<([u8; 4], &'a [u8])>> {
     if bytes.is_empty() {
         return Ok(None);
     }
@@ -58,7 +55,7 @@ pub(super) fn next<'a>(bytes: &mut &'a [u8]) -> io::Result<Option<([u8; 4], &'a 
 }
 
 /// Require the requested table to have just one definition.
-pub(super) fn child<'a>(
+pub fn child<'a>(
     mut bytes: &'a [u8],
     id: &[u8; 4],
 ) -> io::Result<Option<&'a [u8]>> {
@@ -108,70 +105,4 @@ pub(super) fn gapless(movie: &[u8]) -> io::Result<Option<&str>> {
         }
     }
     return Ok(None);
-}
-
-/// What:
-/// Inspect only the top-level headers and the movie metadata.
-/// Why:
-/// A large mdat can precede moov.
-/// Seeking across it keeps the open cost
-/// independent of the song's compressed length.
-/// In TypeScript,
-/// `for (const box of root) if (box.type === "moov") read(box)`.
-pub(super) fn locate<R: Read + Seek>(
-    input: &mut R,
-    start: u64,
-    allowance: usize,
-) -> io::Result<(Vec<u8>, Range<u64>)> {
-    let limit = input.seek(SeekFrom::End(0))?;
-    let mut at = start;
-    let mut movie = None;
-    let mut media = None;
-    while at < limit {
-        input.seek(SeekFrom::Start(at))?;
-        let mut header = [0; HEADER];
-        input.read_exact(&mut header)?;
-        let kind = field::<4>(&header, 4)?;
-        if at == start && &kind != b"ftyp" {
-            return Err(unsupported("MP4 file type must come first"));
-        }
-        let (length, size) = match word(&header, 0)? {
-            0 => (HEADER, limit - at),
-            1 => {
-                let mut extended = [0; size_of::<u64>()];
-                input.read_exact(&mut extended)?;
-                (HEADER + extended.len(), u64::from_be_bytes(extended))
-            }
-            n => (HEADER, u64::from(n)),
-        };
-        if size < length as u64 || size > limit - at {
-            return Err(invalid("MP4 root box outside the file"));
-        }
-        let body = at + length as u64;
-        at += size;
-        match &kind {
-            b"moov" => {
-                if movie.is_some() || at - body > allowance as u64 {
-                    return Err(unsupported("multiple or oversized MP4 movie headers"));
-                }
-                let count = (at - body) as usize;
-                let mut bytes = Vec::new();
-                bytes.try_reserve_exact(count).map_err(io::Error::other)?;
-                bytes.resize(count, 0);
-                input.read_exact(&mut bytes)?;
-                movie = Some(bytes);
-            }
-            b"mdat" => {
-                if media.is_some() {
-                    return Err(unsupported("multiple MP4 media boxes"));
-                }
-                media = Some(body..at);
-            }
-            b"moof" => return Err(unsupported("fragmented MP4 media")),
-            _ => {}
-        }
-    }
-    let metadata = movie.ok_or_else(|| return invalid("missing MP4 movie"))?;
-    let data = media.ok_or_else(|| return invalid("missing MP4 media"))?;
-    return Ok((metadata, data));
 }

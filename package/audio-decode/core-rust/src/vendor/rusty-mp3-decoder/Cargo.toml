@@ -1,0 +1,17 @@
+[package]
+name = "rusty-mp3-decoder"
+version = "1.9.0"
+edition = "2021"
+license = "Apache-2.0 AND MIT AND LGPL-2.1-or-later"
+authors = ["Mata Network <https://www.mata.network>"]
+description = "MP3 frame decoding with a factored ARM synthesis transform."
+publish = false
+
+[features]
+profile = []
+env-tuning = []
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(fuzzing)"] }
+
+[workspace]

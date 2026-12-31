@@ -11,14 +11,14 @@ import {
   createServer,
   type Server,
 } from 'node:net';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { join, } from 'node:path';
-
-import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import {
   describe,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { join, } from 'node:path';
+
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
 import {
   chordCommands,

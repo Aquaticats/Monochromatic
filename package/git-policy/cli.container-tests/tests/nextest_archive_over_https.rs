@@ -9,6 +9,8 @@
 //! // const server = createServer(...); assert.equal((await fetch(url)).status, 200);
 //! ```
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::nextest_archive_over_https::HttpsNextestArchive;
 use git_policy_cli_container_tests::source_snapshot_nextest::{
     NextestArchiveSource,

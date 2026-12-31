@@ -10,6 +10,8 @@
 //! // package/git-policy/cli/bin/the-crate-split-loops-from-the-tree.unit.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "crate_loop_test_support/mod.rs"]
 mod support;
 

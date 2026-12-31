@@ -11,6 +11,10 @@
 //! // node -e '<the recorded script shape>'
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import rustix's signal call for the signal-ended child shape.
 ///
 /// What:

@@ -10,6 +10,8 @@
 //! // for (const fixture of fixtures) for (const item of fixture.cases) assertReplay(item);
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Shared fixture reading and text normalization.
 #[path = "install_execution_cases/install_execution_case_support.rs"]
 mod install_execution_case_support;

@@ -4,11 +4,11 @@
  @module
  */
 
-import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import {
   describe,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
 import { mergeAsArrived, } from '../dist/final/node/exports-for-built-artifact-tests.mjs';
 

@@ -20,12 +20,12 @@ import {
 import { join, } from 'node:path';
 import { promisify, } from 'node:util';
 
-import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   PACMAN_MIRROR_RETRY_COUNT,

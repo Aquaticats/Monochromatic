@@ -1,9 +1,9 @@
-import { hDom as $, } from '@monochromatic-dev/hyperscript-core';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { hDom as $, } from '@monochromatic-dev/hyperscript-core';
 
 /**
  Minimal element stand-in for hDom's property writes.

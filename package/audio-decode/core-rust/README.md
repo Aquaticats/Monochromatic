@@ -3,17 +3,17 @@
 Both players use this Rust library to turn file bytes into interleaved floating-point samples.
 Playback and peak measurement use the same sample data.
 This crate forbids unsafe Rust.
-Its Opus decoder calls the safe interface of `opus1`.
-That dependency uses unsafe Rust internally for initialization and CPU-specific vector instructions.
+It calls safe APIs in `opus1`,
+[the adapted MP3 decoder](src/vendor/rusty-mp3-decoder/README.md),
+`rusty_vorbis` and the [adapted AAC decoder](src/vendor/rusty-aac-decoder/README.md).
+Those dependencies contain internal unsafe code for initialization or CPU-specific vector instructions.
 [The migration decision](../../music-player/design/decisions.md) sets the scope.
 
 ## Embed in a Rust process
 
 Link `monochromatic-audio-decode` as a library.
 The calling process supplies a byte source implementing `Read + Seek`.
-Call [`Opened::open`](src/playback.rs) for the standalone codecs or
-`Opened::with_mp4` with an AAC-LC and ALAC decoder factory.
-The players supply [their own factory](../../music-player/truepeak-core/src/mp4_packet_decoder.rs).
+Call [`Opened::open`](src/playback.rs) for any supported codec and container.
 
 A ready track exposes sample rate,
 channel count,
@@ -39,22 +39,34 @@ service or installed media program.
   Both apps apply the signed output gain before peak measurement and playback.
   The MP4 reader supplies big-endian gain bytes,
   while Ogg and Matroska use little-endian fields.
-- [HE-AAC and HE-AAC v2](src/aac.rs) consume raw units and configuration from the selected MP4 track.
+- [MP3](src/mp3.rs) reads Layer III frames and trims gapless delay and padding.
+  A seek rebuilds the preceding compressed data and filter history before presenting samples.
+  The ARM synthesis transform groups four sets of frequency coefficients.
+  Its tests compare the result with the direct sum on identical samples.
+  Run `pants --no-pantsd export-codegen //package/audio-decode/core-rust:test.mp3` for the imported tests.
+- [Ogg Vorbis](src/ogg_vorbis.rs) handles page continuations and seeks with one predecessor packet.
+- [Apple Lossless](src/alac.rs) reconstructs each MP4 packet from its own predictor state.
+- [AAC-LC, HE-AAC and HE-AAC v2](src/aac.rs) consume raw packets and configuration from MP4 or Matroska.
   The output clock includes spectral band replication.
   Parametric stereo can turn a mono core into two output channels.
-  After a seek the reader supplies 250 ms of history where available.
+  After a seek the MP4 reader supplies 250 ms of history for HE-AAC where available.
   The decoder discards those samples before returning the requested sound.
-- [WAVE](src/wave.rs) reads little-endian RIFF PCM and floating-point data.
+- [AIFF and AIFF-C](src/aiff.rs) share PCM conversion and G.711 decoding with WAVE.
+  The reader uses the file sample rate and skips any initial sound-data offset.
+- [WAVE](src/wave.rs) supports integer and floating-point PCM,
+  G.711 A-law and mu-law,
+  Microsoft ADPCM and IMA ADPCM.
+  The [block decoder](src/adpcm.rs) distinguishes actual three-bit IMA data from
+  the player's mislabeled four-bit fixture by the declared frames per block.
   The [playback probe](src/wave_playback.rs) returns the original input for another reader
   when it cannot claim the file.
   It avoids a search through the end of a file still being loaded.
-  Compressed WAVE and nonseekable sources remain with the existing reader.
 - [FLAC](src/flac.rs) checks the stream parameters,
   frame headers and checksums before handing back PCM.
   A frame count is per channel.
   The [native file reader](src/flac_playback.rs) reads metadata and frames from the original handle.
   It uses seek points when available.
-  For FLAC inside another container the fallback reader supplies compressed packets.
+  The Matroska reader can also feed this decoder directly.
   The existing decoder remains available if the new one cannot handle a packet.
   [Joined frames](src/flac_joined.rs) are split and checked one at a time after a rewind.
   The [reader fault](../../../doc/troubleshooting/symphonia-flac-frames-joined-after-rewind.md) explains the controls.
@@ -74,7 +86,11 @@ It preserves the starting position in a cropped stream.
 [Matroska block parsing](src/matroska_block.rs) separates packets sharing one block,
 including Xiph,
 fixed and EBML lacing.
-The [Matroska and WebM reader](src/matroska.rs) selects the first audio track and handles Opus timing,
+The [Matroska and WebM reader](src/matroska.rs) selects the first supported audio track.
+[Packet decoding](src/matroska_codec.rs) supports AAC,
+FLAC,
+Vorbis and Opus.
+The reader handles Opus timing,
 including codec delay and final discard padding.
 It requires the track definitions before the audio clusters.
 It uses cues and cluster boundaries for seeking.
@@ -87,8 +103,10 @@ Unsupported layouts return the original handle for Symphonia's general format pr
 
 ## MP4 playback
 
-[The reader](src/mp4.rs) handles complete,
-seekable progressive MP4 and M4A files.
+[The reader](src/mp4.rs) handles seekable progressive MP4 and M4A files.
+A held reader follows the declared offsets without asking for the file length.
+If the movie header follows the audio,
+the handle must be able to supply that header before playback can start.
 It selects the first audio track and checks the decoder configuration,
 local data reference and chunk boundaries.
 Its [packet index](src/mp4_packet_locations.rs) uses 32-bit or 64-bit file offsets and supports changes
@@ -96,12 +114,10 @@ in packet count between chunks.
 It skips the media data when looking for metadata and reuses the packet buffer during playback.
 A failed read leaves the same packet pending.
 
-Use [the shared probe](src/playback.rs) with
-[the AAC-LC and ALAC adapter](../../music-player/truepeak-core/src/mp4_packet_decoder.rs)
-to include those codecs.
-The standalone probe decodes MP4 Opus and explicit HE-AAC without the adapter.
-Partially available files,
-fragments,
+The [shared probe](src/playback.rs) decodes AAC-LC,
+HE-AAC,
+ALAC and Opus without an external codec factory.
+Fragments,
 multiple media boxes,
 encrypted tracks,
 external references and unsupported edits retain the fallback.
@@ -130,21 +146,18 @@ It compares packets in order and again after reverse seeks.
 
 ## AAC source and verification
 
-The [MIT decoder](src/vendor/aac-decoder/README.md) is based on `aac-decoder` 0.0.3.
-The local [synthesis filter](src/vendor/aac-decoder/src/sbr/qmf.rs)
-computes adjacent outputs together in groups of eight.
-Every output still accumulates products in the original order.
-To compare with upstream,
-look at the dependency selected from the registry in
-[the benchmark lockfile](../core-rust.bench/Cargo.lock).
-The source change is in `sbr/qmf.rs`.
-The repository formatter also adjusts comments across the imported source.
-The [original license](src/vendor/aac-decoder/LICENSE) applies to the local adaptation.
+The [local AAC decoder](src/vendor/rusty-aac-decoder/README.md) adapts `rusty_aac` 2.3.1.
+It uses shared immutable transform windows and signed Huffman lookup tables.
+The original decoder in the [benchmark lockfile](../core-rust.bench/Cargo.lock) supplies the unoptimized reference.
+The previous HE implementation from `aac-decoder` 0.0.3 remains a test control.
 Run `pants --no-pantsd export-codegen //package/audio-decode/core-rust:test.aac` for its tests.
 
 ## Verification
 
 Run `pants --no-pantsd export-codegen //package/audio-decode/core-rust:test` for the library.
+The [player fixture test](src/playback_fixture_tests.rs) compares every output sample through EOF between a complete
+source and one without length queries.
+It checks repeatable rewinds and rejects the picture-only and empty controls.
 The [Opus comparison](src/opus_tests.rs) generates repeatable noise in the test process.
 The test-only `opus` dependency supplies the encoder and the previous C decoder.
 For each identical input packet the test checks frame count,

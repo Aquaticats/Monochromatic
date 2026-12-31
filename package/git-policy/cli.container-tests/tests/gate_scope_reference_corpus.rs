@@ -1,5 +1,7 @@
 //! The gate scope reference corpus and TS unit test cases in Rust nextest.
 
+use monochromatic_empty_home as _;
+
 #[path = "gate_scope_corpus/gate_scope_checks_start_cases.rs"]
 mod gate_scope_checks_start_cases;
 #[path = "gate_scope_corpus/gate_scope_fixture_support.rs"]

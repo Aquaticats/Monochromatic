@@ -9,16 +9,16 @@ import {
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 
-import { wait, } from '@monochromatic-dev/async-time-core/ts';
-import {
-  createFileSink,
-  NO_LOG_RETENTION_SWEEP,
-} from '@monochromatic-dev/logger-core/node';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
+import {
+  createFileSink,
+  NO_LOG_RETENTION_SWEEP,
+} from '@monochromatic-dev/logger-core/node';
 import {
   createLogger,
   DEFAULT_FLUSH_DEADLINE_MS,

@@ -29,12 +29,12 @@ import {
 } from 'node:net';
 import { join, } from 'node:path';
 
-import { encode, decodeMulti, } from '@msgpack/msgpack';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { encode, decodeMulti, } from '@msgpack/msgpack';
 import { withEnvironmentVariable, } from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
 import {
   type TemporaryDirectory,

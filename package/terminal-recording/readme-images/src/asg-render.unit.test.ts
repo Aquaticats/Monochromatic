@@ -14,6 +14,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import {
+  dirname,
   join,
 } from 'node:path';
 
@@ -21,6 +22,8 @@ import {
   describe,
   expect,
   it,
+  realHomePath,
+  realRuntimeDirectory,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
   usingTempDirectory,
@@ -35,6 +38,13 @@ import {
 import {
   THEMES,
 } from './themes.ts';
+
+// The container image of this suite stands in this account's Podman store,
+// so Podman gets the folders of the real home and the real runtime folder.
+process.env.HOME = dirname(realHomePath('.local',),);
+process.env.XDG_CONFIG_HOME = realHomePath('.config',);
+process.env.XDG_DATA_HOME = realHomePath('.local/share',);
+process.env.XDG_RUNTIME_DIR = realRuntimeDirectory();
 
 /**
  Repository-relative folder used in scratch fixture repositories.

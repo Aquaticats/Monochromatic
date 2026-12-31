@@ -107,12 +107,12 @@ pub struct StreamInfo {
     pub bits_per_sample: u8,
     /// Largest block the stream declares,
     /// in samples per channel.
-    max_block: u16,
+    pub(crate) max_block: u16,
     /// Fixed-length blocks use a block number.
     /// Variable blocks carry a sample number.
-    fixed_blocks: bool,
+    pub(crate) fixed_blocks: bool,
     /// A zero count means that the encoder did not know the final duration.
-    total: u64,
+    pub(crate) total: u64,
 }
 
 /// Resolve the stream once when the container supplies its codec configuration.

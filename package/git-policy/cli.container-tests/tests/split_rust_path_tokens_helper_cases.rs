@@ -1,6 +1,8 @@
 //! Captured spelling,
 //! touching and beginning cases replayed against the Rust port.
 
+use monochromatic_empty_home as _;
+
 mod split_rust_path_tokens_corpus_support;
 
 use git_policy_cli_container_tests::split_rust_path_tokens_paths_in_text::{

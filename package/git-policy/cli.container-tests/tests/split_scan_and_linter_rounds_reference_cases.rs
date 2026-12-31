@@ -11,6 +11,8 @@
 //! // package/git-policy/cli/bin/the-crate-split-rounds-left-round-two-over-the-lifted-packages.unit.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "split_scan_and_linter_rounds_support/mod.rs"]
 mod support;
 

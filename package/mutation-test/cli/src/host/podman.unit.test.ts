@@ -3,14 +3,14 @@ import { join, } from 'node:path';
 
 import type { DiskWeightOptions, } from '@monochromatic-dev/container-limit-core/ts';
 import {
-  writeControlGroupsWithDiskWeight,
-  writeControlGroupsWithoutDiskWeight,
-} from '@monochromatic-dev/container-limit-core/ts/fixture.control-groups.ts';
-import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  writeControlGroupsWithDiskWeight,
+  writeControlGroupsWithoutDiskWeight,
+} from '@monochromatic-dev/container-limit-core/ts/fixture.control-groups.ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {

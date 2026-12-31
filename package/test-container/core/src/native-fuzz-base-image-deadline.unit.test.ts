@@ -20,12 +20,12 @@ import {
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-import { withTimeout, } from '@monochromatic-dev/async-time-core/ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { withTimeout, } from '@monochromatic-dev/async-time-core/ts';
 import { CACHYOS_IMAGE_BY_LEVEL, } from '@monochromatic-dev/test-harness-core-matrix/ts';
 
 import { stoppedGraceMilliseconds, } from './command-deadline.ts';

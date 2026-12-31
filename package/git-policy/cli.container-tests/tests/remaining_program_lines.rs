@@ -10,5 +10,7 @@
 //! // package/git-policy/cli/bin/the-crate-split-rounds-left-round-thirteen-reads-the-programs-manifest.unit.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "remaining_program_lines_support/mod.rs"]
 mod support;

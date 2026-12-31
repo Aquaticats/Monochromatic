@@ -11,6 +11,8 @@
 //! const child = spawn(program, args, { stdio: ['ignore', 'pipe', 'pipe'] });
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import rustix process signalling for cleaning up started descendants.
 ///
 /// What:

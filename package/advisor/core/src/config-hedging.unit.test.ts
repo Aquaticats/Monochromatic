@@ -1,8 +1,8 @@
 /** Opt-in overlap and finite scheduling configuration at the real file-loading boundary. @module */
 import { mkdir, mkdtemp, rm, writeFile, } from 'node:fs/promises';
+import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { join, } from 'node:path';
-import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import {
   DEFAULT_COLLECTION_GRACE_MS,
   DEFAULT_CONFIG,

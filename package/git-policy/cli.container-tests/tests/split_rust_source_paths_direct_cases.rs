@@ -1,6 +1,8 @@
 //! Direct Rust controls for branches not reached by a committed case
 //! and for the TypeScript cases that exercise the source path helpers.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::split_rust_source_paths::{
     CrateSources,
     MoversReadingError,

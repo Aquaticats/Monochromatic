@@ -11,15 +11,15 @@ import {
   mkdtempDisposable,
   realpath,
 } from 'node:fs/promises';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { join, } from 'node:path';
-import { setTimeout as delay, } from 'node:timers/promises';
-
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { join, } from 'node:path';
+import { setTimeout as delay, } from 'node:timers/promises';
+
 import {
   createGhCommandRunner,
   GH_DEADLINE_MILLISECONDS,

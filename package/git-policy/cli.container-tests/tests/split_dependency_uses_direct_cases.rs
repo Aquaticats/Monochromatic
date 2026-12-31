@@ -10,6 +10,8 @@
 //! // expect(() => decode('unknown')).toThrow();
 //! ```
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::split_dependency_uses::{
     LibraryManifestUse,
     LiftedCrates,

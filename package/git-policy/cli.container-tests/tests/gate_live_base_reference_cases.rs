@@ -13,6 +13,8 @@
 //! // await replayAll(fixtures/gate-live-base);
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the crate's existing SHA-256 hex helper.
 ///
 /// What:

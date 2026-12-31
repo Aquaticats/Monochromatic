@@ -13,6 +13,10 @@
 //! // const outcome = JSON.parse(await readFile(join(programDir, 'outcomes.json'), 'utf8'))[call];
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///  `getpid`,
 ///  `kill_process` and `Signal` reproduce a signal-ended child.

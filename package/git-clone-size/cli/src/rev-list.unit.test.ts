@@ -12,17 +12,16 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import {
+  describe,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   fixtureGitEnvironment,
   standingGitProgram,
 } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import { join, } from 'node:path';
-
-import {
-  describe,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 
 import {
   gitRevList,

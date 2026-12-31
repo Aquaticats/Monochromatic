@@ -10,6 +10,8 @@
 //! // run the captured manifest cases against the Rust port
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "split_manifest_syntax_support/mod.rs"]
 mod support;
 

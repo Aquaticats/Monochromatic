@@ -11,6 +11,10 @@
 //! // const args = process.argv.slice(2); appendFileSync(log, JSON.stringify(args) + '\n'); process.exit(answer.status);
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the shared stand-in stream writer.
 use git_policy_cli_container_tests::stand_in_program_calls_and_answers::write_live;
 /// Import JSON values for reading the answer configuration.

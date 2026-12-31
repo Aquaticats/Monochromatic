@@ -1,5 +1,7 @@
 //! Controls for reading a recording that names the path of this checkout.
 
+use monochromatic_empty_home as _;
+
 #[path = "recordings_that_name_the_repository_path/recording_as_read_in_this_checkout.rs"]
 mod recording_as_read_in_this_checkout;
 

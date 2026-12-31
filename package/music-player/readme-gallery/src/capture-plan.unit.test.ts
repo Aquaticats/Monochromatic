@@ -6,12 +6,12 @@
  @module
  */
 
-import { NO_INDEX, } from '@monochromatic-dev/music-player-desktop-e2e/ts/ui-state.ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { NO_INDEX, } from '@monochromatic-dev/music-player-desktop-e2e/ts/ui-state.ts';
 
 import {
   COLUMN_PIXELS,

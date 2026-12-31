@@ -10,6 +10,8 @@
 //! // describe('fresh build fixtures', async () => { ... });
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Shared fixture reading and disposable-root helpers.
 #[path = "fresh_build_support/mod.rs"]
 mod fresh_build_support;

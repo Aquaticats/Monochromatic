@@ -9,6 +9,8 @@
 //! expect(recordedCheckTasks).toEqual([...testUnitDependencies, lintTypes]);
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the list of the checks a gate runs.
 ///
 /// In TS you'd write (pseudocode):

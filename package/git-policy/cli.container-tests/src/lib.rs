@@ -4,6 +4,10 @@
 //! Uses the same process supervisor as the Git wrapper to run verification commands.
 //! See the accepted comparison and removal protocol in `doc/planning/git-policy-cli-typescript-to-rust.md`.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///  The path of the global Git configuration file every fixture Git reads.
 ///  `pub mod` compiles the file of the same name and lets the test targets of this crate name it.

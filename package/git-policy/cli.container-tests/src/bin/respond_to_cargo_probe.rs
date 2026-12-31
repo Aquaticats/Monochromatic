@@ -2,6 +2,10 @@
 //! Reads the prerecorded outcome beside its temporary link and records the exact arguments and directory there.
 //! Never reads a real workspace or runs Cargo.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the process calls that end the stand-in by a signal.
 ///
 /// What:

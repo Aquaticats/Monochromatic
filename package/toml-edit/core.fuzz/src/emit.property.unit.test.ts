@@ -21,6 +21,11 @@
  */
 
 import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
   assert,
   constantFrom,
   type JsonValue,
@@ -30,11 +35,6 @@ import {
   string,
 } from 'fast-check';
 
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 import {
   _emitContentNode,
   _emitStringValue,

@@ -1,12 +1,12 @@
 import {
-  createFakeExtensionHost,
-  type FakeExtensionHostOptions,
-} from '@monochromatic-dev/pi-shared-extension-verification/ts';
-import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  createFakeExtensionHost,
+  type FakeExtensionHostOptions,
+} from '@monochromatic-dev/pi-shared-extension-verification/ts';
 import currentTimeContext, {
   CURRENT_TIME_CONTEXT_TYPE,
   isTimeContextContent,

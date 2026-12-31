@@ -4,6 +4,8 @@
 //! the captured `programPaths` field waits on the crate-split library use counter,
 //! which is reported as a missing caller dependency.
 
+use monochromatic_empty_home as _;
+
 mod source_layout_corpus_support;
 
 use git_policy_cli_container_tests::source_layout_repair_library_tests::library_test_files_of;

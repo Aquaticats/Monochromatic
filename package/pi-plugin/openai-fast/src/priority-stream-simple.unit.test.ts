@@ -2,12 +2,12 @@
  Built simple stream conversion preserves native clamping and deferred authentication. @module
  */
 import type { SimpleStreamOptions, } from '@earendil-works/pi-ai';
-import { buildBaseOptions, } from '@earendil-works/pi-ai/api/simple-options';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { buildBaseOptions, } from '@earendil-works/pi-ai/api/simple-options';
 import {
   PriorityRequestError,
   streamSimplePriority,

@@ -186,7 +186,8 @@ pub(super) fn read_header(
                 }
                 audio = Some((payload, u64::from(size)));
             }
-            // LIST, fact and other metadata carry no PCM frames.
+            // Preserve the previous player's complete-block duration even when a fact
+            // chunk names fewer samples. The final coded block still contains audible PCM.
             _ => {}
         }
         if finish >= end {
@@ -214,9 +215,11 @@ pub(super) fn read_header(
     }
     // The format or footer may have followed the audio, or we may have checked the file size.
     input.seek(SeekFrom::Start(start))?;
+    // The data size fits a u32 and frames per block fits a u16.
+    let frames = (length / width) * format.frames_per_block();
     return Ok(Header {
         format,
         start,
-        frames: length / width,
+        frames,
     });
 }

@@ -22,6 +22,8 @@ mod seek;
 /// Locate the audio data and its audible interval.
 #[path = "mp3_timing.rs"]
 mod timing;
+/// All MPEG audio layers and ADTS can begin with the same sequence of ID3v2 tags.
+pub(crate) use timing::first_header as first_after_id3;
 
 /// What:
 /// the decoder keeps its bit reservoir,
@@ -46,6 +48,7 @@ use rusty_mp3::Mp3Decode;
 /// ```
 use std::io::{
     self,
+    BufRead,
     BufReader,
     ErrorKind,
     Read,
@@ -174,12 +177,54 @@ impl<R: Read + Seek> Probe<R> {
     }
 }
 
-/// Borrow the input until the first nonempty PCM block establishes that this file plays.
-fn prepare<R: Read + Seek>(
+/// Header metadata and the same presentation duration used during playback.
+#[derive(Clone, Copy, Debug)]
+pub struct Details {
+    /// Samples per second in each channel.
+    pub rate: u32,
+    /// Channels before device mixing.
+    pub channels: u16,
+    /// Exact when a frame count is present,
+    /// otherwise an estimate from the first bitrate.
+    pub duration_secs: f64,
+}
+
+/// Read at most the first MPEG packet after the tags.
+/// The packet can carry
+/// Xing,
+/// Info or VBRI timing metadata.
+/// Restore the starting position even
+/// when the file belongs to a different codec.
+///
+/// # Errors
+///
+/// Returns storage and seek errors unchanged.
+pub fn details(input: &mut (impl Read + Seek)) -> io::Result<Option<Details>> {
+    let origin = input.stream_position()?;
+    let result = layout(input, origin, true);
+    input.seek(SeekFrom::Start(origin))?;
+    return match result {
+        Ok(value) => Ok(value.map(|(_, _, details)| return details)),
+        Err(error)
+            if matches!(
+                error.kind(),
+                ErrorKind::InvalidData | ErrorKind::UnexpectedEof | ErrorKind::Unsupported
+            ) =>
+        {
+            Ok(None)
+        }
+        Err(error) => Err(error),
+    };
+}
+
+/// Both metadata and playback use the same gapless interval and skip the
+/// timing packet.
+/// Only playback allocates the transform and decodes samples.
+fn layout<R: Read + Seek>(
     input: &mut R,
     origin: u64,
     complete: bool,
-) -> io::Result<Option<(State, Vec<f32>)>> {
+) -> io::Result<Option<(frames::Frames, timing::Timing, Details)>> {
     let Some((mut frames, first)) = frames::Frames::open(input, origin)? else {
         return Ok(None);
     };
@@ -206,6 +251,23 @@ fn prepare<R: Read + Seek>(
     } else {
         0.0
     };
+    let metadata = Details {
+        rate: frames.layout.rate,
+        channels: frames.layout.channels,
+        duration_secs: duration,
+    };
+    return Ok(Some((frames, timing, metadata)));
+}
+
+/// Borrow the input until the first nonempty PCM block establishes that this file plays.
+fn prepare<R: Read + Seek>(
+    input: &mut BufReader<R>,
+    origin: u64,
+    complete: bool,
+) -> io::Result<Option<(State, Vec<f32>)>> {
+    let Some((frames, timing, metadata)) = layout(input, origin, complete)? else {
+        return Ok(None);
+    };
     let mut state = State {
         index: seek::Index::new(&frames),
         reservoir: seek::Reservoir::default(),
@@ -214,7 +276,7 @@ fn prepare<R: Read + Seek>(
         decoder: Box::new(Mp3Decode::new()),
         next: 0,
         wanted: timing.delay,
-        duration,
+        duration: metadata.duration_secs,
         ended: false,
     };
     let samples = state.read(input)?;
@@ -229,7 +291,7 @@ impl State {
     /// Read until an audible block or the end of the recording.
     fn read<R: Read>(
         &mut self,
-        input: &mut R,
+        input: &mut BufReader<R>,
     ) -> io::Result<Vec<f32>> {
         let layout = self.frames.layout;
         let end = self.timing.end.unwrap_or(u64::MAX);
@@ -239,13 +301,19 @@ impl State {
                 self.ended = true;
                 break;
             }
-            let Some(header) = self.frames.next(input)? else {
-                self.ended = true;
-                break;
-            };
+            // Borrow complete frames directly. A held input may instead require multiple reads.
+            let (header, bytes, direct) =
+                if let Some((parsed, size)) = self.frames.buffered(input.buffer()) {
+                    (parsed, &input.buffer()[..size], size)
+                } else {
+                    let Some(parsed) = self.frames.next(input)? else {
+                        self.ended = true;
+                        break;
+                    };
+                    (parsed, self.frames.packet(), 0)
+                };
             self.index.remember(self.next, self.frames.offset);
             // The checked boundary excludes the MPEG header and any transport checksum.
-            let bytes = self.frames.packet();
             let side = frames::side_start(&header);
             let main = frames::main_start(&header);
             let decoded = self.reservoir.decode(
@@ -254,7 +322,13 @@ impl State {
                 &bytes[side..main],
                 &bytes[main..],
             );
-            self.frames.consume()?;
+            if direct != 0 {
+                // The read-ahead cursor must advance by exactly the borrowed packet.
+                input.consume(direct);
+                self.frames.advance(direct)?;
+            } else {
+                self.frames.consume()?;
+            }
             self.next += 1;
             // Invalid side information drops one packet. The decoder retains its main data
             // so a later valid frame can still refer to the corresponding reservoir bytes.
@@ -345,7 +419,8 @@ impl<R: Read + Seek> Playback<R> {
                 return Ok(());
             }
         }
-        self.first = None;
+        // A primed source has a verified reader position immediately after the first block.
+        let current = self.first.take().map(|_| return self.state.next);
         if self
             .state
             .timing
@@ -361,6 +436,7 @@ impl<R: Read + Seek> Playback<R> {
             &mut self.state.frames,
             wanted,
             &mut self.state.reservoir,
+            current,
         )?
         else {
             self.state.ended = true;

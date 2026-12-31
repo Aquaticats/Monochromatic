@@ -1,4 +1,4 @@
-//! Audio timing for an unfragmented MP4 track with one continuous presentation.
+//! Audio timing for an MP4 track with one continuous presentation.
 //! QuickTime File Format,
 //! Edit list atom and Time-to-sample atom,
 //! and
@@ -35,6 +35,7 @@ pub struct Clock {
     runs: Vec<Run>,
     count: u32,
     audible: Range<u64>,
+    limit: u64,
 }
 
 /// Each row represents consecutive packets with identical spacing.
@@ -122,6 +123,8 @@ fn rescale(
 
 #[path = "mp4_edits.rs"]
 mod edits;
+#[path = "mp4_clock_fragments.rs"]
+mod fragments;
 
 impl Tables<'_> {
     /// What:
@@ -132,12 +135,23 @@ impl Tables<'_> {
     /// In TypeScript,
     /// `return { runs: prefixSums(stts), audible: editRange() }`.
     pub fn clock(self) -> io::Result<Clock> {
+        return self.build(false);
+    }
+
+    /// A fragmented movie can declare the edit before any sample data.
+    /// ISO base media byte stream format,
+    /// initialization segments (section 3),
+    /// permits an open edit with zero duration.
+    pub(crate) fn build(
+        self,
+        fragmented: bool,
+    ) -> io::Result<Clock> {
         if self.movie_rate == 0 || self.media_rate == 0 || self.output_rate == 0 {
             return Err(invalid("zero MP4 clock rate"));
         }
         let mut bytes = self.time_to_sample;
         let (_, count) = entries(&mut bytes, None)?;
-        if count == 0 {
+        if count == 0 && !fragmented {
             return Err(unsupported("MP4 track has no progressive sample times"));
         }
         let mut runs = Vec::new();
@@ -162,18 +176,21 @@ impl Tables<'_> {
             tick += u64::from(length) * u64::from(delta);
         }
         let total = rescale(tick, self.media_rate, self.output_rate)?;
-        let mut audible = self.presentation(total)?;
+        let mut audible = self.presentation(if fragmented { u64::MAX } else { total })?;
         // An Opus dOps pre-skip and an edit can describe the same initial delay.
         audible.start = audible.start.max(u64::from(self.pre_skip));
         if audible.start >= audible.end {
             return Err(unsupported("no audible frames in MP4 presentation"));
         }
+        let limit = audible.end;
+        audible.end = limit.min(total);
         return Ok(Clock {
             media_rate: self.media_rate,
             output_rate: self.output_rate,
             runs,
             count: packet,
             audible,
+            limit,
         });
     }
 }
@@ -185,16 +202,11 @@ impl Clock {
         return self.count;
     }
 
-    /// The existing AAC-LC reader reports its first timestamp as minus
-    /// the initial delay.
-    /// Its seek ceiling is that timestamp plus duration.
-    pub(crate) fn legacy_seek_end(&self) -> u64 {
-        return self.frames().saturating_sub(self.audible.start);
-    }
-
-    /// Length of the selected audio in output frames.
+    /// Indexed audio in output frames.
+    /// A fragmented movie can grow as
+    /// the caller requests packets from later fragments.
     pub fn frames(&self) -> u64 {
-        return self.audible.end - self.audible.start;
+        return self.audible.end.saturating_sub(self.audible.start);
     }
 
     /// What:

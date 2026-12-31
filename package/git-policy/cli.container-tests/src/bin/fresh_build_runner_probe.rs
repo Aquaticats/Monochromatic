@@ -10,6 +10,10 @@
 //! // const built = await buildFresh(request); writeResult(built);
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the typed request and result records and the build step.
 ///
 /// What:

@@ -14,11 +14,11 @@
  */
 
 import { setImmediate, } from 'node:timers/promises';
+import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import {
   normalizeContext,
   type AssistantMessageEventStream,
 } from '@earendil-works/pi-ai';
-import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import extension, { waitDuration, } from '../dist/final/node/index.mjs';
 import { memberLimitsOf, paddingBelowWindow, } from './member-limits-fixture.ts';
 import {

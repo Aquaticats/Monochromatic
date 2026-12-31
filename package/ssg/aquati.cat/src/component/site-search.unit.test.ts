@@ -4,12 +4,12 @@
  @module
  */
 
-import { escapeHtml, } from '@monochromatic-dev/hyperscript-core/ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { escapeHtml, } from '@monochromatic-dev/hyperscript-core/ts';
 
 import {
   i18n,

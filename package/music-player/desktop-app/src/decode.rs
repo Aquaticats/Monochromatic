@@ -4,7 +4,7 @@
 //! The shared Rust readers handle ordinary WAVE and native FLAC,
 //! Opus in Ogg,
 //! WebM or Matroska and complete progressive MP4 audio.
-//! Symphonia still supplies the AAC-LC and ALAC decoders,
+//! Symphonia still supplies fallback readers,
 //! other formats and fallback packets.
 //! Playback and both peak measurements use this same entry point.
 
@@ -464,7 +464,7 @@ struct SymphoniaSource {
     /// Decode them one at a time.
     joined_flac: monochromatic_audio_decode::flac::joined::PacketReader,
     /// What:
-    /// the shared HE-AAC decoder retains spectral and stereo history between packets.
+    /// the shared AAC decoder retains spectral and stereo history between packets.
     /// Why:
     /// its output rate and channel count include any expansion beyond the AAC core.
     ///
@@ -472,7 +472,7 @@ struct SymphoniaSource {
     /// ```ts
     /// heAac?: HighEfficiencyAacDecoder;
     /// ```
-    he_aac: Option<monochromatic_audio_decode::aac::Decoder>,
+    aac: Option<monochromatic_audio_decode::aac::Decoder>,
     /// What:
     ///      `track_id: u32`.
     ///  The id of the track we decode (a packet stream may interleave several tracks).
@@ -682,34 +682,17 @@ impl SymphoniaSource {
             // The shared decoder expects one known FLAC layout for the whole track.
             None
         };
-        // What: identify explicit HE-AAC and HE-AAC v2 by the probed track's profile.
-        // Why: ordinary AAC and other codecs stay on their existing paths.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const highEfficiency = codec === AAC && [HE, HE_V2].includes(profile);
-        // const heAac = highEfficiency ? openHighEfficiencyAac(params.extraData) : undefined;
-        // ```
-        let he_aac = if audio_params.codec
-            == symphonia::core::codecs::audio::well_known::CODEC_ID_AAC
-            && matches!(audio_params.profile, Some(
-                symphonia::core::codecs::audio::well_known::profiles::CODEC_PROFILE_AAC_HE
-                | symphonia::core::codecs::audio::well_known::profiles::CODEC_PROFILE_AAC_HE_V2
-            )) {
-            // The AudioSpecificConfig belongs to this track and can be borrowed for setup.
-            let config = audio_params
-                .extra_data
-                .as_deref()
-                .ok_or(Error::Unsupported(
-                    "HE-AAC track has no AudioSpecificConfig",
-                ))?;
-            // The shared decoder owns its configuration and subsequent packet history.
+        // What: deliver raw AAC packets from fallback readers to the shared decoder.
+        // Why: a held file and a complete file must rebuild identical history after a seek.
+        // In TypeScript, `const aac = isAac && extraData ? openAac(extraData) : undefined`.
+        let aac = if audio_params.codec == symphonia::core::codecs::audio::well_known::CODEC_ID_AAC
+            && let Some(config) = audio_params.extra_data.as_deref()
+        {
             Some(monochromatic_audio_decode::aac::Decoder::open(config).map_err(Error::IoError)?)
         } else {
-            // No HE-AAC state is needed on this track.
             None
         };
-        let decoder = if flac.is_some() || he_aac.is_some() {
+        let decoder = if flac.is_some() || aac.is_some() {
             // The shared decoders receive the demuxed bytes directly.
             None
         } else {
@@ -730,8 +713,8 @@ impl SymphoniaSource {
         // ```ts
         // const rate = audio.sampleRate ?? 0;
         // ```
-        // HE-AAC timestamps must use the actual output clock from the first packet onward.
-        let rate = he_aac.as_ref().map_or(
+        // AAC timestamps must use the actual output clock from the first packet onward.
+        let rate = aac.as_ref().map_or(
             audio_params.sample_rate.unwrap_or(0),
             monochromatic_audio_decode::aac::Decoder::rate,
         );
@@ -778,7 +761,7 @@ impl SymphoniaSource {
         // ```
         // A container can describe the AAC core rate instead of the expanded output.
         // Prefer the track's presentation clock for the duration in that case.
-        let n_frames = if he_aac.is_some()
+        let n_frames = if aac.is_some()
             && let Some((base, duration)) = track.time_base.zip(track.duration)
         {
             // Clamp container ticks before converting to the output sample rate.
@@ -820,7 +803,7 @@ impl SymphoniaSource {
             decoder,
             flac,
             joined_flac: Default::default(),
-            he_aac,
+            aac,
             track_id,
             spec,
             pending: None,
@@ -1070,7 +1053,7 @@ impl SymphoniaSource {
             // ```ts
             // const decoded = tryFlac(this.flac, packet) ?? decodeWithSymphonia(packet);
             // ```
-            let decoded_packet = if let Some(decoder) = &mut self.he_aac {
+            let decoded_packet = if let Some(decoder) = &mut self.aac {
                 // Demuxers supply trims in track ticks. The decoder trims whole output frames.
                 let trim_frames = |trim_ticks: u64| {
                     // A trim cannot be negative. Saturate malformed durations before conversion.
@@ -1341,8 +1324,8 @@ impl Source for SymphoniaSource {
         // const tail = this.last.from(place, rate);
         // if (tail) { this.place = tail.length ? undefined : place; this.pending = tail.length ? tail : undefined; return; }
         // ```
-        // A non-finite HE-AAC seek must leave packet history and the current sound intact.
-        if self.he_aac.is_some() && !secs.is_finite() {
+        // A non-finite AAC seek must leave packet history and the current sound intact.
+        if self.aac.is_some() && !secs.is_finite() {
             return Err(
                 Error::SeekError(symphonia::core::errors::SeekErrorKind::OutOfRange).into(),
             );
@@ -1378,7 +1361,11 @@ impl Source for SymphoniaSource {
         // const extra = heAac ? Math.floor(rate * EXTRA_SEEK_HISTORY_MS / 1000) : 0;
         // seekFormat(format, trackId, place - extra);
         // ```
-        let before = if self.he_aac.is_some() {
+        let before = if self
+            .aac
+            .as_ref()
+            .is_some_and(monochromatic_audio_decode::aac::Decoder::high_efficiency)
+        {
             // Convert milliseconds to whole frames in the reader's clock.
             let extra = i64::from(rate)
                 * i64::from(monochromatic_audio_decode::aac::EXTRA_SEEK_HISTORY_MS)
@@ -1394,7 +1381,7 @@ impl Source for SymphoniaSource {
         // The actual reader moved. Discard pending compressed bytes from its old position.
         self.joined_flac = Default::default();
         // Reset spectral history only after a real seek. A cached seek keeps decoding in order.
-        if let Some(decoder) = &mut self.he_aac {
+        if let Some(decoder) = &mut self.aac {
             decoder.reset();
         }
 

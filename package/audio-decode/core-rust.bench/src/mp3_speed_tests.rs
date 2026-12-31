@@ -94,11 +94,21 @@ enum Phase {
 /// even when the input lacks a filename.
 fn open(bytes: &[u8]) -> Box<Track<Cursor<&[u8]>>> {
     let Opened::Ready(track) =
-        Opened::open(Cursor::new(bytes), Access::Complete).expect("MP3 open")
+        Opened::open(Cursor::new(bytes), Access::Complete).expect("audio open")
     else {
-        panic!("native reader must accept a playable MP3");
+        panic!("native reader must accept a playable recording");
     };
-    assert!(matches!(*track, Track::Mp3(_)));
+    if bytes.starts_with(b"RIFF") {
+        assert!(matches!(*track, Track::Wave(_)));
+    } else if bytes.starts_with(b"FORM") {
+        assert!(matches!(*track, Track::Aiff(_)));
+    } else if bytes.starts_with(&[0xff]) && bytes[1] & 6 != 2 {
+        // Layer bits 01 identify MP3. The remaining sync prefixes here are
+        // native AAC, MPEG layer I and layer II.
+        assert!(matches!(*track, Track::Elementary(_)));
+    } else {
+        assert!(matches!(*track, Track::Mp3(_)));
+    }
     return track;
 }
 
@@ -110,7 +120,7 @@ fn shared(
     let mut source = open(bytes);
     let mut output = Vec::new();
     loop {
-        let chunk = source.next_chunk().expect("MP3 block");
+        let chunk = source.next_chunk().expect("audio block");
         if first {
             return chunk;
         }
@@ -131,7 +141,7 @@ fn seek(
     if candidate {
         let mut source = open(bytes);
         let start = Instant::now();
-        source.seek_seconds(seconds).expect("native MP3 seek");
+        source.seek_seconds(seconds).expect("native seek");
         let samples = source.next_chunk().expect("first block after seek");
         return (start.elapsed(), samples);
     }
@@ -192,7 +202,13 @@ fn samples_match(
 ) {
     assert!(!prior.is_empty(), "{name} returned no reference samples");
     assert_eq!(prior.len(), new.len(), "{name} sample count");
-    let tolerance = 1.0 / 32768.0_f32;
+    // PCM, G.711 and ADPCM samples must agree exactly with the previous player.
+    let tolerance = if name.ends_with(".wav") || name.ends_with(".aiff") || name.ends_with(".aifc")
+    {
+        0.0
+    } else {
+        1.0 / 32768.0_f32
+    };
     assert!(
         prior
             .iter()
@@ -217,7 +233,17 @@ fn timed(
         phase,
         passes,
     };
-    let mut turns = Turns::after_warm_up(&mut batch, 3, 1);
+    compare_turns(name, &mut batch, failures);
+}
+
+/// Apply the same comparison bounds to playback,
+/// held starts and peak scans.
+pub(super) fn compare_turns(
+    name: &str,
+    batch: &mut impl TakeATurn,
+    failures: &mut Vec<String>,
+) {
+    let mut turns = Turns::after_warm_up(batch, 3, 1);
     let compare = |observed: &Turns| {
         return judge(
             observed,
@@ -233,12 +259,12 @@ fn timed(
             },
         );
     };
-    turns.take_rounds(&mut batch, ROUNDS);
+    turns.take_rounds(batch, ROUNDS);
     let mut verdict = compare(&turns);
     if verdict.verdict == Verdict::SaysNothing {
         // Keep all original measurements when the controls disagree.
         eprintln!("{}", verdict.line(&format!("{name} initial")));
-        turns.take_rounds(&mut batch, ROUNDS);
+        turns.take_rounds(batch, ROUNDS);
         verdict = compare(&turns);
     }
     let report = verdict.line(name);
@@ -250,7 +276,7 @@ fn timed(
 
 /// Check the start,
 /// audible end and true midpoint before measuring those operations.
-fn check(
+pub(super) fn check(
     name: &str,
     bytes: &[u8],
     failures: &mut Vec<String>,
@@ -268,7 +294,14 @@ fn check(
     let (_, new) = seek(bytes, seconds, true);
     // An implementation that returned identical but misplaced packets would fail this check.
     let from = midpoint * channels;
-    assert_eq!(new, current[from..from + new.len()], "{name} seek position");
+    let at_position = &current[from..from + new.len()];
+    if name.ends_with(".aac") {
+        // AAC perceptual noise substitution restarts its generator after a seek.
+        // Check every output sample against continuous playback at the target.
+        samples_match(name, at_position, &new);
+    } else {
+        assert_eq!(new, at_position, "{name} seek position");
+    }
     assert_eq!(new.len(), prior.len(), "{name} samples after seek");
     let sequential = &baseline[from..from + new.len()];
     // At 8 kHz the previous seek returned different samples from the same decoder's

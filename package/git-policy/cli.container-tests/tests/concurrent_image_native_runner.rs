@@ -2,6 +2,8 @@
 //! including its positive controls.
 //! Both stages are inspected separately so the test cannot accept a helper copied but never built.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::concurrent_image_request::native_image_containerfile;
 
 /// The production runner and every helper have to come from the locked build.

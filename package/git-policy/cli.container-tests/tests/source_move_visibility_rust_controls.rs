@@ -1,5 +1,7 @@
 //! Direct Rust controls for source-move visibility branches the corpus reads indirectly.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::source_move_visibility_source_paths::without_level;
 use git_policy_cli_container_tests::source_move_visibility_taken_targets::a_retired_index_whose_child_still_stands;
 use git_policy_cli_container_tests::source_move_visibility_taken_targets::refuse_collisions;

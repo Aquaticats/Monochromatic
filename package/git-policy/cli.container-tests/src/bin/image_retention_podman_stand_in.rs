@@ -11,6 +11,10 @@
 //! // writeStandInNodePrograms({ folder, programs: { podman: '...' } });
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the JSON reader for the fixture outcome file.
 ///
 /// What:

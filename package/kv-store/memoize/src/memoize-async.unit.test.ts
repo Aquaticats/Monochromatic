@@ -1,3 +1,8 @@
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
 // The built memoize artifact imports @monochromatic-dev/kv-store-core's built entry,
 // whose ABSENT symbol must be the same instance the test store returns.
 import {
@@ -5,11 +10,6 @@ import {
   createStore,
   type Store,
 } from '@monochromatic-dev/kv-store-core';
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 
 import { memoizeAsync, } from '../dist/final/node/index.mjs';
 

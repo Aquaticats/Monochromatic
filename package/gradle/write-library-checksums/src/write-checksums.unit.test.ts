@@ -9,17 +9,18 @@
  */
 
 import {
+  describe,
+  expect,
+  it,
+  realHomePath,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
   BUILDS,
   gradleProgramOf,
   pathOf,
   run,
   startStandInSite,
 } from '@monochromatic-dev/gradle-switch-library-sites/testing';
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 import {
   glob,
   mkdir,
@@ -37,6 +38,9 @@ import {
 } from './checksum-file.ts';
 import { declarationsMoved, } from './declarations-moved.ts';
 import { writeChecksums, } from './write-checksums.ts';
+
+// The wrapper of a build downloads its Gradle into the Gradle folder of the real home, which holds tools of the machine.
+process.env.GRADLE_USER_HOME ??= realHomePath('.gradle',);
 
 /**
  How long one case may take. A case starts Gradle cold several times: on a computer with a load average of 243 the first

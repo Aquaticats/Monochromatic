@@ -4,12 +4,12 @@
  reject the whole text list it joins.
  */
 
-import { logger, } from '@monochromatic-dev/logger-core/ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { logger, } from '@monochromatic-dev/logger-core/ts';
 
 import { getOPMLTexts, } from '../dist/final/node/testing.mjs';
 

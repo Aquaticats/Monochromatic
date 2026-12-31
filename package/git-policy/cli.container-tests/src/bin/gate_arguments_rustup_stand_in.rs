@@ -2,6 +2,10 @@
 //! Records its argument array and answers from environment variables.
 //! Never reads a real toolchain or runs rustup.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the file opening builder for appending the argument log.
 ///
 /// What:

@@ -12,6 +12,10 @@
 //! // stand-in programs of stand-in-install-programs-for-tests.ts
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the shared stand-in call recorder.
 use git_policy_cli_container_tests::stand_in_program_calls_and_answers::append_record_line;
 /// Import the JSON serializer for recorded calls.
