@@ -15,6 +15,20 @@
 //!  so every user gets the same answer.
 //!  [The README](../README.md) lists what the crate holds and why.
 //!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `whitespace.rs`:
+//!   the ECMAScript whitespace set and the three trims.
+//! - `number.rs`:
+//!   the `Number(text)` conversion and the safe-integer predicates.
+//! - `json_string.rs`:
+//!   JSON string quoting with JavaScript's escapes.
+//! - `utf16_order.rs`:
+//!   UTF-16 code-unit order for comparison and sorting.
+//! - `math.rs`:
+//!   `Math.min` and `Math.max` with NaN and signed zero.
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // index.ts
