@@ -80,7 +80,9 @@ export async function makeTempDir(): Promise<TempDir> {
  Runs built command and captures output and process failure.
  
  @param args - Arguments passed after built command path.
- 
+
+ @param env - Optional child environment replacing the inherited one.
+
  @returns Exit code and exact output streams.
  
  @example
@@ -89,7 +91,13 @@ export async function makeTempDir(): Promise<TempDir> {
  ```
  */
 export async function runCli(
-  { args, }: { readonly args: readonly string[]; },
+  {
+    args,
+    env,
+  }: {
+    readonly args: readonly string[];
+    readonly env?: NodeJS.ProcessEnv;
+  },
 ): Promise<CliResult> {
   /**
    Built command subprocess with output captured as text.
@@ -100,7 +108,10 @@ export async function runCli(
       BIN_PATH,
       ...args,
     ],
-    { stdio: 'pipe', },
+    {
+      stdio: 'pipe',
+      env,
+    },
   );
   /**
    Exact stdout,
