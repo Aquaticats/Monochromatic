@@ -762,6 +762,7 @@ process.exit(0);
         await writeFile(join(targetRelease, 'other.d',), 'x',);
         await writeFile(join(targetRelease, 'deps/libmusic_player-abc.rlib',), 'x',);
         await writeFile(join(targetRelease, 'deps/libpaired_text-abc.rlib',), 'x',);
+        await writeFile(join(targetRelease, 'deps/libmonochromatic_audio_decode-abc.rlib',), 'x',);
         await writeFile(join(targetRelease, 'deps/search_core-abc.rlib',), 'x',);
         await writeFile(join(targetRelease, 'deps/search-core-abc.rlib',), 'x',);
         await writeFile(join(targetRelease, 'deps/libsearch_core-abc.rlib',), 'x',);
@@ -787,6 +788,9 @@ process.exit(0);
         ).toBe(false,);
         expect(
           await exists(join(targetRelease, 'deps/libpaired_text-abc.rlib',),),
+        ).toBe(false,);
+        expect(
+          await exists(join(targetRelease, 'deps/libmonochromatic_audio_decode-abc.rlib',),),
         ).toBe(false,);
         expect(
           await exists(join(targetRelease, 'deps/libmonochromatic_desktop_notification-abc.rlib',),),
