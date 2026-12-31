@@ -1530,6 +1530,26 @@ files(
 )
 
 files(
+    name="workspace_sources_package_compare-by_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
     name="workspace_sources_package_computer-load_core",
     sources=[
         "package/async-time/core/**",
@@ -7474,6 +7494,7 @@ adhoc_tool(
         "//package/cargo-shadow/cli:build",
         "//package/catalog-specifier/core-rust:build",
         "//package/caught-value/core:build",
+        "//package/compare-by/core:build",
         "//package/third-party-notices/core:build",
         "//package/chromapm/cli:build",
         "//package/claude-code-plugin/bash-output-filter:build",
@@ -7730,6 +7751,7 @@ adhoc_tool(
         "//package/async-time/core:watch.build",
         "//package/backup-path/cli:watch.build",
         "//package/caught-value/core:watch.build",
+        "//package/compare-by/core:watch.build",
         "//package/third-party-notices/core:watch.build",
         "//package/claude-code-plugin/bash-output-filter:watch.build",
         "//package/claude-code-plugin/claude-spawn:watch.build",
@@ -7901,6 +7923,7 @@ adhoc_tool(
         "//package/backup-path/cli:test.unit",
         "//package/cachyos-image/core:test.unit",
         "//package/caught-value/core:test.unit",
+        "//package/compare-by/core:test.unit",
         "//package/third-party-notices/core:test.unit",
         "//package/claude-code-plugin/bash-output-filter:test.unit",
         "//package/claude-code-plugin/claude-spawn:test.unit",
@@ -8288,6 +8311,7 @@ adhoc_tool(
         "//package/backup-path/cli:test.unit",
         "//package/cachyos-image/core:test.unit",
         "//package/caught-value/core:test.unit",
+        "//package/compare-by/core:test.unit",
         "//package/third-party-notices/core:test.unit",
         "//package/claude-code-plugin/bash-output-filter:test.unit",
         "//package/claude-code-plugin/claude-spawn:test.unit",
@@ -8687,6 +8711,7 @@ adhoc_tool(
         "//package/cargo-shadow/cli:lint",
         "//package/catalog-specifier/core-rust:lint",
         "//package/caught-value/core:lint",
+        "//package/compare-by/core:lint",
         "//package/third-party-notices/core:lint",
         "//package/chromapm/cli:lint",
         "//package/claude-code-plugin/bash-output-filter:lint",
@@ -9405,6 +9430,7 @@ adhoc_tool(
         "//package/backup-path/cli:format.oxlint",
         "//package/cachyos-image/core:format.oxlint",
         "//package/caught-value/core:format.oxlint",
+        "//package/compare-by/core:format.oxlint",
         "//package/third-party-notices/core:format.oxlint",
         "//package/claude-code-plugin/bash-output-filter:format.oxlint",
         "//package/claude-code-plugin/claude-spawn:format.oxlint",
