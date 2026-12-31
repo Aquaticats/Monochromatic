@@ -1838,6 +1838,10 @@ llama-cpu-cli \
   as in the wrapper's policy.
   A caller that judges a push passes `0` for the workspace presence byte,
   which checks specifiers by spelling only.
+  Deleted candidates and submodule entries are not sent,
+  as the wrapper's policy does not look at them,
+  and a caller whose workspace file changed sends every tracked manifest,
+  as that policy does.
 - `chromapm setup [--global] [--no-enable] [--unit-directory <folder>]`:
   writes the two systemd user units that start one store's cleanup pass when an install leaves the marker in that
   store,
