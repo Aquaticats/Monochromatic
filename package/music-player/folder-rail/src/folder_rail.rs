@@ -257,9 +257,37 @@ pub fn script_of(name: &str) -> RailScript {
 /// const isLatin = (c: string) => /[A-Za-zÀ-ɏ]/.test(c) || foldedLatinInitial(c) !== null;
 /// ```
 fn script_of_char(first: char) -> RailScript {
-    if ('À'..='ɏ').contains(&first) || folded_latin_initial(first).is_some() {
+    // What:     `first.is_ascii_alphabetic()` answers a plain A to Z or a to z letter without decomposing it.
+    // Why:      those letters make up most libraries and always file under Latin.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (/[A-Za-z]/.test(first)) return "latin";
+    // ```
+    if first.is_ascii_alphabetic() {
         return RailScript::Latin;
     }
+    // What:     `('À'..='ɏ').contains(&first)` catches the accented Latin block without decomposing it.
+    // Why:      those letters are Latin whether or not they have a plain base such as Ø.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (/[À-ɏ]/.test(first)) return "latin";
+    // ```
+    if ('À'..='ɏ').contains(&first) {
+        return RailScript::Latin;
+    }
+    // What:     the Japanese, Cyrillic, Greek and Hangul range tests run before the decomposition fallback.
+    // Why:      none of their characters decomposes to an ASCII base with a mark,
+    //           and skipping the decomposition keeps every non-Latin name cheap.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (/[぀-ヿ一-鿿ｦ-ﾝ]/.test(first)) return "jpn";
+    // if (/[Ѐ-ӿ]/.test(first)) return "cyrl";
+    // if (/[Ͱ-Ͽ]/.test(first)) return "grek";
+    // if (/[가-힯]/.test(first)) return "hang";
+    // ```
     if ('぀'..='ヿ').contains(&first)
         || ('一'..='鿿').contains(&first)
         || ('ｦ'..='ﾝ').contains(&first)
@@ -274,6 +302,18 @@ fn script_of_char(first: char) -> RailScript {
     }
     if ('가'..='힯').contains(&first) {
         return RailScript::Hangul;
+    }
+    // What:     `folded_latin_initial(first).is_some()` catches accented Latin letters above the Latin block
+    //           whose canonical decomposition starts with an ASCII letter and carries a mark.
+    // Why:      composed Vietnamese such as Ế belongs under its plain Latin letter (D216).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (foldedLatinInitial(first) !== null) return "latin";
+    // return "other";
+    // ```
+    if folded_latin_initial(first).is_some() {
+        return RailScript::Latin;
     }
     return RailScript::Other;
 }
@@ -382,6 +422,7 @@ fn cell_label_for(
 /// ```ts
 /// type RailCellIndices = { key: string; label: string; nameIndices: number[] };
 /// ```
+#[derive(Debug, PartialEq, Eq)]
 pub(crate) struct RailCellIndices {
     /// Unique key made from the script id and the label.
     pub key: String,
@@ -403,6 +444,7 @@ pub(crate) struct RailCellIndices {
 /// ```ts
 /// type RailSectionIndices = { script: RailScript; label: string; cells: RailCellIndices[] };
 /// ```
+#[derive(Debug, PartialEq, Eq)]
 pub(crate) struct RailSectionIndices {
     /// Writing system this section represents.
     pub script: RailScript,
@@ -481,15 +523,43 @@ fn rail_indices_from_initials<I: Iterator<Item = char>>(initials: I) -> Vec<Rail
     // const byScript: [number, string][][] = [[], [], [], [], [], []];
     // ```
     let mut by_script: [Vec<(u32, char)>; 6] = std::array::from_fn(|_| return Vec::new());
+    // What:     `classifications` maps each distinct leading character to its writing system and cell label.
+    // Why:      many folders share a first letter,
+    //           and computing the script and label once per distinct character avoids repeated decomposition.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const classifications = new Map<string, [RailScript, string]>();
+    // ```
+    let mut classifications: HashMap<char, (RailScript, String)> = HashMap::new();
     for (at, first) in initials.enumerate() {
-        // What:     `script_of_char(first)` picks the writing system from this leading character.
+        // What:     `classifications.entry(first).or_insert_with(...)` returns the cached classification, or computes
+        //           and stores it the first time this leading character is seen.
+        // Why:      the script and cell label depend only on the leading character, so repeated letters reuse one
+        //           answer.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const classified = classifications.get(first) ?? (() => {
+        //   const script = scriptOf(first);
+        //   const value = [script, cellLabelFor(first, script)];
+        //   classifications.set(first, value);
+        //   return value;
+        // })();
+        // ```
+        let classified = classifications.entry(first).or_insert_with(|| {
+            let script: RailScript = script_of_char(first);
+            let label: String = cell_label_for(first, script);
+            return (script, label);
+        });
+        // What:     `classified.0` reads the writing system half of the cached `(RailScript, String)` pair.
         // Why:      each name belongs to exactly one section.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const script = scriptOf(first);
+        // const script = classified[0];
         // ```
-        let script: RailScript = script_of_char(first);
+        let script: RailScript = classified.0;
         // What:     `u32::try_from(at).unwrap_or(u32::MAX)` converts the list position to the 32-bit
         //           unsigned integer the Kotlin `UInt` list carries, saturating at its largest value.
         // Why:      a rail is far smaller than four billion names, so the conversion never saturates.
@@ -520,19 +590,20 @@ fn rail_indices_from_initials<I: Iterator<Item = char>>(initials: I) -> Vec<Rail
         let mut labels: Vec<String> = Vec::new();
         let mut indices: Vec<Vec<u32>> = Vec::new();
         for (index, first) in &by_script[slot] {
-            // What:     `cell_label_for(*first, *script)` picks the cell label for this leading character.
-            // Why:      each writing system buckets names differently and this is the one place that decides it.
+            // What:     `&classifications[first].1` borrows the cached cell label for this leading character.
+            // Why:      the first pass already computed every distinct character's label,
+            //           so grouping reads it without decomposing the character again.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const label = cellLabelFor(first, script);
+            // const label = classifications.get(first)[1];
             // ```
-            let label: String = cell_label_for(*first, *script);
-            match positions.get(&label) {
+            let label: &String = &classifications[first].1;
+            match positions.get(label) {
                 Some(&position) => indices[position].push(*index),
                 None => {
                     positions.insert(label.clone(), labels.len());
-                    labels.push(label);
+                    labels.push(label.clone());
                     indices.push(vec![*index]);
                 }
             }
