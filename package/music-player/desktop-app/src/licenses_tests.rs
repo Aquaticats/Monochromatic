@@ -75,7 +75,7 @@ fn release_notices_name_the_metadata_source_and_decoder_authors() {
     );
     for text in [
         "package/audio-file-facts/core-rust/src",
-        "src/tag_dictionary.rs",
+        "src/standard_tag_table.rs",
         "Mozilla Public License",
         "Opus decoder and original authors",
         "Mata Network AAC, MP3 and Vorbis decoders",
@@ -397,7 +397,7 @@ fn the_notices_script_finds_its_files_under_a_path_with_a_space() {
         "no fixture path is percent-encoded: {stderr}"
     );
     let generated = notice_result.expect("the notices are written");
-    assert!(generated.contains("src/tag_dictionary.rs"));
+    assert!(generated.contains("src/standard_tag_table.rs"));
     assert!(
         generated.contains("https://github.com/Aquaticat/slint"),
         "the desktop notice intro names the Slint fork"
