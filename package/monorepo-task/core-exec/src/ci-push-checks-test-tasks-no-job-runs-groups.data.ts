@@ -133,7 +133,6 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
     reason: 'needs a graphics card, a sound server, a virtual machine or a desktop session',
     tasks: [
       '//package/codex-plugin/bash-limit:test.host',
-      '//package/music-player/desktop-app:test.e2e',
       '//package/zfs/request-to-openzfs-kernel-device:{e2e,test.guest-ownership}',
     ],
   },

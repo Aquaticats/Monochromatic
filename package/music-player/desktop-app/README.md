@@ -3650,9 +3650,16 @@ Each attempt runs on a thread of its own,
 so one that hangs holds nothing;
 no second attempt starts while it hangs.
 
-`src/engine_real_sound_tests.rs` (ignored by default) plays through a real sound server
-for a script to restart meanwhile;
-run it only against a server of its own.
+`src/engine_real_sound_tests.rs` (ignored by default) plays through a private PipeWire server that it starts and
+stops itself while the track plays;
+it never uses the sound server of a person's session.
+The ignored tests of `src/output_pipewire_private_server_tests.rs` and of `src/output_pipewire_tests.rs`
+(`an_output_that_was_lost_opens_no_further_stream`) each start such a server too,
+in a folder under `TMPDIR` short enough for a socket's name.
+Run them with
+`pants --no-pantsd export-codegen //package/music-player/desktop-app:test:sound`
+on a machine with PipeWire's programs installed;
+the `music-player-desktop-sound` push check runs the same task on every change to the player.
 
 ### When the folder goes away
 

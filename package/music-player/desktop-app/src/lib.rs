@@ -1383,6 +1383,14 @@ pub mod music_folder_cache;
 #[cfg(test)]
 mod test_scratch;
 
+/// A private PipeWire for the tests that need one.
+/// Why:
+/// the sound-output tests need a sound server of their own,
+/// and the engine's real-sound test uses the same one.
+#[cfg(all(test, target_os = "linux", not(feature = "alsa-fallback")))]
+#[path = "output_pipewire_private_server.rs"]
+pub(crate) mod private_server;
+
 /// What:
 /// `mod test_fixture;` finds a committed fixture file under the package (`src/test_fixture.rs`).
 /// Why:

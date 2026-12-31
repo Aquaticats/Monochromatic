@@ -2362,6 +2362,7 @@ no reviewer from another vendor has read it.
   The other jobs are the macOS and Windows jobs of the two host-evidence checks,
   the Android app check's job,
   the desktop player tests check's two jobs,
+  the desktop player's keyboard end-to-end check's job,
   the Windows firewall tests job and the Windows crate tests job.
 - each heavy Linux job installs only the tools its checks use:
   `heavy-linux` installs `cargo-shadow`,
@@ -2420,9 +2421,9 @@ no reviewer from another vendor has read it.
   `.github/workflows/music-player-tests-on-windows-and-mac.yml` holds one machine outside the slots,
   so a run that starts it shares 11 slots instead of 12.
   Fixed single-job slots and counted matrix slots both start at 0;
-  the three long single jobs hold slots 8 to 10,
-  while the short single jobs hold slots 0 to 7,
-  so the first eight matrix legs do not fall on the long single jobs' slots.
+  the four long single jobs hold slots 7 to 10,
+  while the short single jobs hold slots 0 to 6,
+  so the first seven matrix legs do not fall on the long single jobs' slots.
   Simulated with the job times of run 51937708363 plus four guard-inspection legs of two hours each,
   the old consecutive single-job slots gave a peak of 12 machines at once and an end after 201.4 minutes,
   and the spread slots give the same peak of 12 and an end after 200.3 minutes,
@@ -5800,6 +5801,82 @@ gh workflow run push-checks.yml --ref <branch> --field checks=music-player-deskt
 unchanged,
 red-night and no-record decisions.
 
+### The desktop player's keyboard end-to-end check
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-31,
+no review by another vendor has read it.
+
+`music-player-desktop-e2e` runs `//package/music-player/desktop-app:test.e2e`:
+it builds the desktop program and runs the whole keyboard suite of `package/music-player/desktop-e2e` in a nested Wayland
+compositor with PipeWire and software rendering.
+It runs on every push and request that changes the player or the keyboard runner,
+not only on the daily schedule or in a release.
+
+#### What selects the check
+
+The check's `reads` are the desktop inputs of `src/music-player-release-platform-inputs.ts`,
+the keyboard runner `package/music-player/desktop-e2e/`,
+and the four crates the desktop task declares beyond those inputs.
+The check narrows its shared inputs to its own workflow job,
+the two composite actions it uses,
+its step programs,
+the pnpm workspace files and the lock and root configuration files its build reads,
+so a change to another workflow or another check's program starts nothing.
+`ci-push-checks-catalogue.data.ts` names the list and
+`src/ci-push-checks-catalogue-coverage.unit.test.ts` holds the check to every input its task declares.
+
+`src/music-player-desktop-e2e-check.unit.test.ts` holds that a change to any desktop input,
+the keyboard runner or the check's own program starts it,
+and that a push runs it when the player changed.
+
+#### The job and its setup
+
+The job `music-player-desktop-e2e` runs on `ubuntu-24.04`,
+the runner the release job's setup and apt package names are proven on.
+It restores the release job's cargo and target cache,
+installs the pinned Rust toolchain,
+and runs `src/music-player-desktop-e2e-push-check.ts`,
+which enters `src/music-player-desktop-e2e-job.ts` in its Pants-task mode.
+That program installs the Ubuntu build libraries and suite packages,
+downloads and checks the locked nested compositor,
+starts the lingering user manager and the PipeWire null sink,
+and runs the Pants task with `E2E_GPU=software`.
+The `desktop-app` `BUILD` file forwards those variables into the task's step.
+A setup that did not come up ends the step red with a `SETUP FAILED:` line,
+and a red check ends it with `FAILED` lines last,
+as the release job's desktop end-to-end step does.
+
+#### The record and the run status
+
+The job carries the check's record step,
+its last step is the gate every other job with a check carries,
+and the status job reads its outcome.
+A branch check that runs only this check is:
+
+```sh
+# run from anywhere
+gh workflow run push-checks.yml --ref <branch> --field checks=music-player-desktop-e2e
+```
+
+The release workflow's `desktop-e2e` job still runs the same suite against the packed Linux x64 release file.
+The push check runs the suite for every change to the player,
+where the release runs it only before a release is built.
+
+#### The sound-output check
+
+`music-player-desktop-sound` runs `//package/music-player/desktop-app:test:sound`
+in the same job as the keyboard suite,
+so it reuses the runner's installed packages and toolchain without installing them twice.
+Its step `src/music-player-desktop-sound-push-check.ts` installs the same build libraries and suite packages,
+gives the tests a short folder under `RUNNER_TEMP` in `TMPDIR` for their private servers' sockets,
+and runs the ignored sound tests of the desktop player:
+they start their own PipeWire,
+WirePlumber and PulseAudio servers and never reach a person's session.
+A red task ends the step with a `FAILED music-player-desktop-sound:` line and keeps its log in
+`${{ runner.temp }}/desktop-sound-out`.
+
 ### The Kotlin linter's tests
 
 Status:
@@ -7064,6 +7141,8 @@ and the id in the step's name is what tells their records apart:
   and the state token the record step carries.
 - `ci-push-checks-music-player-desktop-tests-v1`:
   `music-player-desktop-tests`.
+- `ci-push-checks-music-player-desktop-e2e-v1`:
+  `music-player-desktop-e2e`.
 - `ci-push-checks-guard-inspections-v1`:
   `guard-inspections`,
   the cases the check chooser selected,

@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 
 /**
- The Linux x64 desktop end-to-end step of `.github/workflows/music-player-release.yml`: unpacks the packed release
- file this run built, brings up everything `package/music-player/desktop-e2e` needs on a GitHub runner, runs the
- whole suite against the unpacked program, and ends with the red checks as its last lines.
+ The Linux x64 desktop end-to-end step of `.github/workflows/music-player-release.yml` and of the desktop player's
+ keyboard end-to-end push check: brings up everything `package/music-player/desktop-e2e` needs on a GitHub runner, runs
+ the whole suite against the unpacked release file (the release job) or through the Pants task the push check runs,
+ and ends with the red checks as its last lines.
 
  The runner the job gives it is an ordinary user with a systemd user session already: no extra user is made, unlike
  the rented-machine trials that ran the suite as root for a user of their own. What this program adds is the Ubuntu
@@ -23,6 +24,7 @@
  @example
  ```bash
  node package/monorepo-task/core-exec/src/music-player-desktop-e2e-job.ts
+ node package/monorepo-task/core-exec/src/music-player-desktop-e2e-job.ts --pants-task
  ```
  */
 
@@ -60,7 +62,12 @@ import {
   installSuitePackages,
   magickShimFolder,
 } from './music-player-desktop-e2e-job-packages.ts';
+import { installDesktopSystemLibraries, } from './music-player-desktop-action-system-libraries.ts';
 import { bringUpUserSession, } from './music-player-desktop-e2e-job-session.ts';
+import {
+  PANTS_PROGRAM,
+  pantsExportCodegenArgsOf,
+} from './pants-task-invocation.ts';
 import { verdictOf, } from './music-player-desktop-e2e-job-verdict.ts';
 
 /**
@@ -104,39 +111,61 @@ type AttemptResult = {
 
  @param folders - Where the run unpacks, writes output and keeps scratch files
 
+ @param pantsTask - Whether the suite runs through the Pants task instead of the packed release file
+
  @returns Whether it passed and the lines to print last
 
  @example
  ```ts
- const result = await attemptStep({ version, runnerTemp, folders, });
+ const result = await attemptStep({ version, runnerTemp, folders, pantsTask: false, });
  ```
  */
 async function attemptStep(
   {
     folders,
+    pantsTask,
     runnerTemp,
     version,
   }: {
     readonly folders: StepFolders;
+    readonly pantsTask: boolean;
     readonly runnerTemp: string;
     readonly version: string;
   },
 ): Promise<AttemptResult> {
   try {
     /**
-     The packed file, asked for before anything is installed.
+     The program path the suite runs, unpacked from the packed file: empty in the Pants-task mode, where the task
+     builds the binary itself.
      */
-    const archive = await packedArchiveOf({ version, },);
-    await installSuitePackages();
-    /**
-     The program path the suite runs, unpacked from the packed file.
-     */
-    const program = await unpackPackedProgram({
-      archive,
-      version,
-      extracted: folders.extracted,
-    },);
-    say(`testing the packed program ${program} from ${archiveNameOf(version,)}`);
+    let program = '';
+    if (pantsTask) {
+      try {
+        await installDesktopSystemLibraries();
+      }
+      catch (error) {
+        throw new SetupFailedError(setupLineOf({
+          stage: 'the Ubuntu build libraries',
+          reason: error instanceof StepExitError
+            ? `apt-get ended with status ${String(error.status,)}; its output above names the failing package or mirror.`
+            : String(error,),
+        },),);
+      }
+      await installSuitePackages();
+    }
+    else {
+      /**
+       The packed file, asked for before anything is installed.
+       */
+      const archive = await packedArchiveOf({ version, },);
+      await installSuitePackages();
+      program = await unpackPackedProgram({
+        archive,
+        version,
+        extracted: folders.extracted,
+      },);
+      say(`testing the packed program ${program} from ${archiveNameOf(version,)}`);
+    }
     /**
      The locked compositor, by absolute path.
      */
@@ -176,30 +205,45 @@ async function attemptStep(
       .PATH
       ?? ''}`;
     /**
+     The environment the suite runs with: the session's user bus, the search path with the magick shim, the compositor,
+     software rendering and this run's output and scratch folders.
+     */
+    const suiteEnv = {
+      ...sessionEnv,
+      PATH: searchPath,
+      E2E_COMPOSITOR: compositor,
+      E2E_GPU: 'software',
+      E2E_OUT: folders.output,
+      E2E_TMP: folders.scratch,
+    };
+    /**
      What the suite left: its two streams, echoed as they arrived.
      */
-    const run = await runProgram({
-      file: process.execPath,
-      args: [
-        resolve('package/music-player/desktop-e2e/src/cli.ts',),
-        '--program',
-        program,
-        '--app-dir',
-        resolve('package/music-player/desktop-app',),
-      ],
-      captureStdout: true,
-      captureStderr: true,
-      echoCaptured: true,
-      cwd: process.cwd(),
-      env: {
-        ...sessionEnv,
-        PATH: searchPath,
-        E2E_COMPOSITOR: compositor,
-        E2E_GPU: 'software',
-        E2E_OUT: folders.output,
-        E2E_TMP: folders.scratch,
-      },
-    },);
+    const run = pantsTask
+      ? await runProgram({
+        file: PANTS_PROGRAM,
+        args: pantsExportCodegenArgsOf({ task: '//package/music-player/desktop-app:test.e2e', },),
+        captureStdout: true,
+        captureStderr: true,
+        echoCaptured: true,
+        cwd: process.cwd(),
+        env: suiteEnv,
+      },)
+      : await runProgram({
+        file: process.execPath,
+        args: [
+          resolve('package/music-player/desktop-e2e/src/cli.ts',),
+          '--program',
+          program,
+          '--app-dir',
+          resolve('package/music-player/desktop-app',),
+        ],
+        captureStdout: true,
+        captureStderr: true,
+        echoCaptured: true,
+        cwd: process.cwd(),
+        env: suiteEnv,
+      },);
     /**
      The suite's combined output, kept beside its screenshots.
      */
@@ -241,20 +285,23 @@ async function attemptStep(
 }
 
 /**
- Runs the whole step: unpack, bring up, run the suite, and print the verdict last.
+ Runs the whole step: bring up, run the suite, and print the verdict last.
+
+ @param pantsTask - Whether the suite runs through the Pants task against this checkout instead of the packed release
+   file
 
  @throws {@link StepExitError} With status 1 when a setup stage failed or a check is red, after its lines were printed
 
  @example
  ```ts
- await runDesktopE2e();
+ await runDesktopE2eStep({ pantsTask: false });
  ```
  */
-async function runDesktopE2e(): Promise<void> {
+export async function runDesktopE2eStep({ pantsTask }: { readonly pantsTask: boolean; },): Promise<void> {
   /**
-   Product version the packed file publishes.
+   Product version the packed file publishes, read in the release mode alone.
    */
-  const version = requiredEnvironment('VERSION',);
+  const version = pantsTask ? '' : requiredEnvironment('VERSION',);
   /**
    The runner's temporary folder.
    */
@@ -289,6 +336,7 @@ async function runDesktopE2e(): Promise<void> {
    */
   const result = await attemptStep({
     folders,
+    pantsTask,
     runnerTemp,
     version,
   },);
@@ -316,4 +364,10 @@ async function runDesktopE2e(): Promise<void> {
     throw new StepExitError(1,);
 }
 
-await runStep(runDesktopE2e,);
+if (import.meta.main) {
+  await runStep(async function runDesktopE2e() {
+    await runDesktopE2eStep({ pantsTask: process.argv
+      .slice(2,)
+      .includes('--pants-task',), },);
+  },);
+}
