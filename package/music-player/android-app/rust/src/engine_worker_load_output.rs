@@ -102,7 +102,6 @@ use super::{
 /// ```
 use std::time::Instant;
 
-
 /// What:
 ///      `pub(super) struct NativeLoadOutput<'worker, O: AudioOutput> { ... }`.
 ///  `'worker` names how long the borrows last,
