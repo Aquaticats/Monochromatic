@@ -150,7 +150,7 @@ fn the_shared_glob_character_rule_matches_every_captured_scope() {
         let scopes: Vec<String> = strings(&input["scopes"]);
         let refused_as_glob: bool = test_case["expected"]["error"]["message"]
             .as_str()
-            .is_some_and(|message| message.contains(" is a glob;"));
+            .is_some_and(|message| return message.contains(" is a glob;"));
         for scope in scopes {
             assert_eq!(
                 holds_glob_character(scope.as_str()),
