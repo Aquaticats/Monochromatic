@@ -257,6 +257,12 @@ fn pnpm_store_follows_pnpm_on_every_platform() {
     std::fs::write(fixture.path().join("pnpm-workspace.yaml"), "")
         .expect("isolate the fixture from a workspace above it");
     let home_text: String = home.to_string_lossy().into_owned();
+    /* These folders stand beside the project,
+     * because pnpm moves a default store that is on another file system than the project. */
+    let pnpm_home: PathBuf = fixture.path().join("pnpm");
+    let pnpm_home_text: String = pnpm_home.to_string_lossy().into_owned();
+    let data_home: PathBuf = fixture.path().join("xdg");
+    let data_home_text: String = data_home.to_string_lossy().into_owned();
     for (platform, pairs, expected) in [
         (
             Platform::Unix,
@@ -270,22 +276,28 @@ fn pnpm_store_follows_pnpm_on_every_platform() {
         ),
         (
             Platform::Unix,
-            vec![("HOME", home_text.as_str()), ("PNPM_HOME", "/pnpm")],
-            PathBuf::from("/pnpm/store"),
+            vec![
+                ("HOME", home_text.as_str()),
+                ("PNPM_HOME", pnpm_home_text.as_str()),
+            ],
+            pnpm_home.join("store"),
         ),
         (
             Platform::Unix,
             vec![
                 ("HOME", home_text.as_str()),
-                ("PNPM_HOME", "/pnpm"),
-                ("XDG_DATA_HOME", "/xdg"),
+                ("PNPM_HOME", pnpm_home_text.as_str()),
+                ("XDG_DATA_HOME", data_home_text.as_str()),
             ],
-            PathBuf::from("/pnpm/store"),
+            pnpm_home.join("store"),
         ),
         (
             Platform::Unix,
-            vec![("HOME", home_text.as_str()), ("XDG_DATA_HOME", "/xdg")],
-            PathBuf::from("/xdg/pnpm/store"),
+            vec![
+                ("HOME", home_text.as_str()),
+                ("XDG_DATA_HOME", data_home_text.as_str()),
+            ],
+            data_home.join("pnpm").join("store"),
         ),
         (
             Platform::MacOs,
