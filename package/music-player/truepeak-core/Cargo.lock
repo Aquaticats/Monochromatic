@@ -259,6 +259,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "monochromatic-file-read-ahead"
 version = "0.1.0"
 dependencies = [
@@ -740,6 +744,7 @@ dependencies = [
  "arc-swap",
  "getrandom",
  "monochromatic-audio-decode",
+ "monochromatic-empty-home",
  "monochromatic-file-read-ahead",
  "monochromatic-time-growth-with-input-size",
  "monochromatic-waiting-in-tests",

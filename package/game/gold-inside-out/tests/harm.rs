@@ -1,5 +1,8 @@
 //! Everything that has a hull shows how much of it is left,
 //! and showing it changes nothing in the game.
+
+use monochromatic_empty_home as _;
+
 use bevy::prelude::*;
 use gold_inside_out::game::bot::Bot;
 use gold_inside_out::game::foes::{Foe, FoeKind};

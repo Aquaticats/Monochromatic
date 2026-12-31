@@ -59,6 +59,8 @@ monochromatic-pattern-for-the-whole-text = { path = "../../pattern-for-the-whole
 monochromatic-putting-a-hook-into-every-shell = { path = "../../putting-a-hook-into-every-shell/core-rust", version = "=0.1.0-alpha.1" }
 
 [dev-dependencies]
+# Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
+monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
 # Real bash, zsh, fish and PowerShell sessions through a pseudo-terminal in the hook tests.
 portable-pty = { workspace = true }
 

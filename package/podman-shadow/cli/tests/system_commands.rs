@@ -3,6 +3,8 @@
 //! an agent is refused while a container runs or while podman cannot say,
 //! and the command runs when no container runs or when a person started it.
 
+use monochromatic_empty_home as _;
+
 #[path = "support/world.rs"]
 mod world;
 

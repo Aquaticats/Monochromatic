@@ -11,6 +11,8 @@
 //! // tests/shell_prompt_escaping_rules.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the closed set of shells whose prompt can receive text.
 /// What:
 /// `PromptShell` names bash,

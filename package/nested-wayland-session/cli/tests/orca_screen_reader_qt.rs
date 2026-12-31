@@ -6,6 +6,8 @@
 //! then presses `Tab` through the session and checks that both buttons and the return to the first
 //! are spoken and exposed as focused.
 
+use monochromatic_empty_home as _;
+
 /// Imports the result channel for the test.
 use anyhow::Result;
 

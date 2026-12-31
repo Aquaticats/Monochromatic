@@ -5,6 +5,8 @@
 //! and the controls show that nothing is said about a visible folder,
 //! without a pause process and for help.
 
+use monochromatic_empty_home as _;
+
 #[path = "support/world.rs"]
 mod world;
 

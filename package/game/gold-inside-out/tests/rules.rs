@@ -1,5 +1,8 @@
 //! The rules,
 //! checked without a window.
+
+use monochromatic_empty_home as _;
+
 use bevy::prelude::*;
 use gold_inside_out::game::foes::{Foe, FoeKind};
 use gold_inside_out::game::flight::{Air, Frame, weight};

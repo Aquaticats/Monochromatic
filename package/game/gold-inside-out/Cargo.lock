@@ -3044,6 +3044,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "monochromatic-game-gold-inside-out"
 version = "0.1.0"
 dependencies = [
@@ -3054,6 +3058,7 @@ dependencies = [
  "image",
  "libc",
  "libloading",
+ "monochromatic-empty-home",
  "naga",
  "wgpu",
 ]

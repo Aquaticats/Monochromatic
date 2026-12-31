@@ -10,6 +10,10 @@
 //!  Usage:
 //! `truepeak-core-collect <music-root> <out.jsonl> [bin_seconds] [workers]`.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Imports the work queue shared across decode threads.
 use std::collections::VecDeque;
 /// Imports process arguments.

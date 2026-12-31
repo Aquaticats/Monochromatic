@@ -43,6 +43,10 @@
 // ```
 #![cfg(unix)]
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the name of a clock.
 /// What:
 ///     `rustix` is a widely used library that calls the operating system's own functions

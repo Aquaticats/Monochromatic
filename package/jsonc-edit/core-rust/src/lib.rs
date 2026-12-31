@@ -21,6 +21,10 @@
 //! import { parseJsonc, jsoncStringify } from '@monochromatic-dev/jsonc-edit-core-ts';
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///      The crate's public failure types.
 /// Why:

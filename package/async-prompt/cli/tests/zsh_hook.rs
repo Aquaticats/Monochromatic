@@ -20,6 +20,8 @@
 //! // tests/zsh_hook.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 mod zsh_hook_fixtures;
 
 /// Import the file functions.

@@ -21,6 +21,7 @@ dependencies = [
 name = "browser-selector-shared-by-client-and-server"
 version = "0.1.0"
 dependencies = [
+ "monochromatic-empty-home",
  "rustix",
  "sha2",
 ]
@@ -96,6 +97,10 @@ name = "linux-raw-sys"
 version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
+
+[[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "rustix"

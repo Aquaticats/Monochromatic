@@ -7,6 +7,8 @@
 //! The hook depends on the exact layout of the answer,
 //! and on every failure meaning that the line runs as typed.
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 /// Import the file functions.

@@ -14,6 +14,10 @@
 //! // index.ts: export * from './folders_child_processes_and_sinks_a_test_throws_away/mod';
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// The one folder of this crate,
 /// whose index names its files in the order one may use the next.
 pub mod folders_child_processes_and_sinks_a_test_throws_away;

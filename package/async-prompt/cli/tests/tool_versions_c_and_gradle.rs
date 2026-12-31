@@ -12,6 +12,8 @@
 //! Each reader's branches must be exercised with fixture folders and stand-in commands,
 //! never with this machine's real toolchains or home.
 
+use monochromatic_empty_home as _;
+
 mod c_gradle_terraform_package_fixtures;
 
 use std::fs;

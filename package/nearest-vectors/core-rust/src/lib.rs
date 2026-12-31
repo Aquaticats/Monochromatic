@@ -31,6 +31,10 @@
 //! export { Vectors } from './vector_collection.ts';
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 // `mod name;` pulls the sibling file into the crate; without `pub` it stays private to the crate.
 /// The refusal type every fallible operation returns.
 mod error;

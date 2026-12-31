@@ -4,6 +4,8 @@
 //! Why:
 //!  the committed driver threw ENOENT on every run because that path list was absent from the repository.
 
+use monochromatic_empty_home as _;
+
 use std::fs;
 use std::path::{
     Path,

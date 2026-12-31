@@ -4,6 +4,8 @@
 //!  how a pile of them is capped,
 //!  and how tall a block is.
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///  Import the production row rules and the diagnostic records they consume.
 /// Why:

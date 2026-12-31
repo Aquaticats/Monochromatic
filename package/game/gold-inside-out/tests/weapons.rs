@@ -2,6 +2,9 @@
 //! bullets that bounce,
 //! lightning that jumps,
 //! and pilots that make use of it.
+
+use monochromatic_empty_home as _;
+
 use bevy::prelude::*;
 use gold_inside_out::game::arms::Look;
 use gold_inside_out::game::foes::{Foe, FoeKind};

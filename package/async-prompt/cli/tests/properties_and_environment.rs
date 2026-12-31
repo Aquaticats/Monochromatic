@@ -8,6 +8,8 @@
 //! Why:
 //! The record names each of these sources and where Starship read a different value.
 
+use monochromatic_empty_home as _;
+
 mod google_cloud_fixtures;
 
 /// Import the borrowed and owned path types.

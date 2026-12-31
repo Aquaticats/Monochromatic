@@ -12,6 +12,8 @@
 //! // async-dependency-detection.test.ts: spawn the built rust-cli-fy against dependency graph fixtures
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///     Fixture builders and the tool runner shared by the integration tests.
 /// Why:

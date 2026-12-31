@@ -10,6 +10,10 @@ readme = "README.md"
 repository = "https://github.com/Aquaticats/Monochromatic.git"
 description = "Moves a file to the system's trash and puts it back under its old name, never over another file."
 
+[dev-dependencies]
+# Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
+monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
+
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }
 disallowed_methods = "deny"

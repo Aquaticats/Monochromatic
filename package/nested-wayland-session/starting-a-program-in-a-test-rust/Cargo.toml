@@ -24,6 +24,10 @@ description = "Starts a built program in the repository's headless nested Waylan
 # Takes the turns of the window tests and judges their ratio (src/comparing_first_windows.rs).
 monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
 
+[dev-dependencies]
+# Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
+monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
+
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }
 disallowed_methods = "deny"

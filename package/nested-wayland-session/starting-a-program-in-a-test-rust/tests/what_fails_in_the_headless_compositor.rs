@@ -10,6 +10,8 @@
 //! which builds the compositor first.
 //! The window tests of the terminal and of the file manager cover a program that does what it should.
 
+use monochromatic_empty_home as _;
+
 /// The crate under test.
 /// What:
 ///     `use ... as headless;` brings the whole crate in under a shorter name.

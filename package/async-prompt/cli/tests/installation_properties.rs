@@ -9,6 +9,8 @@
 //! `gcloud` loads `$SDK_ROOT/properties` before the active configuration file,
 //! and the record names that file as a source Starship did not read.
 
+use monochromatic_empty_home as _;
+
 mod google_cloud_fixtures;
 
 /// Import the owned path type and borrowed path type.

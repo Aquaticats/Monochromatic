@@ -1,5 +1,7 @@
 //! Pin the plain matcher's deliberate differences from captured Chrome find-in-page results.
 
+use monochromatic_empty_home as _;
+
 /// The production matching function,
 ///  not a parallel reimplementation of its pattern construction.
 use ide_app::find::{

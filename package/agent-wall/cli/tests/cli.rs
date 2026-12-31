@@ -1,6 +1,8 @@
 //! Exercise the installed interface through child processes,
 //! including real service restart and PID lookup.
 
+use monochromatic_empty_home as _;
+
 use std::path::Path;
 use std::process::{
     Child,

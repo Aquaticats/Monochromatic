@@ -6,6 +6,8 @@
 //! The design says a prompt without a change starts no program;
 //! this measures that each check stays a few builtin tests and no program start.
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 use std::fs;

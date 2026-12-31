@@ -4,6 +4,8 @@
 //! a removing pass would judge this computer's own pause processes;
 //! whole passes are tested over stand-ins in `src/lean/pass_tests.rs`.
 
+use monochromatic_empty_home as _;
+
 use std::process::{
     Command,
     Output,

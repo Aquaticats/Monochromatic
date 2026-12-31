@@ -22,6 +22,10 @@
 //! for (const path of process.argv.slice(2)) console.log(resolveFsId(path));
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///     The parsed options,
 ///     as the fields of one struct.

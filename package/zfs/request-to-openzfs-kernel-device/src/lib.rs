@@ -28,6 +28,10 @@
 //! import { snapshot, destroySnaps, nvlist } from '@monochromatic-dev/zfs-request-to-openzfs-kernel-device';
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// The start-time compatibility gate's layout half.
 pub mod compatibility_check;
 /// The open `/dev/zfs` handle and the live calls it carries.

@@ -6,6 +6,8 @@
 //!  so the offline evidence and the runtime bones seeds could drift apart without anything failing;
 //!  one walk has to produce both.
 
+use monochromatic_empty_home as _;
+
 use std::fs;
 use std::path::{
     Path,

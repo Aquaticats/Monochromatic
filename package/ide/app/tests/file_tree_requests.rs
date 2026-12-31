@@ -1,5 +1,7 @@
 //! Directory requests are single-use identities independent of document revisions and path reuse.
 
+use monochromatic_empty_home as _;
+
 /// Opaque read requests carry native paths while snapshots retain dirent ordering.
 use ide_app::{
     file_tree::FileTree,

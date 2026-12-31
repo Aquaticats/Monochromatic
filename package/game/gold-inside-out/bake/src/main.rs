@@ -8,6 +8,11 @@
 //! from the picture (rg),
 //! its depth (b) and its glow (a).
 //! The game lights them live.
+
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 use bake::models::{Model, Views, all};
 use bake::{draw, frame_basis};
 use glam::vec3;

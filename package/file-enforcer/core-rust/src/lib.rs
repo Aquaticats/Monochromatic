@@ -14,6 +14,10 @@
 //! import { runRules, startServer } from '@monochromatic-dev/file-enforcer-core-rust';
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///  `diagnostic` holds `Diagnostic`,
 /// one failure or warning with a stable code,

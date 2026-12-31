@@ -9,6 +9,8 @@
 //! // tests/visible_text_for_a_terminal.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the visible-name function under test.
 /// What:
 /// `visible` is the function in this package that replaces characters a terminal would obey or hide

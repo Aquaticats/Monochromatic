@@ -12,6 +12,10 @@
 //! // process.exit(0);
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///     `main` is the process entry point,
 ///     and its empty body returns the success status.

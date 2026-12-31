@@ -20,6 +20,10 @@ readme = "README.md"
 repository = "https://github.com/Aquaticats/Monochromatic.git"
 description = "What a program that installs its own user unit needs: asking the user manager without ever reloading it, making it let go of an older copy of a unit, and saying what runs when it will not."
 
+[dev-dependencies]
+# Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
+monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
+
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }
 disallowed_methods = "deny"

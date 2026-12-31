@@ -6,6 +6,8 @@
 //! The brief asks how much longer an ordinary call gets;
 //! the comparison takes turns so host load moves both arms together.
 
+use monochromatic_empty_home as _;
+
 #[path = "support/world.rs"]
 mod world;
 

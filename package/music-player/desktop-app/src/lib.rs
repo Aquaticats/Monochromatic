@@ -3,6 +3,10 @@
 //!  keeping the logic in a library lets the pure parts (queue,
 //!  session) be unit-tested without any audio or GUI.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///      `pub mod command;` declares and re-exports the `command` module
 ///           (the file `src/command.rs`).

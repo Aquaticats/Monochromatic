@@ -5,6 +5,8 @@
 //!  a failed decode still writes the audio it got to stdout,
 //!  so dropping ffmpeg's exit status recorded the partial audio as a complete track with a wrong full peak.
 
+use monochromatic_empty_home as _;
+
 use std::env;
 use std::ffi::OsString;
 use std::fs;

@@ -11,6 +11,8 @@
 //! `native/tall_selection_tests.rs` shows the pixels.
 //! No window is opened.
 
+use monochromatic_empty_home as _;
+
 /// The palette of the tile:
 /// black text and red selected text.
 use ide_app::code_colors::CodeColors;

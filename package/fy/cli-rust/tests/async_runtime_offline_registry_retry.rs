@@ -9,6 +9,8 @@
 //! // async-runtime-offline-registry-retry.test.ts: call old Tokio before and after once_cell is cached
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///     Fixture builders and the tool runner shared by the integration tests.
 /// Why:

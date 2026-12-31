@@ -13,6 +13,8 @@
 //! // embedAgainstServer.test.ts: fixture repo, loopback HTTP server, built duplicate-prose binary
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the public constants and entry point value the tests use.
 /// What:
 ///     The API key variable,

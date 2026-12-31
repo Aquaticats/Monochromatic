@@ -3293,6 +3293,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "monochromatic-file-read-ahead"
 version = "0.1.0"
 dependencies = [
@@ -3466,6 +3470,7 @@ dependencies = [
  "monochromatic-disk-stored-names",
  "monochromatic-drive-answer",
  "monochromatic-drive-unmount-notice",
+ "monochromatic-empty-home",
  "monochromatic-file-read-ahead",
  "monochromatic-fs-id",
  "monochromatic-media-controls",

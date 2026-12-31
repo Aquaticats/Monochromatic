@@ -6,6 +6,8 @@
 //!  and the guard that cuts a frame to the limit when the lines are taller than the map the caller chose its clip from.
 //! No window is opened.
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///  `#[path = "..."]` names the file a module is read from;
 ///  this test crate's parts live under `tests/raster_limit/`.

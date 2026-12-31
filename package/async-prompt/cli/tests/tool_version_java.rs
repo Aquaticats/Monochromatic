@@ -15,6 +15,8 @@
 //! // tests/tool_version_java.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 mod tool_version_fixtures;
 
 /// Import the function under test and its answer type.

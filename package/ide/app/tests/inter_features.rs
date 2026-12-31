@@ -1,5 +1,7 @@
 //! Audit the embedded Inter faces through the same Parley/fontique stack used by Slint.
 
+use monochromatic_empty_home as _;
+
 /// Slint's shared-parley shaping path uses these same family,
 ///  size,
 ///  and weight properties.

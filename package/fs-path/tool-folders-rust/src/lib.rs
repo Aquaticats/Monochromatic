@@ -7,6 +7,10 @@
 //! the environment and the home folder are inputs,
 //! so every system is tested on Linux.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the borrowed operating-system text of tools,
 /// environment values and the home folder.
 /// What:

@@ -5,6 +5,10 @@
 //! Two spellings of one injection-safety policy drift silently,
 //! and the fixture would then exercise an encoder that the hook rewrite never uses.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 /// `pub` exposes the function to the binary and to the integration tests;
 /// `&str` borrows text and the returned `String` owns the quoted copy.

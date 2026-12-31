@@ -223,6 +223,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "monochromatic-media-controls"
 version = "0.1.0"
 dependencies = [
@@ -230,6 +234,7 @@ dependencies = [
  "dispatch2",
  "futures-util",
  "monochromatic-desktop-notification",
+ "monochromatic-empty-home",
  "monochromatic-waiting-in-tests",
  "objc2",
  "objc2-media-player",

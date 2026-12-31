@@ -5,6 +5,8 @@
 //!  drop-file,
 //!  and session verbs added in 0.4.0 parse exactly and fail whole on bad input.
 
+use monochromatic_empty_home as _;
+
 /// The wire parser is the same interface the Unix control socket consumes.
 use std::path::PathBuf;
 

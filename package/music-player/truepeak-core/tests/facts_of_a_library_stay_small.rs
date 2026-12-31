@@ -10,6 +10,8 @@
 //! and well below what the layouts before it took.
 #![cfg(feature = "service")]
 
+use monochromatic_empty_home as _;
+
 use std::alloc::{
     GlobalAlloc,
     Layout,

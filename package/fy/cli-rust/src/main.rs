@@ -70,6 +70,10 @@
 //! // rust-cli-fy.ts: parse the command line, then run one call or listing.
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///     Checks and resolves the generated call's copied Cargo.lock inside its entry folder.
 /// Why:

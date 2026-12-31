@@ -9,6 +9,11 @@
 //! the beat it is done.
 //! `real` asks for real time,
 //! `long` then works for too long on purpose.
+
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 use bevy::prelude::*;
 use bevy::state::app::StatesPlugin;
 use bevy::time::TimeUpdateStrategy;

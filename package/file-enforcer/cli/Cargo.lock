@@ -827,6 +827,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "monochromatic-file-enforcer"
 version = "0.1.3-alpha.15"
 dependencies = [
@@ -851,6 +855,7 @@ dependencies = [
  "libc",
  "monochromatic-browserslist",
  "monochromatic-dependency-catalog",
+ "monochromatic-empty-home",
  "monochromatic-file-enforcer",
  "monochromatic-xml-edit",
  "serde_json",

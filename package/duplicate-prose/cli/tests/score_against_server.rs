@@ -13,6 +13,8 @@
 //! // scoreAgainstServer.test.ts: fixture repo, loopback HTTP server, built duplicate-prose binary
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the statement cutter for the statement-step tests.
 /// What:
 ///     `statements_of_place` cuts one place text into the statements step 5 asks;

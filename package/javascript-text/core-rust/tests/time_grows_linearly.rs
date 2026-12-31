@@ -6,6 +6,8 @@
 //! describe('the time of the text rules', () => { ... });
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// The text rules under test.
 ///
 /// In TS you'd write (pseudocode):

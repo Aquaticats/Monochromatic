@@ -3,6 +3,9 @@
 //! and an engine that has to carry it drinks.
 //! And
 //! that the warnings about it come in time.
+
+use monochromatic_empty_home as _;
+
 use bevy::prelude::*;
 use gold_inside_out::game::bot::Bot;
 use gold_inside_out::game::foes::Foe;

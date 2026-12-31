@@ -10,6 +10,10 @@
 //! // src/index.ts
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Starts a child again when the kernel refuses it for lack of processes,
 /// and keeps what a child writes in two anonymous files,
 /// so that output outlives the command that started the child and no reader has to wait for it.

@@ -1,5 +1,7 @@
 //! Build-only asset preparation must not write ordinary user configuration.
 
+use monochromatic_empty_home as _;
+
 /// Capture the real helper's output without invoking a shell or a GUI.
 use std::process::Command;
 

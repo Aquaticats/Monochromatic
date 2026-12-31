@@ -4,6 +4,8 @@
 //! Why:
 //! No verdict here depends on how fast a computer is.
 
+use monochromatic_empty_home as _;
+
 /// Import the span of time.
 /// What:
 ///     `Duration` is an amount of time in Rust's standard library.

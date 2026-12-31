@@ -28,6 +28,10 @@
 //! export * from './doing_what_is_asked';
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Writes lines for the person or for the log of the system.
 pub mod telling_the_person;
 

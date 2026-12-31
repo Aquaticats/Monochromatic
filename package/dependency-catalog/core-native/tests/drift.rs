@@ -15,6 +15,8 @@
 //! expect(result.manifests.get(path)).toBe(typescriptOutput);
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Imports `monochromatic_dependency_catalog::{Change, ManifestFile, SyncInput, SyncOutput, check, sync}`.
 use monochromatic_dependency_catalog::{
     Change,

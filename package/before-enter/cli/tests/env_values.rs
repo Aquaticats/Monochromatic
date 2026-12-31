@@ -8,6 +8,8 @@
 //! The written line must reach the program with the exact bytes,
 //! and a condition must see that same value.
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 /// Import the way to start another program.

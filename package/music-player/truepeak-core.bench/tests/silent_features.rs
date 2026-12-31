@@ -6,6 +6,8 @@
 //!  and a non-finite dB value serialized as JSON `null`,
 //!  which readers silently turn into zero or NaN.
 
+use monochromatic_empty_home as _;
+
 use std::fs;
 use std::path::{
     Path,

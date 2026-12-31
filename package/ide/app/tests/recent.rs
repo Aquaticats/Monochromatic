@@ -1,5 +1,7 @@
 //! Consumer tests for the explicitly required Ctrl+digit navigation contract.
 
+use monochromatic_empty_home as _;
+
 /// Import production history and key decoding,
 ///  plus owned test paths.
 use ide_app::recent::{

@@ -4,6 +4,8 @@
 //! Ignored by default:
 //! it builds a million names.
 
+use monochromatic_empty_home as _;
+
 /// Import the search index the Android app and the desktop share.
 /// What:
 ///     `SearchIndexParts` holds a library's paths and the tables that answer a search.

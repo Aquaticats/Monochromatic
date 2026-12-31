@@ -3,6 +3,8 @@
 //! The session hosts Chromium on a local `data:` page with a throwaway profile and a blocking proxy.
 //! The test asserts that Orca speaks the page title and the focused button.
 
+use monochromatic_empty_home as _;
+
 /// Imports the shared browser session harness.
 mod orca_browser_support;
 

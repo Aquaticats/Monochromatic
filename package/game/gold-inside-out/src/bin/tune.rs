@@ -4,6 +4,11 @@
 //! In two games of three the plane is all by itself,
 //! and
 //! in the third a Kestrel is bought to fly along (a Tempest for the Kestrel).
+
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 use gold_inside_out::game::{pilot::{STYLES, Style}, planes::*};
 use gold_inside_out::trial::{Squad, average, many};
 use gold_inside_out::world::{level::Level, terrain::Terrain};

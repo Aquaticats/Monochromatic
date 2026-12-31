@@ -14,6 +14,8 @@
 //! // describe('wfwc', () => { /* spawnSync(builtWfwc, words); read status, stdout, stderr */ });
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the Windows-only settings of a program start.
 /// What:
 ///     `std` is the library that ships with Rust.

@@ -17,6 +17,8 @@
 //! import * as fixtures from './minimap_scene/fixtures';
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "minimap_scene/fixtures.rs"]
 mod fixtures;
 

@@ -2,6 +2,9 @@
 //! Whoever changes a number finds out here when a plane becomes cheaper than
 //! what it is sent to wreck,
 //! or a wreck pays more than scrap.
+
+use monochromatic_empty_home as _;
+
 mod common;
 use common::*;
 use gold_inside_out::game::bot::{Bot, BotPlugin};

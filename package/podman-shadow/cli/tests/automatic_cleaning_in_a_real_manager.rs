@@ -15,6 +15,8 @@
 //! The outer test starts one rootless container whose own systemd user manager runs the scenarios,
 //! then the same test binary runs again inside with its scenarios.
 
+use monochromatic_empty_home as _;
+
 #[path = "support/service_manager_container.rs"]
 mod container;
 #[path = "support/service_manager_fixture.rs"]

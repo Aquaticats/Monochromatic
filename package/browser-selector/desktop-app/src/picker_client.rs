@@ -32,6 +32,10 @@
 //! - `picker_client.rs`:
 //!   this file.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// The identity of this build.
 /// What:
 ///     `mod name;` makes the file of that name part of this program;

@@ -9,6 +9,8 @@
 //! `cargo nextest run --release --all-features --run-ignored only --no-capture -E 'test(intake)'`.
 #![cfg(feature = "uniffi")]
 
+use monochromatic_empty_home as _;
+
 /// Import the index object the Android app calls.
 /// What:
 ///     `SharedSearchIndex` is what the app's Kotlin code holds,

@@ -3,6 +3,11 @@
 //! first a coarse look for each square of pixels,
 //! then every pixel from there.
 //! `raycount [width of the land in pixels, 3840] [side of a square, 8] [level at which pixels start, 2]`
+
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 use bevy::math::{Vec2, Vec3, vec2};
 use gold_inside_out::{render::View, world::{level::Level, terrain::*}};
 

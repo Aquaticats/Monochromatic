@@ -23,6 +23,10 @@
 //! export { type Pattern, type Place } from './place_and_pattern.ts';
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 // `mod name;` pulls the file `name.rs` into the crate; without it the file is not compiled.
 /// The gaps of one stretch.
 mod a_stretch;

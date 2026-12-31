@@ -8,6 +8,8 @@
 //! // tests/each_written_line_is_loaded_by_its_real_shell.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// What:
 /// The folder,
 /// fake program and real shells of these tests.

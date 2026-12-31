@@ -14,6 +14,8 @@
 // The measured clock exists on Unix only, so this file is empty elsewhere.
 #![cfg(unix)]
 
+use monochromatic_empty_home as _;
+
 /// Import the record of one measurement.
 /// What:
 ///     `Growth` is the record `measure_growth` returns.

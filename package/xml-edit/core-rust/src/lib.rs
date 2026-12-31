@@ -19,6 +19,10 @@
 //! const edited = parseXml(source).setAttribute(id, 'value', '{"a": 1}');
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 /// Character classes from the XML 1.0 grammar.
 /// Why:

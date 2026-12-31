@@ -1,6 +1,9 @@
 //! The gamepad,
 //! the mouse and fingers on a screen,
 //! from the press to what the plane does.
+
+use monochromatic_empty_home as _;
+
 mod common;
 use bevy::ecs::message::Messages;
 use bevy::input::gamepad::*;

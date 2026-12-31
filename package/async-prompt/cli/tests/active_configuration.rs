@@ -11,6 +11,8 @@
 //! an invalid name,
 //! `NONE` and a legacy file.
 
+use monochromatic_empty_home as _;
+
 mod google_cloud_fixtures;
 
 /// Import the owned path type.

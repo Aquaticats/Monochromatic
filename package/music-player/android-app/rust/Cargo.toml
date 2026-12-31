@@ -96,6 +96,8 @@ tracing-subscriber = { workspace = true, features = ["env-filter"] }
 # The decoders and the ring buffer again for the tests on the host, which cover the decode loop (src/decode_tests.rs)
 # and the engine with its worker (src/engine_tests.rs, src/engine_worker_tests.rs).
 [dev-dependencies]
+# Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
+monochromatic-empty-home = { path = "../../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
 # The hang limit and waits every test uses (package/waiting-in-tests/core-rust).
 monochromatic-waiting-in-tests = { path = "../../../waiting-in-tests/core-rust", version = "=0.1.0-alpha.1" }
 monochromatic-audio-decode = { path = "../../../audio-decode/core-rust", version = "=0.1.0" }

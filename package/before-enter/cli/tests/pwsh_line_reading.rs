@@ -4,6 +4,8 @@
 //! A line that is not read with certainty must run as typed,
 //! and a value must reach PowerShell as text and never as something it runs.
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 /// Import which shell a line belongs to.

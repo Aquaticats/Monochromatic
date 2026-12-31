@@ -14,6 +14,8 @@
 //! // tests/keeping_what_a_folder_needed.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the environment variables.
 /// What:
 /// `env` is the part of the standard library that reads variables of this process.

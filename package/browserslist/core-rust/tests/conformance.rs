@@ -1,3 +1,5 @@
+use monochromatic_empty_home as _;
+
 // Conformance of the Rust resolver against npm browserslist 4.29.5.
 //
 // `conformance/expected.json` holds what the real package answered, inside a container, for every case of

@@ -5,6 +5,9 @@
 //! guns on both sides,
 //! and
 //! homing missiles.
+
+use monochromatic_empty_home as _;
+
 use bevy::prelude::*;
 use gold_inside_out::game::foes::{Foe, FoeKind};
 use gold_inside_out::game::planes::{KINDS, Kind, Plane};

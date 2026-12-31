@@ -5,6 +5,8 @@
 //!  detached workers and an unchecked count let a panic or a zero-worker run print `collected 0/N` and exit 0,
 //!  leaving an incomplete corpus that looked complete.
 
+use monochromatic_empty_home as _;
+
 use std::env;
 use std::ffi::OsString;
 use std::fs;

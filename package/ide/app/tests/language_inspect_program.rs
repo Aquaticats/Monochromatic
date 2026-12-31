@@ -15,6 +15,8 @@
 //! // describe('ide-language-inspect', () => { /* spawnSync(program, [planPath]); read the JSON lines */ });
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the macro that builds a JSON value from JSON-looking source.
 /// What:
 ///     `ide_app` is this crate's own library,

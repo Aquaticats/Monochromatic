@@ -1,5 +1,7 @@
 //! Directory operations read disposable project trees and reject escapes without mutating them.
 
+use monochromatic_empty_home as _;
+
 /// The same project boundary will serve tree and search navigation.
 use ide_app::workspace::{
     DirectoryEntry,

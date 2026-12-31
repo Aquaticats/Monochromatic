@@ -15,6 +15,10 @@
 //! // export { embedPlaces, listPlaces, passagesOfMarkdown, MINIMUM_PASSAGE_WORDS } from './scan.ts';
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Declare the module that takes mail addresses out of passages.
 /// What:
 ///     `mod addresses;` links `src/addresses.rs` into this crate as a private module.

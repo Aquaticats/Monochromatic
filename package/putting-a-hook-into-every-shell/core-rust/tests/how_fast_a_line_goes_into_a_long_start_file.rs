@@ -13,6 +13,8 @@
 //! ```
 #![cfg(unix)]
 
+use monochromatic_empty_home as _;
+
 /// What:
 /// The tool,
 /// the shells and the functions that change the text of a start file.

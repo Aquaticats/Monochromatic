@@ -13,6 +13,10 @@
 //! process.exit(invokedAs === 'podman' ? runShim(process.argv.slice(2)) : runCli(process.argv));
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the command-line entry point of this crate.
 use podman_shadow::cli::run_cli;
 /// Import the name the shadow answers to.

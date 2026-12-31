@@ -17,6 +17,8 @@
 //! // tests/running_a_prompt_worker.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 mod account_mask_fixtures;
 mod worker_fixtures;
 

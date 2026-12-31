@@ -1,6 +1,9 @@
 //! Guns turn only so far,
 //! whoever holds the stick,
 //! and holes in the hull let the fuel out.
+
+use monochromatic_empty_home as _;
+
 use bevy::prelude::*;
 use gold_inside_out::game::arms::Stance;
 use gold_inside_out::game::bot::Bot;

@@ -12,6 +12,10 @@
 //! export { isAllowedSpecifier, type SectionKind } from './grammar';
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 /// `mod check;` declares a child module whose code lives in `src/check.rs`.
 /// Without `pub`,

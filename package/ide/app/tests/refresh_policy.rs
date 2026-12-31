@@ -4,6 +4,8 @@
 //! unfinished writes after a quiet period,
 //!  and the safety sweep last.
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///  the two schedules,
 ///  the change classification,

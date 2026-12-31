@@ -7,6 +7,8 @@
 //! The file is not written on the host;
 //! a private user and mount namespace shows the real fixed path without changing anything outside the test.
 
+use monochromatic_empty_home as _;
+
 #[path = "support/world.rs"]
 mod world;
 

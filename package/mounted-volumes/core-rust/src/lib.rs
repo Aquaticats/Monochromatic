@@ -27,6 +27,10 @@
 //! export { volumeHolding } from './the_volume_holding_a_path.ts';
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 // `mod name;` pulls the file `name.rs` into the crate; without it the file is not compiled.
 // `pub mod` also lets users of the crate reach into it.
 /// The record of one mounted volume.

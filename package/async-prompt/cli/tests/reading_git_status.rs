@@ -20,6 +20,8 @@
 //! // tests/reading_git_status.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the file functions.
 /// What:
 /// `fs` is the standard library part that reads and removes fixture files.

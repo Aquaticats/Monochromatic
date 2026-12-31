@@ -1,3 +1,5 @@
+use monochromatic_empty_home as _;
+
 // The one opt-in live test, against the real npm registry and Mozilla product-details.
 //
 // It is ignored by default so the suite stays offline; run it with

@@ -6,6 +6,8 @@
 //!  and reaches no desktop:
 //!  the runtime directory is its own.
 
+use monochromatic_empty_home as _;
+
 /// Failure messages carry what was being done.
 use anyhow::{
     Context,

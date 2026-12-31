@@ -10,6 +10,8 @@
 //! Each test runs the real binary with its working directory set to a scratch directory under the build directory,
 //! since the dump path is relative to the working directory.
 
+use monochromatic_empty_home as _;
+
 use std::fs;
 use std::path::{
     Path,

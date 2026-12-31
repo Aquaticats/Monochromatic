@@ -4,6 +4,11 @@
 //! game are made with it (see main.rs),
 //! and on a screen with many pixels the game itself draws larger
 //! pictures with it while it runs.
+
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 pub mod models;
 mod sdf;
 mod squadron;

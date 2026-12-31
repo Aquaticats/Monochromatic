@@ -1,5 +1,8 @@
 //! The same keys always give the same game,
 //! at any frame rate.
+
+use monochromatic_empty_home as _;
+
 use bevy::ecs::schedule::{LogLevel, ScheduleBuildSettings};
 use bevy::prelude::*;
 use bevy::state::app::StatesPlugin;

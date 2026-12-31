@@ -16,6 +16,8 @@
 //! // tests/results_folder.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 mod results_folder_fixtures;
 
 /// Import the environment variables.

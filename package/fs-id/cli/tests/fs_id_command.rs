@@ -14,6 +14,8 @@
 //! // fs-id-command.test.ts: spawn the built binary, read both streams and compare with the library
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///     The library's entry point and the two result types.
 /// Why:

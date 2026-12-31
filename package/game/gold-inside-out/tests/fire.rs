@@ -2,6 +2,9 @@
 //! Cinder's flame,
 //! what it lights,
 //! and how far that spreads.
+
+use monochromatic_empty_home as _;
+
 use bevy::prelude::*;
 use gold_inside_out::game::blaze::{Blaze, CELL, Light, Lit};
 use gold_inside_out::game::foes::{Foe, FoeKind};

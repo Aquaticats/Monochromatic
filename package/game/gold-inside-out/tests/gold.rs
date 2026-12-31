@@ -2,6 +2,9 @@
 //! sold on the pads,
 //! one plane at a time,
 //! and it draws the enemy's fire.
+
+use monochromatic_empty_home as _;
+
 use bevy::prelude::*;
 use gold_inside_out::game::foes::{Foe, FoeKind};
 use gold_inside_out::game::planes::{Kind, Plane};

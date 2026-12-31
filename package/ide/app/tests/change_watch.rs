@@ -3,6 +3,8 @@
 //!  what is ignored,
 //! and how lost or failed watches fall back to rereading everything shown.
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///  `#[path = "..."]` names the file a module is read from;
 ///  this crate's modules live under `tests/change_watch/`.

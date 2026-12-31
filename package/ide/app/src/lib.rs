@@ -1,6 +1,10 @@
 //! Read-only document and workspace logic,
 //!  independent of the native window.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///  Export the document module without exporting a writable filesystem API.
 /// Why:

@@ -10,6 +10,10 @@
 //! await run();
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///     Answers the command line before the window opens:
 ///     `--version`,

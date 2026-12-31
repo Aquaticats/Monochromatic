@@ -5,6 +5,8 @@
 //!  an empty bin list used to panic inside the probe slicing and a zero bin width divided by zero in the scoring,
 //!  while the operator saw a generic error that did not name the corpus file.
 
+use monochromatic_empty_home as _;
+
 use std::fs;
 use std::path::{
     Path,

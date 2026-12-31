@@ -18,6 +18,8 @@
 //! ```
 #![cfg(windows)]
 
+use monochromatic_empty_home as _;
+
 /// Import the file-like methods for the program's pipes.
 /// What:
 ///     `Read` fills a string from a pipe and `Write` puts bytes into the question pipe.

@@ -68,6 +68,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "monochromatic-parallel-work-within-a-budget"
 version = "0.1.0-alpha.1"
 dependencies = [
@@ -85,6 +89,7 @@ version = "0.1.0-alpha.1"
 dependencies = [
  "libc",
  "monochromatic-disposable-test-folders",
+ "monochromatic-empty-home",
  "monochromatic-parallel-work-within-a-budget",
  "rustix",
  "serde_json",

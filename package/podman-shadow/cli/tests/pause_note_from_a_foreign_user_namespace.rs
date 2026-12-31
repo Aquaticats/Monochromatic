@@ -9,6 +9,8 @@
 //! `check_stale_pause_pid` and `is_pause_process`),
 //! and a private runtime folder shows it without touching this account's own Podman state.
 
+use monochromatic_empty_home as _;
+
 #[path = "support/pause_note_fixtures.rs"]
 mod fixtures;
 #[path = "support/world.rs"]

@@ -7,6 +7,8 @@
 //! The owner chose that the worker creates the job object and assigns itself before starting children;
 //! only real processes on Windows show both endings clean up.
 
+use monochromatic_empty_home as _;
+
 mod worker_job_object_fixtures;
 
 /// Import the fixture that runs the two ending tests and the helper role.

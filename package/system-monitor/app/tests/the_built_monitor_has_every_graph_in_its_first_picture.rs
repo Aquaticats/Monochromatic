@@ -17,6 +17,8 @@
 //! describe('the launch of the built program', () => { ... });
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///     The crate that starts a program in a headless compositor,
 ///     under a shorter name.

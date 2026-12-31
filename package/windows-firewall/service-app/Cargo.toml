@@ -72,6 +72,8 @@ windows = { workspace = true, features = [
 ] }
 
 [dev-dependencies]
+# Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
+monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
 # Takes turns of a service start-and-answer and an empty Rust program, and judges the processor-cycle ratio (tests/how_fast_the_wfwc_service_answers.rs).
 monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
 # Holds answering with many stored rules and programs to time growing with their size (tests/time_grows_with_rules_and_programs.rs).

@@ -5,6 +5,8 @@
 //! finds the real podman behind its own link,
 //! and stops a forged guard at its cap.
 
+use monochromatic_empty_home as _;
+
 #[path = "support/world.rs"]
 mod world;
 

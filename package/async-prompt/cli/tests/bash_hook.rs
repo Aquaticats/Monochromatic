@@ -18,6 +18,8 @@
 //! // tests/bash_hook.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 mod bash_hook_fixtures;
 
 /// Import the file functions.

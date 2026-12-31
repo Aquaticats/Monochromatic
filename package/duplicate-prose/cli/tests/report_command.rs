@@ -13,6 +13,8 @@
 //! // report-command.test.ts: build a fixture repo, insert vectors and scores, run the command.
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the statement cutter for planting step 5 statement scores.
 /// What:
 ///     `statements_of_place` cuts a place text into statements with paragraph indices;
