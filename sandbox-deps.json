@@ -6975,10 +6975,6 @@
         "kind": "workspace",
         "path": "package/config/typescript"
       },
-      "@monochromatic-dev/fs-path-tool-folders": {
-        "kind": "workspace",
-        "path": "package/fs-path/tool-folders"
-      },
       "@monochromatic-dev/logger-core": {
         "kind": "workspace",
         "path": "package/logger/core"

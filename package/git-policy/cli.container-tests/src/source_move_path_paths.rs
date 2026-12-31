@@ -16,6 +16,23 @@
 /// Import the shared placement record.
 use crate::source_placement::FilePlacement;
 
+/// Import the shared Node POSIX path rule.
+/// What:
+///  `join` and `relative` are Node's `path.posix` functions for `.`,
+/// `..`,
+/// and separators.
+/// Why:
+///  The path rewrites reproduce TypeScript path answers from one shared definition.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join, relative } from 'monochromatic-fs-path';
+/// ```
+use monochromatic_fs_path::{
+    join,
+    relative,
+};
+
 /// The last segment of a slash-separated path.
 ///
 /// In TS you'd write (pseudocode):
@@ -52,64 +69,6 @@ pub fn dirname(path: &str) -> String {
     };
 }
 
-/// What:
-///  `normalize_segments` splits one POSIX path into its segments,
-///  dropping dot segments and resolving parent segments.
-///  Its sibling `join_normalized` writes those segments back as a path.
-/// Why:
-///  joining two POSIX paths needs the normalized segments to resolve `..` against the left path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// path.split('/').reduce((segments, segment) => segment === '..' ? [...segments.slice(0, -1)] : segment === '.' || segment === '' ? segments : [...segments, segment], []);
-/// ```
-fn normalize_segments(path: &str) -> Vec<String> {
-    // Whether the path starts at the filesystem root.
-    let absolute: bool = path.starts_with('/');
-    let mut segments: Vec<String> = Vec::new();
-    for segment in path.split('/') {
-        if segment.is_empty() || segment == "." {
-            continue;
-        }
-        if segment == ".." {
-            if segments.last().is_some_and(|last| return last != "..") {
-                segments.pop();
-                continue;
-            }
-            if !absolute {
-                segments.push("..".to_string());
-            }
-            continue;
-        }
-        segments.push(segment.to_string());
-    }
-    return segments;
-}
-
-/// What:
-///  `join_normalized` writes normalized segments back as a path,
-///  with a leading slash when the path is absolute.
-/// Why:
-///  a joined path keeps its absolute form and answers `.` when no segment stands.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// (absolute ? '/' : '') + segments.join('/') || '.';
-/// ```
-fn join_normalized(
-    absolute: bool,
-    segments: &[String],
-) -> String {
-    let joined: String = segments.join("/");
-    if absolute {
-        return format!("/{joined}");
-    }
-    if joined.is_empty() {
-        return ".".to_string();
-    }
-    return joined;
-}
-
 /// Join two POSIX paths and normalize dot and parent segments,
 /// matching JavaScript `node:path` `join` for POSIX paths.
 ///
@@ -121,10 +80,14 @@ pub fn join_path(
     left: &str,
     right: &str,
 ) -> String {
-    let absolute: bool = left.starts_with('/') || right.starts_with('/');
-    let combined: String = format!("{left}/{right}");
-    let segments: Vec<String> = normalize_segments(&combined);
-    return join_normalized(absolute, &segments);
+    // What: `join(&[left, right])` delegates the Node join rule to the shared crate.
+    // Why:  One definition keeps Node's trailing slash and absolute-right-part answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return join(left, right);
+    // ```
+    return join(&[left, right]);
 }
 
 /// The relative path from one POSIX path to another,
@@ -139,26 +102,14 @@ pub fn relative_path(
     from: &str,
     to: &str,
 ) -> String {
-    let from_segments: Vec<String> = normalize_segments(from);
-    let to_segments: Vec<String> = normalize_segments(to);
-    let mut common: usize = 0;
-    while common < from_segments.len()
-        && common < to_segments.len()
-        && from_segments[common] == to_segments[common]
-    {
-        common += 1;
-    }
-    let mut parts: Vec<String> = Vec::new();
-    for _ in common..from_segments.len() {
-        parts.push("..".to_string());
-    }
-    for segment in &to_segments[common..] {
-        parts.push(segment.clone());
-    }
-    if parts.is_empty() {
-        return String::new();
-    }
-    return parts.join("/");
+    // What: `relative(from, to)` delegates the Node relative rule to the shared crate.
+    // Why:  One definition folds both paths before comparing their segments.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return relative(from, to);
+    // ```
+    return relative(from, to);
 }
 
 /// The folder path without the source root's own level.

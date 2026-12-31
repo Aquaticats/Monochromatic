@@ -11,12 +11,24 @@
 //! path.posix.basename(value);
 //! ```
 
+/// What:
+///  `join` concatenates path parts and normalizes the result as Node's `path.posix.join` does.
+/// Why:
+///  The guest script host paths are built with `node:path.join`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'monochromatic-fs-path';
+/// ```
+use monochromatic_fs_path::join;
+
 /// Join parts with POSIX `node:path` rules.
 ///
 /// Empty parts are ignored,
 /// a leading slash makes the result absolute,
 /// `.` and `..` segments are resolved,
-/// and an empty result is `.` for a relative path.
+/// an empty result is `.` for a relative path,
+/// and a trailing slash is kept as Node keeps it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -24,50 +36,32 @@
 /// posix.join(...parts);
 /// ```
 pub fn join_posix(parts: &[String]) -> String {
-    let mut joined: String = String::new();
+    // What: `borrowed_parts` holds a borrowed `&str` view of each owned input part.
+    // Why:  The shared crate joins borrowed text slices without taking ownership.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const borrowed = parts.map((part) => String(part));
+    // ```
+    let mut borrowed_parts: Vec<&str> = Vec::new();
     for part in parts {
-        if part.is_empty() {
-            continue;
-        }
-        if !joined.is_empty() {
-            joined.push('/');
-        }
-        joined.push_str(part.as_str());
+        // What: `part.as_str()` borrows one owned part as `&str`.
+        // Why:  The shared join accepts a slice of borrowed text.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // borrowed.push(part);
+        // ```
+        borrowed_parts.push(part.as_str());
     }
-    let absolute: bool = joined.starts_with('/');
-    let mut segments: Vec<&str> = Vec::new();
-    for segment in joined.split('/') {
-        if segment.is_empty() || segment == "." {
-            continue;
-        }
-        if segment == ".." {
-            match segments.last() {
-                Some(last) if *last != ".." => {
-                    segments.pop();
-                }
-                Some(_) => {
-                    if !absolute {
-                        segments.push(segment);
-                    }
-                }
-                None => {
-                    if !absolute {
-                        segments.push(segment);
-                    }
-                }
-            }
-            continue;
-        }
-        segments.push(segment);
-    }
-    let body: String = segments.join("/");
-    if absolute {
-        return format!("/{body}");
-    }
-    if body.is_empty() {
-        return String::from(".");
-    }
-    return body;
+    // What: `join(borrowed_parts.as_slice())` delegates the Node join rule to the shared crate.
+    // Why:  One definition keeps the trailing slash and dot-segment answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return join(...borrowed);
+    // ```
+    return join(borrowed_parts.as_slice());
 }
 
 /// The last POSIX path component,

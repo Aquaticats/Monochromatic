@@ -52,15 +52,23 @@
 ///  and the three steps that publish,
 ///  read and release one.
 use crate::converting_the_main_checkout::single_owner_claim_files::{
-    claim_purpose_of,
     generations,
     path_of,
     publish_new,
-    purpose_note_path,
     read_record,
-    remove_purpose_note,
     rewrite_as_owned,
     rewrite_as_released,
+};
+/// The note beside a claim:
+///  a taker's two steps over it,
+///  its purpose reader,
+///  and its removal.
+use crate::converting_the_main_checkout::single_owner_claim_purpose_note::{
+    claim_purpose_of,
+    ensure_purpose_note_after_claim,
+    publish_purpose_note_before_claim,
+    purpose_note_path,
+    remove_purpose_note,
     write_purpose_note,
 };
 /// Whether the owner a claim names still runs,
@@ -195,10 +203,11 @@ pub fn take_claim(
     directory: &Path,
     prefix: &OsStr,
 ) -> Result<ClaimOutcome, MigrateError> {
-    return take_claim_seamed_with_purpose(
+    return take_claim_with_purpose_seamed(
         directory,
         prefix,
         ClaimPurpose::AnythingElse,
+        &mut do_nothing,
         &mut do_nothing,
     );
 }
@@ -209,11 +218,24 @@ pub(crate) fn take_claim_with_purpose(
     prefix: &OsStr,
     purpose: ClaimPurpose,
 ) -> Result<ClaimOutcome, MigrateError> {
-    return take_claim_seamed_with_purpose(directory, prefix, purpose, &mut do_nothing);
+    return take_claim_with_purpose_seamed(
+        directory,
+        prefix,
+        purpose,
+        &mut do_nothing,
+        &mut do_nothing,
+    );
 }
 
-/// The call `take_claim` makes between the listing and the creation:
-/// none.
+/// What:
+///  The call the claim takers make at a seam when no control wants one.
+/// Why:
+///  A control arms one seam or both to let another command act at that moment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function doNothing(): void {}
+/// ```
 fn do_nothing() {}
 
 /// `take_claim` with a call between the listing of the generations and the creation of the next one,
@@ -223,19 +245,35 @@ pub fn take_claim_seamed(
     prefix: &OsStr,
     after_listing: &mut dyn FnMut(),
 ) -> Result<ClaimOutcome, MigrateError> {
-    return take_claim_seamed_with_purpose(
+    return take_claim_with_purpose_seamed(
         directory,
         prefix,
         ClaimPurpose::AnythingElse,
         after_listing,
+        &mut do_nothing,
     );
 }
 
-fn take_claim_seamed_with_purpose(
+/// What:
+///  Take the claim with a purpose,
+///  and with calls at two seams a control may hold open:
+///  `after_listing` before the next generation is created,
+///  and `after_publishing_claim` after the claim file stands and before its note is written.
+/// Why:
+///  A control enters the moment a taker's claim stands before its note,
+///  through this seam rather than a pause,
+///  so it can show what a waiting removal sees while another removal takes the claim.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeClaimWithPurposeSeamed(directory, prefix, purpose, afterListing, afterPublishingClaim): ClaimOutcome;
+/// ```
+pub(crate) fn take_claim_with_purpose_seamed(
     directory: &Path,
     prefix: &OsStr,
     purpose: ClaimPurpose,
     after_listing: &mut dyn FnMut(),
+    after_publishing_claim: &mut dyn FnMut(),
 ) -> Result<ClaimOutcome, MigrateError> {
     let record: ClaimRecord = own_record()?;
     for _round in 0..MOST_ROUNDS {
@@ -259,19 +297,24 @@ fn take_claim_seamed_with_purpose(
             }
         };
         let path: PathBuf = path_of(directory, prefix, target);
+        let note_created: bool =
+            publish_purpose_note_before_claim(directory, path.as_path(), &record, purpose)?;
         match publish_new(directory, path.as_path(), &record) {
             Ok(()) => {}
             Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
-            Err(error) => return Err(MigrateError::io("create the claim", path.as_path(), &error)),
+            Err(error) => {
+                if note_created {
+                    let _note: std::io::Result<()> = remove_purpose_note(path.as_path());
+                }
+                return Err(MigrateError::io("create the claim", path.as_path(), &error));
+            }
         }
-        let note_path: PathBuf = purpose_note_path(path.as_path());
-        if let Err(error) = write_purpose_note(directory, path.as_path(), &record, purpose) {
+        after_publishing_claim();
+        if let Err(error) =
+            ensure_purpose_note_after_claim(directory, path.as_path(), &record, purpose)
+        {
             let _withdrawn: std::io::Result<()> = std::fs::remove_file(&path);
-            return Err(MigrateError::io(
-                "write the claim's purpose note",
-                note_path.as_path(),
-                &error,
-            ));
+            return Err(error);
         }
         // A command that read an older generation may have published one below the newest after the others were removed;
         // a newer generation than this one means this claim lost.

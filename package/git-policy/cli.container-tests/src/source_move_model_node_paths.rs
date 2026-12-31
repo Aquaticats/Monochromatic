@@ -2,17 +2,34 @@
 //!  Node POSIX `path.join` and `path.relative` results for the mover's path helpers.
 //! Why:
 //!  The TypeScript path rules call `node:path`,
-//!  and its lexical normalization differs from Rust's `Path::join` and `Path::strip_prefix` on `.`,
-//!  `..`,
-//!  empty parts and absolute roots.
+//!  and the shared crate `monochromatic-fs-path` holds the one rule for `.` and `..`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // import { dirname, join, relative } from 'node:path';
 //! ```
 
-/// Import the existing POSIX join helper the guest paths already use.
-use crate::guest_script_host_paths::join_posix;
+/// What:
+///  `join` concatenates path parts and normalizes the result as Node's `path.posix.join` does.
+/// Why:
+///  The mover's path helpers build paths from a root and fixed segments.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'monochromatic-fs-path';
+/// ```
+use monochromatic_fs_path::join;
+
+/// What:
+///  `relative` names the path from one path to another as Node's `path.posix.relative` does.
+/// Why:
+///  The mover's path helpers compare paths relative to a folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { relative } from 'monochromatic-fs-path';
+/// ```
+use monochromatic_fs_path::relative;
 
 /// Join path parts with Node's POSIX `path.join` rules.
 ///
@@ -21,47 +38,14 @@ use crate::guest_script_host_paths::join_posix;
 /// join('/repo/package/git-policy/cli', 'src', 'native');
 /// ```
 pub fn node_join(parts: &[&str]) -> String {
-    // Each borrowed part copied into the owned slice join_posix takes.
-    let owned: Vec<String> = parts.iter().map(|part| return part.to_string()).collect();
-    return join_posix(owned.as_slice());
-}
-
-/// Split one path into its normalized segments and whether it is absolute.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// path.posix.normalize(value).split('/').filter(Boolean);
-/// ```
-fn normalized_parts(path: &str) -> (bool, Vec<String>) {
-    // Whether the leading slash makes the path absolute.
-    let absolute: bool = path.starts_with('/');
-    // Segments kept after `.` and `..` are normalized.
-    let mut segments: Vec<String> = Vec::new();
-    for segment in path.split('/') {
-        if segment.is_empty() || segment == "." {
-            continue;
-        }
-        if segment == ".." {
-            match segments.last() {
-                Some(last) if last != ".." => {
-                    segments.pop();
-                }
-                Some(_) => {
-                    if !absolute {
-                        segments.push(segment.to_string());
-                    }
-                }
-                None => {
-                    if !absolute {
-                        segments.push(segment.to_string());
-                    }
-                }
-            }
-            continue;
-        }
-        segments.push(segment.to_string());
-    }
-    return (absolute, segments);
+    // What: `join(parts)` delegates the Node join rule to the shared crate.
+    // Why:  One definition keeps a trailing slash the way Node keeps it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return join(...parts);
+    // ```
+    return join(parts);
 }
 
 /// Compute Node's POSIX `path.relative` result between two paths.
@@ -75,32 +59,47 @@ pub fn node_relative(
     from: &str,
     to: &str,
 ) -> String {
-    // The normalized from path and its absolute flag.
-    let (from_absolute, from_parts) = normalized_parts(from);
-    // The normalized destination path and its absolute flag.
-    let (to_absolute, to_parts) = normalized_parts(to);
-    // When one path is absolute and the other is not, Node resolves the
+    // What: `from_absolute` records whether the starting path begins with a slash.
+    // Why:  The mixed-kind branch below compares it with the destination's kind.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fromAbsolute = from.startsWith('/');
+    // ```
+    let from_absolute: bool = from.starts_with('/');
+    // What: `to_absolute` records whether the destination path begins with a slash.
+    // Why:  A mixed absolute and relative pair is handled before the shared rule.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const toAbsolute = to.startsWith('/');
+    // ```
+    let to_absolute: bool = to.starts_with('/');
+    // What: When one path is absolute and the other is not, Node resolves the
     // relative one against the process directory, which this pure helper
     // cannot know; the mover's own calls always share the same kind.
+    // Why:  The existing answer stays for the mixed pair.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (fromAbsolute !== toAbsolute) return to;
+    // ```
     if from_absolute != to_absolute {
-        return to.to_string();
+        // What: `to.to_owned()` copies the destination text into an owned string.
+        // Why:  The pure helper answers the destination unchanged for a mixed pair.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return to;
+        // ```
+        return to.to_owned();
     }
-    // How many leading segments the two paths share.
-    let mut shared: usize = 0;
-    while shared < from_parts.len()
-        && shared < to_parts.len()
-        && from_parts[shared] == to_parts[shared]
-    {
-        shared += 1;
-    }
-    // The parent steps needed to climb back from the from path.
-    let mut result: Vec<String> = Vec::new();
-    for _segment in &from_parts[shared..] {
-        result.push("..".to_string());
-    }
-    // The remaining destination segments to descend.
-    for segment in &to_parts[shared..] {
-        result.push(segment.clone());
-    }
-    return result.join("/");
+    // What: `relative(from, to)` delegates the same-kind Node relative rule to the shared crate.
+    // Why:  One definition folds both paths before comparing their segments.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return relative(from, to);
+    // ```
+    return relative(from, to);
 }

@@ -69,9 +69,6 @@ mod container_image_limits_tests;
 #[cfg(test)]
 mod container_image_disk_weight_tests;
 
-/// Memory size validation and byte conversion used by gate limit comparison.
-pub(crate) mod gate_proof_memory_size;
-
 /// Container limit extraction and comparison for gate proof records.
 pub(crate) mod gate_proof_limits;
 

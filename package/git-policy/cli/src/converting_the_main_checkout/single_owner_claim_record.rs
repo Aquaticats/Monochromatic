@@ -13,8 +13,8 @@
 //!
 //! Files beside this one,
 //!  and why the claim is not one file:
+//!  `single_owner_claim_purpose_note.rs` holds the note beside a claim that names its purpose,
 //!  `single_owner_claim_files.rs` holds the numbered files a claim is kept in,
-//!  with the note beside a claim that names what work the claim is for,
 //!  `single_owner_claim_liveness.rs` decides whether the owner a record names still runs,
 //!  and `single_owner_claim.rs` takes the claim and gives it back.
 //!  `rust/max-lines` splits the claim by role,
@@ -29,6 +29,13 @@
 /// The folder names a claim file's first line is spelled with,
 ///  the current release's first.
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
+/// The atomic counter that keeps two temporary claim files of one process apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a module-level counter.
+/// ```
+use std::sync::atomic::AtomicU64;
 
 /// The first line of every claim file.
 const CLAIM_HEADER: &str = "monochromatic-git-policy-cli owner-claim v1";
@@ -58,6 +65,43 @@ const PURPOSE_REMOVAL: &str = "removal";
 
 /// The word for the commit service's own removal.
 const PURPOSE_SERVICE_REMOVAL: &str = "service-removal";
+
+/// What:
+///  The mode a private claim or note file is made with (`0o600`),
+///  as an open option value.
+/// Why:
+///  Only the writer may read an owner record or its note,
+///  and doctor verifies this mode before consulting one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CLAIM_FILE_MODE = 0o600;
+/// ```
+pub(crate) const CLAIM_FILE_MODE: u32 = 0o600;
+
+/// What:
+///  The most bytes of a claim file or its note that are read.
+/// Why:
+///  A claim and its note are small records,
+///  and a bounded read never follows an endless file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SMALL_RECORD_LIMIT = 4096;
+/// ```
+pub(crate) const SMALL_RECORD_LIMIT: u64 = 4096;
+
+/// What:
+///  Distinguishes the temporary claim and note files one process writes at the same instant.
+/// Why:
+///  Two private files beside one folder must never share a name,
+///  and one counter serves both claim records and purpose notes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let temporaryCounter = 0;
+/// ```
+pub(crate) static TEMPORARY_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 /// What:
 ///  What work a live owner says its claim is for.

@@ -26,6 +26,11 @@
 //!   the failure type of the subvolume migration and its simulated-kill hook.
 //! - `single_owner_claim_liveness.rs`:
 //!   the owner a claim names and whether that process still runs.
+//! - `single_owner_claim_purpose_note.rs`:
+//!   the note beside a claim that names its purpose:
+//!   its text,
+//!   its two writers,
+//!   and the reader that tells whose purpose it names.
 //! - `subvolume_file_write_steps.rs`:
 //!   write-and-flush and directory-flush steps that the migration's writers share.
 //! - `single_owner_claim_files.rs`:
@@ -469,6 +474,13 @@ mod subvolume_no_data_is_lost_tests;
 /// The text of one claim file and the record it reads back as.
 #[cfg(target_os = "linux")]
 pub mod single_owner_claim_record;
+
+/// The note beside a claim that names its purpose:
+/// its text,
+/// its two writers,
+/// and the reader that tells whose purpose it names.
+#[cfg(target_os = "linux")]
+pub mod single_owner_claim_purpose_note;
 
 /// The numbered claim files one item's claims are kept in:
 /// their generation names,

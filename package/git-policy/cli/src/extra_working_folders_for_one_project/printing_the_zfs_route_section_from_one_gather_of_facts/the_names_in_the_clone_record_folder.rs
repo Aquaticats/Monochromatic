@@ -61,7 +61,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
     open_folder,
 };
 use crate::converting_the_main_checkout::single_owner_claim::live_owner_at_generation;
-use crate::converting_the_main_checkout::single_owner_claim_files::PURPOSE_NOTE_SUFFIX;
+use crate::converting_the_main_checkout::single_owner_claim_purpose_note::PURPOSE_NOTE_SUFFIX;
 use std::collections::{
     BTreeMap,
     BTreeSet,

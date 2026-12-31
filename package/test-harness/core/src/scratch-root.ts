@@ -30,9 +30,8 @@ import {
   realpath,
   rm,
 } from 'node:fs/promises';
+import { homedir, } from 'node:os';
 import { join, } from 'node:path';
-
-import { toolFolders, } from '@monochromatic-dev/fs-path-tool-folders/ts';
 
 /**
  Times a removal is tried again when something was written in the folder meanwhile. A command a test ran can leave a
@@ -55,15 +54,15 @@ const SCRATCH_ROOT_VARIABLE = 'MONOCHROMATIC_TEST_SCRATCH';
 /**
  Picks where this run's fixtures live, without creating it.
 
- @returns The override from `MONOCHROMATIC_TEST_SCRATCH` when set, else the
-   cache folder `toolFolders` gives for the tool
+ It does not ask `@monochromatic-dev/fs-path-tool-folders`, although that package holds this rule for our
+ tools: many tests load this source file in a sandbox that holds only the files their target lists, and a
+ package this file loads would be missing there.
 
- @example
- ```ts
- chooseScratchRoot(); // '/home/owner/.cache/monochromatic-dev/test-scratch'
- ```
+ @returns The override from `MONOCHROMATIC_TEST_SCRATCH` when set, else
+   `monochromatic-dev/test-scratch` under `XDG_CACHE_HOME`, else under
+   `.cache` in the home directory
  */
-export function chooseScratchRoot(): string {
+function chooseScratchRoot(): string {
   /**
    Environment variables that may move this run's scratch root.
    */
@@ -76,10 +75,23 @@ export function chooseScratchRoot(): string {
     return override;
   }
   /**
-   Folders of the test scratch tool.
+   User cache directory from the environment, when set.
    */
-  const folders = toolFolders({ tool: 'test-scratch', },);
-  return folders.cache;
+  const cacheHome = environment.XDG_CACHE_HOME;
+  /**
+   Directory under which this run's fixtures live.
+   */
+  const base = (cacheHome !== undefined) && (cacheHome !== '')
+    ? cacheHome
+    : join(
+      homedir(),
+      '.cache',
+    );
+  return join(
+    base,
+    'monochromatic-dev',
+    'test-scratch',
+  );
 }
 
 /**
