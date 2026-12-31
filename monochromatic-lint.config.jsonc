@@ -217,6 +217,22 @@
       },
     },
   },
+  // The POSIX path rules crate was written with the two layout rules on and needs no allow list.
+  // Its name does not begin with `layout-` for the same reason as the block below.
+  {
+    "name": "folder-and-file-order-of-fs-path",
+    "files": [
+      "package/fs-path/core-rust/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+      },
+    },
+  },
   // The JavaScript text rules crate was written with the two layout rules on and needs no allow list.
   // Its name does not begin with `layout-` for the same reason as the block below.
   {
