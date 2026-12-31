@@ -95,9 +95,9 @@ export function takesNamespaceMachineForTheTypeScriptJobs({
 //region The Namespace legs the workflow publishes outcomes for
 
 /**
- The most Namespace legs the Oxlint package check's workflow can publish an outcome for: the whole tree's measured
- 1,680.5 s of package work makes four shards at its 600 s target (run 50496832081), so four output names cover every
- selection the check can make.
+ The most Namespace legs the Oxlint package check's workflow can publish an outcome for: the whole tree's measured 718 s of
+ work makes one shard at its 900 s target (runs 53010415521 and 53015007846), and four output names leave room for four
+ times as much.
  */
 export const MOST_NAMESPACE_LEGS_OXLINT: number = 4;
 

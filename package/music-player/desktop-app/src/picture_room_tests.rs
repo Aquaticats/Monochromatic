@@ -43,7 +43,7 @@ fn played_to_open(
 /// A film stops at its stretch and is not held whole.
 #[test]
 fn a_film_stops_at_its_stretch() {
-    let path = fixture("stretch.webm");
+    let path = fixture("film-with-uncompressed-picture-and-sound.mkv");
     let size = std::fs::metadata(&path).expect("the fixture").len();
     // The opening reads the header in the first piece and the cues in the last one;
     // the pieces between wait until the room is the stretch.
@@ -141,7 +141,7 @@ impl Drive for SlowDrive {
 /// A film on a 2 MB/s drive with 20 ms per read plays past its 6.5 s stretch without a gap.
 #[test]
 fn a_film_on_a_slow_drive_plays_without_a_gap() {
-    let path = fixture("stretch.webm");
+    let path = fixture("film-with-uncompressed-picture-and-sound.mkv");
     let file = File::open(&path).expect("the film opens");
     let stamp = Stamp::of(&file.metadata().expect("the film's metadata"));
     let drive = SlowDrive {

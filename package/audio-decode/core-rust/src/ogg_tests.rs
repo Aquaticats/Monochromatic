@@ -336,3 +336,7 @@ fn file_details_joins_split_comments_without_requiring_the_final_audio_page() {
         assert!(super::Description::read(&mut Cursor::new(malformed)).is_err());
     }
 }
+
+/// Check the playback policy separately from strict packet validation.
+#[path = "ogg_opus_clock_tests.rs"]
+mod playback_clock;

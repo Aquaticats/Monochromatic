@@ -155,7 +155,11 @@ impl<R: Read + Seek> Probe<R> {
         start: u64,
         tail_available: bool,
     ) -> io::Result<Self> {
-        return Self::prime_reader(Reader::Ogg(Box::new(reader)), start, tail_available);
+        return Self::prime_reader(
+            Reader::Ogg(Box::new(reader.for_playback())),
+            start,
+            tail_available,
+        );
     }
 
     /// Continue from a Matroska track selection without re-reading the Segment headers.

@@ -5,14 +5,17 @@
 use super::{
     Access,
     Cursor,
+    ErrorKind,
     Opened,
-    bytes,
     rest,
 };
 /// The input provides both complete packet headers and the original PCM reference.
 use crate::matroska::Reader;
 /// CodecPrivate has an EBML variable-length size.
 use crate::matroska_block::read_vint;
+
+/// Embed the synthetic track so an Android test runner needs no access to the build machine's paths.
+const SOURCE: &[u8] = include_bytes!("../../../music-player/desktop-app/fixture/first-sound.mkv");
 
 /// One segment tick at the default Matroska scale.
 const TICKS_PER_SECOND: u64 = 1_000;
@@ -68,12 +71,20 @@ fn header(source: &[u8]) -> Vec<u8> {
     return file;
 }
 
+/// Adjust the last timestamp while keeping its packet intact.
+#[derive(Clone, Copy)]
+enum Tail {
+    Regular,
+    Repeated,
+    Backward,
+    Gap,
+}
+
 /// Split the recording into clusters so that a cold jump has to recover the sample grid.
 /// A muxer rounded the primer to ticks before adding each rounded presentation time.
-fn rewrap(repeat: bool) -> (Vec<u8>, Vec<f32>, u32) {
-    let source = bytes("first-sound.mkv");
-    let mut file = header(&source);
-    let mut reader = Reader::try_open(Cursor::new(&source)).expect("source packets");
+fn rewrap(tail: Tail) -> (Vec<u8>, Vec<f32>, u32) {
+    let mut file = header(SOURCE);
+    let mut reader = Reader::try_open(Cursor::new(SOURCE)).expect("source packets");
     let rate = reader.track.codec.rate();
     let ticks =
         |frames: u64| return (frames * TICKS_PER_SECOND + u64::from(rate) / 2) / u64::from(rate);
@@ -92,9 +103,13 @@ fn rewrap(repeat: bool) -> (Vec<u8>, Vec<f32>, u32) {
             packets.push((time, packet.data));
         }
     }
-    if repeat {
-        let last = packets.len() - 1;
-        packets[last].0 = packets[last - 1].0;
+    let last = packets.len() - 1;
+    let previous = packets[last - 1].0;
+    match tail {
+        Tail::Regular => {}
+        Tail::Repeated => packets[last].0 = previous,
+        Tail::Backward => packets[last].0 = previous - 1,
+        Tail::Gap => packets[last].0 += TICKS_PER_SECOND,
     }
     for group in packets.chunks(packets.len().div_ceil(2)) {
         let base = group[0].0;
@@ -108,7 +123,7 @@ fn rewrap(repeat: bool) -> (Vec<u8>, Vec<f32>, u32) {
         file.extend(element(&[0x1f, 0x43, 0xb6, 0x75], &body));
     }
     let Opened::Ready(mut original) =
-        Opened::open(Cursor::new(&source), Access::Complete).expect("source")
+        Opened::open(Cursor::new(SOURCE), Access::Complete).expect("source")
     else {
         panic!("source has Vorbis audio");
     };
@@ -118,8 +133,8 @@ fn rewrap(repeat: bool) -> (Vec<u8>, Vec<f32>, u32) {
 }
 
 /// Compare each requested suffix with sequential playback of the original packets.
-fn check(repeat: bool) {
-    let (file, expected, rate) = rewrap(repeat);
+fn check(tail: Tail) {
+    let (file, expected, rate) = rewrap(tail);
     for mode in [Access::Complete, Access::Held] {
         let Opened::Ready(mut player) =
             Opened::open(Cursor::new(&file), mode).expect("valid Matroska")
@@ -144,10 +159,45 @@ fn check(repeat: bool) {
 
 #[test]
 fn an_implicit_primer_does_not_add_silence_or_shift_cluster_seeks() {
-    check(false);
+    check(Tail::Regular);
 }
 
 #[test]
 fn a_repeated_vorbis_time_keeps_both_windows_and_their_samples() {
-    check(true);
+    check(Tail::Repeated);
+}
+
+/// The final two timestamps must remain in decoding order even if they can be equal.
+#[test]
+fn the_same_windows_in_reverse_timestamp_order_are_still_rejected() {
+    let (file, _, _) = rewrap(Tail::Backward);
+    let mut reader = Reader::try_open(Cursor::new(file)).expect("header");
+    loop {
+        match reader.next_packet() {
+            Ok(Some(_)) => continue,
+            Ok(None) => panic!("backward timestamp accepted"),
+            Err(error) => {
+                assert_eq!(error.kind(), ErrorKind::InvalidData);
+                assert!(error.to_string().contains("timestamps overlap"));
+                return;
+            }
+        }
+    }
+}
+
+#[test]
+fn an_actual_forward_gap_remains_in_the_packet_clock() {
+    let (file, expected, rate) = rewrap(Tail::Gap);
+    let mut reader = Reader::try_open(Cursor::new(file)).expect("header");
+    let channels = usize::from(reader.track.codec.channels());
+    let frames = (expected.len() / channels) as u64;
+    while reader
+        .next_packet()
+        .expect("increasing timestamps")
+        .is_some()
+    {}
+    let end = reader.known_duration_frames().expect("complete stream");
+    let second = u64::from(rate);
+    let tick = second.div_ceil(TICKS_PER_SECOND);
+    assert!(end.abs_diff(frames + second) <= tick);
 }

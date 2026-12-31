@@ -58,6 +58,13 @@ export const FAMILIES: readonly RegExp[] = [
   // The copy of this repository every job starts from, saved by store-the-repository-for-the-next-jobs.yml: one family, and
   // the run that stored it follows it.
   /^(?<family>stored-repository-v1)-[0-9]+-[0-9]+$/u,
+  // The build folder of the Git wrapper's ZFS tests that restart a guest, saved by git-wrapper-zfs-worktree-tests.yml: the
+  // operating system is the family, and the hash of the wrapper's Cargo.lock follows it. Three copies held 2.2 GB on
+  // 2026-12-31, of which a restore could reach one.
+  /^(?<family>zfs-restart-cargo-[A-Za-z0-9]+)-[0-9a-f]{64}$/u,
+  // What the lint rule prefer-readonly-parameter-types worked out, restored and saved by push-checks.yml: one family, and the
+  // digest `hashFiles` makes of all its results follows it.
+  /^(?<family>readonly-parameter-evidence-v1)-[0-9a-f]{64}$/u,
 ];
 /* oxlint-enable no-restricted-syntax/no-regex */
 

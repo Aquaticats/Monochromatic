@@ -37,6 +37,80 @@ const ORIGINAL_RUNTIME = {
 };
 
 /**
+ PATH before isolation, empty when nothing named one.
+ */
+const ORIGINAL_SEARCH_PATH = {
+  value: '',
+};
+
+/**
+ Start of the file name every installed copy and launcher of this repository's Git wrapper has.
+ */
+const GIT_WRAPPER_NAME = 'monochromatic-git-policy-cli';
+
+/**
+ The real Git behind this repository's Git wrapper, when the wrapper is the `git` that PATH finds first.
+
+ The wrapper starts a commit service for the repository it is asked about, and the service keeps the environment of its
+ start. From an empty home it would outlive the test, take over the new worktrees of every session and install each of
+ their tools again from the network, into a folder that is deleted (issue 7386).
+
+ @param searchPath - folders to look through, as PATH holds them
+
+ @returns path of the first `git` that is not the wrapper, or nothing when the first one already is
+
+ @example
+ ```ts
+ const realGit = realGitBehindTheWrapper(process.env.PATH ?? '');
+ ```
+ */
+function realGitBehindTheWrapper(searchPath: string,): readonly string[] {
+  /**
+   Node file system module.
+   */
+  const fs = process.getBuiltinModule('node:fs',);
+  /**
+   Node path module.
+   */
+  const nodePath = process.getBuiltinModule('node:path',);
+  /**
+   Folders of PATH, in its order.
+   */
+  const folders = searchPath.split(nodePath.delimiter,);
+  /**
+   Every copy of the wrapper met so far; empty means that PATH finds the real Git first.
+   */
+  const wrappers: string[] = [];
+  for (const folder of folders) {
+    /**
+     Where a `git` of this folder stands.
+     */
+    const candidate = nodePath.join(
+      folder,
+      'git',
+    );
+    /* oxlint-disable-next-line no-restricted-syntax/no-sync -- Structurally synchronous boundary: the test file's environment must exist before its later imports evaluate; see DECISION.sync-scratch-root-and-native-then.md. */
+    if ((folder === '') || (!fs.existsSync(candidate,)))
+      continue;
+    /**
+     File the links of this `git` end at.
+     */
+    /* oxlint-disable-next-line no-restricted-syntax/no-sync -- Structurally synchronous boundary: the test file's environment must exist before its later imports evaluate; see DECISION.sync-scratch-root-and-native-then.md. */
+    const end = fs.realpathSync(candidate,);
+    /**
+     Its name, which says whether it is the wrapper.
+     */
+    const name = nodePath.basename(end,);
+    if (name.startsWith(GIT_WRAPPER_NAME,)) {
+      wrappers.push(candidate,);
+      continue;
+    }
+    return wrappers.length === 0 ? [] : [candidate,];
+  }
+  return [];
+}
+
+/**
  Where a folder in the real home stands for a test that names it as a need.
 
  @param relativePath - folder path relative to the real home
@@ -95,6 +169,27 @@ export function realRuntimeDirectory(): string {
 }
 
 /**
+ PATH as this process was started with it, for a test that means this repository's Git wrapper when it says `git`. Such a test
+ works only in repositories of its own: the wrapper's commit service would take the empty home into a real one.
+
+ @returns the search path before the empty home put the real Git first
+
+ @example
+ ```ts
+ process.env.PATH = realSearchPath();
+ ```
+ */
+export function realSearchPath(): string {
+  /**
+   Live environment of this process.
+   */
+  const { env, } = process;
+  return ORIGINAL_HOME.path === ''
+    ? env.PATH ?? ''
+    : ORIGINAL_SEARCH_PATH.value;
+}
+
+/**
  Isolates the environment of the unit test file this process was started on. Any other program that loads the harness
  keeps the environment it was given.
 
@@ -136,6 +231,7 @@ export function isolateTestFileEnvironment(): void {
     ?? os.homedir();
   ORIGINAL_HOME.path = realHome;
   ORIGINAL_RUNTIME.path = env.XDG_RUNTIME_DIR ?? '';
+  ORIGINAL_SEARCH_PATH.value = env.PATH ?? '';
   /**
    Folder under the real home where fresh test folders live.
    */
@@ -176,6 +272,23 @@ export function isolateTestFileEnvironment(): void {
     );
   }
   /* oxlint-enable no-restricted-syntax/no-sync */
+  for (const realGit of realGitBehindTheWrapper(env.PATH ?? '',)) {
+    /**
+     Folder of the empty home that PATH finds first, with nothing in it but the real `git`.
+     */
+    const bin = `${root}/bin`;
+    /* oxlint-disable no-restricted-syntax/no-sync -- Structurally synchronous boundary: the test file's environment must exist before its later imports evaluate; see DECISION.sync-scratch-root-and-native-then.md. */
+    fs.mkdirSync(
+      bin,
+      { mode: PRIVATE_MODE, },
+    );
+    fs.symlinkSync(
+      realGit,
+      `${bin}/git`,
+    );
+    /* oxlint-enable no-restricted-syntax/no-sync */
+    env.PATH = `${bin}:${env.PATH ?? ''}`;
+  }
   env.HOME = root;
   env.MONOCHROMATIC_TEST_SCRATCH = `${root}/scratch`;
   env.TMPDIR = paths.temp;

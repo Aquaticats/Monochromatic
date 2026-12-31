@@ -81,8 +81,10 @@ fn first_and_last_trims_match_the_reference_for_regular_and_short_opus_packets()
 #[test]
 fn measure_monophonic_packet_reads_and_skip_video_across_clusters() {
     // FFmpeg n9.1 mono f32 output sizes for these two fixtures.
-    for (file, track, expected_bytes) in [("seek.webm", 1, 230_400), ("stretch.webm", 2, 2_880_000)]
-    {
+    for (file, track, expected_bytes) in [
+        ("seek.webm", 1, 230_400),
+        ("test-pattern-with-sound.webm", 2, 2_880_000),
+    ] {
         let started = Instant::now();
         let mut reader = OpusReader::open(fixture(file)).expect("WebM header");
         let file_bytes = reader.get_ref().metadata().expect("fixture length").len();
@@ -98,7 +100,7 @@ fn measure_monophonic_packet_reads_and_skip_video_across_clusters() {
         assert_eq!(heard * size_of::<f32>() as u64, expected_bytes);
         let read = reader.bytes_read();
         if track != 1 {
-            // Most of stretch.webm is VP9. The reader should not load those packets.
+            // Most of test-pattern-with-sound.webm is VP9. The reader should not load those packets.
             assert!(read < file_bytes / 2, "{read} of {file_bytes}");
         }
         eprintln!(

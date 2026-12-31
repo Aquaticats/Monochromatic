@@ -53,7 +53,8 @@ a renamed copy of the `curl` that comes with Windows,
 trying to reach an address nobody uses.
 The videos were recorded in PowerShell 7 on a throwaway Windows Server 2025,
 and nothing in them is sped up or cut.
-They are also [files of this repository](asset/readme/videos).
+They are also [files of this repository](asset/readme/videos),
+kept in Git LFS.
 
 ## The first start
 
