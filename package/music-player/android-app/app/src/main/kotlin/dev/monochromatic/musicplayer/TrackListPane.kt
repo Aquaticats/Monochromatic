@@ -63,12 +63,12 @@ import androidx.compose.ui.platform.testTag
 import kotlin.math.roundToInt
 import dev.monochromatic.musicplayer.core.MenuAnchorRect
 
-// What:     Imports from `androidx.compose.ui` bring in the modifier, color, font weight, semantics, and dp units.
-// Why:      The current row is bold, uses the surface role as its background, and tells TalkBack its state.
+// What:     Imports from `androidx.compose.ui` bring in the modifier, color, semantics, and dp units.
+// Why:      The current row is graded bold, uses the surface role as its background, and tells TalkBack its state.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Modifier, Color, FontWeight, Role, Dp } from "compose/ui";
+// import { Modifier, Color, Role, Dp } from "compose/ui";
 // ```
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
@@ -88,7 +88,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.flow.first
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -868,8 +867,8 @@ private fun trackRow(
     } else {
         Color.Transparent
     }
-    /** Weight of the title, bold for the current row and the body default for the rest. */
-    val titleWeight: FontWeight? = if (row.isCurrent) FontWeight.Bold else null
+    /** Whether the title is emphasised by the font's grade, true for the current row (D218). */
+    val titleEmphasised: Boolean = row.isCurrent
     /** Color of the playing row's accent bar, the theme's primary role (D115). */
     val barColor: Color = MaterialTheme.colorScheme.primary
     /** Window-space bounds of this row from its last layout, or null before the row is first placed. */
@@ -1014,7 +1013,7 @@ private fun trackRow(
                 Text(
                     text = row.title,
                     color = MaterialTheme.colorScheme.onSurface,
-                    style = listNameStyle(weight = titleWeight),
+                    style = listNameStyle(emphasised = titleEmphasised),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )

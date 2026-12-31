@@ -1357,6 +1357,16 @@ Turn it on to use the light palette while the system is dark and the dark palett
 The player remembers the switch in its settings preferences and follows subsequent system changes.
 Text stays at the system size.
 
+The app draws its Compose text in the bundled Roboto Flex (D218),
+with each style's text size also setting its optical size.
+A chosen folder,
+a chosen Settings row and the playing song's title in the list or Search take the font's grade 150,
+which reads as bold and changes no letter's width or line break,
+and every digit has one width so the clocks keep their width as they run.
+Text outside Compose (notifications and media controls) keeps the phone's font,
+as do glyphs of scripts Roboto Flex lacks,
+which fall back to the phone's fonts.
+
 ## Volume in Settings
 
 The Playback group holds a **Volume** row below **Auto-play on select**.
@@ -1463,7 +1473,8 @@ and [`PermissionsPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/Per
 Settings ends with an About group whose last row,
 Licenses,
 opens the license notices of the app.
-The text is the APK asset `THIRD-PARTY-LICENSES.txt`.
+The text is the APK asset `THIRD-PARTY-LICENSES.txt`;
+the release notices carry Roboto Flex's SIL Open Font License 1.1 with the bundled font.
 `ThirdPartyLicensesAssetTask` in [`app/build.gradle.kts`](app/build.gradle.kts) packs it into every variant:
 the file from `pants --no-pantsd export-codegen //package/music-player/android-app:notices` when
 `app/build/third-party-licenses/THIRD-PARTY-LICENSES.txt` exists,
