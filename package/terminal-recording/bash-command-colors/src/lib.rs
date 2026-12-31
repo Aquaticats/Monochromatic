@@ -9,7 +9,17 @@
 //! This crate only says what each part is;
 //! the recorder decides the colors and where they go.
 
+/// What:
+/// Turns a value into JSON.
+/// Why:
+/// The program prints the parts as JSON for the recorder.
 use serde::Serialize;
+/// What:
+/// Reads source text into a syntax tree and finds the places a query names in it.
+/// Why:
+/// The bash grammar comes with a query that names commands,
+/// options,
+/// strings and so on.
 use tree_sitter::{
     Parser,
     Query,

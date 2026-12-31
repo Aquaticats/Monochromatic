@@ -95,6 +95,83 @@ export function createShownTextReader({ image, }: {
 }
 
 /**
+ Run time that `async-prompt` shows for a command of two seconds or more, with
+ the blanks before the clock at the right edge.
+ */
+// oxlint-disable-next-line no-restricted-syntax/no-regex -- fixed shape at the end of one row; each repetition has its own last character, so the scan is linear.
+const RUN_TIME_BEFORE_CLOCK = /(?: (?:\d+d)?(?:\d+h)?(?:\d+m)?\d+s)? {2,}(?=\d{2}:\d{2}:\d{2}$)/u;
+
+/**
+ Takes the run time of the last command out of each prompt row. The prompt shows
+ it from two seconds on, so on a slower computer more rows have one.
+
+ @param shownText - what a terminal shows
+
+ @returns text with two blanks before each clock at the right edge
+
+ @example
+ ```ts
+ withoutRunTimes('~ 2s      12:00:00'); // '~  12:00:00'
+ ```
+ */
+export function withoutRunTimes(shownText: string,): string {
+  return shownText.split('\n',)
+    .map(function withoutRunTime(row,): string {
+      return row.replace(
+        RUN_TIME_BEFORE_CLOCK,
+        '  ',
+      );
+    },)
+    .join('\n',);
+}
+
+/**
+ Moves each row back to the first column that starts exactly where the row
+ before it ended. While `sudo` holds the terminal, a line end only moves the
+ cursor down, so whether the next row starts at the first column depends on
+ which program was faster.
+
+ @param shownText - what a terminal shows
+
+ @param columns - width of the terminal
+
+ @returns text whose rows start at the first column
+
+ @example
+ ```ts
+ rowsFromTheFirstColumn({ shownText: 'abc\n   next', columns: 80 }); // 'abc\nnext'
+ ```
+ */
+export function rowsFromTheFirstColumn({
+  shownText,
+  columns,
+}: {
+  readonly shownText: string;
+  readonly columns: number;
+},): string {
+  /**
+   Column where the row before ended.
+   */
+  const before = { column: 0, };
+  return shownText.split('\n',)
+    .map(function fromTheFirstColumn(row,): string {
+      /**
+       Row without the blanks before its first word.
+       */
+      const words = row.trimStart();
+      /**
+       Whether the row continues at the column the cursor was left in.
+       */
+      const isMoved = (before.column > 0) && ((row.length - words.length) === before.column);
+      before.column = Array.from(row,)
+        .length
+        % columns;
+      return isMoved ? words : row;
+    },)
+    .join('\n',);
+}
+
+/**
  Builds a cast that shows its text at once, for comparing.
 
  @param castText - recorded cast
@@ -116,10 +193,19 @@ export function castOfShownText({
   readonly shownText: string;
 },): string {
   /**
+   Recorded cast.
+   */
+  const cast = parseCast(castText,);
+  /**
+   Width of the recorded terminal.
+   */
+  const columns = cast.header
+    .term
+    ?.cols;
+  /**
    Events that are no output, such as the exit status.
    */
-  const others = parseCast(castText,)
-    .events
+  const others = cast.events
     .filter(function isNoOutput({ code, },): boolean {
       return code !== 'o';
     },);
@@ -131,7 +217,12 @@ export function castOfShownText({
     JSON.stringify([
       0,
       'o',
-      shownText,
+      withoutRunTimes(
+        columns === undefined ? shownText : rowsFromTheFirstColumn({
+          shownText,
+          columns,
+        },),
+      ),
     ],),
     ...others.map(function eventLine({
       time,

@@ -763,7 +763,7 @@ It then applies these declared masks to both sides:
 - `fs-id`:
   a filesystem identity,
   a mechanism name from `monochromatic-fs-id` and the value after its underscore replaced by `<fs-id>`,
-  keeping the mechanism name.
+  keeping the mechanism name and one of the blanks behind the value.
 - `spawn-id`:
   a generated spawn identifier after a `spawnId` field,
   a `SPAWN_ID` setting such as `CLAUDE_SPAWN_ID=` or the spawns folder path,
@@ -781,6 +781,10 @@ as `asciinema convert` writes it to text,
 and not the raw output:
 `async-prompt` draws its late parts when they arrive,
 which is at another moment in every run.
+A row that starts exactly where the row before it ended is moved to the first column first,
+because while `sudo` holds the terminal a line end does not do that itself.
+The run time that the prompt shows after two seconds is left out too,
+because on a slower computer more commands reach it.
 So both need the recording image,
 except for two casts whose raw output is already equal.
 `replay` passes the manifest's staged command file paths to this mask,
@@ -865,15 +869,17 @@ and compares it with the committed `.cast` using the declared masks,
 the every-scenario known-defect lines
 and the scenario's optional `unorderedLines` and `knownDefectLines` declarations.
 It never writes the committed cast.
+A recording that does not match is replayed once more before it is reported,
+because programs in a terminal race with each other,
+while what really changed differs again.
 Each scenario produces one result:
 
 Packages are prepared one after another because a build uses every processor.
 A package's scenario replays start as soon as that package's build ends,
 while the next package's manifest is read and built,
 and all scenario replays share one concurrency limit.
-The limit defaults to `os.availableParallelism()` from Node.js,
-the number of processors Node reports this process may run on
-(4 on a standard GitHub-hosted `ubuntu-latest` runner),
+The limit defaults to twice `os.availableParallelism()` from Node.js,
+the number of processors Node reports this process may run on,
 because a replay mostly waits at reading speed.
 The limit changes how long a check takes,
 never what it checks.

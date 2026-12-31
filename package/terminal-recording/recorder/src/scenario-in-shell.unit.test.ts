@@ -11,17 +11,21 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  applyMasks,
   castOfShownText,
   castStemInShell,
   driveScenario,
+  FS_ID_MASK,
   parseCast,
   parseCliArguments,
   RECORDED_SHELL_NAMES,
+  rowsFromTheFirstColumn,
   scenarioInShell,
   scenarioRows,
   shellNameOfExecutable,
   shellsOfScenario,
   validateScenario,
+  withoutRunTimes,
   type PtyExit,
   type Scenario,
 } from '../dist/final/node/index.mjs';
@@ -226,6 +230,54 @@ await describe({
         const shown = parseCast(castOfShownText({ castText, shownText: 'shown', },),);
         expect(shown.header,).toEqual(parseCast(castText,).header,);
         expect(shown.events.map(({ code, data, },) => `${code}:${data}`),).toStrictEqual(['o:shown', 'x:1',],);
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: withoutRunTimes.name,
+  children: [
+    it({
+      name: 'reads a prompt row with and without a run time alike and keeps every other row',
+      fn: async () => {
+        const plain = '~/a on main  12:00:00';
+        for (const row of ['~/a on main      12:00:00', '~/a on main 2s   12:00:00', '~/a on main 1h2m3s  12:00:00',])
+          expect(withoutRunTimes(row,),).toBe(plain,);
+        const others = ['took 2s', 'started at 12:00:00', 'a  12:00:00 b', '',].join('\n',);
+        expect(withoutRunTimes(others,),).toBe(others,);
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: rowsFromTheFirstColumn.name,
+  children: [
+    it({
+      name: 'moves back only a row that starts where the row before ended, also after a wrap',
+      fn: async () => {
+        const columns = 8;
+        const wrapped = 'x'.repeat(columns + 3,);
+        const shownText = ['ab', '  next', '    kept', wrapped, '   next', '', '  kept',].join('\n',);
+        expect(rowsFromTheFirstColumn({ shownText, columns, },),).toBe(
+          ['ab', 'next', '    kept', wrapped, 'next', '', '  kept',].join('\n',),
+        );
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: FS_ID_MASK.name,
+  children: [
+    it({
+      name: 'reads a short and a long value with their padding alike',
+      fn: async () => {
+        const [short, long,] = ['f-fsid_83       runtime', 'f-fsid_10000a00 runtime',]
+          .map((text,) => applyMasks({ text, masks: [FS_ID_MASK,], },));
+        expect(short,).toBe('f-fsid_<fs-id> runtime',);
+        expect(long,).toBe(short,);
       },
     },),
   ],
