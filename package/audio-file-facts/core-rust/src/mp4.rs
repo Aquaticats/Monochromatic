@@ -86,14 +86,15 @@ fn sound(
             return Ok(Some(match info.codec {
                 Codec::Mp3 => "MP3",
                 Codec::Flac(stream) => {
-                    facts.bits_per_sample=Some(u32::from(stream.bits_per_sample));
+                    facts.bits_per_sample = Some(u32::from(stream.bits_per_sample));
                     "FLAC"
                 }
-                Codec::Pcm(layout)=>{
-                    let bits=layout.bits();
-                    facts.bits_per_sample=Some(bits);
-                    facts.float_bits=layout.floating();
-                    facts.sound_bit_rate_bps=Some(u64::from(info.rate)*u64::from(info.channels)*u64::from(bits));
+                Codec::Pcm(layout) => {
+                    let bits = layout.bits();
+                    facts.bits_per_sample = Some(bits);
+                    facts.float_bits = layout.floating();
+                    facts.sound_bit_rate_bps =
+                        Some(u64::from(info.rate) * u64::from(info.channels) * u64::from(bits));
                     "PCM"
                 }
                 Codec::Opus => "Opus",

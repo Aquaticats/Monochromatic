@@ -2,6 +2,8 @@
 //! Direct calls exercise this reader even while a fallback remains available.
 
 use super::read;
+#[path = "../../../audio-decode/core-rust/src/mp4_audio_fixture_tests.rs"]
+mod iso;
 use crate::{
     AudioFileFacts,
     invented_container_builders::{
@@ -23,6 +25,31 @@ const HEAD: usize = size_of::<[u32; 2]>();
 
 fn facts(bytes: &[u8]) -> AudioFileFacts {
     return read(&mut Cursor::new(bytes), Some("m4a")).expect("valid MP4");
+}
+
+#[test]
+fn quicktime_and_mp4_details_use_the_encoded_layout() {
+    for case in iso::cases() {
+        let found=facts(&case.bytes);
+        let (codec,depth)=match case.name {
+            "MOV AAC"=>("AAC",None),
+            "MOV MP3" | "MP4 MP3"=>("MP3",None),
+            "MP4 FLAC"=>("FLAC",Some(16)),
+            "MOV sowt" | "MOV twos"=>("PCM",Some(16)),
+            "MOV in24"=>("PCM",Some(24)),
+            "MOV fl32"=>("PCM",Some(32)),
+            _=>panic!("unexpected case"),
+        };
+        assert!(!case.source.is_empty());
+        assert_eq!(found.format_name,format!("{codec} in MP4"));
+        assert_eq!(found.sample_rate,Some(48_000));
+        assert_eq!(found.channels,Some(2));
+        assert_eq!(found.bits_per_sample,depth);
+        assert_eq!(found.float_bits,case.name=="MOV fl32");
+        if codec=="PCM" {
+            assert_eq!(found.sound_bit_rate_bps,depth.map(|bits|return u64::from(bits)*48_000*2));
+        }
+    }
 }
 
 fn words(
