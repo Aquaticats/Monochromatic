@@ -177,7 +177,7 @@ android {
     sourceSets {
         getByName("test").java.srcDir("../tools/test-documents-provider/src")
         // The trial screen also sits in the debug build, so its wiring test runs under testDebugUnitTest.
-        getByName("debug").java.srcDir("src/screensonce/kotlin")
+        getByName("debug").kotlin.srcDir("src/screensonce/kotlin")
         getByName("debug").res.srcDir("src/screensonce/res")
     }
 
