@@ -49,7 +49,7 @@ macro_rules! define_role_set {
         /// every color role of one scheme as finished sRGB.
         /// Why:
         ///       The window receives one of these per scheme;
-        ///       names mirror the Slint `RoleSet` struct field for field.
+        ///       names match the window's role fields and the Kotlin theme's field names in the shared fixture.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
@@ -256,7 +256,7 @@ pub(super) struct SchemeSpec {
 /// the baseline targets of the dark scheme.
 /// Why:
 ///       Targets fitted to the Fold captures (the baseline root reproduces them);
-///       `ui/theme.slint` before D108 held dark primary #BAC5EE,
+///       the desktop window before D108 held dark primary #BAC5EE,
 /// light primary #4E5E8B,
 ///       secondary container #353B4D and #DDE2F9,
 /// and so on.

@@ -122,6 +122,19 @@ fn gamut_map_keeps_lightness_and_hue_and_lands_inside_the_gamut() {
 }
 
 #[test]
+fn a_nan_channel_counts_as_outside_the_gamut() {
+    let broken: Oklch = Oklch {
+        lightness: f64::NAN,
+        chroma: 0.1,
+        hue: 0.0,
+    };
+    assert!(
+        !is_in_gamut(broken),
+        "a NaN channel must count as outside sRGB"
+    );
+}
+
+#[test]
 fn gamut_map_reduces_chroma_to_the_boundary_and_not_further() {
     // Lightness 0.5, chroma 0.4, hue 140 is far outside sRGB, so the result is strictly smaller and maximal.
     let wanted: Oklch = Oklch {

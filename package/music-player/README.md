@@ -1387,6 +1387,12 @@ result ordering and root-order keys.
 The [Search core library](search-core/README.md) explains its public surface,
 UniFFI bindings and root-order data.
 
+### The shared theme roles
+
+Run `pants --no-pantsd export-codegen //package/music-player/theme-roles:test` to check the theme color roles,
+their contrast fitting and the fixture shared with Android.
+The [theme roles library](theme-roles/README.md) explains its public surface.
+
 ## Architecture
 
 ### Desktop application
@@ -1467,6 +1473,14 @@ Search ties,
 subfolder headers and the folder rail sort with its root-order keys.
 See the [Search core library](search-core/README.md) for its public surface,
 UniFFI bindings and root-order data.
+
+### Shared theme roles
+
+[`theme-roles`](theme-roles) holds the theme color roles and OKLCH color math the desktop app derives its colors from.
+The desktop app depends on it by path,
+and Android's Kotlin port is checked against the same shared fixture,
+which the crate's tests also check.
+See the [theme roles library](theme-roles/README.md) for its public surface.
 
 ## Design record
 

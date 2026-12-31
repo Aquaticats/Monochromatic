@@ -1,9 +1,9 @@
-# Desktop theme roles derived by desktop-app/src/theme_roles.rs.
-# oklch.rs sha256 850749ddb442aeeced3b73f459c8da896deef04ae1dc43327be0ad547d92fd92
-# theme_roles.rs sha256 81d8b9ca714c91d06e108365357aaaf229f257fa6838fd9e83fc4f7f0abdd921
-# theme_roles_declaration.rs sha256 7b5a3f154b2ea17ce812275e8709bbd64420ea4e474c83de5f9447c985c9d593
-# theme_roles_derivation.rs sha256 c4e30dce915c15879bb46d82a7817c80ddece7c1610053e5770938497e2191d3
-# theme_roles_contrast_fit.rs sha256 a100b8ced56f25063c24673624f0402eec730cdc7dc31085e4a00a6bfed1f1a1
+# Desktop theme roles derived by theme-roles/src/lib.rs.
+# oklch.rs sha256 1d5364a3cf9f65a148af3e019dffcce2a533b5f25cf397dae28a31c2755fc19d
+# lib.rs sha256 8d714620fc5fccd885100657d0071614fe413906aab1740aefe5204aef3cd146
+# theme_roles_declaration.rs sha256 4fd92c678923b3841047166dd2b475e02f177119f0cd272ff1e3d7ac3ef8bb66
+# theme_roles_derivation.rs sha256 a024a5765afa2aeb98710511a9da2d0640d94e8fb9d856d9328d51de6f8c93d7
+# theme_roles_contrast_fit.rs sha256 857fcac4fcc38a046d55167f47af3374360258b1cdf48ccf43b5a678260510b3
 # Line format: <root name> <root RRGGBB> <scheme> <role>=<RRGGBB> ... (role names are the Kotlin ThemeRoles fields)
 baseline 4E5E8B dark canvas=000000 deck=151518 currentRow=121318 surfaceHigh=1E1F25 onSurface=E4E5F0 onSurfaceVariant=C5C6D0 outline=8E9099 outlineVariant=44464F primary=BAC5EE onPrimary=1F2D52 secondaryContainer=353B4D secondaryContainerHovered=414759 secondaryContainerPressed=474D60 onSecondaryContainer=DDE2F9 matchFill=2B3045 error=FFB4AB errorContainer=8C1D18 onErrorContainer=F9DEDC
 baseline 4E5E8B light canvas=FFFFFF deck=F4F3FA currentRow=F4F3FA surfaceHigh=E8E7EE onSurface=30323B onSurfaceVariant=585A65 outline=757780 outlineVariant=C5C6D0 primary=455481 onPrimary=FFFFFF secondaryContainer=DDE2F9 secondaryContainerHovered=CBD0E7 secondaryContainerPressed=C2C7DE onSecondaryContainer=161B2C matchFill=C9D2E9 error=BA1A1A errorContainer=F9DEDC onErrorContainer=410E0B

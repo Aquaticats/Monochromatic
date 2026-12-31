@@ -8,7 +8,7 @@
 //! Why:
 //! the placement order is what makes the contrast guarantee hold,
 //! so it keeps one file,
-//! split from `src/theme_roles.rs` to stay within the line budget.
+//! split from `src/lib.rs` to stay within the line budget.
 
 /// What:
 ///      `use super::{...}` brings the root terms,
@@ -291,7 +291,7 @@ pub fn derive_scheme(
 /// both schemes from one root;
 /// `None` is the baseline.
 /// Why:
-///       The single entry point the window glue calls at startup and on every accent change.
+///       The single entry point each app's theme glue calls at startup and on every accent change.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

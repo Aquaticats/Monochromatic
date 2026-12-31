@@ -15,6 +15,7 @@ const PLAYER_LIBRARIES = [
   'package/music-player/paired-text/',
   'package/music-player/search-core/',
   'package/music-player/sound-output-recovery/',
+  'package/music-player/theme-roles/',
   'package/music-player/truepeak-core/',
   'package/sound-engine/core-rust/',
 ] as const;

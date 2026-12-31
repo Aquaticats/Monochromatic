@@ -1,7 +1,7 @@
 //! Pushes the derived theme roles into the window and keeps them current when the accent changes.
 //!
 //! What:
-//! `install_accent_tracking` derives both schemes from the theme root (`theme_roles.rs`) and writes them into
+//! `install_accent_tracking` derives both schemes from the theme root (the shared `theme-roles` crate) and writes them into
 //! the `Theme` global's `dark-roles` and `light-roles`;
 //! the window's `accent-changed` callback repeats that whenever
 //! the root changes (the OS accent reaches Slint through the desktop portal,
@@ -20,9 +20,9 @@ use music_player::accent_override::{
     accent_override,
 };
 /// Imports the sRGB color type of the accent.
-use music_player::oklch::Srgb8;
+use theme_roles::oklch::Srgb8;
 /// Imports the theme role derivation and the palette it returns.
-use music_player::theme_roles::{
+use theme_roles::{
     self,
     ThemePalette,
 };

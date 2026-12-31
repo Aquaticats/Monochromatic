@@ -2,8 +2,8 @@
 // Why:      The window must show the roles Rust derives, follow an accent change while running, and keep the baseline
 //           literals in `ui/theme.slint` equal to the derivation, so a viewer without Rust still renders the baseline.
 
-use music_player::oklch::Srgb8;
-use music_player::theme_roles::{
+use theme_roles::oklch::Srgb8;
+use theme_roles::{
     self,
     ThemePalette,
 };

@@ -13,7 +13,7 @@
 //! one pure module owns every derived color,
 //! so it is unit-testable (hue sweeps,
 //! contrast,
-//! gamut) and the window only receives finished values (`ui_theme.rs`).
+//! gamut) and each app only receives finished values.
 //! Grays (D118):
 //! every gray role (surfaces,
 //! deck,
@@ -42,6 +42,25 @@
 //! the two derivation entry points in `src/theme_roles_derivation.rs`,
 //! and the role tables themselves in `src/theme_roles_declaration.rs`;
 //! this file holds the role types and the resolution of one role.
+//!
+//! OKLCH math:
+//! every conversion,
+//! gamut mapping,
+//! contrast and mix this file calls lives in `src/oklch.rs`.
+
+/// What:
+///      `pub mod oklch;` exposes the color math the role derivation and both apps use.
+/// Why:
+///       The theme roles and their tests reach `Srgb8`,
+/// `Oklch`,
+///      gamut mapping and contrast through this crate,
+/// and a caller converts an accent or checks contrast without reaching into theme-role internals.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as oklch from "./oklch";
+/// ```
+pub mod oklch;
 
 /// Imports the OKLCH types and the conversions the resolution of one role moves colors through.
 use crate::oklch::{

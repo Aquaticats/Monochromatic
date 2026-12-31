@@ -10,7 +10,7 @@
 //! so no role is ever computed by mixing sRGB channels,
 //! HSV or HSL.
 //! Why:
-//! the theme module (`theme_roles.rs`) needs one pure,
+//! the theme module (`src/lib.rs`) needs one pure,
 //! unit-testable home for the color space,
 //! so the window only ever receives finished sRGB values.
 //! Gamut handling:
@@ -254,7 +254,7 @@ pub fn oklch_to_linear(color: Oklch) -> [f64; 3] {
 pub fn is_in_gamut(color: Oklch) -> bool {
     let channels: [f64; 3] = oklch_to_linear(color);
     for channel in channels {
-        if channel < -GAMUT_TOLERANCE || channel > 1.0 + GAMUT_TOLERANCE {
+        if !(-GAMUT_TOLERANCE..=1.0 + GAMUT_TOLERANCE).contains(&channel) {
             return false;
         }
     }

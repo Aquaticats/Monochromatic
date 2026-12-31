@@ -45,7 +45,7 @@ import { FLATPAK_APPLICATION_ID, } from './music-player-release-platforms.ts';
 
 /**
  The one file a test reads that lies outside every crate the build compiles, so the kept sources do not hold it: the
- theme roles the Android app's tests hold, which `src/theme_roles_fixture_tests.rs` compares with the desktop's.
+ theme roles the Android app's tests hold, which the shared theme-roles crate's fixture test compares with the derivation.
  */
 const THEME_FIXTURE = 'package/music-player/android-app/app/src/test/resources/theme-roles-vector.txt';
 

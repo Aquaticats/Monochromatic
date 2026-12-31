@@ -1,4 +1,4 @@
-// What:     Unit tests for `theme_roles.rs`, pulled in by `#[cfg(test)] #[path = "theme_roles_tests.rs"] mod tests;`.
+// What:     Unit tests for `lib.rs`, pulled in by `#[cfg(test)] #[path = "theme_roles_tests.rs"] mod tests;`.
 // Why:      The derivation promises AA contrast and in-range colors for ANY accent, so it is swept over hues every
 //           10 degrees and a range of chromas in both schemes, and the baseline root is compared to the old fixed values.
 
