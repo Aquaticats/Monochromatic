@@ -268,16 +268,22 @@ fn the_client_and_the_picker_on_its_own_print_the_same_usage() {
 #[test]
 fn a_browser_the_open_mode_starts_does_not_keep_its_standard_error() {
     let home = empty_home("open-mode-streams");
-    let noisy = home.join("noisy-browser");
-    fixtures::write_program(
-        &noisy,
-        "#!/bin/sh\necho 'the browser speaks' >&2\nprintf done > \"$0.done\"\n",
-    );
+    let address = "https://example.test/x";
+    // `cp` is the browser: it complains on its standard error that the address is no file, then copies the mark.
+    // A script of the test's own would never start where AppArmor holds GIO's launcher to installed programs.
+    let mark = home.join("mark");
+    std::fs::write(&mark, "").expect("write the mark");
+    let opened = home.join("opened");
+    std::fs::create_dir(&opened).expect("make the folder of the copy");
     fixtures::register(
         &home,
         "noisy.desktop",
         "Noisy Browser",
-        &format!("\"{}\" %U", noisy.display()),
+        &format!(
+            "/usr/bin/cp \"--target-directory={}\" -- %U \"{}\"",
+            opened.display(),
+            mark.display()
+        ),
     );
     let output = home.join("standard-output");
     let errors = home.join("standard-error");
@@ -285,7 +291,7 @@ fn a_browser_the_open_mode_starts_does_not_keep_its_standard_error() {
         .args([
             "--open-with-registered-application",
             "noisy.desktop",
-            "https://example.test/x",
+            address,
         ])
         .stdout(Stdio::from(
             std::fs::File::create(&output).expect("make the output file"),
@@ -297,10 +303,10 @@ fn a_browser_the_open_mode_starts_does_not_keep_its_standard_error() {
         .expect("start the open mode");
     assert!(ended_in_time(child).success());
     wait_without_a_session("the browser's end", || {
-        return std::path::PathBuf::from(format!("{}.done", noisy.display())).is_file();
+        return opened.join("mark").is_file();
     });
     let written = std::fs::read_to_string(&output).expect("read the output");
-    assert!(written.contains("the browser speaks"), "{written}");
+    assert!(written.contains(address), "{written}");
     assert_eq!(
         std::fs::read_to_string(&errors).expect("read the errors"),
         ""
