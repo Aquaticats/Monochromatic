@@ -7071,9 +7071,6 @@ importers:
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
-      '@monochromatic-dev/scratch-parent':
-        specifier: workspace:*
-        version: link:../../scratch/parent
       '@monochromatic-dev/type-guard-core':
         specifier: workspace:*
         version: link:../../type-guard/core
