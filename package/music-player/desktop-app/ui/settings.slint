@@ -681,7 +681,7 @@ export component SettingsPage inherits Rectangle {
         x: 0px;
         y: 0px;
         width: root.width;
-        height: max(root.header-height, 64px, header-title.preferred-height + 8px);
+        height: max(64px, Theme.title-large-line + 8px);
         padding-left: 16px;
         padding-right: 16px;
         padding-top: 4px;
@@ -1484,7 +1484,6 @@ memory-title := Text {
                                 accessible-role: none;
                                 // The wide form keeps the full Automatic line inside the narrower list pane.
                                 font-size: root.wide ? Theme.body-small : Theme.body-medium;
-                                font-size: Theme.body-medium;
                                 color: memory-row.selected ? Theme.on-secondary-container : Theme.on-surface-variant;
                                 vertical-alignment: center;
                                 overflow: elide;

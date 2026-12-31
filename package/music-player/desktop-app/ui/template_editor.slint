@@ -137,12 +137,12 @@ export component TemplateEditor inherits Rectangle {
     }
 
     // Pane and page headers: the title beside the Back target when not embedded, and the Reset room they reserve.
-    property <length> header-height: max(root.header-extent, 64px, Theme.title-large-line + 8px);
+    property <length> header-height: max(64px, Theme.title-large-line + 8px);
     if root.embedded : embedded-header := HorizontalLayout {
         x: 0px;
         y: 0px;
         width: root.width;
-        height: max(root.header-height, 64px, Theme.title-large-line + 8px);
+        height: max(64px, Theme.title-large-line + 8px);
         padding-left: 16px;
         padding-right: root.reset-width + 16px;
         padding-top: 4px;
@@ -162,7 +162,7 @@ export component TemplateEditor inherits Rectangle {
         x: 0px;
         y: 0px;
         width: root.width;
-        height: max(root.header-height, 64px, Theme.title-large-line + 8px);
+        height: max(64px, Theme.title-large-line + 8px);
         padding-left: 16px;
         padding-right: root.reset-width + 16px;
         padding-top: 4px;

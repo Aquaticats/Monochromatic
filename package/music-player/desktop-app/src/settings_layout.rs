@@ -24,9 +24,6 @@ pub const WIDE_FROM_WIDTH: f32 = 600.0;
 /// so no other split applies.
 pub const LIST_SPLIT_RATIO: f32 = 0.3636;
 
-/// Height of every row,
-/// which carries two lines (D109).
-pub const ROW_HEIGHT: f32 = 72.0;
 
 /// Gap between two rows of one group (D109).
 pub const ROW_GAP: f32 = 2.0;
@@ -47,8 +44,6 @@ pub const ICON_X_FROM_EDGE: f32 = 32.0;
 /// Distance from the window (or pane) edge to the left edge of the title (D109).
 pub const TITLE_X_FROM_EDGE: f32 = 84.0;
 
-/// Height of the header that holds Back and the page title (D109).
-pub const HEADER_HEIGHT: f32 = 64.0;
 
 /// Corner radius of the selected row's pill in whole pixels:
 /// 21,
@@ -98,12 +93,36 @@ pub fn row_width(pane_width: f32) -> f32 {
 }
 
 /// What:
+/// `row_height` gives the height of one Settings row at `text_scale_factor`,
+/// from the same body line heights and padding as `ui/settings.slint`.
+/// Why:
+/// the rows carry a body-large line over a body-medium line with 14 px above and below,
+/// and both lines grow through the system text scale table `Sp`.
+pub fn row_height(text_scale_factor: f32) -> f32 {
+    let table: [f32; 9] = music_player::text_scale::table_for_factor(text_scale_factor);
+    let title_line: f32 = music_player::text_scale::scaled_px(16.0, &table) * 3.0 / 2.0;
+    let detail_line: f32 = music_player::text_scale::scaled_px(14.0, &table) * 10.0 / 7.0;
+    return 14.0 + title_line + detail_line + 14.0;
+}
+
+/// What:
+/// `header_height` gives the height of the Settings header at `text_scale_factor`,
+/// never under 64 px or the title line plus its padding.
+/// Why:
+/// the header holds the 56 px Back target and a title-large line that grows with the text.
+pub fn header_height(text_scale_factor: f32) -> f32 {
+    let table: [f32; 9] = music_player::text_scale::table_for_factor(text_scale_factor);
+    let title_line: f32 = music_player::text_scale::scaled_px(22.0, &table) * 3.0 / 2.0;
+    return (64.0_f32).max(title_line + 8.0);
+}
+
+/// What:
 /// `row_top` gives the y of row `index` from the top of the group's first row.
 /// Why:
-/// rows are `ROW_HEIGHT` tall with `ROW_GAP` between them,
+/// rows are `row_height` tall with `ROW_GAP` between them,
 /// so each row starts one row plus one gap below the last.
-pub fn row_top(index: usize) -> f32 {
-    return index as f32 * (ROW_HEIGHT + ROW_GAP);
+pub fn row_top(index: usize, text_scale_factor: f32) -> f32 {
+    return index as f32 * (row_height(text_scale_factor) + ROW_GAP);
 }
 
 /// What:
@@ -125,11 +144,11 @@ pub fn title_x_in_row() -> f32 {
 }
 
 /// What:
-/// `icon_y_in_row` gives the icon circle's y relative to its row's top edge.
+/// `icon_y_in_row` gives the icon circle's y relative to its row's top edge at `text_scale_factor`.
 /// Why:
 /// the circle is centered in the row's height.
-pub fn icon_y_in_row() -> f32 {
-    return (ROW_HEIGHT - ICON_DIAMETER) / 2.0;
+pub fn icon_y_in_row(text_scale_factor: f32) -> f32 {
+    return (row_height(text_scale_factor) - ICON_DIAMETER) / 2.0;
 }
 
 /// Unit tests of `settings_layout`,

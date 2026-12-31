@@ -21,11 +21,11 @@ use i_slint_backend_testing::{
     ElementHandle,
 };
 use music_player::settings_layout::{
-    HEADER_HEIGHT,
+    header_height,
     ICON_DIAMETER,
     ICON_X_FROM_EDGE,
     ROW_GAP,
-    ROW_HEIGHT,
+    row_height,
     SIDE_MARGIN,
     TITLE_X_FROM_EDGE,
     list_pane_width,
@@ -234,7 +234,7 @@ fn the_licenses_row_is_a_labelled_button_under_an_about_heading_in_both_forms() 
         let (switch_x, _switch_y, switch_width, _switch_height) = box_of(&switch);
         let (_memory_x, memory_y, _memory_width, memory_height) = box_of(&memory);
         let (x, y, row_wide, row_high) = box_of(&touch);
-        assert_eq!((x, row_high), (SIDE_MARGIN, ROW_HEIGHT), "width {width}");
+        assert_eq!((x, row_high), (SIDE_MARGIN, row_height(1.0)), "width {width}");
         assert_eq!(x, switch_x, "width {width}");
         assert_eq!(
             row_wide,
@@ -268,7 +268,7 @@ fn the_licenses_row_icon_and_title_sit_where_a_template_row_puts_them() {
     );
     assert_eq!(
         icon_y,
-        row_y + (ROW_HEIGHT - ICON_DIAMETER) / 2.0,
+        row_y + (row_height(1.0) - ICON_DIAMETER) / 2.0,
         "the circle is centered on the row"
     );
     assert_eq!(
@@ -358,7 +358,7 @@ fn the_page_shows_the_made_with_slint_widget_the_royalty_free_license_asks_for()
             "the widget is inside the window at width {width}"
         );
         assert!(
-            y >= HEADER_HEIGHT,
+            y >= header_height(1.0),
             "the widget is below the header at width {width}"
         );
         let mut labels = Vec::new();
