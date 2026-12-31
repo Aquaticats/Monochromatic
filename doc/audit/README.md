@@ -98,6 +98,7 @@ moved there on 2026-12-15.
 - [`music-player-truepeak-quarter-measure-answer.md`](music-player-truepeak-quarter-measure-answer.md)
 - [`music-player-truepeak-quarter-measure.md`](music-player-truepeak-quarter-measure.md)
 - [`music-player-what-the-lists-of-the-two-apps-do-differently-2026-12-31.md`](music-player-what-the-lists-of-the-two-apps-do-differently-2026-12-31.md)
+- [`music-player-what-the-settings-of-the-two-apps-do-differently-2026-12-31.md`](music-player-what-the-settings-of-the-two-apps-do-differently-2026-12-31.md)
 - [`oxlint-unused-disable-directives.md`](oxlint-unused-disable-directives.md)
 - [`pitchfork-jdx.md`](pitchfork-jdx.md)
 - [`points-deducted-from-gemini-4-neon-and-gpt-astra-6-3-after-the-trial-that-began-2026-12-09.md`](points-deducted-from-gemini-4-neon-and-gpt-astra-6-3-after-the-trial-that-began-2026-12-09.md)
