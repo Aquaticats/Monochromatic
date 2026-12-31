@@ -21,7 +21,7 @@ import { userInfo, } from 'node:os';
 
 import { allowUnprivilegedUserNamespaces, } from './allow-unprivileged-user-namespaces.ts';
 import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
-import { installFirefoxIfNeeded, } from './ci-push-checks-rust-tests-install-firefox.ts';
+import { installFirefoxWithoutStoppingOtherCrates, } from './ci-push-checks-rust-tests-install-firefox.ts';
 import { installGitIfNeeded, } from './ci-push-checks-rust-tests-install-git.ts';
 import { GIT_PACKAGES_CACHE_FOLDER_VARIABLE, } from './ci-push-checks-rust-tests-git-packages-cache.ts';
 import { crateLegNeedsOf, } from './ci-push-checks-rust-tests-leg-needs.ts';
@@ -68,7 +68,7 @@ async function prepareRunner(): Promise<void> {
     .join(' ',);
   say(`This leg needs: user manager ${String(needs.userManager,)}, user namespaces ${String(needs.userNamespaces,)}, Firefox ${String(needs.firefox,)}, Git [${needs.git}], tools [${tools}], Ubuntu packages [${libraries}]`,);
   if (needs.userNamespaces) await allowUnprivilegedUserNamespaces();
-  if (needs.firefox) await installFirefoxIfNeeded();
+  if (needs.firefox) await installFirefoxWithoutStoppingOtherCrates();
   /**
    The cache folder the workflow restored for Git's packages, when it named one.
    */

@@ -1260,6 +1260,19 @@ adhoc_tool(
     log_output=True,
 )
 
+# Build the app and type-check its host runner, the one name every package has for both.
+adhoc_tool(
+    name="buildAndLint.types",
+    runnable="//:node",
+    args=["-e", ""],
+    execution_dependencies=[":sources", "//:gitignore", ":build", ":lint.types"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    log_output=True,
+)
+
 # task //package/music-player/android-app:lint:android
 # Workspace: runs host programs or toolchains from the workspace
 adhoc_tool(
