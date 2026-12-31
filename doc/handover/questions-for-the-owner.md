@@ -30,268 +30,91 @@ Entries that left this file are kept whole:
 [moved out on 2026-12-25](questions-for-the-owner-moved-out-2026-12-25/README.md),
 [sorted on 2026-12-15](questions-for-the-owner-sorted-2026-12-15/README.md).
 
-## May version 0.8.0 of the scanner forbidden-strings be released
+## Which program starts the helpers in the tests of mvm
 
-Written on 2026-12-30.
+Asked on 2026-12-31;
+the owner answered "Not sure yet."
 Not urgent.
 
-`forbidden-strings` looks for texts that must not stand in a repository,
-such as secrets.
-Its last release is 0.7.0.
+The tests of `mvm` start small TypeScript programs that play `ssh` and the like.
+One test file starts 985 of them in a run.
+`mvm` itself runs under Node in every choice.
+One start of the `ssh` helper on the owner's computer,
+thirty runs each in turns on 2026-12-31:
 
-What its users get:
+- Node,
+  as before:
+  71 to 79 ms.
+- Node,
+  with the helper bundled into one file:
+  34 ms.
+- Bun:
+  13 to 14 ms.
+- A small client that asks a helper which keeps running:
+  4.5 ms.
 
-- `--all` respects `.gitignore` in a folder that is no Git repository too.
-- A rule that could never match,
-  because of how it is written,
-  is refused with its line.
-  Until now it was accepted and did nothing.
-- A rule file is compiled several times faster:
-  259 rules take 13.8 seconds instead of 103.3 on eight processors.
-- The README says how to install it and how to check a download.
+One test file uses Bun on `main` since 2026-12-31
+(`package/mvm/cli/src/backend/hyper-v/windows-machine.unit.test.ts`);
+at GitHub it fell from 212 to 273 seconds to 80 to 97.
+The change for the other files waits on the branch
+`perf/mvm-cli-every-stand-in-starts-under-bun` and does not land before the answer.
 
-What they have to know:
-rule files with such a rule stop working until the line is changed,
-and a repository that has a `forbidden-strings.append.txt` uses it by default.
-That is why it would be 0.8.0 and not 0.7.1.
-[The changelog](../../package/forbidden-strings/cli/CHANGELOG.md) says how to rewrite each form.
+Measured on this computer on 2026-12-31 at 03:15 to 03:20,
+one run each,
+the thirty test files that are slowest at GitHub,
+four at once:
 
-What was checked:
-a dry run of the release on 2026-12-30 was green,
-with the programs for all its systems built and 407 tests passed.
-Each changed behavior was compared with 0.7.0 side by side.
-Nothing has to be installed on this computer:
-the scanner is built into the Git program.
-
-The choices,
-best first:
-
-- Release it (recommended).
-  For it:
-  the four things above,
-  and four issues that wait for it can be closed.
-  Against it:
-  a user with one of the refused rules has to change a line.
-- Wait for more changes.
-  For it:
-  one release fewer.
-  Against it:
-  users go on with rules that silently do nothing.
-
-Releasing ranks first because the planned changes are in and a rule that does nothing is worse than one that is refused.
-
-## Shall Pi sessions still get the limits planned in August
-
-Written on 2026-12-30.
-Not urgent.
-
-In August you confirmed a plan that keeps a Pi session from using up this computer
-([the plan](../planning/pi-resource-limited-execution.md),
-[issue 470](https://github.com/Aquaticats/Monochromatic/issues/470)).
-Nothing of it is in use,
-and two things have changed since:
-
-- The Pi runs that agents start have a limit for memory,
-  processors and time each.
-  Only a Pi you start by hand in a terminal has none.
-- The plan gives each command at most 4 GB of memory and two processors,
-  whatever the command is.
-  Later rules say the opposite:
-  each command is sized to what it does,
-  and a real job may use almost the whole computer.
+- Node:
+  1,680 seconds of computing time,
+  over after 274 seconds.
+- Bun,
+  from that branch:
+  741 seconds of computing time,
+  over after 149 seconds.
 
 The choices,
 best first:
 
-- One limit for the whole session,
-  taken from the memory and processors of the computer when Pi starts,
-  and none for the single command (recommended).
+- Bun,
+  and Node where Bun is missing (recommended).
   For it:
-  a session that runs away ends alone,
-  and a large build still runs.
+  the fastest of the three,
+  with no build step before the tests;
+  the helpers use no Bun APIs.
   Against it:
-  one command can use up what its session has,
-  and a command that starts a unit of its own is outside the limit.
-- Build nothing,
-  and close the issue.
+  a second runtime in the tests,
+  which can behave differently with signals or streams.
+- Node with bundled helpers.
   For it:
-  no work,
-  and the runs of agents are limited already.
+  no second runtime,
+  and half the start time.
   Against it:
-  a Pi started by hand can still use up the memory.
-- Build the plan as it stands.
+  slower than Bun,
+  and a forgotten build step would test an old helper.
+- Node as before.
   For it:
-  a single command cannot use up its session.
+  the helpers run on what `mvm` runs on.
   Against it:
-  every command that needs more than 4 GB is ended,
-  and the numbers were chosen when the computer had half the processors.
+  the slowest test file is in the job that ends last.
 
-One limit ranks before none because the session started by hand is the only one without a limit.
-None ranks before the plan as it stands because fixed small limits would end builds the later rules allow.
+A helper that keeps running is left out:
+tests of how `mvm` ends a program would prove less.
 
-## May version 154 of the Git program be released and installed
-
-Written on 2026-12-30.
-Not urgent.
-
-What you get:
-
-- Leftovers of interrupted and of removed worktrees go away by themselves.
-- `doctor` names only what needs a person,
-  and gives a count for the rest.
-- A notice about a saved merge whose branch is gone is told once and then removed.
-- The rules of a repository are compiled once and kept,
-  not again for every new worktree.
-
-What was checked:
-the whole test run of `main` is green,
-and another model read the whole version and found no path that deletes something in use.
-A rehearsal of the release ran the long tests.
-Its release check was green.
-One storage test was red,
-because the test itself looked too early in two places;
-the program had done its part.
-Both are mended,
-ten rounds in a row were green,
-and so is the run of `main` with it.
-
-The choices,
-best first:
-
-- Release it and install it for your account (recommended).
-  For it:
-  the four things above.
-  Against it:
-  nothing known.
-  Root keeps version 152,
-  because nothing root runs has changed,
-  so no key touch is needed.
-- Wait for more changes.
-  For it:
-  one release fewer.
-  Against it:
-  leftovers stay until then.
-
-Releasing ranks first because the planned changes are in and waiting gains nothing.
-
-## May cargo-shadow be released and installed with the repaired updater
-
-Written on 2026-12-30.
-Needed before the next nightly update,
-or that night no Rust library moves.
-
-The nightly update of the Rust libraries stopped whole when one library was refused.
-The repair is on `main` since 2026-12-30 08:10
-([issue 7335](https://github.com/Aquaticats/Monochromatic/issues/7335)):
-now only the library that brought the refused one in stays at its version,
-and everything else moves.
-Tried on this repository,
-it moved 32 versions and held one library back for the refused `sqlstate`.
-Those 32 versions are on `main` too,
-and the whole test run with them was green.
-The nightly update runs the installed program,
-which does not have the repair yet.
-
-The choices,
-best first:
-
-- Release `0.1.5-alpha.74` and install it (recommended).
-  For it:
-  the libraries move again every night,
-  also when a later library is refused.
-  Against it:
-  nothing known;
-  besides this repair the release holds only newer versions of the libraries the program is built from.
-- Wait for more changes.
-  For it:
-  one release fewer.
-  Against it:
-  every night until then ends without an update.
-
-Release ranks first because waiting costs an update each night and gains nothing.
-
-## May the number of file watches for containers be set back to normal
-
-Written on 2026-12-30.
-Not urgent.
-
-Since 2026-12-28 no program in a Podman container on this computer can watch files for changes.
-A trial of the music player set the number of watches to 0,
-and all containers share that number
-([what happened](../troubleshooting/rootless-podman-containers-share-the-limits-in-proc-sys-user.md)).
-Programs outside containers are not touched.
-It waits for the owner because it is a setting of the running system.
-
-The choices,
-best first:
-
-- Set it back now (recommended):
-  `podman unshare sh -c 'echo 2147483647 > /proc/sys/user/max_inotify_watches'`.
-  For it:
-  containers see changes again at once,
-  and the number is the one every new namespace starts with.
-  Against it:
-  nothing known.
-- Leave it until the next restart,
-  which sets it back by itself.
-  For it:
-  nobody does anything.
-  Against it:
-  until then a test or a recording that watches files in a container fails here or shows wrong results.
-
-Setting it back ranks first because it takes a second and ends wrong results;
-waiting gains nothing.
-
-## May the new version of the library sqlstate be used, although it names another source than before
-
-Written on 2026-12-30.
-Not urgent.
-The repaired updater holds back only what brings this library in,
-and today that is one library,
-`jsonschema` 0.68.0.
-
-The nightly update refuses a library whose new version names another source than the one before,
-because that is how a library that was taken over would look.
-In the nights of 2026-12-29 and 2026-12-30 it met `sqlstate` 0.2.0
-([issue 7335](https://github.com/Aquaticats/Monochromatic/issues/7335)).
-None of our programs uses it today.
-The new version of `email_address`,
-0.3.1,
-brings it in together with the database library `diesel`.
-
-What was checked on 2026-12-30:
-
-- Version 0.1.0 came from `lucis-fluxum/sqlstate-rs` in 2021.
-  Version 0.2.0 names `diesel-rs/diesel` and was published on 2026-11-13 by `weiznich`,
-  the only owner of the library at crates.io now.
-- Every file of the published version equals the one at commit `1a1d315e42da` of `diesel-rs/diesel`.
-  That commit is signed and lies on the main branch of the project.
-- It has no build script,
-  and its source uses no unsafe code,
-  no files,
-  no network and no other programs.
-
-The choices,
-best first:
-
-- Allow exactly this version (recommended).
-  One line in `rust-catalog.toml`,
-  as for the four libraries of 2026-12-25.
-  For it:
-  the checks found an ordinary handover to a known project,
-  and the library that waits for it moves again.
-  Against it:
-  `diesel` stands in our lock files,
-  although nothing of ours talks to a database.
-- Stay with the old `email_address`.
-  For it:
-  two libraries fewer in the lock files.
-  Against it:
-  every later version of `email_address` and of what needs it waits as well,
-  fixes included.
-
-Allow ranks first because the evidence is good and nothing has to wait;
-staying gains only shorter lock files.
+On the same day the owner asked whether `mvm` should be rewritten in Rust.
+The answer given was "not now":
+about 130,000 lines of program code that changed in 1,981 commits within 30 days
+(2,715 with merges,
+which is the number the owner was told first;
+more than half fell on 2026-12-25 and 2026-12-26),
+and its time goes into waiting for machines and networks.
+In Rust this question would go away.
+The owner then asked whether a rewrite would speed up the tests.
+Calculated from the number of programs those thirty files start,
+and from what one start costs:
+all of `mvm` in Rust would save about 840 of 1,442 seconds,
+Bun for the helpers alone about 620.
+The Rust number is calculated and not measured,
+because no such program exists.
 
 ## Ask on 2027-01-31: does the owner want the Apple developer account
 

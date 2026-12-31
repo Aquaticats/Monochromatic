@@ -296,6 +296,43 @@ Non-elevated is the working privilege.
 - Changing a firewall rule,
   or answering the firewall prompt.
 
+## A repository job in Windows Sandbox and in a baked Hyper-V machine, 2026-12-31 at 03:15 to 03:46
+
+**Written by Claude**,
+measured on `x13-win` through `mvm`;
+one run each where no second number stands.
+The question was whether Windows Sandbox makes the baked Hyper-V base unnecessary.
+
+- A sandbox was started with a shared folder,
+  read-only,
+  through `wsb start --config` and `MappedFolders`.
+  The folder held Git,
+  Git LFS,
+  Node,
+  PowerShell 7 and a bare store of `main` with its `shallow` file.
+- Git,
+  Node and PowerShell 7 answered within 5.0 seconds,
+  and the fetch from GitHub was done after 12.8.
+- The checkout of 60,590 files took 180 seconds.
+  The baked Hyper-V machine took 34.6 and 35.2 seconds for the same step.
+- The whole run took 274 seconds in the sandbox.
+  The Hyper-V runs took 118 and 146.
+- One earlier try could not resolve `github.com` right after the start,
+  so a job in a sandbox has to ask again.
+- Why the checkout is slower was not looked into.
+
+So a repository job stays on the baked Hyper-V machine,
+and Windows Sandbox stays the quick way to try one thing.
+
+Limits of the `windows-sandbox` backend this showed:
+
+- `mvm` ends the wait for a command after two minutes
+  (`SANDBOX_TASK_WAIT_MS` in `package/mvm/cli/src/backend/windows-sandbox/sandbox-task.ts`),
+  and prints `An error was suppressed during disposal` instead of the reason.
+- The command then goes on running on the host and holds files of its folder,
+  so `destroy` ends the sandbox but keeps the note.
+  Ending those programs by hand let `destroy` finish.
+
 ## Windows Sandbox with `wsb` alone
 
 ### Create and answer with `wsb` alone

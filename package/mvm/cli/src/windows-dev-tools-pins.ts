@@ -28,7 +28,14 @@ import { readToolchainPins, } from './backend/run-commit/toolchain-pins.ts';
 export {
   WINDOWS_DEV_TOOLS_INSTALL_SCRIPT_PATH,
   WINDOWS_DEV_TOOLS_MANIFEST_PATH,
+  WINDOWS_DEV_TOOLS_REPOSITORY_STORE_PATH,
+  WINDOWS_DEV_TOOLS_REPOSITORY_URL_PATH,
 } from './windows-guest-paths.ts';
+
+/**
+ Remote address the stored repository objects are fetched from.
+ */
+export const WINDOWS_DEV_TOOLS_REPOSITORY_URL: string = 'https://github.com/Aquaticats/Monochromatic';
 
 /**
  Folder every account of the guest can read the Windows dev tools from.

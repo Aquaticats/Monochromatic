@@ -35,6 +35,10 @@ export type RunTools = {
    */
   readonly cwd: string;
   /**
+   Where the package's output goes, when it is buffered for its own group.
+   */
+  readonly write?: (text: string,) => void;
+  /**
    Runs one package's type check task.
    */
   readonly runTypeCheck: (task: string,) => Promise<PackageTestRun>;
@@ -279,6 +283,7 @@ export async function judgedRunsOf({
       const run = await tools.runTest({
         folder,
         cwd: tools.cwd,
+        ...(tools.write === undefined ? {} : { write: tools.write, }),
       },);
       earlierOutputs.push(run.output,);
       runs.push(judgedRunOf({

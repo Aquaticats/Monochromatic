@@ -341,6 +341,11 @@ function failureAt({
 }
 
 /**
+ Each file text already read, so repeated reads of one `BUILD` file parse it once.
+ */
+const READS_BY_TEXT = new Map<string, BuildDeclarationsRead>();
+
+/**
  Every top-level call of one `BUILD` file, in its order.
 
  @param text - the file's text
@@ -353,6 +358,30 @@ function failureAt({
  ```
  */
 export function buildDeclarationsOf(text: string,): BuildDeclarationsRead {
+  /**
+   What this text held when it was read before.
+   */
+  const cached = READS_BY_TEXT.get(text,);
+  if (cached !== undefined) return cached;
+  /**
+   What this text holds, read now.
+   */
+  const read = readBuildDeclarationsOf(text,);
+  READS_BY_TEXT.set(
+    text,
+    read,
+  );
+  return read;
+}
+
+/**
+ Reads every top-level call of one `BUILD` file, without the cache.
+
+ @param text - the file's text
+
+ @returns the declarations, or the line and word where the reader stopped
+ */
+function readBuildDeclarationsOf(text: string,): BuildDeclarationsRead {
   /**
    The declarations read so far.
    */

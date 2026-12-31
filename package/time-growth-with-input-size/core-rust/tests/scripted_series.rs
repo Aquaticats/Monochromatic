@@ -559,6 +559,55 @@ fn the_next_series_starts_within_the_sizes_of_the_sizing_step() {
 }
 
 /// What:
+///     The first size of the rules a quick computer is tried with.
+/// Why:
+///     Most tests that call this helper start with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const USUAL_FIRST_SIZE = 10_000;
+/// ```
+const USUAL_FIRST_SIZE: usize = 10_000;
+
+/// What:
+///     How many characters the scripted quick computer reads in a billionth of a second.
+/// Why:
+///     A GitHub machine read a path at more than two and a half (2026-12-31,
+///     run 52912265267),
+///     and the next one may be quicker.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CHARACTERS_PER_NANOSECOND = 10;
+/// ```
+const CHARACTERS_PER_NANOSECOND: usize = 10;
+
+/// What:
+///     One pass over the input passes on a computer that reads ten characters in a billionth of a second.
+/// Why:
+///     A test must not fail because the computer is quick.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('measures one pass on a very quick computer', () => { ... });
+/// ```
+#[test]
+fn one_pass_on_a_very_quick_computer_is_long_enough_to_time() {
+    let now: RefCell<Duration> = RefCell::new(Duration::ZERO);
+    assert_time_grows_linearly_with_clock(
+        "one quick pass",
+        USUAL_FIRST_SIZE,
+        |size: usize| return size,
+        |size: &mut usize| {
+            let nanoseconds: u32 = u32::try_from(*size / CHARACTERS_PER_NANOSECOND)
+                .expect("the sizes of this test are far below the largest u32");
+            *now.borrow_mut() += Duration::from_nanos(u64::from(nanoseconds));
+        },
+        Some(|| return *now.borrow()),
+    );
+}
+
+/// What:
 ///     Every series over the bound fails,
 ///     and the message names each series' ratio.
 /// Why:

@@ -7,7 +7,12 @@ and `gh repo view` confirmed `Aquaticats/Monochromatic` on 2026-12-16.
 
 
 Status:
-confirmed implementation plan from grill-me review.
+not built,
+and it will not be.
+On 2026-12-31 the owner chose "Build nothing,
+close the issue"
+([the answer](../decision/owner-answers-of-2026-12-31-on-three-releases-the-library-sqlstate-file-watches-and-pi-sessions.md)).
+Until then it was a confirmed implementation plan from grill-me review.
 The controller and its native monitor are not on any branch or pull request.
 No package of that name stands in `package/pi-plugin` on 2026-12-30.
 The user-facing launcher is not active.

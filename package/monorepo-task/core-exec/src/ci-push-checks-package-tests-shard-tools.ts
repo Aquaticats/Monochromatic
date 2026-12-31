@@ -176,9 +176,11 @@ export function shardToolsOf(options: ShardToolsOptions,): ShardTools {
     runTest: async function testing({
       folder,
       cwd: root,
+      write,
     }: {
       readonly folder: string;
       readonly cwd: string;
+      readonly write?: (text: string,) => void;
     },): Promise<PackageTestRun> {
       return await runTest({
         folder,
@@ -187,6 +189,7 @@ export function shardToolsOf(options: ShardToolsOptions,): ShardTools {
           folder,
           needs,
         },),
+        ...(write === undefined ? {} : { write, }),
       },);
     },
     now,

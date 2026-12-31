@@ -197,6 +197,26 @@ async function makeSandbox({
     throw new Error(`starting Windows Sandbox ${sandboxId} for ${note.name} on host ${context.alias} answered success but wsb list does not show it`,);
   }
   /**
+   What making the work area answered. A fresh sandbox has no such folder until
+   a file is copied in, and every command starts there.
+   */
+  const workArea = await runSandboxTask({
+    alias: context.alias,
+    folder: note.folder,
+    operation: {
+      kind: 'make-work-area',
+      sandboxId,
+    },
+    taskName,
+    winapp: context.winapp,
+  },);
+  if (workArea.timedOut || (workArea.status !== 0)) {
+    throw new Error(`making the folder commands start in inside Windows Sandbox ${sandboxId} for ${note.name} on host ${context.alias} failed with status ${String(workArea.status,)}: ${workArea.stderr
+      .trim()
+      || workArea.stdout
+        .trim()}`,);
+  }
+  /**
    What the create made.
    */
   const created: CreatedMachine = {

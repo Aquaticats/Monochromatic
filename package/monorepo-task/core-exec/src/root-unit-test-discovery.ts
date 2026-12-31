@@ -239,7 +239,9 @@ function packageOwnsTests(packageRoot: string,): boolean {
 
 /**
  Build the environment for test-file children, giving each run a log folder
- under the user's agent scratch unless the caller already chose one.
+ under the user's agent scratch unless the caller already chose one, and a
+ shared Node compile cache so every child and program it starts reuses its
+ compiled modules instead of compiling them again.
 
  @returns child environment
  */
@@ -248,26 +250,32 @@ function testRunEnv(): NodeJS.ProcessEnv {
    Value used by this step.
    */
   const env = { ...process.env, };
-  if (env.MONOCHROMATIC_LOG_DIRECTORY !== undefined) {
-    return env;
+  /**
+   Folder the run's own files go in.
+   */
+  let runDirectory = env.MONOCHROMATIC_LOG_DIRECTORY;
+  if (runDirectory === undefined) {
+    /**
+     Value used by this step.
+     */
+    const agentScratch = join(homedir(), 'temp', 'agent',);
+    mkdirSync(agentScratch, { recursive: true, mode: 0o700, },);
+    chmodSync(agentScratch, 0o700,);
+    /**
+     Value used by this step.
+     */
+    const stamp = new Date().toISOString()
+      .replaceAll(':', '-',);
+    runDirectory = join(agentScratch, 'module-test-logs', `${stamp}-${String(process.pid,)}`,);
+    mkdirSync(runDirectory, { recursive: true, mode: 0o700, },);
+    env.MONOCHROMATIC_LOG_DIRECTORY = runDirectory;
   }
   /**
-   Value used by this step.
+   Folder Node keeps its compiled-code cache in for this run's processes.
    */
-  const agentScratch = join(homedir(), 'temp', 'agent',);
-  mkdirSync(agentScratch, { recursive: true, mode: 0o700, },);
-  chmodSync(agentScratch, 0o700,);
-  /**
-   Value used by this step.
-   */
-  const stamp = new Date().toISOString()
-    .replaceAll(':', '-',);
-  /**
-   Value used by this step.
-   */
-  const runLogDirectory = join(agentScratch, 'module-test-logs', `${stamp}-${String(process.pid,)}`,);
-  mkdirSync(runLogDirectory, { recursive: true, mode: 0o700, },);
-  env.MONOCHROMATIC_LOG_DIRECTORY = runLogDirectory;
+  const compileCacheDirectory = join(runDirectory, 'node-compile-cache',);
+  mkdirSync(compileCacheDirectory, { recursive: true, mode: 0o700, },);
+  env.NODE_COMPILE_CACHE = compileCacheDirectory;
   return env;
 }
 

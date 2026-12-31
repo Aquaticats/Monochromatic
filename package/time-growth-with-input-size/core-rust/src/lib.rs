@@ -227,15 +227,21 @@ const SHORTEST_TRUSTED_TIME: Duration = Duration::from_micros(250);
 ///     `u32` is a whole number from zero to about four thousand million,
 ///     which counting loops over fit in.
 ///     This is how often the caller's first size may be doubled:
-///     six doublings are sixty-four times the size.
+///     nine doublings are five hundred and twelve times the size.
 /// Why:
 ///     A function that gives up early on its input would otherwise be fed ever larger inputs until memory ran out.
+///     With six,
+///     a path rule and a number rule that read 640,000 characters in one pass
+///     stayed under `SHORTEST_TRUSTED_TIME` on a GitHub machine (2026-12-31,
+///     run 52912265267,
+///     optimised build),
+///     so the test failed because the computer was quick.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MOST_DOUBLINGS = 6;
+/// const MOST_DOUBLINGS = 9;
 /// ```
-pub(crate) const MOST_DOUBLINGS: u32 = 6;
+pub(crate) const MOST_DOUBLINGS: u32 = 9;
 
 /// What:
 ///     `struct Growth { ... }` declares a record type,

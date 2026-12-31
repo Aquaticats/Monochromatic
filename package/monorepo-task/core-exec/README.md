@@ -3161,6 +3161,52 @@ A further shard costs its setup,
 about 100 seconds,
 and builds again what two shards both need.
 
+#### Big packages alone, small packages side by side
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-31,
+no review by another vendor has read it.
+
+A package with a measured time of 30 s or more,
+or with none,
+runs alone,
+one after another in today's order;
+the others run through the bounded pool,
+as many at once as the machine's processors and memory hold
+(2 GiB for a package beside 2 GiB for the runner).
+The border is `PACKAGE_TESTS_RUNS_ALONE_MILLISECONDS` in `src/ci-push-checks-package-tests-run-packages.ts`,
+and each package's output still prints as one `::group::` when it ends.
+A small package whose unit test uses a time-judging helper of `package/test-harness/core-expect` runs alone too.
+Such a test compares a program with one that does nothing.
+Neighbours slow the program down more than the control.
+GitHub run 52913130860 failed `package/claude-code-plugin/statusline` at 3.82 times a control whose limit is 3.5.
+A failed checkout read runs every package alone and logs it.
+
+Why:
+a big package's test files already fill the four processors,
+so it has to run alone,
+while the small packages gain beside each other.
+Four pairs of runs of the same 39 packages at the same time
+(runs 52905120792 to 52908492488,
+state `b7c77506d25` against `ffb69ee6983` which ran all packages side by side) took these seconds of the step:
+the job with `pi-shared/subagent-driver` `409, 282, 304, 321` one after another
+and `397, 318, 388, 291` side by side;
+the job of middle and small packages `236, 314, 353, 255` and `151, 162, 200, 186`;
+the third job `225, 242, 232, 347` and `196, 263, 209, 258`.
+Per package in the third pair:
+`pi-shared/subagent-driver` 261 s alone and 356 beside others,
+`music-player/design` 72 and 126,
+`test-harness/core-expect` 42 and 72,
+`pi-plugin/rate-limit-fallback` 32 and 62.
+The 32 packages under 30 s add up to 301 s of 888 s,
+and take one to two times as long beside others.
+
+A time measured beside another package is not reported to the package-times table
+(`measured-time package-tests`).
+Its small-package times renew only when a small package runs with none beside it,
+while its file times still renew from every passed file's `measured-time package-test-files` line.
+
 #### Its parts
 
 Every file time is in one unit:

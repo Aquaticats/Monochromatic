@@ -576,7 +576,7 @@ dependencies = [
 
 [[package]]
 name = "forbidden-strings"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "aho-corasick",
  "anyhow",
@@ -1463,7 +1463,7 @@ dependencies = [
 
 [[package]]
 name = "monochromatic-git-policy-cli"
-version = "0.6.1-alpha.153"
+version = "0.6.1-alpha.154"
 dependencies = [
  "bytes",
  "forbidden-strings",

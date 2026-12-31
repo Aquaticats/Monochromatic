@@ -7,6 +7,12 @@
  */
 
 import {
+  existsSync,
+  watch,
+} from 'node:fs';
+import { join, } from 'node:path';
+
+import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
@@ -15,6 +21,7 @@ import {
   isMissingExecutable,
   runCommandKeepingItsOutput,
 } from '../../dist/final/node/index.mjs';
+import { createSandbox, } from '../fixture.cli-harness.ts';
 import { it, } from '../fixture.test-limits.ts';
 
 //region Fixtures
@@ -29,12 +36,6 @@ const UNREAD_INPUT_BYTES = 1_048_576;
  Milliseconds a command may run before the deadline control stops it.
  */
 const DEADLINE_MS = 500;
-
-/**
- Milliseconds before the abort control aborts its command, after its trap is
- installed.
- */
-const ABORT_AFTER_MS = 500;
 
 /**
  The executable name no machine holds.
@@ -153,10 +154,10 @@ await describe({
          */
         const answer = await runCommandKeepingItsOutput({
           args: [
-            '-e',
-            String.raw`process.stdout.write('began\n'); setInterval(() => {}, 1000)`,
+            '-c',
+            String.raw`printf 'began\n'; exec sleep 60`,
           ],
-          executable: process.execPath,
+          executable: 'sh',
           timeoutMs: DEADLINE_MS,
         },);
         expect(answer.timedOut,).toBe(true,);
@@ -169,30 +170,55 @@ await describe({
       name: 'delivers an abort without a deadline as SIGTERM to a command that traps it',
       fn: async () => {
         /**
+         Disposable home holding the marker the child writes once its trap is installed.
+         */
+        await using sandbox = await createSandbox({},);
+        /**
+         File whose appearance says the child traps SIGTERM.
+         */
+        const readyMarker = join(sandbox.home, 'ready',);
+        /**
+         Watches the folder for that marker before the child starts.
+         */
+        const watcher = watch(sandbox.home,);
+        using _watching = {
+          [Symbol.dispose](): void {
+            watcher.close();
+          },
+        };
+        /**
+         Answers when the marker stands.
+         */
+        const ready = Promise.withResolvers<void>();
+        watcher.on('change', function checkReady() {
+          if (existsSync(readyMarker,))
+            ready.resolve();
+        });
+        /**
          Abort signal handed to the command.
          */
         const stopping = new AbortController();
         /**
-         Timer that aborts the command after its trap is installed.
+         What the command answers once SIGTERM reaches its trap.
          */
-        const timer = setTimeout(
-          function stopNow() {
-            stopping.abort();
-          },
-          ABORT_AFTER_MS,
-        );
-        /**
-         What the command answered when SIGTERM reached its trap.
-         */
-        const answer = await runCommandKeepingItsOutput({
+        const answering = runCommandKeepingItsOutput({
           args: [
             '-e',
-            String.raw`process.on('SIGTERM', () => { process.stdout.write('caught-term\n'); process.exit(0); }); process.stdout.write('ready\n'); setInterval(() => {}, 1000)`,
+            String.raw`process.on('SIGTERM', () => { process.stdout.write('caught-term\n'); process.exit(0); }); process.stdout.write('ready\n'); require('node:fs').writeFileSync(${JSON.stringify(readyMarker)}, ''); setInterval(() => {}, 1000)`,
           ],
           executable: process.execPath,
           signal: stopping.signal,
         },);
-        clearTimeout(timer,);
+        // A command that ends before its trap stands ends the wait too, and the checks of its answer then fail.
+        await Promise.race([
+          ready.promise,
+          answering,
+        ],);
+        stopping.abort();
+        /**
+         What the command answered when SIGTERM reached its trap.
+         */
+        const answer = await answering;
         expect(answer.status,).toBe(0,);
         expect(answer.stdout,).toBe('ready\ncaught-term\n',);
       },

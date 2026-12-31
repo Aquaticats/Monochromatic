@@ -160,6 +160,8 @@ Commands and copies only travel the connection,
 never opening one themselves.
 The `windows-sandbox` backend makes one sandbox at a time on the Windows host:
 `create` starts it under an identity mvm chose through a temporary scheduled task in the signed-in session,
+and makes the folder `C:\WinApp\work` in it,
+where every command starts;
 `exec`,
 `push` and `pull` name that identity with `--expect-sandbox`,
 and `destroy` ends exactly the sandbox the note names.
@@ -462,16 +464,22 @@ A base without this checkout's Windows dev-tools recipe is refused before a mach
 with a line naming the background unit `mvm-hyper-v-windows-base-bake.service`,
 the manual command `env MVM_HYPER_V_WINDOWS_BASE_BAKE_HOST=<alias> mvm --backend hyper-v bake-dev-tools-template`,
 and whether a bake runs already.
-The guest runs a PowerShell setup script that does `git init`,
-`remote add`,
-`fetch --depth=1`,
+The Hyper-V Windows dev-tools recipe also fetches one recent commit of the repository
+into a bare store beside the dev tools and writes the remote address it came from beside it;
+the fetch has the setup script's low-speed abort,
+and a failed fetch leaves the base whole without the store and says so in the bake log.
+The guest runs a PowerShell setup script that does `git init` and `remote add`,
+attaches that store as an object alternate with its `shallow` file and one ref
+when the base names the same remote address,
+and otherwise fetches the whole tree,
+then `fetch --depth=1`,
 `checkout --force --detach`,
 `reset --hard`,
-`clean` and checks that `HEAD` is the named commit,
-with `core.longpaths=true`,
-`core.symlinks=true`,
-`core.autocrlf=false`,
-an empty `GIT_CONFIG_GLOBAL`,
+`clean` and checks that `HEAD` is the named commit;
+a store that is missing or damaged is dropped when attaching fails,
+and the try after a failed fetch goes without it,
+with a `GIT_CONFIG_GLOBAL` file of its own that holds `core.longpaths=true`,
+`core.symlinks=true` and `core.autocrlf=false` for the setup and for the command,
 `GIT_CONFIG_NOSYSTEM=1`,
 `GIT_TERMINAL_PROMPT=0`,
 `GIT_LFS_SKIP_SMUDGE=1` and an empty `GIT_ASKPASS`,

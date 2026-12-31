@@ -249,7 +249,7 @@ await describe({
             },);
           expect(calls.map(function kind(call,) {
             return call.kind;
-          },),).toEqual(['exec', 'push', 'pull',],);
+          },),).toEqual(['make-work-area', 'exec', 'push', 'pull',],);
           for (const call of calls)
             expect(call.sandboxId,).toBe(machineId,);
           await windowsSandboxBackend.destroy({ word: 'sb-1', },);

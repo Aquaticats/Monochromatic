@@ -49,6 +49,8 @@ Shortly after 04:14:34-05:00 of that day a trial of the music player wrote `0` i
 `/proc/sys/user/max_inotify_watches` in its container,
 to see how the player does without room for watches.
 On 2026-12-30 every container still had the `0`.
+On 2026-12-31 at 02:43 -05:00 it was set back to `2147483647` in `podman unshare`,
+and a watch in a container worked right after.
 
 ## Verification
 
