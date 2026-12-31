@@ -161,6 +161,36 @@ fn a_running_window_follows_an_accent_change_and_a_return_to_the_system() {
 }
 
 #[test]
+fn the_window_shows_the_colors_the_shared_crate_derives() {
+    let accent = color_of(0x6060C0);
+    let palette = ::theme_roles::derive_roles(Some(::theme_roles::oklch::Srgb8 {
+        red: 0x60,
+        green: 0x60,
+        blue: 0xC0,
+    }));
+    let dark_app = window_with_scheme(2);
+    dark_app.global::<Theme>().set_accent_override(accent);
+    install_accent_tracking(&dark_app);
+    assert_eq!(
+        dark_app.global::<Theme>().get_primary(),
+        slint_color(palette.dark.primary)
+    );
+    assert_eq!(
+        dark_app.global::<Theme>().get_match_fill(),
+        slint_color(palette.dark.match_fill)
+    );
+    let light_app = window_with_scheme(1);
+    light_app.global::<Theme>().set_accent_override(accent);
+    install_accent_tracking(&light_app);
+    assert_eq!(
+        light_app
+            .global::<Theme>()
+            .get_secondary_container_hovered(),
+        slint_color(palette.light.secondary_container_hovered)
+    );
+}
+
+#[test]
 fn the_scheme_choice_stays_in_slint_and_needs_no_rust_round_trip() {
     let app = window_with_scheme(2);
     app.global::<Theme>()
