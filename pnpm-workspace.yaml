@@ -141,7 +141,7 @@ catalog:
   # deepmerge-ts.fuzz subject under test; not a runtime dependency anywhere.
   'deepmerge-ts': '>=9.0.0'
   'dot-prop': '>=10.2.0'
-  'electron': '>=45.8.2'
+  'electron': '>=45.8.3'
   # conf-fork.fuzz vendored upstream-conf oracle dependency; dev-only.
   'env-paths': '>=4.0.0'
   'execa': '>=10.2.1'

@@ -32,9 +32,14 @@ const PATTERNS: [&str; 3] = ["[A-Za-z0-9]{8}", "[A-Za-z0-9_+/=.-]{20}", "[0-9a-f
 
 /// Times one whole-corpus batch closure for the budget,
 ///  returning lines/s.
-fn rate(
+///
+/// What:
+///  accepts a closure returning any value type and discards its result through `black_box`.
+///  Why:
+///  verdict and attribution closures both time over the same loop.
+fn rate<T>(
     refs: &[&[u8]],
-    run: impl Fn(&[&[u8]]) -> Vec<bool>,
+    run: impl Fn(&[&[u8]]) -> T,
 ) -> f64 {
     let start = Instant::now();
     let mut scanned = 0u64;
@@ -276,34 +281,12 @@ pub fn bench_set_batch(
     );
 }
 
-/// Times a per-line closure returning `(line index, rule index)` pairs for the budget,
-/// returning lines/s.
-///
-/// What:
-///  the pair-returning twin of [`rate`].
-///  Why:
-///  [`RegexSet::matches`] and [`RegexSet::line_matches`] carry attribution (which rule,
-///  on which line),
-///  so their closures return `Vec<(usize, usize)>` rather than `Vec<bool>`.
-fn pair_rate(
-    refs: &[&[u8]],
-    run: impl Fn(&[&[u8]]) -> Vec<(usize, usize)>,
-) -> f64 {
-    let start = Instant::now();
-    let mut scanned = 0u64;
-    while start.elapsed().as_secs_f64() < BUDGET_SECS {
-        black_box(run(black_box(refs)));
-        scanned += refs.len() as u64;
-    }
-    return scanned as f64 / start.elapsed().as_secs_f64();
-}
-
 /// Times [`RegexSet::line_matches`] itself for the budget,
 ///  returning lines/s.
 ///
 /// What:
 ///  calls the closure with `buf`/`starts` directly (its own signature,
-///  not the per-line-slice shape [`rate`] and [`pair_rate`] use),
+///  not the per-line-slice shape [`rate`] uses),
 ///  so no per-iteration buffer rebuild inflates its measured cost.
 ///  Why:
 ///  `line_matches` takes one whole-buffer argument pair,
@@ -388,7 +371,7 @@ pub fn bench_line_matches(
     );
 
     let hits = oracle.len();
-    let per_line = pair_rate(&refs, |lines| return per_line_matches(set, lines));
+    let per_line = rate(&refs, |lines| return per_line_matches(set, lines));
     let concat = rate(&refs, |lines| return set.is_match_batch_concat(lines));
     let line_batch = buf_rate(&buf, &starts, refs.len(), |b, s| {
         return set.line_matches(b, s);

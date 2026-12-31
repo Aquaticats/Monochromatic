@@ -112,6 +112,8 @@ export async function buildRustPrograms(): Promise<RustPrograms> {
 /**
  Builds the recording service alone.
 
+ @param fromTheReleaseBuild - whether to build from the release profile the package build already made, so a caller whose test task builds that package waits only for the example, instead of from the debug profile the examples are made in
+
  @returns where the service is
 
  @throws when Cargo is missing or a build fails
@@ -121,11 +123,16 @@ export async function buildRustPrograms(): Promise<RustPrograms> {
  const program = await buildRecordingService();
  ```
  */
-export async function buildRecordingService(): Promise<string> {
+export async function buildRecordingService(
+  { fromTheReleaseBuild = false, }: { readonly fromTheReleaseBuild?: boolean } = {},
+): Promise<string> {
   /**
    The one line, parsed.
    */
-  const programs = await builtPrograms(['--recording-service',],);
+  const programs = await builtPrograms([
+    '--recording-service',
+    ...(fromTheReleaseBuild ? ['--recording-service-from-the-release-build',] : []),
+  ],);
   if (!namesRecordingService(programs,))
     throw new Error('the recording service of the tests could not be built; the words are on standard error',);
   return programs.recordingService;
