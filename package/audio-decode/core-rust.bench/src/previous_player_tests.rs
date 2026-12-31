@@ -184,9 +184,21 @@ fn he_aac_packet_trims_follow_track_ticks() {
     // writeU32(patched, stts + 20, sampleDelta * 2);
     // writeU32(patched, elst + 16, editDuration - trimFrames);
     // ```
-    write_u32(&mut patched, mdhd + V0_TIMESCALE_OFFSET, media_timescale * 2);
-    write_u32(&mut patched, mdhd + MDHD_DURATION_OFFSET, media_duration * 2);
-    write_u32(&mut patched, stts + STTS_FIRST_DELTA_OFFSET, sample_delta * 2);
+    write_u32(
+        &mut patched,
+        mdhd + V0_TIMESCALE_OFFSET,
+        media_timescale * 2,
+    );
+    write_u32(
+        &mut patched,
+        mdhd + MDHD_DURATION_OFFSET,
+        media_duration * 2,
+    );
+    write_u32(
+        &mut patched,
+        stts + STTS_FIRST_DELTA_OFFSET,
+        sample_delta * 2,
+    );
     write_u32(
         &mut patched,
         elst + ELST_DURATION_OFFSET,
