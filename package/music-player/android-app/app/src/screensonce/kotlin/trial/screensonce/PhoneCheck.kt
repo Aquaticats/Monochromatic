@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.*
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.unit.*
 import dev.monochromatic.musicplayer.*
+import dev.monochromatic.musicplayer.R
 import dev.monochromatic.musicplayer.core.*
 import screens.*
 import screens.support.*
