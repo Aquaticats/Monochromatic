@@ -1,0 +1,4 @@
+# Music player D203 sets AVX2 as the minimum x86 CPU. Keep other target
+# features at the Rust baseline and preserve the target-specific linker flags.
+[target.'cfg(target_arch = "x86_64")']
+rustflags = ["-C", "target-feature=+avx2"]

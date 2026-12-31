@@ -1,9 +1,13 @@
-# Per-target build overrides for this crate: the Windows linkers (MSVC link.exe by default, GNU ld for the GNU target)
-# and the static C runtime of the MSVC builds.
+# Per-target CPU and linker settings for the desktop player.
 #
 # The `gxhash` dependency that needed the `aes` CPU target-feature on every target is gone (the fingerprint is XXH3-64
 # from `twox-hash`, which picks its SIMD kernel at run time), so no target here sets `aes` any more.
 # See doc/decision/music-player-fingerprint-hash.md and doc/troubleshooting/gxhash-aes-target-feature.md.
+
+# Music player D203 sets AVX2 as the minimum x86 CPU. Keep other target
+# features at the Rust baseline and preserve the target-specific linker flags.
+[target.'cfg(target_arch = "x86_64")']
+rustflags = ["-C", "target-feature=+avx2"]
 
 # Windows MSVC, x86_64 and arm64. No `linker` key on purpose: rustc then runs Visual
 # Studio's own `link.exe` (it finds the Visual Studio install through vswhere and passes
