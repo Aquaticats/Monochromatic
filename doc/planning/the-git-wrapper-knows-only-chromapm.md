@@ -1,14 +1,19 @@
 # The Git wrapper knows only chromapm
 
-**Written by Claude**,
-not decided.
-Unapproved and non-final.
-Owner acceptance:
-none.
+**Written by Claude**.
+Decided on 2026-12-31 at 13:28 by the owner's answer "Build it like this (Recommended)"
+to the question in [the decision](../decision/the-git-wrapper-knows-no-package-manager-but-chromapm.md).
+The owner also answered on 2026-12-31 at 13:28 "Wait and say so (Recommended)"
+to the question of a tool started while still being downloaded.
+Every detail beyond that question's three calls,
+the plain-Git worktree needing one `chromapm allow`,
+and the worktree being made when chromapm is missing or broken is **Claude's**,
+not seen by the owner in that question.
 
 What was done and checked:
 read the wrapper,
 chromapm and the copied-folder repair library,
+read issue 7386 with its comments,
 read the planning and decision pages listed under "What this plan replaces",
 read 143 timing records of wrapper `0.6.1-alpha.154`,
 and measured the start of the installed chromapm `0.3.0-alpha.20`.
@@ -16,20 +21,46 @@ No code changed,
 no test ran,
 no rented machine was used.
 
-What is open:
-the owner's decisions named in "What is not known",
+What is still unknown:
+the technical points in "What is not known",
 and every measurement of the new commands before code exists.
+
+## The line between the two programs
+
+The wrapper knows Git and worktrees and knows no package manager but chromapm.
+Chromapm knows packages and folders and knows no worktrees.
+Chromapm runs no Git.
+Before a copy the wrapper calls `chromapm leaves-out` for the source folder.
+After the fill the wrapper calls `chromapm install --frozen-lockfile` for that folder.
+After a merge it calls the same install for the merged folder.
+Chromapm reuses installed tools and stores and the source folder's copies first.
+It downloads only what it cannot reuse beside the worktree and the worktree is usable at once.
+The wrapper calls `chromapm forget <folder>` when it removes a worktree.
+A folder gone without that call is judged by the evidence recorded at install.
+A worktree made by plain Git needs one `chromapm allow`.
+When chromapm is missing or broken the wrapper still makes the worktree.
 
 ## What is true today
 
-- The owner measured on 2026-12-31 with wrapper `0.6.1-alpha.154` and chromapm `0.3.0-alpha.20`,
+- Measured on 2026-12-31 on the owner's computer with wrapper `0.6.1-alpha.154`
+  and chromapm `0.3.0-alpha.20`,
   by `strace -f -e trace=connect`:
   `git worktree add` opened 0 internet connections,
   `chromapm install --frozen-lockfile` in the new worktree opened 0 in 2.1 s and 2.6 s,
   and `pnpm install --offline --frozen-lockfile` opened 0 in 4.6 s.
-- With an EMPTY data folder chromapm installs every tool from the network
+- Issue 7386,
+  read on 2026-12-31,
+  says:
+  every TypeScript unit test file since 2026-12-31 starts with an empty home,
+  and `git` on `PATH` is still the wrapper;
+  a test that runs plain `git` starts the wrapper's commit service for the real repository;
+  the service outlives the test and passes its environment on,
+  so `chromapm install --frozen-lockfile` in the new worktree finds an empty data folder;
+  chromapm then installs every tool the lock names from the network,
   and has no way to be told not to.
-  The owner records that as issue 7386.
+  Its correction comment says the owner asked for reuse first,
+  download only what cannot be reused,
+  automatic and not blocking.
 - `chromapm install --offline` cannot be used to say no:
   `package/chromapm/cli/src/toolchain/verb_grammar.rs:145-148` makes `--offline` require `--lockfile-only`,
   and `--lockfile-only` installs nothing
@@ -48,8 +79,8 @@ and every measurement of the new commands before code exists.
 - A launcher record is written before the launcher file
   (`package/chromapm/cli/src/toolchain/launcher/making_the_launcher.rs:174-176`),
   so a kill between the two writes leaves a record without its launcher.
-- On the owner's machine on 2026-12-31 the timing records
-  `<git-common-dir>/monochromatic-git-policy-cli-worktree-add-timing.jsonl` hold
+- Measured on 2026-12-31 on the owner's computer:
+  the timing records `<git-common-dir>/monochromatic-git-policy-cli-worktree-add-timing.jsonl` hold
   143 successful full ZFS adds of `0.6.1-alpha.154`,
   from `2026-12-31T08:12:45.391Z` to `2026-12-31T18:16:57.889Z`.
   Their median `totalMs` is 5,029.6 ms.
@@ -66,8 +97,9 @@ and every measurement of the new commands before code exists.
   and `originSnapshotUnmount` 368.5 ms.
   The read selected `exitCode == 0` and the full ZFS steps,
   and took each step's median over the selected lines.
-- The start of installed `chromapm 0.3.0-alpha.20` was measured with
-  `hyperfine --warmup 1 --runs 10 'chromapm --version'`:
+- Measured on 2026-12-31 on the owner's computer:
+  the start of installed `chromapm 0.3.0-alpha.20`,
+  with `hyperfine --warmup 1 --runs 10 'chromapm --version'`:
   mean 4.0 ms,
   standard deviation 0.9 ms,
   minimum 2.8 ms,
@@ -154,7 +186,7 @@ then remove the dependency and the crate.
   For whom:
   every new worktree and every merged worktree whose pnpm lock moved.
   Cost:
-  the owner's earlier trace put 49.6 s in pnpm's relink inside an add;
+  the trace recorded in `doc/planning/cli-git-worktree-add-package-repair.md` put 49.6 s in pnpm's relink inside an add;
   today the add only hands the work over (`relinkHandOver` median 42.2 ms)
   and the service time is not in the add's record.
   Decision:
@@ -168,7 +200,7 @@ then remove the dependency and the crate.
   For whom:
   a copied worktree whose launchers name another checkout's lock.
   Cost:
-  the owner's earlier trace put 11.8 s in this install;
+  the trace recorded in `doc/planning/cli-git-worktree-add-package-repair.md` put 11.8 s in this install;
   today it is one tool in the relink record.
   Decision:
   moves to chromapm;
@@ -228,7 +260,7 @@ then remove the dependency and the crate.
   For whom:
   making a new worktree's first Cargo build faster.
   Cost:
-  the owner's earlier trace put 111 s in one workspace's clone;
+  the trace recorded in `doc/planning/cli-git-worktree-add-package-repair.md` put 111 s in one workspace's clone;
   today the add hands it over (`cargoPrewarmHandOver` median 2.4 ms).
   Decision:
   moves to chromapm's background worker;
@@ -262,8 +294,8 @@ then remove the dependency and the crate.
   the merge waits for the queue write only.
   Decision:
   moves to chromapm;
-  after a merge the wrapper calls `chromapm suggest` for the merged folder
-  and lets chromapm decide whether its packages are stale.
+  after a merge the wrapper calls `chromapm install --frozen-lockfile` for the merged folder,
+  and that command decides from its recorded lock digest whether anything is stale.
 - `the_git_facts_a_package_repair_is_given.rs:58,164,234` lists tracked `Cargo.toml` files with
   `git ls-files -z --full-name -- *Cargo.toml`
   and asks `git rev-parse --path-format=absolute --git-common-dir`.
@@ -345,48 +377,21 @@ then remove the dependency and the crate.
 The wrapper passes the folder it is acting on and,
 where reuse needs it,
 the folder that already has copies.
-Every command says `--folder`,
-never "worktree".
+Every command that reads a scope says `--folder`,
+and `forget` takes the folder as its argument;
+none says "worktree".
 The folder commands take `--tracked-paths <file>` when they need the tracked paths:
 the wrapper writes the NUL-separated output of `git ls-files -z --full-name` to a file
 and chromapm reads that file.
 Chromapm runs no Git.
 
-### The suggestion
+The wrapper calls three folder commands:
+`leaves-out` before the copy,
+`install` after the fill and after a merge,
+and `forget` when it removes a worktree.
+The install command is also the manual command a person is shown.
 
-Command:
-
-`chromapm suggest --folder <folder> --reuse-from <source> --tracked-paths <file>`
-
-It reads only.
-It uses no network.
-It prints one line on standard output:
-
-- `nothing to do` when no tool is missing,
-  every copied layout needs no repair,
-  and the folder's allowance record is current.
-- Otherwise the exact repair command on the next line:
-
-```sh
-# doc/planning/the-git-wrapper-knows-only-chromapm.md
-chromapm install --frozen-lockfile --folder <folder> \
-  --reuse-from <source> --same-allowance-as <source> \
-  --tracked-paths <file> --background
-```
-
-Exit status is 0 for both.
-It exits 1 and writes one `chromapm suggest: <reason>` line on standard error
-when the plan and lock disagree,
-the folder has no plan,
-or a lock cannot be read.
-
-The wrapper uses the line as the manual command it shows a person
-and as the decision whether to call the repair command at all.
-For a merge it calls the same command without `--reuse-from`,
-with `--folder` of the merged folder,
-and with no `--same-allowance-as`.
-
-### The repair
+### The install command
 
 Command:
 
@@ -426,13 +431,22 @@ a lock cannot be read,
 or the folder has no plan.
 A missing tool is not an error of the answer.
 
-A tool still being fetched has a complete pending launcher and record:
-the launcher prints one line naming the tool,
-its version and the fetch status,
-waits for the current fetch up to the launcher's start ceiling,
-and replaces itself with the real tool when the fetch finishes.
-If the fetch fails,
-the launcher prints the saved reason and does not loop.
+Called after a merge for a folder that already exists,
+the same command runs as `chromapm install --frozen-lockfile --folder <folder> --tracked-paths <file> --background`,
+without `--reuse-from` and without `--same-allowance-as`.
+It compares the folder's locks with the digest it recorded at its last install.
+When nothing is stale it changes nothing and exits 0;
+otherwise it records and runs the repair in the background.
+
+A tool still being downloaded has a complete pending launcher and record:
+the launcher prints one line,
+waits for the download and then runs the real tool.
+If the download fails,
+it ends with the reason.
+The wait has no fixed ceiling of its own;
+it ends when the download ends.
+A download that makes no progress is ended by chromapm and is then a failed one,
+so nothing waits forever.
 A failed install never writes a record that names a missing program.
 A publish writes the launcher and its record as a pair;
 a failure leaves the previous pair or no pair.
@@ -473,6 +487,19 @@ It does not list the wrapper's stage,
 trash,
 other checkouts or tracked files.
 
+### The forget command
+
+Command:
+
+`chromapm forget <folder>`
+
+It uses no network and deletes no file.
+Under the record's lock it removes the entry whose physical path is `<folder>`'s path,
+and writes the record atomically.
+It prints `chromapm forget: forgot <folder>` or `chromapm forget: <folder> was not recorded`,
+and exits 0 for both.
+It exits 1 when the record cannot be read or written.
+
 ### When chromapm is absent, old, or wrong
 
 - Absent:
@@ -482,7 +509,9 @@ other checkouts or tracked files.
   It prints one line saying chromapm is missing
   and that package and tool state was not repaired.
 - Old:
-  running `chromapm suggest` with the new options fails with an unknown command or option.
+  `chromapm leaves-out` is unknown,
+  so the wrapper uses its own generic leave-outs.
+  `chromapm install` with the new options fails with an unknown option.
   The wrapper then tries the old command `chromapm install --frozen-lockfile` in the folder,
   so a toolchain that relinks through the old command still does.
   It does not know pnpm or Cargo itself,
@@ -562,7 +591,7 @@ Only a locked version found in none of these places is downloaded.
 - A download that fails or finds the machine offline records the cause,
   such as a refused connection or a name that did not resolve,
   and does not damage a version directory or a launcher.
-  The next look retries automatically under the delay in the repair section.
+  The next look retries automatically under the delay in "The install command".
   `chromapm fetch status --folder <folder>` prints the last cause,
   the next attempt time and the retry command `chromapm install --frozen-lockfile --folder <folder>`.
 - `chromapm list --folder <folder>` prints a fetching or failed tool as its own state,
@@ -663,12 +692,12 @@ On the installed `chromapm 0.3.0-alpha.20` the measured start is mean 4.0 ms,
 range 2.8 to 5.7 ms,
 memory 3.8 MiB,
 by the command and result under "What is true today".
-The wrapper calls three new commands around one add:
+The wrapper calls two new commands around one add:
 `leaves-out`,
-`suggest`,
 and `install`.
-Three starts therefore add about 12 ms before their own reading work,
-and two of them (`suggest` and `leaves-out`) are read-only.
+Two starts therefore add about 8 ms before their own work;
+`leaves-out` is read-only,
+and `install` does only the local reuse work on the add's path.
 The repair command's own answer must stay under the current hand-over wait
 (`relinkHandOver` median 42.2 ms):
 it does only reuse probes,
@@ -707,7 +736,10 @@ Cargo and chromapm waits leave it.
   Goes:
   becomes a folder question.
   Chromapm keeps a record of folders it installed for under its state directory,
-  written by `install` and by `allow` when it writes a list.
+  written by `install` and by `allow` when it writes a list,
+  holding each folder's path,
+  its parent folder's device and inode,
+  and the tool id and version pairs of its lock.
   `store prune` and manager retirement read each recorded folder's lock.
   No Git command and no worktree list.
 - `package/chromapm/cli/src/toolchain/old_copy_places.rs:192-288` `visible_checkouts` asks `listed_worktrees`
@@ -716,7 +748,8 @@ Cargo and chromapm waits leave it.
   removing old copies of this repository's tools without leaving dangling links.
   Goes:
   reads the recorded folder list instead;
-  a missing recorded folder makes the scan incomplete and keeps the old copy.
+  a missing recorded folder keeps only the tool versions its recorded lock names,
+  and does not block old-copy removal by itself.
 - `package/chromapm/cli/src/toolchain/worktrees/the_locks_this_tool_has_read.rs`
   records lock paths this tool read or wrote,
   so a missing machine-wide lock behind an unmounted folder is not read as naming nothing.
@@ -796,44 +829,52 @@ Cargo and chromapm waits leave it.
   no behavior moves;
   reword when touched.
 
-### Suggestion 1: the folder list instead of the worktree list
+### Proposal 1: the folder list instead of the worktree list
 
-The suggestion is right that chromapm can keep its own list of folders it installed for.
-It is wrong that a folder can simply be dropped when it is gone.
-Today a missing folder can be a disk that is not mounted:
+Keeping a list of folders chromapm installed for is right.
+Dropping an entry merely because its folder is gone is wrong:
+a missing folder can be a disk that is not mounted.
 `worktrees.rs:208-214` says an unmounted disk looks exactly like a deleted folder to Git,
-so a lock that cannot be read refuses deletion and keeps what it may name
+so today a lock that cannot be read refuses deletion and keeps what it may name
 (`worktrees.rs:225-443`,
 `prune_cargo/the_prune_itself.rs:327`).
-`old_copy_places.rs:216-232` records the same state as incomplete.
 
-The plan therefore keeps every recorded folder until a person forgets it:
+The plan gives each entry evidence and its lock's versions:
 
-- `install` and `allow` add the folder's physical path to `<data home>/monochromatic-dev/chromapm/installed-folders`,
+- `install` and `allow` add an entry under `<data home>/monochromatic-dev/chromapm/installed-folders`,
   with the existing atomic record style of `worktrees/the_locks_this_tool_has_read.rs`.
+  The entry holds the folder's physical path,
+  its parent folder's device id and inode,
+  and every tool id and version its lock named.
+- `chromapm forget <folder>` removes the entry.
+  The wrapper calls it when it removes a worktree.
+  A person may run it too,
+  but no person has to.
 - A recorded folder that exists is read for its lock,
   its `.cache/*-bin` directories and its install record.
-- A recorded folder that is missing is a blocker:
-  its lock names nothing,
-  so `store prune`,
-  manager retirement and old-copy removal delete nothing that lock might name,
-  and the line says the folder is missing and that a person may run
-  `chromapm prune --forget-folder <folder>` once it is really gone.
-- No run drops a folder by itself.
-  A person's `--forget-folder` removes the entry after the deletion command proves the folder absent.
+- A recorded folder that is missing and was not forgotten is judged by evidence:
+  when its parent folder exists,
+  is readable,
+  and has the recorded parent device id (the same file system),
+  the folder is taken as deleted and the entry goes.
+- When the parent folder is missing too,
+  or is on another file system (a disk that is not mounted),
+  the entry stays and keeps only the tool versions its recorded lock named.
+  It blocks no other version,
+  no other folder's cleanup,
+  and no old-copy removal.
 - On the first run without the folder record,
-  chromapm seeds it from the folders that have an allowed copy under
+  chromapm seeds entries from folders that have an allowed copy under
   `<state home>/monochromatic-dev/allowed-lists/<path>/list`,
   plus the machine-wide config folder.
-  If no record and no allowed copy exist,
-  no deletion runs and the line says no folder list exists yet.
-  A folder installed for before the list existed is then found by its allowed copy,
-  or blocks deletion until its person allows it or forgets it.
-  No version in use is deleted.
+  A folder installed for before the list existed and not found that way is unknown,
+  so no version not named by a seeded entry is deleted;
+  the first later `install` in that folder adds its entry.
+  No version in use is deleted and no person has to act.
 
-### Suggestion 2: the borrowed allowance
+### Proposal 2: the borrowed allowance
 
-The suggestion is right that the wrapper can tell chromapm "this folder may do what that other folder may".
+The second proposal is right that the wrapper can tell chromapm "this folder may do what that other folder may".
 The back-pointer check today protects against a downloaded folder writing a `.git` line
 that claims an allowed checkout as its main checkout
 (`the_linked_worktree_of_a_checkout.rs:1-16,130-211`).
@@ -868,114 +909,298 @@ That is the one thing a person using chromapm without the wrapper loses:
 the automatic borrow of a main checkout's allowance,
 which is replaced by one explicit allowance command.
 
-## 6. The order of the pieces
+## 6. The order of the parts
 
-Each piece lands with its proof before the next.
+Decision:
+build it like this (owner's answer of 2026-12-31 at 13:28).
+Each part has one result and one proof and can be given to one person alone.
+"Parallel" names parts that can be built at the same time.
+Each release named is a chromapm or wrapper release;
+none is published here.
 
-### Piece 1: chromapm knows folders, not worktrees
+### Part 1, first: reuse on an empty or wrong data folder
 
-- Add the installed-folder record with its absent-folder blocker and first-run seed.
-- Replace every `listed_worktrees` caller with that record.
-- Add the `same-allowance-as` record,
-  the per-folder `do not borrow` marker and the read in the four shell hooks and `doctor`.
-- Remove `worktrees.rs`'s Git command and `the_linked_worktree_of_a_checkout.rs`.
-- Keep the old `chromapm install --frozen-lockfile` and environment override working.
-- Proof:
-  `rg 'git worktree|worktree list' package/chromapm/cli/src` finds no command or code,
-  a test with a missing recorded folder deletes no version,
-  a test with a downloaded `.git` file cannot borrow,
-  a shell hook test borrows only after the record exists,
-  an old wrapper `0.6.1-alpha.154` creates a worktree and its launchers still relink.
-- Release:
-  chromapm.
-  The old wrapper keeps working because old commands stay.
+Result:
+a frozen install with an empty or wrong data folder reuses the account's tools from the default roots,
+the source folder and the package stores,
+probes before building any HTTP client,
+and opens no connection when every tool is reusable.
+Nothing stands against it,
+so it is first.
+Proof:
+`strace -f -e trace=connect chromapm install --frozen-lockfile` with an empty and with a wrong
+`XDG_DATA_HOME` finds the tools in the default roots and opens 0 connections;
+a missing version still downloads after the probe.
+Depends:
+nothing.
+Parallel:
+parts 2,
+3,
+4,
+9,
+10 and 11.
+Release:
+chromapm.
 
-### Piece 2: the folder commands, reuse and the background fetch
+### Part 2: the folder record with evidence, forget and kept versions
 
-- Add `chromapm suggest`,
-  `chromapm leaves-out`,
-  the `--folder`,
-  `--reuse-from`,
-  `--same-allowance-as`,
-  `--tracked-paths` and `--background` options of `install`,
-  and `chromapm fetch status`.
-- Add reuse from the default data home,
-  the source folder and the package stores.
-- Make the HTTP client lazy.
-- Add the background worker,
-  its records,
-  retry delay and pending launcher.
-- Publish launcher and record as a pair.
-- Keep the old `install --frozen-lockfile` behavior when no new option is given.
-- Proof:
-  `strace -f -e trace=connect` shows 0 calls for a frozen install with every tool present,
-  and for a repair whose tools are all reusable;
-  a repair with an empty configured data folder reuses the default roots and the source
-  and opens 0 connections;
-  a repair with one missing version returns 0 and opens the connection in the worker;
-  an offline worker records the cause and retries by itself;
-  a failed install leaves no record naming a missing program;
-  old wrapper with new chromapm still installs a fixture.
-- Release:
-  chromapm.
+Result:
+chromapm keeps a folder record with each entry's path,
+parent device id and inode,
+and lock tool versions;
+`chromapm forget <folder>` drops an entry;
+a missing folder whose parent exists,
+readable on the recorded device drops its entry,
+and a missing parent keeps only the recorded versions;
+`store prune`,
+manager retirement and old-copy cleanup read the record and run no Git.
+Proof:
+`rg 'git worktree|worktree list' package/chromapm/cli/src` finds no command;
+a missing-parent entry keeps its versions while another version deletes;
+a present readable parent on the same device drops the entry;
+a removed worktree with `forget` leaves no entry;
+an old wrapper that removes a worktree without `forget` is judged by the evidence;
+no version in use is deleted.
+Depends:
+nothing.
+Parallel:
+parts 1,
+3,
+4,
+9,
+10 and 11.
+Parts 1 and 2 each edit `the_install_verb.rs` lightly.
+Release:
+chromapm.
+The old wrapper keeps working because old commands stay.
 
-### Piece 3: the wrapper calls only chromapm
+### Part 3: the borrowed allowance as a folder record
 
-- Call `leaves-out` before the copy and use its answer as the package leave-outs.
-- Call `suggest` and the repair command after the fill.
-- Call `suggest` after a merge and let chromapm decide whether the folder is stale.
-- Move `fix-packages-after-copying-a-folder/core-rust` into chromapm,
-  and move its shell-quoting helper into the wrapper.
-- Remove the wrapper's package-repair library dependency,
-  the wrapper's relink,
-  prewarm and Cargo look work records,
-  and the package names in `worktree_copy_prune.rs`.
-- Handle an absent,
-  old or failing chromapm with the fallback.
-- Proof:
-  `rg -i 'pnpm|cargo|node_modules|uv'` over the wrapper's non-test source finds no active package-manager code,
-  a fixture add copies,
-  makes and repairs through chromapm,
-  a fixture add with no chromapm still makes the worktree,
-  a fixture add with old chromapm still makes the worktree and runs the old install,
-  an old wrapper `0.6.1-alpha.154` with new chromapm still adds and repairs a fixture,
-  paired timing runs of new and old wrapper add show no slower add.
-- Release:
-  wrapper,
-  after the piece 2 chromapm release is available.
-  An old wrapper with new chromapm works through old commands.
-  A new wrapper with old chromapm makes the worktree through the fallback.
+Result:
+`chromapm allow --same-allowance-as <source>` and the install option write a private `same-allowance-as` record;
+the four shell hooks and `doctor` read it;
+`forbid` writes the per-folder `do not borrow` marker;
+the `.git` back-pointer check is gone;
+a plain-Git worktree needs one `chromapm allow`.
+Proof:
+a downloaded folder with a forged `.git` file cannot borrow;
+a shell hook borrows only after the record exists;
+a plain-Git worktree has no borrowed folders until `chromapm allow`;
+`rg 'linked_worktree|git/worktrees' package/chromapm/cli/src` finds no code.
+Depends:
+nothing.
+Parallel:
+parts 1,
+2,
+4,
+9,
+10 and 11.
+Release:
+chromapm.
 
-### Piece 4: the remaining wrapper package-manager knowledge
+### Part 4: `chromapm leaves-out`
 
-- The guard cache folder question:
-  chromapm answers cache and build folders.
-- The doctor store-folders question.
-- The catalog-specifier policy:
-  chromapm reads its workspace file,
-  or the check moves to chromapm.
-- The merge build folder asks chromapm for package links and leave-outs.
-- Proof:
-  the wrapper names no uv or Cargo cache directory,
-  the doctor prints store paths from chromapm,
-  the catalog policy runs against a fixture through chromapm,
-  the conflict build folder gets its links without `copy_node_modules` in the wrapper.
-- Release:
-  wrapper and chromapm.
+Result:
+`chromapm leaves-out --folder <folder> --tracked-paths <file>`
+prints NUL-terminated relative paths of package and build state a copy may leave out,
+with no network,
+including the names now in `worktree_copy_prune.rs` and the Cargo clone leave-outs.
+Proof:
+a fixture lists its store,
+cache and Cargo leave-out paths;
+`strace` opens 0 connections;
+a missing manifest exits 1 with one named line.
+Depends:
+nothing.
+Parallel:
+parts 1,
+2,
+3,
+9,
+10 and 11.
+Release:
+chromapm.
+
+### Part 5: background missing downloads, pending launcher and paired publish
+
+Result:
+`--folder`,
+`--reuse-from`,
+`--tracked-paths` and `--background` on `install`,
+`chromapm fetch status`,
+a background worker that downloads only missing versions,
+retries with delay,
+and a pending launcher that prints one line,
+waits with no fixed ceiling for the download,
+then runs,
+or ends with the reason when it fails;
+launcher and record publish as a pair.
+Proof:
+a repair with one missing version returns 0 and opens its connection in the worker;
+an offline worker records the cause and retries by itself;
+a stalled download is ended by chromapm and reported failed;
+a failed install leaves no record naming a missing program;
+old wrapper with new chromapm still installs a fixture.
+Depends:
+part 1.
+Parallel:
+parts 2,
+3,
+4,
+9,
+10 and 11 once part 1 lands.
+Release:
+chromapm.
+
+### Part 6: the copied-folder repair in chromapm's worker
+
+Result:
+the pnpm relink,
+Cargo look,
+Cargo prewarm and Cargo clean move from `fix-packages-after-copying-a-folder`
+into chromapm's background worker under `install --background`;
+the old `install --frozen-lockfile` stays as it is.
+Proof:
+a copied fixture worktree relinks its pnpm links and fills its Cargo build directory;
+an old wrapper `0.6.1-alpha.154` with new chromapm still installs and relinks a fixture.
+Depends:
+parts 3 and 5.
+Parallel:
+part 7 and parts 9,
+10 and 11 once parts 3 and 5 land.
+Release:
+chromapm.
+
+### Part 7: the wrapper leaves out and forgets through chromapm
+
+Result:
+the wrapper calls `leaves-out` before the copy
+and `chromapm forget <folder>` when it removes a worktree,
+drops the package names from `worktree_copy_prune.rs`,
+and keeps the worktree made when chromapm is absent or old.
+Proof:
+`rg -i 'pnpm|cargo|node_modules|uv'` over the copy module finds no active package-manager name;
+a fixture add with no chromapm still makes the worktree;
+a fixture add with old chromapm copies more and still makes the worktree;
+a fixture removal calls `forget`.
+Depends:
+parts 2 and 4.
+Parallel:
+parts 6,
+9,
+10 and 11 once parts 2 and 4 land.
+Release:
+wrapper.
+
+### Part 8: the wrapper installs through chromapm after fill and merge
+
+Result:
+the wrapper calls `chromapm install --frozen-lockfile` after the fill
+and after a merge,
+shows that install command as the manual command,
+drops the `fix-packages-after-copying-a-folder` dependency
+and its relink,
+prewarm and Cargo look service work,
+and leaves the worktree made when chromapm is absent,
+old or broken.
+Proof:
+a fixture add copies,
+makes and repairs through chromapm;
+a fixture merge calls the same install and runs nothing when the folder is not stale;
+new wrapper with old chromapm and with no chromapm still makes the worktree;
+old wrapper with new chromapm still adds and repairs a fixture;
+paired timing runs of new and old wrapper add show no slower add.
+Depends:
+parts 1,
+3,
+5 and 6.
+Parallel:
+parts 9,
+10 and 11 once those parts land.
+Release:
+wrapper.
+
+### Part 9: the guard asks chromapm for cache folders
+
+Result:
+chromapm answers the uv,
+Cargo and other cache and build folders for the environment,
+and the wrapper guard exempts only those answers.
+Proof:
+a policy fixture exempts the folders chromapm names and no hardcoded uv or Cargo path remains.
+Depends:
+nothing.
+Parallel:
+any other part.
+Release:
+chromapm and wrapper.
+
+### Part 10: the doctor gets store paths from chromapm
+
+Result:
+the doctor asks chromapm for the package store paths it checks for Sanoid coverage.
+Proof:
+a fixture prints the pnpm store path from chromapm and names no hardcoded store path.
+Depends:
+nothing.
+Parallel:
+any other part.
+Release:
+chromapm and wrapper.
+
+### Part 11: the catalog-specifier policy asks chromapm
+
+Result:
+chromapm reads its workspace file and catalog for the catalog-specifier policy,
+or the whole check moves to chromapm.
+Proof:
+a policy fixture finds a literal dependency and accepts `catalog:` and `workspace:*` without a pnpm file in the wrapper.
+Depends:
+nothing.
+Parallel:
+any other part.
+Release:
+chromapm and wrapper.
+
+### Part 12: the merge build folder gets links from chromapm
+
+Result:
+the merge build folder asks chromapm for package links and leave-outs,
+and the wrapper's `copy_node_modules` is gone.
+Proof:
+a conflict fixture builds its file with links from chromapm,
+and `copy_node_modules` no longer appears in the wrapper.
+Depends:
+parts 4,
+5 and 6.
+Parallel:
+parts 9,
+10 and 11 once those parts land.
+Release:
+chromapm and wrapper.
+
+Parts 1,
+2,
+3,
+4,
+9,
+10 and 11 can start together.
+Parts 5,
+6,
+7,
+8 and 12 become startable as their dependencies land.
 
 ## 7. What is not known
 
-- The text of issue 7386 was not read.
-- The current published time of `chromapm install --frozen-lockfile` in a real
-  empty data folder was not measured on this computer;
-  the owner's measurement says it downloads every tool.
+- The time of `chromapm install --frozen-lockfile` with an empty data folder today
+  was not measured on this computer beyond issue 7386's statement that it downloads every tool.
 - The time of the new commands is not measured:
   no code exists.
   The start cost is known,
   the reading and linking cost is not.
 - The cost of the tracked-paths file is not measured.
 - The exact error clap prints for an old chromapm given the new options was not run.
-- Whether a pending launcher waiting up to the start ceiling is the right bound is not measured against a real build.
+- The no-progress bound that ends a stalled download is not sized or measured.
 - How a shell's already installed hook is upgraded after a chromapm release was not checked.
 - No Rust test or container check was run,
   because no code changed.
