@@ -202,10 +202,7 @@ fn parts_search_finds_words_after_signs_and_keeps_apostrophes_inside_words() {
             SearchState::Results {
                 items,
                 ..
-            } => items
-                .iter()
-                .map(|item| return item.name.as_str())
-                .collect(),
+            } => items.iter().map(|item| return item.name.as_str()).collect(),
             other => panic!("expected results for {query:?}, got {other:?}"),
         };
         assert_eq!(names, expected, "parts search {query:?}");
