@@ -210,19 +210,38 @@ fn repeating_texts(
 }
 
 /// What:
-/// `check` fails with every text that repeats an element of its row on `app`.
+/// `Checker` collects each page's repeated texts so one run reports every page.
 /// Why:
-/// the one test calls it on every page and on both layouts of the window.
-fn check(
-    page: &str,
-    app: &AppWindow,
-) {
-    let repeats = repeating_texts(page, app);
-    assert!(
-        repeats.is_empty(),
-        "a screen reader walking {page} meets a text twice:\n{}",
-        repeats.join("\n")
-    );
+/// a failed run before the mend names every place a listener met a text twice,
+/// not only the first page.
+struct Checker {
+    repeats: Vec<String>,
+}
+
+impl Checker {
+    /// What:
+    /// `check` adds every text that repeats an element of its row on `app`.
+    /// Why:
+    /// the one test calls it on every page and on both layouts of the window.
+    fn check(
+        &mut self,
+        page: &str,
+        app: &AppWindow,
+    ) {
+        self.repeats.extend(repeating_texts(page, app));
+    }
+
+    /// What:
+    /// `finish` fails with every repeated text found on any page.
+    /// Why:
+    /// one failure lists what a screen reader walking the pages meets twice.
+    fn finish(self) {
+        assert!(
+            self.repeats.is_empty(),
+            "a screen reader walking the pages meets a text twice:\n{}",
+            self.repeats.join("\n")
+        );
+    }
 }
 
 /// What:
@@ -344,29 +363,32 @@ fn split_result_view() -> crate::ui_search_model::SearchView {
 /// so each page is built by its real opening path and checked whole.
 #[test]
 fn every_page_gives_each_text_once() {
+    let mut checker = Checker {
+        repeats: Vec::new(),
+    };
     // The folded player: header, Open folder pill, track rows and deck.
     let (app, _host) = fresh_window_at(443.0, 900.0);
     load_library(&app);
     advance(64);
-    check("folded player", &app);
+    checker.check("folded player", &app);
 
     // The unfolded player: both headers, the letter rail and folder names, track rows and deck.
     let (app, _host) = fresh_window_at(850.0, 900.0);
     load_library(&app);
     advance(64);
-    check("unfolded player", &app);
+    checker.check("unfolded player", &app);
 
     // The short window, where the deck is the round button.
     let (app, _host) = fresh_window_at(443.0, 360.0);
     load_library(&app);
     advance(64);
-    check("short player", &app);
+    checker.check("short player", &app);
 
     // A player with no folder open: the first-run message.
     let (app, _host) = fresh_window_at(900.0, 600.0);
     crate::ui_screen::apply_update(&app, &music_player::command::Update::SourceRoot(None));
     settle();
-    check("first run", &app);
+    checker.check("first run", &app);
 
     // The song menu over a track row.
     let (app, _host) = fresh_window_at(850.0, 900.0);
@@ -379,7 +401,7 @@ fn every_page_gives_each_text_once() {
     tap(&app, "Menu");
     advance(32);
     assert!(app.get_menu_open(), "the song menu opened");
-    check("song menu", &app);
+    checker.check("song menu", &app);
 
     // Search with a result split at its match, and with a search that finds nothing.
     let (app, _host) = fresh_window_at(850.0, 900.0);
@@ -391,7 +413,7 @@ fn every_page_gives_each_text_once() {
     crate::ui_search_apply::show_view(&app, split_result_view(), "harb", false);
     settle();
     advance(200);
-    check("search results", &app);
+    checker.check("search results", &app);
     let empty = crate::ui_search_model::SearchView {
         rows: Vec::new(),
         results: Vec::new(),
@@ -402,7 +424,7 @@ fn every_page_gives_each_text_once() {
     crate::ui_search_apply::show_view(&app, empty, "zebra", false);
     settle();
     advance(200);
-    check("search empty", &app);
+    checker.check("search empty", &app);
 
     // Settings in one pane and in two: template rows, switches, slider and page rows.
     for width in [443.0, 850.0] {
@@ -411,13 +433,13 @@ fn every_page_gives_each_text_once() {
         crate::ui_settings::open_settings(&app);
         advance(32);
         settle();
-        check(&format!("settings at {width}"), &app);
+        checker.check(&format!("settings at {width}"), &app);
 
         // Text size page.
         app.invoke_settings_open_text_size();
         advance(200);
         settle();
-        check(&format!("text size at {width}"), &app);
+        checker.check(&format!("text size at {width}"), &app);
 
         // Memory page.
         let (app, _host) = fresh_window_at(width, 1800.0);
@@ -428,7 +450,7 @@ fn every_page_gives_each_text_once() {
         app.invoke_settings_open_memory();
         advance(200);
         settle();
-        check(&format!("memory at {width}"), &app);
+        checker.check(&format!("memory at {width}"), &app);
 
         // Permissions page, with the notification row a system with that permission shows.
         let (app, _host) = fresh_window_at(width, 1800.0);
@@ -442,7 +464,7 @@ fn every_page_gives_each_text_once() {
         app.set_notifications_row(true);
         app.set_notifications_status("Allowed".into());
         settle();
-        check(&format!("permissions at {width}"), &app);
+        checker.check(&format!("permissions at {width}"), &app);
 
         // Licenses page.
         let (app, _host) = fresh_window_at(width, 1800.0);
@@ -453,7 +475,7 @@ fn every_page_gives_each_text_once() {
         app.invoke_settings_open_licenses();
         advance(200);
         settle();
-        check(&format!("licenses at {width}"), &app);
+        checker.check(&format!("licenses at {width}"), &app);
 
         // Template editor, on its own page and beside the list, and after an edit that offers Reset.
         let (app, _host) = fresh_window_at(width, 1800.0);
@@ -464,13 +486,13 @@ fn every_page_gives_each_text_once() {
         app.invoke_settings_open_template(0);
         advance(200);
         settle();
-        check(&format!("template editor at {width}"), &app);
+        checker.check(&format!("template editor at {width}"), &app);
         focus_stop(&app, "insert-field-2");
         tap(&app, "Enter");
         settle();
         advance(100);
         assert!(app.get_editor_can_reset(), "the edit offers Reset at {width}");
-        check(&format!("template editor edited at {width}"), &app);
+        checker.check(&format!("template editor edited at {width}"), &app);
     }
 
     // A message with Undo over the player.
@@ -485,12 +507,13 @@ fn every_page_gives_each_text_once() {
     );
     settle();
     advance(100);
-    check("feedback message", &app);
+    checker.check("feedback message", &app);
 
     // File details over the player.
     let (app, host): (AppWindow, std::rc::Rc<RecordingHost>) = fresh_window_at(1200.0, 800.0);
     load_library(&app);
     advance(64);
     open_file_details(&app, host.as_ref());
-    check("file details", &app);
+    checker.check("file details", &app);
+    checker.finish();
 }
