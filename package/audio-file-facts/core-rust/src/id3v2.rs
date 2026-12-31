@@ -201,8 +201,17 @@ fn size(
 /// }
 /// ```
 fn resynchronise(bytes: &[u8]) -> Cow<'_, [u8]> {
-    // `windows(2)` yields every adjacent pair; if none is ff 00 the bytes can be borrowed unchanged.
-    if !bytes.windows(2).any(|pair| return pair == [0xff, 0]) {
+    // `windows(2)` yields every adjacent pair; scan for a stuffing pair before allocating.
+    let mut has_stuffing = false;
+    for pair in bytes.windows(2) {
+        // A 0xff followed by zero is the stuffing pair this function removes.
+        if pair == [0xff, 0] {
+            has_stuffing = true;
+            break;
+        }
+    }
+    // If none is ff 00 the bytes can be borrowed unchanged.
+    if !has_stuffing {
         return Cow::Borrowed(bytes);
     }
     // Allocate the output with the same capacity as the input in case nothing is dropped.
@@ -331,20 +340,23 @@ fn payload<'input>(
 ///     `mut bytes: &[u8]` is the remaining borrowed body slice.
 ///     `unsync: bool` tells `payload` whether the tag-level unsynchronisation flag is set.
 ///     `remaining: &mut usize` is the shared decompression budget.
-///     `mut emit: impl FnMut(&str, &[u8], &mut usize)` is called for each readable frame with its key,
+///     `context: &mut C` is the caller's mutable state passed through unchanged.
+///     `emit: fn(&mut C, &str, &[u8], &mut usize)` is a named function called for each readable frame with the context,
+///     the frame key,
 ///     decoded bytes and the budget.
 ///     It returns nothing.
 /// Why:
 ///     One framing loop serves both whole-tag frames and the nested frames inside a CHAP chapter,
 ///     while the two callers do different things with each frame.
-///     The callback lets them share this parser without duplicating its bounds checks.
+///     Passing state and a named function lets them share this parser without duplicating its bounds checks or writing a closure.
+///     `C` is the one generic type parameter naming the caller's context type.
 ///     A malformed ID,
 ///     size or truncated body ends the tag here.
 ///     Frame data never extends into a following packet.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function frames(version: number, bytes: Uint8Array, unsync: boolean, budget: { remaining: number }, emit: (key: string, body: Uint8Array) => void): void {
+/// function frames<C>(version: number, bytes: Uint8Array, unsync: boolean, budget: { remaining: number }, context: C, emit: (context: C, key: string, body: Uint8Array) => void): void {
 ///   const [idBytes, header] = version === 2 ? [3, 6] : [4, 10];
 ///   while (bytes.length >= header) {
 ///     const head = bytes.subarray(0, header);
@@ -357,16 +369,17 @@ fn payload<'input>(
 ///     const flags = version === 2 ? 0 : head[9];
 ///     const limit = id === 'APIC' || id === 'PIC' ? MAX_BODY : TAG_BYTES_LIMIT;
 ///     const original = data.length > 0 ? payload(version, flags, unsync, data, limit, budget) : undefined;
-///     if (original) emit(id, original);
+///     if (original) emit(context, id, original);
 ///   }
 /// }
 /// ```
-fn frames(
+fn frames<C>(
     version: u8,
     mut bytes: &[u8],
     unsync: bool,
     remaining: &mut usize,
-    mut emit: impl FnMut(&str, &[u8], &mut usize),
+    context: &mut C,
+    emit: fn(&mut C, &str, &[u8], &mut usize),
 ) {
     // v2.2 uses a three-byte ID and six-byte header; v2.3 and v2.4 use four and ten.
     let (id_bytes, header) = if version == 2 { (3, 6) } else { (4, 10) };
@@ -375,10 +388,16 @@ fn frames(
         // Borrow the frame ID from the header.
         let id = &head[..id_bytes];
         // A frame ID contains only uppercase ASCII letters and digits; anything else ends the tag.
-        if !id
-            .iter()
-            .all(|b| return b.is_ascii_uppercase() || b.is_ascii_digit())
-        {
+        let mut valid_id = true;
+        for byte in id {
+            // Any byte that is neither an uppercase letter nor a digit makes the whole ID invalid.
+            if !byte.is_ascii_uppercase() && !byte.is_ascii_digit() {
+                valid_id = false;
+                break;
+            }
+        }
+        // An invalid ID ends the frame walk.
+        if !valid_id {
             break;
         }
         // The size field sits after the ID; v2.2 uses three bytes and later versions four.
@@ -411,10 +430,38 @@ fn frames(
         if !data.is_empty()
             && let Some(original) = payload(version, flags, unsync, data, limit, remaining)
         {
-            // Hand the frame key, decoded bytes and shared budget to the consumer.
-            emit(key, &original, remaining);
+            // Hand the context, frame key, decoded bytes and shared budget to the named consumer.
+            emit(context, key, &original, remaining);
         }
     }
+}
+
+/// What:
+///     `collect_field` hands one decoded frame to the field interpreter.
+///     `context: &mut (u8, &mut AudioFileFacts)` carries the tag revision and the mutable facts record.
+///     `name: &str` is the borrowed frame ID.
+///     `value: &[u8]` is the borrowed decoded payload.
+///     `budget: &mut usize` is the shared decompression budget.
+/// Why:
+///     `frames` calls a named function with its context instead of a closure.
+///     This function unpacks the context tuple back into the two values `fields::collect` needs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function collectField(context: [number, AudioFileFacts], name: string, value: Uint8Array, budget: { remaining: number }): void {
+///   collectFields(context[0], name, value, context[1], budget);
+/// }
+/// ```
+fn collect_field(
+    context: &mut (u8, &mut AudioFileFacts),
+    name: &str,
+    value: &[u8],
+    budget: &mut usize,
+) {
+    // Read the tag revision from the first tuple slot.
+    let version = context.0;
+    // Reborrow the mutable facts reference from the second slot and pass it to the field interpreter.
+    fields::collect(version, name, value, &mut *context.1, budget);
 }
 
 /// What:
@@ -475,7 +522,11 @@ fn unpack(
             return;
         }
         // Read the four-byte extended header size, syncsafe in v2.4 and plain big-endian in v2.3.
-        let Some(length) = bytes.get(..4).and_then(|b| return size(b, version == 4)) else {
+        let Some(size_bytes) = bytes.get(..4) else {
+            return;
+        };
+        // Decode those bytes with the revision's size rules; a bad size ends this tag.
+        let Some(length) = size(size_bytes, version == 4) else {
             return;
         };
         // v2.3's size excludes its own four-byte field while v2.4 includes it.
@@ -488,9 +539,7 @@ fn unpack(
         bytes = rest;
     }
     // Walk the frames and hand each payload to the field interpreter with the shared budget.
-    frames(version, bytes, unsync, remaining, |name, value, budget| {
-        fields::collect(version, name, value, facts, budget);
-    });
+    frames(version, bytes, unsync, remaining, &mut (version, facts), collect_field);
 }
 
 /// What:
@@ -563,9 +612,12 @@ pub(crate) fn read(
             return Ok(());
         }
         // Decode the syncsafe tag size from the last four header bytes; a bad size is an invalid-data error.
-        let length = size(&header[6..], true).ok_or_else(|| {
-            return io::Error::new(io::ErrorKind::InvalidData, "invalid ID3 tag length");
-        })?;
+        let Some(length) = size(&header[6..], true) else {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "invalid ID3 tag length",
+            ));
+        };
         // Major version and flags are the fourth and sixth header bytes.
         let v = header[3];
         let flags = header[5];

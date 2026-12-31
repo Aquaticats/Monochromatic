@@ -88,6 +88,87 @@ pub(super) fn latin(bytes: &[u8]) -> String {
 }
 
 /// What:
+///     `Utf16CodeUnits<'a>` iterates the two-byte UTF-16 code units of a borrowed byte slice.
+///     `rest: &'a [u8]` is the remaining bytes to read;
+///     `'a` is the lifetime during which the slice stays borrowed.
+///     `little_endian: bool` chooses little-endian when true and big-endian when false.
+/// Why:
+///     ID3v2 stores UTF-16 text as a byte stream in either byte order.
+///     An iterator lets `char::decode_utf16` handle surrogate pairs and replacement characters,
+///     while this struct reads each unit in the chosen order without a closure.
+///     A trailing odd byte is ignored because no complete code unit exists for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Utf16CodeUnits {
+///   constructor(private rest: Uint8Array, private littleEndian: boolean) {}
+///   *[Symbol.iterator](): Generator<number> { /* read pairs until fewer than 2 bytes remain */ }
+/// }
+/// ```
+struct Utf16CodeUnits<'a> {
+    /// What:
+    ///     `rest: &'a [u8]` is the borrowed bytes not yet read as code units.
+    /// Why:
+    ///     Each call to `next` takes two bytes from the front so the iterator advances through the slice.
+    rest: &'a [u8],
+    /// What:
+    ///     `little_endian: bool` says whether each pair is little-endian.
+    /// Why:
+    ///     One UTF-16 value can switch byte order through a mark,
+    ///     and the iterator needs to apply that chosen order to every pair.
+    little_endian: bool,
+}
+
+/// What:
+///     The `impl<'a> Iterator for Utf16CodeUnits<'a>` block makes the UTF-16 reader a standard iterator.
+/// Why:
+///     `char::decode_utf16` accepts any iterator of `u16` code units,
+///     so implementing `Iterator` lets the standard decoder handle surrogates for this file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Utf16CodeUnits implements Iterable<number>.
+/// ```
+impl<'a> Iterator for Utf16CodeUnits<'a> {
+    /// What:
+    ///     `type Item = u16` declares that this iterator yields one 16-bit code unit.
+    /// Why:
+    ///     A UTF-16 character is made of one or two such units,
+    ///     and `char::decode_utf16` combines them into characters.
+    type Item = u16;
+
+    /// What:
+    ///     `next` returns the next code unit in the chosen byte order or `None` when fewer than two bytes remain.
+    /// Why:
+    ///     The iterator must stop cleanly at the end of the slice and drop an odd trailing byte.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// next(): number | undefined {
+    ///   if (this.rest.length < 2) return undefined;
+    ///   const pair = this.rest.subarray(0, 2);
+    ///   this.rest = this.rest.subarray(2);
+    ///   return readUint16(pair, this.littleEndian);
+    /// }
+    /// ```
+    fn next(&mut self) -> Option<u16> {
+        // `split_at_checked(2)` returns None when fewer than two bytes remain.
+        let Some((first, rest)) = self.rest.split_at_checked(2) else {
+            return None;
+        };
+        // Keep the remaining bytes for the next call.
+        self.rest = rest;
+        // Copy the two bytes into a fixed array for the endian decoder.
+        let pair = [first[0], first[1]];
+        // Decode in the selected byte order.
+        if self.little_endian {
+            return Some(u16::from_le_bytes(pair));
+        }
+        return Some(u16::from_be_bytes(pair));
+    }
+}
+
+/// What:
 ///     `text` decodes one ID3v2 text value according to its encoding byte.
 ///     `encoding: u8` is the frame's first byte:
 ///     zero for ISO-8859-1,
@@ -143,19 +224,25 @@ fn text(
             } else {
                 (bytes, little)
             };
-            // `as_chunks::<2>()` groups bytes into pairs for UTF-16 code units and drops a trailing odd byte.
-            // `map` converts each pair to a u16 in the selected byte order.
-            let units = body.as_chunks::<2>().0.iter().map(|&unit| {
-                return if le {
-                    u16::from_le_bytes(unit)
-                } else {
-                    u16::from_be_bytes(unit)
-                };
-            });
-            // `decode_utf16` turns code units into characters; an unpaired surrogate becomes the replacement character.
-            char::decode_utf16(units)
-                .map(|unit| return unit.unwrap_or(char::REPLACEMENT_CHARACTER))
-                .collect()
+            // Build an iterator over the body's UTF-16 code units in the selected byte order.
+            let units = Utf16CodeUnits {
+                rest: body,
+                little_endian: le,
+            };
+            // Start an empty owned string for the decoded characters.
+            let mut decoded_utf16 = String::new();
+            // `decode_utf16` turns code units into characters; an unpaired surrogate yields an error.
+            for unit in char::decode_utf16(units) {
+                // A valid character is pushed as decoded.
+                if let Ok(character) = unit {
+                    decoded_utf16.push(character);
+                    continue;
+                }
+                // An unpaired surrogate becomes the Unicode replacement character.
+                decoded_utf16.push(char::REPLACEMENT_CHARACTER);
+            }
+            // The loop filled the owned string for this encoding arm.
+            decoded_utf16
         }
         // An unknown encoding byte yields no text rather than an error that would drop the tag.
         _ => return String::new(),
@@ -195,12 +282,27 @@ fn split(
 ) -> (&[u8], &[u8]) {
     // UTF-16 encodings use two-byte code units; the others use one byte.
     let width = if matches!(encoding, 1 | 2) { 2 } else { 1 };
-    // `chunks_exact` yields whole code units; `position` finds the first unit whose bytes are all zero.
-    let Some(position) = bytes
-        .chunks_exact(width)
-        .position(|part| return part.iter().all(|b| return *b == 0))
-    else {
-        // No terminator means the whole input is the first field and nothing follows.
+    // Walk whole code units in order and stop at the first unit whose bytes are all zero.
+    let mut position = 0;
+    let mut terminator = None;
+    for part in bytes.chunks_exact(width) {
+        // Check every byte of this code unit for zero.
+        let mut all_zero = true;
+        for byte in part {
+            if *byte != 0 {
+                all_zero = false;
+                break;
+            }
+        }
+        // The first all-zero unit is the terminator; its chunk index is the position.
+        if all_zero {
+            terminator = Some(position);
+            break;
+        }
+        position += 1;
+    }
+    // No terminator means the whole input is the first field and nothing follows.
+    let Some(position) = terminator else {
         return (bytes, &[]);
     };
     // Convert the chunk index back to a byte offset.
@@ -270,6 +372,47 @@ fn picture(
 }
 
 /// What:
+///     `collect_title` records the first non-empty TIT2 subframe as a chapter title.
+///     `title: &mut Option<String>` is the chapter's title slot.
+///     `key: &str` is the borrowed subframe ID.
+///     `bytes: &[u8]` is the borrowed decoded subframe payload.
+///     `_budget: &mut usize` is unused because a title frame has no nested chapter budget of its own.
+/// Why:
+///     A CHAP chapter stores its title as a nested TIT2 frame.
+///     `frames` calls this named function with its context instead of a closure,
+///     and looking only for TIT2 also means a nested CHAP frame is never interpreted recursively.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function collectTitle(title: { value?: string }, key: string, bytes: Uint8Array, budget: { remaining: number }): void {
+///   if (key !== 'TIT2' || title.value !== undefined) return;
+///   const [encoding, value] = splitFirst(bytes);
+///   if (encoding === undefined) return;
+///   const name = text(encoding, value, false);
+///   if (name !== '') title.value = name;
+/// }
+/// ```
+fn collect_title(
+    title: &mut Option<String>,
+    key: &str,
+    bytes: &[u8],
+    _budget: &mut usize,
+) {
+    // Only the first TIT2 frame with a text payload can become the chapter title.
+    if key == "TIT2"
+        && title.is_none()
+        && let Some((&encoding, value)) = bytes.split_first()
+    {
+        // Decode the text payload with the frame's encoding and no external byte order hint.
+        let name = text(encoding, value, false);
+        // Keep the first non-empty title.
+        if !name.is_empty() {
+            *title = Some(name);
+        }
+    }
+}
+
+/// What:
 ///     `chapter` interprets one CHAP frame and pushes the chapter record it describes.
 ///     `version: u8` is the tag revision used to parse nested subframes.
 ///     `data: &[u8]` is the decoded CHAP body.
@@ -317,20 +460,7 @@ fn chapter(
     // `title` starts absent and takes the first non-empty TIT2 subframe value.
     let mut title = None;
     // Walk the nested frames looking only for a title; an empty unsync flag matches the parent's handling.
-    frames(version, subframes, false, remaining, |key, bytes, _| {
-        // Only the first TIT2 frame with a value becomes the chapter title.
-        if key == "TIT2"
-            && title.is_none()
-            && let Some((&encoding, value)) = bytes.split_first()
-        {
-            // Decode the text payload with the frame's encoding and no external byte order hint.
-            let name = text(encoding, value, false);
-            if !name.is_empty() {
-                // Keep the first non-empty title.
-                title = Some(name);
-            }
-        }
-    });
+    frames(version, subframes, false, remaining, &mut title, collect_title);
     // Convert the millisecond start to seconds and push the chapter record.
     facts.chapters.push(ChapterFacts {
         start_secs: f64::from(start) / 1000.0,
@@ -531,10 +661,12 @@ pub(super) fn collect(
         "PCNT" => {
             // Ignore a counter longer than eight bytes because it cannot fit u64.
             if data.len() <= 8 {
-                // Fold the bytes from most significant to least significant into a u64.
-                let count = data
-                    .iter()
-                    .fold(0u64, |prev, b| return (prev << 8) | u64::from(*b));
+                // Build the big-endian count one byte at a time.
+                let mut count = 0u64;
+                for byte in data {
+                    // Shift the accumulated value left one byte and add this byte.
+                    count = (count << 8) | u64::from(*byte);
+                }
                 // Record the decimal count as the Play counter row.
                 add_text(&mut facts.tag_records, "PLAY_COUNTER", &count.to_string());
             }
