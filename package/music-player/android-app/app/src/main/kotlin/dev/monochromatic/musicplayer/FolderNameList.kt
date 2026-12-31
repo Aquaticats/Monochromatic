@@ -659,7 +659,7 @@ private fun folderNameLine(
 }
 
 // What:     `@Composable private fun folderNameTarget(...)` draws one plain-text folder name as a 48dp target.
-// Why:      The selected name is marked by primary color, the font's bold grade, and a bar on its bottom edge, not a fill.
+// Why:      The chosen name is marked by primary color, the font's bold grade and a bar on its bottom edge.
 //
 // In TS you'd write (pseudocode):
 // ```ts
