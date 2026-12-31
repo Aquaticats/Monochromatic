@@ -106,8 +106,13 @@ impl Servers {
         wait_until("the server's socket", || {
             return self.root.join("pipewire-0").exists();
         });
+        let manager_arguments = session_manager_arguments(&self.root);
+        let manager_arguments: Vec<&str> = manager_arguments
+            .iter()
+            .map(|argument| return argument.as_str())
+            .collect();
         self.children
-            .push(start(&self.root, "wireplumber", &["--profile", "policy"]));
+            .push(start(&self.root, "wireplumber", &manager_arguments));
         self.children.push(start(&self.root, "pipewire-pulse", &[]));
         wait_until("the PulseAudio socket", || {
             return self.root.join("pulse/native").exists();
@@ -167,6 +172,41 @@ impl Drop for Servers {
         self.stop_all();
         drop(std::fs::remove_dir_all(&self.root));
     }
+}
+
+/// The arguments that make WirePlumber link streams without opening sound hardware.
+/// `--profile policy` exists from 0.5;
+/// 0.4 instead turns its hardware monitors off through the Lua settings it reads from the folder.
+fn session_manager_arguments(root: &Path) -> Vec<String> {
+    let help = Command::new("wireplumber")
+        .arg("--help")
+        .output()
+        .map(|answer| {
+            return format!(
+                "{}{}",
+                String::from_utf8_lossy(&answer.stdout),
+                String::from_utf8_lossy(&answer.stderr)
+            );
+        })
+        .unwrap_or_default();
+    if help.contains("--profile") {
+        return vec!["--profile".to_string(), "policy".to_string()];
+    }
+    let main = root.join("config/wireplumber/main.lua.d");
+    std::fs::create_dir_all(&main).expect("the session manager's main settings folder");
+    std::fs::write(
+        main.join("99-private-server.lua"),
+        "alsa_monitor.enabled = false\n",
+    )
+    .expect("the session manager's main settings");
+    let bluetooth = root.join("config/wireplumber/bluetooth.lua.d");
+    std::fs::create_dir_all(&bluetooth).expect("the session manager's bluetooth settings folder");
+    std::fs::write(
+        bluetooth.join("99-private-server.lua"),
+        "bluez_monitor.enabled = false\n",
+    )
+    .expect("the session manager's bluetooth settings");
+    return Vec::new();
 }
 
 /// Starts one server program with its own log file.
