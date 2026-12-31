@@ -47,9 +47,16 @@ And a few minutes after that:
 
 > I'm now also excluding perf issues from "wrong".
 
-A thing that has seen little use is therefore no reason to call mvm unstable,
+And about how long the two hold:
+
+> These conditions (last 2 things I just said) only apply before we start the Rust rewrite.
+
+So until the rewrite starts,
+a thing that has seen little use is no reason to call mvm unstable,
 and neither is a slow one;
 only something that is certainly wrong is.
+From the start of the rewrite on,
+both count again.
 
 So no count of runs,
 no number of days and no list of conditions is derived from it.
