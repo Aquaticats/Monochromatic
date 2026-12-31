@@ -267,6 +267,8 @@ await describe({
           },),).toStrictEqual(status === 0 ? [whole, script,] : [],);
           expect(calls,).toStrictEqual([
             [
+              // Without it Pants starts builds again whenever another one writes its output.
+              '--no-watch-filesystem',
               '--no-pantsd',
               'export-codegen',
               `//${whole}:build`,

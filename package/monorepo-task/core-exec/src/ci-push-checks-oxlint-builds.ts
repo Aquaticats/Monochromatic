@@ -188,15 +188,20 @@ export async function buildInOneCall({
   // One build alone gains nothing here, and by itself it names its own failure at once.
   if (builds.length <= 1) return [];
   /**
-   What the call ended with.
+   What the call ended with. The builds write into the checkout Pants watches, and each new output folder made it throw away
+   running builds and start them again: 194 times for the 149 builds of a trial of 2026-12-31, which took 411 s. No build
+   needs the watching, because each reads its files when it starts.
    */
   const answer = await run({
     file: PANTS_PROGRAM,
-    args: pantsExportCodegenArgsOfTasks({
-      tasks: builds.map(function taskOf({ task, },): string {
-        return task;
+    args: [
+      '--no-watch-filesystem',
+      ...pantsExportCodegenArgsOfTasks({
+        tasks: builds.map(function taskOf({ task, },): string {
+          return task;
+        },),
       },),
-    },),
+    ],
     cwd,
   },);
   if (answer.status !== 0) {
