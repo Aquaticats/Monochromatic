@@ -107,16 +107,17 @@ fn strip_radix_prefix<'text>(
 }
 
 /// What:
-///  Convert a non-empty run of digits in one radix into a double.
+///  Convert a non-empty run of digits in base two,
+///  eight or sixteen into a double.
 /// Why:
-///  JavaScript's `Number("0b1")`,
-///  `Number("0o10")` and `Number("0x10")` read the digits in base two,
-///  eight or sixteen,
-///  and a value too large for a double becomes Infinity.
+///  JavaScript rounds the whole number once,
+///  so the digits are gathered as bits first:
+///  adding them to a double one by one rounds at every step and can end one step too low.
+///  A value too large for a double becomes Infinity.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// let value = 0; for (const c of digits) { const d = parseInt(c, radix); if (Number.isNaN(d)) return NaN; value = value * radix + d; } return value;
+/// Number(prefix + digits);
 /// ```
 fn parse_radix_digits(
     digits: &str,
@@ -125,14 +126,27 @@ fn parse_radix_digits(
     if digits.is_empty() {
         return f64::NAN;
     }
-    let mut value: f64 = 0.0;
+    // Bits one digit holds: 1, 3 or 4.
+    let digit_bits: u32 = radix.trailing_zeros();
+    let mut leading_bits: u64 = 0;
+    let mut bits_left_out: i32 = 0;
+    let mut is_a_one_left_out: bool = false;
     for character in digits.chars() {
         let Some(digit) = character.to_digit(radix) else {
             return f64::NAN;
         };
-        value = value * f64::from(radix) + f64::from(digit);
+        // A digit fits as long as the highest places it would push out are empty.
+        if leading_bits >> (u64::BITS - digit_bits) == 0 {
+            leading_bits = (leading_bits << digit_bits) | u64::from(digit);
+        } else {
+            bits_left_out = bits_left_out.saturating_add_unsigned(digit_bits);
+            is_a_one_left_out = is_a_one_left_out || digit != 0;
+        }
     }
-    return value;
+    // A one that was left out only decides whether the number lies above the middle of two doubles,
+    // and the lowest gathered bit, which lies below every bit a double keeps, says the same.
+    let gathered: u64 = leading_bits | u64::from(is_a_one_left_out);
+    return gathered as f64 * 2.0_f64.powi(bits_left_out);
 }
 
 /// What:
