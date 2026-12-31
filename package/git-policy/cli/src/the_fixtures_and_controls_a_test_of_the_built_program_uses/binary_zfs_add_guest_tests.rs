@@ -4857,6 +4857,7 @@ fn a_changed_attributes_file_in_the_main_checkout_declines_to_gits_checkout() {
     );
     fixture.clear_the_slot(CHANGED_ATTRIBUTES_SLOT);
     fixture.git(&["reset", "--hard", first.as_str()]);
+    fixture.git(&["branch", "--delete", "--force", CHANGED_ATTRIBUTES_SLOT]);
 }
 
 //endregion The dirty checkout, restored to the commit the add asks for
