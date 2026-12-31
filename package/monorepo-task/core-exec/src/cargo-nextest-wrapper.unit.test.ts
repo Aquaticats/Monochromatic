@@ -84,7 +84,7 @@ const CRATE_WITH_THE_DEFAULT = 'package/git-policy/cli.fuzz';
 /**
  How many tests of the waiting crate the wrapper asks for on each processor.
  */
-const TESTS_FOR_EACH_PROCESSOR = 1;
+const TESTS_FOR_EACH_PROCESSOR = 2;
 
 /**
  Ways a call says itself how many tests run at once.
