@@ -1358,7 +1358,6 @@
               "--file",
               "<case>/logs/subject.tar.gz",
               "--exclude=target",
-              "--exclude=node_modules",
               "--directory",
               "<case>/logs/snapshot",
               "."
@@ -1603,7 +1602,6 @@
               "--file",
               "<case>/logs/subject.tar.gz",
               "--exclude=target",
-              "--exclude=node_modules",
               "--directory",
               "<case>/logs/snapshot",
               "."
@@ -1851,7 +1849,6 @@
               "--file",
               "<case>/logs/subject.tar.gz",
               "--exclude=target",
-              "--exclude=node_modules",
               "--directory",
               "<case>/logs/snapshot",
               "."
@@ -2101,7 +2098,7 @@
       "expected": {
         "exitStatus": 1,
         "stdout": "",
-        "stderr": "GuestDriverError: tar --create --gzip --file <case>/logs/subject.tar.gz --exclude=target --exclude=node_modules --directory <case>/logs/snapshot . exited 1, and the last lines it wrote are:\ntar failed\nits whole output is kept in <case>/logs/host-package.log.failed, which a later call cannot write over;\nhost-package.log holds this call's output alone, and the next call of this task opens it again\n",
+        "stderr": "GuestDriverError: tar --create --gzip --file <case>/logs/subject.tar.gz --exclude=target --directory <case>/logs/snapshot . exited 1, and the last lines it wrote are:\ntar failed\nits whole output is kept in <case>/logs/host-package.log.failed, which a later call cannot write over;\nhost-package.log holds this call's output alone, and the next call of this task opens it again\n",
         "calls": [
           {
             "program": "tar",
@@ -2111,7 +2108,6 @@
               "--file",
               "<case>/logs/subject.tar.gz",
               "--exclude=target",
-              "--exclude=node_modules",
               "--directory",
               "<case>/logs/snapshot",
               "."
@@ -4028,7 +4024,6 @@
               "--file",
               "<case>/logs/subject.tar.gz",
               "--exclude=target",
-              "--exclude=node_modules",
               "--directory",
               "<case>/logs/snapshot",
               "."
@@ -4493,7 +4488,6 @@
               "--file",
               "<case>/logs/subject.tar.gz",
               "--exclude=target",
-              "--exclude=node_modules",
               "--directory",
               "<case>/logs/snapshot",
               "."
@@ -5025,7 +5019,7 @@
       "expected": {
         "exitStatus": 1,
         "stdout": "",
-        "stderr": "git-policy guest run: destroying 'g1' also failed: GuestDriverError: the guest recipe's destroy step exited 1\nGuestDriverError: tar --create --gzip --file <case>/logs/subject.tar.gz --exclude=target --exclude=node_modules --directory <case>/logs/snapshot . exited 1, and the last lines it wrote are:\ntar failed\nits whole output is kept in <case>/logs/host-package.log.failed, which a later call cannot write over;\nhost-package.log holds this call's output alone, and the next call of this task opens it again\n",
+        "stderr": "git-policy guest run: destroying 'g1' also failed: GuestDriverError: the guest recipe's destroy step exited 1\nGuestDriverError: tar --create --gzip --file <case>/logs/subject.tar.gz --exclude=target --directory <case>/logs/snapshot . exited 1, and the last lines it wrote are:\ntar failed\nits whole output is kept in <case>/logs/host-package.log.failed, which a later call cannot write over;\nhost-package.log holds this call's output alone, and the next call of this task opens it again\n",
         "calls": [
           {
             "program": "mvm",
@@ -5089,7 +5083,6 @@
               "--file",
               "<case>/logs/subject.tar.gz",
               "--exclude=target",
-              "--exclude=node_modules",
               "--directory",
               "<case>/logs/snapshot",
               "."

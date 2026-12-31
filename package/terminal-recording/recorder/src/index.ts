@@ -186,6 +186,7 @@ export {
   type PtySpawnOptions,
 } from './pty-types.ts';
 export {
+  recordingCacheBase,
   stageInputs,
 } from './environment-process.ts';
 export {

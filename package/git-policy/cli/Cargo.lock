@@ -1507,6 +1507,7 @@ dependencies = [
  "globset",
  "ignore",
  "monochromatic-jsonc-edit",
+ "monochromatic-tool-folders",
  "ra_ap_syntax",
  "satteri-arena",
  "satteri-ast",
@@ -1541,6 +1542,10 @@ dependencies = [
  "tokio",
  "tracing",
 ]
+
+[[package]]
+name = "monochromatic-tool-folders"
+version = "0.1.0"
 
 [[package]]
 name = "monochromatic-zfs-request-to-openzfs-kernel-device"

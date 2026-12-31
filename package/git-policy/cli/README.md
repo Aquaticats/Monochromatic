@@ -5686,10 +5686,10 @@ and the add's own when none does:
   The frozen lockfile and pnpm's release-age and supply-chain checks still decide what is accepted.
   One line on standard error says the wrapper did and names the package.
   Any other offline failure starts no online install.
-  A later merge that changes `pnpm-lock.yaml` in a linked worktree hands the service this same relink,
+  A later merge that changes `pnpm-lock.yaml` in a linked worktree or the main checkout
+  hands the service this same relink,
   and says plainly when the service will relink it,
-  when no service can take it,
-  or when the checkout is the main worktree
+  or when no service can take it
   (see "Merging").
   The `pnpm` is the first one on your `PATH` (in this repository the pnpm-shadow,
   whose warnings are shown only if the run fails).
@@ -6999,7 +6999,8 @@ the retry and what a service killed while holding the sweep leaves.
 See "What a worktree snapshot holds,
 and when the wrapper removes one".
 
-A merge that moves `pnpm-lock.yaml` in a worktree that holds both `pnpm-lock.yaml` and a `node_modules` inside it
+A merge that moves `pnpm-lock.yaml` in the main checkout or a linked worktree
+that holds both `pnpm-lock.yaml` and a `node_modules` inside it
 hands the commit service a relink record for that worktree's pnpm install,
 with the same frozen offline-first install a new worktree gets,
 including its one online install after missing offline metadata.
@@ -7009,12 +7010,14 @@ and names the record and the queue whose `done` folder shows that the packages a
 A merge that moved no lock,
 or ran where there is no installed layout,
 records nothing and prints nothing.
-The main checkout has no linked worktree registration for the service's proof,
-and a linked worktree whose record no service can take,
-so each of those prints one line saying the installed packages may be stale
-and naming `pnpm --dir <worktree> install --offline --frozen-lockfile`.
+A main checkout's record is proved by the identities of the checkout directory and its `.git` directory,
+and a linked worktree's by its `.git` pointer and its registration.
+A folder that was replaced,
+a bare repository,
+and a `node_modules` that is a link out of the checkout are left alone.
 A record no service can take is withdrawn,
-so a later service does not run a second install beside the person's.
+and the merge prints one line saying the installed packages are stale
+and naming `pnpm --dir <worktree> install --offline --frozen-lockfile`.
 A merge that fails or stops on a conflict relinks nothing.
 
 #### Carrying the person's own work
