@@ -146,9 +146,9 @@ async function decide({
   readonly namedChecks?: readonly string[];
 },): Promise<{
   readonly decision: CheckDecision;
-  readonly starts: readonly string[];
+  readonly anchors: readonly string[];
 }> {
-  const starts: string[] = [];
+  const anchors: string[] = [];
   const decisions = await planOf({
     kind,
     headCommit: head,
@@ -161,7 +161,7 @@ async function decide({
       return record;
     },
     changedPathsFrom: async function changedFrom(start: string,): Promise<ChangedPaths> {
-      starts.push(start,);
+      anchors.push(start,);
       return {
         start,
         paths: new Set(changed,),
@@ -173,7 +173,7 @@ async function decide({
   if (decision === undefined) throw new Error('the check chooser answered no decision',);
   return {
     decision,
-    starts,
+    anchors,
   };
 }
 
@@ -229,7 +229,7 @@ await describe({
               expect(changed.decision.record,).toBe('on-success',);
               expect(changed.decision.fail,).toBe(false,);
               expect(changed.decision.reason,).toContain('reads package/music-player/desktop-e2e/src/wide-playback-modes.ts');
-              expect(changed.starts,).toStrictEqual([GREEN,],);
+              expect(changed.anchors,).toStrictEqual([GREEN,],);
               const onPush = await decide({
                 id,
                 kind: 'push-main',
@@ -315,7 +315,7 @@ await describe({
           return it({
             name: `${id} reads the whole tree when no record of a passed night exists yet, and only a named manual run starts it`,
             fn: async () => {
-              const { decision, starts: anchors, } = await decide({
+              const { decision, anchors, } = await decide({
                 id,
                 record: { kind: 'absent', },
                 head: HEAD,
