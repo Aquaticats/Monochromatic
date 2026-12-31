@@ -316,7 +316,7 @@ pub(super) fn assign_channels(
     let mut i = *current;
     let mut nb = count_paired_channels(map, pos, i);
     if !(0..=5).contains(&nb) {
-        return Ok(());
+        return Err(());
     }
     let cm = &CHANNEL_MAP[layer][(pos - 1) as usize];
     if pos == POS_LFE {
