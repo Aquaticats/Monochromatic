@@ -10,7 +10,7 @@ impl Four for std::arch::wasm32::v128 {
     #[inline(always)]
     fn load(from: &[f32; 4]) -> Self {
         // SAFETY: see the `impl`.
-        unsafe { v128_load(from.as_ptr().cast()) }
+        unsafe { return v128_load(from.as_ptr().cast()) }
     }
     #[inline(always)]
     fn store(
@@ -23,7 +23,7 @@ impl Four for std::arch::wasm32::v128 {
     #[inline(always)]
     fn all(x: f32) -> Self {
         // SAFETY: see the `impl`.
-        unsafe { f32x4_splat(x) }
+        unsafe { return f32x4_splat(x) }
     }
     #[inline(always)]
     fn add(
@@ -31,7 +31,7 @@ impl Four for std::arch::wasm32::v128 {
         o: Self,
     ) -> Self {
         // SAFETY: see the `impl`.
-        unsafe { f32x4_add(self, o) }
+        unsafe { return f32x4_add(self, o) }
     }
     #[inline(always)]
     fn sub(
@@ -39,7 +39,7 @@ impl Four for std::arch::wasm32::v128 {
         o: Self,
     ) -> Self {
         // SAFETY: see the `impl`.
-        unsafe { f32x4_sub(self, o) }
+        unsafe { return f32x4_sub(self, o) }
     }
     #[inline(always)]
     fn mul(
@@ -47,7 +47,7 @@ impl Four for std::arch::wasm32::v128 {
         o: Self,
     ) -> Self {
         // SAFETY: see the `impl`.
-        unsafe { f32x4_mul(self, o) }
+        unsafe { return f32x4_mul(self, o) }
     }
     #[inline(always)]
     #[cfg(test)]
@@ -58,13 +58,13 @@ impl Four for std::arch::wasm32::v128 {
         // SAFETY: see the `impl`.
         unsafe {
             // Not `f32x4_max`, which has its own rules for NaN and for two zeros.
-            v128_bitselect(self, o, f32x4_gt(self, o))
+            return v128_bitselect(self, o, f32x4_gt(self, o))
         }
     }
     #[inline(always)]
     fn reversed(self) -> Self {
         // SAFETY: see the `impl`.
-        unsafe { i32x4_shuffle::<3, 2, 1, 0>(self, self) }
+        unsafe { return i32x4_shuffle::<3, 2, 1, 0>(self, self) }
     }
     #[inline(always)]
     fn transpose(x: [Self; 4]) -> [Self; 4] {
@@ -78,7 +78,7 @@ impl Four for std::arch::wasm32::v128 {
                 i32x4_shuffle::<0, 4, 1, 5>(x[2], x[3]),
                 i32x4_shuffle::<2, 6, 3, 7>(x[2], x[3]),
             );
-            [
+            return [
                 i64x2_shuffle::<0, 2>(ab, cd),
                 i64x2_shuffle::<1, 3>(ab, cd),
                 i64x2_shuffle::<0, 2>(ab2, cd2),
