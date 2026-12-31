@@ -86,7 +86,7 @@ case "$mode" in
   key-denied) printf 'mvm@127.0.0.1: Permission denied (publickey).\\n' >&2; exit 255;;
 esac
 exec "$0" "$@"`,
-  process.execPath,
+  STAND_IN_RUNTIME,
   WINDOWS_GUEST_SSH_STAND_IN,
 ],);
 
