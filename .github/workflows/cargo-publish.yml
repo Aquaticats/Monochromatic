@@ -318,9 +318,6 @@ jobs:
       id-token: write
       attestations: write
     steps:
-    - name: Take the stored copy of the repository
-      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-      with: *stored-repository
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
@@ -350,9 +347,6 @@ jobs:
       id-token: write
       attestations: write
     steps:
-    - name: Take the stored copy of the repository
-      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-      with: *stored-repository
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
@@ -382,9 +376,6 @@ jobs:
       id-token: write
       attestations: write
     steps:
-    - name: Take the stored copy of the repository
-      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-      with: *stored-repository
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
@@ -416,9 +407,6 @@ jobs:
     permissions:
       contents: read
     steps:
-    - name: Take the stored copy of the repository
-      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-      with: *stored-repository
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
@@ -461,9 +449,6 @@ jobs:
       if: ${{ runner.os == 'Windows' }}
       run: git config --global core.longpaths true
 
-    - name: Take the stored copy of the repository
-      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-      with: *stored-repository
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
@@ -643,9 +628,6 @@ jobs:
       contents: write
       actions: read
     steps:
-    - name: Take the stored copy of the repository
-      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-      with: *stored-repository
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
@@ -676,9 +658,6 @@ jobs:
       contents: write
       actions: read
     steps:
-    - name: Take the stored copy of the repository
-      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-      with: *stored-repository
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
@@ -710,9 +689,6 @@ jobs:
       contents: write
       actions: read
     steps:
-    - name: Take the stored copy of the repository
-      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-      with: *stored-repository
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
@@ -739,9 +715,6 @@ jobs:
     permissions:
       contents: write
     steps:
-    - name: Take the stored copy of the repository
-      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-      with: *stored-repository
     # Depth two, because the merge is computed here with the bump's parent as its base.
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd

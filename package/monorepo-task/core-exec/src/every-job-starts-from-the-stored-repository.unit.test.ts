@@ -3,8 +3,12 @@
 
  `.github/workflows/store-the-repository-for-the-next-jobs.yml` stores the copy once a day and says why. A job takes it with
  one step before its checkout. A job that forgets the step still works, only half a minute slower, so nothing but this
- suite would tell. Its three exceptions read less than one whole commit or run where the copy cannot be read:
- a checkout of a few folders, a checkout of the whole history, and a job that only runs on Windows or macOS.
+ suite would tell. Three kinds of jobs do not need it, because they read less than one whole commit or run where the copy
+ cannot be read: a checkout of a few folders, a checkout of the whole history, and a job that only runs on Windows or macOS.
+
+ A job that makes or publishes a release must not take the copy. GitHub unpacks a stored entry without checking it, and it
+ can put any file on the machine, so whoever changes the entry controls the job and its rights. The owner decided this on
+ 2026-12-31 (`doc/decision/owner-answers-of-2026-12-28-on-waste.md`).
 
  @module
  */
@@ -22,7 +26,7 @@ import { join, } from 'node:path';
 import { fileURLToPath, } from 'node:url';
 import { parse, } from 'yaml';
 
-import { familyOfKey, } from './cache-prune-rules.ts';
+import { familyOfKey, } from '../dist/final/node/testing-publish-and-cache-steps.mjs';
 
 //region What is read
 
@@ -56,10 +60,16 @@ type Step = {
 };
 
 /**
+ The rights of a workflow or job: one word for all of them, or a level for each.
+ */
+type Permissions = string | Readonly<Record<string, string>>;
+
+/**
  One job, with the fields this rule reads.
  */
 type Job = {
   readonly 'runs-on'?: unknown;
+  readonly permissions?: Permissions;
   readonly steps?: readonly Step[];
 };
 
@@ -68,6 +78,7 @@ type Job = {
  */
 type Workflow = {
   readonly on?: Readonly<Record<string, unknown>>;
+  readonly permissions?: Permissions;
   readonly jobs?: Readonly<Record<string, Job>>;
 };
 
@@ -191,6 +202,114 @@ function takesTheStoredCopy(step: Step,): boolean {
 }
 
 /**
+ The rights a job publishes with: releases and tags, packages, pages, a proof of origin, the name a registry trusts, and the
+ start of a publishing workflow.
+ */
+const PUBLISHING_RIGHTS: ReadonlySet<string> = new Set([
+  'actions',
+  'attestations',
+  'contents',
+  'id-token',
+  'packages',
+  'pages',
+],);
+
+/**
+ The jobs without such a right that make what another job then publishes.
+ */
+const JOBS_THAT_MAKE_A_RELEASE: readonly string[] = [
+  '.github/workflows/cargo-publish.yml build-binary',
+  '.github/workflows/cargo-publish.yml publish-crate-alpha',
+  '.github/workflows/ide-release.yml build',
+  '.github/workflows/music-player-release.yml build-desktop',
+  '.github/workflows/music-player-release.yml build-linux-x64',
+  '.github/workflows/npm-publish.yml pack',
+  '.github/workflows/player-page.yml build',
+  '.github/workflows/pnpr-publish.yml pack',
+  '.github/workflows/system-monitor-release.yml build',
+];
+
+/**
+ The secret a job may read and still take the copy: the scan's own word list, which nothing is published with.
+ */
+const SECRET_OF_THE_SCAN = 'secrets.FORBIDDEN_STRINGS_LIST';
+
+/**
+ Whether a job makes or publishes a release, by its rights, its secrets or the list of the jobs that only make one.
+
+ @param source - Workflow with its path
+
+ @param id - Job identifier
+
+ @param job - Job to judge
+
+ @returns true when the job must not take the stored copy
+
+ @example
+ ```ts
+ makesOrPublishes({ source, id: 'publish', job });
+ ```
+ */
+function makesOrPublishes({
+  source,
+  id,
+  job,
+}: {
+  readonly source: WorkflowSource;
+  readonly id: string;
+  readonly job: Job;
+},): boolean {
+  if (JOBS_THAT_MAKE_A_RELEASE.includes(`${source.path} ${id}`,))
+    return true;
+  /**
+   The job's rights, which replace the workflow's when it names any.
+   */
+  const rights = job.permissions ?? source.workflow.permissions ?? {};
+  if ((typeof rights) === 'string')
+    return rights === 'write-all';
+  /**
+   The job's text around the one secret that publishes nothing.
+   */
+  const [first = '', ...rest] = JSON.stringify(job,)
+    .split(SECRET_OF_THE_SCAN,);
+  return first.includes('secrets.',)
+    || rest.some(function namesAnother(text,): boolean {
+      return text.includes('secrets.',);
+    },)
+    || Object.entries(rights,)
+      .some(function publishesWithIt([right, level,],): boolean {
+        return (level === 'write') && PUBLISHING_RIGHTS.has(right,);
+      },);
+}
+
+/**
+ The jobs of a workflow that make or publish a release and take the stored copy all the same.
+
+ @param source - Workflow with its path
+
+ @returns one line for each such job
+
+ @example
+ ```ts
+ releasesFromTheCopy({ path, workflow });
+ ```
+ */
+function releasesFromTheCopy(source: WorkflowSource,): readonly string[] {
+  return Object.entries(source.workflow.jobs ?? {},)
+    .filter(function takesItAllTheSame([id, job,],): boolean {
+      return (job.steps ?? []).some(takesTheStoredCopy,)
+        && makesOrPublishes({
+          source,
+          id,
+          job,
+        },);
+    },)
+    .map(function lineOf([id,],): string {
+      return `${source.path} job ${id} makes or publishes a release; it has to download the repository fresh`;
+    },);
+}
+
+/**
  The jobs of a workflow whose first checkout does not start from the stored copy.
 
  @param source - Workflow with its path
@@ -223,13 +342,25 @@ function jobsWithoutTheCopy({
        */
       const checkout = steps[first];
       if ((checkout === undefined) || neverRunsOnLinux(job,)
-        || (!bringsOneWholeCommit(checkout,)))
+        || (!bringsOneWholeCommit(checkout,))
+        || makesOrPublishes({
+          source: {
+            path,
+            workflow,
+          },
+          id,
+          job,
+        },))
         return [];
-      return steps.slice(
+      /**
+       Whether a step before that checkout takes the copy.
+       */
+      const startsFromTheCopy = steps.slice(
         0,
         first,
       )
-          .some(takesTheStoredCopy,)
+        .some(takesTheStoredCopy,);
+      return startsFromTheCopy
         ? []
         : [`${path} job ${id} downloads the whole repository; take the stored copy before its checkout`,];
     },);
@@ -308,6 +439,63 @@ await describe({
           },);
         expect(taking,).toContain('.github/workflows/push-checks.yml',);
         expect(taking,).toContain('.github/workflows/git-wrapper-zfs-worktree-tests.yml',);
+      },
+    },),
+    it({
+      name: 'finds no job that makes or publishes a release from the stored copy, and every job its list names',
+      fn: async () => {
+        expect(sources.flatMap(releasesFromTheCopy,),).toStrictEqual([],);
+        /**
+         Every job of the repository, as the list names it.
+         */
+        const jobs = new Set(sources.flatMap(function namesOf({
+          path,
+          workflow,
+        },): readonly string[] {
+          return Object.keys(workflow.jobs ?? {},)
+            .map(function nameOf(id,): string {
+              return `${path} ${id}`;
+            },);
+        },),);
+        expect(JOBS_THAT_MAKE_A_RELEASE.filter(function isGone(name,): boolean {
+          return !jobs.has(name,);
+        },),).toStrictEqual([],);
+      },
+    },),
+    it({
+      name: 'names a job that publishes with a right, a secret or the rights of its workflow and takes the copy, and asks none for it',
+      fn: async () => {
+        /**
+         The steps of a job that takes the copy.
+         */
+        const steps = [
+          TAKING_STEP,
+          WHOLE_CHECKOUT,
+        ];
+        /**
+         What the rule says about each of them.
+         */
+        const said = ['a.yml job publish makes or publishes a release; it has to download the repository fresh',];
+        for (const workflow of [
+          { jobs: { publish: { permissions: { 'id-token': 'write', }, steps, }, }, },
+          { jobs: { publish: { steps: [...steps, { run: `sign \${{ secrets.SIGNING_KEY }}`, },], }, }, },
+          { permissions: { contents: 'write', }, jobs: { publish: { steps, }, }, },
+          { permissions: 'write-all', jobs: { publish: { steps, }, }, },
+        ] satisfies readonly Workflow[]) {
+          expect(releasesFromTheCopy({ path: 'a.yml', workflow, },),).toStrictEqual(said,);
+        }
+        expect(saidAbout({
+          'runs-on': 'ubuntu-latest',
+          permissions: { contents: 'write', },
+          steps: [WHOLE_CHECKOUT,],
+        },),).toStrictEqual([],);
+        expect(releasesFromTheCopy({
+          path: 'a.yml',
+          workflow: {
+            permissions: { contents: 'write', },
+            jobs: { test: { permissions: { contents: 'read', }, steps, }, },
+          },
+        },),).toStrictEqual([],);
       },
     },),
     it({

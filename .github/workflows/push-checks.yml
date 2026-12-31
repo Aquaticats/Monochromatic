@@ -697,8 +697,9 @@ jobs:
     steps:
       - name: Take the stored copy of the repository
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-        # Why a stored copy, and what happens without one: .github/workflows/store-the-repository-for-the-next-jobs.yml.
-        with: &stored-repository
+# Why a stored copy, and what happens without one: .github/workflows/store-the-repository-for-the-next-jobs.yml. Each job
+# writes the values out, because the check chooser compares the lines of each job alone and cannot follow a YAML alias.
+        with:
           path: .git
           key: stored-repository-v1-newest
           restore-keys: stored-repository-v1-
@@ -960,7 +961,10 @@ jobs:
     steps:
       - name: Take the stored copy of the repository
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-        with: *stored-repository
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -1046,7 +1050,10 @@ jobs:
     steps:
       - name: Take the stored copy of the repository
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-        with: *stored-repository
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -1148,7 +1155,10 @@ jobs:
     steps:
       - name: Take the stored copy of the repository
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-        with: *stored-repository
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -1212,7 +1222,10 @@ jobs:
     steps:
       - name: Take the stored copy of the repository
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-        with: *stored-repository
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -1300,7 +1313,10 @@ jobs:
     steps:
       - name: Take the stored copy of the repository
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-        with: *stored-repository
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -1434,7 +1450,10 @@ jobs:
     steps:
       - name: Take the stored copy of the repository
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-        with: *stored-repository
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -1583,7 +1602,10 @@ jobs:
     steps:
       - name: Take the stored copy of the repository
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-        with: *stored-repository
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -1662,7 +1684,10 @@ jobs:
     steps:
       - name: Take the stored copy of the repository
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-        with: *stored-repository
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -1756,7 +1781,10 @@ jobs:
     steps:
       - name: Take the stored copy of the repository
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-        with: *stored-repository
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -1800,7 +1828,10 @@ jobs:
     steps:
       - name: Take the stored copy of the repository
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-        with: *stored-repository
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -1859,7 +1890,10 @@ jobs:
     steps:
       - name: Take the stored copy of the repository
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-        with: *stored-repository
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -2019,7 +2053,10 @@ jobs:
     steps:
       - name: Take the stored copy of the repository
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-        with: *stored-repository
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -2061,7 +2098,10 @@ jobs:
     steps:
       - name: Take the stored copy of the repository
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-        with: *stored-repository
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -2143,7 +2183,10 @@ jobs:
     steps:
       - name: Take the stored copy of the repository
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-        with: *stored-repository
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -2413,7 +2456,10 @@ jobs:
     steps:
       - name: Take the stored copy of the repository
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-        with: *stored-repository
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:

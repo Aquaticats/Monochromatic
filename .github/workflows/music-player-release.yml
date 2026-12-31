@@ -333,9 +333,6 @@ jobs:
       MUSIC_PLAYER_THIRD_PARTY_LICENSES: ${{ github.workspace }}/notices/music-player-${{ needs.detect.outputs.version }}-desktop-third-party-licenses.txt
       MUSIC_PLAYER_REQUIRE_THIRD_PARTY_LICENSES: 'true'
     steps:
-    - name: Take the stored copy of the repository
-      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-      with: *stored-repository
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
@@ -388,9 +385,6 @@ jobs:
     - name: Let Git write long paths (Windows)
       if: runner.os == 'Windows'
       run: git config --global core.longpaths true
-    - name: Take the stored copy of the repository
-      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-      with: *stored-repository
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
@@ -515,9 +509,6 @@ jobs:
     env:
       VERSION: ${{ needs.detect.outputs.version }}
     steps:
-    - name: Take the stored copy of the repository
-      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-      with: *stored-repository
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
@@ -606,9 +597,6 @@ jobs:
       USE_RELEASE_KEY: ${{ needs.detect.outputs.use_release_key }}
       DRY_RUN: ${{ needs.detect.outputs.dry_run }}
     steps: &android-steps
-    - name: Take the stored copy of the repository
-      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-      with: *stored-repository
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:

@@ -244,9 +244,6 @@ jobs:
       # less, and the step that checks it prints the version it found.
       GLIBC_FLOOR: '2.39'
     steps:
-    - name: Take the stored copy of the repository
-      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-      with: *stored-repository
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:

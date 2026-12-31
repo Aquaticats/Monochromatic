@@ -655,6 +655,38 @@ well under 100 MB),
 The `FAMILIES` list of `package/monorepo-task/core-exec/src/cache-prune-rules.ts` holds `git-apt-packages-v1`,
 so the daily prune keeps the newest entry of the family on each ref.
 
+## The stored copy of the repository
+
+`.github/workflows/store-the-repository-for-the-next-jobs.yml` stores `.git` with one commit of `main` once a day,
+about 300 MB,
+as the family `stored-repository-v1`.
+Every Linux job that checks out the whole repository restores it before its checkout,
+and the checkout then downloads only what is new.
+A job that makes or publishes a release does not:
+a restore unpacks an entry without checking it,
+and the entry can put any file on the machine
+([the owner's answer](owner-answers-of-2026-12-28-on-waste.md#every-job-starts-from-a-stored-copy-of-the-repository)).
+
+- On 2026-12-30 a checkout took 44 seconds in the median,
+  and 37 to 40 of them were the download.
+  Leaving out the largest folders had saved only about 5 seconds on 2026-12-31.
+- Three rounds on one kind of machine with a copy that was one day old:
+  45 to 47 seconds without it,
+  2 to 3 seconds for the restore and 9 to 11 for the checkout with it (run 52995165619).
+- The stored commit needs a name,
+  `refs/stored/repository`.
+  Git tells GitHub only about commits a name points to,
+  and without one GitHub sent everything again (run 52994296302).
+- A checkout with `filter: blob:none` took 74 to 89 seconds in the same run,
+  longer than a whole one,
+  so the quick checks no longer use it.
+- Jobs that take a few folders or the whole history,
+  and jobs on Windows or macOS alone,
+  do not use the copy.
+- The entry is read every few minutes,
+  so the size limit of the cache removes others first,
+  and `cache-prune.yml` keeps only the newest copy.
+
 ## Rules for the music player workflows
 
 These apply to `music-player-release.yml`,

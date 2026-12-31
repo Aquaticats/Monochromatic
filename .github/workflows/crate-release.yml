@@ -118,13 +118,6 @@ jobs:
         echo "::error::crate-release merges into main, so dispatch it on main, not on $GITHUB_REF"
         exit 1
 
-    - name: Take the stored copy of the repository
-      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-      # Why a stored copy, and what happens without one: .github/workflows/store-the-repository-for-the-next-jobs.yml.
-      with: &stored-repository
-        path: .git
-        key: stored-repository-v1-newest
-        restore-keys: stored-repository-v1-
     - name: Checkout the release checks of the dispatched ref
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
@@ -195,9 +188,6 @@ jobs:
       actions: write
       contents: read
     steps:
-    - name: Take the stored copy of the repository
-      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-      with: *stored-repository
     # The program is a release check, so it runs from the ref the workflow is dispatched on, before the named commit is
     # checked out, as the release job's checks do.
     - name: Checkout the publish step of the dispatched ref

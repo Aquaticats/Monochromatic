@@ -5,7 +5,10 @@ name: store-the-repository-for-the-next-jobs
 # - Why: every job downloaded all 60,000 files. That took 45 to 47 seconds, in 955 jobs on 2026-12-30. With a copy that was
 #   one day old it took 11 to 14 seconds (runs 52994296302 and 52995165619).
 # - Every job on a Linux machine that reads the whole repository takes the copy before its checkout.
-#   package/monorepo-task/core-exec/src/every-job-starts-from-the-stored-repository.unit.test.ts names a job that does not.
+# - A job that makes or publishes a release never takes it: GitHub unpacks a stored entry without checking it, so whoever
+#   changes the entry controls the job and its right to publish.
+# - package/monorepo-task/core-exec/src/every-job-starts-from-the-stored-repository.unit.test.ts names a job that breaks one of
+#   these two rules.
 # - The checkout then fetches the job's own commit, and Git knows from the copy what it already has. A job that finds no copy,
 #   or one it cannot use, downloads everything as before.
 # - Only a run on main can write this entry for every branch. A pull request's run reads it and cannot change it.
