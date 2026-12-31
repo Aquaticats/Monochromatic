@@ -10,11 +10,6 @@ import {
   existsSync,
   watch,
 } from 'node:fs';
-import {
-  mkdtemp,
-  rm,
-} from 'node:fs/promises';
-import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 
 import {
@@ -26,6 +21,7 @@ import {
   isMissingExecutable,
   runCommandKeepingItsOutput,
 } from '../../dist/final/node/index.mjs';
+import { createSandbox, } from '../fixture.cli-harness.ts';
 import { it, } from '../fixture.test-limits.ts';
 
 //region Fixtures
@@ -174,17 +170,22 @@ await describe({
       name: 'delivers an abort without a deadline as SIGTERM to a command that traps it',
       fn: async () => {
         /**
-         Folder holding the marker the child writes once its trap is installed.
+         Disposable home holding the marker the child writes once its trap is installed.
          */
-        const readyFolder = await mkdtemp(join(homedir(), 'temp', 'agent', 'rc-',),);
+        await using sandbox = await createSandbox({},);
         /**
          File whose appearance says the child traps SIGTERM.
          */
-        const readyMarker = join(readyFolder, 'ready',);
+        const readyMarker = join(sandbox.home, 'ready',);
         /**
          Watches the folder for that marker before the child starts.
          */
-        const watcher = watch(readyFolder,);
+        const watcher = watch(sandbox.home,);
+        using _watching = {
+          [Symbol.dispose](): void {
+            watcher.close();
+          },
+        };
         /**
          Answers when the marker stands.
          */
@@ -193,12 +194,6 @@ await describe({
           if (existsSync(readyMarker,))
             ready.resolve();
         });
-        await using _cleanup = {
-          async [Symbol.asyncDispose](): Promise<void> {
-            watcher.close();
-            await rm(readyFolder, { force: true, recursive: true, },);
-          },
-        };
         /**
          Abort signal handed to the command.
          */
@@ -214,7 +209,11 @@ await describe({
           executable: process.execPath,
           signal: stopping.signal,
         },);
-        await ready.promise;
+        // A command that ends before its trap stands ends the wait too, and the checks of its answer then fail.
+        await Promise.race([
+          ready.promise,
+          answering,
+        ],);
         stopping.abort();
         /**
          What the command answered when SIGTERM reached its trap.
