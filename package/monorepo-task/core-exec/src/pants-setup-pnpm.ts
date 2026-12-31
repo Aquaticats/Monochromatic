@@ -283,13 +283,16 @@ export async function installPnpm(): Promise<void> {
 //region The workspace's dependencies
 
 /**
- The flags that limit an install to this runner's native binaries, when the `native-binaries` input asks for that.
+ The flags that limit an install to the native binaries this runner can start.
 
- Reads `NATIVE_BINARIES` and `RUNNER_PLATFORM`.
+ `supportedArchitectures` in `pnpm-workspace.yaml` lists every platform of ours, so the lockfile holds each of them. An
+ install without these flags downloads them all: 512 MB in place of 221 on 2026-12-31.
 
- @returns The flags, none for `all`
+ Reads `RUNNER_PLATFORM`.
 
- @throws {@link StepExitError} With status 1 when the input is neither `all` nor `runner`, or the runner has no flags
+ @returns The flags of this runner
+
+ @throws {@link StepExitError} With status 1 when the runner has no flags
 
  @example
  ```ts
@@ -298,29 +301,20 @@ export async function installPnpm(): Promise<void> {
  */
 function nativeFlags(): readonly string[] {
   /**
-   Value of the input.
-   */
-  const choice = requiredEnvironment('NATIVE_BINARIES',);
-  /**
    The runner platform, such as `Linux-X64`.
    */
   const runner = requiredEnvironment('RUNNER_PLATFORM',);
-  if ((choice !== 'all') && (choice !== 'runner'))
-    failWith({
-      message: `::error::pants-setup: native-binaries is all or runner, not ${annotationDataOf({ text: choice, },)}`,
-      status: 1,
-    },);
   /**
    Flags of this runner.
    */
-  const flags = choice === 'all' ? [] : RUNNER_PLATFORMS.get(runner,)
+  const flags = RUNNER_PLATFORMS.get(runner,)
     ?.nativeFlags;
   if (flags === undefined)
     failWith({
-      message: `::error::pants-setup: no native-binaries mapping for ${runner}`,
+      message: `::error::pants-setup: no native binaries are known for the runner ${runner}`,
       status: 1,
     },);
-  say(`pants-setup: native binaries ${choice} ${flags.join(' ',)}`,);
+  say(`pants-setup: native binaries of this runner alone, ${flags.join(' ',)}`,);
   return flags;
 }
 
@@ -357,7 +351,7 @@ async function installFromLockfile(selectors: readonly string[],): Promise<void>
 /**
  Installs the whole workspace.
 
- @throws {@link StepExitError} With status 1 for a wrong `native-binaries` input, or with pnpm's status
+ @throws {@link StepExitError} With status 1 for a runner without known native binaries, or with pnpm's status
 
  @example
  ```ts
@@ -371,8 +365,8 @@ export async function installWorkspace(): Promise<void> {
 /**
  Installs the part of the workspace `INSTALL_FILTER` names, its selectors separated by spaces.
 
- @throws {@link StepExitError} With status 1 for a selector holding a tab or a line break, or a wrong `native-binaries`
-   input, or with pnpm's status
+ @throws {@link StepExitError} With status 1 for a selector holding a tab or a line break or a runner without known native
+   binaries, or with pnpm's status
 
  @example
  ```ts

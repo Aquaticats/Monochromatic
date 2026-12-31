@@ -1233,7 +1233,7 @@ function runCase(testCase) {
 
 //region Script-data encoding is checked behind the rules that normally make it unreachable
 // The path and filename rules confine image names to plain characters, so the `<` encoding of the
-// embedded image table can never be seen through them. A second builder copy without those two
+// image table in the page can never be seen through them. A second builder copy without those two
 // rules shows that a name which would otherwise end the script's parsing stays inert data.
 const relaxed = join(
   fixture,

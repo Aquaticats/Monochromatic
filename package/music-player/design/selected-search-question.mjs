@@ -35,7 +35,7 @@ if ((overflowPng.subarray(
   || (overflowPng.readUInt32BE(20) !== 2_424)) {
   throw new Error('Accepted D56 cover capture has wrong physical panel size.');
 }
-const overflowUrl = `data:image/png;base64,${overflowPng.toString('base64')}`;
+const overflowUrl = 'render/search-cover-viewport-refinement-s200.png';
 const floatingPng = readFileSync(join(
   render,
   'search-floating-inner-results-light-s200.png'
@@ -50,7 +50,7 @@ if ((floatingPng.subarray(
   || (floatingPng.readUInt32BE(20) !== 2_152)) {
   throw new Error('Accepted D57 floating capture has wrong physical panel size.');
 }
-const floatingUrl = `data:image/png;base64,${floatingPng.toString('base64')}`;
+const floatingUrl = 'render/search-floating-inner-results-light-s200.png';
 const e2Captures = Object.fromEntries([
   'player',
   'empty',
@@ -75,7 +75,7 @@ const e2Captures = Object.fromEntries([
   }
   return [
     state,
-    `data:image/png;base64,${png.toString('base64')}`
+    `render/${name}`
   ];
 }));
 const captures = Object.fromEntries([
@@ -121,7 +121,7 @@ const captures = Object.fromEntries([
       }
       return [
         scheme,
-        `data:image/png;base64,${png.toString('base64')}`
+        `render/${name}`
       ];
     }))
   ])),
@@ -135,7 +135,7 @@ if (command === 'build') {
   if (template.split('__SELECTED_CAPTURES__')
     .length
     !== 2) {
-    throw new Error('Selected review must have exactly one embedded capture slot.');
+    throw new Error('Selected review must have exactly one capture slot.');
   }
   if ((template.split('__ACCEPTED_COVER_OVERFLOW__')
     .length
@@ -147,7 +147,7 @@ if (command === 'build') {
     (template.split('__ACCEPTED_E2_CAPTURE_MAP__')
       .length
       !== 2)) {
-    throw new Error('Selected review must embed each accepted study exactly once.');
+    throw new Error('Selected review must show each accepted study exactly once.');
   }
   writeFileSync(
     outputFile,
@@ -180,12 +180,12 @@ if (command === 'build') {
     begin
   );
   if ((begin === (-1)) || (end === (-1))) throw new Error('Selected review capture map missing.');
-  const embedded = JSON.parse(html.slice(
+  const shown = JSON.parse(html.slice(
     begin + 'const captures = '.length,
     end
   ));
-  if (JSON.stringify(embedded) !== JSON.stringify(captures)) {
-    throw new Error('Embedded selected rasters differ from sanitized physical-panel sources.');
+  if (JSON.stringify(shown) !== JSON.stringify(captures)) {
+    throw new Error('Selected rasters named by the page differ from sanitized physical-panel sources.');
   }
   if ((!html.includes(`id="accepted-overflow" src="${overflowUrl}"`)) ||
     (!html.includes(`id="accepted-floating" src="${floatingUrl}"`))) {

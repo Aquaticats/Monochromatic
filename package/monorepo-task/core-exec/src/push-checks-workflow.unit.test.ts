@@ -2754,7 +2754,7 @@ await describe({
                 return line.trim() === 'outputs:';
               },),
             },);
-            for (const key of ['event', 'head', 'records', 'bounded', 'checks-run', 'checks-failed',]) {
+            for (const key of ['event', 'head', 'records', 'bounded', 'checks-run', 'checks-failed', 'quick-runs',]) {
               expect(outputs,).toContain(`      ${key}: \${{ steps.plan.outputs.${key} }}`,);
             }
             for (const check of CHECK_CATALOGUE) {
@@ -2769,6 +2769,8 @@ await describe({
              The quick job's outputs, which publish its checks' own outcomes by name.
              */
             const quickHeader = jobHeaderOf({ job: jobOf({ id: QUICK_JOB, },), },);
+            // An answer that is missing starts the job, so a plan that could not say it never leaves a quick check out.
+            expect(valueOfKey({ lines: quickHeader, key: 'if', },),).toBe(`\${{ needs.choose-checks.outputs.quick-runs != 'false' }}`,);
             const quickOutputs = children({
               lines: quickHeader,
               keyAt: quickHeader.findIndex(function isKey(line: string,): boolean {

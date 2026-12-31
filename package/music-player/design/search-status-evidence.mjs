@@ -4,7 +4,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 
-/** Embed only the manifest's sanitized captures whose pixel size is their physical panel. */
+/** Show only the manifest's sanitized captures whose pixel size is their physical panel. */
 const root = process.cwd();
 const question = join(
   root,
@@ -92,7 +92,7 @@ for (const item of manifest.captures) {
   if (captures[item.panel][item.state][item.scheme][key]) {
     throw new Error(`${item.file}: duplicate static status capture combination.`);
   }
-  captures[item.panel][item.state][item.scheme][key] = `data:image/png;base64,${png.toString('base64')}`;
+  captures[item.panel][item.state][item.scheme][key] = item.file;
 }
 for (const panel of [
   'inner',
@@ -155,7 +155,7 @@ if (command === 'build') {
         end
       )),
     ) !== JSON.stringify(captures))) {
-    throw new Error('Embedded static statuses differ from the checked sanitized captures.');
+    throw new Error('Static statuses named by the page differ from the checked sanitized captures.');
   }
   for (const marker of [
     'selected Search A review',

@@ -100,7 +100,7 @@ for (const capture of manifest.witnesses) {
     width: crop.width,
     height: crop.height,
     density: 390,
-    source: `data:image/png;base64,${png.toString('base64')}`
+    source: `evidence/${file}`
   };
   views[key] = capture;
 }

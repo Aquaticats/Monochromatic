@@ -2,9 +2,9 @@
  Build-time favicon generator: derives the `w<` wordmark's stick
  spines from first principles (no font), emits them as an SVG
  document, and rasterizes that same SVG to a PNG through sharp, so
- the raster can never drift from the vector. `./build.ts` inlines
- both as data URIs: the SVG for engines that take vector icons, the
- PNG as the raster fallback.
+ the raster can never drift from the vector. `./build.ts` writes both
+ beside the page, which links them: the SVG for engines that take
+ vector icons, the PNG as the raster fallback.
  
  Geometry decree: every stick shares one length and one width; the
  w's four sticks tilt so every turn closes at 30 degrees, and the
@@ -22,6 +22,16 @@ import sharp from 'sharp';
  SVG viewport and the rasterized dimensions.
  */
 export const FAVICON_SIZE: number = 64;
+
+/**
+ File name of the vector icon beside the page.
+ */
+export const FAVICON_SVG_FILE = 'favicon.svg';
+
+/**
+ File name of the raster icon beside the page.
+ */
+export const FAVICON_PNG_FILE = 'favicon.png';
 
 /**
  Shared stick length in pixels; every stroke of both glyphs uses it.
@@ -324,9 +334,7 @@ function buildGlyphSegments(): readonly Segment[] {
  
  @example
  ```ts
- const href = `data:image/svg+xml;base64,${
-   Buffer.from(renderFaviconSvg(),).toString('base64',)
- }`;
+ await writeFile(FAVICON_SVG_FILE, renderFaviconSvg(),);
  ```
  */
 export function renderFaviconSvg(): string {
@@ -371,27 +379,22 @@ export function renderFaviconSvg(): string {
 
 /**
  Rasterizes the SVG wordmark ({@link renderFaviconSvg}) to a PNG
- through sharp, base64-encoded for inlining as a data URI.
+ through sharp.
  
- @returns base64 PNG bytes
+ @returns PNG file bytes
  
  @example
  ```ts
- const href = `data:image/png;base64,${await renderFaviconPngBase64()}`;
+ await writeFile(FAVICON_PNG_FILE, await renderFaviconPng(),);
  ```
  */
-export async function renderFaviconPngBase64(): Promise<string> {
+export async function renderFaviconPng(): Promise<Buffer> {
   /**
    SVG bytes handed to sharp's rasterizer.
    */
   const svg = Buffer.from(renderFaviconSvg(),);
 
-  /**
-   Complete favicon PNG bytes.
-   */
-  const png = await sharp(svg,)
+  return await sharp(svg,)
     .png()
     .toBuffer();
-
-  return png.toString('base64',);
 }

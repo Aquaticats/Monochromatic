@@ -1,107 +1,40 @@
 import {
-  findPngDataPayloads,
+  findPngReferences,
   isSearchFilenameCaptureName
 } from './evidence-text-scan.mjs';
 
-// The review validators read payloads out of their own committed HTML, so a scan that reports one payload too many,
-// drops one, or mis-slices a payload admits a broken artifact. Each case pins a property the removed
-// `data:image/png;base64,` pattern had: document order, one payload per prefix, the maximal run, an empty run
-// reporting nothing, and payload text without the prefix.
+// The review validators read which captures a page shows out of their own committed HTML, so a scan that reports one
+// reference too many, drops one, or cuts one short admits a page that shows the wrong evidence.
 
-function expectPayloads({
-  text,
-  expected
-}) {
-  const actual = findPngDataPayloads({ text });
+/** Cases of the reference scan: what the markup carries, and the references it holds in document order. */
+const referenceCases = [
+  // Positive control: the scan can see a reference at all before its silence is trusted.
+  ['one image', '<img src="render/a.png">', ['render/a.png']],
+  [
+    'both schemes of a picture',
+    '<picture><source media="(prefers-color-scheme: dark)" srcset="../render/a-dark.png"><img src="../render/a-light.png" width="480"></picture>',
+    ['../render/a-dark.png', '../render/a-light.png']
+  ],
+  ['an attribute on its own line', '<img\n  src="a.png">', ['a.png']],
+  ['a repeated image', '<img src="a.png"><img src="a.png">', ['a.png', 'a.png']],
+  ['a name after another attribute', '<img alt="x" src="a.png">', ['a.png']],
+  ['an attribute that only ends in src', '<button data-preview-src="a.png">', []],
+  ['a link to an image', '<a href="a.png">', []],
+  ['an image of another kind', '<img src="a.webp">', []],
+  ['a PNG embedded in the page', '<img src="data:image/png;base64,AAEC">', []],
+  ['a file name in the text', 'a.png', []],
+  ['a value that never closes', '<img src="a.png', []],
+  ['an attribute at the very start', 'src="a.png"', []],
+  ['nothing at all', '', []],
+];
+for (const [name, text, expected] of referenceCases) {
+  const actual = findPngReferences({ text });
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
-    throw new Error(
-      `findPngDataPayloads returned ${JSON.stringify(actual)} for ${JSON.stringify(text)},`
-        + ` expected ${JSON.stringify(expected)}.`
-    );
+    throw new Error(`findPngReferences returned ${JSON.stringify(actual)} for ${name}, expected ${JSON.stringify(expected)}.`);
   }
 }
 
-// Fixture text holding one hundred prefixed payloads, one per space-separated word.
-function manyPayloadText() {
-  const parts = [];
-  for (let index = 0; index < 100; index += 1)
-    parts.push(`data:image/png;base64,P${index.toString(16)}`);
-  return parts.join(' ');
-}
-
-// Payloads `manyPayloadText` embeds, in document order.
-function manyPayloadExpectation() {
-  const labels = [];
-  for (let index = 0; index < 100; index += 1)
-    labels.push(`P${index.toString(16)}`);
-  return labels;
-}
-
-// Positive control: the scan can see a payload at all before its silence is trusted.
-expectPayloads({
-  text: '<img src="data:image/png;base64,AAEC">',
-  expected: ['AAEC']
-});
-
-// Document order, and a second prefix after the first payload's run.
-expectPayloads({
-  text: 'data:image/png;base64,AA data:image/png;base64,BB',
-  expected: [
-    'AA',
-    'BB'
-  ]
-});
-
-// The run is maximal and carries every base64 symbol, padding included.
-expectPayloads({
-  text: 'data:image/png;base64,aZ0+/=!',
-  expected: ['aZ0+/=']
-});
-
-// A prefix with no base64 code unit after it reports nothing, and a later prefix is still found.
-expectPayloads({
-  text: 'data:image/png;base64,<data:image/png;base64,CC',
-  expected: ['CC']
-});
-
-// A prefix at the very end of the document has no payload.
-expectPayloads({
-  text: 'data:image/png;base64,',
-  expected: []
-});
-
-// Adjacent payloads separate only where a code unit outside the alphabet sits between them; base64 letters inside the
-// next prefix belong to the earlier run, which is what the pattern's greedy class did too.
-expectPayloads({
-  text: 'data:image/png;base64,AA"data:image/png;base64,BB',
-  expected: [
-    'AA',
-    'BB'
-  ]
-});
-expectPayloads({
-  text: 'data:image/png;base64,AAdata:image/png;base64,BB',
-  expected: ['AAdata']
-});
-
-// A prefix that carries no payload is skipped without swallowing the payload that follows it, and a prefix that is not
-// at the document start is still found.
-expectPayloads({
-  text: 'data:image/png;base64,--data:image/png;base64,BB',
-  expected: ['BB']
-});
-expectPayloads({
-  text: 'xdata:image/png;base64,AAy',
-  expected: ['AAy']
-});
-
-// A document with many payloads keeps every one of them, in order.
-expectPayloads({
-  text: manyPayloadText(),
-  expected: manyPayloadExpectation()
-});
-
-console.log('Evidence text scan: base64 payload extraction keeps order, maximal runs and prefix boundaries.');
+console.log(`Evidence text scan: ${referenceCases.length} readings of the images a page names hold.`);
 
 function expectSearchFilenameCaptureName({
   name,

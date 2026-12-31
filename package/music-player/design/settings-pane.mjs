@@ -736,7 +736,7 @@ for (const [index, capture] of manifest.witnesses
     height,
     density: 390,
     fitNote,
-    source: `data:image/png;base64,${png.toString('base64')}`
+    source: `evidence/${file}`
   };
 }
 //endregion
@@ -817,7 +817,7 @@ for (const item of opened) {
 }
 //endregion
 
-//region Switch positions re-measured from the embedded images, so a drawn state is not only asserted
+//region Switch positions re-measured from the images the page shows, so a drawn state is not only asserted
 // On the 52dp-wide Material switch the handle is centred 16dp from the leading edge when off and
 // 36dp when on; 4dp from that edge is track in both positions. On the vertical centre line, the
 // handle centre whose colour differs from the track by more than 24 of 255 in a channel holds the handle.
@@ -892,7 +892,7 @@ function decodeRgb(png) {
     rgb
   };
 }
-// Each embedded image is decoded once; every region below is sliced from that copy.
+// Each image is decoded once; every region below is sliced from that copy.
 const decodedImages = new Map();
 function decoded(file) {
   if (!decodedImages.has(file)) decodedImages.set(
@@ -1037,7 +1037,7 @@ function switchesMatchPixels(item) {
 }
 //endregion
 
-//region Header legibility re-measured from the embedded images, because rectangles cannot show a colour defect
+//region Header legibility re-measured from the images the page shows, because rectangles cannot show a colour defect
 // WCAG relative luminance of one pixel, and the strongest contrast any pixel of a header rectangle has
 // against the header ground at that rectangle's trailing top corner, which holds no glyph.
 function luminance({

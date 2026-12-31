@@ -6,7 +6,6 @@ its pictures and its chapters,
 and gives it to both music player apps as one ordered list of rows.
 It never decodes sound.
 
-
 The rows follow D188 in [`package/music-player/design/decisions.md`](../../music-player/design/decisions.md).
 
 ## Use
@@ -34,13 +33,18 @@ The library does not launch a program.
 
 The [probe](src/reading.rs) takes a readable,
 seekable handle.
-It inspects a file signature and any leading ID3 tags.
+The reader checks the file signature,
+collects ID3v2 and APEv2 fields before the sound and preserves ID3v1 and APEv2 fields at the end.
+It distinguishes zero padding from the leading length bytes of an MP4 file type box.
 MP4,
 Matroska,
 Ogg,
 WAVE,
 AIFF,
+CAF,
 FLAC and raw MPEG audio share the playback header readers.
+The CAF summary reads the packet count and valid frame count without creating the playback index.
+A FLAC stream written without a frame count can recover its duration from the last verified frame.
 No player registry or audio decoder needs to be initialized.
 [Source notices](NOTICE.md) identify the tag dictionary,
 genre table and record types adapted from Symphonia.
@@ -53,7 +57,7 @@ An unrecognized tag stays in Other tags.
 A malformed picture does not remove the text fields.
 Never follow a picture URL.
 
-## Row comparison, 2026-12-31T10:00:41-05:00
+## Row comparison, 2026-12-31T11:57:57-05:00
 
 The owner requested the in-process migration in D202 and per-case timing parity in D203.
 Codex implemented the readers and ran the comparison.
@@ -67,8 +71,9 @@ It compared the heading,
 label,
 value,
 display flag and order of every row.
-45 of 47 reports matched exactly.
-Only verified additions were applied to the recording.
+Of 54 reports,
+51 matched exactly.
+The same differences appeared on every device.
 
 - `ticks.he-aac-v2.m4a` has a UTF-8 description in the selected audio track's `udta/meta/ilst/©des/data`.
   The new reader reports `audiotest wave`.
@@ -76,24 +81,78 @@ Only verified additions were applied to the recording.
 - `tone.mp2` reports 192 kbps and a duration under one second,
   displayed as `0:00`,
   where the previous reader returned Unknown.
+- `tone-ima.caf` changed from `ADPCM_IMA_QT in CAF` to `IMA ADPCM in CAF, 4-bit`.
+  The FFmpeg probe reports `codec_tag_string=ima4` and `bits_per_sample=4`.
 
 [The regression test](src/fixture_rows_tests.rs) checks the recorded rows on every run.
-The [performance results](header-times-2026-12-31.csv) record separate measurements for each fixture.
-After warm-up the release build measured 128 reads plus calls to `ordered_groups` per turn,
-with the previous implementation before and after the candidate.
-Each comparison used nine rounds.
+It checks the directory against the captured names as well as the rows,
+so adding a fixture without capturing its details fails the test.
+
+### Parser and display costs
+
+The [comparison results](header-times-2026-12-31.csv) cover the 54 fixtures,
+the 161 [generated playback inputs](../../audio-decode/core-rust/fixture-audit.md) and five empty controls.
+The empty files are the outputs of rejected format combinations in the initial generation run.
+The `generated/` prefix distinguishes those inputs from repository fixtures of the same name.
+The control uses the pinned Symphonia fork.
+Its 33 source files match the active modules at the parent of `766af45086e`.
+Both programs used the current WAVE reader for files outside the old container reader's coverage.
+Both versions used the same bytes and the same app-supplied values.
+The unit under test reads from an in-memory cursor and calls `ordered_groups`.
+Each timed turn runs 128 complete queries.
+The [comparison protocol](../../audio-decode/core-rust.bench/README.md) rotates two copies of the control
+and one candidate over nine rounds after warm-up.
 The unchanged Ryzen controls before migration gave median ratios of 0.982 to 1.008 over 42 original files.
-The expanded set had the same two report differences on every processor.
 
-- Ryzen 9 7950X median new/old costs ranged from 0.280 to 0.886.
-- Apple M1 ranged from 0.308 to 0.936.
-- Tensor G1 CPU 6 ranged from 0.241 to 0.794.
-- Tensor G1 CPU 4 ranged from 0.241 to 0.759.
-- Tensor G1 CPU 0 ranged from 0.263 to 0.754.
+All 1,100 comparisons passed the 1.00 median limit.
+For the repository fixtures the measured ranges of new time divided by previous time were as follows.
 
-The CSV lists the repeated-control spread and individual round ranges,
-calculated from the rounded turn times in the comparison output.
-These measurements isolate header parsing and row construction on in-memory inputs.
-They do not include a cold file open,
-device latency,
-bindings or rendering.
+- Ryzen 9 7950X with AVX2 measured 0.141 to 0.416.
+- Apple M1 measured 0.155 to 0.448.
+- Tensor G1 CPU 6 measured 0.149 to 0.520.
+- Tensor G1 CPU 4 measured 0.151 to 0.547.
+- Tensor G1 CPU 0 measured 0.159 to 0.588.
+
+Across the wider set,
+the highest ratio was 0.925 on Tensor CPU 0 for `generated/id3v1after-tone-aac.caf`.
+Of 220 reports,
+183 matched the previous reader exactly and 37 changed.
+The previous reader returned unknown sound information for `generated/id3v1after-tone-aac.caf`.
+The current one reports title,
+genre,
+rate,
+channels and duration.
+The other changed reports preserve additional information or use the encoded layout.
+For example,
+the player uses the actual PCM bit rate instead of including a WAVE or AIFF header.
+An empty or unsupported input measures rejection.
+The table includes repeated-control spread and the ranges of individual paired rounds.
+It excludes storage delay,
+native bridge overhead and window rendering.
+
+### File access costs
+
+The [storage comparison](file-requests-2026-12-31.csv) repeats the 54 application inputs with real files on Linux.
+Each arm opens the same file once on its test thread and reads the header without writing or syncing the file.
+A wrapper counts reads,
+bytes,
+repositioning and file metadata queries.
+It requests a 100 microsecond delay before each such operation to expose excessive requests on a fast drive.
+These counts are calls to the backing handle.
+The delay is synthetic and excludes the common open.
+The comparison includes opening the file in each timed turn.
+
+Before buffering,
+nine delayed comparisons were slower than the control and one was inconclusive.
+The [header reader](src/header_input.rs) tracks the position and uses short relative seeks in a 512-byte window.
+The previous reader made 368 reads,
+262 seeks and 253 metadata queries across the fixtures.
+The current reader made 183 reads,
+240 seeks and no metadata queries.
+Bytes read fell from 478,132 to 324,061.
+All delayed median ratios were between 0.258 and 0.750.
+The maximum repeated-control ratio was 1.011.
+The [storage regression test](src/file_access_tests.rs) checks the sensitive inputs without adding artificial delays.
+It caught 18 backing requests for `seek.mp3` before the change.
+That input now uses five,
+compared with nine for the old reader.

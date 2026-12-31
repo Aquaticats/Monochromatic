@@ -31,8 +31,10 @@ Size design matrices by consequential independent dimensions and meaningful vari
 never by a number the user gave only as an example.
 
 HQF:
-Ask visual-design questions via one self-contained,
-verified HTML form:
+Ask visual-design questions via one verified HTML form,
+self-contained except that its images,
+video and audio are files beside it,
+linked by relative path:
 built options,
 pros/cons,
 ranking,

@@ -5,8 +5,6 @@
  @module
  */
 
-import { Buffer, } from 'node:buffer';
-
 import {
   describe,
   expect,
@@ -16,7 +14,7 @@ import sharp from 'sharp';
 
 import {
   FAVICON_SIZE,
-  renderFaviconPngBase64,
+  renderFaviconPng,
   renderFaviconSvg,
 } from '../dist/final/node/index.mjs';
 
@@ -117,10 +115,7 @@ async function decodeFaviconGrays(): Promise<DecodedFavicon> {
   /**
    Rendered favicon PNG bytes.
    */
-  const png = Buffer.from(
-    await renderFaviconPngBase64(),
-    'base64',
-  );
+  const png = await renderFaviconPng();
 
   /**
    Raw-pixel decoder for the rendered PNG.
@@ -252,7 +247,7 @@ await describe({
       ],
     },),
     describe({
-      name: renderFaviconPngBase64.name,
+      name: renderFaviconPng.name,
       children: [
         it({
           name: 'rasterizes to a FAVICON_SIZE-square image',
@@ -290,9 +285,17 @@ await describe({
         it({
           name: 'is deterministic across calls',
           fn: async function pngIsDeterministic(): Promise<void> {
-            expect(await renderFaviconPngBase64(),).toBe(
-              await renderFaviconPngBase64(),
-            );
+            /**
+             First rendering.
+             */
+            const first = await renderFaviconPng();
+
+            /**
+             Second rendering, compared byte for byte with the first.
+             */
+            const second = await renderFaviconPng();
+
+            expect(first.equals(second,),).toBe(true,);
           },
         },),
       ],

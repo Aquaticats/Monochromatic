@@ -63,7 +63,6 @@ jobs:
         uses: ./.github/actions/pants-setup
         with:
           install-dependencies: 'true'
-          native-binaries: 'runner'
 
       - name: Build the player page
         run: pants --no-pantsd export-codegen //package/terminal-recording/player-page:build

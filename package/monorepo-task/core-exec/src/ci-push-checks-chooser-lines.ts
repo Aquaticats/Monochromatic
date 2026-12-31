@@ -4,15 +4,32 @@
  @module
  */
 
+import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
 import {
   NIGHTLY_FIRST_SLOT,
   nightlySlotCountOf,
   slottedMatrixOf,
 } from './ci-push-checks-nightly-machines.ts';
+import { QUICK_JOB, } from './ci-push-checks-status-logic.ts';
 import type {
   CheckDecision,
   WorkflowEventName,
 } from './ci-push-checks-types.ts';
+
+//region The quick checks
+
+/**
+ The checks the quick job runs.
+ */
+const QUICK_CHECK_IDS: ReadonlySet<string> = new Set(CHECK_CATALOGUE
+  .filter(function isQuick(check,): boolean {
+    return check.job === QUICK_JOB;
+  },)
+  .map(function idOf(check,): string {
+    return check.id;
+  },),);
+
+//endregion The quick checks
 
 //region The lines a workflow step writes
 
@@ -21,7 +38,8 @@ import type {
 
  The lines are per check and hold no newline: a check's reason is one sentence, so a step that appends these lines needs
  no heredoc. `checks-run` and `checks-failed` gather the ids, so the one Linux job can read the selected tasks from one
- value instead of twenty.
+ value instead of twenty. `quick-runs` says whether the quick job has a check to run at all: 36 of the 55 quick jobs of one
+ afternoon, 2026-12-31, had none and only set up a machine.
 
  @param event - the event that started the run
 
@@ -75,6 +93,11 @@ export function outputLinesOf({
     `bounded=${String(bounded,)}`,
     `checks-run=${idsOf(running,)}`,
     `checks-failed=${idsOf(failing,)}`,
+    `quick-runs=${
+      String(running.some(function isQuick(decision: CheckDecision,): boolean {
+        return QUICK_CHECK_IDS.has(decision.id,);
+      },),)
+    }`,
   ];
   /**
    How many numbered concurrency slots this run's jobs share.

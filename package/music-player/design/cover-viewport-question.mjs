@@ -4,7 +4,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 
-/** Embed only checked, sanitized physical-panel captures in the self-contained design question. */
+/** Name only checked, sanitized physical-panel captures in the design question, which loads nothing but those images. */
 const root = process.cwd();
 const question = join(
   root,
@@ -22,8 +22,8 @@ const images = {
   __CONTROL_IMAGE__: 'search-cover-viewport-control-s200.png',
   __REFINEMENT_IMAGE__: 'search-cover-viewport-refinement-s200.png',
 };
-/** Verify a public capture's panel geometry and lack of text-bearing metadata before embedding. */
-function imageData(name) {
+/** Verify a public capture's panel geometry and lack of text-bearing metadata before the page names it. */
+function imageUrl(name) {
   const bytes = readFileSync(join(
     question,
     'render',
@@ -61,7 +61,7 @@ function imageData(name) {
   ].includes(type))) {
     throw new Error(`${name}: metadata would enter the review.`);
   }
-  return `data:image/png;base64,${bytes.toString('base64')}`;
+  return `render/${name}`;
 }
 /** Construct the one review artifact from the accepted A boundary and two viewport variants. */
 function expectedHtml() {
@@ -76,7 +76,7 @@ function expectedHtml() {
         !== 2) throw new Error(`${marker}: missing or repeated slot.`);
       return html.replace(
         marker,
-        imageData(name)
+        imageUrl(name)
       );
     },
     readFileSync(
