@@ -29,10 +29,8 @@ A scratch copy that keeps each built row by its song index
 and shifts only the window of built songs drops the text layouts to 4 per step,
 the solver calls from 19 to 2,
 and the test-thread allocations from a median of 623,320 to 321,464 bytes.
-On the emulator the generated fling's worst frames get shorter in every round where they differed
-and are equal in the others:
-p95 37 ms median against 33 ms for the untouched trial list,
-while the handwritten control stays at 16 to 17 ms.
+On the emulator the untouched generated p95 median is 37 ms against 33 ms for the fixed list,
+while the handwritten control stays at 16 to 17 ms in every round.
 The stable-key list is still slower than the handwritten one;
 the remaining work is named under "What still differs".
 
@@ -131,7 +129,9 @@ The stable-key copy changes only how a built row is kept and placed:
 each row component is kept by its song index,
 its text and height bind to that song,
 and its place uses its current slot relative to the first visible song.
-The support code that renders elements and measures text was not changed.
+The text engine,
+the layout solver and each element's drawing and placement were not changed;
+only how repeated rows are reconciled changed from slots to song keys.
 The full table is in
 [the stable-key counts evidence][stable-counts-evidence].
 
@@ -270,7 +270,8 @@ The fixed APK's two lists were also opened and switched once on the emulator bef
    and stable song keys remove 68 of them.
 2. **A row's place is read while composing instead of while placing**:
    does not hold in the trial.
-   The generated element reads its own geometry inside its layout modifier's measure and placement blocks
+   The generated element reads its size inside its layout modifier's measure block
+   and its place inside the placement block
    (`package/music-player/android-app/app/src/screensonce/kotlin/screens/support/Render.kt:69-74`),
    and the row's `y` is read there too
    (`SongList.kt:566`).
@@ -284,7 +285,7 @@ The fixed APK's two lists were also opened and switched once on the emulator bef
    than the text work.
    The untouched list made 19 solver calls per row-changing step:
    one for the whole built window and one for each of 18 rows
-   (`SongList.kt:669` and the row layout cache in `SongList.kt:415-420`),
+   (`SongList.kt:669` and the row layout cache in `SongList.kt:399`),
    each call creating a result array and a cell list in the instrumented count.
    Stable song keys drop this to 2 calls (the window and the one new row)
    and 4 counted list or array objects.
