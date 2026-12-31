@@ -183,8 +183,9 @@ pub(crate) fn save_picture(
     let Some(folder) = std::env::var_os("TEXT_FIT_PICTURES_DIR") else {
         return;
     };
-    let path = std::path::PathBuf::from(folder).join(format!("{name}.ppm"));
+    let folder = std::path::PathBuf::from(folder);
     std::fs::create_dir_all(&folder).expect("the picture folder is made");
+    let path = folder.join(format!("{name}.ppm"));
     let mut bytes: Vec<u8> = format!("P6\n{} {}\n255\n", frame.width, frame.height).into_bytes();
     for pixel in &frame.pixels {
         bytes.push(pixel.r);
