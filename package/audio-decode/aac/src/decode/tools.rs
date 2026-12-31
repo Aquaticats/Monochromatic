@@ -68,7 +68,6 @@ pub fn apply_ms(
     c0: &mut ChannelData,
     c1: &mut ChannelData,
 ) {
-    let _prof = crate::prof::scope(crate::prof::Stage::DecTools);
     let info = &ics.info;
     let max_sfb = info.max_sfb as usize;
     let mut wbase = 0usize;
@@ -107,7 +106,6 @@ pub fn apply_is(
     c0: &ChannelData,
     c1: &mut ChannelData,
 ) {
-    let _prof = crate::prof::scope(crate::prof::Stage::DecTools);
     let info = &ics1.info;
     let max_sfb = info.max_sfb as usize;
     let mut wbase = 0usize;
@@ -149,7 +147,6 @@ pub fn apply_tns(
     ics: &Ics,
     decode: bool,
 ) {
-    let _prof = crate::prof::scope(crate::prof::Stage::DecTools);
     let info = &ics.info;
     let mmm = (ics.tns_max_bands as usize).min(info.max_sfb as usize);
     // TNS data is only meaningful against the window layout it was parsed for.
@@ -399,7 +396,6 @@ pub fn apply_prediction(
     ps: &mut [PredState],
     initialized: &mut bool,
 ) {
-    let _prof = crate::prof::scope(crate::prof::Stage::DecTools);
     if !*initialized {
         ps.fill(PredState::default());
         *initialized = true;

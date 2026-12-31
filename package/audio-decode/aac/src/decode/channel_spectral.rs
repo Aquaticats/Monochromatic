@@ -137,7 +137,6 @@ pub fn decode_ics(
     common_window: bool,
     rng: &mut u32,
 ) -> Result<()> {
-    let prof_ics = crate::prof::scope(crate::prof::Stage::DecIcs);
     let global_gain = r.read_i32(8)?;
     if !common_window {
         parse_ics_info(r, sx, ics)?;
@@ -266,14 +265,6 @@ pub fn decode_ics(
     }
 
     // spectral_data (integers first, so pulses stay exact)
-    drop(prof_ics); // the stages must not nest, or shares double-count
-    let prof_spec = crate::prof::scope(crate::prof::Stage::DecSpectral);
-    crate::prof::bump(crate::prof::Counter::ChannelFrames, 1);
-    crate::prof::bump(crate::prof::Counter::ShortFrames, usize::from(short));
-    crate::prof::bump(
-        crate::prof::Counter::TnsChannels,
-        usize::from(cd.tns.present),
-    );
     let swb = ics.swb;
     // Taken for the call (a failed frame just reallocates it next time).
     let mut quant = std::mem::take(&mut cd.quant);
@@ -301,8 +292,6 @@ pub fn decode_ics(
             };
             let fb = super::spectral::fast_book(cb);
             let dim = meta.dim as usize;
-            crate::prof::bump(crate::prof::Counter::Codewords, glen * (e - s) / dim);
-            crate::prof::bump(crate::prof::Counter::CodedCoeffs, glen * (e - s));
             // Whole tuples only (band widths are multiples of 4 in every table).
             let n = (e - s) / dim * dim;
             if fuse && n == e - s {
@@ -337,8 +326,6 @@ pub fn decode_ics(
         wbase += glen;
     }
 
-    drop(prof_spec); // the stages must not nest, or shares double-count
-    let _prof = crate::prof::scope(crate::prof::Stage::DecDequant);
     super::channel_dequantise::dequantise_bands(
         info,
         swb,
