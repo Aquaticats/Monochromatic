@@ -182,6 +182,8 @@ async function scopeBaselineRun({ request, }: { readonly request: ScopeRequest; 
    */
   const baseline = await selectValidatedBaseline({
     candidates,
+    candidatesAreAncestors: request.baselineSource
+      .namesOnlyAncestors,
     head: request.head,
     cwd: request.cwd,
   },);
