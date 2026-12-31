@@ -1,3 +1,29 @@
+//! What:
+//!     Tests for the hybrid IMDCT tables,
+//!     dot-product kernels and granule transform:
+//!     the scalar reference bodies kept as oracles,
+//!     the bitwise comparisons between the shipping fast paths and those oracles,
+//!     the two exact symmetries that let the transform compute half the outputs,
+//!     the sign rule for zero products,
+//!     and the impulse and frequency-inversion results checked against the formulas.
+//! Why:
+//!     Every SIMD twin and whole-subband kernel promises the same bits as the scalar definition,
+//!     because the player compares decoded samples bit for bit.
+//!     These tests hold the shipping path to that promise across all block types,
+//!     mixed flags,
+//!     signed zeros,
+//!     denormals,
+//!     infinities and NaNs.
+//!     For example,
+//!     the one-line impulse test expects output sample 0 to be `cos(19 * pi/72) * sin(pi/72)`,
+//!     about `0.0295`,
+//!     and its saved overlap sample 0 to be `cos(55 * pi/72) * sin(37 * pi/72)`.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // import './imdct_tests.ts'; // only in the test runner
+//! ```
+
 use std::f64::consts::PI;
 
 use super::super::test_inputs::{
@@ -28,10 +54,43 @@ use crate::frame::{
     SUBBANDS,
 };
 
+/// What:
+///     `have_simd` returns whether the raw CPU supports this target's SIMD twin,
+///     ignoring the test-only `MP3_ISA` override so the oracle tests still run the kernel.
+/// Why:
+///     The comparisons against the scalar oracle must exercise both the SIMD and scalar arms even
+///     in a build whose environment forces the shipping path to scalar;
+///     the shipping path asks `use_simd` instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function haveSimd(): boolean { return simdAvailable(); }
+/// ```
 fn have_simd() -> bool {
     return crate::decode::isa::simd_available();
 }
 
+/// What:
+///     `silent_sees_one_nonzero_line_in_every_lane` checks the silent-subband predicate:
+///     all positive zeros and all negative zeros are silent,
+///     while a nonzero value at any single line makes it not silent,
+///     and a negative zero at any single line is still silent.
+/// Why:
+///     The **D21** long-block shortcut skips dot products only when every line is zero;
+///     a missed lane would replace real sound with silence.
+///     The loud list covers the smallest denormal,
+///     one,
+///     infinity,
+///     and NaN so the predicate cannot mistake a non-finite or tiny value for zero.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('silent sees one nonzero line in every lane', () => {
+///   expect(silent(new Float32Array(18).fill(0))).toBe(true);
+///   expect(silent(new Float32Array(18).fill(-0))).toBe(true);
+///   for (const v of loud) { const l = zero18(); l[at] = v; expect(silent(l)).toBe(false); }
+/// });
+/// ```
 #[test]
 fn silent_sees_one_nonzero_line_in_every_lane() {
     assert!(silent(&[0.0; SUBBAND_LINES]));
@@ -60,11 +119,9 @@ fn silent_sees_one_nonzero_line_in_every_lane() {
 
 /// The pre-D15 hybrid IMDCT body,
 /// verbatim,
-/// on the scalar kernel (scalar
-/// mirror,
+/// on the scalar kernel (scalar mirror,
 /// window and overlap-add).
-/// The oracle `hybrid` is gated against
-/// BIT-wise,
+/// The oracle `hybrid` is gated against BIT-wise,
 /// signed zeros included.
 #[allow(clippy::needless_range_loop)]
 fn hybrid_reference(
@@ -177,8 +234,7 @@ fn hybrid_reference(
 /// D15 gate: the shipping hybrid IMDCT against the verbatim pre-D15 body,
 /// as BIT patterns -- `assert_eq!` on floats would accept a -0.0 for a
 /// +0.0. Every block type (mixed flags included), silent subbands, signed
-/// zeros, both arms (SIMD and scalar), and 48 granules in sequence so the
-/// overlap carries.
+/// zeros, both arms (SIMD and scalar), and 48 granules in sequence so the overlap carries.
 #[test]
 fn hybrid_matches_reference_bitwise() {
     let mut st = 0x7F4A_7C15u32;
@@ -260,16 +316,13 @@ fn hybrid_matches_reference_bitwise() {
     }
 }
 
-/// The long-block arms against the verbatim pre-D15 body on lines and
-/// overlaps a hostile stream can produce:
+/// The long-block arms against the verbatim pre-D15 body on lines and overlaps a hostile stream can produce:
 /// signed zeros,
 /// denormals,
-/// the edges
-/// of the finite range,
+/// the edges of the finite range,
 /// infinities and NaN.
 /// Bit for bit,
-/// except that two
-/// NaNs match whatever their payloads.
+/// except that two NaNs match whatever their payloads.
 #[test]
 fn hybrid_matches_reference_hostile() {
     for simd in [true, false] {
@@ -318,19 +371,14 @@ fn hybrid_matches_reference_hostile() {
     }
 }
 
-/// The long-block arms on lines where every product of one output's dot
-/// product is `-0.0`,
+/// The long-block arms on lines where every product of one output's dot product is `-0.0`,
 /// for each output:
-/// denormal lines whose products
-/// underflow,
+/// denormal lines whose products underflow,
 /// or signed zeros where they would not,
-/// so the subband is not
-/// silent.
+/// so the subband is not silent.
 /// Over a `-0.0` overlap the sum's sign reaches `out`,
-/// and the new
-/// overlap carries it directly;
-/// both match the reference only because the
-/// accumulators start at `+0.0`.
+/// and the new overlap carries it directly;
+/// both match the reference only because the accumulators start at `+0.0`.
 #[test]
 fn long_subband_starts_from_positive_zero() {
     let cos36 = &kernels().cos36;
@@ -384,10 +432,8 @@ fn long_subband_starts_from_positive_zero() {
 
 /// The pre-D3 dense IMDCT,
 /// verbatim:
-/// every one of the 36 (or 3x12) outputs
-/// computed as its own full dot product.
-/// Kept as the oracle the half-work
-/// form is gated against.
+/// every one of the 36 (or 3x12) outputs computed as its own full dot product.
+/// Kept as the oracle the half-work form is gated against.
 fn hybrid_dense(
     gi: &GranuleSideInfo,
     lines: &[f32; GRANULE_LINES],
@@ -447,16 +493,13 @@ fn hybrid_dense(
     return out;
 }
 
-/// **D3 corpus-gap closer.**
-/// The 15-stream decode corpus covers long and
-/// short blocks (15-37% short) but shows MIXED blocks at 0.0% on every
+/// What:
+///     The **D3** corpus-gap closer.
+/// The 15-stream decode corpus covers long and short blocks (15-37% short) but shows MIXED blocks at 0.0% on every
 /// stream — LAME simply never emits them,
-/// so no LAME-sourced corpus can
-/// reach that path.
+/// so no LAME-sourced corpus can reach that path.
 /// Rather than claim coverage we do not have,
-/// the mixed
-/// case (and every other block type) is gated directly against the dense
-/// oracle here,
+/// the mixed case (and every other block type) is gated directly against the dense oracle here,
 /// asserting BIT-identity,
 /// not a tolerance.
 #[test]
@@ -504,12 +547,28 @@ fn half_work_imdct_matches_dense_for_every_block_type() {
     }
 }
 
-/// **D6 gate.**
-/// The AVX IMDCT must be BIT-identical to the scalar twin — the
-/// whole point of transposing the kernel is that the reduction over `k` is
-/// never reassociated,
-/// so this is `assert_eq!`,
-/// not a tolerance.
+/// What:
+///     The **D6** gate.
+///     The AVX IMDCT must be bit-identical to the scalar twin.
+///     The whole point of transposing the kernel is that the reduction over `k` is never reassociated,
+///     so this is `assert_eq!`,
+///     not a tolerance.
+/// Why:
+///     The SIMD lanes must own outputs,
+///     not partial sums,
+///     or float addition order would change the last bit.
+///     This test runs 128 random line vectors through both kernels and compares output 0..18.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('SIMD IMDCT matches scalar', () => {
+///   for (let trial = 0; trial < 128; trial++) {
+///     const lines = random18();
+///     const a = imdct36Scalar(lines), b = imdct36Simd(lines);
+///     expect(b.slice(0, 18)).toEqual(a.slice(0, 18));
+///   }
+/// });
+/// ```
 #[test]
 fn imdct_simd_matches_scalar() {
     if !have_simd() {
@@ -538,8 +597,7 @@ fn imdct_simd_matches_scalar() {
 
 /// The scalar 36-point kernel runs `k` outer for independent accumulators;
 /// this is the one-dot-product-per-output form it replaced,
-/// and the two must
-/// agree bit for bit,
+/// and the two must agree bit for bit,
 /// signed zeros included.
 #[test]
 fn imdct36_scalar_matches_serial() {
@@ -567,16 +625,14 @@ fn imdct36_scalar_matches_serial() {
     }
 }
 
-/// **D3 gate.**
+/// What:
+///     The **D3** gate.
 /// The half-work IMDCT is bit-identical ONLY because these four
-/// symmetries hold exactly in the stored f32 tables — not merely to within a
-/// tolerance.
-/// If the table generation is ever changed (different argument
-/// form,
+/// symmetries hold exactly in the stored f32 tables — not merely to within a tolerance.
+/// If the table generation is ever changed (different argument form,
 /// f32 math instead of f64,
 /// a fast-cos),
-/// this fires here rather than
-/// letting the decoder drift off FFmpeg conformance silently.
+/// this fires here rather than letting the decoder drift off FFmpeg conformance silently.
 #[test]
 fn imdct_kernel_symmetries_are_bit_exact() {
     let t = kernels();
@@ -610,6 +666,25 @@ fn imdct_kernel_symmetries_are_bit_exact() {
     }
 }
 
+/// What:
+///     `long_imdct_impulse_matches_formula` puts a single `1.0` at frequency line 0 of subband 0
+///     with zero overlap and checks the first output sample and saved overlap sample against the
+///     closed-form cosine-window products.
+/// Why:
+///     This is the smallest audible unit of the long IMDCT:
+///     sample 0 should be `cos(19 * pi/72) * sin(pi/72)`,
+///     about `0.0295`,
+///     and the second half's first sample should be `cos(55 * pi/72) * sin(37 * pi/72)`.
+///     Reading the formula beside the code catches a wrong table angle or window row.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('long IMDCT impulse matches formula', () => {
+///   const lines = zero576(); lines[0] = 1;
+///   const out = hybrid(defaultSideInfo(), lines, zero576());
+///   expect(Math.abs(out[0] - Math.cos(Math.PI / 72 * 19) * Math.sin(Math.PI / 36 * 0.5))).toBeLessThan(1e-5);
+/// });
+/// ```
 #[test]
 fn long_imdct_impulse_matches_formula() {
     // A single coefficient in subband 0 → out[n] = cos36[n][0]·win_long[n]
@@ -630,6 +705,24 @@ fn long_imdct_impulse_matches_formula() {
     assert!((overlap[0] - expect_ov).abs() < 1e-5);
 }
 
+/// What:
+///     `odd_subband_frequency_inversion` puts `1.0` at line 0 of subband 1,
+///     runs the long transform,
+///     and checks that odd output sample 1 of that odd subband is the negation of the raw cosine-window product.
+/// Why:
+///     Frequency inversion on odd subbands flips every odd time sample so the synthesis filterbank
+///     aligns the upper side of the band;
+///     a missing or even-sample-only negation would leave a mirror artifact.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('odd subband frequency inversion', () => {
+///   const lines = zero576(); lines[18] = 1;
+///   const out = hybrid(defaultSideInfo(), lines, zero576());
+///   const raw1 = Math.cos(Math.PI / 72 * 21) * Math.sin(Math.PI / 36 * 1.5);
+///   expect(Math.abs(out[19] + raw1)).toBeLessThan(1e-5);
+/// });
+/// ```
 #[test]
 fn odd_subband_frequency_inversion() {
     // Subband 1 (odd): odd-indexed output samples are negated vs the raw IMDCT.
