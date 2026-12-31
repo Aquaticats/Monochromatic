@@ -2264,22 +2264,6 @@ reporting the merge commit on `origin/main` that brought it.
 Each step prints one line;
 the last line is `landed <commit>` or a line starting `not landed: ` beside a nonzero exit status.
 The quick checks and `--before-landing` keep their whole output under `<worktree>/.cache/land-a-branch-on-main/`.
-Before `landed`,
-it prints one line naming the packages whose tests the branch's changes reach beyond the packages it changes,
-by the check chooser's own selection over the branch's range from its merge base with `origin/main`.
-The line names each package under only the checks that took it,
-and gives the GitHub dispatch command for each group of packages the same checks took,
-so each package is tested only by the checks that selected it.
-Nothing is printed when no other package is reached.
-A change to a shared configuration selects every package a check can test,
-so that check's list is left out:
-naming every package would make the line useless.
-The command is `node package/monorepo-task/core-exec/src/packages-beyond-a-branch-change.ts`,
-run from the branch's worktree;
-it prints the same line or nothing.
-The line is a note and stops nothing:
-landings do not wait for a GitHub run of a branch
-([the decision](../../../doc/decision/a-change-goes-to-main-without-a-whole-github-run-first.md)).
 When the quick checks are red,
 `src/land-a-branch-running-the-checks.ts` runs the red checks again on `origin/main`
 in a disposable worktree under the main checkout's `.claude/worktrees/`,
