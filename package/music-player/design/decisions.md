@@ -7293,6 +7293,10 @@ user interface and true-peak meter stay.
   seeks,
   peak measurement and partial reads.
 - Replace `libopus` first.
+  The owner chose “Adapt a safe Rust implementation of the Opus standard into our library,
+  with attribution and reference checks (recommended).”
+  The [Opus comparison](../../../doc/planning/music-player-without-symphonia.md)
+  found smaller errors for the reference decoder than for FFmpeg's native decoder on ten of twelve vectors.
   Keep the existing readers during the comparison so the old and new decoders get the same packets and trims.
 - Remove the File details fallback only after supported formats have equivalent metadata in both apps.
   Losing information on otherwise unreadable formats is an accepted consequence of that choice.
