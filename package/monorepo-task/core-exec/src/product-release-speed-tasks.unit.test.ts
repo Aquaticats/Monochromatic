@@ -179,7 +179,7 @@ await describe({
           folder: 'package/a/cli',
           names: ['test', 'test.speed', 'bench',],
           nextest: function runsNextest(name,) {
-            return name === 'test' || name === 'test.speed';
+            return (name === 'test') || (name === 'test.speed');
           },
         },);
         await writeBuild({
