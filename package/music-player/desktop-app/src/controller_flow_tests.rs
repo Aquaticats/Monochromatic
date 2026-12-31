@@ -783,7 +783,12 @@ fn skipping_through_many_new_songs_leaves_at_most_two_skipped_measurements_runni
     let files: Vec<&str> = names.iter().map(String::as_str).collect();
     let library = Library::new("skip-many-measurements", &files);
     let mut controller = library.controller();
-    open(&mut controller, &library);
+    let tracks: Vec<PathBuf> = names
+        .iter()
+        .map(|name| library.root.join(name))
+        .collect();
+    controller.source_root = Some(library.root.clone());
+    controller.queue.set_tracks(tracks);
     controller.peak_measurements.hold_for_test();
     controller.handle_command(Command::SetPlaybackMode(PlaybackMode::InOrder));
     controller.handle_command(Command::SelectIndex(0));
