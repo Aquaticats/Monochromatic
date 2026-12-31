@@ -6,6 +6,8 @@
 //! Why:
 //! The Git wrapper's guard and the doctor read this answer instead of naming a manager's folder.
 
+/// Imports the owned operating-system text type.
+use std::ffi::OsString;
 /// Imports the borrowed path type for the optional folder.
 use std::path::{
     Path,
@@ -21,6 +23,11 @@ use super::super::cache_folders::{
     platform_this_build_runs_on,
     render_cache_folders,
 };
+
+/// Reads one environment variable as bytes.
+fn environment_variable(name: &str) -> Option<OsString> {
+    return std::env::var_os(name);
+}
 
 /// What:
 /// Runs `cache-folders` and returns the exit code:
@@ -39,7 +46,7 @@ pub(super) fn cache_folders_verb(matches: &ArgMatches) -> i32 {
         .get_one::<PathBuf>("folder")
         .map(PathBuf::as_path);
     let folders = cache_folders(
-        &|name| std::env::var_os(name),
+        &environment_variable,
         platform_this_build_runs_on(),
         folder,
     );
