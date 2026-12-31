@@ -58,6 +58,19 @@ fn prepended_metadata_preserves_the_movie_audio_and_chapter_offsets() {
 }
 
 #[test]
+fn tag_only_movies_accept_external_footers_but_reject_broken_boxes() {
+    let mut file = mp4_file();
+    let original = facts(&file);
+    let trailer = file.len();
+    file.extend_from_slice(b"TAG");
+    file.resize(trailer + 128, 0);
+    assert_eq!(facts(&file).tag_records.len(), original.tag_records.len());
+    // Break the ID3v1 signature. The same oversized root box is now malformed.
+    file[trailer] = b'X';
+    assert!(read(&mut Cursor::new(file), None).is_err());
+}
+
+#[test]
 fn codec_labels_survive_when_playback_does_not_support_the_sample_entry() {
     let description = |tag: &[u8; 4], extra: &[u8]| {
         let entry = iso::sound(tag, None, extra);

@@ -249,20 +249,24 @@ pub(crate) fn read<R: Read + Seek>(
         source: input,
         origin,
     };
-    let end = source.seek(SeekFrom::End(0))?;
-    let mut root = Body::File(0..end);
-    if !matches!(root.next(source)?,Some((name,_)) if &name==b"ftyp") {
+    let mut end = source.seek(SeekFrom::End(0))?;
+    let Some(brand) = monochromatic_audio_decode::mp4::header(source, 0, end)? else {
+        return Err(invalid("empty MP4 file"));
+    };
+    if &brand.kind != b"ftyp" {
         return Err(invalid("missing MP4 file type"));
     }
     let mut facts = AudioFileFacts::default();
     let mut payload = None;
     let mut metadata = None;
-    while let Some((kind, body)) = root.next(source)? {
-        match (&kind, body) {
-            (b"moov", part) => metadata = Some(part),
-            (b"mdat", Body::File(range)) => payload = Some(range),
-            (b"meta", part) => tags::read(source, part, &mut facts)?,
-            (b"moof", _) if metadata.is_some() => break,
+    let mut at = brand.body.end;
+    while let Some(item) = monochromatic_audio_decode::mp4::top_level_box(source, at, &mut end)? {
+        at = item.body.end;
+        match &item.kind {
+            b"moov" => metadata = Some(Body::File(item.body)),
+            b"mdat" => payload = Some(item.body),
+            b"meta" => tags::read(source, Body::File(item.body), &mut facts)?,
+            b"moof" if metadata.is_some() => break,
             _ => {}
         }
         if metadata.is_some() && payload.is_some() {
