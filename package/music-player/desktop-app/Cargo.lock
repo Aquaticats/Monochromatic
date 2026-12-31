@@ -2348,7 +2348,6 @@ checksum = "413099315636c588ee8f011190b329b971a09a8fae9d157e01dcae8379468514"
 dependencies = [
  "displaydoc",
  "icu_locale_core",
- "log",
  "serde",
  "stable_deref_trait",
  "writeable",
@@ -3286,7 +3285,6 @@ dependencies = [
  "i-slint-backend-testing",
  "i-slint-backend-winit",
  "i-slint-core",
- "icu_provider",
  "icu_segmenter",
  "jiff",
  "libc",
@@ -3327,6 +3325,7 @@ dependencies = [
  "swash",
  "theme-roles",
  "tracing",
+ "tracing-log",
  "tracing-subscriber",
  "truepeak-core",
  "wayland-backend",
@@ -3335,7 +3334,7 @@ dependencies = [
  "windows 0.101.0",
  "windows-core 0.101.0",
  "winresource",
- "x11rb",
+ "x11rb 0.13.2",
  "zbus 6.10.0",
 ]
 

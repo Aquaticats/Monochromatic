@@ -62,24 +62,6 @@ i-slint-core = { workspace = true, features = ["shared-parley"] }
 # (`i_slint_backend_winit::winit`) is reused for the WindowAttributes ext trait,
 # so no separate `winit` dependency is added.
 i-slint-backend-winit = { workspace = true }
-# Not called from our code: a feature-unification shim. icu_provider reaches the
-# tree transitively (slint -> parley -> icu_segmenter -> icu_provider). With its
-# `logging` feature OFF, a DEBUG build routes ICU's internal `warn!` to a raw
-# `std::eprintln!` (icu_provider 2.3.1 src/lib.rs:188-202; re-checked at that release, the
-# mechanism is unchanged from 2.2), so opening a folder with
-# Japanese (or Thai/Khmer/etc.) filenames floods stderr with
-# "ICU4X data error: No segmentation model for complex script: Chinese/Japanese" (icu_segmenter 2.3;
-# 2.2 printed "No segmentation model for language: ja") once per layout pass:
-# parley builds LineSegmenter::new_for_non_complex_scripts, which bundles no CJK
-# dictionary, so icu_segmenter warns it cannot dictionary-segment the run (text
-# still renders, breaking between graphemes). Release builds already no-op those
-# warns; turning on `logging` makes debug builds route through the real `log`
-# facade too, so the flood stops in both. src/logging.rs bridges that facade and
-# turns these two targets off, so the flood would stay out even if it came back.
-# RUST_LOG cannot suppress it (the eprintln shim ignores log filtering). The
-# version must stay compatible with the transitive pin so cargo unifies, not
-# duplicates. See doc/troubleshooting/slint-parley-icu-cjk-segmentation.md.
-icu_provider = { workspace = true, features = ["logging"] }
 # Where one character a reader sees ends and the next begins, for the round button that stands for the deck (D162).
 icu_segmenter = { workspace = true }
 # The shared Rust packet decoder also supplies the samples for peak measurements.
@@ -139,9 +121,7 @@ search-core = { path = "../search-core", version = "=0.1.0" }
 # (RUST_LOG, default `info`). The subscriber is installed with `try_init`, so the
 # `tracing-log` bridge from tracing-subscriber's default features turns `log` records into
 # tracing events too (issue 1010: the file dialog library reports a folder chooser's failure
-# only through `log`). ICU's `log`-routed CJK-segmentation warnings stay silent because the
-# filter turns `icu_provider` and `icu_segmenter` off, and an operator who names one of those
-# targets in RUST_LOG hears it again (see the icu_provider note below).
+# only through `log`).
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true, features = ["env-filter"] }
 # Shared true-peak core: the true-peak meter and attenuate-only normalization gain
@@ -289,6 +269,9 @@ monochromatic-desktop-notification = { path = "../../desktop-notification/core-r
 search-core = { path = "../search-core", version = "=0.1.0", features = ["testing"] }
 # Takes the turns of the speed test and judges its ratios.
 monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
+# Re-exports the `log` facade so `logging_tests` sends a real `log` record through the bridge (issue 1010);
+# the crate is already in the tree through tracing-subscriber's `tracing-log` feature.
+tracing-log = { workspace = true }
 
 # Which processes hold a file under a folder, for the test that nothing is held after an eject. That test reads /proc,
 # and the crate builds on Linux only.
@@ -356,7 +339,6 @@ futures-util = { version = ">=0.3.34", default-features = false }
 i-slint-backend-testing = { git = "https://github.com/Aquaticat/slint", rev = "a7967b37456d3f8ff7cea60d966fe47f87928636" }
 i-slint-backend-winit = { git = "https://github.com/Aquaticat/slint", rev = "a7967b37456d3f8ff7cea60d966fe47f87928636" }
 i-slint-core = { git = "https://github.com/Aquaticat/slint", rev = "a7967b37456d3f8ff7cea60d966fe47f87928636" }
-icu_provider = ">=2.4.0"
 icu_segmenter = ">=2.4.0"
 jiff = { version = ">=1.1.1", default-features = false }
 libc = ">=0.2.192"
@@ -371,6 +353,7 @@ slint = { git = "https://github.com/Aquaticat/slint", rev = "a7967b37456d3f8ff7c
 slint-build = { git = "https://github.com/Aquaticat/slint", rev = "a7967b37456d3f8ff7cea60d966fe47f87928636" }
 swash = ">=0.2.11"
 tracing = ">=0.1.45"
+tracing-log = ">=0.2"
 tracing-subscriber = ">=0.3.24"
 wayland-backend = ">=0.3.17"
 wayland-client = ">=0.31.15"
