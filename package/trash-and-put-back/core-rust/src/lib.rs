@@ -218,7 +218,7 @@ impl Trashed {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type MoveFailure = 'gone' | 'not-allowed' | 'no-trash' | 'trash-full' | { other: string };
+/// type MoveFailure = 'gone' | 'not-allowed' | 'no-trash' | 'trash-full' | 'chosen-folder' | { other: string };
 /// ```
 #[derive(Debug, Eq, PartialEq)]
 pub enum MoveFailure {
@@ -231,6 +231,10 @@ pub enum MoveFailure {
     /// There is no room left for the file in the trash:
     /// the drive is full or a quota is used up.
     TrashFull,
+    /// A file of a folder chosen in the desktop's dialog on a system whose document portal
+    /// does not say where the folder lies outside the sandbox.
+    /// Neither the trash portal nor this package can move it to the trash.
+    ChosenFolder,
     /// Anything else,
     /// with what the system said.
     Other(

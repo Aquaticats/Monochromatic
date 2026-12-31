@@ -413,6 +413,22 @@ pub(crate) fn move_to_trash(
         Ok(file) => file,
         Err(problem) => return Err(open_failure(path, &problem)),
     };
+    // What:     `lies_below_document_portal` asks whether the path is one the file dialog shared;
+    //           `host_path` asks whether the document portal wrote the path outside the sandbox on the file.
+    // Why:      Without that note, xdg-desktop-portal 1.18.4 of Ubuntu 24.04 refuses the trash portal for the file
+    //           and the second way has no path to record in the person's trash, so neither can take it.
+    //           Telling the caller before asking leaves the file untouched and skips the wait for the portal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (liesBelowDocumentPortal(path) && hostPath(path) === undefined)
+    //   throw new MoveFailure('chosen-folder');
+    // ```
+    if flatpak_home_trash::lies_below_document_portal(path)
+        && flatpak_home_trash::host_path(path).is_none()
+    {
+        return Err(MoveFailure::ChosenFolder);
+    }
     // `as_deref` lends the folder inside "some or none".
     let trash = surroundings.trash.as_deref();
     // `map` changes the value inside "some or none" and keeps "none". The names are read before the move.

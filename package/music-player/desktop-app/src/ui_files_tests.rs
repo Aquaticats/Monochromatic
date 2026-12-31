@@ -102,6 +102,10 @@ const MOVE_SENTENCES: [(MoveFailure, &str); 4] = [
         MoveFailure::Gone,
         "a.flac is not there any more, so nothing was moved.",
     ),
+    (
+        MoveFailure::ChosenFolder,
+        "a.flac cannot be moved to the {} from a folder chosen in the file dialog on this system; move the song in the file manager, or put it in ~/Music and open that folder in the player.",
+    ),
 ];
 
 /// The three systems and the word each must use.

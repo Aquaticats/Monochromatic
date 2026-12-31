@@ -140,7 +140,11 @@ impl Trash for ChosenFolderTrash {
             .into_owned();
         let failure = monochromatic_trash_and_put_back::MoveFailure::ChosenFolder;
         return Err(crate::ui_files::FileActionError::Trash(
-            crate::ui_files::move_sentence(crate::system_trash_name::THIS_SYSTEM, &name, &failure),
+            crate::ui_files::move_sentence(
+                crate::system_trash_name::THIS_SYSTEM,
+                &name,
+                &failure,
+            ),
         ));
     }
 
