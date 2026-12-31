@@ -101,9 +101,19 @@ pub(super) fn decode(
             // The midpoint is silence, so move it to zero before normalization.
             return i64::from(sample) + i64::from(i8::MIN);
         }),
-        Encoding::Signed16 => integers(bytes, mask, |sample| {
-            return i64::from(i16::from_le_bytes(sample));
-        }),
+        Encoding::Signed16 => {
+            // Mask in the stored width before widening. Keeping the conversion at
+            // 16 bits lets LLVM vectorize the contiguous loop on AVX2 and NEON.
+            let precision = mask as i16;
+            let (words, _) = bytes.as_chunks::<{ size_of::<i16>() }>();
+            words
+                .iter()
+                .map(|&word| {
+                    let signed = i16::from_le_bytes(word) & precision;
+                    return f32::from(signed) * (1.0 / -f32::from(i16::MIN));
+                })
+                .collect()
+        }
         Encoding::Signed24 => integers(bytes, mask, |[low, middle, high]| {
             // Align the high byte with the sign bit and shift back, repeating that sign.
             let aligned = i32::from_le_bytes([0, low, middle, high]);

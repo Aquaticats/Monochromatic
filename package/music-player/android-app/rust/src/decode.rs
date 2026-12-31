@@ -2,7 +2,9 @@
 //!  turn an audio file (or an Android `content://` file descriptor) into interleaved `f32` PCM samples.
 //!
 //! Symphonia probes containers and supplies encoded packets.
-//! The shared Rust library decodes Opus and complete FLAC packets.
+//! The shared Rust library decodes Opus,
+//! WAVE,
+//! FLAC and HE-AAC.
 //! Symphonia handles other packets,
 //! including FLAC outside the shared decoder's input format.
 //!
@@ -450,11 +452,14 @@ pub trait Source: Send {
     ) -> Result<(), PlayerError>;
 }
 
-/// Connect WAVE playback to the same Source trait as the fallback decoders.
-#[path = "decode_wave.rs"]
-mod wave;
+/// Connect the shared readers to the same Source trait as the fallback decoders.
+#[path = "decode_from_bytes.rs"]
+mod from_bytes;
 /// Select PCM by signature even for descriptors with no file name.
-use monochromatic_audio_decode::wave::WaveProbe;
+use monochromatic_audio_decode::playback::{
+    Access,
+    Opened,
+};
 
 /// The same probe and route,
 /// given the held file the source reads when there is one.
@@ -464,16 +469,26 @@ pub(crate) fn open_media_source_with_held(
     held: Option<monochromatic_file_read_ahead::HeldFile>,
 ) -> Result<Box<dyn Source>, PlayerError> {
     // Provider streams can be pipes. Never consume their prefix without a way to rewind it.
-    let seekable = source.is_seekable();
-    let remaining = match WaveProbe::open(source, seekable)? {
-        WaveProbe::Ready(wave) => {
-            // PCM has no moving picture, so it can use the full audio read-ahead room.
-            if let Some(file) = held.as_ref() {
-                file.set_room_bytes(file.full_room_bytes());
+    // Only complete inputs may answer duration queries from the tail.
+    let file = held.as_ref();
+    let access = match file {
+        Some(held_file) if !held_file.is_whole() => Access::Held,
+        None if !source.is_seekable() => Access::ForwardOnly,
+        _ => Access::Complete,
+    };
+    let remaining = match Opened::open(source, access)? {
+        Opened::Ready(track) => {
+            if let Some(held_file) = file {
+                let seconds = track.duration_secs();
+                truepeak_core::held_container::set_picture_room(
+                    held_file,
+                    track.has_video(),
+                    (seconds > 0.0).then_some(seconds),
+                );
             }
-            return Ok(Box::new(wave));
+            return Ok(track);
         }
-        WaveProbe::Other(input) => input,
+        Opened::Other(input) => input,
     };
     // What:     `MediaSourceStream::new(source, Default::default())`. `source` is the already
     //           boxed media source, moved in. `Default::default()` builds the default options

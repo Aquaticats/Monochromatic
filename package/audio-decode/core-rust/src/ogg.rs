@@ -73,7 +73,7 @@ impl Packet {
     /// A broken time field in one packet would shift the entire page.
     /// In TypeScript,
     /// `duration = frameCount * frameTenthsMs * rate / 10000`.
-    pub(crate) fn parse(data: Vec<u8>) -> io::Result<Self> {
+    pub(crate) fn frames(data: &[u8]) -> io::Result<u32> {
         // RFC 6716 section 3.2.5 caps the packet at 120 ms, or 1,200 tenths.
         const TENTHS_PER_SECOND: u32 = 10_000;
         // Code zero packs exactly one frame. Check its byte limit here to avoid a
@@ -84,11 +84,16 @@ impl Packet {
             }
             _ => {
                 let parsed =
-                    OpusPacket::parse(&data).map_err(|_| return invalid("Invalid Opus packet"))?;
+                    OpusPacket::parse(data).map_err(|_| return invalid("Invalid Opus packet"))?;
                 u32::from(parsed.toc.frame_size_tenths_ms) * parsed.frame_count() as u32
             }
         };
-        let decoded_frames = tenths * RATE / TENTHS_PER_SECOND;
+        return Ok(tenths * RATE / TENTHS_PER_SECOND);
+    }
+
+    /// Keep the compressed data only when the caller will decode it.
+    pub(crate) fn parse(data: Vec<u8>) -> io::Result<Self> {
+        let decoded_frames = Self::frames(&data)?;
         // The page timestamp applies to its last finished packet. Time them together.
         return Ok(Self {
             data,

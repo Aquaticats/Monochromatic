@@ -337,7 +337,7 @@ fn the_notices_script_finds_its_files_under_a_path_with_a_space() {
         .env("FAKE_SYSROOT", &sysroot)
         .output()
         .expect("node runs the script");
-    let generated = std::fs::read_to_string(&output);
+    let notice_result = std::fs::read_to_string(&output);
     let stderr = String::from_utf8_lossy(&status.stderr);
     std::fs::remove_dir_all(&root).ok();
     assert!(
@@ -348,7 +348,8 @@ fn the_notices_script_finds_its_files_under_a_path_with_a_space() {
         !stderr.contains("ENOENT"),
         "no fixture path is percent-encoded: {stderr}"
     );
-    let generated = generated.expect("the notices are written");
+    let generated = notice_result.expect("the notices are written");
+    assert!(generated.contains("libavformat/flacdec.c"));
     assert!(generated.contains("libavformat/oggdec.c"));
     let permission = include_str!("../../../audio-decode/core-rust/LICENSES/oggdec-MIT.txt");
     assert!(

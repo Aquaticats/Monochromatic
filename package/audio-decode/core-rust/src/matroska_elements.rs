@@ -117,7 +117,7 @@ impl<R: Read + Seek> Input<R> {
     }
 
     /// Bound lookup work even in open-ended clusters where the first ID byte is optional.
-    fn charge(
+    pub(super) fn charge(
         &mut self,
         length: u64,
     ) -> io::Result<()> {
@@ -186,6 +186,11 @@ impl<R: Read + Seek> Input<R> {
         first: u8,
         limit: Option<u64>,
     ) -> io::Result<(u64, u32)> {
+        // A single-byte VINT needs no more input. The ID reader restores
+        // the marker, whereas a size or track number keeps just the payload.
+        if first & 0x80 != 0 {
+            return Ok((u64::from(first & 0x7f), 1));
+        }
         if first == 0 {
             return Err(invalid("Missing Matroska integer width marker"));
         }
