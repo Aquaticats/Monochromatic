@@ -48,6 +48,10 @@ pub(super) enum Codec {
     Opus(OpusHeader),
     /// Matroska PCM stores a whole number of sample frames in each lace.
     Pcm(super::pcm::Pcm),
+    /// Apple Lossless packets carry an explicit final packet length.
+    Alac(Box<crate::alac::Decoder>),
+    /// MPEG layers can use several frames per Matroska packet.
+    Mpeg(Box<crate::mp3::PacketDecoder>, u32),
     /// FLAC frames include their own block length and either a block or sample number.
     Flac(flac::StreamInfo),
     /// AAC access units have a constant number of output frames at the declared rate.
@@ -120,6 +124,7 @@ impl Codec {
             b"A_OPUS" if private.len() == OPUS_HEAD_MIN_LEN => {
                 Ok(Self::Opus(OpusHeader::parse(private)?))
             }
+            b"A_ALAC" => Ok(Self::Alac(Box::new(crate::alac::Decoder::open(private)?))),
             b"A_FLAC" => Ok(Self::Flac(open_flac(private)?)),
             b"A_VORBIS" => Ok(Self::Vorbis(Box::new(open_vorbis(private)?))),
             b"A_AAC" => {
@@ -137,6 +142,8 @@ impl Codec {
         return match self {
             Self::Opus(_) => opus::RATE,
             Self::Pcm(pcm) => pcm.rate,
+            Self::Alac(decoder) => decoder.rate(),
+            Self::Mpeg(decoder, _) => decoder.rate(),
             Self::Flac(info) => info.sample_rate,
             Self::Aac(decoder) => decoder.rate(),
             Self::Vorbis(decoder) => decoder.rate(),
@@ -148,6 +155,8 @@ impl Codec {
         return match self {
             Self::Opus(header) => u16::from(header.channels),
             Self::Pcm(pcm) => pcm.channels,
+            Self::Alac(decoder) => decoder.channels(),
+            Self::Mpeg(decoder, _) => decoder.channels(),
             Self::Flac(info) => info.channels,
             Self::Aac(decoder) => decoder.channels(),
             Self::Vorbis(decoder) => decoder.channels() as u16,
@@ -158,6 +167,8 @@ impl Codec {
     pub(super) fn quantum(&self) -> u32 {
         return match self {
             Self::Opus(_) => opus::RATE / 400,
+            Self::Alac(decoder) => decoder.max_packet_frames(),
+            Self::Mpeg(_, step) => *step,
             Self::Flac(info) if info.fixed_blocks => u32::from(info.max_block),
             Self::Aac(decoder) => decoder.packet_frames(),
             _ => 0,
@@ -184,6 +195,9 @@ impl Codec {
         return match self {
             Self::Opus(_) => Packet::frames(data),
             Self::Pcm(pcm) => pcm.frames(data.len()),
+            Self::Alac(decoder) => decoder.packet_frames(data),
+            Self::Mpeg(decoder, _) => u32::try_from(decoder.frames(data)?)
+                .map_err(|_| return invalid("Matroska MPEG packet exceeds frame counter")),
             Self::Aac(..) if data.is_empty() => Err(invalid("Empty Matroska AAC access unit")),
             Self::Aac(decoder) => Ok(decoder.packet_frames()),
             Self::Vorbis(decoder) => decoder.block_size(data),

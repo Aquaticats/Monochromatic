@@ -161,6 +161,17 @@ fn entry(
             return Err(unsupported("unexpected Matroska PCM private data"));
         }
         Codec::Pcm(super::pcm::Pcm::read(input, audio, codec_id)?)
+    } else if matches!(codec_id, b"A_MPEG/L1" | b"A_MPEG/L2" | b"A_MPEG/L3") {
+        let (rate, channels, _) = super::pcm::audio_layout(input, audio)?;
+        // ISO/IEC 11172-3 and 13818-3 frame sizes. MPEG-2 and 2.5 halve
+        // the Layer III granule count relative to MPEG-1.
+        let step = match codec_id {
+            b"A_MPEG/L1" => 384,
+            b"A_MPEG/L3" if rate < 32_000 => 576,
+            _ => 1152,
+        };
+        let mpeg = crate::mp3::PacketDecoder::new(rate, channels)?;
+        Codec::Mpeg(Box::new(mpeg), step)
     } else {
         if bytes.is_empty() {
             return Err(unsupported("Matroska CodecPrivate is missing or too large"));

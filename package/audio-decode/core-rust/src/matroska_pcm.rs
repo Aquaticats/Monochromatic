@@ -41,6 +41,48 @@ pub(super) struct Pcm {
     encoding: Encoding,
 }
 
+/// The shared Audio element supplies the PCM and MPEG sample clocks.
+pub(super) fn audio_layout(
+    input: &mut Input<impl Read + Seek>,
+    audio: Option<(u64, u64)>,
+) -> io::Result<(u32, u16, u64)> {
+    let Some((start, end)) = audio else {
+        return Err(invalid("missing Matroska Audio description"));
+    };
+    let next = input.at;
+    input.jump(start)?;
+    // RFC 9559 defaults to mono at 8 kHz when those fields are absent.
+    let mut rate = 8_000.0;
+    let mut channels = 1;
+    let mut bits = 0;
+    while let Some(field) = input.next(Some(end))? {
+        let limit = field.limit()?;
+        match field.id {
+            0xb5 => {
+                rate = match limit - input.at {
+                    4 => f64::from(f32::from_be_bytes(input.field(limit)?)),
+                    8 => f64::from_be_bytes(input.field(limit)?),
+                    _ => return Err(invalid("invalid Matroska sample rate width")),
+                }
+            }
+            0x9f => channels = input.integer(limit, false)?,
+            0x6264 => bits = input.integer(limit, false)?,
+            _ => {}
+        }
+        input.skip(limit)?;
+    }
+    input.jump(next)?;
+    if !rate.is_finite()
+        || rate < 1.0
+        || rate > f64::from(u32::MAX)
+        || channels == 0
+        || channels > u64::from(u16::MAX)
+    {
+        return Err(invalid("invalid Matroska audio rate or channel count"));
+    }
+    return Ok((rate.round() as u32, channels as u16, bits));
+}
+
 impl Pcm {
     /// Read the Audio element only for raw PCM.
     /// Other codecs have their own descriptions.
@@ -49,32 +91,7 @@ impl Pcm {
         audio: Option<(u64, u64)>,
         id: &[u8],
     ) -> io::Result<Self> {
-        let Some((start, end)) = audio else {
-            return Err(invalid("missing Matroska Audio for PCM"));
-        };
-        let next = input.at;
-        input.jump(start)?;
-        // RFC 9559 defaults to mono at 8 kHz when those fields are absent.
-        let mut rate = 8_000.0;
-        let mut channels = 1;
-        let mut bits = 0;
-        while let Some(field) = input.next(Some(end))? {
-            let limit = field.limit()?;
-            match field.id {
-                0xb5 => {
-                    rate = match limit - input.at {
-                        4 => f64::from(f32::from_be_bytes(input.field(limit)?)),
-                        8 => f64::from_be_bytes(input.field(limit)?),
-                        _ => return Err(invalid("invalid Matroska PCM sample rate width")),
-                    }
-                }
-                0x9f => channels = input.integer(limit, false)?,
-                0x6264 => bits = input.integer(limit, false)?,
-                _ => {}
-            }
-            input.skip(limit)?;
-        }
-        input.jump(next)?;
+        let (rate, channels, bits) = audio_layout(input, audio)?;
         let encoding = match (id, bits) {
             (b"A_PCM/INT/LIT", 16) => Encoding::Little16,
             (b"A_PCM/INT/BIG", 16) => Encoding::Big16,
@@ -86,18 +103,10 @@ impl Pcm {
             (b"A_PCM/FLOAT/IEEE", 64) => Encoding::Float64,
             _ => return Err(unsupported("unsupported Matroska PCM sample layout")),
         };
-        if !rate.is_finite()
-            || rate < 1.0
-            || rate > f64::from(u32::MAX)
-            || channels == 0
-            || channels > u64::from(u16::MAX)
-        {
-            return Err(invalid("invalid Matroska PCM rate or channel count"));
-        }
-        let width = (bits * channels / u64::from(u8::BITS)) as usize;
+        let width = (bits * u64::from(channels) / u64::from(u8::BITS)) as usize;
         return Ok(Self {
-            rate: rate.round() as u32,
-            channels: channels as u16,
+            rate,
+            channels,
             width,
             encoding,
         });
