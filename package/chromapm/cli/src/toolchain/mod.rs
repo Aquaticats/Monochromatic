@@ -35,6 +35,9 @@ pub mod agree;
 /// the program directories as JSON.
 pub mod bin_paths;
 
+/// Judging manifest bytes against the workspace catalog for the Git wrapper.
+mod catalog_specifiers;
+
 /// The command-line grammar and dispatch of the toolchain verbs.
 pub mod commands;
 
