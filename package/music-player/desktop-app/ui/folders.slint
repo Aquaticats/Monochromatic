@@ -186,12 +186,14 @@ export component FolderPickerPane inherits Rectangle {
             root.opens-later = false;
             root.rail-snap = true;
             root.request-scroll(root.current-cell);
+            root.follow-rail();
+            snap-timer.start();
+        } else {
+            root.follow-rail();
         }
-        root.follow-rail();
     }
 
     // Moves the rail in the shortest way that shows every letter in view whole, or expects to catch up after a held pointer.
-    // The move the opening makes stands at its place; every later move glides.
     function follow-rail() {
         if (!root.active) {
             return;
@@ -217,7 +219,6 @@ export component FolderPickerPane inherits Rectangle {
             rail.content-y = -wanted;
         }
         root.rail-pending = false;
-        root.rail-snap = false;
     }
 
     changed active => {
@@ -225,6 +226,17 @@ export component FolderPickerPane inherits Rectangle {
             root.rail-snap = true;
             root.request-scroll(root.current-cell);
             root.follow-rail();
+            snap-timer.start();
+        }
+    }
+
+    // Lets the opening's place settle at once, then later rail moves glide.
+    snap-timer := Timer {
+        interval: 16ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.rail-snap = false;
         }
     }
     changed ring-tick => {
@@ -315,6 +327,7 @@ export component FolderPickerPane inherits Rectangle {
                 root.rail-snap = true;
                 root.request-scroll(root.current-cell);
                 root.follow-rail();
+                snap-timer.start();
             }
         }
     }
