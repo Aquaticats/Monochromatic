@@ -268,7 +268,11 @@ fn every_file_in_tests_carries_the_empty_home_line() {
         // ```ts
         // if (extname(path) !== '.' + RUST_FILE_SUFFIX) continue;
         // ```
-        if path.extension().and_then(|extension| return extension.to_str()) != Some(RUST_FILE_SUFFIX) {
+        if path
+            .extension()
+            .and_then(|extension| return extension.to_str())
+            != Some(RUST_FILE_SUFFIX)
+        {
             continue;
         }
         seen += 1;
