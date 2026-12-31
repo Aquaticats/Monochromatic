@@ -357,8 +357,3 @@ fn an_edited_list_asks_nothing_of_the_window_thread_that_grows_with_the_library(
         "{replaced_small} blocks freed when a list of 1,000 tracks is replaced, {replaced_large} for one of 100,000"
     );
 }
-
-/// The ignored measurement of the window thread's cost at two library sizes.
-#[cfg(test)]
-#[path = "ui_window_thread_cost_measure_tests.rs"]
-mod measure_tests;

@@ -2741,8 +2741,7 @@ and debug builds repeat a 100,000-track base so the suite stays short.
 10,000,
 100,000 and 1,000,000 tracks.
 `ui_window_thread_cost_tests.rs` counts what the window's thread asks of the allocator for a new list and for Settings,
-which must not grow with the library,
-and holds an ignored measurement of the times.
+which must not grow with the library.
 `search_service_scale_tests.rs` times queries and a library replacement during a large feed.
 `scale_tests.rs` times the window stages at the same four sizes.
 The timing tests print the median with the minimum and maximum of five runs in release builds.
@@ -2773,7 +2772,8 @@ A difference of at most one frame is fine whatever the ratio says,
 and the control's two arms may differ by at most one frame before a run says nothing;
 the printed line says which bound decided.
 It is ignored in an ordinary run because consistent times need a machine that does nothing else;
-`music-player-release.yml` runs it in its `turns` job on GitHub's runners.
+`music-player-release.yml`'s `speed` job calls `.github/workflows/music-player-speed.yml`,
+whose `turns` job runs it on GitHub's runners.
 The test makes a few thousand short WAV songs in its own throwaway folder,
 starts every turn in a fresh `HOME` under one headless nested compositor with the software renderer,
 and reads only what both versions have:
