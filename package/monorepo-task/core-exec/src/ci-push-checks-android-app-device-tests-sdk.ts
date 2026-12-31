@@ -9,6 +9,7 @@
 
 import {
   access,
+  mkdir,
   readFile,
   readdir,
   writeFile,
@@ -353,6 +354,12 @@ export async function createAvd({
    When creation started.
    */
   const startedAt = performance.now();
+  // `avdmanager` writes the AVD's folder without making the home above it, and reports a missing folder without a
+  // failure status; the job creates the disposable home first.
+  await mkdir(
+    avdHome,
+    { recursive: true, },
+  );
   /**
    What `avdmanager create avd` ended with.
    */
