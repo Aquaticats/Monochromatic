@@ -246,6 +246,8 @@ fn pnpm_store_follows_pnpm_on_every_platform() {
     let folder: PathBuf = fixture.path().join("work");
     let home: PathBuf = fixture.path().join("home");
     std::fs::create_dir_all(home.as_path()).expect("home");
+    std::fs::write(fixture.path().join("pnpm-workspace.yaml"), "")
+        .expect("isolate the fixture from a workspace above it");
     let home_text: String = home.to_string_lossy().into_owned();
     for (platform, pairs, expected) in [
         (

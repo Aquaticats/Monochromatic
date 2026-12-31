@@ -96,6 +96,8 @@ impl Fixture {
             tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("fixture root");
         fs::create_dir_all(directory.path().join("home")).expect("home");
         fs::create_dir_all(directory.path().join("work")).expect("work");
+        fs::write(directory.path().join("pnpm-workspace.yaml"), "")
+            .expect("isolate the fixture from a workspace above it");
         return Fixture {
             directory,
         };
@@ -234,12 +236,16 @@ fn a_path_with_space_line_break_and_non_text_bytes_is_one_line() {
         cache_folders(&fixture, environment.as_slice(), Some(fixture.work().as_path()));
     assert!(output.status.success());
     let text: &str = std::str::from_utf8(output.stdout.as_slice()).expect("ASCII report");
-    assert_eq!(text.lines().count(), 1);
     let lines: Vec<CacheLine> = decode_lines(output.stdout.as_slice());
-    assert_eq!(lines.len(), 1);
-    assert_eq!(lines[0].owner, "uv");
-    assert_eq!(lines[0].kind, "cache");
-    assert_eq!(lines[0].path, full.as_os_str().as_bytes());
+    assert_eq!(text.lines().count(), lines.len());
+    assert!(text.ends_with('\n'));
+    let uv_lines: Vec<&CacheLine> = lines
+        .iter()
+        .filter(|line| return line.owner == "uv")
+        .collect();
+    assert_eq!(uv_lines.len(), 1);
+    assert_eq!(uv_lines[0].kind, "cache");
+    assert_eq!(uv_lines[0].path, full.as_os_str().as_bytes());
     assert!(!output.stdout.contains(&0xff));
 }
 
