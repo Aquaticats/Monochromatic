@@ -92,7 +92,9 @@ class GeneratedRowsAndConditionsTest {
         assertTrue(middleShown.top >= firstShown.bottom - 1f)
         assertTrue(lastShown.top >= middleShown.bottom - 1f)
         // Switch the `if` row off.
-        state.show.set(false)
+        composeTestRule.runOnIdle {
+            state.show.set(false)
+        }
         composeTestRule.waitForIdle()
         // The middle text is gone and the last text moved into its place.
         composeTestRule.onNodeWithText("middle").assertDoesNotExist()
@@ -100,7 +102,9 @@ class GeneratedRowsAndConditionsTest {
         assertTrue(lastHidden.top < lastShown.top - 1f)
         assertTrue(kotlin.math.abs(lastHidden.top - middleShown.top) <= 1f)
         // Switch the `if` row back on.
-        state.show.set(true)
+        composeTestRule.runOnIdle {
+            state.show.set(true)
+        }
         composeTestRule.waitForIdle()
         // The middle text is back at its own place and the last text moved down again.
         composeTestRule.onNodeWithText("middle").assertExists()
@@ -145,15 +149,17 @@ class GeneratedRowsAndConditionsTest {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithContentDescription("Gamma on").assertExists()
         // Swap the first two rows: Alpha and Beta change position but keep their items.
-        state.rows.set(
-            listOf(
-                S_RowItem(id = 1, label = "Beta"),
-                S_RowItem(id = 0, label = "Alpha"),
-                S_RowItem(id = 2, label = "Gamma"),
-                S_RowItem(id = 3, label = "Delta"),
-                S_RowItem(id = 4, label = "Epsilon"),
-            ),
-        )
+        composeTestRule.runOnIdle {
+            state.rows.set(
+                listOf(
+                    S_RowItem(id = 1, label = "Beta"),
+                    S_RowItem(id = 0, label = "Alpha"),
+                    S_RowItem(id = 2, label = "Gamma"),
+                    S_RowItem(id = 3, label = "Delta"),
+                    S_RowItem(id = 4, label = "Epsilon"),
+                ),
+            )
+        }
         composeTestRule.waitForIdle()
         // Alpha kept its toggle and now reads its new position; Beta is still off at position zero.
         composeTestRule.onNodeWithContentDescription("Alpha on").assertExists()
@@ -163,15 +169,17 @@ class GeneratedRowsAndConditionsTest {
         // The swapped rows moved their state without making a new row state.
         assertEquals(5, rowStatesMade)
         // Change only the third row's label: its key changes, so its state starts fresh while the others stay.
-        state.rows.set(
-            listOf(
-                S_RowItem(id = 1, label = "Beta"),
-                S_RowItem(id = 0, label = "Alpha"),
-                S_RowItem(id = 2, label = "Gamma changed"),
-                S_RowItem(id = 3, label = "Delta"),
-                S_RowItem(id = 4, label = "Epsilon"),
-            ),
-        )
+        composeTestRule.runOnIdle {
+            state.rows.set(
+                listOf(
+                    S_RowItem(id = 1, label = "Beta"),
+                    S_RowItem(id = 0, label = "Alpha"),
+                    S_RowItem(id = 2, label = "Gamma changed"),
+                    S_RowItem(id = 3, label = "Delta"),
+                    S_RowItem(id = 4, label = "Epsilon"),
+                ),
+            )
+        }
         composeTestRule.waitForIdle()
         // Exactly one row state was made for the one changed row.
         assertEquals(6, rowStatesMade)
@@ -205,13 +213,15 @@ class GeneratedRowsAndConditionsTest {
         composeTestRule.onNodeWithText("first note").assertExists()
         composeTestRule.onNodeWithText("third note").assertExists()
         // Give the second line a note; its row is replaced and the note now draws.
-        state.lines.set(
-            listOf(
-                S_LineItem(label = "one", note = "first note"),
-                S_LineItem(label = "two", note = "second note"),
-                S_LineItem(label = "three", note = "third note"),
-            ),
-        )
+        composeTestRule.runOnIdle {
+            state.lines.set(
+                listOf(
+                    S_LineItem(label = "one", note = "first note"),
+                    S_LineItem(label = "two", note = "second note"),
+                    S_LineItem(label = "three", note = "third note"),
+                ),
+            )
+        }
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("second note").assertExists()
         composeTestRule.onNodeWithText("first note").assertExists()
@@ -239,14 +249,18 @@ class GeneratedRowsAndConditionsTest {
         composeTestRule.onNodeWithText("green").assertExists()
         composeTestRule.onNodeWithText("blue").assertExists()
         // Close the condition.
-        state.open.set(false)
+        composeTestRule.runOnIdle {
+            state.open.set(false)
+        }
         composeTestRule.waitForIdle()
         // No repeated text remains.
         composeTestRule.onNodeWithText("red").assertDoesNotExist()
         composeTestRule.onNodeWithText("green").assertDoesNotExist()
         composeTestRule.onNodeWithText("blue").assertDoesNotExist()
         // Open it again.
-        state.open.set(true)
+        composeTestRule.runOnIdle {
+            state.open.set(true)
+        }
         composeTestRule.waitForIdle()
         // The repeated names draw again.
         composeTestRule.onNodeWithText("red").assertExists()
@@ -280,7 +294,9 @@ class GeneratedRowsAndConditionsTest {
         composeTestRule.onNodeWithText("one").assertExists()
         composeTestRule.onNodeWithText("two").assertExists()
         // Lowering the count removes the second numbered row.
-        state.count.set(1)
+        composeTestRule.runOnIdle {
+            state.count.set(1)
+        }
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("n 0").assertExists()
         composeTestRule.onNodeWithText("n 1").assertDoesNotExist()

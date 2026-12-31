@@ -16,12 +16,12 @@ component ToggleRow inherits Rectangle {
     accessible-label: root.item.label + (root.on ? " on" : " off");
     accessible-action-default => { root.on = !root.on; }
 
-    TouchArea {
-        clicked => { root.on = !root.on; }
-    }
     Text {
         text: root.item.label + " " + root.row-index;
         font-size: 14px;
+    }
+    TouchArea {
+        clicked => { root.on = !root.on; }
     }
 }
 
