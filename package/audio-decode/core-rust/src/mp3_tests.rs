@@ -178,6 +178,59 @@ fn low_rate_seek_recovers_the_original_main_data_before_filter_warmup() {
     }
 }
 
+/// A cursor that counts every positioning call,
+/// including queries for the current offset.
+struct CountSeeks {
+    /// The actual recording remains immutable.
+    bytes: Cursor<&'static [u8]>,
+    /// Compare this count immediately after open with the count after the first forward seek.
+    calls: usize,
+}
+
+/// Let the player use ordinary complete-file buffering.
+impl Read for CountSeeks {
+    /// Preserve the underlying cursor's exact short-read behavior.
+    fn read(
+        &mut self,
+        output: &mut [u8],
+    ) -> io::Result<usize> {
+        return self.bytes.read(output);
+    }
+}
+
+/// Track reader movement independently from decoding and sample-count assertions.
+impl Seek for CountSeeks {
+    /// Count both relative and absolute seeks in the underlying source.
+    fn seek(
+        &mut self,
+        position: SeekFrom,
+    ) -> io::Result<u64> {
+        self.calls += 1;
+        return self.bytes.seek(position);
+    }
+}
+
+/// A forward seek immediately after opening retains the input's current lookahead.
+#[test]
+fn forward_seek_from_the_primed_block_does_not_rewind_the_input() {
+    let mut source = open(
+        CountSeeks {
+            bytes: Cursor::new(LOW_RATE),
+            calls: 0,
+        },
+        true,
+    );
+    let initial = source.input.get_ref().calls;
+    source
+        .seek_seconds(6.033)
+        .expect("seek into buffered packets");
+    assert!(!source.next_chunk().expect("midpoint block").is_empty());
+    assert_eq!(source.input.get_ref().calls, initial);
+    // A backward seek must move the underlying cursor and is the positive counter control.
+    source.seek_seconds(0.0).expect("seek backwards");
+    assert!(source.input.get_ref().calls > initial);
+}
+
 /// An optional LAME checksum protects the delay and padding fields.
 /// An invalid checksum must not remove samples on the basis of damaged fields.
 #[test]

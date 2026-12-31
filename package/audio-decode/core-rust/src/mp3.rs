@@ -345,7 +345,8 @@ impl<R: Read + Seek> Playback<R> {
                 return Ok(());
             }
         }
-        self.first = None;
+        // A primed source has a verified reader position immediately after the first block.
+        let current = self.first.take().map(|_| return self.state.next);
         if self
             .state
             .timing
@@ -361,6 +362,7 @@ impl<R: Read + Seek> Playback<R> {
             &mut self.state.frames,
             wanted,
             &mut self.state.reservoir,
+            current,
         )?
         else {
             self.state.ended = true;

@@ -57,6 +57,7 @@ use rusty_mp3::{
 /// ```
 use std::io::{
     self,
+    BufReader,
     Read,
     Seek,
 };
@@ -200,10 +201,11 @@ impl Index {
     /// ```
     pub fn locate<R: Read + Seek>(
         &mut self,
-        input: &mut R,
+        input: &mut BufReader<R>,
         frames: &mut Frames,
         wanted: u64,
         reservoir: &mut Reservoir,
+        current: Option<u64>,
     ) -> io::Result<Option<u64>> {
         // Two granules rebuild the overlap and synthesis filters before presentation.
         let history = (2 * GRANULE_LINES as u64).div_ceil(frames.layout.samples);
@@ -211,9 +213,29 @@ impl Index {
         let earliest = before.saturating_sub(frames.layout.lookback);
         let checkpoint = usize::try_from(earliest / self.stride).unwrap_or(usize::MAX);
         let point = checkpoint.min(self.offsets.len() - 1);
-        frames.seek(input, self.offsets[point])?;
+        let checkpoint_number = point as u64 * self.stride;
+        // A seek immediately after opening can start at the next unread packet.
+        // Rewinding to packet zero would discard exactly the lookahead we need.
+        let mut number = if let Some(known) = current
+            && (checkpoint_number..=earliest).contains(&known)
+        {
+            known
+        } else {
+            frames.seek(input, self.offsets[point])?;
+            checkpoint_number
+        };
         reservoir.bytes.clear();
-        for number in point as u64 * self.stride..before {
+        while number < before {
+            if number < earliest {
+                self.remember(number, frames.offset);
+                // Stop by the next index entry so it retains its exact byte address.
+                let limit = (earliest - number).min(self.stride - number % self.stride);
+                let skipped = frames.skip_buffered(input, limit)?;
+                if skipped != 0 {
+                    number += skipped;
+                    continue;
+                }
+            }
             let Some(header) = frames.next(input)? else {
                 // An uncounted stream can end before the requested position.
                 return Ok(None);
@@ -224,6 +246,7 @@ impl Index {
                 reservoir.retain(&frames.packet()[main..], frames.layout.reservoir);
             }
             frames.consume()?;
+            number += 1;
         }
         return Ok(Some(before));
     }

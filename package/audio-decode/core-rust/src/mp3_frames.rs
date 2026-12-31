@@ -44,6 +44,8 @@ use rusty_mp3::header::{
 /// ```
 use std::io::{
     self,
+    BufRead,
+    BufReader,
     ErrorKind,
     Read,
     Seek,
@@ -219,6 +221,58 @@ impl Frames {
         return Ok(());
     }
 
+    /// What:
+    /// walk a run of equal-sized packets already present in the caller's buffer.
+    /// Why:
+    /// before the reservoir window,
+    /// seeking only needs the number of audio packets
+    /// and their lengths.
+    /// Copying every payload and reparsing an identical header
+    /// was slower than the previous player on a Tensor G1 efficiency core.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// while (count < limit && sameHeader(next) && !metadata(next)) advance(packetBytes);
+    /// ```
+    pub fn skip_buffered<R: Read>(
+        &mut self,
+        input: &mut BufReader<R>,
+        limit: u64,
+    ) -> io::Result<u64> {
+        // Held readers have no lookahead and short reads can leave a partial packet.
+        // Both must use the ordinary incremental packet path.
+        if self.filled != 0 || input.capacity() == 0 {
+            return Ok(0);
+        }
+        let bytes = input.fill_buf()?;
+        let Some(&prefix) = bytes.first_chunk::<HEADER>() else {
+            return Ok(0);
+        };
+        let Some(header) = parse(prefix).filter(|h| return self.layout.accepts(h)) else {
+            return Ok(0);
+        };
+        let size = header.frame_size();
+        let side = side_start(&header);
+        let mut count = 0;
+        for packet in bytes.chunks_exact(size) {
+            // A bitrate change or padding change ends the run at the exact next header.
+            if count == limit
+                || !packet.starts_with(&prefix)
+                || (packet[side] == 0 && timing::metadata(packet, &header).is_some())
+            {
+                break;
+            }
+            count += 1;
+        }
+        // Every counted packet fits fully inside the current buffer.
+        let skip = count as usize * size;
+        self.offset = self.offset.checked_add(skip as u64).ok_or_else(|| {
+            return io::Error::new(ErrorKind::InvalidData, "MP3 packet offset overflow");
+        })?;
+        input.consume(skip);
+        return Ok(count);
+    }
+
     /// Fill only a known frame prefix.
     /// Preserve successful short reads across errors.
     fn fill<R: Read>(
@@ -282,7 +336,9 @@ impl Frames {
                 // As in the previous player, an incomplete final packet is never synthesized.
                 return Ok(None);
             }
-            if timing::metadata(self.packet(), &header).is_some() {
+            if self.data[side_start(&header)] == 0
+                && timing::metadata(self.packet(), &header).is_some()
+            {
                 self.consume()?;
                 continue;
             }
