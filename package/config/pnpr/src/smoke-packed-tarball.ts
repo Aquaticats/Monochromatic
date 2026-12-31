@@ -198,6 +198,8 @@ async function installPackedTarballs(
       'npm',
       [
         'install',
+        '--offline',
+        '--no-update-notifier',
         '--ignore-scripts',
         '--no-audit',
         '--no-fund',
