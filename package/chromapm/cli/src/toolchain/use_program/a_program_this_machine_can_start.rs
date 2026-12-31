@@ -53,10 +53,6 @@ const FIRST_BYTES_READ: usize = 512;
 const ELF_IDENTITY_SIZE: usize = 20;
 /// Where the ELF header's machine field starts.
 const ELF_MACHINE_OFFSET: usize = 18;
-/// The Mach-O CPU type of a 64-bit arm64 program.
-const MACHO_ARM64: u32 = 0x0100_000c;
-/// How many bytes a Mach-O header must hold to name its CPU type.
-const MACHO_IDENTITY_SIZE: usize = 8;
 
 /// What:
 /// The ELF machine number of a processor this build runs on,
@@ -139,7 +135,11 @@ fn check_an_elf_program(bytes: &[u8]) -> Result<(), String> {
     let little_endian: bool = match bytes[5] {
         1 => true,
         2 => false,
-        _ => return Err(String::from("its ELF header names no byte order this machine reads")),
+        _ => {
+            return Err(String::from(
+                "its ELF header names no byte order this machine reads",
+            ));
+        }
     };
     let machine: u16 = if little_endian {
         u16::from_le_bytes([bytes[ELF_MACHINE_OFFSET], bytes[ELF_MACHINE_OFFSET + 1]])
@@ -201,6 +201,10 @@ fn check_the_elf_machine(machine: u16) -> Result<(), String> {
 fn check_a_macho_program(bytes: &[u8]) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
+        // What: the Mach-O CPU type of a 64-bit arm64 program and the bytes its header needs.
+        // Why:  the check runs only on macOS, so both constants live beside it.
+        const MACHO_ARM64: u32 = 0x0100_000c;
+        const MACHO_IDENTITY_SIZE: usize = 8;
         if bytes.len() < MACHO_IDENTITY_SIZE {
             return Err(String::from("it is a truncated Mach-O file"));
         }
@@ -264,7 +268,11 @@ fn check_a_script(bytes: &[u8]) -> Result<(), String> {
     };
     let interpreter_text: &str = match after_shebang.split_whitespace().next() {
         Some(word) => word,
-        None => return Err(String::from("its first line names no interpreter after `#!`")),
+        None => {
+            return Err(String::from(
+                "its first line names no interpreter after `#!`",
+            ));
+        }
     };
     let interpreter: PathBuf = PathBuf::from(interpreter_text);
     if !is_executable(&interpreter) {

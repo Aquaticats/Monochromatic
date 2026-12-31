@@ -102,8 +102,7 @@ impl Fixture {
         let fixture = Fixture {
             directory,
         };
-        fs::write(fixture.work().join("chromapm.plan.jsonc"), a_plan())
-            .expect("write the plan");
+        fs::write(fixture.work().join("chromapm.plan.jsonc"), a_plan()).expect("write the plan");
         fs::write(fixture.work().join("chromapm.lock.json"), a_lock()).expect("write the lock");
         Command::new("git")
             .args(["init", "--quiet"])
@@ -168,7 +167,10 @@ impl Fixture {
             .expect("record the pair programs");
         symlink(
             VERSION,
-            version_dir.parent().expect("the pair folder").join("current"),
+            version_dir
+                .parent()
+                .expect("the pair folder")
+                .join("current"),
         )
         .expect("link the pair current");
     }
@@ -333,7 +335,10 @@ fn a_tool_with_several_programs_is_one_line_and_changes_nothing() {
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert_eq!(stderr.lines().count(), 1, "{stderr}");
     assert!(stderr.contains("pair-b"), "{stderr}");
-    assert_eq!(fs::read_link(fixture.stable_link()).expect("the link"), before);
+    assert_eq!(
+        fs::read_link(fixture.stable_link()).expect("the link"),
+        before
+    );
 }
 
 #[test]
@@ -351,7 +356,10 @@ fn a_tool_the_lock_does_not_name_is_one_line_and_changes_nothing() {
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert_eq!(stderr.lines().count(), 1, "{stderr}");
     assert!(stderr.contains("not-in-the-lock"), "{stderr}");
-    assert_eq!(fs::read_link(fixture.stable_link()).expect("the link"), before);
+    assert_eq!(
+        fs::read_link(fixture.stable_link()).expect("the link"),
+        before
+    );
 }
 
 #[test]
@@ -370,7 +378,10 @@ fn a_file_that_is_no_program_for_this_machine_is_one_line_and_changes_nothing() 
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert_eq!(stderr.lines().count(), 1, "{stderr}");
     assert!(stderr.contains("notes.txt"), "{stderr}");
-    assert_eq!(fs::read_link(fixture.stable_link()).expect("the link"), before);
+    assert_eq!(
+        fs::read_link(fixture.stable_link()).expect("the link"),
+        before
+    );
 }
 
 #[test]

@@ -26,10 +26,10 @@
 
 /// The check that a file is a program this machine can start.
 mod a_program_this_machine_can_start;
-/// The installed program of a tool that a switch acts on.
-mod the_installed_program;
 /// The copy in chromapm's own folder and the record of one switch.
 mod the_build_copy;
+/// The installed program of a tool that a switch acts on.
+mod the_installed_program;
 /// The switch to a build,
 /// its undo and the question `list` asks.
 mod the_program_switch;

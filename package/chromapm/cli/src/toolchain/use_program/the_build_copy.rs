@@ -136,14 +136,8 @@ pub(super) fn record_path(
 pub(super) fn render_record(record: &BuildUseRecord) -> String {
     let mut fields: Map<String, Value> = Map::new();
     fields.insert("tool".to_string(), Value::String(record.tool.clone()));
-    fields.insert(
-        "version".to_string(),
-        Value::String(record.version.clone()),
-    );
-    fields.insert(
-        "program".to_string(),
-        Value::String(record.program.clone()),
-    );
+    fields.insert("version".to_string(), Value::String(record.version.clone()));
+    fields.insert("program".to_string(), Value::String(record.program.clone()));
     fields.insert(
         "releasedTarget".to_string(),
         Value::String(record.released_target.clone()),

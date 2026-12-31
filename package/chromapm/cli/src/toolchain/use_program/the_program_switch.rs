@@ -144,8 +144,8 @@ pub fn use_a_build_program(
     let record: PathBuf = record_path(&target.version_dir, &target.program);
     let existing: Option<BuildUseRecord> = read_record(&record);
     let released_target: PathBuf = match existing {
-        Some(record) if !record.released_target.is_empty() => {
-            PathBuf::from(&record.released_target)
+        Some(existing_record) if !existing_record.released_target.is_empty() => {
+            PathBuf::from(&existing_record.released_target)
         }
         _ => match fs::read_link(&target.program_link) {
             Ok(found) => found,
@@ -226,14 +226,14 @@ pub fn use_the_released_program(
         }
         None => None,
     };
-    let Some(active) = active else {
+    let Some(found) = active else {
         let _ = fs::remove_file(&record);
         return Ok(format!(
             "use: {tool_id} {} already runs the released {}",
             target.version, target.program
         ));
     };
-    let released_target: PathBuf = PathBuf::from(&active.released_target);
+    let released_target: PathBuf = PathBuf::from(&found.released_target);
     atomic_symlink(&target.program_link, &released_target)?;
     let _ = fs::remove_file(&record);
     return Ok(format!(
@@ -268,9 +268,7 @@ pub fn what_a_tool_runs_from(
     let link: PathBuf = version_dir.join(program);
     let record_file: PathBuf = record_path(&version_dir, program);
     let recorded: BuildUseRecord = read_record(&record_file)?;
-    let build_path: PathBuf = version_dir
-        .join(&recorded.build_folder)
-        .join(program);
+    let build_path: PathBuf = version_dir.join(&recorded.build_folder).join(program);
     if !link_points_at_build(&link, &build_path) {
         return None;
     }
@@ -305,10 +303,7 @@ fn link_points_at_build(
             None => target,
         }
     };
-    return match (
-        fs::canonicalize(&resolved),
-        fs::canonicalize(build_path),
-    ) {
+    return match (fs::canonicalize(&resolved), fs::canonicalize(build_path)) {
         (Ok(left), Ok(right)) => left == right,
         _ => false,
     };

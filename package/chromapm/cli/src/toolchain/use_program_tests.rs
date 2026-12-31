@@ -10,6 +10,12 @@
 
 use std::path::PathBuf;
 
+use super::super::runner::{
+    RunOutcome,
+    RunRequest,
+    Runner,
+    TheEndOfAProgram,
+};
 use super::a_program_this_machine_can_start::a_program_this_machine_can_start;
 use super::the_build_copy::{
     BuildUseRecord,
@@ -20,12 +26,6 @@ use super::the_build_copy::{
     what_the_build_says_about_itself,
 };
 use super::the_program_switch::BuildRun;
-use super::super::runner::{
-    RunOutcome,
-    RunRequest,
-    Runner,
-    TheEndOfAProgram,
-};
 
 /// A runner that answers every request with the version lines this test sets.
 struct AStandInRunner {
@@ -55,10 +55,7 @@ fn the_epoch_and_one_billion_seconds_name_the_utc_moment_to_the_second() {
 
 #[test]
 fn the_compact_stamp_keeps_letters_and_digits_alone() {
-    assert_eq!(
-        compact_stamp("2026-12-31T19:45:12Z"),
-        "20261231T194512Z"
-    );
+    assert_eq!(compact_stamp("2026-12-31T19:45:12Z"), "20261231T194512Z");
 }
 
 #[test]
