@@ -50,6 +50,51 @@ pub(super) struct Bits<'packet> {
     left: u8,
 }
 
+/// One bit can terminate at most one code when the Rice parameter is zero.
+const BYTE_BITS: usize = u8::BITS as usize;
+
+/// What:
+/// Decode all complete unary codes in a byte at compile time.
+/// Why:
+/// Each single set bit ends a signed residual.
+/// Processing them together
+/// shortens the dependency chain on the bit cursor for quiet passages.
+/// In TypeScript,
+/// `const entries = bytes.map(decodeCompleteUnaryCodes)`.
+struct UnaryCodes {
+    values: [i64; BYTE_BITS],
+    count: u8,
+    consumed: u8,
+}
+
+impl UnaryCodes {
+    const fn from_byte(mut byte: u8) -> Self {
+        let mut entry = Self {
+            values: [0; BYTE_BITS],
+            count: 0,
+            consumed: 0,
+        };
+        while byte != 0 {
+            let zeros = byte.leading_zeros();
+            entry.values[entry.count as usize] = (zeros >> 1) as i64 ^ -((zeros & 1) as i64);
+            entry.count += 1;
+            entry.consumed += (zeros + 1) as u8;
+            byte = ((byte as u16) << (zeros + 1)) as u8;
+        }
+        return entry;
+    }
+}
+
+static UNARY: [UnaryCodes; 1 << BYTE_BITS] = {
+    let mut entries = [const { UnaryCodes::from_byte(0) }; 1 << BYTE_BITS];
+    let mut index = 0;
+    while index < entries.len() {
+        entries[index] = UnaryCodes::from_byte(index as u8);
+        index += 1;
+    }
+    entries
+};
+
 /// What:
 /// these operations move one reader forward through its packet.
 /// Why:
@@ -94,6 +139,19 @@ impl<'packet> Bits<'packet> {
         k: u8,
         out: &mut [i64],
     ) -> io::Result<()> {
+        // Specialize once per partition. Nonzero remainders keep the regular
+        // bit reader without paying for a table branch on every sample.
+        if k == 0 {
+            return self.rice_codes::<true>(0, out);
+        }
+        return self.rice_codes::<false>(k, out);
+    }
+
+    fn rice_codes<const UNARY_ONLY: bool>(
+        &mut self,
+        k: u8,
+        out: &mut [i64],
+    ) -> io::Result<()> {
         // A Rice2 remainder has at most 30 bits.
         let mask = (1_u32 << k) - 1;
         let mut output = out;
@@ -116,6 +174,19 @@ impl<'packet> Bits<'packet> {
                     let count = (u64::BITS - left) / u8::BITS;
                     bytes = &bytes[count as usize..];
                     left += count * u8::BITS;
+                }
+                if UNARY_ONLY && output.len() >= BYTE_BITS {
+                    let prefix = (window >> (u64::BITS - u8::BITS)) as u8;
+                    if prefix != 0 {
+                        let entry = &UNARY[usize::from(prefix)];
+                        // Any positions past count are overwritten by the next
+                        // iteration. The last partial code stays in the window.
+                        output[..BYTE_BITS].copy_from_slice(&entry.values);
+                        output = &mut output[usize::from(entry.count)..];
+                        left -= u32::from(entry.consumed);
+                        window <<= entry.consumed;
+                        continue;
+                    }
                 }
                 let quotient = window.leading_zeros();
                 let length = quotient + 1 + u32::from(k);
