@@ -44,6 +44,39 @@ not for an experienced practitioner of the target language.
 The compiler does not read the comments;
 the user does.
 
+## Explaining finds what to fix
+
+The explanations also have a use while you write them:
+putting a line into plain words shows what is wrong with it.
+Expect to find something to fix or improve in the code you explain,
+and change it as you go.
+
+- You cannot write the **Why**:
+  look at who calls the line,
+  what tests it and which commit brought it.
+  When nothing needs it,
+  remove it.
+- The **What** takes a paragraph:
+  make the code simpler,
+  then explain what is left.
+- You would write the same explanation twice:
+  give the repeated step,
+  such as skipping to the closing quote,
+  a name and a function of its own,
+  and explain it there once.
+- The explanation contradicts the name:
+  rename it.
+- The **Gotcha** warns of a trap of our own making:
+  take the trap away.
+- The words "this never happens" or "should be" come up:
+  try the case,
+  and test it.
+
+A change stands in a commit of its own that says why.
+One that changes what the program does comes with a test that failed before.
+Your report names what you changed,
+and what you found and left with the reason.
+
 ## Rules
 
 ### Idiomatic first, then the simplest
@@ -830,11 +863,6 @@ struct Rule {
    so it cannot tell a bare body from an explained one.
    Write a body's comments in the same edit as its code,
    and open each function once more before you call the file done.
-- Explaining code that should be simpler first.
-   Give a repeated step,
-   such as skipping to the closing quote,
-   a name and a function of its own,
-   then explain it there once.
 - Quieting an unused name with `let _ = text;`.
    Remove the parameter or the variable,
    so nobody looks for what it is for.

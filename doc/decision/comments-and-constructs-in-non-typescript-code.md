@@ -35,6 +35,17 @@ while `package/before-enter/cli` was being written:
 - On the skill:
   "History doesn't belong in the skill itself."
 
+On 2026-12-31,
+while agents explained the new audio decoder:
+
+- On whether they may touch the code:
+  "Authorize the agent(s) to change/fix/improve as they go."
+- On what the explanations are for:
+  "One of the reasons we have /dum-dum-non-ts is when writing explanations we'd inevitably find something to fix/improve.
+  Add that to the skill."
+  The list of signs in the skill under "Explaining finds what to fix" is **written by Claude**,
+  from what the reading of 2026-12-16 had found.
+
 ## What led to it
 
 The program was first written by an agent and passed every lint and test.
