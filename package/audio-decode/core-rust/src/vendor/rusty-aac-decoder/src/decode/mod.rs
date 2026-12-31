@@ -1,4 +1,4 @@
-//! Modified by Monochromatic to share read-only AAC windows across decoders.
+//! Modified by Monochromatic to share windows and allocate prediction history only for profiles that use it.
 //! The AAC decoder:
 //! `raw_data_block` / `er_raw_data_block` → channel elements →
 //! spectral tools → synthesis → PCM (ISO 14496-3 §4.4 / §4.6).
@@ -73,14 +73,25 @@ pub(crate) struct Sce {
 }
 
 impl Sce {
-    fn new() -> Self {
+    fn new(object_type: u8) -> Self {
         Self {
             ics: Ics::default(),
             data: ChannelData::default(),
             saved: vec![0.0; 1536],
             output: vec![0.0; 2048],
-            ltp_state: vec![0.0; 3072],
-            pred: vec![PredState::default(); MAX_PREDICTORS],
+            // The profile cannot change between packets. Only AAC-LTP
+            // updates the three-block prediction history in synthesize.
+            ltp_state: if object_type == aot::AAC_LTP {
+                vec![0.0; 3 * 1024]
+            } else {
+                Vec::new()
+            },
+            // Only AAC Main invokes apply_prediction in either channel path.
+            pred: if object_type == aot::AAC_MAIN {
+                vec![PredState::default(); MAX_PREDICTORS]
+            } else {
+                Vec::new()
+            },
             pred_init: false,
         }
     }
@@ -103,9 +114,9 @@ pub(crate) struct Element {
 }
 
 impl Element {
-    fn new() -> Self {
+    fn new(object_type: u8) -> Self {
         Self {
-            ch: [Sce::new(), Sce::new()],
+            ch: [Sce::new(object_type), Sce::new(object_type)],
             coup: Coupling::default(),
             present: false,
             ms_mask: vec![false; 128],
@@ -348,7 +359,7 @@ impl Decoder {
         for ty in 0..4 {
             for iid in 0..16 {
                 if self.oc.allocated[ty][iid] && self.elements[ty][iid].is_none() {
-                    self.elements[ty][iid] = Some(Box::new(Element::new()));
+                    self.elements[ty][iid] = Some(Box::new(Element::new(self.syntax.aot)));
                 }
             }
         }
@@ -390,7 +401,7 @@ impl Decoder {
                 });
                 self.oc.tag_to_instance[t][tag as usize] = Some(iid);
                 if self.elements[t][iid as usize].is_none() {
-                    self.elements[t][iid as usize] = Some(Box::new(Element::new()));
+                    self.elements[t][iid as usize] = Some(Box::new(Element::new(self.syntax.aot)));
                 }
             }
             let iid = self.oc.tag_to_instance[t][tag as usize]?;
@@ -1288,6 +1299,22 @@ impl Decoder {
             channels: outs.len() as u16,
             samples,
             pts,
+        }
+    }
+}
+
+#[cfg(test)]
+mod profile_history_tests {
+    use super::*;
+
+    #[test]
+    fn allocate_only_the_history_the_profile_reads() {
+        for profile in [aot::AAC_LC, aot::AAC_MAIN, aot::AAC_LTP] {
+            let element = Element::new(profile);
+            for channel in element.ch {
+                assert_eq!(channel.ltp_state.len(), if profile == aot::AAC_LTP { 3 * 1024 } else { 0 });
+                assert_eq!(channel.pred.len(), if profile == aot::AAC_MAIN { MAX_PREDICTORS } else { 0 });
+            }
         }
     }
 }

@@ -7,14 +7,14 @@ import {
 import { join, } from 'node:path';
 
 import {
-  findRootCached,
-  PNPM_WORKSPACE,
-} from '@monochromatic-dev/fs-path-core/ts';
-import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  findRootCached,
+  PNPM_WORKSPACE,
+} from '@monochromatic-dev/fs-path-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import spawn, { type SubprocessError, } from 'nano-spawn';
 

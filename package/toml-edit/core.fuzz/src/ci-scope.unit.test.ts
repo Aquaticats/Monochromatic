@@ -7,14 +7,13 @@
 
 import { execFileSync, spawnSync, } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync, } from 'node:fs';
+import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   fixtureGitEnvironment,
   standingGitProgram,
 } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import { dirname, join, } from 'node:path';
-
-import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 
 //region Fixture ownership and workflow extraction
 

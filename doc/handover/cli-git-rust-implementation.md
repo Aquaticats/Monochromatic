@@ -100,22 +100,21 @@ A change of ZFS code gets one run of the ZFS suite before.
   ([decision](../decision/every-test-gets-an-empty-home-by-default.md),
   [issue 7374](https://github.com/Aquaticats/Monochromatic/issues/7374),
   task 470).
-  `mvm` has it on `main`,
-  and so has the crate that gives it to a Rust test process,
-  `package/test-harness/empty-home-rust`.
-  With authors are the tests of the checks package,
-  on the branch `test/monorepo-task-core-exec-every-test-starts-with-an-empty-home`,
-  and the Rust tests of `chromapm`,
-  on the branch `test/chromapm-cli-every-rust-test-starts-with-an-empty-home`.
-  After them come `cargo-shadow`,
+  Every TypeScript test has it by default,
+  without a setting.
+  Of the Rust packages `chromapm`,
+  `cargo-shadow`,
   `pnpm-shadow`,
-  `search-shadow` and the Git wrapper,
-  and in TypeScript the Pi driver,
-  `wg/cli-quicker` and the small packages.
-- A finding that stands on `main` already blocks no landing of a branch that did not make it,
-  on the branch `fix/monorepo-task-core-exec-a-red-spot-of-main-blocks-no-landing`.
-- The checks at GitHub learn that both music players are built from `package/audio-decode/core-rust`,
-  on the branch `fix/monorepo-task-core-exec-the-checks-at-github-know-the-new-decoder`.
+  `search-shadow`,
+  the Git wrapper and its container tests have it on `main`.
+  With authors are the end-to-end tests of the Git wrapper,
+  its mutation,
+  bench and fuzz packages with `cli-cargo-mutants`,
+  and the scanner `forbidden-strings`.
+  After them come the other Rust packages,
+  best those first that name the home in their code.
+  Compare the number of tests that ran before and after each change:
+  a test that finds something absent can leave itself out without a red line.
   Another session writes that crate,
   and `main` is red until both have landed.
 - Three small faults of `mvm` on the Windows computer,

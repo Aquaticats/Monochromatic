@@ -1,14 +1,14 @@
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
 import { startLines, } from './announce.ts';
 import type { ResetConclusion, } from './reset.ts';
 import type {
   CounterSnapshot,
   SourceReport,
 } from './types.ts';
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 
 /**
  This boot's clock, as a start reads it.

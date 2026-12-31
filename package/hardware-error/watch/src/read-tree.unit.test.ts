@@ -1,4 +1,9 @@
 import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
   DENIED,
   found,
   isDenied,
@@ -6,11 +11,6 @@ import {
   NOT_FOUND,
 } from './found.ts';
 import { readNumber, } from './read-tree.ts';
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 
 /**
  One of the operating system's own refusals, shaped as `node:fs` throws them.

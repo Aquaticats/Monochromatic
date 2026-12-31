@@ -1,9 +1,9 @@
-import { tokenize, } from '@csstools/css-tokenizer';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { tokenize, } from '@csstools/css-tokenizer';
 import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
 
 import {

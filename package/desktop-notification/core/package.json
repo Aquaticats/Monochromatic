@@ -2,9 +2,8 @@
   "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/desktop-notification-core",
   "description": "Posts a desktop notification through the Rust library in package/desktop-notification/c-library.",
-  "emptyHomeForTests": true,
   "type": "module",
-  "version": "0.0.31",
+  "version": "0.0.32",
   "private": true,
   "module": "dist/final/node/index.mjs",
   "exports": {

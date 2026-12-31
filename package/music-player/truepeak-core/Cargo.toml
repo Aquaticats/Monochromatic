@@ -51,7 +51,7 @@ path = "src/lib.rs"
 [features]
 service = ["dep:arc-swap", "dep:aes-gcm", "dep:getrandom", "dep:sha2", "dep:sysinfo", "dep:twox-hash"]
 fingerprint = ["dep:twox-hash"]
-held-container = ["dep:monochromatic-file-read-ahead", "dep:monochromatic-audio-decode", "dep:symphonia"]
+held-container = ["dep:monochromatic-file-read-ahead", "dep:symphonia"]
 
 [dev-dependencies]
 # Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
@@ -76,8 +76,6 @@ tracing = { workspace = true }
 # A file read into memory ahead of its reader, for the held-container helpers.
 monochromatic-file-read-ahead = { path = "../../file-read-ahead/core-rust", version = "=0.1.0", optional = true }
 
-# Adapt the existing AAC-LC and ALAC packet decoders to the shared MP4 reader.
-monochromatic-audio-decode = { path = "../../audio-decode/core-rust", optional = true, version = "=0.1.0" }
 # The demuxers and container headers the held-container helpers read.
 symphonia = { workspace = true, features = ["all"], optional = true }
 

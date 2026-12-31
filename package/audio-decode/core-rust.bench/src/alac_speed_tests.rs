@@ -34,7 +34,8 @@ type Player = Track<Cursor<&'static [u8]>>;
 
 /// The standalone reader has no outside decoder factory to fall back to.
 fn open(bytes: &'static [u8]) -> Box<Player> {
-    let Opened::Ready(player) = Opened::open(Cursor::new(bytes), Access::Complete).expect("probe") else {
+    let Opened::Ready(player) = Opened::open(Cursor::new(bytes), Access::Complete).expect("probe")
+    else {
         panic!("shared player did not recognize Apple Lossless");
     };
     assert!(matches!(*player, Track::Mp4(_)));
@@ -134,7 +135,10 @@ fn check(
     let mut previous = Previous::open(source);
     let channels = usize::from(candidate.channels());
     let frames = expected.len() / channels;
-    assert_eq!(candidate.duration_secs(), frames as f64 / f64::from(candidate.rate()));
+    assert_eq!(
+        candidate.duration_secs(),
+        frames as f64 / f64::from(candidate.rate())
+    );
     // Alternate directions and include the partial final packet.
     let targets = [frames * 3 / 4, frames / 3, frames - 1, frames / 2];
     for target in targets {

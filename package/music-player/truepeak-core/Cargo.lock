@@ -3,10 +3,6 @@
 version = 4
 
 [[package]]
-name = "aac-decoder"
-version = "0.0.3"
-
-[[package]]
 name = "aead"
 version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -247,22 +243,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
-name = "monochromatic-audio-decode"
-version = "0.1.0"
-dependencies = [
- "aac-decoder",
- "opus1",
- "oxideav-opus",
- "rusty-aac-decoder",
- "rusty_mp3",
- "rusty_vorbis",
-]
-
-[[package]]
-name = "monochromatic-empty-home"
-version = "0.1.0-alpha.1"
-
-[[package]]
 name = "monochromatic-file-read-ahead"
 version = "0.1.0"
 dependencies = [
@@ -334,18 +314,6 @@ dependencies = [
  "libc",
  "objc2-core-foundation",
 ]
-
-[[package]]
-name = "opus1"
-version = "0.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8371789de09e00d6805166461224f024848c1fd155c6df28da8c19eebcc3650d"
-
-[[package]]
-name = "oxideav-opus"
-version = "0.1.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d681223b293a4c0964dede54bbc4621a8da31ca14f57395e93980b1156d12ce8"
 
 [[package]]
 name = "pin-project-lite"
@@ -441,22 +409,6 @@ name = "rustversion"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
-
-[[package]]
-name = "rusty-aac-decoder"
-version = "2.3.1"
-
-[[package]]
-name = "rusty_mp3"
-version = "1.9.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "83cddec05cf96f4aa82045db7912f94714f5253b2a0267096d7f6755b25a36fc"
-
-[[package]]
-name = "rusty_vorbis"
-version = "0.6.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "af3ee5c30215b1927391f20706fa0840de3e04985cb47672e6b543794d963e95"
 
 [[package]]
 name = "sha2"
@@ -743,8 +695,6 @@ dependencies = [
  "aes-gcm",
  "arc-swap",
  "getrandom",
- "monochromatic-audio-decode",
- "monochromatic-empty-home",
  "monochromatic-file-read-ahead",
  "monochromatic-time-growth-with-input-size",
  "monochromatic-waiting-in-tests",

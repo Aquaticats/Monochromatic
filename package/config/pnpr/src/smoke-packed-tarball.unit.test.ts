@@ -10,13 +10,13 @@ import {
   win32,
 } from 'node:path';
 
-import nanoSpawn from 'nano-spawn';
-
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import nanoSpawn from 'nano-spawn';
+
 import {
   replacePropertyValue,
   withEnvironmentVariables,

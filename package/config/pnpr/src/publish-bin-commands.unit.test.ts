@@ -5,13 +5,13 @@
  `bin` field and no word about losing its command.
  */
 
-import { settleWithin, } from '@monochromatic-dev/async-time-core/ts';
 import {
   describe,
   expect,
   it,
   type TestContext,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { settleWithin, } from '@monochromatic-dev/async-time-core/ts';
 
 import {
   PnprTypeScriptBinError,

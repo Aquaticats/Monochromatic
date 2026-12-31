@@ -14,6 +14,8 @@ There is no owner review of this revision.
 
 - [Stream initialization](src/decode/mod.rs) caches the immutable synthesis windows by transform length.
   Only low-delay streams construct low-delay sine windows.
+  Only AAC Main allocates predictor records.
+  Only AAC-LTP allocates long-term prediction history.
   Every stream keeps its own transform overlap,
   prediction and noise state.
 - [Spectral decoding](src/decode/spectral.rs) uses signed tables indexed directly by a packed byte or nibble.

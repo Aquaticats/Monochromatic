@@ -5,13 +5,13 @@
  */
 
 import { join, } from 'node:path';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import type { ExtensionAPI, } from '@earendil-works/pi-coding-agent';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import type { ExtensionAPI, } from '@earendil-works/pi-coding-agent';
 import {
   LINKUP_WEB_FETCH_TOOL_NAME,
   LINKUP_WEB_SEARCH_TOOL_NAME,

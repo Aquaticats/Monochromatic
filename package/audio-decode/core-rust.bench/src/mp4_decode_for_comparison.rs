@@ -5,19 +5,15 @@ use monochromatic_audio_decode::playback::{
     Track,
 };
 use std::io::Cursor;
-use truepeak_core::mp4_packet_decoder;
 
 /// An unclaimed file would measure a fallback against itself.
 pub(super) fn play(
     bytes: &[u8],
     first: bool,
 ) -> Vec<f32> {
-    let Opened::Ready(mut track) = Opened::with_mp4(
-        Cursor::new(bytes),
-        Access::Complete,
-        mp4_packet_decoder::create,
-    )
-    .expect("MP4 probe") else {
+    let Opened::Ready(mut track) =
+        Opened::open(Cursor::new(bytes), Access::Complete).expect("MP4 probe")
+    else {
         panic!("MP4 reader did not claim the fixture");
     };
     assert!(matches!(*track, Track::Mp4(_)));

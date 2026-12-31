@@ -9,16 +9,16 @@ import {
 } from 'node:path';
 
 import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
   CFS_PERIOD_MICROSECONDS,
   DISK_WEIGHT_OFF,
   DISK_WEIGHT_SWITCH,
   LOWEST_DISK_WEIGHT,
 } from '@monochromatic-dev/container-limit-core/ts';
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {

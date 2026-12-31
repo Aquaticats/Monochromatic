@@ -143,10 +143,6 @@ mod inputs;
 #[cfg(feature = "held-container")]
 pub mod held_container;
 
-/// Temporary adapter for the AAC-LC and ALAC implementations used by both players.
-#[cfg(feature = "held-container")]
-pub mod mp4_packet_decoder;
-
 /// Tests of Matroska seeking through the shared retry and reopen helpers.
 #[cfg(all(test, feature = "held-container"))]
 #[path = "held_container_seek_tests.rs"]

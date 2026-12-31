@@ -4,9 +4,9 @@
  */
 
 import { setImmediate, } from 'node:timers/promises';
+import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import { syntheticWeeklyWindow, } from './synthetic-quota-fixture.ts';
 import { createAssistantMessageEventStream, isRetryableAssistantError, lazyStream, } from '@earendil-works/pi-ai';
-import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import extension, { headerReset, neuralWattEvidence, QUOTA_READ_INTERVAL_MS, } from '../dist/final/node/index.mjs';
 import { NEURALWATT_DEEPSEEK_STANDARD_MODEL, plainFlexIdOf, } from '@monochromatic-dev/pi-shared-model-pool/ts';
 import {

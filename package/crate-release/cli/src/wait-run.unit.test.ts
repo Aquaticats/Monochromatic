@@ -1,9 +1,9 @@
-import { curlDownloadRetryFlags, } from '@monochromatic-dev/download-retry-core/ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { curlDownloadRetryFlags, } from '@monochromatic-dev/download-retry-core/ts';
 
 import {
   cratesIoApiBase,

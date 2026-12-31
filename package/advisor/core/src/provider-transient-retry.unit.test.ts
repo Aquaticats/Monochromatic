@@ -28,12 +28,12 @@ import type {
   SimpleStreamOptions,
   Usage,
 } from '@earendil-works/pi-ai';
-import { retryProviderRequest, } from '@earendil-works/pi-ai/utils/provider-retry';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { retryProviderRequest, } from '@earendil-works/pi-ai/utils/provider-retry';
 import {
   type AdvisorConfig,
   type AdvisorContext,

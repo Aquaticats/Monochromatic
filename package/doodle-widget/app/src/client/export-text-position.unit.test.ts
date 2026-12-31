@@ -9,13 +9,12 @@
  @module
  */
 
-import { jsPDF, } from 'jspdf';
-
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { jsPDF, } from 'jspdf';
 
 import {
   exportAsPdf,

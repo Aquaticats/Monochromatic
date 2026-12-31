@@ -19,6 +19,11 @@
  */
 
 import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
   assert,
   constantFrom,
   integer,
@@ -29,11 +34,6 @@ import {
 
 import { ParseError, } from 'toml-eslint-parser';
 
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 import {
   parseTomlEdit,
   TomlEditError,

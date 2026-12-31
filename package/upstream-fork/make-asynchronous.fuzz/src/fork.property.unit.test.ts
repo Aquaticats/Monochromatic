@@ -6,18 +6,17 @@
  */
 
 import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
   array,
   assert,
   integer,
   property,
   string,
 } from 'fast-check';
-
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 
 import {
   errorReporterSource,

@@ -15,6 +15,11 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   dirname,
@@ -22,12 +27,6 @@ import {
   join,
   resolve,
 } from 'node:path';
-
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 
 import {
   createTempFixtureFile,

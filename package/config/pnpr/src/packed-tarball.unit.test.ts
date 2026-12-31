@@ -9,13 +9,13 @@ import {
   join,
 } from 'node:path';
 
-import nanoSpawn from 'nano-spawn';
-
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import nanoSpawn from 'nano-spawn';
+
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {

@@ -1,9 +1,9 @@
-import { resolveRealGit, } from '@monochromatic-dev/git-executable-core/ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { resolveRealGit, } from '@monochromatic-dev/git-executable-core/ts';
 import {
   invokesMutatingGitThroughRealGitPath,
   REAL_GIT_MUTATION_BAN_REASON,

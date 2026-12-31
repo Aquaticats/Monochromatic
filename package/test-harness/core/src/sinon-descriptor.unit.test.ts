@@ -1,6 +1,6 @@
+import { describe, expect, it, type TestContext, } from '@monochromatic-dev/test-harness-core';
 /** Descriptor conflicts and unsupported mutation families through the public harness. @module */
 import { createSandbox, } from 'sinon';
-import { describe, expect, it, type TestContext, } from '@monochromatic-dev/test-harness-core';
 
 /**
  Captures a deliberately failing nested test without hiding unexpected success.

@@ -9,12 +9,12 @@ import {
   resolve,
 } from 'node:path';
 
-import { usingTempDirectorySync, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { usingTempDirectorySync, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   fixtureConfigPath,

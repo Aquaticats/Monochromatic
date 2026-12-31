@@ -9,12 +9,12 @@ import { spawnSync, } from 'node:child_process';
 import { join, } from 'node:path';
 import { pathToFileURL, } from 'node:url';
 
-import { fixtureGitEnvironment, } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { fixtureGitEnvironment, } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 /**
  Path to the module under test, named as a file URL so the child can import it

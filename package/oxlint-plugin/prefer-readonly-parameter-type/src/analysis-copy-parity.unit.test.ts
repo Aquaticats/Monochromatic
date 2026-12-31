@@ -1,4 +1,9 @@
 import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
   fixtureConfigPath,
   fixtureSourceRoot,
   type OxlintRuleDiagnostic,
@@ -10,12 +15,6 @@ import {
   readFileSync,
 } from 'node:fs';
 import { resolve, } from 'node:path';
-
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 
 /** Fixture source root. */
 const FIXTURES = fixtureSourceRoot({

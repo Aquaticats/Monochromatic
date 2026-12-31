@@ -31,6 +31,8 @@ type Counted = StepRun & { readonly calls: readonly (readonly string[])[]; };
 
  @param status - the status it ends with
 
+ @param unprocessed - what `gh` prints when it is asked for the results GitHub could not process
+
  @returns what the step left and the calls of `gh`
 
  @example
@@ -41,15 +43,17 @@ type Counted = StepRun & { readonly calls: readonly (readonly string[])[]; };
 async function countWith({
   printed,
   status = 0,
+  unprocessed = '',
 }: {
   readonly printed: string;
   readonly status?: number;
+  readonly unprocessed?: string;
 },): Promise<Counted> {
   await using fixture = await createStepFixture();
   await writeRecorder({
     fixture,
     name: 'gh',
-    body: `process.stdout.write(${JSON.stringify(printed,)}); process.exit(${String(status,)});`,
+    body: `const analyses = args.some((word) => word.includes('/analyses?')); process.stdout.write(analyses ? ${JSON.stringify(unprocessed,)} : ${JSON.stringify(printed,)}); process.exit(analyses ? 0 : ${String(status,)});`,
   },);
   const run = await runStepProgram({
     fixture,
@@ -76,9 +80,11 @@ await describe({
       fn: async () => {
         const run = await countWith({ printed: '0\n', },);
         expect(run.status,).toBe(0,);
-        expect(run.calls,).toHaveLength(1,);
         const asked = run.calls
           .flat()
+          .filter(function asksForFindings(word: string,): boolean {
+            return word.includes('/alerts?',);
+          },)
           .join(' ',);
         expect(asked,).toContain('repos/owner/repository/code-scanning/alerts?',);
         expect(asked,).toContain('state=open',);
@@ -97,6 +103,18 @@ await describe({
         expect(run.status,).toBe(1,);
         expect(run.stdout,).toContain(`::error::${String(first + second,)} CodeQL finding(s) are open`,);
         expect(run.stdout,).toContain('https://github.com/owner/repository/security/code-scanning',);
+      },
+    },),
+    it({
+      name: 'ends red and names each part whose newest result GitHub could not process, also when no finding is open',
+      fn: async () => {
+        const part = '/language:rust/most-crates';
+        const run = await countWith({
+          printed: '0\n',
+          unprocessed: `${part}\n`,
+        },);
+        expect(run.status,).toBe(1,);
+        expect(run.stdout,).toContain(`::error::GitHub could not process the newest CodeQL result of ${part}`,);
       },
     },),
     ...[

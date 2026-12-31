@@ -5,13 +5,13 @@
 use super::super::WaveProbe;
 /// Use the player's existing tracks and miniature WAVE header builder.
 use super::{
-    ADPCM,
     Cursor,
     ErrorKind,
     PCM,
     TONE,
     WaveReader,
     prefix,
+    unsupported_wave,
     wave,
 };
 
@@ -121,7 +121,14 @@ fn fallback_owns_every_byte_of_unrecognized_incomplete_empty_and_compressed_inpu
         (b"data", &[0]),
         (b"LIST", b"INFO"),
     ]);
-    for file in [ADPCM, b"other format", b"RIF", &empty, &footer] {
+    let unsupported = unsupported_wave();
+    for file in [
+        unsupported.as_slice(),
+        b"other format",
+        b"RIF",
+        &empty,
+        &footer,
+    ] {
         let WaveProbe::Other(input) = WaveProbe::open(Cursor::new(file), true).expect("probe")
         else {
             panic!("fixture should go to the fallback");

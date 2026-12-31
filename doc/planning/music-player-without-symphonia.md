@@ -14,6 +14,39 @@ The effort estimates that excluded Opus and retained the metadata fallback descr
 - Keep FFmpeg for reference comparisons.
   Remove the player runtime dependency when the replacement covers HE-AAC and HE-AAC v2.
 
+## Standalone playback, 2026-12-31T09:21:52-05:00
+
+The owner asked for progress and an estimate.
+Codex checked a standalone Rust consumer in release mode and added a permanent
+[comparison](../../package/audio-decode/core-rust/src/playback_fixture_tests.rs).
+No owner review of this revision is recorded.
+
+- At 09:15 the consumer decoded and rewound 39 of 39 playable fixtures.
+  The 8 kHz MP3 added in `64e345a3115` accounts for the change in corpus size.
+  On a handle that refused seeks relative to EOF,
+  30 files worked and nine progressive MP4 files needed a different reader.
+- After the held MP4 change in `8d6a64b0ac5`,
+  all 39 played through EOF and rewound with both types of handle.
+  The permanent test compares every sample and the channel count and rate.
+  Both probes rejected `nosound.opus`,
+  `picture-only.mkv` and `picture-only.webm`.
+  These tests leave the bytes available at their declared offsets.
+  The [bounded startup controls](../../package/audio-decode/core-rust/src/mp4_reader_tests.rs)
+  check reads when later data is unavailable.
+- The consumer lockfile contained the application,
+  `monochromatic-audio-decode`,
+  `opus1`,
+  `oxideav-opus`,
+  `rusty-aac-decoder`,
+  `rusty_mp3` and `rusty_vorbis`.
+  The player fallback and the independent File details reader still use Symphonia.
+
+At 09:15 Toronto time Codex estimated four to eight additional hours of active work.
+That estimate used the 3 hours 20 minutes since D202 and the new codec integrations since 08:30.
+It assumes the devices remain available.
+The outstanding metadata migration and per-device speed regressions had no established rate,
+so this was a working estimate with substantial uncertainty.
+
 ## Playback coverage, 2026-12-31T08:27:01-05:00
 
 The owner asked how far the migration had progressed.
@@ -28,7 +61,7 @@ The other files are `nosound.opus` and two picture-only files.
   That includes 3 WAVE,
   5 FLAC,
   10 Ogg or Matroska Opus and 4 MP4 files.
-- `Opened::with_mp4` with the [player adapter](../../package/music-player/truepeak-core/src/mp4_packet_decoder.rs)
+- `Opened::with_mp4` with the then-current `mp4_packet_decoder`
   decoded those same files to the same lengths and another 5 AAC-LC or ALAC files.
   The shared reader therefore covered 27 of 38.
 - The remaining 11 playable files take the fallback reader.
@@ -66,8 +99,9 @@ No owner edits were recorded.
 ## Progressive MP4, 2026-12-31T08:19:55-05:00
 
 The [MP4 reader](../../package/audio-decode/core-rust/src/mp4.rs) now supplies packets for complete supported files.
-The [playback adapter](../../package/music-player/truepeak-core/src/mp4_packet_decoder.rs)
-keeps the current AAC-LC and ALAC codec implementations.
+The `mp4_packet_decoder` adapter then used the existing AAC-LC and ALAC codec implementations.
+Commit `884c2bb6480` retired that adapter on 2026-12-31.
+The [shared reader](../../package/audio-decode/core-rust/src/mp4_playback.rs) now owns both codecs.
 Codex verified the new path against the [previous reader](../../package/audio-decode/core-rust.bench/README.md)
 under the owner's D203 requirement.
 The owner has not reviewed these measurements.

@@ -46,6 +46,7 @@ use rusty_mp3::Mp3Decode;
 /// ```
 use std::io::{
     self,
+    BufRead,
     BufReader,
     ErrorKind,
     Read,
@@ -176,7 +177,7 @@ impl<R: Read + Seek> Probe<R> {
 
 /// Borrow the input until the first nonempty PCM block establishes that this file plays.
 fn prepare<R: Read + Seek>(
-    input: &mut R,
+    input: &mut BufReader<R>,
     origin: u64,
     complete: bool,
 ) -> io::Result<Option<(State, Vec<f32>)>> {
@@ -229,7 +230,7 @@ impl State {
     /// Read until an audible block or the end of the recording.
     fn read<R: Read>(
         &mut self,
-        input: &mut R,
+        input: &mut BufReader<R>,
     ) -> io::Result<Vec<f32>> {
         let layout = self.frames.layout;
         let end = self.timing.end.unwrap_or(u64::MAX);
@@ -239,13 +240,19 @@ impl State {
                 self.ended = true;
                 break;
             }
-            let Some(header) = self.frames.next(input)? else {
-                self.ended = true;
-                break;
-            };
+            // Borrow complete frames directly. A held input may instead require multiple reads.
+            let (header, bytes, direct) =
+                if let Some((parsed, size)) = self.frames.buffered(input.buffer()) {
+                    (parsed, &input.buffer()[..size], size)
+                } else {
+                    let Some(parsed) = self.frames.next(input)? else {
+                        self.ended = true;
+                        break;
+                    };
+                    (parsed, self.frames.packet(), 0)
+                };
             self.index.remember(self.next, self.frames.offset);
             // The checked boundary excludes the MPEG header and any transport checksum.
-            let bytes = self.frames.packet();
             let side = frames::side_start(&header);
             let main = frames::main_start(&header);
             let decoded = self.reservoir.decode(
@@ -254,7 +261,13 @@ impl State {
                 &bytes[side..main],
                 &bytes[main..],
             );
-            self.frames.consume()?;
+            if direct != 0 {
+                // The read-ahead cursor must advance by exactly the borrowed packet.
+                input.consume(direct);
+                self.frames.advance(direct)?;
+            } else {
+                self.frames.consume()?;
+            }
             self.next += 1;
             // Invalid side information drops one packet. The decoder retains its main data
             // so a later valid frame can still refer to the corresponding reservoir bytes.

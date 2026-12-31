@@ -1,18 +1,14 @@
-//! High-efficiency AAC in MP4,
-//! with explicit spectral band replication (SBR)
-//! and optional parametric stereo (PS).
-//! See the StayBlue notice in NOTICE.md.
-//! The container contributes AudioSpecificConfig and whole raw access units.
-//! SBR can double the frame rate and PS can turn a single coded channel into two.
+//! Decode MPEG-4 AAC raw access units from the selected track.
+//! The enclosing reader owns transport headers and packet boundaries.
+//! See the Mata Network notices in NOTICE.md.
 
-// What: Import the byte-level decoder without its Symphonia adapter.
-// Why: The same decoder accepts packets from a future MP4 reader.
-// In TypeScript, `import { AudioSpecificConfig, Decoder as Raw, Ps, Sbr } from "aac-decoder"`.
-use aac_decoder::{
-    AudioSpecificConfig,
-    Decoder as Raw,
-    Ps,
-    Sbr,
+use rusty_aac_decoder::{
+    config::{
+        self,
+        StreamConfig,
+        aot,
+    },
+    decode::Decoder as Raw,
 };
 use std::io::{
     self,
@@ -20,7 +16,7 @@ use std::io::{
 };
 
 /// Frames per channel in the standard full-length AAC core transform.
-pub const CORE_FRAMES: usize = aac_decoder::BLOCK_SAMPLES;
+pub const CORE_FRAMES: usize = 1024;
 
 /// Additional history before a seek,
 /// in milliseconds,
@@ -35,107 +31,142 @@ pub const CORE_FRAMES: usize = aac_decoder::BLOCK_SAMPLES;
 /// Keep the requested output point unchanged.
 pub const EXTRA_SEEK_HISTORY_MS: u32 = 250 - 80;
 
-/// What:
-/// One stream and its restart configuration.
-/// Why:
-/// A seek must discard overlap,
-/// replicated frequencies and stereo history.
-/// In TypeScript,
-/// `type Decoder = { config: Config, raw: Raw, rate: number, channels: number }`.
-pub struct Decoder {
-    config: AudioSpecificConfig,
-    raw: Raw,
-    rate: u32,
-    channels: u16,
-}
-
-/// Translate the packet parser's typed failures into the reader's error channel.
-/// In TypeScript,
-/// `throw new Error(message, { cause: error })`.
-fn packet_error(error: aac_decoder::Error) -> io::Error {
+/// Map an unsupported profile separately from damage to the selected track.
+fn packet_error(error: rusty_aac_decoder::Error) -> io::Error {
     let kind = match error {
-        aac_decoder::Error::Unsupported(_) => ErrorKind::Unsupported,
+        rusty_aac_decoder::Error::Unsupported(_) => ErrorKind::Unsupported,
         _ => ErrorKind::InvalidData,
     };
     return io::Error::new(kind, error);
 }
 
-impl Decoder {
-    /// What:
-    /// Read the configured output clock and layout before the first packet.
-    /// Why:
-    /// Core AAC channels and rate alone describe only the input to SBR and PS.
-    /// In TypeScript,
-    /// `const config = AudioSpecificConfig.parse(extraData)`.
-    pub fn open(extra_data: &[u8]) -> io::Result<Self> {
-        let config = AudioSpecificConfig::parse(extra_data).map_err(packet_error)?;
-        let Sbr::Present {
-            sample_rate: rate,
-        } = config.sbr()
-        else {
+/// What:
+/// The presentation clock derived from MPEG-4 AudioSpecificConfig.
+/// Why:
+/// A container can declare the core rate before spectral band replication (SBR)
+/// and the input width before parametric stereo (PS).
+/// In TypeScript,
+/// `type Layout = { rate: number, channels: number, sbr: boolean }`.
+pub(crate) struct Layout {
+    pub(crate) rate: u32,
+    pub(crate) channels: u16,
+    pub(crate) sbr: bool,
+    config: StreamConfig,
+}
+
+impl Layout {
+    pub(crate) fn parse(extra_data: &[u8]) -> io::Result<Self> {
+        let config = config::parse(extra_data).map_err(packet_error)?;
+        if config.object_type != aot::AAC_LC {
             return Err(io::Error::new(
                 ErrorKind::Unsupported,
-                "HE-AAC needs a signalled output rate",
+                "AAC requires a low-complexity core",
             ));
-        };
-        let width = if config.ps() == Ps::Present {
-            2
+        }
+        let rate = if config.sbr {
+            config.ext_sample_rate
         } else {
-            config.channels()
+            config.sample_rate
         };
-        let channels = u16::try_from(width).map_err(|_| {
-            return io::Error::new(
-                ErrorKind::InvalidData,
-                "HE-AAC channel count is out of range",
-            );
-        })?;
-        if channels == 0 || rate == 0 {
+        if config.sbr
+            && config.sample_rate != rate
+            && config.sample_rate.checked_mul(2) != Some(rate)
+        {
+            return Err(io::Error::new(
+                ErrorKind::Unsupported,
+                "unsupported AAC extension rate",
+            ));
+        }
+        let count = config.channels();
+        if count == 0 || config.sample_rate == 0 {
             return Err(io::Error::new(
                 ErrorKind::InvalidData,
-                "Missing HE-AAC output layout",
+                "missing AAC output layout",
+            ));
+        }
+        // A mono SBR stream can signal PS in the first packet. As in the
+        // decoder's configure_initial, reserve both presentation channels.
+        let width = if config.sbr && count == 1 { 2 } else { count };
+        let channels = u16::try_from(width).map_err(|_| {
+            return io::Error::new(ErrorKind::InvalidData, "AAC channel count is out of range");
+        })?;
+        return Ok(Self {
+            rate,
+            channels,
+            sbr: config.sbr,
+            config,
+        });
+    }
+}
+
+/// What:
+/// Overlap history for one AAC stream and its immutable restart description.
+/// Why:
+/// Resetting a stream must also reset noise synthesis and parametric stereo.
+/// In TypeScript,
+/// `type Decoder = { layout: Layout, raw?: Raw, output: Float32Array }`.
+pub struct Decoder {
+    layout: Layout,
+    raw: Option<Raw>,
+    output: Vec<f32>,
+}
+
+impl Decoder {
+    /// Use the raw decoder because a container already passed a single access unit.
+    /// Sniffing ADTS headers here could consume valid payload bytes.
+    pub fn open(extra_data: &[u8]) -> io::Result<Self> {
+        let layout = Layout::parse(extra_data)?;
+        let raw = Raw::with_stream_config(layout.config.clone()).map_err(packet_error)?;
+        if raw.output_sample_rate() != layout.rate || raw.channels() != usize::from(layout.channels)
+        {
+            return Err(io::Error::new(
+                ErrorKind::InvalidData,
+                "inconsistent AAC output layout",
             ));
         }
         return Ok(Self {
-            raw: Raw::new(&config),
-            config,
-            rate,
-            channels,
+            layout,
+            raw: Some(raw),
+            output: Vec::new(),
         });
     }
 
     /// Sample frames per second,
-    /// including the SBR extension.
+    /// including any spectral band replication.
     pub fn rate(&self) -> u32 {
-        return self.rate;
-    }
-
-    /// What:
-    /// Number of frames per channel in one decoded access unit.
-    /// Why:
-    /// A container computing packet timestamps must count the SBR output,
-    /// including the possibility of SBR at the original sample rate.
-    /// In TypeScript,
-    /// `return coreFrames * (outputRate === coreRate ? 1 : 2)`.
-    pub fn packet_frames(&self) -> u32 {
-        let factor = if self.rate == self.config.sample_rate() {
-            1
-        } else {
-            2
-        };
-        return CORE_FRAMES as u32 * factor;
+        return self.layout.rate;
     }
 
     /// Interleaved output channels,
     /// including any parametric stereo expansion.
     pub fn channels(&self) -> u16 {
-        return self.channels;
+        return self.layout.channels;
     }
 
     /// What:
-    /// Decode all samples,
-    /// then trim in output frames per channel.
+    /// Frames per channel in one decoded access unit.
     /// Why:
-    /// The next packet needs the history of inaudible samples too.
+    /// SBR can double either the standard transform or its 960-sample variant.
+    /// In TypeScript,
+    /// `return coreFrames * (outputRate === coreRate ? 1 : 2)`.
+    pub fn packet_frames(&self) -> u32 {
+        let factor = if self.rate() == self.layout.config.sample_rate {
+            1
+        } else {
+            2
+        };
+        return self.layout.config.frame_length as u32 * factor;
+    }
+
+    /// SBR and parametric stereo need a longer history after a discontinuity.
+    pub fn high_efficiency(&self) -> bool {
+        return self.layout.sbr;
+    }
+
+    /// What:
+    /// Advance all synthesis state before applying packet trims in frames per channel.
+    /// Why:
+    /// A packet discarded as encoder delay still contributes to the first audible frame.
     /// In TypeScript,
     /// `return decoded.slice(front * channels, (frames - back) * channels)`.
     pub fn decode(
@@ -144,44 +175,56 @@ impl Decoder {
         trim_start: u64,
         trim_end: u64,
     ) -> io::Result<Vec<f32>> {
-        return Ok(self.decode_borrowed(packet, trim_start, trim_end)?.to_vec());
+        let raw = match &mut self.raw {
+            Some(decoder) => decoder,
+            None => {
+                let fresh =
+                    Raw::with_stream_config(self.layout.config.clone()).map_err(packet_error)?;
+                self.raw.insert(fresh)
+            }
+        };
+        let decoded = raw.decode(packet, None).map_err(packet_error)?;
+        let width = usize::from(self.channels());
+        let frames = self.packet_frames() as usize;
+        if decoded.sample_rate != self.rate()
+            || decoded.channels != self.channels()
+            || decoded.samples.len() != frames * width
+        {
+            return Err(io::Error::new(
+                ErrorKind::InvalidData,
+                "AAC packet changed the output layout",
+            ));
+        }
+        let front = frames.min(usize::try_from(trim_start).unwrap_or(usize::MAX));
+        let back = (frames - front).min(usize::try_from(trim_end).unwrap_or(usize::MAX));
+        let mut data = decoded.samples;
+        if front != 0 {
+            data.copy_within(front * width..(frames - back) * width, 0);
+        }
+        data.truncate((frames - front - back) * width);
+        return Ok(data);
     }
 
-    /// What:
-    /// Lend the valid part of the interleaved buffer until the next packet.
-    /// Why:
-    /// A consumer applying MP4 edits can copy just the requested frames.
-    /// In TypeScript,
-    /// `return decoded.subarray(start, end)`.
+    /// Lend the decoded samples until the next packet or discontinuity.
     pub fn decode_borrowed(
         &mut self,
         packet: &[u8],
         trim_start: u64,
         trim_end: u64,
     ) -> io::Result<&[f32]> {
-        let samples = self.raw.decode(packet).map_err(packet_error)?;
-        let width = samples.channels();
-        if samples.sample_rate() != self.rate || width != usize::from(self.channels) {
-            return Err(io::Error::new(
-                ErrorKind::InvalidData,
-                "HE-AAC packet changed the output layout",
-            ));
-        }
-        let data = samples.interleaved();
-        let frames = data.len() / width;
-        let front = frames.min(usize::try_from(trim_start).unwrap_or(usize::MAX));
-        let back = (frames - front).min(usize::try_from(trim_end).unwrap_or(usize::MAX));
-        return Ok(&data[front * width..(frames - back) * width]);
+        self.output = self.decode(packet, trim_start, trim_end)?;
+        return Ok(&self.output);
     }
 
     /// What:
-    /// Construct fresh synthesis state from the track configuration.
+    /// Discard history and rebuild it at the first packet of the next seek.
     /// Why:
-    /// No prediction or overlap from before a seek may enter the new position.
+    /// A seek past the end should not allocate state or affect a later seek.
     /// In TypeScript,
-    /// `this.raw = new Raw(this.config)`.
+    /// `this.raw = undefined`.
     pub fn reset(&mut self) {
-        self.raw = Raw::new(&self.config);
+        self.raw = None;
+        self.output.clear();
     }
 }
 

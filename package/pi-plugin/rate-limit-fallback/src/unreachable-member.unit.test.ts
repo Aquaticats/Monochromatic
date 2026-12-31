@@ -4,11 +4,11 @@
  */
 
 import { setImmediate, } from 'node:timers/promises';
+import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import {
   createAssistantMessageEventStream,
 } from '@earendil-works/pi-ai';
 import { streamSimple as streamCompletions, } from '@earendil-works/pi-ai/api/openai-completions';
-import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import extension, { FAILED_REQUEST_HOLD_MS, } from '../dist/final/node/index.mjs';
 import { labelOf, WRITER_TARGETS, } from './member-order-fixture.ts';
 import {

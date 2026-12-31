@@ -9,6 +9,11 @@ import {
   mkdtempDisposable,
   writeFile,
 } from 'node:fs/promises';
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
 import { withEnvironmentVariable, } from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { homedir, } from 'node:os';
@@ -16,11 +21,6 @@ import {
   isAbsolute,
   join,
 } from 'node:path';
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 
 import {
   getSettingsPaths,
