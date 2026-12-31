@@ -218,6 +218,9 @@ and the owner decides those that a listener would notice.
   the `.slint` file gives the name.
 - Raising and lowering a value,
   headings and the focused row of a list reach TalkBack.
+- `FlexboxLayout`,
+  which the trial does not know:
+  no screen used it then.
 - An element can carry a name for tests,
   because Android's tests find what they press by one.
 - An element of a kind it does not know stops the run;
@@ -309,7 +312,12 @@ On 2026-12-31 the files held 759 typed positions,
 212 typed heights and 61 layouts,
 and the owner asked:
 "Are we not using flexbox correctly?"
-A row or column of Slint becomes a `Row` or `Column` of Compose,
+The owner's answer to the numbers:
+"Yes so use flexbox preperly."
+(D214).
+A row,
+a column or a flexbox of Slint becomes a `Row`,
+a `Column` or a `FlowRow` of Compose,
 which grows with its text by itself;
 a typed position stays one,
 and that is what kept the trial's output from looking like ordinary Compose.

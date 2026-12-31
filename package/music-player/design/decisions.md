@@ -7697,3 +7697,32 @@ as the reading of it:
 - Where the two apps differ without such a reason,
   that is a question of its own for each case,
   and neither app's way wins by default.
+
+### D214. Flexbox and layouts place things on every screen (2026-12-31T13:22:55-05:00)
+
+The owner asked "Are we not using flexbox correctly?".
+On that day the desktop's screen files held 759 typed positions and 212 typed heights,
+beside 61 layouts and no flexbox,
+so a larger text did not make its row taller.
+Shown that,
+the owner decided:
+"Yes so use flexbox preperly.
+And slint flexbox has gotten much better."
+
+- `FlexboxLayout` places what stands side by side and may have to wrap;
+  `HorizontalLayout` and `VerticalLayout` place what never wraps.
+  Texts,
+  icons and buttons get no typed position and no typed height.
+- A touch target is a least height of 48,
+  not a height.
+- The long lists keep one exception on their outside:
+  a row out of view does not exist,
+  so Rust has to know its height before it is drawn.
+  Inside a row a layout places things.
+- The Android screens are written from the same files (D211),
+  so the generator has to know `FlexboxLayout` too.
+
+Slint has the element since 1.18.0.
+A wrapping flexbox in a scroll area,
+which looped on 1.17,
+draws on 1.19.1.

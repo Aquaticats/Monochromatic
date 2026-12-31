@@ -1599,12 +1599,9 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
   rows in the right pane,
    each its own scroll container;
    narrow windows show one pane at a time.
-   The switch is an explicit width breakpoint,
-   because the breakpointless wrapping `FlexboxLayout` root created a Slint `Flickable` layout-info loop on Slint 1.17;
-   see `../../../doc/troubleshooting/slint-flickable-flexbox-layout-loop.md`.
-   That speaks only against this pair.
-   Everywhere else texts,
-   icons and buttons are placed by layouts,
+   The switch is an explicit width breakpoint.
+   Texts,
+   icons and buttons are placed by flexboxes and layouts (D214),
    so a larger text makes its row taller by itself;
    only the rows of the long lists get their height from Rust,
    because a row out of view does not exist.
