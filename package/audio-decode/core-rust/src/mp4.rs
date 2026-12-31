@@ -3,10 +3,7 @@
 //! The caller supplies a byte allowance for the movie metadata and a single packet.
 //! An unsupported source can be rewound and offered to the player's general reader.
 
-use crate::mp4_clock::{
-    Clock,
-    Tables,
-};
+use crate::mp4_clock::Clock;
 use std::io::{
     self,
     BufReader,
@@ -26,17 +23,15 @@ mod fragments;
 mod locations;
 #[path = "mp4_root.rs"]
 mod root;
+#[path = "mp4_track.rs"]
+mod track;
 
-use boxes::{
-    child,
-    required,
-    word,
-};
 pub use description::{
     Codec,
     Description,
 };
 use locations::Index;
+use track::rate;
 
 fn invalid(reason: &'static str) -> io::Error {
     return io::Error::new(ErrorKind::InvalidData, reason);
@@ -71,123 +66,6 @@ pub struct Reader<R> {
 pub struct Packet<'a> {
     pub number: u32,
     pub bytes: &'a [u8],
-}
-
-/// What:
-/// Use the handler rather than codec spelling to select the first audio track.
-/// Why:
-/// Tracks can be interleaved,
-/// and an unsupported first song must never silently
-/// turn into another track.
-/// In TypeScript,
-/// `return tracks.find(track => track.handler === "soun")`.
-fn select(movie: &[u8]) -> io::Result<(&[u8], bool)> {
-    let mut audio = None;
-    let mut video = false;
-    let mut fields = movie;
-    while let Some((kind, body)) = boxes::next(&mut fields)? {
-        match &kind {
-            b"trak" => {
-                let media = required(body, b"mdia")?;
-                let handler = required(media, b"hdlr")?;
-                match handler.get(8..12) {
-                    Some(b"soun") if audio.is_none() => audio = Some(body),
-                    Some(b"vide") => video = true,
-                    None => return Err(invalid("short MP4 handler")),
-                    _ => {}
-                }
-            }
-            _ => {}
-        }
-    }
-    return Ok((
-        audio.ok_or_else(|| return unsupported("no MP4 audio track"))?,
-        video,
-    ));
-}
-
-/// Movie and media headers both store creation and modification times
-/// before the time scale.
-/// In version one these fields are 64 bits.
-fn rate(bytes: &[u8]) -> io::Result<u32> {
-    return match bytes.first() {
-        Some(0) => word(bytes, size_of::<u32>() * 3),
-        Some(1) => word(bytes, size_of::<u32>() + size_of::<u64>() * 2),
-        _ => Err(unsupported("unrecognized MP4 header version")),
-    };
-}
-
-impl Track {
-    fn parse(
-        located: root::Movie,
-        packet_limit: usize,
-        metadata_limit: usize,
-    ) -> io::Result<Self> {
-        let movie = located.metadata.as_slice();
-        let extensions = child(movie, b"mvex")?;
-        let (audio, video) = select(movie)?;
-        let media = required(audio, b"mdia")?;
-        let information = required(media, b"minf")?;
-        let references = required(required(information, b"dinf")?, b"dref")?;
-        // ISO/IEC 14496-12 DataEntryUrlBox flag 1 denotes the enclosing file.
-        // Never interpret a different source's offsets as local data.
-        if word(references, 0)? != 0
-            || word(references, 4)? != 1
-            || required(&references[8..], b"url ")? != 1_u32.to_be_bytes()
-        {
-            return Err(unsupported("MP4 audio uses external media"));
-        }
-        let table = required(information, b"stbl")?;
-        if child(table, b"ctts")?.is_some() || child(table, b"senc")?.is_some() {
-            return Err(unsupported(
-                "MP4 audio has composition offsets or encryption",
-            ));
-        }
-        let description = Description::parse(required(table, b"stsd")?)?;
-        let edits = match child(audio, b"edts")? {
-            Some(bytes) => child(bytes, b"elst")?,
-            None => None,
-        };
-        let media_header = required(media, b"mdhd")?;
-        let clock = Tables {
-            movie_rate: rate(required(movie, b"mvhd")?)?,
-            media_rate: rate(media_header)?,
-            output_rate: description.rate,
-            time_to_sample: required(table, b"stts")?,
-            edit_list: edits,
-            itunes_gapless: boxes::gapless(movie)?,
-            pre_skip: u32::from(description.pre_skip),
-        }
-        .build(extensions.is_some())?;
-        let index = if clock.packet_count() == 0 {
-            None
-        } else {
-            let data = located.data.as_ref().ok_or_else(|| return invalid("missing MP4 media"))?;
-            let range = data.start - located.origin..data.end - located.origin;
-            Some(Index::build(table, range, clock.packet_count(), packet_limit)?)
-        };
-        let fragments = if let Some(defaults) = extensions {
-            // tkhd stores the track id immediately after the timestamps,
-            // in the same position as the timescale in mdhd.
-            let selected = rate(required(audio, b"tkhd")?)?;
-            Some(Box::new(fragments::Fragments::new(
-                &located, defaults, selected, &clock, media_header, packet_limit, metadata_limit,
-            )?))
-        } else {
-            if located.at < located.limit && located.limit != u64::MAX {
-                return Err(invalid("MP4 fragment without track defaults"));
-            }
-            None
-        };
-        return Ok(Self {
-            description,
-            clock,
-            index,
-            fragments,
-            origin: located.origin,
-            video,
-        });
-    }
 }
 
 impl<R: Read + Seek> Reader<R> {
@@ -276,21 +154,35 @@ impl<R: Read + Seek> Reader<R> {
     }
 
     pub fn largest_packet_bytes(&self) -> usize {
-        let first = self.track.index.as_ref().map_or(0, |index| return index.largest);
-        return self.track.fragments.as_ref().map_or(first, |state| return first.max(state.largest));
+        let first = self
+            .track
+            .index
+            .as_ref()
+            .map_or(0, |index| return index.largest);
+        return self
+            .track
+            .fragments
+            .as_ref()
+            .map_or(first, |state| return first.max(state.largest));
     }
 
     /// A fragmented movie may omit the duration until its final segment.
     /// The display estimate never limits packet reads or seeks.
     pub fn duration_frames(&self) -> Option<u64> {
-        if let Some(state) = &self.track.fragments && !state.finished() {
+        if let Some(state) = &self.track.fragments
+            && !state.finished()
+        {
             return state.hint;
         }
         return Some(self.clock().frames());
     }
 
     pub(crate) fn fully_indexed(&self) -> bool {
-        return self.track.fragments.as_ref().is_none_or(|state| return state.finished());
+        return self
+            .track
+            .fragments
+            .as_ref()
+            .is_none_or(|state| return state.finished());
     }
 
     /// A zero target returns all priming packets.
@@ -303,7 +195,8 @@ impl<R: Read + Seek> Reader<R> {
         frame: u64,
     ) {
         if let Some(state) = &mut self.track.fragments {
-            state.target = (frame != 0 && frame >= self.track.clock.frames() && !state.finished()).then_some(frame);
+            state.target = (frame != 0 && frame >= self.track.clock.frames() && !state.finished())
+                .then_some(frame);
         }
         self.next = if frame == 0 {
             0
@@ -329,7 +222,11 @@ impl<R: Read + Seek> Reader<R> {
                 self.position = None;
                 state.extend(self.source.get_mut(), &mut self.track.clock)?;
                 if let Some(target) = state.target {
-                    self.next = self.track.clock.packet_at(target).unwrap_or(self.track.clock.packet_count());
+                    self.next = self
+                        .track
+                        .clock
+                        .packet_at(target)
+                        .unwrap_or(self.track.clock.packet_count());
                     if self.next == self.track.clock.packet_count() {
                         continue;
                     }
@@ -342,10 +239,19 @@ impl<R: Read + Seek> Reader<R> {
             return Ok(None);
         }
         let number = self.next;
-        let (start, size) = if let Some(range) = self.track.fragments.as_ref().and_then(|state| return state.get(number)) {
+        let (start, size) = if let Some(range) = self
+            .track
+            .fragments
+            .as_ref()
+            .and_then(|state| return state.get(number))
+        {
             range
         } else {
-            let index = self.track.index.as_ref().ok_or_else(|| return invalid("missing MP4 packet location"))?;
+            let index = self
+                .track
+                .index
+                .as_ref()
+                .ok_or_else(|| return invalid("missing MP4 packet location"))?;
             let (offset, length) = index.get(number);
             (self.track.origin + offset, length)
         };

@@ -270,7 +270,7 @@ fn artwork_and_padding_do_not_consume_the_table_budget() {
             .expect("cover ancestor")
             + payload
             - size_of::<u32>();
-        let size = super::word(&expanded, offset).expect("size") + allowance as u32;
+        let size = super::boxes::word(&expanded, offset).expect("size") + allowance as u32;
         expanded[offset..offset + size_of::<u32>()].copy_from_slice(&size.to_be_bytes());
         payload = offset + size_of::<[u32; 2]>();
     }

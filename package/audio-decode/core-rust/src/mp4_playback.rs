@@ -161,7 +161,8 @@ impl<R: Read + Seek> Playback<R> {
     }
 
     pub(crate) fn duration_secs(&self) -> f64 {
-        return self.reader.duration_frames().unwrap_or(0) as f64 / f64::from(self.reader.description().rate);
+        return self.reader.duration_frames().unwrap_or(0) as f64
+            / f64::from(self.reader.description().rate);
     }
 
     /// What:

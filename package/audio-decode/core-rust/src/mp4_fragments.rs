@@ -3,9 +3,30 @@
 //! Check each selected track run against mdat before publishing any offsets.
 //! Compare FFmpeg n9.1 libavformat/mov.c and the pinned fork's stream.rs.
 
-use super::{boxes::{next, child, required, field, word}, invalid, unsupported, root::{self, Movie}};
+use super::{
+    boxes::{
+        child,
+        field,
+        next,
+        required,
+        word,
+    },
+    invalid,
+    root::{
+        self,
+        Movie,
+    },
+    unsupported,
+};
 use crate::mp4_clock::Clock;
-use std::{collections::HashMap, io::{self, Read, Seek}};
+use std::{
+    collections::HashMap,
+    io::{
+        self,
+        Read,
+        Seek,
+    },
+};
 
 #[path = "mp4_fragment_duration.rs"]
 mod duration;
@@ -31,15 +52,24 @@ struct Pending {
 }
 
 impl Pending {
-    fn timing(&mut self, count: u32, delta: u32) -> io::Result<()> {
+    fn timing(
+        &mut self,
+        count: u32,
+        delta: u32,
+    ) -> io::Result<()> {
         if let Some((length, previous)) = self.times.last_mut()
-            && *previous == delta {
-            *length = length.checked_add(count).ok_or_else(|| return invalid("MP4 run count overflow"))?;
+            && *previous == delta
+        {
+            *length = length
+                .checked_add(count)
+                .ok_or_else(|| return invalid("MP4 run count overflow"))?;
         } else {
             self.times.try_reserve(1).map_err(io::Error::other)?;
             self.times.push((count, delta));
         }
-        self.tick = self.tick.checked_add(u64::from(count) * u64::from(delta))
+        self.tick = self
+            .tick
+            .checked_add(u64::from(count) * u64::from(delta))
             .ok_or_else(|| return invalid("MP4 fragment time overflow"))?;
         return Ok(());
     }
@@ -47,13 +77,18 @@ impl Pending {
     /// The first decode time can be nonzero for an excerpt.
     /// Subsequent
     /// fragments must be continuous on that same time base.
-    fn check_time(&mut self, bytes: &[u8]) -> io::Result<()> {
+    fn check_time(
+        &mut self,
+        bytes: &[u8],
+    ) -> io::Result<()> {
         let time = match word(bytes, 0)? {
             0 if bytes.len() == 8 => u64::from(word(bytes, 4)?),
             0x0100_0000 if bytes.len() == 12 => u64::from_be_bytes(field(bytes, 4)?),
             _ => return Err(invalid("invalid MP4 fragment decode time")),
         };
-        let origin = self.origin_tick.get_or_insert(if self.number == 0 { time } else { 0 });
+        let origin = self
+            .origin_tick
+            .get_or_insert(if self.number == 0 { time } else { 0 });
         if time.checked_sub(*origin) != Some(self.tick) {
             return Err(unsupported("discontinuous MP4 fragment time"));
         }
@@ -110,27 +145,60 @@ impl Fragments {
             return Err(invalid("missing MP4 audio track defaults"));
         }
         let movie_rate = super::rate(required(&movie.metadata, b"mvhd")?)?;
-        let hint = duration::hint(clock, selected, &movie.indices, movie.limit, extensions, movie_rate, media_header)?;
+        let hint = duration::hint(
+            clock,
+            selected,
+            &movie.indices,
+            movie.limit,
+            extensions,
+            movie_rate,
+            media_header,
+        )?;
         return Ok(Self {
-            tracks, selected, origin: movie.origin, at: movie.at, limit: movie.limit,
-            origin_tick: None, packet_limit, allowance, runs: Vec::new(),
-            largest: 0, hint, target: None,
+            tracks,
+            selected,
+            origin: movie.origin,
+            at: movie.at,
+            limit: movie.limit,
+            origin_tick: None,
+            packet_limit,
+            allowance,
+            runs: Vec::new(),
+            largest: 0,
+            hint,
+            target: None,
         });
     }
 
-    pub(super) fn get(&self, number: u32) -> Option<(u64, usize)> {
-        let index = self.runs.partition_point(|entry| return entry.first <= number);
-        return index.checked_sub(1).map(|i| return self.runs[i].get(number));
+    pub(super) fn get(
+        &self,
+        number: u32,
+    ) -> Option<(u64, usize)> {
+        let index = self
+            .runs
+            .partition_point(|entry| return entry.first <= number);
+        return index
+            .checked_sub(1)
+            .map(|i| return self.runs[i].get(number));
     }
 
     pub(super) fn finished(&self) -> bool {
         return self.at >= self.limit;
     }
 
-    fn parse(&self, mut boxes: &[u8], at: u64, clock: &Clock) -> io::Result<Pending> {
+    fn parse(
+        &self,
+        mut boxes: &[u8],
+        at: u64,
+        clock: &Clock,
+    ) -> io::Result<Pending> {
         let mut pending = Pending {
-            number: clock.packet_count(), largest: 0, runs: Vec::new(), times: Vec::new(),
-            tick: clock.ticks(), origin_tick: self.origin_tick,
+            number: clock.packet_count(),
+            largest: 0,
+            runs: Vec::new(),
+            times: Vec::new(),
+            tick: clock.ticks(),
+            origin_tick: self.origin_tick,
         };
         let mfhd = required(boxes, b"mfhd")?;
         if mfhd.len() != size_of::<[u32; 2]>() || word(mfhd, 0)? != 0 {
@@ -146,8 +214,12 @@ impl Fragments {
             let head = required(body, b"tfhd")?;
             let track = word(head, 4)?;
             let selected = track == self.selected;
-            let defaults = self.tracks.get(&track).ok_or_else(|| return invalid("unknown MP4 track fragment"))?;
-            let mut state = runs::Track::parse(head, defaults, selected, self.origin, at, implicit)?;
+            let defaults = self
+                .tracks
+                .get(&track)
+                .ok_or_else(|| return invalid("unknown MP4 track fragment"))?;
+            let mut state =
+                runs::Track::parse(head, defaults, selected, self.origin, at, implicit)?;
             if selected {
                 if child(body, b"senc")?.is_some() {
                     return Err(unsupported("encrypted MP4 track fragment"));
@@ -212,7 +284,9 @@ impl Fragments {
                             floor = data.body.start;
                             end = data.body.end;
                         }
-                        b"moof" | b"moov" | b"ftyp" => return Err(invalid("missing MP4 fragment data")),
+                        b"moof" | b"moov" | b"ftyp" => {
+                            return Err(invalid("missing MP4 fragment data"));
+                        }
                         _ => {}
                     }
                 }
@@ -220,7 +294,9 @@ impl Fragments {
                     return Err(invalid("MP4 fragment packet outside media data"));
                 }
             }
-            self.runs.try_reserve(pending.runs.len()).map_err(io::Error::other)?;
+            self.runs
+                .try_reserve(pending.runs.len())
+                .map_err(io::Error::other)?;
             clock.extend(&pending.times)?;
             self.at = at;
             self.origin_tick = pending.origin_tick;

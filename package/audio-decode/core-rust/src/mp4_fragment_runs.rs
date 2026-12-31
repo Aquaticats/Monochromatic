@@ -3,8 +3,18 @@
 //! The base for an implicit offset follows the previous track fragment.
 //! A later trun without a data offset starts where the previous run finished.
 
-use super::{Defaults, Pending};
-use crate::mp4::{invalid, unsupported, boxes::{word, field}};
+use super::{
+    Defaults,
+    Pending,
+};
+use crate::mp4::{
+    boxes::{
+        field,
+        word,
+    },
+    invalid,
+    unsupported,
+};
 use std::io;
 
 // ISO/IEC 14496-12 section 8.8.7, Track Fragment Header Box.
@@ -53,14 +63,23 @@ pub(super) struct Run {
 }
 
 impl Run {
-    pub(super) fn get(&self, number: u32) -> (u64, usize) {
+    pub(super) fn get(
+        &self,
+        number: u32,
+    ) -> (u64, usize) {
         let relative = number - self.first;
         if self.offsets.is_empty() {
-            return (self.start + u64::from(relative) * u64::from(self.width), self.width as usize);
+            return (
+                self.start + u64::from(relative) * u64::from(self.width),
+                self.width as usize,
+            );
         }
         let index = relative as usize;
         let before = self.offsets[index];
-        return (self.start + before, (self.offsets[index + 1] - before) as usize);
+        return (
+            self.start + before,
+            (self.offsets[index + 1] - before) as usize,
+        );
     }
 }
 
@@ -78,18 +97,26 @@ impl Track {
         if flags & !(BASE | DESCRIPTION | DURATION | SIZE | FLAGS | EMPTY | MOOF) != 0 {
             return Err(unsupported("unknown MP4 fragment header flags"));
         }
-        let mut fields = head.get(8..).ok_or_else(|| return invalid("short MP4 fragment header"))?;
+        let mut fields = head
+            .get(8..)
+            .ok_or_else(|| return invalid("short MP4 fragment header"))?;
         let base = if flags & BASE != 0 {
             let value = u64::from_be_bytes(field(fields, 0)?);
             fields = &fields[size_of::<u64>()..];
-            origin.checked_add(value).ok_or_else(|| return invalid("MP4 fragment base overflow"))?
+            origin
+                .checked_add(value)
+                .ok_or_else(|| return invalid("MP4 fragment base overflow"))?
         } else if flags & MOOF != 0 {
             moof
         } else {
             implicit
         };
         let mut read = |mask, default| {
-            return if flags & mask == 0 { Ok(default) } else { take(&mut fields) };
+            return if flags & mask == 0 {
+                Ok(default)
+            } else {
+                take(&mut fields)
+            };
         };
         let description = read(DESCRIPTION, defaults.description)?;
         let duration = read(DURATION, defaults.duration)?;
@@ -98,7 +125,14 @@ impl Track {
         if !fields.is_empty() || (selected && description != 1) {
             return Err(unsupported("unexpected MP4 fragment description"));
         }
-        return Ok(Self {base, next: base, duration, size, empty: flags & EMPTY != 0, selected});
+        return Ok(Self {
+            base,
+            next: base,
+            duration,
+            size,
+            empty: flags & EMPTY != 0,
+            selected,
+        });
     }
 
     /// What:
@@ -119,12 +153,14 @@ impl Track {
         let count = take(&mut body)?;
         if flags & !(VERSION_ONE | DATA_OFFSET | FIRST_FLAGS | ROW) != 0
             || flags & FIRST_FLAGS != 0 && flags & FLAGS_ROW != 0
-            || self.empty && count > 0 {
+            || self.empty && count > 0
+        {
             return Err(unsupported("unsupported MP4 track run flags"));
         }
         let start = if flags & DATA_OFFSET != 0 {
             let relative = i64::from(take(&mut body)? as i32);
-            self.base.checked_add_signed(relative)
+            self.base
+                .checked_add_signed(relative)
                 .ok_or_else(|| return invalid("MP4 fragment offset overflow"))?
         } else {
             self.next
@@ -148,7 +184,9 @@ impl Track {
             return Err(invalid("missing MP4 fragment sample size"));
         }
         if self.selected && variable {
-            offsets.try_reserve_exact(count as usize + 1).map_err(io::Error::other)?;
+            offsets
+                .try_reserve_exact(count as usize + 1)
+                .map_err(io::Error::other)?;
             offsets.push(0);
         }
         if self.selected && flags & DURATION_ROW == 0 {
@@ -174,24 +212,40 @@ impl Track {
                         offsets.push(bytes);
                     }
                 }
-                if self.selected && flags & COMPOSITION != 0 && word(row, width - size_of::<u32>())? != 0 {
+                if self.selected
+                    && flags & COMPOSITION != 0
+                    && word(row, width - size_of::<u32>())? != 0
+                {
                     return Err(unsupported("nonzero MP4 audio composition offset"));
                 }
             }
         }
-        self.next = start.checked_add(bytes)
+        self.next = start
+            .checked_add(bytes)
             .ok_or_else(|| return invalid("MP4 fragment data overflow"))?;
         if self.selected {
             if largest as usize > packet_limit {
                 return Err(unsupported("oversized MP4 fragment packet"));
             }
-            if pending.runs.last().is_some_and(|last| return last.end > start) {
+            if pending
+                .runs
+                .last()
+                .is_some_and(|last| return last.end > start)
+            {
                 return Err(invalid("overlapping MP4 audio runs"));
             }
             pending.largest = pending.largest.max(largest as usize);
             pending.runs.try_reserve(1).map_err(io::Error::other)?;
-            pending.runs.push(Run {first: pending.number, start, end: self.next, width: self.size, offsets});
-            pending.number = pending.number.checked_add(count)
+            pending.runs.push(Run {
+                first: pending.number,
+                start,
+                end: self.next,
+                width: self.size,
+                offsets,
+            });
+            pending.number = pending
+                .number
+                .checked_add(count)
                 .ok_or_else(|| return invalid("too many MP4 fragment samples"))?;
         }
         return Ok(());
