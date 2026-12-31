@@ -1,0 +1,79 @@
+# monochromatic-empty-home
+
+Gives a Rust test process an empty home and folder set before `main`,
+and removes the fresh folder when the process ends.
+
+EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE.
+
+A test binary takes the crate in with one line:
+
+```rust
+// package/<name>/<crate>/tests/empty_home.rs
+use monochromatic_empty_home as _;
+```
+
+Before `main`,
+one static constructor in the platform's init section
+(`.init_array` on Linux,
+`__DATA,__mod_init_func` on macOS,
+`.CRT$XCU` on Windows) creates one fresh folder and sets:
+
+- `HOME` and `USERPROFILE` to one empty folder inside it;
+- `XDG_CACHE_HOME`,
+  `XDG_CONFIG_HOME`,
+  `XDG_DATA_HOME`,
+  `XDG_STATE_HOME` and `XDG_RUNTIME_DIR` to their own empty folders inside it;
+- `TMPDIR`,
+  `TMP` and `TEMP` to one empty folder inside it.
+
+It removes `DBUS_SESSION_BUS_ADDRESS`.
+It keeps `CARGO_HOME` and `RUSTUP_HOME` pointing at the real folders,
+also when they were not set before,
+by deriving `.cargo` and `.rustup` from the real home.
+The fresh folder lies under Cargo's test temporary folder when it is known at run time and its path leaves room for a socket path under `XDG_RUNTIME_DIR`,
+otherwise under the real temporary folder.
+A child process,
+including the same test binary started again,
+inherits the test's home and creates none of its own.
+A process started with `--list` creates no folder.
+A killed process leaves only its fresh folder.
+The fresh folder is removed when the process ends,
+also after a failed test.
+
+A test that needs something real in the account home names it with:
+
+```rust
+// package/<name>/<crate>/tests/empty_home.rs
+use monochromatic_empty_home::real_home_path;
+
+let gitconfig = real_home_path(".gitconfig");
+```
+
+## How a crate uses it
+
+Add it as a development dependency:
+
+```toml
+# package/<name>/<crate>/Cargo.toml
+[dev-dependencies]
+monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
+```
+
+## Tests
+
+The crate's own integration tests start its test binary as a child and check the environment from outside:
+the empty home and folders,
+the session bus removal,
+the real tool folders,
+the fresh folder's location and short path,
+socket binding under the 107-byte Unix limit,
+removal after passing and failing processes,
+the folder a killed process leaves,
+inheritance by child processes,
+`--list` runs,
+and `real_home_path`.
+
+## Licence
+
+LGPL-3.0-or-later.
+The two texts a dependent of this crate needs are in `LICENSES/`.
