@@ -172,7 +172,10 @@ pub fn sync_tools(
         if !applies_to_family(&tool.declaration.os, ctx.host.family) {
             continue;
         }
-        if reused.as_ref().is_some_and(|account| return account.ids.contains(&tool.declaration.id)) {
+        if reused
+            .as_ref()
+            .is_some_and(|account| return account.ids.contains(&tool.declaration.id))
+        {
             continue;
         }
         let selected: bool = match only {

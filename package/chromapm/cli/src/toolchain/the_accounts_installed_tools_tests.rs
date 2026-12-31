@@ -52,8 +52,7 @@ use super::the_accounts_installed_tools::{
 use super::the_programs_a_finished_install_recorded::write_the_programs_the_install_placed;
 
 /// The digest a test writes into a completion marker.
-const A_TEST_SHA256: &str =
-    "0000000000000000000000000000000000000000000000000000000000000000";
+const A_TEST_SHA256: &str = "0000000000000000000000000000000000000000000000000000000000000000";
 
 /// What:
 /// The toolchain store the account's home holds.
@@ -175,7 +174,10 @@ fn tree_of(root: &Path) -> BTreeMap<PathBuf, TreeEntry> {
                 entries.insert(relative, TreeEntry::Dir);
                 pending.push(path);
             } else {
-                entries.insert(relative, TreeEntry::File(fs::read(&path).expect("file bytes")));
+                entries.insert(
+                    relative,
+                    TreeEntry::File(fs::read(&path).expect("file bytes")),
+                );
             }
         }
     }
@@ -189,7 +191,10 @@ fn artifact_url(tool: &LockedTool) -> String {
             return artifact.url.clone();
         }
     }
-    panic!("the sample lock holds a linux-x64 artifact for {}", tool.declaration.id);
+    panic!(
+        "the sample lock holds a linux-x64 artifact for {}",
+        tool.declaration.id
+    );
 }
 
 /// Makes the account's finished cargo:monochromatic-chromapm copy ready to reuse.
@@ -320,7 +325,8 @@ fn a_broken_account_tool_counts_as_absent_and_is_fetched() {
     let account_root: PathBuf = account_root_of(&account_home);
     finish_third_party_archive(&account_root, "node", "1.2.3", "node");
     finish_third_party_archive(&account_root, "uv", "1.2.3", "uv");
-    let uv_directory: PathBuf = tool_install_dir(&account_root, "uv", "1.2.3").expect("a version path");
+    let uv_directory: PathBuf =
+        tool_install_dir(&account_root, "uv", "1.2.3").expect("a version path");
     fs::remove_file(uv_directory.join("release-folder").join("uv"))
         .expect("remove the recorded program");
     let lock: Lock = lock_of(&rig, &["node", "uv"]);
@@ -345,8 +351,7 @@ fn one_tool_there_and_one_missing_fetches_only_the_missing_one() {
     let account_home: PathBuf = rig._directory.path().join("account-home");
     let account_root: PathBuf = account_root_of(&account_home);
     finish_third_party_archive(&account_root, "node", "1.2.3", "node");
-    rig.runner
-        .on("cargo binstall", fake_binstall(&["fd"]));
+    rig.runner.on("cargo binstall", fake_binstall(&["fd"]));
     let lock: Lock = lock_of(&rig, &["node", "cargo:fd-find"]);
     let (env, scope): (EnvMap, Scope) = scope_with_account(&rig, &account_home);
     let ctx: Context = context_of(&rig, &scope, &env, &lock);
@@ -372,7 +377,10 @@ fn one_tool_there_and_one_missing_fetches_only_the_missing_one() {
     let fd_in_store: PathBuf = version_directory(&scope.toolchain_root, "fd-find", "1.2.3")
         .join("bin")
         .join("fd");
-    assert!(fd_in_store.is_file(), "the missing tool landed in the data folder");
+    assert!(
+        fd_in_store.is_file(),
+        "the missing tool landed in the data folder"
+    );
     let node_target: PathBuf =
         fs::read_link(scope.exposure_dir.join("node")).expect("the node link");
     assert!(
@@ -403,8 +411,12 @@ fn a_launcher_whose_account_copy_was_pruned_names_the_accounts_cleanup_and_the_r
     let record: LaunchRecord =
         parse_record(&fs::read_to_string(record_path(&launcher)).expect("the record"))
             .expect("a record");
-    fs::remove_dir_all(version_directory(&account_root, "monochromatic-chromapm", "1.2.3"))
-        .expect("the account cleanup removes the version");
+    fs::remove_dir_all(version_directory(
+        &account_root,
+        "monochromatic-chromapm",
+        "1.2.3",
+    ))
+    .expect("the account cleanup removes the version");
     let advice: String = super::launcher_current_link::missing_program_advice(
         super::launcher_current_link::MissingProgram {
             tool_id: &record.tool_id,
