@@ -292,8 +292,8 @@ pub(super) fn sniff_channel_order(map: &mut [Tag]) -> u64 {
             pos: e2c[k].aac_position,
         };
     }
-    // What: `layout` is the accumulated channel-mask bits,
-    // returned as the tail expression of `sniff_channel_order`.
+    // What: `return layout;` hands the accumulated channel-mask bits back
+    // to the caller explicitly, with a semicolon.
     // Why: `OutputConfig::configure` stores this mask in `oc.mask`;
     // zero above meant the sniff failed and the map stayed in program order.
     // In TS you'd write (pseudocode):
