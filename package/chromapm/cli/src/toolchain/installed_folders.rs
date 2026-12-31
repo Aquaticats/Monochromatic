@@ -412,7 +412,6 @@ pub(in crate::toolchain::installed_folders) fn write_the_entry(
 /// }
 /// ```
 pub fn record_this_scope(scope: &Scope) -> Result<(), ToolchainError> {
-    the_first_run_hold::write_if_record_absent(scope)?;
     let lock_text: Option<String> = match fs::read_to_string(&scope.lock_file) {
         Ok(text) => Some(text),
         Err(error) if error.kind() == ErrorKind::NotFound => None,

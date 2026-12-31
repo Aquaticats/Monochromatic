@@ -104,18 +104,34 @@ fn add_version_paths(
         let Ok(kind) = tool.file_type() else {
             continue;
         };
-        if !kind.is_dir() {
+        if !kind.is_dir() || tool.file_name() == "downloads" {
             continue;
         }
-        let Ok(version_folders) = fs::read_dir(tool.path()) else {
+        let nested: bool = tool.file_name() == "cargo";
+        let Ok(children) = fs::read_dir(tool.path()) else {
             continue;
         };
-        for version in version_folders.flatten() {
-            let Ok(version_kind) = version.file_type() else {
+        for child in children.flatten() {
+            let Ok(child_kind) = child.file_type() else {
                 continue;
             };
-            if version_kind.is_dir() {
-                versions.insert(path_text(&version.path()));
+            if !child_kind.is_dir() {
+                continue;
+            }
+            if nested {
+                let Ok(version_folders) = fs::read_dir(child.path()) else {
+                    continue;
+                };
+                for version in version_folders.flatten() {
+                    let Ok(version_kind) = version.file_type() else {
+                        continue;
+                    };
+                    if version_kind.is_dir() {
+                        versions.insert(path_text(&version.path()));
+                    }
+                }
+            } else {
+                versions.insert(path_text(&child.path()));
             }
         }
     }

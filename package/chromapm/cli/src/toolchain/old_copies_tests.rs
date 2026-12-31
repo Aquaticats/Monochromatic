@@ -126,7 +126,14 @@ impl Scene {
             tools,
         };
         fs::write(&rig.scope.plan_file, GIT_PLAN).expect("write the plan");
-        fs::write(&rig.scope.lock_file, render_lock(&lock)).expect("write the lock");
+        let signed: String = render_lock(&lock);
+        fs::write(&rig.scope.lock_file, &signed).expect("write the lock");
+        super::installed_folders::record_folder(
+            &rig.scope.state_dir,
+            &rig.scope.root,
+            Some(&signed),
+        )
+        .expect("record the scope's folder");
         rig.runner.on("cargo binstall", fake_binstall(&[GIT_BIN]));
         return Scene {
             rig,
@@ -1303,6 +1310,10 @@ fn malformed_cargo_ownership_keeps_the_installed_program() {
 #[test]
 fn the_first_cleanup_keeps_an_old_copy_until_yes_is_asked() {
     let scene = Scene::new();
+    fs::remove_dir_all(super::installed_folders::installed_folders_root(
+        &scene.rig.scope.state_dir,
+    ))
+    .expect("no folder record yet");
     scene.write_old_copy();
     scene.install_managed("0.4.5");
     let plans = plan_old_copies(&scene.context(), &[]);
