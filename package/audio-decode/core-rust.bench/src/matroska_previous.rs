@@ -4,6 +4,7 @@
 //! The tests request the same audible frames from each arm.
 
 use super::Case;
+use crate::previous_clock::ticks_from_frames;
 use std::io::Cursor;
 use symphonia::core::{
     codecs::audio::{
@@ -24,7 +25,6 @@ use symphonia::core::{
     },
 };
 use truepeak_core::TruePeakMeter;
-use truepeak_core::held_container::ticks_from_frames;
 
 /// What:
 ///     Open the real in-memory input with the same probe,

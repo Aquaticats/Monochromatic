@@ -4,6 +4,10 @@
 //! decoder reset
 //! and shared pre-roll and output trimming rules.
 
+use crate::previous_clock::{
+    frames_from_ticks,
+    ticks_from_frames,
+};
 use std::io::Cursor;
 use symphonia::core::{
     codecs::audio::{
@@ -24,16 +28,10 @@ use symphonia::core::{
         Timestamp,
     },
 };
-use truepeak_core::{
-    held_container::{
-        frames_from_ticks,
-        ticks_from_frames,
-    },
-    seek_to_the_place::{
-        SeeksByFrame,
-        drop_before_the_place,
-        seek_to_before_the_place,
-    },
+use truepeak_core::seek_to_the_place::{
+    SeeksByFrame,
+    drop_before_the_place,
+    seek_to_before_the_place,
 };
 
 /// Keep a single opened track for repeated jumps on the old player path.
