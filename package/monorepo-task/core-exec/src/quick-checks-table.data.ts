@@ -397,8 +397,7 @@ export const QUICK_CHECKS: readonly QuickCheck[] = [
     calledBy: [
       'pnpm-lock.yaml',
       'sandbox-deps.json',
-      'pnpm-workspace.yaml',
-      '**/package.json',
+      'package/monorepo-task/pants-build/src/',
     ],
     runs: [CHECK_BUILDS_COMMAND,],
   },

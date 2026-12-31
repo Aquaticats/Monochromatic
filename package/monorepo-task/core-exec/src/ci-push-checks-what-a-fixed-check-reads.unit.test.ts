@@ -756,6 +756,46 @@ await describe({
       ],
     },),
     describe({
+      name: 'the sandbox-deps drift check',
+      children: [
+        it({
+          name: 'starts for a changed lock, manifest or generator and leaves other changes out',
+          fn: async () => {
+            /**
+             Each changed path and whether it starts the check.
+             */
+            const cases: readonly (readonly [string, boolean])[] = [
+              ['pnpm-lock.yaml', true,],
+              ['sandbox-deps.json', true,],
+              ['package/monorepo-task/pants-build/src/sandbox.ts', true,],
+              ['doc/notes.md', false,],
+              ['package/logger/core/src/wait.ts', false,],
+            ];
+            for (const [path, run,] of cases) {
+              /**
+               What the check chooser decides for that one changed path.
+               */
+              const decisions = await decisionsOf({
+                checkIds: ['sandbox-deps-drift',],
+                paths: [path,],
+                textAt: async function noText() {
+                  return '';
+                },
+              },);
+              expect({
+                path,
+                run: decisions.get('sandbox-deps-drift',)
+                  ?.run,
+              },).toStrictEqual({
+                path,
+                run,
+              },);
+            }
+          },
+        },),
+      ],
+    },),
+    describe({
       name: 'the recorded range of run 51918901939',
       children: [
         it({

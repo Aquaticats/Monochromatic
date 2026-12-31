@@ -1,9 +1,9 @@
 /**
- The four drift checks of the one push-checks workflow: the programs each one runs, and the sentence that repairs what it
+ The five drift checks of the one push-checks workflow: the programs each one runs, and the sentence that repairs what it
  finds.
 
  The replaced `advisory-core.yml` printed its remedy as an `::error::` annotation from the same shell step that ran the
- check. A new workflow file's step budget is two code lines and no shell construct, so the four checks and their remedies
+ check. A new workflow file's step budget is two code lines and no shell construct, so the five checks and their remedies
  live here, and what is checked is that each one runs the commands the replaced step ran, in order.
 
  @module
@@ -49,7 +49,7 @@ await describe({
       name: 'DRIFT_CHECKS',
       children: [
         it({
-          name: 'names the four checks the check chooser selected, each with the commands its replaced step ran and a remedy that names the task that repairs it',
+          name: 'names the five checks the check chooser selected, each with the commands its replaced step ran and a remedy that names the task that repairs it',
           fn: async () => {
             expect(DRIFT_CHECKS.map(function nameOf(check,): string {
               return check.name;
@@ -58,6 +58,7 @@ await describe({
               'toolchain-plan-and-lock',
               'local-file-outputs',
               'pnpr-server-config',
+              'sandbox-deps-manifest',
             ],);
             for (const check of DRIFT_CHECKS) {
               expect(check.commands.length,).toBeGreaterThan(0,);
@@ -101,6 +102,20 @@ await describe({
               file: 'pants',
               args: ['--no-pantsd', 'export-codegen', '//package/config/pnpr:check.config',],
             },],);
+          },
+        },),
+        it({
+          name: 'compares sandbox-deps.json with the manifest built from pnpm-lock.yaml without a build, and names the task that writes the manifest',
+          fn: async () => {
+            /**
+             The sandbox-deps drift check.
+             */
+            const check = checkNamed({ name: 'sandbox-deps-manifest', },);
+            expect(check.commands,).toStrictEqual([{
+              file: 'node',
+              args: ['package/monorepo-task/pants-build/src/generate.ts', '--check',],
+            },],);
+            expect(check.remedy,).toContain('//package/monorepo-task/pants-build:write.sandbox-deps',);
           },
         },),
         it({
