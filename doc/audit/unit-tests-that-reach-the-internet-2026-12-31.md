@@ -191,6 +191,8 @@ and a non-root login together with `SUDO_UID` (`package/wg/cli-quicker`).
     npm still asks DNS for the registry before installing the local files.
   - Shortest mend:
     pass `--offline` to that `npm install`.
+  - Mended by commit `4471ffc1751`,
+    which also passes `--no-update-notifier`.
 - `package/oxlint-plugin/prefer-readonly-parameter-type/src/external-consumer.unit.test.ts`:
   - program `pnpm`,
     public IPv4 and IPv6 on ports 53 and 443;
@@ -203,6 +205,8 @@ and a non-root login together with `SUDO_UID` (`package/wg/cli-quicker`).
   - Shortest mend:
     seed the consumer's install from the workspace store
     (`pnpm install --offline` with the store the checkout already holds).
+  - Mended by commits `e6eaf76e431` and `0d485f834e9`,
+    which link the consumer's dependencies from the checkout's `node_modules` instead.
 - `package/typeface/aquaticat/src/build-font-woff2.unit.test.ts`:
   - program `uv`,
     public IPv4 on port 53,
@@ -228,6 +232,8 @@ and a non-root login together with `SUDO_UID` (`package/wg/cli-quicker`).
   - Shortest mend:
     point the CLI at a resolver that answers NXDOMAIN for `.invalid`,
     or let this case call the exported `generateAllowedIpsWithLookup` seam with a stand-in resolver.
+  - Mended by commit `e6eaf76e431`,
+    which gives the started command a preload whose lookup answers `ENOTFOUND`.
 - `package/config/sudo-request-notice/src/how-long-the-login-step-holds-sudo-up.unit.test.ts`:
   - program `cargo`,
     public IPv4 on port 53,
