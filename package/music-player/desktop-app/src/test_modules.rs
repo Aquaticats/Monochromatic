@@ -417,6 +417,11 @@ mod ui_rows_of_a_walk_tests;
 #[path = "ui_picker_behaviour_tests.rs"]
 mod ui_picker_behaviour_tests;
 
+/// What a person sees on the folder picker's letter rail while the folder names scroll (D206).
+#[cfg(test)]
+#[path = "ui_picker_rail_follow_tests.rs"]
+mod ui_picker_rail_follow_tests;
+
 /// The Flatpak's change of zbus fits the zbus this app is built with.
 #[cfg(all(test, target_os = "linux"))]
 #[path = "flatpak_patch_of_zbus_tests.rs"]
