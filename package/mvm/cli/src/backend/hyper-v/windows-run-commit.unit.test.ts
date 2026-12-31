@@ -54,6 +54,7 @@ import {
   windowsRunCommitScriptBytes,
   windowsRunCommitSetupScript,
   WINDOWS_RUN_COMMIT_GIT_CONFIG_PATH,
+  WINDOWS_RUN_COMMIT_GIT_CONFIG_TEXT,
   WINDOWS_RUN_COMMIT_REPOSITORY_DIR,
 } from '../../../dist/final/node/index.mjs';
 import { copyGitRepository, } from '../../fixture.git-repository.ts';
@@ -410,9 +411,7 @@ await describe({
           "'reset', '--hard', '--quiet'",
           "'clean', '--force', '-d', '--quiet'",
           'rev-parse HEAD',
-          'core.longpaths=true',
-          'core.symlinks=true',
-          'core.autocrlf=false',
+          `[IO.File]::WriteAllText($c, "${WINDOWS_RUN_COMMIT_GIT_CONFIG_TEXT}")`,
           'GIT_CONFIG_GLOBAL',
           'GIT_CONFIG_NOSYSTEM',
           'GIT_TERMINAL_PROMPT',
