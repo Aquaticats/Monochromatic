@@ -33,6 +33,7 @@ checks and measurements live in the round's report.
   folders are in view (D206).
 - `uniffi_ffi` (feature `uniffi`):
   `rail_indices_for` builds the rail in one call with each cell naming its names by position in the input list,
+  `rail_indices_for_initials` builds the same rail from one leading character per name packed into one string,
   `folded_latin_initial` answers the accented-Latin folding rule from a name string,
   and `rail_offset_showing_letters` exposes the follow rule to Kotlin.
 

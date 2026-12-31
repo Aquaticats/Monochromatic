@@ -74,12 +74,12 @@ use crate::rail_follow::RailLetterPlace;
 /// `pub struct RailCellIndices { key, label, name_indices }` is one rail cell whose names are input positions.
 /// Why:
 /// UniFFI records cross the boundary by value,
-/// so carrying positions instead of strings avoids keeping a second copy of every folder name in the generated Kotlin
-/// objects.
+/// so carrying packed positions instead of strings avoids keeping a second copy of every folder name in the generated
+/// Kotlin objects.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RailCellIndices = { key: string; label: string; nameIndices: number[] };
+/// type RailCellIndices = { key: string; label: string; nameIndices: Uint8Array };
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
 pub struct RailCellIndices {
@@ -88,8 +88,9 @@ pub struct RailCellIndices {
     /// Glyph shown on the rail button.
     pub label: String,
     /// Positions of the names in the caller's input list,
-    ///  in library order.
-    pub name_indices: Vec<u32>,
+    ///  in library order,
+    ///  each as four little-endian bytes.
+    pub name_indices: Vec<u8>,
 }
 
 /// What:
@@ -147,10 +148,22 @@ fn shared_records(indexed: Vec<crate::folder_rail::RailSectionIndices>) -> Vec<R
         // ```
         let mut cells: Vec<RailCellIndices> = Vec::with_capacity(section.cells.len());
         for cell in section.cells {
+            // What:     `encoded_indices` writes each `u32` name position as four little-endian bytes.
+            // Why:      a byte array crosses UniFFI without boxing 10,000 unsigned integers into Kotlin objects.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const encodedIndices = new Uint8Array(cell.nameIndices.length * 4);
+            // cell.nameIndices.forEach((value, i) => { /* write little-endian */ });
+            // ```
+            let mut encoded_indices: Vec<u8> = Vec::with_capacity(cell.name_indices.len() * 4);
+            for index in cell.name_indices {
+                encoded_indices.extend_from_slice(&index.to_le_bytes());
+            }
             cells.push(RailCellIndices {
                 key: cell.key,
                 label: cell.label,
-                name_indices: cell.name_indices,
+                name_indices: encoded_indices,
             });
         }
         // What:     `sections.push(...)` adds this section's record at the end of the section list.

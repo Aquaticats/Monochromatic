@@ -69,16 +69,9 @@ class FolderRailTurnsProbeTest {
         var count = 0
         for (section in sections) {
             for (cell in section.cells) {
-                count += cell.nameIndices.size
+                count += cell.nameIndices.size / 4
             }
-            val cells = section.cells.map { cell ->
-                RailCell(
-                    key = cell.key,
-                    label = cell.label,
-                    names = cell.nameIndices.map { position -> names[position.toInt()] },
-                )
-            }
-            sink += cells.size
+            sink += section.cells.size
         }
         sink += count
         val t3: Long = threadNanos()

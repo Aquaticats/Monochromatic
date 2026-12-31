@@ -94,14 +94,23 @@ data class RailCell(
 private class RailCellNames(
     /** The caller's complete folder name list. */
     private val source: List<String>,
-    /** Positions in [source] of this cell's names, in library order. */
-    private val positions: List<UInt>,
+    /** Positions in [source] of this cell's names, in library order, four little-endian bytes each. */
+    private val positions: ByteArray,
 ) : java.util.AbstractList<String>() {
     /** Number of folder names in this cell. */
-    override val size: Int get() = positions.size
+    override val size: Int get() = positions.size / 4
 
     /** Returns the folder name at [index] of this cell. */
-    override fun get(index: Int): String = source[positions[index].toInt()]
+    override fun get(index: Int): String {
+        /** Byte offset of this name's four-byte position. */
+        val at: Int = index * 4
+        /** Position in [source] decoded from the four little-endian bytes. */
+        val position: Int = (positions[at].toInt() and 0xFF) or
+            ((positions[at + 1].toInt() and 0xFF) shl 8) or
+            ((positions[at + 2].toInt() and 0xFF) shl 16) or
+            ((positions[at + 3].toInt() and 0xFF) shl 24)
+        return source[position]
+    }
 }
 
 // What:     `data class RailSection(val script, val label, val cells)` is one writing-system section of the rail.
@@ -165,8 +174,8 @@ fun railFor(names: List<String>): List<RailSection> {
             script = section.script,
             label = section.label,
             cells = cells.map { cell ->
-                /** Positions in [names] of the folder names in this cell, in library order. */
-                val positions: List<UInt> = cell.nameIndices
+                /** Positions in [names] of the folder names in this cell, in library order, four little-endian bytes each. */
+                val positions: ByteArray = cell.nameIndices
                 RailCell(key = cell.key, label = cell.label, names = RailCellNames(source = names, positions = positions))
             },
         )
