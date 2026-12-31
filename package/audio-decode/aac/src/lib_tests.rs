@@ -9,13 +9,6 @@
 //! import { describe, expect, it } from 'vitest';
 //! describe('lib', () => { /* tests */ });
 //! ```
-/// What:
-///     `use super::*` imports every name of the crate root into the tests.
-// Why:      The tests call the public API exactly as a caller would.
-// In TS you'd write (pseudocode):
-// ```ts
-// import * as aac from './lib.ts';
-// ```
 use super::*;
 
 /// Fuzz finding (2026-10-04):

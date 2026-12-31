@@ -638,7 +638,6 @@ pub static SPECTRAL_BOOKS: [HuffBook; 12] = [
     HuffBook::new(CODES11, BITS11),
 ];
 
-/// The scalefactor codebook (differential scalefactor Huffman).
 /// What:
 ///     The single scalefactor Huffman book built from `SF_CODES` and `SF_BITS`.
 ///     It is a `static` value because it lives for the whole program and is never rebuilt;
@@ -654,7 +653,6 @@ pub static SPECTRAL_BOOKS: [HuffBook; 12] = [
 /// ```
 pub static SCALEFACTOR_BOOK: HuffBook = HuffBook::new(SF_CODES, SF_BITS);
 
-/// Spectral codebook for codebook number `cb` (1..=11).
 /// What:
 ///     `spectral_book(cb)` returns the Huffman book for the AAC spectral codebook number `cb` (1 through 11),
 ///     quoting the fixed `SPECTRAL_BOOKS` array.
@@ -684,23 +682,14 @@ pub fn spectral_book(cb: u8) -> &'static HuffBook {
 }
 
 /// What:
-///     The unit tests for this file's tables or parser.
+///     The tests check every Huffman book for entry count,
+///     prefix freedom and Kraft sum.
 /// Why:
 ///     They check the fixed standard data and parser rules in isolation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// describe('module tests', () => { /* tests */ });
-/// ```
-/// What:
-///     The unit tests for this file live in its own sidecar file `tables_tests.rs`.
-/// Why:
-///     The linter asks unit tests to stay out of the source file so only decoder code lives here.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { describe, expect, it } from 'vitest';
-/// describe('tables', () => { /* tests */ });
 /// ```
 #[cfg(test)]
 #[path = "tables_tests.rs"]

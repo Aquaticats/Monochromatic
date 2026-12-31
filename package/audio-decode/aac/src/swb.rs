@@ -308,23 +308,14 @@ pub fn swb_offsets(
 }
 
 /// What:
-///     The unit tests for this file's tables or parser.
+///     The tests check each band table starts at 0,
+///     ends at its transform length and keeps the documented band counts.
 /// Why:
 ///     They check the fixed standard data and parser rules in isolation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// describe('module tests', () => { /* tests */ });
-/// ```
-/// What:
-///     The unit tests for this file live in its own sidecar file `swb_tests.rs`.
-/// Why:
-///     The linter asks unit tests to stay out of the source file so only decoder code lives here.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { describe, expect, it } from 'vitest';
-/// describe('swb', () => { /* tests */ });
 /// ```
 #[cfg(test)]
 #[path = "swb_tests.rs"]

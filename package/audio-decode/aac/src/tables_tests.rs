@@ -9,15 +9,6 @@
 //! import { describe, expect, it } from 'vitest';
 //! describe('tables', () => { /* tests */ });
 //! ```
-/// What:
-///     `use super::*` imports every public name of the file into the test module.
-/// Why:
-///      The tests call the items exactly as the decoder does.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as module from './module.ts';
-/// ```
 use super::*;
 
 /// What:

@@ -627,7 +627,7 @@ impl<'a> BitReader<'a> {
 }
 
 /// What:
-///     The unit tests for this file live in its own sidecar file `bits_tests.rs`.
+///     The tests read bits from fixed bytes and compare the fast window reader with the bit-loop oracle.
 /// Why:
 ///     The linter asks unit tests to stay out of the source file.
 ///

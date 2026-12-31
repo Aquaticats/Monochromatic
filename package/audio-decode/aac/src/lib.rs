@@ -46,7 +46,6 @@ mod codebook;
 /// ```ts
 /// export * from "./config.ts";
 /// ```
-/// The full `AudioSpecificConfig` (GA/ELD/PCE/SBR/PS) — what a stream is.
 pub mod config;
 /// What:
 ///     `decode` holds the packet-to-PCM decoder internals:
@@ -114,8 +113,6 @@ mod ics;
 /// ```ts
 /// export * from "./prof.ts";
 /// ```
-/// Stage profiler + SIMD-arm census (feature `profile`;
-/// no-ops without it).
 pub mod prof;
 /// What:
 ///     `sbr` implements HE-AAC spectral band replication and parametric stereo,
@@ -127,11 +124,6 @@ pub mod prof;
 /// ```ts
 /// export * from "./sbr/mod.ts";
 /// ```
-/// HE-AAC (SBR / Parametric Stereo):
-/// signalling,
-/// capability reporting,
-/// and the reconstruction itself.
-/// See the module docs for exactly what is implemented.
 pub mod sbr;
 /// What:
 ///     `swb` holds the scalefactor-band boundary tables for the 1024 and 128-sample transforms.
@@ -226,8 +218,6 @@ pub const SAMPLE_RATES: [u32; 13] = [
     96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350,
 ];
 
-/// Map a 4-bit sampling-frequency index to a rate (0 for the reserved/escape values 13-15,
-/// which require an explicit 24-bit rate).
 /// What:
 ///     `sample_rate_for_index(idx)` maps a four-bit sampling-frequency index to its rate in hertz,
 /// or 0 for the escape and reserved indices 13 through 15.
@@ -250,9 +240,6 @@ pub fn sample_rate_for_index(idx: u8) -> u32 {
     return SAMPLE_RATES.get(idx as usize).copied().unwrap_or(0);
 }
 
-/// Map a sampling rate to its 4-bit index,
-/// or None if non-standard (the encoder
-/// then uses the 0x0F + explicit-24-bit-rate escape).
 /// What:
 ///     `sf_index_for_rate(rate)` finds the table index of an exact standard rate,
 /// returning `None` for any other rate.
@@ -273,10 +260,19 @@ pub fn sf_index_for_rate(rate: u32) -> Option<u8> {
     // const i = SAMPLE_RATES.indexOf(rate);
     // return i === -1 ? undefined : i;
     // ```
-    return SAMPLE_RATES
-        .iter()
-        .position(|&r| return r == rate)
-        .map(|i| return i as u8);
+    // What:     The `for` loop walks the thirteen standard rates and returns the matching index narrowed to `u8`, or `None` after the loop.
+    // Why:      A linear scan suits a 13-entry table, and the loop keeps the linear cost of `position` with no captured closure.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const i = SAMPLE_RATES.indexOf(rate);
+    // return i === -1 ? undefined : i;
+    // ```
+    for (index, &candidate) in SAMPLE_RATES.iter().enumerate() {
+        if candidate == rate {
+            return Some(index as u8);
+        }
+    }
+    return None;
 }
 
 // ---------------------------------------------------------------------------
@@ -295,7 +291,6 @@ pub fn sf_index_for_rate(rate: u32) -> Option<u8> {
 /// ```ts
 /// type AudioSpecificConfig = { objectType: number; sampleRate: number; channels: number };
 /// ```
-/// Parsed `AudioSpecificConfig` (ISO 14496-3 §1.6.2.1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct AudioSpecificConfig {
     /// What:
@@ -321,26 +316,6 @@ pub struct AudioSpecificConfig {
     /// ```ts
     /// sampleRate: number
     /// ```
-    /// What:
-    ///     `sample_rate` is the frame header's sampling rate in hertz,
-    /// looked up from its four-bit index.
-    /// Why:
-    ///      A mid-stream ADTS header change reconfigures the decoder.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// sampleRate: number
-    /// ```
-    /// What:
-    ///     `sample_rate` is the decoded output rate in hertz,
-    /// which is the core rate or twice it for dual-rate HE-AAC.
-    /// Why:
-    ///      The player resamples or reports timing from this value.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// sampleRate: number
-    /// ```
     pub sample_rate: u32,
     /// What:
     ///     `channels` is the four-bit channel configuration value where 1 is mono and 2 is stereo;
@@ -352,33 +327,9 @@ pub struct AudioSpecificConfig {
     /// ```ts
     /// channels: number
     /// ```
-    /// What:
-    ///     `channels` is the three-bit ADTS channel configuration (1 mono,
-    /// 2 stereo).
-    /// Why:
-    ///      The decoder allocates channel state from it.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// channels: number
-    /// ```
-    /// What:
-    ///     `channels` is the number of interleaved channels in `samples`.
-    /// Why:
-    ///      The player divides the flat sample list into frames by this count.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// channels: number
-    /// ```
     pub channels: u16,
 }
 
-/// Parse an `AudioSpecificConfig` from its raw bytes (the `esds`/`stsd` config).
-///
-/// # Errors
-///
-/// Returns [`Error::InvalidData`] for a truncated or malformed config.
 /// What:
 ///     `parse_audio_specific_config(data)` reads object type,
 /// rate index or explicit rate,
@@ -441,7 +392,6 @@ pub fn parse_audio_specific_config(data: &[u8]) -> Result<AudioSpecificConfig> {
     });
 }
 
-/// Read the (possibly escaped) 5-bit Audio Object Type.
 /// What:
 ///     `read_object_type(r)` reads the five-bit Audio Object Type,
 /// adding 32 and reading six more bits when the first value is the escape 31.
@@ -490,7 +440,6 @@ fn read_object_type(r: &mut BitReader) -> Result<u8> {
 /// ```ts
 /// type AdtsHeader = { objectType: number; sampleRate: number; channels: number; frameLength: number; headerLen: number };
 /// ```
-/// A parsed ADTS frame header (ISO 14496-3 §1.A.2.2.1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AdtsHeader {
     /// What:
@@ -549,8 +498,6 @@ pub struct AdtsHeader {
     pub header_len: usize,
 }
 
-/// True if `data` begins with an ADTS syncword (0xFFF,
-/// layer 00).
 /// What:
 ///     `is_adts(data)` returns true when the first twelve bits are the ADTS sync word `0xFFF` and the layer bits are `00`.
 /// Why:
@@ -572,11 +519,6 @@ pub fn is_adts(data: &[u8]) -> bool {
     return data.len() >= 2 && data[0] == 0xFF && (data[1] & 0xF6) == 0xF0;
 }
 
-/// Parse an ADTS header from the start of `data`.
-///
-/// # Errors
-///
-/// Returns [`Error::InvalidData`] if `data` does not start with a valid ADTS header.
 /// What:
 ///     `parse_adts(data)` reads one ADTS header from the start of `data` and checks the sync word,
 /// length and sample rate.
@@ -664,9 +606,6 @@ pub fn parse_adts(data: &[u8]) -> Result<AdtsHeader> {
 /// ```ts
 /// type DecodedAudio = { sampleRate: number; channels: number; samples: Float32Array; pts?: bigint };
 /// ```
-/// One decoded frame of PCM:
-/// interleaved `f32` samples in [-1,
-/// 1].
 #[derive(Debug, Clone)]
 pub struct DecodedAudio {
     /// What:
@@ -762,10 +701,6 @@ impl DecodedAudio {
 /// ```ts
 /// class AacDecoder { decode(packet: Uint8Array, pts?: bigint): DecodedAudio {} }
 /// ```
-/// Stream-level AAC-LC decoder:
-/// accepts either ADTS frames (`.aac` elementary
-/// streams — the config is read from the header) or bare raw access units
-/// (MP4 — configure via [`AacDecoder::with_config`] from the `esds` [`AudioSpecificConfig`]).
 #[derive(Default)]
 pub struct AacDecoder {
     /// What:
@@ -831,6 +766,20 @@ pub struct AacDecoder {
 }
 
 /// What:
+///     `config_sample_rate(config)` returns the core sample rate held by an `AudioSpecificConfig`.
+/// Why:
+///     Passing this named function to `Option::map` keeps the field read as one function path instead of a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function configSampleRate(config: AudioSpecificConfig): number { return config.sampleRate; }
+/// ```
+fn config_sample_rate(config: AudioSpecificConfig) -> u32 {
+    // `config.sample_rate` is the value the map returns for a present config.
+    return config.sample_rate;
+}
+
+/// What:
 ///     `impl AacDecoder` holds the constructors,
 ///     configuration queries and the packet decode entry point.
 /// Why:
@@ -842,7 +791,6 @@ pub struct AacDecoder {
 /// class AacDecoder { /* methods */ }
 /// ```
 impl AacDecoder {
-    /// A decoder that learns its parameters from the stream (ADTS headers).
     /// What:
     ///     `new()` builds an unconfigured decoder that learns its parameters from the first ADTS header.
     /// Why:
@@ -863,8 +811,6 @@ impl AacDecoder {
         return Self::default();
     }
 
-    /// A decoder pre-configured from an out-of-band [`AudioSpecificConfig`]
-    /// (the MP4 `esds` payload) — required for bare raw access units.
     /// What:
     ///     `with_config(cfg)` builds a decoder from the short config struct,
     /// treating it as a plain AAC-LC stream at the given rate and channels.
@@ -895,20 +841,6 @@ impl AacDecoder {
         };
     }
 
-    /// A decoder configured from the **raw** `AudioSpecificConfig` bytes.
-    ///
-    /// Prefer this over [`with_config`](Self::with_config) whenever the raw bytes
-    /// are available (they always are — `esds`,
-    /// `StreamMuxConfig`):
-    /// HE-AAC signalling,
-    /// PCE channel layouts,
-    /// the 960-sample frame flag and the LD/ELD parameters all live in fields the plain [`AudioSpecificConfig`]
-    /// does not carry.
-    ///
-    /// # Errors
-    ///
-    /// As [`config::parse`],
-    /// plus [`Error::Unsupported`] for a configuration the decoder cannot run.
     /// What:
     ///     `with_config_bytes(data)` parses the raw `AudioSpecificConfig` bytes and returns a decoder configured with every field,
     /// or an error.
@@ -933,7 +865,6 @@ impl AacDecoder {
         return Ok(Self::with_stream_config(stream));
     }
 
-    /// A decoder for an already-parsed [`config::StreamConfig`].
     /// What:
     ///     `with_stream_config(stream)` builds a decoder and its HE-AAC summary from an already parsed full config.
     /// Why:
@@ -982,8 +913,6 @@ impl AacDecoder {
         };
     }
 
-    /// HE-AAC parameters,
-    /// when the decoder was built from raw config bytes.
     /// What:
     ///     `sbr_config()` returns a copy of the HE-AAC summary when raw config bytes told us about it.
     /// Why:
@@ -999,7 +928,6 @@ impl AacDecoder {
         return self.sbr;
     }
 
-    /// How much of this stream can actually be reconstructed.
     /// What:
     ///     `sbr_support()` reports whether this stream has no SBR and how much of its SBR and PS this decoder can reconstruct.
     /// Why:
@@ -1023,8 +951,6 @@ impl AacDecoder {
         }
     }
 
-    /// The stream's **output** sample rate (twice the coded rate for dual-rate HE-AAC).
-    /// Returns `None` until the configuration is known.
     /// What:
     ///     `output_sample_rate()` returns the rate the decoded PCM will have:
     /// the open decoder's rate,
@@ -1058,7 +984,7 @@ impl AacDecoder {
         // ```
         match self.sbr {
             Some(s) if s.sbr_present => return Some(s.output_sample_rate),
-            _ => return self.config.map(|c| return c.sample_rate),
+            _ => return self.config.map(config_sample_rate),
         }
     }
 
@@ -1086,10 +1012,17 @@ impl AacDecoder {
             // ```ts
             // const stream = this.stream ?? throw invalid('aac: stream parameters unknown');
             // ```
-            let stream = self
-                .stream
-                .clone()
-                .ok_or_else(|| return Error::invalid("aac: stream parameters unknown"))?;
+            // What:     `match self.stream.clone()` takes the configured stream and builds the `InvalidData` error only in the `None` arm.
+            // Why:      The `ok_or_else` closure would allocate the message only on failure; a `match` says the same without a closure.
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const stream = this.stream;
+            // if (!stream) throw invalid('aac: stream parameters unknown');
+            // ```
+            let stream = match self.stream.clone() {
+                Some(stream) => stream,
+                None => return Err(Error::invalid("aac: stream parameters unknown")),
+            };
             // `decode::Decoder::with_stream_config(stream)?` builds the decoder and propagates an unsupported-config error.
             self.decoder = Some(decode::Decoder::with_stream_config(stream)?);
         }
@@ -1104,20 +1037,6 @@ impl AacDecoder {
         return Ok(self.decoder.as_mut().unwrap());
     }
 
-    /// Decode one packet (an ADTS frame or a bare raw access unit) into PCM.
-    ///
-    /// ADTS framing,
-    /// if present,
-    /// is stripped (and configures the decoder;
-    /// a header change mid-stream reconfigures it).
-    /// An ADTS frame carrying several raw data blocks decodes to all of them.
-    /// Returns [`Error::Again`] for an empty packet (nothing to decode — feed the next one).
-    ///
-    /// # Errors
-    ///
-    /// [`Error::Again`] for an empty packet;
-    /// [`Error::InvalidData`] for a malformed one and [`Error::Unsupported`] for unimplemented syntax.
-    /// A failed packet leaves the decoder usable.
     /// What:
     ///     `decode(packet, pts)` decodes one ADTS frame or bare MP4 access unit into a block of PCM,
     /// stripping and applying an ADTS header when present.
@@ -1248,7 +1167,6 @@ impl AacDecoder {
     }
 }
 
-/// `number_of_raw_data_blocks_in_frame` of an ADTS header (0 = one block).
 /// What:
 ///     `adts_raw_blocks(data)` returns the two-bit raw-data-block count from ADTS byte 6,
 /// or 0 when the packet is too short.
@@ -1262,7 +1180,17 @@ impl AacDecoder {
 /// ```
 #[must_use]
 pub fn adts_raw_blocks(data: &[u8]) -> u8 {
-    return data.get(6).map_or(0, |b| return b & 0x03);
+    // What:     The `match` reads byte 6 through `data.get(6)`, masks its low two bits with `b & 0x03` when present, and returns 0 for a short packet.
+    // Why:      A `match` replaces the closure of `map_or` without changing the work.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const b = data[6];
+    // return b === undefined ? 0 : b & 0x03;
+    // ```
+    return match data.get(6) {
+        Some(b) => b & 0x03,
+        None => 0,
+    };
 }
 
 /// What:
@@ -1289,16 +1217,6 @@ mod speed_tests;
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// describe('aac crate root', () => { /* tests */ });
-/// ```
-/// What:
-///     The unit tests for this file live in its own sidecar file `lib_tests.rs`.
-/// Why:
-///     The linter asks unit tests to stay out of the source file so only decoder code lives here.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { describe, expect, it } from 'vitest';
-/// describe('lib', () => { /* tests */ });
 /// ```
 #[cfg(test)]
 #[path = "lib_tests.rs"]

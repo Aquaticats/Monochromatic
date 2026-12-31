@@ -191,7 +191,6 @@ fn read_rate(r: &mut BitReader) -> Result<(u8, u32)> {
     }
 }
 
-/// Number of SBR elements (hence `ld_sbr_header`s) a channel configuration implies.
 /// What:
 ///     `sbr_elements_for_config(cc)` returns how many SBR elements an ELD channel configuration implies,
 /// so the parser knows how many low-delay SBR headers follow.
@@ -214,13 +213,6 @@ fn sbr_elements_for_config(cc: u8) -> usize {
     }
 }
 
-/// Parse a complete `AudioSpecificConfig` from its raw bytes.
-///
-/// # Errors
-///
-/// Returns [`Error::InvalidData`] for a truncated or malformed config and
-/// [`Error::Unsupported`] for an object type or layout outside the decoded family
-/// (e.g. USAC).
 /// What:
 ///     `parse(data)` reads a complete `AudioSpecificConfig` from its raw bytes.
 /// Why:
@@ -236,12 +228,6 @@ pub fn parse(data: &[u8]) -> Result<StreamConfig> {
     return parse_from(&mut r, 0);
 }
 
-/// Parse from a reader positioned at an `AudioSpecificConfig` (e.g. inside a LATM `StreamMuxConfig`).
-/// `align_base` is the bit position the config starts at.
-///
-/// # Errors
-///
-/// As [`parse`].
 /// What:
 ///     `parse_from(r, align_base)` reads a config from a reader already positioned at it,
 /// with `align_base` as the bit position the config starts at.
@@ -260,15 +246,6 @@ pub fn parse_from(
     return parse_from_opts(r, align_base, true);
 }
 
-/// As [`parse_from`],
-/// choosing whether to look for the backward-compatible SBR/PS sync extension after the core config.
-/// A config embedded in a LATM `StreamMuxConfig` (audioMuxVersion 0) is followed directly by mux fields,
-/// so probing there would read them as a sync word;
-/// the reference does not probe.
-///
-/// # Errors
-///
-/// As [`parse`].
 /// What:
 ///     `parse_from_opts(r, align_base, sync_extension)` is the shared parser;
 /// `sync_extension` turns probing for the backward-compatible SBR/PS sync word on or off.
@@ -496,7 +473,8 @@ fn eld_specific_config(
 }
 
 /// What:
-///     The unit tests for this file live in its own sidecar file `config_tests.rs`.
+///     The tests parse sample configs,
+///     the hierarchical PS form and non-standard rate lookup.
 /// Why:
 ///     The linter asks unit tests to stay out of the source file so only decoder code lives here.
 ///

@@ -139,8 +139,7 @@ pub struct Pce {
     /// What:
     ///     `element_instance_tag` is the four-bit tag naming this program config element.
     /// Why:
-    ///      The parser stores it so channel layout,
-    /// mixdown and comment survive parsing.
+    ///     it identifies the PCE when an in-band element header already read the same tag.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -150,14 +149,7 @@ pub struct Pce {
     /// What:
     ///     `object_type` is the two-bit core object type the program uses.
     /// Why:
-    ///      The parser stores it so channel layout,
-    /// mixdown and comment survive parsing.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// object_type: unknown
-    /// What:     `object_type` is the core audio object type, with hierarchical SBR and PS unwrapped to what they extend.
-    /// Why:      The decoder reads it to configure parsing, synthesis or SBR.
+    ///     the PCE can name a different core object type than the enclosing config.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -167,14 +159,7 @@ pub struct Pce {
     /// What:
     ///     `sf_index` is the four-bit sampling-frequency index of the program.
     /// Why:
-    ///      The parser stores it so channel layout,
-    /// mixdown and comment survive parsing.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// sf_index: unknown
-    /// What:     `sf_index` is the core sampling-frequency index used for table lookups.
-    /// Why:      The decoder reads it to configure parsing, synthesis or SBR.
+    ///     the PCE carries its own sampling-frequency index for rate-dependent fields.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -184,8 +169,7 @@ pub struct Pce {
     /// What:
     ///     `front` is the front-channel element slots.
     /// Why:
-    ///      The parser stores it so channel layout,
-    /// mixdown and comment survive parsing.
+    ///     the front list gives the first channels in speaker order.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -195,8 +179,7 @@ pub struct Pce {
     /// What:
     ///     `side` is the side-channel element slots.
     /// Why:
-    ///      The parser stores it so channel layout,
-    /// mixdown and comment survive parsing.
+    ///     side channels follow the front channels in the output order.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -206,8 +189,7 @@ pub struct Pce {
     /// What:
     ///     `back` is the back-channel element slots.
     /// Why:
-    ///      The parser stores it so channel layout,
-    /// mixdown and comment survive parsing.
+    ///     back channels follow the side channels in the output order.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -218,8 +200,7 @@ pub struct Pce {
     ///     `lfe` is the four-bit tags of low-frequency-effect elements,
     /// one per channel.
     /// Why:
-    ///      The parser stores it so channel layout,
-    /// mixdown and comment survive parsing.
+    ///     each LFE tag names one low-frequency channel added to the channel count.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -229,22 +210,18 @@ pub struct Pce {
     /// What:
     ///     `assoc_data` is the four-bit tags of associated-data elements.
     /// Why:
-    ///      The parser stores it so channel layout,
-    /// mixdown and comment survive parsing.
+    ///     associated-data elements carry extra payloads that are not audio channels.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// assoc_data: unknown
     /// ```
     pub assoc_data: Vec<u8>,
-    /// Coupling channel elements:
-    /// (`is_ind_sw`,
     /// What:
     ///     `cc` is the coupling-channel elements as (is_ind_sw,
     /// tag) pairs.
     /// Why:
-    ///      The parser stores it so channel layout,
-    /// mixdown and comment survive parsing.
+    ///     coupling channels mix two channels together and must be parsed to reach the comment.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -254,8 +231,7 @@ pub struct Pce {
     /// What:
     ///     `mono_mixdown` is the optional four-bit mono mixdown element number.
     /// Why:
-    ///      The parser stores it so channel layout,
-    /// mixdown and comment survive parsing.
+    ///     the optional mono mixdown names the element a downmix can use.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -265,21 +241,18 @@ pub struct Pce {
     /// What:
     ///     `stereo_mixdown` is the optional four-bit stereo mixdown element number.
     /// Why:
-    ///      The parser stores it so channel layout,
-    /// mixdown and comment survive parsing.
+    ///     the optional stereo mixdown names the element a downmix can use.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// stereo_mixdown: unknown
     /// ```
     pub stereo_mixdown: Option<u8>,
-    /// (`matrix_mixdown_idx`,
     /// What:
     ///     `matrix_mixdown` is the optional (matrix_mixdown_idx,
     /// pseudo_surround_enable) pair.
     /// Why:
-    ///      The parser stores it so channel layout,
-    /// mixdown and comment survive parsing.
+    ///     an optional matrix mixdown records surround encoding for the decoder.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -289,14 +262,56 @@ pub struct Pce {
     /// What:
     ///     `comment` is the zero-to-255 comment bytes the element carries.
     /// Why:
-    ///      The parser stores it so channel layout,
-    /// mixdown and comment survive parsing.
+    ///     the comment bytes follow the PCE fields and must be skipped to finish the element.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// comment: unknown
     /// ```
     pub comment: Vec<u8>,
+}
+
+/// What:
+///     `parse_elements(reader, count)` reads `count` PCE element slots,
+///     each a one-bit CPE flag and a four-bit tag,
+///     and returns them in order.
+///     `count: usize` is the list length read from the bitstream;
+///     the return `Result<Vec<PceElement>>` owns the list or fails on a truncated slot.
+/// Why:
+///     The front,
+///     side and back lists share this shape,
+///     so one helper parses all three.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function parseElements(reader: BitReader, count: number): PceElement[] { /* loop */ }
+/// ```
+fn parse_elements(
+    reader: &mut BitReader,
+    count: usize,
+) -> Result<Vec<PceElement>> {
+    // What:     `Vec::new()` creates an empty growable list to fill with `push`.
+    // Why:      The list length comes from the bitstream, so it grows as slots are read.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const elements: PceElement[] = [];
+    // ```
+    let mut elements: Vec<PceElement> = Vec::new();
+    // `for _ in 0..count` reads one slot per requested entry.
+    for _ in 0..count {
+        // What:     Each `PceElement { ... }` reads the CPE flag and four-bit tag; `?` returns early on a short stream.
+        // Why:      The two fields are the whole slot layout in ISO/IEC 14496-3.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // elements.push({ isCpe: reader.readBool(), tag: reader.readU8(4) });
+        // ```
+        elements.push(PceElement {
+            is_cpe: reader.read_bool()?,
+            tag: reader.read_u8(4)?,
+        });
+    }
+    // `Ok(elements)` wraps the owned list as the success value.
+    return Ok(elements);
 }
 
 /// What:
@@ -321,32 +336,37 @@ impl Pce {
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// channels(): number { /* count CPE pairs and LFE */ }
-    /// What:
-    ///     `channels()` returns the channel count from the PCE when present or from the channel configuration table otherwise.
-    /// Why:
-    ///     The decoder allocates channel state from this answer.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// channels(): number { return this.pce ? this.pce.channels() : channelsForConfig(this.channelConfig); }
     /// ```
     #[must_use]
     pub fn channels(&self) -> usize {
-        let pairs = |v: &[PceElement]| {
-            return v
-                .iter()
-                .map(|e| return 1 + usize::from(e.is_cpe))
-                .sum::<usize>();
-        };
-        return pairs(&self.front) + pairs(&self.side) + pairs(&self.back) + self.lfe.len();
+        // What:     `total` accumulates one for each SCE and two for each CPE across the three lists.
+        // Why:      The channel count is the sum of all lists plus one per LFE tag.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let total = 0;
+        // ```
+        let mut total: usize = 0;
+        // What:     `for elements in [&self.front, &self.side, &self.back]` iterates the three borrowed element lists.
+        // Why:      The three lists share one counting rule.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const elements of [this.front, this.side, this.back]) { /* count */ }
+        // ```
+        for elements in [&self.front, &self.side, &self.back] {
+            // What:     Each element adds one channel, plus one more when `is_cpe` is true.
+            // Why:      A CPE holds two channels and an SCE one.
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // for (const element of elements) total += 1 + Number(element.isCpe);
+            // ```
+            for element in elements {
+                total += 1 + usize::from(element.is_cpe);
+            }
+        }
+        // `total + self.lfe.len()` adds the one-channel LFE entries and returns the sum.
+        return total + self.lfe.len();
     }
 
-    /// Parse a PCE.
-    /// `align_base` is the bit position `byte_alignment()` is
-    /// relative to (the start of the enclosing config or access unit).
-    ///
-    /// # Errors
-    ///
     /// What:
     ///     `parse(r, align_base)` reads the four-bit element tag then delegates the rest of the program config element.
     /// Why:
@@ -364,11 +384,6 @@ impl Pce {
         return Self::parse_after_tag(r, tag, align_base);
     }
 
-    /// Parse a PCE whose `element_instance_tag` was already read (the in-band form,
-    /// where the tag rides in the `raw_data_block` element header).
-    ///
-    /// # Errors
-    ///
     /// What:
     ///     `parse_after_tag(r, tag, align_base)` reads the rest of a program config element whose tag was already read from an in-band element header.
     /// Why:
@@ -406,19 +421,9 @@ impl Pce {
             let idx = r.read_u8(2)?;
             p.matrix_mixdown = Some((idx, r.read_bool()?));
         }
-        let list = |reader: &mut BitReader, n: usize| -> Result<Vec<PceElement>> {
-            return (0..n)
-                .map(|_| {
-                    return Ok(PceElement {
-                        is_cpe: reader.read_bool()?,
-                        tag: reader.read_u8(4)?,
-                    });
-                })
-                .collect();
-        };
-        p.front = list(r, nf)?;
-        p.side = list(r, ns)?;
-        p.back = list(r, nb)?;
+        p.front = parse_elements(r, nf)?;
+        p.side = parse_elements(r, ns)?;
+        p.back = parse_elements(r, nb)?;
         for _ in 0..nl {
             p.lfe.push(r.read_u8(4)?);
         }

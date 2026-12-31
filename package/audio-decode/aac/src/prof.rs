@@ -35,7 +35,6 @@
 ///   EncMdct, EncPsy, /* ... */, DecOutput,
 /// }
 /// ```
-
 pub enum Stage {
     /// What:
     ///     the encoder forward MDCT analysis of one frame.
@@ -245,8 +244,6 @@ pub enum Stage {
 /// ```ts
 /// const STAGES: readonly string[] = ['enc mdct (analyze_long/short)', /* ... */];
 /// ```
-
-/// indexed by [`Stage`].
 pub const STAGES: [&str; 17] = [
     "enc mdct (analyze_long/short)",
     "enc psy (perceptual offsets)",
@@ -280,7 +277,6 @@ pub const STAGES: [&str; 17] = [
 /// ```ts
 /// enum Kernel { Quantize, Xpow, Fft, FmulWindow, QmfWindow }
 /// ```
-
 pub enum Kernel {
     /// What:
     ///     the band quantiser.
@@ -351,8 +347,6 @@ pub enum Kernel {
 /// ```ts
 /// const KERNELS: readonly string[] = ['quantize_band', 'xpow', /* ... */];
 /// ```
-
-/// indexed by [`Kernel`].
 pub const KERNELS: [&str; 5] = [
     "quantize_band",
     "xpow",
@@ -375,7 +369,6 @@ pub const KERNELS: [&str; 5] = [
 /// ```ts
 /// enum Counter { ChannelFrames, ShortFrames, /* ... */ }
 /// ```
-
 pub enum Counter {
     /// What:
     ///     number of decoded channel frames.
@@ -501,8 +494,6 @@ pub enum Counter {
 /// ```ts
 /// const COUNTERS: readonly string[] = ['channel frames', /* ... */];
 /// ```
-
-/// indexed by [`Counter`].
 pub const COUNTERS: [&str; 10] = [
     "channel frames",
     "eight-short channel frames",

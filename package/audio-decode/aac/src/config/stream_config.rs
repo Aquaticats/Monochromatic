@@ -30,15 +30,6 @@ use super::object_types::channels_for_config;
 /// ```
 use super::object_types::sf_index_for_any_rate;
 /// What:
-///     `channels_for_config` maps a channel configuration number to its channel count.
-/// Why:
-///      The `channels` query falls back to it when no PCE is present.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { channelsForConfig } from './object_types.ts';
-/// ```
-/// What:
 ///     `Pce` is the program config element the channel layout may come from.
 /// Why:
 ///      A stream with channel configuration 0 names its channels through a PCE.
@@ -73,7 +64,6 @@ use super::sbr_header::EldConfig;
 /// ```ts
 /// type StreamConfig = { objectType: number; sampleRate: number; /* ... */ };
 /// ```
-/// Everything an `AudioSpecificConfig` says about a stream.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StreamConfig {
     /// The CORE audio object type (5/29 unwrapped to what they extend).
@@ -81,12 +71,10 @@ pub struct StreamConfig {
     /// Core `samplingFrequencyIndex` as used for table lookups (escaped rates are mapped to the nearest table,
     /// ISO Table 4.82).
     pub sf_index: u8,
-    /// Core sample rate.
     /// What:
     ///     `sample_rate` is the core sample rate in hertz.
     /// Why:
-    ///      The decoder reads it to configure parsing,
-    /// synthesis or SBR.
+    ///     frame timing and transform scaling use this core rate.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -97,36 +85,29 @@ pub struct StreamConfig {
     ///     `channel_config` is the four-bit channel configuration value,
     /// 0 when a PCE supplies the layout.
     /// Why:
-    ///      The decoder reads it to configure parsing,
-    /// synthesis or SBR.
+    ///     the decoder gets its channel count from it when no PCE is present.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// channel_config: unknown
     /// ```
     pub channel_config: u8,
-    /// Present when `channel_config == 0` (and possibly also in-band).
     /// What:
     ///     `pce` is the optional program config element when channel_config is 0.
     /// Why:
-    ///      The decoder reads it to configure parsing,
-    /// synthesis or SBR.
+    ///     a channel_config of 0 requires this list to know the channels.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// pce: unknown
     /// ```
     pub pce: Option<Pce>,
-    /// Samples per channel per frame of the core:
-    /// 1024/960 (GA),
-    /// 512/480 (LD/ELD).
     /// What:
     ///     `frame_length` is the samples per channel per frame:
     /// 1024 or 960 for GA,
     /// 512 or 480 for LD/ELD.
     /// Why:
-    ///      The decoder reads it to configure parsing,
-    /// synthesis or SBR.
+    ///     the synthesis window length and 960 or 512 or 480 transforms depend on it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -136,8 +117,8 @@ pub struct StreamConfig {
     /// What:
     ///     `depends_on_core_coder` is whether a core coder delay follows.
     /// Why:
-    ///      The decoder reads it to configure parsing,
-    /// synthesis or SBR.
+    ///     when set,
+    ///     core_coder_delay follows and shifts the output start.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -147,8 +128,7 @@ pub struct StreamConfig {
     /// What:
     ///     `core_coder_delay` is the fourteen-bit core coder delay when present.
     /// Why:
-    ///      The decoder reads it to configure parsing,
-    /// synthesis or SBR.
+    ///     it tells the player how many leading frames to account for.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -158,8 +138,7 @@ pub struct StreamConfig {
     /// What:
     ///     `section_data_resilience` is the ER section resilience flag.
     /// Why:
-    ///      The decoder reads it to configure parsing,
-    /// synthesis or SBR.
+    /// ER streams use it to choose the resilience parsing for sections.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -169,8 +148,7 @@ pub struct StreamConfig {
     /// What:
     ///     `scalefactor_data_resilience` is the ER scale-factor resilience flag.
     /// Why:
-    ///      The decoder reads it to configure parsing,
-    /// synthesis or SBR.
+    /// ER streams use it to choose the resilience parsing for scale factors.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -180,47 +158,38 @@ pub struct StreamConfig {
     /// What:
     ///     `spectral_data_resilience` is the ER spectral resilience flag.
     /// Why:
-    ///      The decoder reads it to configure parsing,
-    /// synthesis or SBR.
+    /// ER streams use it to choose the resilience parsing for spectral data.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// spectral_data_resilience: unknown
     /// ```
     pub spectral_data_resilience: bool,
-    /// `epConfig` (ER object types only;
-    /// 0 = no error protection).
     /// What:
     ///     `ep_config` is the two-bit error-protection selector for ER object types.
     /// Why:
-    ///      The decoder reads it to configure parsing,
-    /// synthesis or SBR.
+    ///     a value of 2 or 3 is rejected before decoding because its config is unsupported.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// ep_config: unknown
     /// ```
     pub ep_config: u8,
-    /// SBR explicitly signalled present (hierarchical or backward-compatible).
     /// What:
     ///     `sbr` is whether SBR is explicitly signalled present.
     /// Why:
-    ///      The decoder reads it to configure parsing,
-    /// synthesis or SBR.
+    ///     the decoder builds the SBR path only when this flag is set.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// sbr: unknown
     /// ```
     pub sbr: bool,
-    /// SBR explicitly signalled ABSENT (`sbrPresentFlag = 0`):
-    /// implicit SBR in the fill elements must then be ignored.
     /// What:
     ///     `sbr_explicitly_absent` is whether SBR was explicitly signalled absent,
     /// so in-band fill SBR is ignored.
     /// Why:
-    ///      The decoder reads it to configure parsing,
-    /// synthesis or SBR.
+    ///     a set flag stops in-band fill elements from turning SBR on.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -230,36 +199,28 @@ pub struct StreamConfig {
     /// What:
     ///     `ps` is whether parametric stereo is signalled.
     /// Why:
-    ///      The decoder reads it to configure parsing,
-    /// synthesis or SBR.
+    ///     parametric stereo needs the PS tool and a mono core layout.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// ps: unknown
     /// ```
     pub ps: bool,
-    /// Output rate after SBR (equals `sample_rate` when there is no SBR).
     /// What:
     ///     `ext_sample_rate` is the output rate after SBR,
     /// equal to sample_rate without SBR.
     /// Why:
-    ///      The decoder reads it to configure parsing,
-    /// synthesis or SBR.
+    ///     the output rate and SBR QMF bank use this extension rate.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// ext_sample_rate: unknown
     /// ```
     pub ext_sample_rate: u32,
-    /// An extension rate was signalled even though SBR presence stays
-    /// implicit (a sync extension naming the core rate).
-    /// If SBR then appears it runs downsampled,
-    /// at this rate.
     /// What:
     ///     `ext_rate_signalled` is whether an extension rate was signalled while SBR presence stays implicit.
     /// Why:
-    ///      The decoder reads it to configure parsing,
-    /// synthesis or SBR.
+    ///     it records that a sync extension named an extension rate while SBR stayed implicit.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -269,8 +230,7 @@ pub struct StreamConfig {
     /// What:
     ///     `eld` is the optional ELD-specific configuration.
     /// Why:
-    ///      The decoder reads it to configure parsing,
-    /// synthesis or SBR.
+    ///     the ELD path reads low-delay SBR headers and frame settings from it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -327,8 +287,6 @@ impl StreamConfig {
         };
     }
 
-    /// Is this an error-resilient (ER) object type,
-    /// i.e. `er_raw_data_block`?
     /// What:
     ///     `is_er()` is true for the error-resilient object types 17 through 27 and ELD 39.
     /// Why:

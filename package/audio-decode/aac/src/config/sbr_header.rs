@@ -50,7 +50,7 @@ pub struct SbrHeader {
     /// What:
     ///     `bs_amp_res` is the one-bit amplitude resolution flag.
     /// Why:
-    ///      The SBR decoder reads it to build the frequency bands and limiter.
+    ///     the SBR gain table resolution is 1.5 or 3 dB depending on this flag.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -60,7 +60,7 @@ pub struct SbrHeader {
     /// What:
     ///     `bs_start_freq` is the four-bit start frequency index.
     /// Why:
-    ///      The SBR decoder reads it to build the frequency bands and limiter.
+    ///     it and stop_freq pick the first and last QMF band SBR fills.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -70,7 +70,7 @@ pub struct SbrHeader {
     /// What:
     ///     `bs_stop_freq` is the four-bit stop frequency index.
     /// Why:
-    ///      The SBR decoder reads it to build the frequency bands and limiter.
+    ///     it sets the highest QMF band SBR reconstructs.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -80,7 +80,7 @@ pub struct SbrHeader {
     /// What:
     ///     `bs_xover_band` is the three-bit crossover band index.
     /// Why:
-    ///      The SBR decoder reads it to build the frequency bands and limiter.
+    ///     bands below the crossover stay with the core decoder.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -90,7 +90,7 @@ pub struct SbrHeader {
     /// What:
     ///     `bs_freq_scale` is the two-bit frequency scale setting.
     /// Why:
-    ///      The SBR decoder reads it to build the frequency bands and limiter.
+    ///     it scales the number of SBR bands across the frequency range.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -100,7 +100,7 @@ pub struct SbrHeader {
     /// What:
     ///     `bs_alter_scale` is the one-bit alternate scale flag.
     /// Why:
-    ///      The SBR decoder reads it to build the frequency bands and limiter.
+    ///     it switches between the two band-width distributions the standard defines.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -110,7 +110,7 @@ pub struct SbrHeader {
     /// What:
     ///     `bs_noise_bands` is the two-bit noise band count setting.
     /// Why:
-    ///      The SBR decoder reads it to build the frequency bands and limiter.
+    ///     it fixes how many noise bands the SBR noise generator fills.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -120,7 +120,7 @@ pub struct SbrHeader {
     /// What:
     ///     `bs_limiter_bands` is the two-bit limiter band setting.
     /// Why:
-    ///      The SBR decoder reads it to build the frequency bands and limiter.
+    ///     it sets how many bands the SBR limiter works on.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -130,7 +130,7 @@ pub struct SbrHeader {
     /// What:
     ///     `bs_limiter_gains` is the two-bit limiter gain setting.
     /// Why:
-    ///      The SBR decoder reads it to build the frequency bands and limiter.
+    ///     it selects the limiter gain ceiling.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -140,7 +140,7 @@ pub struct SbrHeader {
     /// What:
     ///     `bs_interpol_freq` is the one-bit frequency interpolation flag.
     /// Why:
-    ///      The SBR decoder reads it to build the frequency bands and limiter.
+    ///     it chooses how envelope values between time slots are interpolated.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -150,7 +150,7 @@ pub struct SbrHeader {
     /// What:
     ///     `bs_smoothing_mode` is the one-bit smoothing mode flag.
     /// Why:
-    ///      The SBR decoder reads it to build the frequency bands and limiter.
+    ///     it chooses whether the first envelope values are smoothed.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -169,11 +169,6 @@ pub struct SbrHeader {
 /// class SbrHeader { /* parse and defaults */ }
 /// ```
 impl SbrHeader {
-    /// Parse `sbr_header()`;
-    /// absent optional groups take their spec defaults.
-    ///
-    /// # Errors
-    ///
     /// What:
     ///     `parse(r)` reads an SBR header,
     ///     taking spec defaults for optional extra fields when their flags are clear.
@@ -251,7 +246,7 @@ pub struct EldConfig {
     /// What:
     ///     `ld_sbr` is whether low-delay SBR rides on the ELD core.
     /// Why:
-    ///      The ELD decoder reads it to decide SBR rate and parse headers.
+    /// ELD streams with SBR set it and then carry one ld_sbr_header per SBR element.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -261,7 +256,7 @@ pub struct EldConfig {
     /// What:
     ///     `ld_sbr_dual_rate` is whether low-delay SBR runs at twice the core rate.
     /// Why:
-    ///      The ELD decoder reads it to decide SBR rate and parse headers.
+    ///     it decides whether ELD SBR output runs at twice the core rate.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -271,7 +266,7 @@ pub struct EldConfig {
     /// What:
     ///     `ld_sbr_crc` is whether low-delay SBR carries a CRC.
     /// Why:
-    ///      The ELD decoder reads it to decide SBR rate and parse headers.
+    ///     it tells the parser whether a CRC word follows the ELD SBR fields.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -282,7 +277,7 @@ pub struct EldConfig {
     ///     `sbr_headers` is the SBR headers,
     /// one per SBR element.
     /// Why:
-    ///      The ELD decoder reads it to decide SBR rate and parse headers.
+    ///     each stored header supplies one SBR element's band and limiter settings.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

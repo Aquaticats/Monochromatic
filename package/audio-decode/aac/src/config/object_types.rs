@@ -177,7 +177,6 @@ pub mod aot {
     pub const USAC: u8 = 42;
 }
 
-/// The standard sampling-frequency table (`samplingFrequencyIndex` 0..12).
 /// What:
 ///     `SAMPLE_RATES` is the ISO/IEC 14496-3 sampling-frequency table for indices 0 through 12,
 /// 96000 Hz down to 7350 Hz.
@@ -192,9 +191,6 @@ pub const SAMPLE_RATES: [u32; 13] = [
     96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350,
 ];
 
-/// The table index a decoder uses for a rate (ISO 14496-3 Table 4.82):
-/// exact rates map to themselves,
-/// an escaped non-standard rate to the nearest table set.
 /// What:
 ///     `SF_INDEX_EDGES` lists the eleven rate thresholds of ISO/IEC 14496-3 Table 4.82,
 ///     from 92017 Hz down to 9391 Hz.
@@ -223,35 +219,44 @@ const SF_INDEX_EDGES: [u32; 11] = [
 /// ```
 #[must_use]
 pub fn sf_index_for_any_rate(rate: u32) -> u8 {
-    // What:     `.iter().position(|&r| return r == rate)` finds an exact match, and `if let Some(i)` returns its narrowed index.
-    // Why:      A standard rate has a direct index and needs no threshold search.
+    // What:     The `for` loop walks the thirteen standard rates, comparing each with `rate`, and returns the index narrowed to `u8` on a match.
+    // Why:      A standard rate has a direct index, and the loop keeps the linear cost of `position` with no captured closure.
     // In TS you'd write (pseudocode):
     // ```ts
     // const i = SAMPLE_RATES.indexOf(rate); if (i >= 0) return i;
     // ```
-    if let Some(i) = SAMPLE_RATES.iter().position(|&r| return r == rate) {
-        #[allow(
-            clippy::cast_possible_truncation,
-            reason = "an index into the 13-entry rate table"
-        )]
-        let idx = i as u8;
-        return idx;
+    for (index, &candidate) in SAMPLE_RATES.iter().enumerate() {
+        if candidate == rate {
+            #[allow(
+                clippy::cast_possible_truncation,
+                reason = "an index into the 13-entry rate table"
+            )]
+            let idx = index as u8;
+            return idx;
+        }
     }
     #[allow(
         clippy::cast_possible_truncation,
         reason = "an index into the 11-entry edge table, or 11"
     )]
-    // What:     `.position(|&e| return rate >= e)` finds the first edge the rate reaches, `unwrap_or(11)` clamps below all edges to index 11, and `as u8` narrows the small index.
-    // Why:      Every rate must map to a table row, and 11 is the lowest group.
+    // What:     The `for` loop finds the first edge the rate reaches and returns its index as `u8`; falling past all edges returns 11, the lowest group.
+    // Why:      Every rate maps to a table row, and the loop keeps the linear scan with no captured closure.
     // In TS you'd write (pseudocode):
     // ```ts
-    // return EDGES.findIndex(e => rate >= e) === -1 ? 11 : idx;
+    // const i = SF_INDEX_EDGES.findIndex((e) => rate >= e);
+    // return i === -1 ? 11 : i;
     // ```
-    let idx = SF_INDEX_EDGES
-        .iter()
-        .position(|&e| return rate >= e)
-        .unwrap_or(11) as u8;
-    return idx;
+    for (index, &edge) in SF_INDEX_EDGES.iter().enumerate() {
+        if rate >= edge {
+            #[allow(
+                clippy::cast_possible_truncation,
+                reason = "an index into the 11-entry edge table"
+            )]
+            let idx = index as u8;
+            return idx;
+        }
+    }
+    return 11;
 }
 
 /// What:

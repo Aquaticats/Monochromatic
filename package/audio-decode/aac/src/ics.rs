@@ -238,9 +238,6 @@ pub struct IcsInfo {
     /// windowSequence: WindowSequence
     /// ```
     pub window_sequence: WindowSequence,
-    /// Window shape for this block:
-    /// false = sine,
-    /// true = KBD.
     /// What:
     ///     `window_shape_kbd` picks the window curve:
     /// `false` is the sine window and `true` is the Kaiser-Bessel-derived window,
@@ -265,8 +262,6 @@ pub struct IcsInfo {
     /// maxSfb: number
     /// ```
     pub max_sfb: u8,
-    /// Number of transform windows (8 for `EIGHT_SHORT`,
-    /// else 1).
     /// What:
     ///     `num_windows` is 8 for `EightShort` and 1 otherwise.
     ///     `usize` is the memory-sized unsigned integer used for slice indexes;
@@ -279,7 +274,6 @@ pub struct IcsInfo {
     /// numWindows: number
     /// ```
     pub num_windows: usize,
-    /// Number of window groups.
     /// What:
     ///     `num_window_groups` is how many groups the seven grouping bits created,
     /// from 1 to 8.
@@ -292,7 +286,6 @@ pub struct IcsInfo {
     /// numWindowGroups: number
     /// ```
     pub num_window_groups: usize,
-    /// Windows per group (`num_window_groups` entries summing to `num_windows`).
     /// What:
     ///     `window_group_length` holds the number of short windows in each group,
     /// summing to `num_windows`.
@@ -306,7 +299,6 @@ pub struct IcsInfo {
     /// windowGroupLength: number[]
     /// ```
     pub window_group_length: Vec<u8>,
-    /// Number of scalefactor bands per window for this block type.
     /// What:
     ///     `num_swb` is the number of scalefactor bands in this block type's table for the stream rate.
     /// Why:
@@ -479,23 +471,13 @@ pub fn parse_ics_info(
 }
 
 /// What:
-///     The unit tests for this file's tables or parser.
+///     The tests parse long and short `ics_info` records and reject prediction.
 /// Why:
 ///     They check the fixed standard data and parser rules in isolation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// describe('module tests', () => { /* tests */ });
-/// ```
-/// What:
-///     The unit tests for this file live in its own sidecar file `ics_tests.rs`.
-/// Why:
-///     The linter asks unit tests to stay out of the source file so only decoder code lives here.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { describe, expect, it } from 'vitest';
-/// describe('ics', () => { /* tests */ });
 /// ```
 #[cfg(test)]
 #[path = "ics_tests.rs"]
