@@ -196,47 +196,6 @@ fn odd_chunks_and_footer_are_never_audio_even_at_a_nonzero_origin() {
 }
 
 #[test]
-fn packed_signed_pcm_preserves_endianness_sign_and_channel_order() {
-    // Minimum, negative one, positive one and half-scale.
-    let bytes = [0, 0, 0x80, 0xff, 0xff, 0xff, 1, 0, 0, 0, 0, 0x40];
-    let step = 1.0 / (1_u32 << 23) as f32;
-    assert_eq!(
-        decode(&prefix(PCM, 24, 2), &bytes),
-        [-1.0, -step, step, 0.5]
-    );
-    assert_eq!(decode(&prefix(PCM, 32, 1), &i32::MIN.to_le_bytes()), [-1.0]);
-    assert_eq!(
-        decode(&prefix(PCM, 64, 1), &(i64::MIN / 2).to_le_bytes()),
-        [-0.5]
-    );
-}
-
-#[test]
-fn extensible_integer_precision_ignores_low_padding_bits() {
-    let bytes = [0xff, 0, 0, 0xc0, 0xff, 0, 0, 0x40];
-    assert_eq!(decode(&extensible(PCM, 32, 24), &bytes), [-0.5, 0.5]);
-    assert_eq!(decode(&extensible(PCM, 8, 0), &[0, 128]), [-1.0, 0.0]);
-}
-
-#[test]
-fn finite_float_audio_preserves_headroom_and_nonfinite_values_fail() {
-    let pair = [(-1.25_f32).to_le_bytes(), 2.0_f32.to_le_bytes()].concat();
-    assert_eq!(decode(&extensible(FLOAT, 32, 32), &pair), [-1.25, 2.0]);
-    assert_eq!(decode(&prefix(FLOAT, 64, 1), &0.5_f64.to_le_bytes()), [0.5]);
-    for bad in [f64::NAN, f64::INFINITY, f64::MAX] {
-        let file = wave(&[
-            (b"fmt ", &prefix(FLOAT, 64, 1)),
-            (b"data", &bad.to_le_bytes()),
-        ]);
-        let mut reader = WaveReader::open(Cursor::new(file)).expect("float WAVE");
-        assert_eq!(
-            reader.read_frames(1).expect_err("non-finite").kind(),
-            ErrorKind::InvalidData
-        );
-    }
-}
-
-#[test]
 fn short_outer_riff_size_requires_all_declared_data_to_exist() {
     // Match the 12-byte discrepancy in the divertimenti case recorded in the compatibility study.
     let samples = [0; 4 * 2 * 3];
@@ -296,70 +255,6 @@ fn oversized_request_reads_only_a_bounded_whole_number_of_frames() {
 }
 
 #[test]
-fn malformed_and_unknown_layouts_never_produce_pcm() {
-    let valid = prefix(PCM, 16, 1);
-    let audio = [0, 0];
-    rejects(b"RIFX\0\0\0\x04WAVE", ErrorKind::Unsupported);
-    rejects(b"RIFF\x04\0\0\0AVI ", ErrorKind::Unsupported);
-    rejects(b"RIFF\xff\xff\xff\xffWAVE", ErrorKind::Unsupported);
-    rejects(b"RIFF", ErrorKind::UnexpectedEof);
-    rejects(&wave(&[(b"data", &audio)]), ErrorKind::InvalidData);
-    rejects(&wave(&[(b"fmt ", &valid)]), ErrorKind::InvalidData);
-    rejects(
-        &wave(&[(b"fmt ", &valid), (b"data", &[0])]),
-        ErrorKind::InvalidData,
-    );
-    for id in [b"fmt ", b"data"] {
-        rejects(
-            &wave(&[(b"fmt ", &valid), (b"data", &audio), (id, &valid)]),
-            ErrorKind::Unsupported,
-        );
-    }
-    let mut bad_rate = valid.clone();
-    bad_rate[4..8].fill(0);
-    let mut short_extension = extensible(PCM, 16, 16);
-    short_extension.pop();
-    let mut bad_length = extensible(PCM, 16, 16);
-    bad_length[16..18].fill(0xff);
-    for format in [
-        vec![],
-        bad_rate,
-        prefix(PCM, 16, 0),
-        short_extension,
-        bad_length,
-    ] {
-        rejects(
-            &wave(&[(b"fmt ", &format), (b"data", &audio)]),
-            ErrorKind::InvalidData,
-        );
-    }
-    let mut unknown = extensible(PCM, 16, 16);
-    // FFmpeg wav_read_header recognizes a two-byte codec extension containing one
-    // as Cool Edit's floating point variant despite its integer PCM tag.
-    let mut cool_edit = prefix(PCM, 32, 1);
-    cool_edit.extend_from_slice(&[2, 0, 1, 0]);
-    *unknown.last_mut().expect("GUID ending") ^= 1;
-    let mut mask = extensible(PCM, 16, 16);
-    mask[20..24].fill(0xff);
-    let mut packing = valid.clone();
-    packing[12..14].copy_from_slice(&1_u16.to_le_bytes());
-    for format in [
-        cool_edit,
-        unknown,
-        mask,
-        packing,
-        prefix(PCM, 12, 1),
-        extensible(PCM, 16, 17),
-        extensible(FLOAT, 32, 24),
-    ] {
-        rejects(
-            &wave(&[(b"fmt ", &format), (b"data", &audio)]),
-            ErrorKind::Unsupported,
-        );
-    }
-}
-
-#[test]
 fn measure_pcm_decode_for_the_player_fixtures() {
     for file in [TONE, SEEK] {
         let mut reader = WaveReader::open(Cursor::new(file)).expect("player fixture");
@@ -373,3 +268,13 @@ fn measure_pcm_decode_for_the_player_fixtures() {
         eprintln!("WAVE decoded {} samples in {elapsed:?}", samples.len());
     }
 }
+
+/// Sample formats and incompatible layouts.
+#[path = "wave_format_tests.rs"]
+mod formats;
+
+/// Player selection,
+/// reads,
+/// errors and seeking.
+#[path = "wave_playback_tests.rs"]
+mod playback;

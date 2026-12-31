@@ -130,6 +130,7 @@ fn read_container(
 pub(super) fn read_header(
     input: &mut (impl Read + Seek),
     origin: u64,
+    inspect_footer: bool,
 ) -> io::Result<Header> {
     let (mut position, end) = read_container(input, origin)?;
     // What: Options record which chunks have appeared, in either order.
@@ -148,6 +149,14 @@ pub(super) fn read_header(
         // The loop condition guarantees that the header fits within the RIFF boundary.
         let payload = position + CHUNK_HEADER;
         let finish = advance(payload, u64::from(size))?;
+        // A held file must start playing without reading footer metadata. If the
+        // audio is followed by more chunks, let the existing player probe that layout.
+        if !inspect_footer && &name == b"data" && end.saturating_sub(finish) > u64::from(size & 1) {
+            return Err(Error::new(
+                ErrorKind::Unsupported,
+                "WAVE requires a footer probe",
+            ));
+        }
         if finish > end {
             // FFmpeg trusts a sized data chunk when the outer size is short. Check the
             // physical end only on this path, as in the documented divertimenti sample.

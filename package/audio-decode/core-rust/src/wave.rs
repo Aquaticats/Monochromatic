@@ -50,6 +50,14 @@ mod header;
 /// Each supported sample encoding converts to interleaved f32 here.
 #[path = "wave_pcm.rs"]
 mod pcm;
+/// Keep block sizes and source recovery consistent across both players.
+#[path = "wave_playback.rs"]
+mod playback;
+/// Return either a playable stream or the original unconsumed input.
+pub use playback::{
+    WavePlayback,
+    WaveProbe,
+};
 
 /// A seekable stream of interleaved PCM frames in the original channel order.
 ///
@@ -131,7 +139,7 @@ impl<R: Read + Seek> WaveReader<R> {
             Ok(at) => at,
             Err(error) => return Err((reader, error)),
         };
-        let header = match header::read_header(&mut reader, origin) {
+        let header = match header::read_header(&mut reader, origin, true) {
             Ok(parsed) => parsed,
             Err(error) => {
                 if let Err(rewind) = reader.seek(SeekFrom::Start(origin)) {
@@ -140,14 +148,21 @@ impl<R: Read + Seek> WaveReader<R> {
                 return Err((reader, error));
             }
         };
-        // No sample allocation or decoding is needed just to inspect the format.
-        return Ok(Self {
+        return Ok(Self::from_header(reader, header));
+    }
+
+    /// Opening from a checked header needs no sample allocation or decoding.
+    fn from_header(
+        reader: R,
+        header: header::Header,
+    ) -> Self {
+        return Self {
             source: reader,
             header,
             next: 0,
             reposition: false,
             bytes: Vec::new(),
-        });
+        };
     }
 
     /// Borrow the underlying source for freshness and cancellation checks.
@@ -189,6 +204,14 @@ impl<R: Read + Seek> WaveReader<R> {
         return Ok(());
     }
 
+    /// The WAVE nBlockAlign field is a u16.
+    /// A buffer the size of the widest legal
+    /// block fits at least one frame for every format,
+    /// even on a hostile size request.
+    fn block_limit(&self) -> usize {
+        return usize::from(u16::MAX) / usize::from(self.header.format.frame_bytes);
+    }
+
     /// Decode up to `max_frames` whole frames.
     /// An empty vector means end of audio.
     /// A zero limit is invalid.
@@ -211,9 +234,7 @@ impl<R: Read + Seek> WaveReader<R> {
             self.seek_to_frame(self.next)?;
         }
         let width = usize::from(self.header.format.frame_bytes);
-        // The WAVE nBlockAlign field is a u16. A buffer the size of the widest legal
-        // block fits at least one frame for every format, even on a hostile size request.
-        let limit = max_frames.min(usize::from(u16::MAX) / width);
+        let limit = max_frames.min(self.block_limit());
         let count = (self.frames() - self.next).min(limit as u64);
         self.bytes.resize(count as usize * width, 0);
         // What: read_exact keeps consuming short reads. A premature end is an error.
