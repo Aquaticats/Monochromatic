@@ -326,6 +326,9 @@ export component FolderPickerPane inherits Rectangle {
         visible: !Theme.dark && root.cells.length > 0;
     }
 
+    // A pointer already chose a visible name. Only keyboard focus should reveal the remembered name.
+    property <bool> pointer-focus: false;
+
     // The list's keyboard stop. Up, Down, the page keys, Home, End, Enter and letters reach the Rust side through the
     // window's key scope; this element only holds focus and reports the zone. For assistive technology it is the list
     // itself, and it delegates focus to the drawn name that has the ring: Slint finds that name among the accessible
@@ -343,8 +346,11 @@ export component FolderPickerPane inherits Rectangle {
         accessible-item-count: PickerLayout.name-count(PickerLayout.generation);
         zone: 1;
         activates: false;
-        gained => {
-            root.focused();
+        gained(reason) => {
+            // A click hands the list the keyboard with the place already on the clicked name, so it scrolls nothing.
+            if (!root.pointer-focus && reason != FocusReason.window-activation) {
+                root.focused();
+            }
         }
 
         names-flick := Flickable {
@@ -400,7 +406,9 @@ export component FolderPickerPane inherits Rectangle {
                         }
                         clicked => {
                             Focus.ring-visible = false;
+                            root.pointer-focus = true;
                             list-stop.focus();
+                            root.pointer-focus = false;
                             root.select-folder(entry.name);
                         }
                         // The full name for a name that ended in an ellipsis; the accessible label is always the full name.
