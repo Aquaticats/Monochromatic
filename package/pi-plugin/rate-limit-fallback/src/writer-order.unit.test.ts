@@ -84,8 +84,8 @@ const WRITER_LABELS: readonly string[] = [
   ...WRITER_TARGETS.map(function labelOfTarget(target,) {
     return labelOf(target,);
   },),
-  labelOf(VERCEL_AI_GATEWAY_EMBER_MODEL,),
   labelOf(OPENROUTER_EMBER_MODEL,),
+  labelOf(VERCEL_AI_GATEWAY_EMBER_MODEL,),
 ];
 
 /**
@@ -96,8 +96,8 @@ const REVIEWER_LABELS: readonly string[] = [
   ...REVIEWER_TARGETS.map(function labelOfTarget(target,) {
     return labelOf(target,);
   },),
-  labelOf(VERCEL_AI_GATEWAY_EMBER_MODEL,),
   labelOf(OPENROUTER_EMBER_MODEL,),
+  labelOf(VERCEL_AI_GATEWAY_EMBER_MODEL,),
 ];
 
 await describe({

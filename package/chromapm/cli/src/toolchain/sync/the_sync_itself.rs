@@ -162,9 +162,20 @@ pub fn sync_tools(
         scope: &selected_scope,
         ..*supplied
     };
+    let reused = if only.is_none() {
+        super::super::the_accounts_installed_tools::the_accounts_reused_tools(ctx)
+    } else {
+        None
+    };
     let mut selected_rows: Vec<&LockedTool> = Vec::new();
     for tool in sync_order(ctx.tools) {
         if !applies_to_family(&tool.declaration.os, ctx.host.family) {
+            continue;
+        }
+        if reused
+            .as_ref()
+            .is_some_and(|account| return account.ids.contains(&tool.declaration.id))
+        {
             continue;
         }
         let selected: bool = match only {
@@ -462,6 +473,9 @@ pub fn sync_tools(
     report.retired_launchers = phase.retired_launchers;
     report.warnings.extend(phase.warnings);
     report.failed.extend(phase.failed);
+    if let Some(account) = &reused {
+        super::super::making_the_reused_links::make_the_reused_links(ctx, account, &mut report);
+    }
     // Compare the PATH the installer leaves behind, including newly created links.
     if !ctx.scope.system_tools.is_empty() {
         for tool in &entries {

@@ -431,6 +431,51 @@ Both packages had changed on each of the 15 days before.
 The limit is five minutes.
 How the sample is chosen stands in the [README of core-exec](../../package/monorepo-task/core-exec/README.md).
 
+## No job that only compiles the linter for release
+
+A job of `push-checks.yml` compiled our linter the way a release does,
+six to seven minutes each time,
+and gave no other answer than that it can be compiled.
+It ran in 45 of the last 100 failed runs,
+which covered 35 hours,
+took 303 machine minutes and was never red.
+On 2026-12-31 the owner was shown this in the question tool with two other answers
+(start it only when the linter's Rust code or its compiler changed;
+leave it as it is)
+and chose:
+
+> 1. Remove the job (Recommended)
+
+The option named what this gives up:
+a mistake that only the release way of compiling shows,
+for example in linking,
+comes up when a version is published,
+and not before.
+The linter's tests and Clippy compile the same source,
+the linter has no code that exists only in a release build,
+and `cargo-publish.yml` compiles it for every system before it publishes.
+
+## Rust tests are not compiled for release
+
+Over forty packages compiled their tests with `--release`.
+It had come over package by package in the move to Pants in December,
+and no reason was recorded anywhere.
+On 2026-12-31 the tests of `package/cargo-shadow/cli` were the first to lose it.
+Told that the same pattern stood in about fifty packages,
+the owner said:
+
+> And this one needs a more permanent fix.
+
+So every package changed at once,
+and the check `package-test-kinds` refuses `--release` in a task that runs or packs Rust tests.
+A task that measures speed keeps it,
+and so does a task named with its reason in `unit_test_exempt_packages.json`.
+A test that is too slow without optimisation gets a longer time limit
+or `opt-level = 1` for its crate's tests.
+The rule and its measurements stand in the
+[README of core-exec](../../package/monorepo-task/core-exec/README.md),
+under "Rust tests compiled for release".
+
 ## Small easy wins count
 
 On 2026-12-31 the owner was told that one repair saves only about 6 seconds in each job,

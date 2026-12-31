@@ -1407,6 +1407,63 @@ await describe({
           },
         }),
         it({
+          name: 'passes a build-and-test-only rehearsal whose Git wrapper checks never started',
+          fn: async () => {
+            const result = await record({
+              awaitOptions: { ...options, rehearsal: true, buildAndTestOnly: true, expectsReleaseChecks: true },
+              answers: {
+                releaseViews: [rehearsalReleaseAnswer()],
+                list: listingOf([]),
+                rehearsalList: listingOf([
+                  { databaseId: 902, headSha: publishSha, createdAt: '2026-11-11T01:00:30Z' },
+                ]),
+                publish: answer(JSON.stringify({
+                  workflowName: 'cargo-publish',
+                  createdAt: '2026-11-11T01:00:30Z',
+                  status: 'completed',
+                  conclusion: 'success',
+                  jobs: [
+                    { name: mergeJobName, status: 'completed', conclusion: 'success', steps: [] },
+                    { name: 'git-wrapper-release-check', status: 'completed', conclusion: 'skipped', steps: [] },
+                    { name: 'git-wrapper-zfs-worktree-tests', status: 'completed', conclusion: 'skipped', steps: [] },
+                  ],
+                })),
+              },
+            });
+            expect(result.status).toBe(0);
+            expect(result.printed).toContain('REHEARSAL PASSED');
+            expect(result.printed.join('\n')).not.toContain('long check ');
+          },
+        }),
+        it({
+          name: 'ends a build-and-test-only rehearsal wait at the deciding jobs without waiting for a check still going',
+          fn: async () => {
+            const result = await record({
+              awaitOptions: { ...options, rehearsal: true, buildAndTestOnly: true, expectsReleaseChecks: true },
+              answers: {
+                releaseViews: [rehearsalReleaseAnswer()],
+                list: listingOf([]),
+                rehearsalList: listingOf([
+                  { databaseId: 902, headSha: publishSha, createdAt: '2026-11-11T01:00:30Z' },
+                ]),
+                publish: answer(JSON.stringify({
+                  workflowName: 'cargo-publish',
+                  createdAt: '2026-11-11T01:00:30Z',
+                  status: 'in_progress',
+                  conclusion: '',
+                  jobs: [
+                    { name: mergeJobName, status: 'completed', conclusion: 'success', steps: [] },
+                    { name: 'git-wrapper-release-check / release gate stages', status: 'in_progress', conclusion: '', steps: [] },
+                  ],
+                })),
+              },
+            });
+            expect(result.status).toBe(0);
+            expect(result.sleeps).toEqual([]);
+            expect(result.printed).toContain('REHEARSAL PASSED');
+          },
+        }),
+        it({
           name: 'passes a rehearsal of a crate whose workflow ran no Git wrapper checks without naming them',
           fn: async () => {
             const result = await record({

@@ -156,9 +156,9 @@ pub fn the_deadline_failure(
              signal until that call returns, so it may still be in the process table and ends when that call does.",
             stopped_for.as_secs_f64()
         ),
-        TheEndOfAProgram::EndedOnItsOwn | TheEndOfAProgram::StoppedAtTheDeadline(_) => {
-            String::new()
-        }
+        TheEndOfAProgram::EndedOnItsOwn
+        | TheEndOfAProgram::CouldNotStart
+        | TheEndOfAProgram::StoppedAtTheDeadline(_) => String::new(),
     };
     // What:
     // the bound this command gave the question,

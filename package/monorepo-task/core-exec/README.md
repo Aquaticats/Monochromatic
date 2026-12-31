@@ -2441,25 +2441,23 @@ no reviewer from another vendor has read it.
   and the last job reports them together.
   The registry publish still waits for the plan,
   the quick job and the other jobs it needs.
-  The heavy Linux checks run in three jobs:
-  `heavy-linux`,
-  `build-monochromatic-lint` and `cargo-shadow-suite`.
+  The heavy Linux checks run in two jobs:
+  `heavy-linux` and `cargo-shadow-suite`.
   `heavy-linux` holds the checks the publish to the private registry waits for among them,
   the frozen-lockfile check,
-  the fuzz checks and the fast-subset tasks except the linter's release build.
+  the fuzz checks and the fast-subset tasks.
   The scanner's and the linter's tests,
   the Git wrapper's sidecar tests,
   the wrapper fuzz sidecar's Clippy type check and the scanner's release build
-  run in the Rust tests and Rust lint checks;
-  the linter's release build,
-  which no Rust check builds,
-  stays a fast-subset task in its own job,
-  `build-monochromatic-lint`.
+  run in the Rust tests and Rust lint checks.
+  No check compiles the linter for release:
+  its tests and Clippy compile the same source,
+  and `cargo-publish.yml` compiles it for every system before it publishes
+  ([why](../../../doc/decision/owner-answers-of-2026-12-28-on-waste.md#no-job-that-only-compiles-the-linter-for-release)).
   `heavy-linux` runs its selected fast-subset tasks through `ci-push-checks-heavy-linux.ts`
   as one loop over the tasks the catalogue gives the job,
   which bills one minute where a matrix bills one per leg,
-  and the loop publishes one `<check id>-outcome` answer per task;
-  `build-monochromatic-lint` runs its one fast-subset task through the same loop.
+  and the loop publishes one `<check id>-outcome` answer per task.
   Each job's `outputs:` block,
   the task's own record step,
   and the last job's comparison all read that one name.
@@ -2524,7 +2522,6 @@ no reviewer from another vendor has read it.
 - each heavy Linux job installs only the tools its checks use:
   `heavy-linux` installs `cargo-shadow`,
   the Rust toolchain and the Rust trust cache,
-  `build-monochromatic-lint` installs the Rust toolchain alone,
   and `cargo-shadow-suite` installs `pkg-config`,
   `strace`,
   `sqlite3`,
@@ -6835,6 +6832,30 @@ A crate another session is bringing into a push check is left out with an entry 
 `rust-tests-not-run`,
 whose words say who has it.
 
+#### Rust tests compiled for release
+
+Rust tests are compiled with Cargo's quick profile,
+so a task that runs `cargo nextest` with `--release` is refused,
+and so is a program under `bin/` that does.
+A release build optimises across every library again for each test program:
+after one changed file that took 367 processor seconds for `package/async-prompt/cli` and 368 for `package/chromapm/cli`,
+where the quick profile took 17 and 16
+(measured 2026-12-31).
+A task that measures speed keeps `--release`,
+because it measures what a user gets;
+one of the words of its name is `bench`,
+`limits`,
+`speed` or `timing`.
+A crate whose speed tests need the optimised program has them in a `test.speed` task of their own,
+which compiles only those test programs,
+and its `test` task leaves them out.
+A task with another reason,
+such as tests that start the release build their job makes anyway,
+has an entry by its name in the list of excuses,
+`rust-tests-for-release`.
+Tests that are too slow without optimisation get `opt-level = 1` under `[profile.test]` in their crate's `Cargo.toml`,
+or a longer time limit.
+
 #### The list of excuses
 
 `unit_test_exempt_packages.json` at the repository root is the one list,
@@ -6846,7 +6867,8 @@ read by this check and by the unit test runner (`own-tests`).
   "package/a/b": {
     "own-tests": "why there is nothing to test",
     "starts-the-command": { "the-command": { "closingBranch": "test/a-branch-that-adds-the-test" } },
-    "unrun-test-files": { "app/src/test/**": "why no task runs these" }
+    "unrun-test-files": { "app/src/test/**": "why no task runs these" },
+    "rust-tests-for-release": { "test.window": "why this task's tests are compiled for release" }
   }
 }
 ```
@@ -7184,9 +7206,7 @@ and the id in the step's name is what tells their records apart:
   `catalog-specifiers`.
 - `ci-push-checks-task-v1`:
   the fast-subset tasks that remain,
-  `build-` and `unit-` by id,
-  `build-monochromatic-lint` among them,
-  whose release build no Rust check runs.
+  `build-` and `unit-` by id.
 - `ci-push-checks-cargo-and-catalog-v1`:
   `rust-frozen-lockfile`.
 - `ci-push-checks-logger-fuzz-v2`:
