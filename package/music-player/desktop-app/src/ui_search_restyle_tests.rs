@@ -549,18 +549,18 @@ fn check_playing_result_bar_and_fill(width: usize) {
     let rendered = search_with_current_result(width, current);
     let (page_x, _page_y, _page_width, _page_height) = page_box(&rendered);
     let row_top = BODY_TOP + (current as f32) * ROW_HEIGHT;
-    let bar = one_box(&rendered, "SearchPage::current-bar");
-    assert_eq!(
-        (bar.0, bar.1),
-        (page_x, row_top),
-        "the bar starts at the playing result's left edge, on its row"
-    );
-    assert_eq!(bar.2, CURRENT_BAR_WIDTH, "the bar is 4 px wide");
-    assert_eq!(bar.3, ROW_HEIGHT, "the bar spans the full row height");
     let shapes = boxes(&rendered, "SearchPage::result-shape");
     assert_eq!(shapes.len(), 3, "three rows draw three shapes: {shapes:?}");
     let shape = shapes[current as usize];
     let other = shapes[0];
+    let bar = one_box(&rendered, "SearchPage::current-bar");
+    assert_eq!(
+        (bar.0, bar.1),
+        (shape.0, shape.1),
+        "the bar stands inside the playing result's rounded shape, on its left edge"
+    );
+    assert_eq!(bar.2, CURRENT_BAR_WIDTH, "the bar is 4 px wide");
+    assert_eq!(bar.3, ROW_HEIGHT, "the bar spans the full row height");
     in_both_schemes(&rendered, |colors, scheme| {
         let frame = rendered.frame();
         assert_eq!(
@@ -573,18 +573,32 @@ fn check_playing_result_bar_and_fill(width: usize) {
             "{scheme}: the playing result carries the song list's primary bar"
         );
         assert_eq!(
-            pixel(&frame, bar.0 + CURRENT_BAR_WIDTH / 2.0, bar.1 + 1.0),
+            pixel(&frame, bar.0 + CURRENT_BAR_WIDTH / 2.0, bar.1 + ROW_RADIUS),
             colors.primary,
-            "{scheme}: the bar spans the full row height"
+            "{scheme}: the bar reaches the straight part beside the top corner"
         );
         assert_eq!(
             pixel(
                 &frame,
-                bar.0 + CURRENT_BAR_WIDTH + 1.0,
+                bar.0 + CURRENT_BAR_WIDTH / 2.0,
+                bar.1 + ROW_HEIGHT - ROW_RADIUS
+            ),
+            colors.primary,
+            "{scheme}: the bar reaches the straight part beside the bottom corner"
+        );
+        assert_eq!(
+            pixel(
+                &frame,
+                bar.0 + CURRENT_BAR_WIDTH + 1.5,
                 bar.1 + ROW_HEIGHT / 2.0
             ),
+            colors.current_row,
+            "{scheme}: the soft fill begins beside the bar inside the shape"
+        );
+        assert_eq!(
+            pixel(&frame, shape.0 - 4.0, shape.1 + ROW_HEIGHT / 2.0),
             colors.canvas,
-            "{scheme}: the bar is the only mark in the margin before the rounded shape"
+            "{scheme}: the margin before the rounded shape stays flat on the canvas"
         );
         assert_eq!(
             pixel(&frame, shape.0 + shape.2 - 40.0, shape.1 + ROW_HEIGHT / 2.0),
@@ -599,9 +613,19 @@ fn check_playing_result_bar_and_fill(width: usize) {
         assert_eq!(
             pixel(&frame, shape.0 + 1.5, shape.1 + 1.5),
             colors.canvas,
-            "{scheme}: the soft fill follows the row's rounded corners"
+            "{scheme}: the playing shape's top corner cuts both the bar and its fill"
+        );
+        assert_eq!(
+            pixel(&frame, shape.0 + 1.5, shape.1 + ROW_HEIGHT - 1.5),
+            colors.canvas,
+            "{scheme}: the playing shape's bottom corner cuts both the bar and its fill"
         );
     });
+    assert_eq!(
+        (shape.0, shape.1),
+        (page_x + CONTENT_START_X - 8.0, row_top),
+        "the playing shape starts one margin before the content, on its row"
+    );
 }
 
 #[test]
