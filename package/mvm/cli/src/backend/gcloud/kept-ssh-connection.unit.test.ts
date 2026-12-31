@@ -23,12 +23,12 @@ import {
 import { setTimeout as delay, } from 'node:timers/promises';
 import { randomUUID, } from 'node:crypto';
 
-import spawn from 'nano-spawn';
-
 import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
+import spawn from 'nano-spawn';
+
 
 import { QUOTED_END_CHARACTERS, } from '../../../dist/final/node/index.mjs';
 import {

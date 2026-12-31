@@ -8,11 +8,11 @@
 
 import { join, } from 'node:path';
 
-import { MS_PER_HOUR, } from '@monochromatic-dev/const-core/ts';
 import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { MS_PER_HOUR, } from '@monochromatic-dev/const-core/ts';
 
 import {
   AWS_OWN_PROFILE,

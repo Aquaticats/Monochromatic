@@ -26,11 +26,11 @@ import {
 import { join, } from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
 
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import spawn, {
   SubprocessError,

@@ -24,14 +24,14 @@
  */
 
 import {
-  caughtValueStack,
-  caughtValueText,
-} from '@monochromatic-dev/caught-value-core/ts';
-import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  caughtValueStack,
+  caughtValueText,
+} from '@monochromatic-dev/caught-value-core/ts';
 
 import {
   AUTH_TIME_PATH,
