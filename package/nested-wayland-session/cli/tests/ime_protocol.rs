@@ -310,9 +310,12 @@ fn ime_field(
     name: &str,
 ) -> Result<Option<String>> {
     let fields = ime_fields(session)?;
-    return Ok(fields
-        .into_iter()
-        .find_map(|(key, value)| if key == name { Some(value) } else { None }));
+    return Ok(fields.into_iter().find_map(|(key, value)| {
+        if key == name {
+            return Some(value);
+        }
+        return None;
+    }));
 }
 
 /// Parse a logical rectangle `x,y,w,h` into four numbers.
@@ -320,8 +323,9 @@ fn parse_rectangle(text: &str) -> Result<(i32, i32, i32, i32)> {
     let parts: Vec<i32> = text
         .split(',')
         .map(|part| {
-            part.parse::<i32>()
-                .context("parsing a rectangle coordinate")
+            return part
+                .parse::<i32>()
+                .context("parsing a rectangle coordinate");
         })
         .collect::<Result<_>>()?;
     if parts.len() != 4 {
@@ -337,17 +341,17 @@ fn changed_pixels(
     rect: (i32, i32, i32, i32),
     scale: f64,
 ) -> usize {
-    let before = before.to_rgba8();
-    let after = after.to_rgba8();
+    let before_pixels = before.to_rgba8();
+    let after_pixels = after.to_rgba8();
     let left = ((rect.0 as f64) * scale).floor() as u32;
     let top = ((rect.1 as f64) * scale).floor() as u32;
     let right = (((rect.0 + rect.2) as f64) * scale).ceil() as u32;
     let bottom = (((rect.1 + rect.3) as f64) * scale).ceil() as u32;
     let mut count = 0;
-    for y in top..bottom.min(after.height()) {
-        for x in left..right.min(after.width()) {
-            let first = before.get_pixel(x, y);
-            let second = after.get_pixel(x, y);
+    for y in top..bottom.min(after_pixels.height()) {
+        for x in left..right.min(after_pixels.width()) {
+            let first = before_pixels.get_pixel(x, y);
+            let second = after_pixels.get_pixel(x, y);
             let differs = first[0].abs_diff(second[0]) > 8
                 || first[1].abs_diff(second[1]) > 8
                 || first[2].abs_diff(second[2]) > 8;
@@ -438,7 +442,7 @@ fn exercise_composition(
     let stripped: String = preedit
         .to_ascii_lowercase()
         .chars()
-        .filter(|character| character.is_ascii_alphabetic())
+        .filter(|character| return character.is_ascii_alphabetic())
         .collect();
     if !stripped.contains("nihao") {
         bail!("preedit {preedit:?} does not hold the typed letters nihao");
