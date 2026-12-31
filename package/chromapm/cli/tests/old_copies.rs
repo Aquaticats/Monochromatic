@@ -147,8 +147,7 @@ impl Fixture {
         let signed: String = render_lock(&parsed.lock);
         for checkout in [fixture.work(), fixture.work_two()] {
             fs::write(checkout.join("chromapm.plan.jsonc"), PLAN).expect("write the plan");
-            fs::write(checkout.join("chromapm.lock.json"), &signed)
-                .expect("write the signed lock");
+            fs::write(checkout.join("chromapm.lock.json"), &signed).expect("write the signed lock");
         }
 
         write_script(&fixture.old_copy(), "echo old");

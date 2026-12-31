@@ -504,10 +504,7 @@ fn a_path_in_a_printed_command_reaches_a_shell_as_one_word() {
         );
         // What: the words the command's arguments make, which must be the verb and the folder's own path.
         // Why: a folder named with a space made five words, so the pasted command named files that are not there.
-        let expected: Vec<Vec<u8>> = vec![
-            b"forget".to_vec(),
-            tree.as_os_str().as_bytes().to_vec(),
-        ];
+        let expected: Vec<Vec<u8>> = vec![b"forget".to_vec(), tree.as_os_str().as_bytes().to_vec()];
         let words: Vec<Vec<u8>> =
             words_of_the_printed_command(&printed, "chromapm forget ", "chromapm ");
         assert_eq!(

@@ -72,6 +72,9 @@ mod a_row_of_a_lock_this_build_cannot_read;
 /// Unit tests of the line about a copy this command keeps for want of a completion marker.
 #[cfg(test)]
 mod kept_copies_no_known_lock_names_tests;
+/// The effect a control makes at the folder record read of a prune.
+#[cfg(test)]
+mod the_effect_a_control_makes_at_the_folder_record_read;
 /// The downloads a finished install left directly inside `<toolchain root>/downloads`,
 /// and the removal of every one of them that no install is still writing and no process holds.
 mod the_flat_downloads_a_finished_install_left;
@@ -86,9 +89,6 @@ mod the_known_locks_read_again_tests;
 /// in the window between the read the plan was made from and the deletion.
 #[cfg(test)]
 mod the_lock_a_control_rewrites_while_the_prune_runs;
-/// The effect a control makes at the folder record read of a prune.
-#[cfg(test)]
-mod the_effect_a_control_makes_at_the_folder_record_read;
 /// The marker an install left in the store,
 /// taken away before the pass deletes anything.
 mod the_marker_the_pass_removes;
@@ -132,6 +132,9 @@ mod what_the_known_locks_name;
 /// and what it keeps a version for.
 mod what_the_running_processes_hold;
 
+/// Re-exports the hook a control poses a folder record read effect with.
+#[cfg(test)]
+pub(in crate::toolchain) use self::the_effect_a_control_makes_at_the_folder_record_read::the_effect_a_control_makes_at_the_folder_record_read;
 /// Re-exports the flat-download removal,
 /// which a control of that step drives without touching version download directories.
 #[cfg(test)]
@@ -147,9 +150,6 @@ pub(in crate::toolchain) use self::the_known_locks_read_again::{
 /// which the read taken again before a deletion runs first.
 #[cfg(test)]
 pub(in crate::toolchain) use self::the_lock_a_control_rewrites_while_the_prune_runs::the_lock_a_control_rewrites_while_the_prune_runs;
-/// Re-exports the hook a control poses a folder record read effect with.
-#[cfg(test)]
-pub(in crate::toolchain) use self::the_effect_a_control_makes_at_the_folder_record_read::the_effect_a_control_makes_at_the_folder_record_read;
 /// Re-exports the command `cli.rs` hands the parsed arguments to.
 pub use self::the_prune_command::run_prune_command;
 /// Re-exports the cleanup of the version directories no lock names.

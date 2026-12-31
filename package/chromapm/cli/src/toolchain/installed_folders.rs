@@ -42,18 +42,18 @@ use std::path::{
 /// The entries on disk and how their folders' evidence stands.
 mod the_entries_it_reads;
 
+/// Imports the metadata reading a parent's device number and inode.
+pub(in crate::toolchain::installed_folders) use self::the_entries_it_reads::parent_device_and_inode;
 /// Imports what answers the recorded evidence of every folder.
 pub use self::the_entries_it_reads::{
     FolderEvidence,
     evidence_of,
 };
-/// Imports the metadata reading a parent's device number and inode.
-pub(in crate::toolchain::installed_folders) use self::the_entries_it_reads::parent_device_and_inode;
 
-/// Imports `Scope` from `super::scope`.
-use super::scope::Scope;
 /// Imports `ToolchainError` from `super::error`.
 use super::error::ToolchainError;
+/// Imports `Scope` from `super::scope`.
+use super::scope::Scope;
 /// Imports the atomic write that publishes a file by rename.
 use super::util::write_atomically;
 
@@ -263,7 +263,7 @@ pub fn entry_file_of(
 /// }
 /// ```
 pub(in crate::toolchain::installed_folders) fn tools_in_a_lock(
-    lock_text: &str,
+    lock_text: &str
 ) -> Result<Map<String, Value>, ToolchainError> {
     let lock: Value = match serde_json::from_str(lock_text) {
         Ok(value) => value,

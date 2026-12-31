@@ -209,8 +209,7 @@ impl Rig {
         let file: std::path::PathBuf =
             super::super::installed_folders::installed_folders_root(&self.scope.state_dir)
                 .join("an-unreadable-entry.json");
-        std::fs::create_dir_all(file.parent().expect("a parent"))
-            .expect("make the record folder");
+        std::fs::create_dir_all(file.parent().expect("a parent")).expect("make the record folder");
         std::fs::write(&file, "not json").expect("write an unreadable entry");
         return file;
     }

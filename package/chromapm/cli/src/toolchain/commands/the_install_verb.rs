@@ -74,6 +74,8 @@ use super::what_every_verb_prints::{
     warn_older_locks,
 };
 
+/// Imports the folder record writer.
+use super::super::installed_folders::record_this_scope;
 /// Imports the plan reader,
 /// so the folder list is built from the plan the checkout holds now.
 use super::super::plan::read_plan;
@@ -87,8 +89,6 @@ use super::super::the_folders_a_checkout_adds_to_path::{
 };
 /// Imports the allowed-list writer from `super::super::the_lists_a_person_allowed`.
 use super::super::the_lists_a_person_allowed::allow_list;
-/// Imports the folder record writer.
-use super::super::installed_folders::record_this_scope;
 /// Imports the write that leaves the marker a finished install announces itself by.
 use super::super::the_marker_an_install_leaves::leave_the_marker;
 

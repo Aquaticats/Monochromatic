@@ -2399,7 +2399,8 @@ fn a_lock_that_cannot_be_read_keeps_every_install_and_says_so() {
         .join("another-worktree");
     fs::create_dir_all(other.join("chromapm.lock.json"))
         .expect("make a directory in the lock's place");
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!(
             "worktree {}\n\nworktree {}\n",
             rig.scope.root.display(),
@@ -2465,7 +2466,8 @@ fn a_lock_left_in_the_middle_of_a_merge_keeps_every_install_and_gives_the_remedy
         "<<<<<<< HEAD\n{\"schemaVersion\":1,\"tools\":{}}\n=======\n{\"schemaVersion\":1,\"tools\":{}}\n>>>>>>> origin/main\n",
     )
     .expect("write a lock mid-merge");
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!(
             "worktree {}\n\nworktree {}\n",
             rig.scope.root.display(),
@@ -2522,7 +2524,8 @@ fn a_lock_that_cannot_be_read_names_the_other_locks_too_when_there_are_more() {
         fs::write(directory.join("chromapm.lock.json"), "<<<<<<< HEAD\n")
             .expect("write a broken lock");
     }
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!(
             "worktree {}\n\nworktree {}\n\nworktree {}\n",
             rig.scope.root.display(),
@@ -4422,7 +4425,8 @@ fn the_remedy_for_a_lock_that_is_not_json_works_in_a_mid_merge_worktree_and_outs
         "{\n<<<<<<< HEAD\n  \"tools\": {}\n=======\n  \"tools\": {}\n>>>>>>> other\n}\n",
     )
     .expect("write the conflicted lock");
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!(
             "worktree {}\nHEAD abc\n\nworktree {}\nHEAD def\ndetached\n",
             rig.scope.root.display(),
@@ -4502,7 +4506,8 @@ fn two_locks_that_spell_one_rustup_toolchain_two_ways_name_the_same_toolchain() 
          \"route\":\"rustup-toolchain\",\"packageId\":\"stable-gnu\",\"bins\":[\"rustc\"]}}}",
     )
     .expect("write the other lock");
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!(
             "worktree {}\nHEAD abc\n\nworktree {}\nHEAD def\ndetached\n",
             rig.scope.root.display(),
@@ -4569,7 +4574,8 @@ fn two_locks_that_spell_one_rustup_toolchain_two_ways_name_the_same_toolchain() 
          \"route\":\"rustup-toolchain\",\"packageId\":\"1.80\",\"bins\":[\"rustc\"]}}}",
     )
     .expect("write the other lock");
-    different.record_folder_listing("git -C",
+    different.record_folder_listing(
+        "git -C",
         &format!(
             "worktree {}\nHEAD abc\n\nworktree {}\nHEAD def\ndetached\n",
             different.scope.root.display(),

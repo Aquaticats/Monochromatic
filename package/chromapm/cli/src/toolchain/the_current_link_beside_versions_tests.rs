@@ -234,7 +234,8 @@ fn declared_environment(rig: &Rig) -> std::collections::BTreeMap<String, String>
 /// The prune reads every listed worktree's lock,
 /// and a control names only the lock it wrote.
 fn list_the_worktree(rig: &Rig) {
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
     );

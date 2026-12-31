@@ -22,6 +22,8 @@ use clap::ArgMatches;
 /// Imports `ToolchainError` from `super::super::error`,
 /// the failure type the refusals answer with.
 use super::super::error::ToolchainError;
+/// Imports the folder record writer.
+use super::super::installed_folders::record_this_scope;
 /// Imports what this module uses from `super::super::scope`.
 use super::super::scope::{
     EnvMap,
@@ -38,8 +40,6 @@ use super::super::the_lists_a_person_allowed::{
     allow_list,
     forbid_list,
 };
-/// Imports the folder record writer.
-use super::super::installed_folders::record_this_scope;
 /// Imports the search the hook and `doctor` make for the checkout a person stands in.
 use super::super::the_rule_that_holds_where_a_person_stands::place_the_hook_stands_in;
 /// Imports the question whether a worktree is forbidden and the way back.

@@ -424,7 +424,10 @@ fn add_names(
         map.entry(key).or_insert_with(|| return file.to_path_buf());
     }
     for id in in_lock.rows {
-        named.ids.entry(id).or_insert_with(|| return file.to_path_buf());
+        named
+            .ids
+            .entry(id)
+            .or_insert_with(|| return file.to_path_buf());
     }
 }
 

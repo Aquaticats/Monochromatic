@@ -227,7 +227,8 @@ fn a_directory_with_an_executable_of_the_right_name_but_no_marker_is_never_finis
         named_lock("0.2.1"),
     )
     .expect("write the lock");
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
     );
@@ -626,7 +627,8 @@ fn a_symlinked_or_hidden_directory_is_never_a_version() {
         named_lock("0.2.0"),
     )
     .expect("write the lock");
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
     );
@@ -690,7 +692,8 @@ fn the_last_lock_read_decides_which_program_shows_an_install_finished() {
         named_lock("0.2.1"),
     )
     .expect("write the lock");
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
     );
@@ -772,7 +775,8 @@ fn prune_removes_hidden_installs_a_dead_installer_left_and_keeps_the_ones_it_can
     fs::create_dir_all(&tool_dir).expect("make the tool directory");
     // The lock names 0.0.2, so its vouched finished hidden copy is kept for that version's own install.
     fs::write(rig.scope.lock_file.clone(), named_lock("0.0.2")).expect("write the lock");
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
     );

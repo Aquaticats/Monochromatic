@@ -188,17 +188,17 @@ pub(super) fn a_known_lock_names_this_now(
         }
     }
     for recorded in &locks.recorded {
-        let parsed: NamedByTheLocks =
-            match what_a_locks_text_names(&recorded.text, &recorded.file) {
-                Ok(read) => read,
-                Err(_) => {
-                    crate::notices::say(&the_line_about_a_lock_this_run_cannot_read(
-                        &about.path,
-                        &recorded.file,
-                    ));
-                    return true;
-                }
-            };
+        let parsed: NamedByTheLocks = match what_a_locks_text_names(&recorded.text, &recorded.file)
+        {
+            Ok(read) => read,
+            Err(_) => {
+                crate::notices::say(&the_line_about_a_lock_this_run_cannot_read(
+                    &about.path,
+                    &recorded.file,
+                ));
+                return true;
+            }
+        };
         if parsed.names(about) {
             crate::notices::say(&the_line_about_a_version_a_lock_names_now(
                 &about.path,

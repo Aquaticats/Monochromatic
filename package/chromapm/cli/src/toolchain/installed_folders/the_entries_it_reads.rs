@@ -17,6 +17,8 @@
 //! export function evidenceOf(scope: Scope, write: boolean): FolderEvidence
 //! ```
 
+/// Imports the ordered set the seed folders are deduplicated through.
+use std::collections::BTreeSet;
 /// Imports `fs` from `std`.
 use std::fs;
 /// Imports `ErrorKind` from `std::io`.
@@ -30,8 +32,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// Imports the ordered set the seed folders are deduplicated through.
-use std::collections::BTreeSet;
 
 /// Imports the JSON value types an entry is parsed through.
 use serde_json::{
@@ -39,17 +39,17 @@ use serde_json::{
     Value,
 };
 
+/// Imports `ToolchainError` from `super::super::error`.
+use super::super::error::ToolchainError;
 /// Imports `Scope` from `super::super::scope`.
 use super::super::scope::{
     LOCK_FILE_NAME,
     Scope,
 };
-/// Imports `ToolchainError` from `super::super::error`.
-use super::super::error::ToolchainError;
 /// Imports the entry type and its file-path builders.
 use super::{
-    InstalledFolderEntry,
     FOLDER_KEY,
+    InstalledFolderEntry,
     PARENT_DEVICE_KEY,
     PARENT_INODE_KEY,
     TOOLS_KEY,
@@ -98,7 +98,7 @@ pub struct FolderEvidence {
 /// }
 /// ```
 pub(in crate::toolchain::installed_folders) fn parent_device_and_inode(
-    folder: &Path,
+    folder: &Path
 ) -> Result<(u64, u64), ToolchainError> {
     let parent: &Path = folder.parent().unwrap_or(folder);
     let metadata: fs::Metadata = match fs::metadata(parent) {
@@ -156,7 +156,11 @@ fn read_entries(root: &Path) -> (Vec<InstalledFolderEntry>, Vec<PathBuf>) {
             if kind.is_dir() {
                 children.push(path);
             } else if kind.is_file() {
-                if path.extension().and_then(|extension| return extension.to_str()) == Some("json") {
+                if path
+                    .extension()
+                    .and_then(|extension| return extension.to_str())
+                    == Some("json")
+                {
                     match read_one_entry(&path) {
                         Some(entry) => entries.push(entry),
                         None => unreadable.push(path),
@@ -438,8 +442,7 @@ fn provably_deleted(entry: &InstalledFolderEntry) -> bool {
     }
     #[cfg(unix)]
     {
-        return metadata.dev() == entry.parent_device
-            && metadata.ino() == entry.parent_inode;
+        return metadata.dev() == entry.parent_device && metadata.ino() == entry.parent_inode;
     }
     #[cfg(not(unix))]
     {

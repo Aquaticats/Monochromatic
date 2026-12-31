@@ -57,16 +57,9 @@ impl Fixture {
         let directory =
             tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make a fixture root");
         for under in [
-            "home",
-            "data",
-            "config",
-            "cache",
-            "state",
-            "checkout",
-            "table",
+            "home", "data", "config", "cache", "state", "checkout", "table",
         ] {
-            fs::create_dir_all(directory.path().join(under))
-                .expect("make one folder of the tree");
+            fs::create_dir_all(directory.path().join(under)).expect("make one folder of the tree");
         }
         return Fixture {
             directory,
@@ -91,10 +84,7 @@ impl Fixture {
 
     /// The repository toolchain root under this tree's data home.
     fn toolchain_root(&self) -> PathBuf {
-        return self
-            .data()
-            .join("monochromatic-dev")
-            .join("toolchain");
+        return self.data().join("monochromatic-dev").join("toolchain");
     }
 
     /// Runs the built binary in `directory` with this tree's folders and no caller environment.
@@ -114,10 +104,7 @@ impl Fixture {
             .env("XDG_CACHE_HOME", self.directory.path().join("cache"))
             .env("XDG_STATE_HOME", self.state())
             .env("GIT_CEILING_DIRECTORIES", self.directory.path())
-            .env(
-                A_TABLE_A_CONTROL_NAMES,
-                self.directory.path().join("table"),
-            )
+            .env(A_TABLE_A_CONTROL_NAMES, self.directory.path().join("table"))
             .output()
             .expect("run chromapm");
     }
@@ -161,11 +148,8 @@ impl Fixture {
             .permissions();
         permissions.set_mode(0o755);
         fs::set_permissions(&program, permissions).expect("make the program executable");
-        fs::write(
-            copy.join(COMPLETE_MARKER),
-            format!("{TOOL_ID} {version}\n"),
-        )
-        .expect("write the completion marker");
+        fs::write(copy.join(COMPLETE_MARKER), format!("{TOOL_ID} {version}\n"))
+            .expect("write the completion marker");
         return copy;
     }
 
@@ -182,8 +166,8 @@ impl Fixture {
         let names: Vec<OsString> = folder
             .components()
             .filter_map(|component| match component {
-                | Component::Normal(name) => Some(name.to_os_string()),
-                | _ => None,
+                Component::Normal(name) => Some(name.to_os_string()),
+                _ => None,
             })
             .collect();
         for (index, name) in names.iter().enumerate() {
@@ -227,14 +211,9 @@ fn forget_drops_a_recorded_folder_and_says_so_for_one_that_was_not_recorded() {
     let fixture = Fixture::new();
     let folder: PathBuf = fixture.directory.path().join("work");
     fs::create_dir_all(&folder).expect("make the folder");
-    let parent = fs::metadata(folder.parent().expect("a parent"))
-        .expect("the parent's metadata");
-    let entry: PathBuf =
-        fixture.write_entry(&folder, parent.dev(), parent.ino(), "1.0.0");
-    let forgot = fixture.run_in(
-        &fixture.home(),
-        &["forget", &folder.to_string_lossy()],
-    );
+    let parent = fs::metadata(folder.parent().expect("a parent")).expect("the parent's metadata");
+    let entry: PathBuf = fixture.write_entry(&folder, parent.dev(), parent.ino(), "1.0.0");
+    let forgot = fixture.run_in(&fixture.home(), &["forget", &folder.to_string_lossy()]);
     assert_eq!(
         forgot.status.code(),
         Some(0),
@@ -248,10 +227,7 @@ fn forget_drops_a_recorded_folder_and_says_so_for_one_that_was_not_recorded() {
         text(&forgot.stdout)
     );
     assert!(!entry.exists(), "the entry is gone");
-    let again = fixture.run_in(
-        &fixture.home(),
-        &["forget", &folder.to_string_lossy()],
-    );
+    let again = fixture.run_in(&fixture.home(), &["forget", &folder.to_string_lossy()]);
     assert_eq!(
         again.status.code(),
         Some(0),
@@ -273,11 +249,7 @@ fn a_missing_parent_entry_keeps_its_version_while_another_version_goes() {
     for version in ["1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.5"] {
         fixture.write_finished_copy(version);
     }
-    let away: PathBuf = fixture
-        .directory
-        .path()
-        .join("missing-parent")
-        .join("work");
+    let away: PathBuf = fixture.directory.path().join("missing-parent").join("work");
     let entry: PathBuf = fixture.write_entry(&away, 7, 7, "1.0.1");
     let pruned = fixture.run_in(&fixture.checkout(), &["store", "prune"]);
     assert_eq!(
@@ -288,16 +260,27 @@ fn a_missing_parent_entry_keeps_its_version_while_another_version_goes() {
         text(&pruned.stderr)
     );
     assert!(
-        fixture.toolchain_root().join(install_dir_name(TOOL_ID)).join("1.0.1").exists(),
+        fixture
+            .toolchain_root()
+            .join(install_dir_name(TOOL_ID))
+            .join("1.0.1")
+            .exists(),
         "the version the missing folder's recorded lock names stays: {}",
         text(&pruned.stdout)
     );
     assert!(
-        !fixture.toolchain_root().join(install_dir_name(TOOL_ID)).join("1.0.2").exists(),
+        !fixture
+            .toolchain_root()
+            .join(install_dir_name(TOOL_ID))
+            .join("1.0.2")
+            .exists(),
         "another version is still deleted: {}",
         text(&pruned.stdout)
     );
-    assert!(entry.exists(), "the entry stays while its parent is missing");
+    assert!(
+        entry.exists(),
+        "the entry stays while its parent is missing"
+    );
 }
 
 #[test]
@@ -360,12 +343,20 @@ fn a_folder_installed_before_the_record_is_seeded_from_its_allowed_list() {
     );
     assert!(entry.exists(), "the seeded entry is written");
     assert!(
-        fixture.toolchain_root().join(install_dir_name(TOOL_ID)).join("1.0.1").exists(),
+        fixture
+            .toolchain_root()
+            .join(install_dir_name(TOOL_ID))
+            .join("1.0.1")
+            .exists(),
         "the seeded folder's version is kept: {}",
         text(&pruned.stdout)
     );
     assert!(
-        !fixture.toolchain_root().join(install_dir_name(TOOL_ID)).join("1.0.2").exists(),
+        !fixture
+            .toolchain_root()
+            .join(install_dir_name(TOOL_ID))
+            .join("1.0.2")
+            .exists(),
         "another version is still deleted: {}",
         text(&pruned.stdout)
     );
@@ -403,7 +394,10 @@ fn an_old_wrapper_installing_frozen_in_a_new_folder_records_it_and_removal_drops
     );
     let physical: PathBuf = fs::canonicalize(&new_work).expect("resolve the new folder");
     let entry: PathBuf = fixture.entry_file(&physical);
-    assert!(entry.exists(), "install records the folder it installed for");
+    assert!(
+        entry.exists(),
+        "install records the folder it installed for"
+    );
     fs::remove_dir_all(&new_work).expect("remove the folder without forget");
     let pruned = fixture.run_in(&fixture.checkout(), &["store", "prune"]);
     assert_eq!(
@@ -438,8 +432,7 @@ fn many_installs_in_different_folders_keep_every_entry() {
             "{\"schemaVersion\":1,\"tools\":{}}",
         )
         .expect("write the empty plan");
-        fs::write(folder.join("chromapm.lock.json"), &lock_text)
-            .expect("write the empty lock");
+        fs::write(folder.join("chromapm.lock.json"), &lock_text).expect("write the empty lock");
         folders.push(folder);
     }
     let handle = std::thread::spawn(move || {
@@ -451,7 +444,10 @@ fn many_installs_in_different_folders_keep_every_entry() {
                 .env_clear()
                 .env("HOME", folder.parent().expect("a parent").join("home"))
                 .env("PATH", "/usr/bin:/bin")
-                .env("XDG_DATA_HOME", folder.parent().expect("a parent").join("data"))
+                .env(
+                    "XDG_DATA_HOME",
+                    folder.parent().expect("a parent").join("data"),
+                )
                 .env(
                     "XDG_CONFIG_HOME",
                     folder.parent().expect("a parent").join("config"),

@@ -490,9 +490,7 @@ pub(crate) fn named_by_all(
 /// One list of locks decides both version cleanup and manager retirement,
 /// and a missing folder's recorded versions come from the record rather than a file.
 ///
-pub(crate) fn named_by_known_locks(
-    locks: &KnownLocks,
-) -> Result<NamedByTheLocks, ToolchainError> {
+pub(crate) fn named_by_known_locks(locks: &KnownLocks) -> Result<NamedByTheLocks, ToolchainError> {
     let mut named: NamedByTheLocks = named_by_all(&locks.discovered, &locks.explicit)?;
     for recorded in &locks.recorded {
         let read: NamedByTheLocks = what_a_locks_text_names(&recorded.text, &recorded.file)?;

@@ -20,6 +20,8 @@ use std::path::{
     PathBuf,
 };
 
+/// Imports the failure type.
+use super::super::error::ToolchainError;
 /// Imports the folder record removal.
 use super::super::installed_folders::forget_folder;
 /// Imports what this module uses from `super::super::scope`.
@@ -27,8 +29,6 @@ use super::super::scope::{
     EnvMap,
     tool_state_dir,
 };
-/// Imports the failure type.
-use super::super::error::ToolchainError;
 /// Imports the error printer and the starting directory.
 use super::what_every_verb_prints::{
     report,

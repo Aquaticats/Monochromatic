@@ -283,7 +283,7 @@ fn a_missing_recorded_folder_keeps_its_versions_and_does_not_block_old_copy_remo
 
 #[test]
 fn a_record_entry_that_cannot_be_read_makes_the_places_incomplete_but_keeps_the_scopes_own_checkout()
-{
+ {
     let rig = Rig::new();
     fs::create_dir_all(rig.scope.root.join(".cache").join("cli-git-bin"))
         .expect("make a link directory");

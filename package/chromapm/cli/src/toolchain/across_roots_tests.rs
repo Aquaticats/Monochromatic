@@ -289,7 +289,8 @@ impl Duo {
 
     /// Makes git list the scope's own worktree only.
     fn list_own_worktree(&self) {
-        self.rig.record_folder_listing("git -C",
+        self.rig.record_folder_listing(
+            "git -C",
             &format!("worktree {}\nHEAD 0000\n\n", self.rig.scope.root.display()),
             0,
         );
@@ -817,7 +818,8 @@ fn prune_leaves_a_crate_directory_that_only_forwards_to_the_other_root() {
         fs::symlink_metadata(&forward).is_ok(),
         "the repository root now only forwards"
     );
-    duo.rig.record_folder_listing("git -C",
+    duo.rig.record_folder_listing(
+        "git -C",
         &format!("worktree {}\nHEAD 0000\n\n", duo.rig.scope.root.display()),
         0,
     );
@@ -1381,7 +1383,8 @@ fn a_release_archive_tools_older_copy_in_the_other_root_goes_with_its_downloads_
         .join(ARCHIVE_BIN);
     let link = rig.scope.home.join(".local/bin/unrelated-tool");
     make_link(&link, &older_file);
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!("worktree {}\nHEAD 0000\n\n", rig.scope.root.display()),
         0,
     );

@@ -32,6 +32,8 @@ use std::path::{
     PathBuf,
 };
 
+/// Imports the folder record the visible checkouts come from.
+use super::installed_folders::evidence_of;
 /// Imports `cargo_bin_dir` from `super::layout`.
 use super::layout::cargo_bin_dir;
 /// Imports `Runner` from `super::runner`.
@@ -43,8 +45,6 @@ use super::scope::{
     ScopeKind,
     global_scope,
 };
-/// Imports the folder record the visible checkouts come from.
-use super::installed_folders::evidence_of;
 
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.

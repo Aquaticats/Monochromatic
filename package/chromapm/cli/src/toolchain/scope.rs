@@ -504,8 +504,7 @@ pub fn tool_state_dir(
     env: &EnvMap,
     home: &Path,
 ) -> PathBuf {
-    return data_home(env, home)
-        .join("monochromatic-dev/chromapm");
+    return data_home(env, home).join("monochromatic-dev/chromapm");
 }
 
 /// `${XDG_CONFIG_HOME:-$HOME/.config}`.
@@ -534,10 +533,9 @@ pub fn repo_scope(
     env: &EnvMap,
 ) -> Result<Scope, ToolchainError> {
     let home: PathBuf = home_dir(env)?;
-    let toolchain_root: PathBuf = data_home(env, &home)
-        .join("monochromatic-dev/toolchain");
-    let other_toolchain_root: PathBuf = data_home(env, &home)
-        .join("monochromatic-dev/toolchain-global");
+    let toolchain_root: PathBuf = data_home(env, &home).join("monochromatic-dev/toolchain");
+    let other_toolchain_root: PathBuf =
+        data_home(env, &home).join("monochromatic-dev/toolchain-global");
     let state_dir: PathBuf = tool_state_dir(env, &home);
     // What: the machine-wide scope's lock, which the same account's managers install for as well as this checkout's.
     // Why: a pnpm package, a uv tool, a rustup toolchain and a `bin` program are one install for the account,
@@ -592,12 +590,9 @@ pub fn repo_scope(
 /// ```
 pub fn global_scope(env: &EnvMap) -> Result<Scope, ToolchainError> {
     let home: PathBuf = home_dir(env)?;
-    let config_dir: PathBuf = config_home(env, &home)
-        .join("monochromatic-dev/toolchain");
-    let toolchain_root: PathBuf = data_home(env, &home)
-        .join("monochromatic-dev/toolchain-global");
-    let other_toolchain_root: PathBuf = data_home(env, &home)
-        .join("monochromatic-dev/toolchain");
+    let config_dir: PathBuf = config_home(env, &home).join("monochromatic-dev/toolchain");
+    let toolchain_root: PathBuf = data_home(env, &home).join("monochromatic-dev/toolchain-global");
+    let other_toolchain_root: PathBuf = data_home(env, &home).join("monochromatic-dev/toolchain");
     let state_dir: PathBuf = tool_state_dir(env, &home);
     return Ok(Scope {
         system_tools: BTreeMap::new(),

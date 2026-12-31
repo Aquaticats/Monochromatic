@@ -24,10 +24,10 @@ use std::path::PathBuf;
 use super::super::super::context::Context;
 /// Imports `ToolchainError` from `super::super::super::error`.
 use super::super::super::error::ToolchainError;
-/// Imports the scope kinds whose folder record is read.
-use super::super::super::scope::ScopeKind;
 /// Imports the folder record's evidence.
 use super::super::super::installed_folders::evidence_of;
+/// Imports the scope kinds whose folder record is read.
+use super::super::super::scope::ScopeKind;
 /// Imports the record it reads,
 /// the file it lives in,
 /// the scope test,

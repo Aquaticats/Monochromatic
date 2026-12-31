@@ -32,9 +32,9 @@ use super::prune_cargo::{
     present_versions,
     prune_toolchain,
     read_the_table_as,
+    the_effect_a_control_makes_at_the_folder_record_read,
     the_line_about_a_lock_this_run_cannot_read,
     the_line_about_a_version_a_lock_names_now,
-    the_effect_a_control_makes_at_the_folder_record_read,
     the_lock_a_control_rewrites_while_the_prune_runs,
 };
 
@@ -161,7 +161,8 @@ fn a_finished_copy_of_a_third_party_crate_stays_beneath_two_unfinished_names() {
         an_unfinished_version(&root, "fd-find", newer);
     }
     fs::write(rig.scope.root.join("chromapm.lock.json"), "{\"tools\":{}}").expect("write");
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
     );
@@ -223,7 +224,8 @@ fn a_finished_copy_of_a_repository_crate_stays_beneath_two_unfinished_names() {
         "{\"tools\":{\"cargo:monochromatic-lint\":{\"request\":\"cargo:monochromatic-lint@latest\",\"version\":\"0.5.0\",\"route\":\"cargo-binstall\"}}}",
     )
     .expect("write");
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
     );
@@ -336,7 +338,8 @@ fn a_lock_row_whose_route_is_not_text_keeps_the_crate_version_it_names() {
         r#"{"tools":{"cargo:fd-find":{"request":"cargo:fd-find@latest","version":"1.1.0","route":{"kind":"cargo-binstall"},"packageId":"fd-find","bins":["fd"]}}}"#,
     )
     .expect("write");
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
     );
@@ -494,7 +497,8 @@ fn a_lock_that_is_a_link_whose_target_is_missing_refuses_the_prune_and_deletes_n
         .join("chromapm.lock.json");
     fs::create_dir_all(link.parent().expect("a parent")).expect("make the other worktree");
     // The folder record names both checkouts, so the other one's lock is one this run reads.
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!(
             "worktree {}\nHEAD a\n\nworktree {}\nHEAD b\ndetached\n",
             rig.scope.root.display(),
@@ -569,7 +573,8 @@ fn a_lock_that_cannot_be_read_through_refuses_the_prune_whatever_the_shape_of_th
         .join("other-worktree")
         .join("chromapm.lock.json");
     fs::create_dir_all(link.parent().expect("a parent")).expect("make the other worktree");
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!(
             "worktree {}\nHEAD a\n\nworktree {}\nHEAD b\ndetached\n",
             rig.scope.root.display(),
@@ -651,7 +656,8 @@ fn the_command_keeps_every_version_a_listed_worktree_names_and_removes_the_rest(
     write_lock(&rig.scope.root, "fd-find", "1.2.3");
     let own_lock = rig.scope.root.join("chromapm.lock.json");
     fs::write(&own_lock, "{\"tools\":{\"cargo:fd-find\":{\"request\":\"cargo:fd-find@latest\",\"version\":\"1.2.3\",\"route\":\"cargo-binstall\"},\"cargo:monochromatic-lint\":{\"request\":\"cargo:monochromatic-lint@latest\",\"version\":\"0.4.0\",\"route\":\"cargo-binstall\"}}}").expect("write");
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!(
             "worktree {}\nHEAD a\n\nworktree {}\nHEAD b\n\n",
             rig.scope.root.display(),
@@ -736,7 +742,8 @@ fn an_extra_lock_keeps_the_version_it_names_and_an_unreadable_lock_deletes_nothi
         "1.1.0",
         &["fd"],
     );
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
     );
@@ -812,7 +819,8 @@ fn a_crate_directory_that_holds_something_the_scan_does_not_count_stays() {
     // A link an `atomic_symlink` write of another run leaves behind: a name the scan skips, in the crate directory.
     let leftover = root.join("cargo").join("fd-find").join(".current.4242.tmp");
     fs::write(&leftover, "").expect("drop the leftover");
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
     );
@@ -876,10 +884,10 @@ fn a_version_another_prune_removed_before_this_one_reached_it_is_no_failure() {
         if taken.replace(true) {
             return;
         }
-        fs::remove_dir_all(&the_copy_the_other_run_takes)
-            .expect("the other run takes its version");
+        fs::remove_dir_all(&the_copy_the_other_run_takes).expect("the other run takes its version");
     }));
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
     );
@@ -924,7 +932,8 @@ fn a_partly_removed_version_directory_says_part_of_it_may_be_gone() {
         "{\"tools\":{\"cargo:fd-find\":{\"request\":\"cargo:fd-find@latest\",\"version\":\"1.2.0\",\"route\":\"cargo-binstall\"}}}",
     )
     .expect("write");
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
     );
@@ -988,7 +997,8 @@ fn a_crate_no_lock_names_loses_its_current_link_before_its_versions() {
         .join(".current.4242.tmp");
     fs::write(&leftover, "").expect("drop the leftover");
     fs::write(rig.scope.root.join("chromapm.lock.json"), "{\"tools\":{}}").expect("write");
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
     );
@@ -1039,7 +1049,8 @@ fn a_prune_that_cannot_repoint_current_deletes_no_version() {
         "{\"tools\":{\"cargo:monochromatic-lint\":{\"request\":\"cargo:monochromatic-lint@latest\",\"version\":\"1.1.0\",\"route\":\"cargo-binstall\"}}}",
     )
     .expect("write");
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
     );
@@ -1119,7 +1130,8 @@ fn an_installation_that_lands_while_the_prune_runs_is_never_deleted() {
             &["fd"],
         );
     }));
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
     );
@@ -1212,7 +1224,8 @@ fn a_version_a_lock_gains_a_row_for_while_the_prune_runs_stays() {
         }
         fs::write(&the_lock_the_control_rewrites, &row).expect("the lock gains the row");
     }));
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
     );
@@ -1309,7 +1322,8 @@ fn a_version_a_lock_cannot_be_read_for_when_the_deletion_comes_stays() {
         )
         .expect("the lock becomes a text no lock of this build can be read as");
     }));
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
     );
@@ -1384,7 +1398,8 @@ fn the_link_is_not_pointed_at_a_version_a_concurrent_install_already_removed() {
         fs::remove_dir_all(version_directory(&installed_into, crate_name, "1.0.0"))
             .expect("retire the old one");
     }));
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
     );
@@ -1440,7 +1455,8 @@ fn the_link_already_naming_a_newer_finished_version_is_not_moved_back() {
         let _ = fs::remove_file(&link);
         std::os::unix::fs::symlink("1.1.0", link).expect("point at the new install");
     }));
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
     );
@@ -1506,7 +1522,8 @@ fn the_link_is_settled_when_the_version_the_plan_keeps_has_vanished() {
                 .expect("retire a kept version");
         }
     }));
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
     );
@@ -1561,7 +1578,8 @@ fn a_repointing_failure_after_another_link_says_what_was_removed() {
         "{\"tools\":{\"cargo:monochromatic-b\":{\"request\":\"cargo:monochromatic-b@latest\",\"version\":\"1.0.0\",\"route\":\"cargo-binstall\"}}}",
     )
     .expect("write");
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
     );
@@ -1616,7 +1634,8 @@ fn a_link_removal_failure_after_another_link_says_what_was_removed() {
     }
     fs::write(rig.scope.root.join("chromapm.lock.json"), "{\"tools\":{}}")
         .expect("a lock that names nothing");
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
     );
@@ -1676,7 +1695,8 @@ fn the_link_removal_leaves_a_current_that_names_a_version_installed_meanwhile() 
         let _ = fs::remove_file(&link);
         std::os::unix::fs::symlink("1.2.0", link).expect("point at the new install");
     }));
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
     );
@@ -1784,7 +1804,8 @@ fn the_command_refuses_when_it_cannot_read_a_crate_directory() {
         &["fd"],
     );
     fs::write(rig.scope.root.join("chromapm.lock.json"), "{\"tools\":{\"cargo:fd-find\":{\"request\":\"cargo:fd-find@latest\",\"version\":\"1.2.0\",\"route\":\"cargo-binstall\"}}}").expect("write");
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
     );
@@ -1892,7 +1913,8 @@ fn an_explicit_lock_that_vanishes_before_it_is_read_refuses_the_prune_and_delete
             fs::rename(&vanished, &moved_aside).expect("move the lock aside");
         }
     }));
-    rig.record_folder_listing("git -C",
+    rig.record_folder_listing(
+        "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
     );

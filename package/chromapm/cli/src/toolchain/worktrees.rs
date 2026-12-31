@@ -33,10 +33,10 @@ use std::path::PathBuf;
 /// which a recorded lock snapshot is rendered through.
 use serde_json::Value;
 
-/// A checkout may still use the previous lock or carry both names during an upgrade.
-use super::scope::LOCK_FILE_NAME;
 /// The record of the folders chromapm installed for.
 use super::installed_folders::evidence_of;
+/// A checkout may still use the previous lock or carry both names during an upgrade.
+use super::scope::LOCK_FILE_NAME;
 /// The record of the locks a run of this tool has read or written,
 /// which is the only witness for a lock whose folder it cannot reach.
 mod the_locks_this_tool_has_read;
@@ -162,10 +162,7 @@ pub struct RecordedLock {
 /// ```
 fn lock_text_of(tools: &serde_json::Map<String, Value>) -> String {
     let mut document: serde_json::Map<String, Value> = serde_json::Map::new();
-    document.insert(
-        "schemaVersion".to_string(),
-        Value::Number(1u64.into()),
-    );
+    document.insert("schemaVersion".to_string(), Value::Number(1u64.into()));
     document.insert("tools".to_string(), Value::Object(tools.clone()));
     return serde_json::to_string(&Value::Object(document)).unwrap_or_default();
 }
@@ -269,7 +266,8 @@ pub fn known_locks(
         unreadable.push(UnreadableLock {
             file,
             state: "is not a folder record entry this release can read".to_string(),
-            remedy: "restore it from a copy, or delete it and run `chromapm install` again".to_string(),
+            remedy: "restore it from a copy, or delete it and run `chromapm install` again"
+                .to_string(),
         });
     }
     // What: the machine-wide scope's lock, which no folder entry may have recorded yet.
