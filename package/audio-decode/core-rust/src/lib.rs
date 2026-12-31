@@ -11,3 +11,9 @@
 // Why: Both containers pack multiple audio packets into one block in the same way.
 // In TypeScript, `export * as matroska_block from "./matroska_block"`.
 pub mod matroska_block;
+
+// What: Expose the FLAC frame decoder separately from the WAVE stream reader.
+// Why: A FLAC packet can arrive from more than one kind of container.
+// In TypeScript, `export * as flac from "./flac"`, likewise for wave.
+pub mod flac;
+pub mod wave;
