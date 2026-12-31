@@ -168,7 +168,7 @@ class ThemeRolesVectorTest {
     }
 
     private companion object {
-        /** Resource path of the vector written by the desktop code. */
+        /** Resource path of the vector checked against the shared crate and its generated Kotlin bindings. */
         const val VECTOR_RESOURCE: String = "theme-roles-vector.txt"
 
         /** Radix of the hexadecimal colors. */

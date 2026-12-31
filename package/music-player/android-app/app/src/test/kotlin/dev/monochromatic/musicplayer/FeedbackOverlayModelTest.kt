@@ -42,9 +42,11 @@ import androidx.compose.ui.graphics.Color
 // ```
 import dev.monochromatic.musicplayer.core.FeedbackKind
 import dev.monochromatic.musicplayer.core.FocusRingPlacement
-import dev.monochromatic.musicplayer.core.Srgb8
-import dev.monochromatic.musicplayer.core.ThemePalette
-import dev.monochromatic.musicplayer.core.deriveRoles
+import dev.monochromatic.musicplayer.theme.Srgb8
+import dev.monochromatic.musicplayer.theme.ThemePalette
+import dev.monochromatic.musicplayer.theme.deriveRoles
+import dev.monochromatic.musicplayer.theme.fromRgbInt
+import dev.monochromatic.musicplayer.theme.toHex
 
 // What:     Imports from JUnit bring in the assertions and the test annotation.
 // Why:      Each helper outcome is compared with an explicit expected value.

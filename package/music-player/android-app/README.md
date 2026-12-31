@@ -156,8 +156,11 @@ The folder picker requests the same ICU4X sort keys in one batch per group.
 Ties keep the rail's first-seen order and the folder index's code point order.
 
 `:app:generateUniffiKotlin` generates Kotlin from Rust.
-The [loader setting](../search-core/uniffi.toml) selects the application loader for every build.
-[The R8 rules](app/proguard-rules.pro) keep the generated runtime and search bindings in release APKs.
+The [search loader setting](../search-core/uniffi.toml) and [theme loader setting](../theme-roles/uniffi.toml)
+select the application loader for every build.
+[The R8 rules](app/proguard-rules.pro) keep the generated runtime,
+search,
+file-facts and theme bindings in release APKs.
 `:app:generateUniffiKotlin` and `:app:buildHeadingHost` are cacheable Gradle tasks.
 Gradle keys them by the checkout-relative files of every local crate `cargo metadata` names,
 `.cargo/config.toml`,
@@ -1509,13 +1512,16 @@ D108).
 On API 31 and later the root is the middle tone of the system accent palette,
 `android.R.color.system_accent1_500`,
 and below that it is the Fold baseline `#4E5E8B`.
-Every role is then derived from the root in OKLCH by
-[`core/ThemeRoles.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/ThemeRoles.kt),
-using the one OKLCH implementation in
-[`core/OklchColor.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/OklchColor.kt).
-Both are ports of the shared [`theme-roles`](../theme-roles/README.md) crate's `src/oklch.rs` and `src/lib.rs`,
-and `app/src/test/resources/theme-roles-vector.txt` (written by the Rust code,
-with its source hashes in the header) proves that the same root gives the same sRGB roles in Kotlin and Rust.
+Every role is then derived from the root in OKLCH by the shared [`theme-roles`](../theme-roles/README.md) crate,
+called from Kotlin through its UniFFI-generated `dev.monochromatic.musicplayer.theme` bindings
+on the same JNI backend and application loader Search uses.
+[`PlayerTheme.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PlayerTheme.kt) keeps the system-accent reader,
+the Material 3 slot mapping,
+the day/night switch and the baseline palette used when the native library does not load.
+If the native theme bindings cannot load,
+the app still opens with that baseline palette.
+`app/src/test/resources/theme-roles-vector.txt` (written by the Rust code,
+with its source hashes in the header) is checked by the shared crate's `theme_roles_fixture_tests.rs`.
 [`PlayerTheme.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PlayerTheme.kt) maps the roles onto every
 Material 3 slot,
 so the platform's `dynamicLightColorScheme` and `dynamicDarkColorScheme` are not used,
@@ -2027,7 +2033,7 @@ row menu and feedback timers.
 ### A second crate through UniFFI
 
 The existing generator serves every UniFFI crate in the Android Rust crate,
-so File details' facts surface is the pattern the next one follows.
+so File details' facts surface and the theme colors' role surface follow this pattern.
 The crate enables `uniffi` behind its own feature in its `Cargo.toml`,
 with the pinned `uniffi` workspace dependency and `uniffi::setup_scaffolding!()` behind the same feature.
 It owns a `uniffi.toml` whose `[bindings.kotlin]` sets `package_name` for its generated package,
@@ -2203,7 +2209,7 @@ The ring is drawn just inside the controls' edge,
 as the list rows draw theirs (`FocusRingPlacement.INSIDE`),
 because each control fills the 48 dp pill and a ring outside it would land on the list.
 `FeedbackOverlayModelTest` reads the three colours and the ring pair in both appearances,
-`ThemeRolesTest` holds the pill's text and action pairs to AA at rest and under both layers,
+The shared `theme-roles` crate's contrast tests hold the pill's text and action pairs to AA at rest and under both layers,
 and `FocusRingContrastTest` holds both rings to 3 to 1 on the pill.
 
 Unapproved and non-final:

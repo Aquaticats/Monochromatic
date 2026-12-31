@@ -89,7 +89,7 @@ import dev.monochromatic.musicplayer.core.SEARCH_NO_MATCH_DETAIL
 import dev.monochromatic.musicplayer.core.SEARCH_PROMPT_DETAIL
 import dev.monochromatic.musicplayer.core.SEARCH_PROMPT_TITLE
 import dev.monochromatic.musicplayer.core.SEARCH_STATE_PLAYING
-import dev.monochromatic.musicplayer.core.deriveRoles
+import dev.monochromatic.musicplayer.theme.deriveRoles
 import dev.monochromatic.musicplayer.core.searchRowSemantics
 import dev.monochromatic.musicplayer.focusRingTheme
 import dev.monochromatic.musicplayer.playerColorScheme

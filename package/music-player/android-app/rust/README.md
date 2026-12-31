@@ -41,6 +41,8 @@ because the Android package is a Gradle build that no parent cargo workspace own
   holds the facts while the dialog is open,
   and returns the finished D188 groups as UniFFI records to the generated Kotlin bindings,
   with no hand-written JNI bridge in this crate.
+- The theme color roles come from the shared [`theme-roles`](../../theme-roles/README.md) crate through its `uniffi` feature,
+  so Kotlin receives the derived roles and contrast check as generated records and functions.
 - A decode-throughput benchmark exposed to Kotlin (`src/bench.rs`).
 - The deck heading bridge in [`src/heading_jni.rs`](src/heading_jni.rs).
   It gives the [paired text library](../../paired-text/README.md) the glyph measurements from Compose.
@@ -54,6 +56,7 @@ The desktop app's library search and this crate both use the shared [`search-cor
 This crate depends on its `uniffi` feature,
 and `build.rs` generates the JNI scaffolding for its `SharedSearchIndex` surface,
 for the `audio-file-facts` object and records,
+for the `theme-roles` records and functions,
 and the decoder-stack identity constant from `Cargo.lock`.
 
 ## Build
