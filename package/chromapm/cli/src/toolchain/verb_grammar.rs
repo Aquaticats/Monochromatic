@@ -67,6 +67,7 @@ pub fn build_command() -> Command {
         .subcommand(update_command())
         .subcommand(outdated_command())
         .subcommand(list_command())
+        .subcommand(cache_folders_command())
         .subcommand(bin_command())
         .subcommand(init_command())
         .subcommand(doctor_command())
@@ -186,6 +187,32 @@ fn list_command() -> Command {
     return Command::new("list").visible_alias("ls")
         .about("Compare the installed tools with the lock (read-only; exits 1 on drift or when the plan and lock disagree)")
         .arg(global_flag());
+}
+
+/// What:
+/// The `cache-folders` verb:
+/// the cache,
+/// store and build folders of uv,
+/// Cargo and pnpm.
+/// Why:
+/// The Git wrapper's guard and the doctor read them as a program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function cacheFoldersCommand(): Command {
+///   return new Command('cache-folders').about('...').option('--folder <FOLDER>')
+/// }
+/// ```
+fn cache_folders_command() -> Command {
+    return Command::new("cache-folders")
+        .about("Print each package manager cache, store and build folder for this environment (read-only, offline)")
+        .arg(
+            Arg::new("folder")
+                .long("folder")
+                .value_name("FOLDER")
+                .value_parser(clap::value_parser!(std::path::PathBuf))
+                .help("The folder whose pnpm workspace and relative paths are read (default: the current folder)"),
+        );
 }
 
 /// The `store status` verb:

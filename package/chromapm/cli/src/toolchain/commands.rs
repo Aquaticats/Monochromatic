@@ -34,6 +34,8 @@ pub use super::verb_grammar::build_command;
 
 /// The `allow` and `forbid` verbs.
 mod the_allow_and_forbid_verbs;
+/// The `cache-folders` verb.
+mod the_cache_folders_verb;
 /// The `bin` verb.
 mod the_bin_verb;
 /// The `doctor` verb.
@@ -120,6 +122,9 @@ pub fn dispatch(
     name: &str,
     matches: &ArgMatches,
 ) -> Option<i32> {
+    if name == "cache-folders" {
+        return Some(self::the_cache_folders_verb::cache_folders_verb(matches));
+    }
     let mut env: EnvMap = EnvMap::from_process();
     if let Some(home) = crate::privileges::dropped_sudo_caller_home() {
         env = env.with("HOME", &home);
