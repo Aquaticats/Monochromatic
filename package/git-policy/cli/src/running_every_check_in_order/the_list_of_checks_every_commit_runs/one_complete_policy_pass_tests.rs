@@ -175,6 +175,7 @@ fn the_registry_splits_into_two_stages() {
             PolicyId::AddExplicit,
             PolicyId::FinalNewline,
             PolicyId::ShallowFetch,
+            PolicyId::RealHome,
         ]
     );
     assert_eq!(

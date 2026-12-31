@@ -3,12 +3,8 @@
  the others need. A sharded check sizes its own legs from times like these; the heavy Linux jobs are split by hand, and
  `ci-push-checks-heavy-linux-times.unit.test.ts` holds each to ten minutes.
 
- Measured on 2026-12-26 in run 51982897923 of `push-checks.yml`, the first with the three jobs apart: the heavy Linux
- checks took 366 s, the linter release build 424 s, and the cargo-shadow suite 441 s. Earlier, in run 51761382025 of
- 2026-12-25, the first with the earlier jobs apart, on a runner near the slow end, the linter's release build took 377 s,
- and the two jobs that then held the scanner's and the linter's tasks and the Git wrapper's took 1,069 s there and 648 to
- 1,102 s in ten runs of main before. The wrapper fuzz sidecar's type check compiled with nothing restored. The setup is
- the longest of the jobs'.
+ Measured on 2026-12-26 in run 51982897923 of `push-checks.yml`, the first with the jobs apart: the heavy Linux checks
+ took 366 s and the cargo-shadow suite 441 s. The setup is the longest of the jobs'.
 
  A check's time is its Pants task, for a task of the fast-subset loop as the step's log times it, and for any other check
  the steps that exist for it alone. Each job's own setup is counted once, in
@@ -16,6 +12,9 @@
 
  Measured on 2026-12-30 in run 52862258670 of `push-checks.yml`,
  the `expensive-unit-tests` step ran in 93 s.
+
+ Measured on 2026-12-31 in run 53041201515, the first whose cargo-shadow tests were not compiled for release: the steps of
+ the cargo-shadow suite took 143 s, where they took 333 s before.
 
  @module
  */
@@ -36,10 +35,9 @@ export const HEAVY_LINUX_JOB_TARGET_MILLISECONDS = 600_000;
  */
 export const HEAVY_LINUX_CHECK_MILLISECONDS: Readonly<Record<string, number>> = {
   'build-logger-core': 2_000,
-  'build-monochromatic-lint': 341_000,
   'build-p-map': 2_000,
   'build-toml-edit-core': 2_000,
-  'cargo-shadow-suite': 333_000,
+  'cargo-shadow-suite': 143_000,
   'expensive-unit-tests': 93_000,
   'logger-fuzz': 44_000,
   'rust-frozen-lockfile': 45_000,

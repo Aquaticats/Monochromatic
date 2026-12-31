@@ -170,6 +170,34 @@ fn passwd_home(uid: u32) -> Option<String> {
 }
 
 /// What:
+/// The home folder `/etc/passwd` records for the account this process runs as.
+/// Why:
+/// A frozen install with another data folder reuses tools the account already has in its default toolchain store,
+/// and that store hangs off the home the password database names rather than `$HOME`.
+/// The reuse decision is the one caller and asks this only when its own store is not already that store.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function accountHome(): string | undefined { /* getpwuid(geteuid()).pw_dir */ }
+/// ```
+pub fn account_home() -> Option<std::path::PathBuf> {
+    #[cfg(target_os = "linux")]
+    {
+        // What: the effective user id, which names this account in the password database.
+        // Why: the account's own home is the one the password record gives its user id.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const uid = process.euid;
+        // ```
+        let uid: u32 = rustix::process::geteuid().as_raw();
+        return passwd_home(uid).map(std::path::PathBuf::from);
+    }
+    #[cfg(not(target_os = "linux"))]
+    return None;
+}
+
+/// What:
 /// The home folder of the user a running-root sudo launch dropped to,
 /// or `None` when this process did not drop from root.
 /// Why:

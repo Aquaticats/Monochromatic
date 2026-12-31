@@ -67,11 +67,14 @@ pub fn build_command() -> Command {
         .subcommand(update_command())
         .subcommand(outdated_command())
         .subcommand(list_command())
+        .subcommand(leaves_out_command())
         .subcommand(bin_command())
         .subcommand(init_command())
         .subcommand(doctor_command())
+        .subcommand(catalog_specifiers_command())
         .subcommand(allow_command())
         .subcommand(forbid_command())
+        .subcommand(forget_command())
         .subcommand(setup_command())
         .subcommand(prune_command("Remove tools installed by package managers that no known lockfile needs"))
         .subcommand(
@@ -209,6 +212,38 @@ fn status_command() -> Command {
         .arg(global_flag());
 }
 
+/// What:
+/// The `leaves-out` verb:
+/// the NUL-terminated relative paths of package and build state a copy may leave out.
+/// Why:
+/// The Git wrapper calls it before copying a checkout,
+/// and both arguments are required because chromapm asks Git for nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function leavesOutCommand(): Command {
+///   return new Command('leaves-out').about('...').requiredOption('--folder <FOLDER>').requiredOption('--tracked-paths <FILE>')
+/// }
+/// ```
+fn leaves_out_command() -> Command {
+    return Command::new("leaves-out")
+        .about("Print the NUL-terminated relative paths of package and build state a copy may leave out (read-only, offline)")
+        .arg(
+            Arg::new("folder")
+                .long("folder")
+                .required(true)
+                .value_name("FOLDER")
+                .help("The checkout folder whose state is judged"),
+        )
+        .arg(
+            Arg::new("tracked-paths")
+                .long("tracked-paths")
+                .required(true)
+                .value_name("FILE")
+                .help("A file holding the tracked paths, one NUL-terminated path each (the output of `git ls-files -z --full-name`)"),
+        );
+}
+
 /// The `bin` verb:
 /// the exposure directory,
 /// or the JSON document for the IDE launcher.
@@ -286,6 +321,41 @@ fn doctor_command() -> Command {
 }
 
 /// What:
+/// What:
+/// The `catalog-specifiers` verb:
+/// judges manifest bytes from standard input against the workspace bytes the caller sends,
+/// and prints one JSON finding per line.
+/// Why:
+/// The Git wrapper judges a commit snapshot rather than the folder's files,
+/// so the folder is named here and all content comes on standard input;
+/// chromapm reads pnpm-workspace.yaml and its catalog,
+/// and the wrapper keeps none of that format.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function catalogSpecifiersCommand(): Command {
+///   return new Command('catalog-specifiers').requiredOption('--folder <FOLDER>').argument('[MANIFEST...]');
+/// }
+/// ```
+fn catalog_specifiers_command() -> Command {
+    return Command::new("catalog-specifiers")
+        .about("Check package.json dependency specifiers against the workspace catalog from bytes on standard input (read-only, offline)")
+        .arg(
+            Arg::new("folder")
+                .long("folder")
+                .required(true)
+                .value_name("FOLDER")
+                .help("The workspace root the manifest paths are relative to; none of its files are read"),
+        )
+        .arg(
+            Arg::new("manifest")
+                .value_name("MANIFEST")
+                .num_args(0..)
+                .value_parser(clap::builder::ValueParser::os_string())
+                .help("A candidate path to judge, in the order standard input gives its bytes: one workspace presence byte (0 absent, 1 followed by a big-endian u64 length and bytes), then for each manifest a big-endian u64 length and its bytes. Each finding prints as one JSON line with kind, path, pathBytes, section, name, specifier, detail, catalog, overridden and message"),
+        );
+}
+
 /// The `allow` verb:
 /// shows a checkout's folders and asks before recording that this computer allows the list,
 /// with `--yes` for scripts.
@@ -335,6 +405,28 @@ fn forbid_command() -> Command {
     return Command::new("forbid")
         .about("Take back the allowance recorded for this checkout's folders list on this computer")
         .arg(global_flag());
+}
+
+/// What:
+/// The `forget` verb:
+/// drops a folder from the record of folders chromapm installed for.
+/// Why:
+/// The wrapper calls it when it removes a worktree,
+/// so the record needs no evidence of a folder a person has just taken away.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function forgetCommand(): Command { return new Command('forget').about('...').argument('<folder>') }
+/// ```
+fn forget_command() -> Command {
+    return Command::new("forget")
+        .about("Drop a folder from the record of folders chromapm installed for")
+        .arg(
+            Arg::new("folder")
+                .required(true)
+                .value_name("FOLDER")
+                .help("The folder to forget in the record"),
+        );
 }
 
 /// The `setup` verb:

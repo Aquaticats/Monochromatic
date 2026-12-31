@@ -58,5 +58,11 @@
     "folder": "the_built_in_policies",
     "file": "policy_shallow_fetch",
     "why": "It is the shallow-fetch check itself, one of the checks the program ships from this folder."
+  },
+  "native/running_every_check_in_order/the_built_in_policies/policy_real_home.rs": {
+    "crate": "cli",
+    "folder": "the_built_in_policies",
+    "file": "policy_real_home",
+    "why": "It is the real-home check itself, one of the checks the program ships from this folder."
   }
 }

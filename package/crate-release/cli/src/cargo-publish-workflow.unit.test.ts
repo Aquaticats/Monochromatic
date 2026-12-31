@@ -523,6 +523,7 @@ await describe({
           },
         ];
         expect(publishLines).toContain('      run-git-wrapper-release-checks:');
+        expect(publishLines).toContain('      build-and-test-only:');
         for (const check of checks) {
           /**
            The job that calls one check.
@@ -543,6 +544,8 @@ await describe({
           expect(condition).toContain('"crate":"monochromatic-git-policy-cli"');
           expect(condition).toContain('inputs.dry-run');
           expect(condition).toContain('inputs.run-git-wrapper-release-checks');
+          expect(condition).toContain('!inputs.build-and-test-only');
+          expect(condition).toContain('(!inputs.dry-run || (inputs.run-git-wrapper-release-checks && !inputs.build-and-test-only))');
           /**
            Its permissions, which are the least the called workflow needs.
            */

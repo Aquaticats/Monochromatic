@@ -47,6 +47,7 @@ fn registry_order_and_names_are_stable() {
             "security/forbidden-strings",
             "forced-push",
             "shallow-fetch",
+            "real-home",
         ]
     );
 }
@@ -179,6 +180,14 @@ fn every_identity_resolves_to_its_declared_row() {
         (
             PolicyId::ShallowFetch,
             "shallow-fetch",
+            Severity::Error,
+            false,
+            false,
+            false,
+        ),
+        (
+            PolicyId::RealHome,
+            "real-home",
             Severity::Error,
             false,
             false,

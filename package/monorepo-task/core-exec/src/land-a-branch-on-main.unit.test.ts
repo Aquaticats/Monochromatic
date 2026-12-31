@@ -138,6 +138,9 @@ const { spawn, spawnSync } = require("node:child_process");
 const args = process.argv.slice(2);
 const realGit = ${JSON.stringify(standingGitProgram,)};
 const main = ${JSON.stringify(main,)};
+if (args[0] === "worktree" && process.env.FAKE_GIT_WORKTREE_FOLDERS) {
+  require("node:fs").appendFileSync(process.env.FAKE_GIT_WORKTREE_FOLDERS, args[1] + " " + process.cwd() + "\\n");
+}
 function run(argsToRun) {
   return spawnSync(realGit, argsToRun, { cwd: process.cwd(), env: process.env, stdio: "inherit" });
 }
@@ -477,7 +480,8 @@ await describe({
       name: 'lands when every finding of a red check stands on origin/main too and names what it left to main',
       fn: async () => {
         await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-main-same-',),);
-        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
+        const askedIn = join(folder.path, 'worktree-commands.txt',);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', variables: { FAKE_GIT_WORKTREE_FOLDERS: askedIn, }, },);
         const findingOne = 'The folder package/x/src holds module files but no mod.rs to list them in, so the file `one.rs` is not listed in any top doc.';
         const findingTwo = 'The folder package/y/src holds module files but no mod.rs to list them in, so the file `two.rs` is not listed in any top doc.';
         const extraOnMain = 'The folder package/z/src holds module files but no mod.rs to list them in, so the file `extra.rs` is not listed in any top doc.';
@@ -545,6 +549,10 @@ await describe({
         },);
         expect(worktrees,).not.toContain(mainWorktree,);
         expect(existsSync(mainWorktree,),).toBe(false,);
+        // An add started in the main checkout is a clone of seconds; one started in a linked worktree copies for minutes.
+        const commands = (await readFile(askedIn, 'utf8',)).split('\n',);
+        expect(commands,).toContain(`add ${fixture.main}`,);
+        expect(commands,).toContain(`remove ${fixture.main}`,);
       },
     },),
     it({

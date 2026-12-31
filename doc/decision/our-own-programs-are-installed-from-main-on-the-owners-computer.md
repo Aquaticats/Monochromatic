@@ -33,14 +33,28 @@ This part is Claude's choice.
 
 1.  GitHub builds the program from `main` and runs the tests of a release,
     as a rehearsal that publishes nothing:
-    `pants --no-pantsd run //package/git-policy/cli:native.release -- --dry-run --ref main <from> <to> '<note>'`.
+    `pants --no-pantsd run //package/git-policy/cli:native.release -- --dry-run --build-and-test-only --ref main <from> <to> '<note>'`.
+    The word `--build-and-test-only` leaves out the ZFS suite and the release check,
+    which take about twenty machines and would make the check of `main` wait.
+    Omit the word when the ZFS suite or the release check has not run for what is new since the last installed version.
     The run keeps the built archive for a day.
-2.  The program goes into a folder of its own.
-3.  In the folder chromapm keeps for the locked version,
-    the program is a link.
-    That one link is switched to the new program.
+2.  The program goes into the folder chromapm keeps for the locked version,
+    in a folder of its own beside the released one:
+    `<version folder>/monochromatic-git-policy-cli-<version>-from-main-<commit>/monochromatic-git-policy-cli`.
+    Anywhere else `gh` cannot start it,
+    because the AppArmor rule for Git (`/etc/apparmor.d/local/git`) allows the program only there.
+3.  In the version folder the program is a link.
+    That one link is switched to the new program,
+    by its path relative to the version folder.
     The released file stays,
     so the way back is the same step.
+4.  After the switch these are tried in the repository:
+    `git monochromatic-git-policy-cli zfs-root --version`,
+    `gh run list --limit 1`,
+    and a new worktree with a commit in it.
+    On 2026-12-31 the first program lay in a folder outside,
+    `gh` was not tried,
+    and it failed for every session for four minutes.
 
 A `chromapm install` does not undo it,
 because it leaves a complete version folder as it is.
