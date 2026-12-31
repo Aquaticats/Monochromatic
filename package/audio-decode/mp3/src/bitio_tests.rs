@@ -1,3 +1,39 @@
+//! What:
+//!     The sidecar tests for the bit reader and the test-only bit writer.
+//!     They check the writer against a bit-at-a-time oracle,
+//!     check the word-loading `peek` against the original bit-at-a-time reference at every bit
+//!     offset and width,
+//!     and check that an empty buffer reads as zero without panicking.
+//! Why:
+//!     The reader's fast eight-byte load must produce exactly the bits the simple loop produces,
+//!     including zero-fill past the end of the buffer,
+//!     because the Huffman and scalefactor stages depend on those positions.
+//!     The writer is only a test tool,
+//!     so its accumulator form is checked against the same kind of simple loop.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! describe("bitio", () => {
+//!   test("write matches bit loop");
+//!   test("peek matches bitwise reference");
+//!   test("peek on empty buffer is zero");
+//! });
+//! ```
+
+/// What:
+///     `use super::*;` imports everything the parent `bitio` module exports into this child
+///     test module:
+///     `BitReader` and the test-only `BitWriter`.
+///     `super` means the parent module,
+///     and the glob `*` brings its public names into scope.
+/// Why:
+///     These tests exercise both types by their public methods and also construct `BitReader`
+///     directly to test arbitrary bit positions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as bitio from './bitio.ts';
+/// ```
 use super::*;
 
 /// The bit-at-a-time `write`,
