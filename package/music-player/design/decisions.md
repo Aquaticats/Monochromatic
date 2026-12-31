@@ -7380,3 +7380,48 @@ Commit `be492254d93` reduced FLAC decoding time on the middle Tensor G1 CPU clus
 The [repeatable comparisons](../../audio-decode/core-rust.bench/README.md) keep startup and whole-file costs separate.
 These in-memory comparisons cover the reader and decoder.
 They do not settle overall playback latency or peak scan speed for every source.
+
+#### Progressive MP4 playback and AAC synthesis, 2026-12-31T08:20:12-05:00
+
+The owner delegated the implementation choices in D202 and required speed parity in D203.
+Codex implemented and checked these changes.
+No review of this revision by the owner is recorded.
+
+- `e601cf57052` implemented the presentation clock and `4861d92c91f` indexed packets and preserved the original source.
+  Follow the QuickTime File Format descriptions of the edit list and time-to-sample atoms.
+  The [comparison](../../audio-decode/core-rust.bench/src/mp4_clock_tests.rs) also checks the previous fork's trims.
+- `83faeed28c8` adapted the MIT `aac-decoder` source.
+  The original HE-AAC whole-file comparison exceeded parity on Ryzen at 1.003.
+  Avoiding a PCM copy alone left that result unchanged.
+  The [synthesis filter bank](../../audio-decode/core-rust/src/vendor/aac-decoder/src/sbr/qmf.rs)
+  computes independent samples in parallel without changing the order of operations for a sample.
+  Keeping a source copy adds maintenance work.
+  The registry version remains a separate control for every output sample.
+- `9b42485ecc4` connected both players.
+  Use the new path for a complete progressive file with a supported audio description and a local media box.
+  The original path remains available for partial files and unsupported layouts.
+  Reproduce the same AAC-LC decoder history even on a seek past the end.
+  An overshoot followed by a seek to 0.1 seconds in `tone.aac.m4a` exposed a difference between memory and file playback.
+  The [regression check](../desktop-app/src/decode_from_bytes_tests.rs) forces both routes.
+- `c5f3d1d8736` added explicit AAC and Opus grants after checking the notices that both apps generate.
+  The generated files had omitted the imported AAC permission and part of the Opus copyright list.
+
+See the [MP4 measurement record](../../audio-decode/core-rust.bench/README.md) for the comparisons and their limits.
+
+### D204. Embed audio decoding directly in the host process (2026-12-31T08:23:34-05:00)
+
+The owner confirmed “This has to be embeddable directly w/o a new process.
+Just making sure we're on the same page.”
+
+The [Rust library](../../audio-decode/core-rust/README.md) must accept the host's byte source
+and return decoded frames through ordinary function calls.
+Playback,
+seeking,
+peak analysis and File details must work without a child process,
+a helper service or an external media executable.
+Any remaining codec adapter or format fallback must also run in the host process.
+External tools may supply test references.
+
+Codex verified this with a separate Rust consumer and a process trace on Linux.
+The [measurement record](../../audio-decode/core-rust.bench/README.md) covers the control and its limits.
+No review of the record by the owner has been recorded.
