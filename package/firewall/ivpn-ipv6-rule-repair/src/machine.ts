@@ -47,6 +47,7 @@ export type Snapshot = Readonly<{
   ipv4Filter: readonly Chain[];
   interfaces: readonly string[];
   defaultDevice: Found<string>;
+  rules: readonly string[];
 }>;
 
 /**
@@ -285,13 +286,42 @@ export async function readDefaultDevice({ machine, }: Readonly<{ machine: Machin
 }
 
 /**
+ Reads this machine's IPv6 policy rule list.
+
+ @param machine - where the command goes
+
+ @returns the lines `ip -6 rule show` printed
+
+ @throws when `ip` cannot read the rule table
+
+ @example
+ ```ts
+ await readPolicyRules({ machine: thisMachine({ signal, },), },);
+ ```
+ */
+export async function readPolicyRules({ machine, }: Readonly<{ machine: Machine }>): Promise<readonly string[]> {
+  /**
+   The command that reads this machine's IPv6 policy rules.
+   */
+  const words: Rule = `${IP} -6 rule show`.split(' ',);
+  /**
+   What it printed, or why it did not answer.
+   */
+  const result = await machine.run(words,);
+  if (!result.ok) throw new Error(`${PROGRAM_NAME}: \`${words.join(' ',)}\` did not answer (${result.why}): ${result.text
+    .trim()}`,);
+  return result.text
+    .split('\n',);
+}
+
+/**
  Reads everything one round decides from.
 
  @param machine - where the commands and the interface list go
 
  @returns one snapshot of the machine
 
- @throws when a table or the route cannot be read
+ @throws when a table, the route or the rule list cannot be read
 
  @example
  ```ts
@@ -302,9 +332,9 @@ export async function readSnapshot({ machine, }: Readonly<{ machine: Machine }>)
   Snapshot
   > {
   /**
-   The four tables, the interface list and the default route, read together.
+   The four tables, the interface list, the default route and the rule list, read together.
    */
-  const [filter, nat, mangle, ipv4Filter, interfaces, defaultDevice] = await Promise.all([
+  const [filter, nat, mangle, ipv4Filter, interfaces, defaultDevice, rules] = await Promise.all([
     readTable({
       binary: IP6TABLES,
       table: FILTER_TABLE,
@@ -327,6 +357,7 @@ export async function readSnapshot({ machine, }: Readonly<{ machine: Machine }>)
     },),
     machine.interfaces(),
     readDefaultDevice({ machine, },),
+    readPolicyRules({ machine, },),
   ],);
   return {
     filter,
@@ -335,6 +366,7 @@ export async function readSnapshot({ machine, }: Readonly<{ machine: Machine }>)
     ipv4Filter,
     interfaces,
     defaultDevice,
+    rules,
   };
 }
 
