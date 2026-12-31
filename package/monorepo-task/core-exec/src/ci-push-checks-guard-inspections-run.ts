@@ -1,6 +1,6 @@
 /**
- The step of the guard inspections check of `.github/workflows/push-checks.yml`: the cases the plan selected, this
- matrix leg's part of them run.
+ The step of the guard inspections check of `.github/workflows/push-checks.yml`: the cases the check chooser selected,
+ this matrix leg's part of them run.
 
  The work: prepare the source navigator's image, runtime and notice files, run each script's selected cases in one
  invocation, and read the verdict the script prints on each of them, naming each red case and why it is red.
@@ -173,7 +173,7 @@ export async function runGuardInspectionsLeg({
   readonly now?: () => number;
 },): Promise<readonly GuardCaseOutcome[]> {
   /**
-   Each script's selected cases, in the order the plan gave them.
+   Each script's selected cases, in the order the check chooser gave them.
    */
   const byTask = new Map<string, string[]>();
   for (const token of tokens) {

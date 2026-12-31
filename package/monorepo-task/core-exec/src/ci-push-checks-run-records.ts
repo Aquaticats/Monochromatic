@@ -4,7 +4,7 @@
  A push to `main` reads what pushes recorded, for every check that runs on a push. The daily run reads what daily runs
  recorded, for the checks that run at night alone. Every other run reads none.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

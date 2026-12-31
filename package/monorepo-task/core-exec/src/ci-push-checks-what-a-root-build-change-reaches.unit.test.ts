@@ -388,8 +388,9 @@ function blobOf(path: string,): string {
   );
 }
 
-// The plan runs at the checkout's root, and reads a file a clean checkout holds from the disk, by its path from there.
-// A test runs from its package folder, where those paths name nothing and the plan would read no package at all.
+// The check chooser runs at the checkout's root, and reads a file a clean checkout holds from the disk, by its path
+// from there. A test runs from its package folder, where those paths name nothing and the check chooser would read no
+// package at all.
 process.chdir(REPOSITORY_ROOT,);
 
 /**
@@ -448,7 +449,7 @@ const TESTABLE = testedPackagesOf({
 },);
 
 /**
- What a change of this checkout's root `BUILD` reaches for one check, read as the plan reads it.
+ What a change of this checkout's root `BUILD` reaches for one check, read as the check chooser reads it.
 
  @param check - the check's id
 
@@ -476,7 +477,7 @@ async function realImpactOf({
   const opening = `name="${name}"`;
   if (!REAL_ROOT.includes(opening,)) throw new Error(`the root BUILD declares no ${name}`,);
   /**
-   The reader the plan would use for the check, over a range whose start holds a different root.
+   The reader the check chooser would use for the check, over a range whose start holds a different root.
    */
   const read = rootImpactReadersOf({
     testable: TESTABLE,
@@ -1405,7 +1406,7 @@ await describe({
             ).stdout
               .trim();
             /**
-             What the plan reads of that commit, with Git run in this checkout.
+             What the check chooser reads of that commit, with Git run in this checkout.
              */
             const inputs = await packageInputsOf({
               commit: head,

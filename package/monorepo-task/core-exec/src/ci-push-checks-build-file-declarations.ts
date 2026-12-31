@@ -8,7 +8,7 @@
  variable carries its value. A file it cannot follow answers nothing, with the line and word where it stopped, which its
  caller must treat as a change to everything.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

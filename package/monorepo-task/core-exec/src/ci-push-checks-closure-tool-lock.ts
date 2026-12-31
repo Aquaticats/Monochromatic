@@ -1,7 +1,7 @@
 /**
  What a change of the tool lock reaches for the closure rule check, which reads the lock by its content.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

@@ -1,7 +1,7 @@
 /**
  Which package folders a range must keep red, and which tests declare they read a changed path.
 
- Imports only `node:` builtins and sibling modules that do, because the plan runs with the runner's own Node.
+ Imports only `node:` builtins and sibling modules that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

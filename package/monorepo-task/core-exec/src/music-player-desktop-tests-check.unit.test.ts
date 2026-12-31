@@ -91,7 +91,7 @@ function desktopTestsCheck(): PushCheck {
 
  @param kind - the kind of run
 
- @returns the decision and the anchor starts the plan asked about
+ @returns the decision and the anchor starts the check chooser asked about
 
  @example
  ```ts
@@ -136,7 +136,7 @@ async function decide({
     ...(namedChecks === undefined ? {} : { namedChecks, }),
   },);
   const [decision,] = decisions;
-  if (decision === undefined) throw new Error('the plan answered no decision',);
+  if (decision === undefined) throw new Error('the check chooser answered no decision',);
   return {
     decision,
     starts,

@@ -2,7 +2,7 @@
  The syntax a value of a top-level `BUILD` assignment is read with: its reserved words, numbers, bracketed lists and
  dictionaries, and where each piece ends.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

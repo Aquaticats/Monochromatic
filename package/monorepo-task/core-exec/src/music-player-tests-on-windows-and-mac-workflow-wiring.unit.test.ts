@@ -273,7 +273,7 @@ function platformTemplateOf(job: {
 /**
  What the release's plan hands to the desktop action, one entry for each target built outside a container.
 
- @returns The platforms, as the plan program writes them
+ @returns The platforms, as the check chooser program writes them
 
  @example
  ```ts
@@ -296,7 +296,7 @@ async function releasePlatforms(): Promise<readonly Readonly<Record<string, stri
     },
   },);
   if (run.status !== 0)
-    throw new Error(`The plan program failed: ${run.stderr}`,);
+    throw new Error(`The check chooser program failed: ${run.stderr}`,);
   /**
    The jobs of the matrix, each with the platforms it builds as JSON text.
    */

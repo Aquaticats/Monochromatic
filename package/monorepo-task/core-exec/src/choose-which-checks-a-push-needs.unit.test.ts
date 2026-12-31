@@ -1,5 +1,5 @@
 /**
- What the push-checks plan answers, exercised through the built testing seam.
+ What the check chooser answers, exercised through the built testing seam.
 
  The decision is pure: every arm here gives the plan its own record answers, its own ranges and its own check table, so
  what a run would ask GitHub and Git is stated in the arm rather than fetched. The workflow-path pin, which reads the
@@ -221,7 +221,7 @@ function checkOfCatalogue(id: string,): PushCheck {
 
  @param options - the commit the range starts at and the paths that changed in it
 
- @returns the range the plan reads
+ @returns the range the check chooser reads
 
  @example
  ```ts
@@ -636,7 +636,7 @@ await describe({
           },
         },),
         it({
-          name: 'reads a record from the record step of a check the run did not need, which the plan job writes',
+          name: 'reads a record from the record step of a check the run did not need, which the check chooser\'s job writes',
           fn: async () => {
             expect([...recordsInJobsOf({
               jobs: [
@@ -650,10 +650,11 @@ await describe({
           },
         },),
         it({
-          name: 'reads a record whichever job holds its step, the plan job, the quick job, or the old quick job of an older run',
+          name: 'reads a record whichever job holds its step, the check chooser\'s job, the quick job, or the old quick job of an older run',
           fn: async () => {
             const lintMarker = checkOfCatalogue('lint',).marker;
-            // The split workflow: the carry step stands in the plan job and the actual pass in the quick job.
+            // The split workflow: the carry step stands in the check chooser's job and the actual pass in the quick
+            // job.
             expect([...recordsInJobsOf({
               jobs: [
                 [{ name: `record lint ${lintMarker} passed=${OLDER} passedAt=1797463945`, succeeded: true, },],
@@ -728,8 +729,8 @@ await describe({
               { id: 7, headSha: OLDER, createdAt: new Date('2026-12-06T17:07:59Z',), },
             ],);
             /**
-             What reading a run whose moment GitHub did not spell out leaves, which the plan cannot deepen the history
-             for and so may not read a record from.
+             What reading a run whose moment GitHub did not spell out leaves, which the check chooser cannot deepen the
+             history for and so may not read a record from.
              */
             expect(runsOf({
               workflow_runs: [
@@ -1216,11 +1217,11 @@ await describe({
           name: 'reads one range per anchor and answers every check of the catalogue in its own order',
           fn: async () => {
             /**
-             Every anchor a range was read for, in the order the plan asked.
+             Every anchor a range was read for, in the order the check chooser asked.
              */
             const asked: string[] = [];
             /**
-             What the plan decided for the two fixture checks.
+             What the check chooser decided for the two fixture checks.
              */
             const decisions = await planOf({
               kind: 'push-main',
@@ -1259,7 +1260,7 @@ await describe({
               return check.id.startsWith('semantic-bridge-',);
             },);
             /**
-             What the plan decided when only the ownership-marker package changed.
+             What the check chooser decided when only the ownership-marker package changed.
              */
             const decisions = await planOf({
               kind: 'push-main',
@@ -1305,7 +1306,7 @@ await describe({
              */
             const asked: string[] = [];
             /**
-             What the plan decided for a pull request whose base holds one changed path.
+             What the check chooser decided for a pull request whose base holds one changed path.
              */
             const decisions = await planOf({
               kind: 'request',
@@ -1636,7 +1637,7 @@ await describe({
           },
         },),
         it({
-          name: 'keeps every check of another operating system out of the push jobs the plan selects',
+          name: 'keeps every check of another operating system out of the push jobs the check chooser selects',
           fn: async () => {
             for (const check of CHECK_CATALOGUE) {
               if (check.platform === 'linux') continue;

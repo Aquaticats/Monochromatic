@@ -1,7 +1,7 @@
 /**
  The characters, strings and addresses the `BUILD` file reader tells apart, and where a read that stopped stopped.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

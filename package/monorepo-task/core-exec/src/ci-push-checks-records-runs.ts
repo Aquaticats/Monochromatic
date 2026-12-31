@@ -20,7 +20,8 @@ export const RUN_LIST_PAGE_SIZE: number = 100;
 /**
  How many jobs of one run are read in one request.
 
- A push run holds the plan job, the quick job and a handful of heavy ones, so a single page holds every job whose step writes a record.
+ A push run holds the check chooser's job, the quick job and a handful of heavy ones, so a single page holds every job
+ whose step writes a record.
  */
 export const JOBS_PAGE_SIZE: number = 100;
 
@@ -34,7 +35,7 @@ export const JOB_QUERY: string = `?filter=latest&per_page=${String(JOBS_PAGE_SIZ
 export const SUCCESS: string = 'success';
 
 /**
- The fields of one run the plan reads, out of many the API's answer holds.
+ The fields of one run the check chooser reads, out of many the API's answer holds.
  */
 type RunFields = {
   /**
@@ -52,7 +53,7 @@ type RunFields = {
 };
 
 /**
- The fields of one job the plan reads, out of many the API's answer holds.
+ The fields of one job the check chooser reads, out of many the API's answer holds.
  */
 type JobFields = {
   /**
@@ -64,7 +65,7 @@ type JobFields = {
 /**
  One run of the workflow, as the run list answers it.
 
- Only the fields the plan reads are named; the API's answer holds many more.
+ Only the fields the check chooser reads are named; the API's answer holds many more.
  */
 export type WorkflowRun = {
   /**

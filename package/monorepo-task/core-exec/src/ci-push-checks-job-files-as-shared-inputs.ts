@@ -5,7 +5,7 @@
  Most changes there touch a program no such job runs, a release or a publication among them, and a check that selects
  everything holds several runners for an hour.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */
@@ -27,7 +27,7 @@ export type JobFilesReader = () => Promise<readonly string[]>;
 /**
  A check's shared inputs with the task folder replaced by the files of that folder its job runs. What the job imports from
  elsewhere is judged as before, through the dependency graph. The check catalogue is left out: nothing in it changes what
- these jobs run, only what the plan selects and what a job reports at its end.
+ these jobs run, only what the check chooser selects and what a job reports at its end.
 
  @param patterns - the check's shared inputs
 

@@ -44,7 +44,7 @@ import {
 /**
  Runs the Windows crate tests for this step.
 
- @throws {@link StepExitError} With status 1 when the plan selected no crate or a crate is red
+ @throws {@link StepExitError} With status 1 when the check chooser selected no crate or a crate is red
 
  @example
  ```ts
@@ -63,7 +63,7 @@ async function runWindowsCrateTests(): Promise<void> {
    */
   const cwd = process.cwd();
   /**
-   The crate folders the plan selected.
+   The crate folders the check chooser selected.
    */
   const folders = requiredEnvironment('PACKAGES',)
     .split(' ',)
@@ -72,7 +72,7 @@ async function runWindowsCrateTests(): Promise<void> {
     },);
   if (folders.length === 0) {
     failWith({
-      message: '::error::The plan selected no crate, so no test would run and this job must not pass.',
+      message: '::error::The check chooser selected no crate, so no test would run and this job must not pass.',
       status: 1,
     },);
   }

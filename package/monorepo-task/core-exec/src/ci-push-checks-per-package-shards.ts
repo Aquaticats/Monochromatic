@@ -272,7 +272,7 @@ export function shardMatrixOf({
 }
 
 /**
- The matrix of a check that takes Namespace machines for everything the plan selected.
+ The matrix of a check that takes Namespace machines for everything the check chooser selected.
 
  Each leg says so in `namespace`, which the job's `runs-on` and its last step read, and carries its shard of the crates.
 

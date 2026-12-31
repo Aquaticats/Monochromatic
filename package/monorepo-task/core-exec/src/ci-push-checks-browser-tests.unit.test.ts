@@ -745,10 +745,10 @@ await describe({
           },
         },),
         it({
-          name: 'finds in the commit under test the suite of a package that holds end-to-end tests alone, which the plan selects from',
+          name: 'finds in the commit under test the suite of a package that holds end-to-end tests alone, which the check chooser selects from',
           fn: async () => {
             /**
-             What the plan reads of a commit that holds the made-up package with end-to-end tests alone.
+             What the check chooser reads of a commit that holds the made-up package with end-to-end tests alone.
              */
             const inputs = await packageInputsOf({
               commit: HEAD,

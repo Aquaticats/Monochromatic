@@ -1023,7 +1023,7 @@ await describe({
               '//package/a/base:test.container',
             ];
             /**
-             The legs the plan starts for them.
+             The legs the check chooser starts for them.
              */
             const matrix: unknown = JSON.parse(containerTestsShardMatrixOf({ packages: addresses.join(' ',), },),);
             /**

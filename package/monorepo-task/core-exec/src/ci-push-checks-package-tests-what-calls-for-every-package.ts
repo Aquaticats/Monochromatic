@@ -2,7 +2,7 @@
  What in a range calls for the tests of every package: an input every package reads, a list whose entries could not be
  followed, and a tool that runs the tests.
 
- Imports only `node:` builtins and sibling modules that do, because the plan runs with the runner's own Node.
+ Imports only `node:` builtins and sibling modules that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

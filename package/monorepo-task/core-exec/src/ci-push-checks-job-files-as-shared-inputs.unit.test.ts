@@ -273,12 +273,13 @@ function gitOf(args: readonly string[],): string {
     .trimEnd();
 }
 
-// The plan runs at the checkout's root, and reads a file a clean checkout holds from the disk, by its path from there.
-// A test runs from its package folder, where those paths name nothing and the plan would read no package at all.
+// The check chooser runs at the checkout's root, and reads a file a clean checkout holds from the disk, by its path
+// from there. A test runs from its package folder, where those paths name nothing and the check chooser would read no
+// package at all.
 process.chdir(REPOSITORY_ROOT,);
 
 /**
- What the plan reads of the commit this checkout stands at.
+ What the check chooser reads of the commit this checkout stands at.
  */
 const INPUTS = await packageInputsOf({
   commit: gitOf([
@@ -337,7 +338,7 @@ async function jobFilesOfCheck(id: string,): Promise<readonly string[]> {
    */
   const read = INPUTS.jobFilesReaders
     .get(id,);
-  if (read === undefined) throw new Error(`the plan reads no job files for ${id}`,);
+  if (read === undefined) throw new Error(`the check chooser reads no job files for ${id}`,);
   return await read();
 }
 
