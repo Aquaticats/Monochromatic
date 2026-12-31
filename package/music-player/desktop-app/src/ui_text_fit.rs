@@ -22,6 +22,21 @@ use crate::ui_render_support::{
 };
 
 /// What:
+///  samples the surface at the box's top-left corner.
+/// Why:
+/// a glyph line leaves that corner as surface,
+///  while pixels above a card's header lie on the dimmed
+/// backdrop behind it rather than on the card itself.
+fn background_inside(
+    frame: &Frame,
+    item: &TextBox,
+) -> [u8; 3] {
+    let column = item.x.max(0.0) as usize;
+    let row = item.y.max(0.0) as usize;
+    return frame.at(column.min(frame.width - 1), row.min(frame.height - 1));
+}
+
+/// What:
 /// `TextBox` is one visible text's box and the element that owns it.
 /// Why:
 /// the checks report the offending box's place and size.
@@ -238,7 +253,7 @@ pub(crate) fn assert_texts_fit(
                 ));
             }
         }
-        let background = background_near(&frame, a);
+        let background = background_inside(&frame, a);
         let top = a.y.round().max(0.0) as usize;
         let bottom = ((a.y + a.height).round() as usize).saturating_sub(1);
         let top_fraction = edge_ink_fraction(&frame, a, background, top);
