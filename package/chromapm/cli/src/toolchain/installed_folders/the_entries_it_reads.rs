@@ -236,7 +236,9 @@ fn seed_folders_of(scope: &Scope) -> BTreeSet<PathBuf> {
         },
         None => scope.root.clone(),
     };
-    found.insert(super::physical_folder_path(&config_folder));
+    if config_folder.is_dir() {
+        found.insert(super::physical_folder_path(&config_folder));
+    }
     let mut pending: Vec<PathBuf> = vec![scope.allowed_lists_root.clone()];
     while let Some(directory) = pending.pop() {
         let listed: fs::ReadDir = match fs::read_dir(&directory) {
