@@ -7,7 +7,7 @@ against the player's Rust code and our changes in the pinned Symphonia fork.
 The owner clarified “I meant more in the line of code quality.”
 No implementation change or adoption decision was requested.
 
-**The strongest ports match our work on specific problems and do some things better.**
+**The strongest ports match our work** on specific problems and do some things better.
 I would take Wedeo's distinction between time domains and Rustmpeg's packet comparisons.
 Our clearest advantage is explaining and testing what a listener should hear at the start and end of a song.
 Our clearest weakness is duplicating the surrounding playback logic across platforms.
