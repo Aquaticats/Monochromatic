@@ -683,6 +683,7 @@ await describe({
                   lines: [
                     lineOf(worktree, '12ms',),
                     'BUILD files: Pants read them all and lists 12 targets',
+                    'test tasks: of 12 tasks a job runs 11, and the rest are listed with what keeps them out',
                     '08:46:17.12 [INFO] Shutdown completed: "pants_run_of_the_branch"',
                   ],
                 },),
