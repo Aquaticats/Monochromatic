@@ -40,17 +40,20 @@ pub(super) fn ticks_from_frames(
     return i64::try_from(value).unwrap_or(if value < 0 { i64::MIN } else { i64::MAX });
 }
 
-#[test]
-fn matroska_milliseconds_convert_to_frames_and_back() {
-    let time_base = TimeBase::try_new(1, 1000);
-    assert_eq!(frames_from_ticks(time_base, 48_000, -21), -1_008);
-    assert_eq!(frames_from_ticks(time_base, 48_000, 7979), 382_992);
-    assert_eq!(ticks_from_frames(time_base, 48_000, 383_184), 7_983);
-    assert_eq!(frames_from_ticks(None, 48_000, 383_184), 383_184);
-    assert_eq!(ticks_from_frames(None, 48_000, 383_184), 383_184);
-    assert_eq!(frames_from_ticks(time_base, 0, 123), 123);
-    assert_eq!(ticks_from_frames(time_base, 0, 123), 123);
-}
+/// What:
+///     `#[cfg(test)] #[path = "previous_clock_tests.rs"] mod tests;`
+///     declares the sidecar module holding the millisecond conversion test.
+/// Why:
+///     Unit tests stay beside production code in sidecars,
+///     and this sidecar can still call both private conversion helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import "./previous_clock_tests.ts"; // tests only
+/// ```
+#[cfg(test)]
+#[path = "previous_clock_tests.rs"]
+mod tests;
 
 /// Header-only controls using the previous container clock.
 #[path = "previous_picture.rs"]

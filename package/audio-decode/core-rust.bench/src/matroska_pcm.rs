@@ -115,29 +115,18 @@ fn recording(
     return ([header, segment].concat(), rate, frames);
 }
 
-#[test]
-fn matroska_pcm_matches_the_original_samples_and_cost() {
-    let mut failures = Vec::new();
-    for (name, codec, bits) in [
-        ("signed16.mka", "A_PCM/INT/LIT", 16),
-        ("signed24.mka", "A_PCM/INT/LIT", 24),
-        ("float32.mka", "A_PCM/FLOAT/IEEE", 32),
-        ("float64-variable.mka", "A_PCM/FLOAT/IEEE", 64),
-    ] {
-        let (bytes, rate, frames) = recording(codec, bits);
-        measure(
-            Case {
-                name,
-                bytes: &bytes,
-                rate,
-                channels: CHANNELS,
-                frames,
-                leading: 0,
-                trailing: 0,
-                lossless: true,
-            },
-            &mut failures,
-        );
-    }
-    assert!(failures.is_empty(), "Matroska PCM costs {failures:?}");
-}
+/// What:
+///     `#[cfg(test)] #[path = "matroska_pcm_tests.rs"] mod tests;`
+///     declares the sidecar module holding the synthetic PCM sample and speed test.
+/// Why:
+///     The package keeps tests in sidecars,
+///     and this sidecar can still call the private generators,
+///     `CHANNELS` and `measure`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import "./matroska_pcm_tests.ts"; // tests only
+/// ```
+#[cfg(test)]
+#[path = "matroska_pcm_tests.rs"]
+mod tests;
