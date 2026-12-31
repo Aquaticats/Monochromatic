@@ -10,6 +10,8 @@
 //! // expect(join('/logs', 'x/')).toBe('/logs/x/');
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///  `guest_script_host_paths::join_posix` joins host log paths with Node's rules.
 /// Why:

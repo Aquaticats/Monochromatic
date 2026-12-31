@@ -8,6 +8,10 @@
 //! node package/git-policy/cli/bin/native-gate-container-peaks.ts --log <gate log> --out <jsonl>
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the command-line entry point.
 use git_policy_cli_container_tests::gate_measurements_peaks_cli::run_peaks_cli;
 /// Import `ExitCode` for the process exit status.

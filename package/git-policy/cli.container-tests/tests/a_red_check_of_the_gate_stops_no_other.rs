@@ -10,6 +10,8 @@
 //! spawnSync('bash', ['-c', checkLinesWithStandInPants(checksScriptOf(...))]);
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the builder of the rented checks script.
 ///
 /// In TS you'd write (pseudocode):

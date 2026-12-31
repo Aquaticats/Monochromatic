@@ -10,6 +10,10 @@
 //! // process.exitCode = await dispatch(command, liveLayers, process.env, console.log, console.error);
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the clap parser trait for `CheckWrapperCli::parse`.
 use clap::Parser;
 /// Import the ordered environment map passed to dispatch.

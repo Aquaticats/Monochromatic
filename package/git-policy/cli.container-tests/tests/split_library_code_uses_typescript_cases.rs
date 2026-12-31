@@ -9,6 +9,8 @@
 //! // it('reports the library file that names a program module, under the level', ...);
 //! ```
 
+use monochromatic_empty_home as _;
+
 mod split_library_code_uses_corpus_support;
 
 use split_library_code_uses_corpus_support::run_case;

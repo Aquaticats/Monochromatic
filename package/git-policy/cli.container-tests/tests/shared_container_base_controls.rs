@@ -8,6 +8,8 @@
 //!  the marker-lock runtime case,
 //!  the source sentinels and the fuzz sidecar source guard.
 
+use monochromatic_empty_home as _;
+
 mod shared_container_base_controls_support;
 
 use crate::shared_container_base_controls_support::containerfile_checks::{

@@ -10,6 +10,8 @@
 //! // import './native-install.unit.test.ts';
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import this suite's captured-case readers and checks.
 ///
 /// In TS you'd write (pseudocode):

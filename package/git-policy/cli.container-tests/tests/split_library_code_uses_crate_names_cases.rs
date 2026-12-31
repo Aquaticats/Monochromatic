@@ -10,6 +10,8 @@
 //! // for (const name of cases) assert.deepStrictEqual(run(name), expected(name));
 //! ```
 
+use monochromatic_empty_home as _;
+
 mod split_library_code_uses_corpus_support;
 
 use split_library_code_uses_corpus_support::run_cases;

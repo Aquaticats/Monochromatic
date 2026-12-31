@@ -1,5 +1,7 @@
 //! Captured TypeScript cases reaching the split file placement reading.
 
+use monochromatic_empty_home as _;
+
 mod split_file_placement_support;
 
 use split_file_placement_support::{

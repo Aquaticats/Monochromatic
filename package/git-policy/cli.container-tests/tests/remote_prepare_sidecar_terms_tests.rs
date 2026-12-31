@@ -1,6 +1,8 @@
 //! TypeScript sidecar-check unit-test terms,
 //! checked in Rust.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::fuzz_options_inputs::SnapshotEntry;
 use git_policy_cli_container_tests::remote_prepare_sidecar_check::{
     RENTED_SIDECAR_DIR,

@@ -1,5 +1,7 @@
 //! The live repository configuration check the layout block test carries.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::source_layout_layout_block::LAYOUT_BLOCK_PREFIX;
 use git_policy_cli_container_tests::source_layout_layout_blocks::{
     COVERED_PACKAGES,

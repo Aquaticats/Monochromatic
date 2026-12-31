@@ -14,6 +14,10 @@
 //! });
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///  Imports the clap filter parser this command owns.
 ///  The sibling gate takes already-filtered words;

@@ -11,4 +11,6 @@
 //! // package/git-policy/cli/bin/the-crate-split-rounds-left-placements-the-trees-facts.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 mod split_placement_tree_support;

@@ -1,5 +1,7 @@
 //! Command-line handling of the runnable remote verification program entry point.
 
+use monochromatic_empty_home as _;
+
 use std::fs;
 use std::path::{
     Path,

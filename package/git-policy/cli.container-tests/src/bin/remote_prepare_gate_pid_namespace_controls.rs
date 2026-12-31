@@ -9,6 +9,10 @@
 //! if (import.meta.main) process.exitCode = (await runThePidNamespaceControls({})).status;
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 /// imports clap::Parser.
 /// Why:

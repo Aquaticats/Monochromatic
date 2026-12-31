@@ -1,5 +1,7 @@
 //! Captured TypeScript source-placement cases replayed against the Rust port.
 
+use monochromatic_empty_home as _;
+
 mod source_placement_corpus_support;
 
 use source_placement_corpus_support::run_case;

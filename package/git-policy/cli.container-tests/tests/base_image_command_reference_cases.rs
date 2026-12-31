@@ -1,5 +1,7 @@
 //! Reference case replays and negative controls for the base image command group.
 
+use monochromatic_empty_home as _;
+
 mod base_image_command_support;
 
 #[test]

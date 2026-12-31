@@ -1,5 +1,7 @@
 //! Captured TypeScript lifted package naming cases replayed against the Rust port.
 
+use monochromatic_empty_home as _;
+
 mod split_lifted_crate_names_fixture_support;
 
 use split_lifted_crate_names_fixture_support::run_case;

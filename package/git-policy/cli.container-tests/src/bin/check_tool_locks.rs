@@ -12,6 +12,10 @@
 //! process.exitCode = await runGateMain({ main });
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the shared gate command exit path.
 ///
 /// What:

@@ -1,5 +1,7 @@
 //! CLI refusal checks and the bounded native adapter controls.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::guest_options_backend::{
     GuestBackendKind, guest_backend_of,
 };

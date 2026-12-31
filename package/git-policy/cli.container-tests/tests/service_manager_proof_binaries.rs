@@ -11,6 +11,8 @@
 //! const ran = await runCommand({ command: 'node', args: ['bin/service-manager-proof.ts'], capture: true, allowFailure: true });
 //! ```
 
+use monochromatic_empty_home as _;
+
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use std::process::{
     Command,

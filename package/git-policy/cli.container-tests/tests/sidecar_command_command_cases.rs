@@ -1,5 +1,7 @@
 //! Command-level tests for the captured sidecar check entry point cases.
 
+use monochromatic_empty_home as _;
+
 mod sidecar_command_fixture_support;
 
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;

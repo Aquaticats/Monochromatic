@@ -13,6 +13,10 @@
 //! // writeFileSync(recordPath, JSON.stringify({ cwd, args, MVM_BACKEND }));
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import JSON serialization for the recorded invocation.
 /// What:
 ///     `Serialize` writes the invocation record as one JSON object;

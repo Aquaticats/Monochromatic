@@ -8,6 +8,10 @@
 //! // #!/usr/bin/env node bin/native-move-source-folder.ts
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the command adapter that connects the folder runner callbacks.
 use git_policy_cli_container_tests::apply_source_move_commands::run_source_folder_command;
 /// Import the shared outcome and failure printers with the default roots.

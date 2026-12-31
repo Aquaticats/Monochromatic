@@ -9,6 +9,10 @@
 //! process.exitCode = await reportRootPartChanged(process.argv.slice(2));
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import clap's parser trait so the positional words become typed fields.
 ///
 /// In TS you'd write (pseudocode):

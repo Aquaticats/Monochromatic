@@ -1,5 +1,7 @@
 //! Captured brace-list and name-run cases replayed against the Rust port.
 
+use monochromatic_empty_home as _;
+
 mod split_rust_path_tokens_corpus_support;
 
 use split_rust_path_tokens_corpus_support::run_case;

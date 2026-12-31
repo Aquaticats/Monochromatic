@@ -1,3 +1,5 @@
+use monochromatic_empty_home as _;
+
 mod support;
 
 use std::fs;

@@ -9,5 +9,7 @@
 //! // package/git-policy/cli/bin/the-crate-split-rounds-left-round-eight.unit.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "split_printed_manifest_names_support/mod.rs"]
 mod support;

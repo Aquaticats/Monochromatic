@@ -11,6 +11,10 @@
 //! // node bin/container.ts [--build-only] [--seconds-per-target=30] [--targets=a,b]
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the host base image loader.
 use git_policy_cli_container_tests::fuzz_command_base_image::HostBaseImageLoader;
 /// Import the campaign runner.

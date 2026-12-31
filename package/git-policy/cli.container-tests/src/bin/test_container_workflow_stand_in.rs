@@ -12,6 +12,10 @@
 //! // #!/usr/bin/env node; const role = basename(process.argv[1]); ...
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import exit status type.
 use std::process::ExitCode;
 

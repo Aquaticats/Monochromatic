@@ -11,6 +11,10 @@
 //! // spawnSync('git', args, { stdio: 'inherit' });
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import JSON serialization for one recorded Git call.
 /// What:
 ///     `Serialize` writes one JSON line per call;

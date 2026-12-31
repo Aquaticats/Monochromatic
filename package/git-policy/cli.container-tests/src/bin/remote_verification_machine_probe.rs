@@ -2,6 +2,10 @@
 //! process search path or install signal handlers.
 //! It never changes host state and runs only the named operation.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the stream writing trait.
 ///
 /// What:

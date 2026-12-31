@@ -4,6 +4,8 @@
 //! Why:
 //!  The corpus is the durable oracle captured before the Rust port existed.
 
+use monochromatic_empty_home as _;
+
 /// Import the shared fixture helpers.
 #[path = "gate_measurements_reference_cases/gate_measurements_case_support.rs"]
 mod gate_measurements_case_support;

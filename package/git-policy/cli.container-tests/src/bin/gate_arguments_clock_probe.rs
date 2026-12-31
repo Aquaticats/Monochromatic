@@ -1,6 +1,10 @@
 //! A disposable local-stamp probe for the gate argument fixture tests.
 //! Prints the local stamp of one epoch-millisecond argument under the process time zone.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the process status type.
 ///
 /// What:

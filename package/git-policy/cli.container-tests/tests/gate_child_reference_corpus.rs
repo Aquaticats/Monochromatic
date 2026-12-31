@@ -9,6 +9,8 @@
 //! import './gate-child-reference-corpus.unit.test.ts';
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Shared fixture readers and naming and memory hooks.
 #[path = "gate_child_reference_cases/gate_child_fixture_support.rs"]
 mod gate_child_fixture_support;

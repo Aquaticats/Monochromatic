@@ -12,6 +12,8 @@
 //! // node fixture probe over package/git-policy/cli.fuzz/bin/planted-controls.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// The recorded crates a replay declares in its made-up repository.
 #[path = "recorded_wrapper_crates/mod.rs"]
 mod recorded_wrapper_crates;

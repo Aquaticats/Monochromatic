@@ -12,6 +12,8 @@
 //! if (program === undefined || program.length === 0) throw new Error(usage);
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the parser,
 /// invocation choice and message helper under test.
 ///

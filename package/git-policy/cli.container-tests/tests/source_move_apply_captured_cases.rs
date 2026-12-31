@@ -4,6 +4,8 @@
 //! in its own disposable folder under the package target directory with native stand-ins for Git,
 //! the formatter and the check command.
 
+use monochromatic_empty_home as _;
+
 mod source_move_apply_support;
 
 use source_move_apply_support::run_case;

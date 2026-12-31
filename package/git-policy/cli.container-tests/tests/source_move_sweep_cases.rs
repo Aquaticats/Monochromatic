@@ -1,5 +1,7 @@
 //! Captured TypeScript cases replayed against the source-move sweep Rust port.
 
+use monochromatic_empty_home as _;
+
 #[path = "source_move_sweep_support/source_move_sweep_support_fixture.rs"]
 mod source_move_sweep_support_fixture;
 

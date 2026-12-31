@@ -5,6 +5,8 @@
 //! // one suite over native-rented-branch.unit.test.ts and its sibling test files
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Cleanup case replays.
 mod remote_branch_cleanup_cases;
 /// Command construction,

@@ -11,6 +11,10 @@
 //! // import { runTestContainerWorkflow } from '@monochromatic-dev/git-policy-cli/ts';
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import ordered maps for the supplied environment.
 use std::collections::BTreeMap;
 /// Import `Write` for flushing the probe's own lines.

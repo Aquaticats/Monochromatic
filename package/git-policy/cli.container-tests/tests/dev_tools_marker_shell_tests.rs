@@ -7,6 +7,8 @@
 //!  release and installs when it is absent,
 //!  damaged or names another release.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::remote_prepare_dev_tools::{
     dev_tools_log_line_of,
     dev_tools_marker_lines_of,

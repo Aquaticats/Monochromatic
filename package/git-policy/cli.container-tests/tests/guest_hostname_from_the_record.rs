@@ -1,6 +1,8 @@
 //! The virtual backend decides where a guest runs only after creation.
 //! A command made before that choice must read the record again when it checks a hostname.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::{
     execution_backend_words_of,
     execution_backend_words_with_provider,

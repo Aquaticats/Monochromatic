@@ -13,6 +13,10 @@
 //! // An inert fake cargo and podman written for a disposable capture folder.
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the file calls that read responses and remove this executable.
 use std::fs::{
     read_to_string,

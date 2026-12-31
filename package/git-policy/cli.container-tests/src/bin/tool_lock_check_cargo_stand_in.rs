@@ -15,6 +15,10 @@
 //! // const outcome = JSON.parse(readFileSync(join(dir, 'outcomes.json'), 'utf8'))[call];
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import process identity and signal delivery for a signal-ended cargo case.
 use rustix::process::{
     Signal,

@@ -9,6 +9,8 @@
 //! // parseContainerLimitOptions + gateTestFilterOf + gateLimitsFrom
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the public parser and its outcome record.
 use git_policy_cli_container_tests::test_container_workflow_arguments::{
     TestContainerWorkflowArguments,

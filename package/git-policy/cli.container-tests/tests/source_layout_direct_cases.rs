@@ -1,5 +1,7 @@
 //! Direct Rust controls for layout branches the captured cases do not reach.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::source_layout_crate_names::program_crate;
 use git_policy_cli_container_tests::source_layout_layout_block::LAYOUT_BLOCK_PREFIX;
 use git_policy_cli_container_tests::source_layout_layout_blocks::layout_blocks_reading_of;

@@ -1,5 +1,7 @@
 //! Controls for destroy with a name and with --all over the package's native stand-in mvm.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::guest_options_backend::{
     guest_backend_of,
     kind_of,

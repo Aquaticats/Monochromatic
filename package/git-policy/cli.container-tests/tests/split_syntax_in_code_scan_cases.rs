@@ -1,5 +1,7 @@
 //! Captured TypeScript cases for the captured TypeScript line scan and code blanking cases.
 
+use monochromatic_empty_home as _;
+
 mod split_syntax_in_code_support;
 
 use split_syntax_in_code_support::run_case;

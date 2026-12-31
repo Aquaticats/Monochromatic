@@ -10,4 +10,6 @@
 //! // package/git-policy/cli/bin/the-crate-split-rounds-left-*.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 mod split_placement_inputs_corpus_support;

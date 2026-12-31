@@ -4,6 +4,8 @@
 //! two containers run at once only where both bounds fit,
 //! and the process controls keep their fixtures in a folder of their own.
 
+use monochromatic_empty_home as _;
+
 use std::io::Write as _;
 use std::os::unix::process::{
     CommandExt as _,

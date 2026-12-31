@@ -11,6 +11,10 @@
 //! // node scripts/stand-in.mjs rustc --print sysroot
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import serde's writing trait.
 ///
 /// What:

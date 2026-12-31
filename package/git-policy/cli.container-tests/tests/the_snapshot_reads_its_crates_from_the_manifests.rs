@@ -10,6 +10,8 @@
 //! // test('a new path dependency is copied', ...); test('cargo metadata loads the snapshot', ...);
 //! ```
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::container_image_base_image_constants::repository_root;
 use git_policy_cli_container_tests::crates_read_from_the_manifests::wrapper_crates_of;
 use git_policy_cli_container_tests::fuzz_options_snapshot::wrapper_snapshot_entries;

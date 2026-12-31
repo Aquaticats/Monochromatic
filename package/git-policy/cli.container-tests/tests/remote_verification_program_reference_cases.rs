@@ -1,6 +1,8 @@
 //! Replays every committed TypeScript case of `fixtures/remote-verification-program` against the
 //! Rust production layer adapters with native inert stand-in programs.
 
+use monochromatic_empty_home as _;
+
 #[path = "remote_verification_program_support/remote_verification_program_support_fixture.rs"]
 mod fixture_support;
 
