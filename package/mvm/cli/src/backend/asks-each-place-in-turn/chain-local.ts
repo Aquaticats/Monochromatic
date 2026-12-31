@@ -73,7 +73,7 @@ import {
   type OwnerNotificationOutcome,
 } from './notify-owner.ts';
 import { defaultRunCommitPorts, } from './run-commit-ports.ts';
-import { defaultHostPlaces, } from './host-places-default.ts';
+import { hostPlacesOfChain, } from './host-places-default.ts';
 import type {
   ChainProviders,
   AsksEachPlaceInTurnDeps,
@@ -486,7 +486,7 @@ export function createContext(deps: AsksEachPlaceInTurnDeps = {},): VirtualConte
   const providers = deps.providers ?? defaultProviders();
   return {
     containerToolchain: deps.containerToolchain ?? defaultContainerToolchain,
-    hostPlaces: deps.hostPlaces ?? defaultHostPlaces,
+    hostPlaces: hostPlacesOfChain(deps,),
     isLocalCustomTemplate: deps.isLocalCustomTemplate ?? defaultIsLocalCustomTemplate,
     listCloudRunOffers: deps.listCloudRunOffers ?? defaultListCloudRunOffers,
     ...((deps.listAwsOffers !== undefined)

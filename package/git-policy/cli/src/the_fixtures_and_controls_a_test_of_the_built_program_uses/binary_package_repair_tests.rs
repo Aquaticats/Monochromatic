@@ -792,6 +792,7 @@ fn a_record_a_claim_takes_while_the_queue_is_read_is_still_counted() {
             search_path:
                 git_policy_cli::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::SearchPathOfTheAdd::Unset,
             tools: vec![monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_relink_here::RelinkTool::Pnpm],
+            proof: git_policy_cli::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::RelinkProof::LinkedWorktree,
         };
     let item: git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem =
         git_policy_cli::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_work_item::item_of(
@@ -1338,23 +1339,21 @@ fn a_merge_with_no_service_prints_the_manual_install_command() {
 }
 
 /// What:
-///  A merge that changes the lock in the main checkout says plainly that its installed packages are stale and how to update them.
+///  A main checkout whose branch `lock-change` changes `pnpm-lock.yaml` while `main` holds its own commit.
 /// Why:
-///  The main checkout's `.git` is a directory rather than a linked worktree's pointer,
-///  so the service's relink proof does not accept it;
-///  the merge still must not leave an old install unmentioned.
+///  The merge controls below need one main checkout merge that moves the lock without a wrapper command
+///  starting a commit service first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const merged = merge(main, 'lock-change'); expect(merged.stderr).toContain('may be stale'); expect(merged.stderr).toContain('pnpm --dir'); expect(pnpmRuns()).toHaveLength(0)
+/// const mainCheckout = repositoryWithNodeModules(fixture); const record = fakePnpm(fixture, 0);
+/// commitLockOnBranch(mainCheckout, 'lock-change'); commitMain(mainCheckout, 'main.txt'); return [mainCheckout, record];
 /// ```
-#[test]
-fn a_merge_that_changes_the_lock_in_the_main_checkout_says_the_packages_are_stale() {
-    let fixture: Fixture = fixture("merge-relink-lock-main");
-    let repo: PathBuf = repository_with_node_modules(&fixture);
-    let record: PathBuf = fake_pnpm(&fixture, 0);
+fn a_main_checkout_whose_branch_merges_a_lock_change(fixture: &Fixture) -> (PathBuf, PathBuf) {
+    let repo: PathBuf = repository_with_node_modules(fixture);
+    let record: PathBuf = fake_pnpm(fixture, 0);
     git(
-        &fixture,
+        fixture,
         repo.as_path(),
         &["switch", "--quiet", "--create", "lock-change"],
     );
@@ -1363,11 +1362,130 @@ fn a_merge_that_changes_the_lock_in_the_main_checkout_says_the_packages_are_stal
         b"lockfileVersion: '9.0'\n# a lock change merged into the main checkout\n",
     )
     .expect("the changed lockfile");
-    git(&fixture, repo.as_path(), &["add", "--", "pnpm-lock.yaml"]);
+    git(fixture, repo.as_path(), &["add", "--", "pnpm-lock.yaml"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=lock"],
+    );
+    git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    std::fs::write(repo.join("main.txt"), b"main\n").expect("main's own file");
+    git(fixture, repo.as_path(), &["add", "--", "main.txt"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=main"],
+    );
+    return (repo, record);
+}
+
+/// What:
+///  The names of the relink records still waiting in `repo`'s pending queue.
+/// Why:
+///  A merge that must queue nothing is proved by the queue holding no relink record,
+///  and a merge whose service took the record leaves none waiting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pendingRelinkNames = (repo) => readDirNames(pendingDir(repo)).filter((name) => name.startsWith('relink-'));
+/// ```
+fn pending_relink_names(repo: &Path) -> Vec<String> {
+    let work: PathBuf =
+        git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(
+            repo.join(".git").as_path(),
+        );
+    let pending: PathBuf =
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::state_directory(
+            work.as_path(),
+            git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PENDING,
+        );
+    return std::fs::read_dir(pending.as_path())
+        .map(|listing| {
+            return listing
+                .flatten()
+                .map(|entry| return entry.file_name().to_string_lossy().into_owned())
+                .filter(|name| return name.starts_with("relink-"))
+                .collect();
+        })
+        .unwrap_or_default();
+}
+
+/// What:
+///  A merge that changes `pnpm-lock.yaml` in the main checkout hands its relink to the commit service,
+///  and the service brings its packages up to the lock.
+/// Why:
+///  Issue 7376:
+///  a main checkout left stale links after a lock change in a merge,
+///  and the same merge in a linked worktree already handed the relink to the service.
+///  The main checkout has a `.git` folder rather than a pointer,
+///  so its record carries the proof that fits it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [repo, record] = mainCheckoutMergingLockChange(fixture); const merged = merge(repo, 'lock-change');
+/// expect(merged.code).toBe(0); await waitForPnpmRuns(record, 1); expect(recorded(record)).toHaveLength(1);
+/// ```
+#[test]
+fn a_merge_that_changes_the_lock_in_the_main_checkout_relinks_its_packages() {
+    let fixture: Fixture = fixture("merge-relink-main-checkout");
+    let (repo, record): (PathBuf, PathBuf) =
+        a_main_checkout_whose_branch_merges_a_lock_change(&fixture);
+    let merged: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["merge", "--no-edit", "lock-change"],
+    );
+    assert_eq!(merged.code, Some(0), "{}", stderr_of(&merged));
+    wait_for_pnpm_runs(record.as_path(), 1);
+    let lines: Vec<String> = recorded(record.as_path());
+    assert_eq!(
+        lines.len(),
+        1,
+        "the merge relinks the main checkout's packages once: {lines:?}\n{}",
+        stderr_of(&merged)
+    );
+    assert!(
+        lines[0].ends_with(format!("| {}", repo.display()).as_str()),
+        "the relink ran in the merged main checkout: {lines:?}"
+    );
+    assert!(
+        lines[0].contains("--offline") && lines[0].contains("--frozen-lockfile"),
+        "the relink is the frozen offline install: {lines:?}"
+    );
+    let printed: String = stderr_of(&merged);
+    assert!(
+        printed.contains("pnpm-lock.yaml") && printed.contains("up to the lock"),
+        "the merge says the service brings the main checkout's packages up to the lock: {printed}"
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A merge in the main checkout that moved no lock queues no relink record and prints no packages line.
+/// Why:
+///  A merge of unrelated work must not start an install in the main checkout
+///  or hand the service a record of nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const merged = mergeNoLockChange(repo); expect(merged.stderr).not.toContain('pnpm-lock.yaml'); expect(pendingRelinkNames(repo)).toEqual([]); expect(recorded(record)).toEqual([]);
+/// ```
+#[test]
+fn a_merge_in_the_main_checkout_that_moved_no_lock_queues_nothing() {
+    let fixture: Fixture = fixture("merge-relink-main-no-lock");
+    let repo: PathBuf = repository_with_node_modules(&fixture);
+    let record: PathBuf = fake_pnpm(&fixture, 0);
     git(
         &fixture,
         repo.as_path(),
-        &["commit", "--quiet", "--message=lock"],
+        &["switch", "--quiet", "--create", "topic"],
+    );
+    std::fs::write(repo.join("topic.txt"), b"topic\n").expect("the topic's file");
+    git(&fixture, repo.as_path(), &["add", "--", "topic.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=topic"],
     );
     git(&fixture, repo.as_path(), &["switch", "--quiet", "main"]);
     std::fs::write(repo.join("main.txt"), b"main\n").expect("main's own file");
@@ -1377,23 +1495,72 @@ fn a_merge_that_changes_the_lock_in_the_main_checkout_says_the_packages_are_stal
         repo.as_path(),
         &["commit", "--quiet", "--message=main"],
     );
-    let merged: Observed = run_wrapped(
-        &fixture,
-        repo.as_path(),
-        &["merge", "--no-edit", "lock-change"],
-    );
+    let merged: Observed = run_wrapped(&fixture, repo.as_path(), &["merge", "--no-edit", "topic"]);
     assert_eq!(merged.code, Some(0), "{}", stderr_of(&merged));
     let printed: String = stderr_of(&merged);
     assert!(
-        printed.contains("may be stale") && printed.contains("pnpm --dir"),
-        "the merge says the packages are stale and names the command: {printed}"
+        !printed.contains("pnpm-lock.yaml")
+            && !printed.contains("up to the lock")
+            && !printed.contains("no commit service can take the relink"),
+        "a merge that moved no lock says nothing of packages: {printed}"
+    );
+    let queued: Vec<String> = pending_relink_names(repo.as_path());
+    assert!(
+        queued.is_empty(),
+        "a merge that moved no lock queued a relink record: {queued:?}"
     );
     assert!(
         recorded(record.as_path()).is_empty(),
-        "the main checkout starts no relink tool inside the merge: {:?}",
+        "a merge that moved no lock started a relink tool: {:?}",
         recorded(record.as_path())
     );
     remove_settled(&fixture);
+}
+
+/// What:
+///  A main-checkout merge with no service route prints today's stale-packages line and names the manual command.
+/// Why:
+///  The record is withdrawn when no service can take it,
+///  and the person is told plainly that the installed packages are stale and which command updates them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [repo, record] = mainCheckoutMergingLockChange(fixture); const merged = mergeWithoutService(repo, 'lock-change');
+/// expect(merged.stderr).toContain('no commit service can take the relink'); expect(merged.stderr).toContain('pnpm --dir'); expect(pendingRelinkNames(repo)).toEqual([]); expect(recorded(record)).toEqual([]);
+/// ```
+#[test]
+fn a_merge_in_the_main_checkout_with_no_service_prints_the_manual_command() {
+    let fixture: Fixture = fixture("merge-relink-main-no-service");
+    let (repo, record): (PathBuf, PathBuf) =
+        a_main_checkout_whose_branch_merges_a_lock_change(&fixture);
+    let mut command: Command = wrapped(&fixture);
+    command
+        .env_remove("XDG_RUNTIME_DIR")
+        .env_remove("HOME")
+        .env_remove("DBUS_SESSION_BUS_ADDRESS")
+        .current_dir(repo.as_path())
+        .args(["merge", "--no-edit", "lock-change"]);
+    let merged: Observed = observe_without_waiting_for_the_after_commit_work(&mut command, b"");
+    let printed: String = stderr_of(&merged);
+    assert_eq!(merged.code, Some(0), "{printed}");
+    assert!(
+        printed.contains("pnpm-lock.yaml")
+            && printed.contains("no commit service can take the relink")
+            && printed.contains("pnpm --dir")
+            && printed.contains("install --offline --frozen-lockfile"),
+        "the merge names why no service took the record and the manual command: {printed}"
+    );
+    let queued: Vec<String> = pending_relink_names(repo.as_path());
+    assert!(
+        queued.is_empty(),
+        "no relink record waits for a later service beside the manual command: {queued:?}\n{printed}"
+    );
+    assert!(
+        recorded(record.as_path()).is_empty(),
+        "the merge itself starts no relink tool: {:?}",
+        recorded(record.as_path())
+    );
+    remove(&fixture);
 }
 
 /// The same add through the snapshot rung,

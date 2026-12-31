@@ -882,6 +882,7 @@ dependencies = [
  "globset",
  "ignore",
  "monochromatic-jsonc-edit",
+ "monochromatic-tool-folders",
  "ra_ap_hir",
  "ra_ap_hir_ty",
  "ra_ap_ide_db",
@@ -900,6 +901,10 @@ dependencies = [
  "unicode-ident",
  "unicode-properties",
 ]
+
+[[package]]
+name = "monochromatic-tool-folders"
+version = "0.1.0"
 
 [[package]]
 name = "nohash-hasher"

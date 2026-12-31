@@ -9,6 +9,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_relink_here::RelinkTool;
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::{
     RelinkEntry,
+    RelinkProof,
     SearchPathOfTheAdd,
 };
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_work_item::item_of;
@@ -209,6 +210,7 @@ fn item_of_the_scene(
                 .expect("the scene's search path"),
         ),
         tools,
+        proof: RelinkProof::LinkedWorktree,
     };
     return item_of(
         scene.common.as_path(),
@@ -217,6 +219,298 @@ fn item_of_the_scene(
         &Ok(std::path::PathBuf::from(std::path::Path::new("/"))),
     )
     .expect("the record");
+}
+
+/// What:
+///  The identity a path names now,
+///  as the record carries it for a main checkout.
+/// Why:
+///  A main checkout's record proves its directory and repository by identity,
+///  and a control builds the record from the same routine the merge does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const identityOfPath = (path) => pathIdentity(path) ?? throw new Error('the path has no identity');
+/// ```
+fn identity_of_a_path(path: &std::path::Path) -> crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId{
+    return crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_add_binding_registration_path::path_identity(path)
+        .expect("the path has an identity");
+}
+
+/// What:
+///  Build a scene whose worktree is the repository's main checkout,
+///  with a pnpm layout.
+/// Why:
+///  The main checkout has a `.git` folder instead of a linked worktree's pointer,
+///  so its delayed relink carries the main-checkout proof and must be proved without a registration.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const scene = mainCheckoutScene(name); // { worktree: join(root, 'repo'), common: join(worktree, '.git'), ... }
+/// ```
+fn main_checkout_scene(name: &str) -> Scene {
+    let root: PathBuf = fixture(name);
+    let worktree: PathBuf = root.join("repo");
+    let common: PathBuf = worktree.join(".git");
+    let modules: PathBuf = worktree.join("node_modules");
+    let bin: PathBuf = root.join("bin");
+    for directory in [&common, &modules, &bin] {
+        std::fs::create_dir_all(directory).expect("directory");
+    }
+    std::fs::write(worktree.join("pnpm-lock.yaml"), b"lockfileVersion: '9.0'\n").expect("lockfile");
+    let record: PathBuf = root.join("record");
+    let environment: RepairEnvironment = RepairEnvironment {
+        search_path: Some(bin.clone().into_os_string()),
+        quiet_window: A_START_NO_CONTROL_REACHES,
+        connected_window: std::time::Duration::from_millis(150_000),
+        ceiling: Duration::from_secs(600),
+        notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+        start_ceiling: A_START_NO_CONTROL_REACHES,
+        notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
+        workers: 1,
+        cargo_build_environment_is_set: false,
+        last_folder_searched_for_a_manifest_above: None,
+        start_directory: Ok(root.to_path_buf()),
+    };
+    return Scene {
+        root,
+        worktree,
+        common,
+        bin,
+        record,
+        environment,
+    };
+}
+
+/// What:
+///  The record a main checkout's delayed relink is queued as,
+///  carrying the identities of the checkout directory and its `.git` directory.
+/// Why:
+///  The service proves those two identities before it starts a tool,
+///  so the control's record must be the shape the merge writes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const item = itemOf(scene.common, scene.worktree, { root: scene.worktree, searchPath, tools, proof: { kind: 'main-checkout', checkout, repository } });
+/// ```
+fn item_of_a_main_checkout(
+    scene: &Scene,
+    tools: Vec<RelinkTool>,
+) -> WorkItem {
+    let entry: RelinkEntry = RelinkEntry {
+        root: scene.worktree.clone(),
+        search_path: SearchPathOfTheAdd::Set(
+            scene
+                .environment
+                .search_path
+                .clone()
+                .expect("the scene's search path"),
+        ),
+        tools,
+        proof: RelinkProof::MainCheckout {
+            checkout: identity_of_a_path(scene.worktree.as_path()),
+            repository: identity_of_a_path(scene.common.as_path()),
+        },
+    };
+    return item_of(
+        scene.common.as_path(),
+        scene.worktree.as_path(),
+        &entry,
+        &Ok(std::path::PathBuf::from(std::path::Path::new("/"))),
+    )
+    .expect("the record");
+}
+
+/// What:
+///  A main checkout whose branch `lock-change` merged brings relinks its packages.
+/// Why:
+///  Issue 7376:
+///  the service must accept a main checkout's record when the folder is still that checkout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const scene = mainCheckoutScene('relink-job-main'); executable(join(scene.bin, 'pnpm'), recordingTool(scene, 'pnpm', 0));
+/// assert(relink(scene, itemOfMain(scene, ['pnpm'])) === 'done'); assert(starts(scene).includes('pnpm install --offline --frozen-lockfile in '));
+/// ```
+#[test]
+fn a_main_checkout_record_relinks_the_packages_when_the_checkout_is_still_main() {
+    let scene: Scene = main_checkout_scene("relink-job-main");
+    executable(
+        scene.bin.join("pnpm").as_path(),
+        recording_tool(&scene, "pnpm", 0).as_bytes(),
+    );
+    let item: WorkItem = item_of_a_main_checkout(&scene, vec![RelinkTool::Pnpm]);
+    assert_eq!(relink(&scene, &item), Verdict::Done);
+    let named: String = starts(&scene);
+    assert!(
+        named.contains("pnpm install --offline --frozen-lockfile in "),
+        "the main checkout's pnpm ran the frozen offline install: {named}"
+    );
+    assert!(
+        named
+            .trim_end()
+            .ends_with(scene.worktree.to_str().expect("utf8")),
+        "the install ran in the main checkout: {named}"
+    );
+    remove(scene.root.as_path());
+}
+
+/// What:
+///  A main-checkout record whose folder was replaced by another main-checkout-shaped directory starts no tool.
+/// Why:
+///  A record outlives the merge that wrote it,
+///  and the replacement carries the same path and a `.git` folder,
+///  so only the identity the merge recorded tells it apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const item = itemOfMain(scene, ['pnpm']); rm -rf scene.worktree; recreateWithGitDir(scene.worktree);
+/// const verdict = relink(scene, item); assert(verdict.kind === 'skipped'); assert(starts(scene) === '');
+/// ```
+#[test]
+fn a_record_whose_folder_is_no_longer_that_main_checkout_is_left_alone() {
+    let scene: Scene = main_checkout_scene("relink-job-main-replaced");
+    executable(
+        scene.bin.join("pnpm").as_path(),
+        recording_tool(&scene, "pnpm", 0).as_bytes(),
+    );
+    let item: WorkItem = item_of_a_main_checkout(&scene, vec![RelinkTool::Pnpm]);
+    std::fs::remove_dir_all(scene.worktree.as_path()).expect("the main checkout is removed");
+    std::fs::create_dir_all(scene.worktree.join(".git")).expect("a replacement .git folder");
+    std::fs::create_dir_all(scene.worktree.join("node_modules"))
+        .expect("a replacement node_modules");
+    std::fs::write(
+        scene.worktree.join("pnpm-lock.yaml"),
+        b"lockfileVersion: '9.0'\n",
+    )
+    .expect("a replacement lockfile");
+    let verdict: Verdict = relink(&scene, &item);
+    let Verdict::Skipped(words) = verdict else {
+        panic!("a replacement folder is left alone: {verdict:?}");
+    };
+    assert!(
+        words.contains("no longer the directory the relink record named"),
+        "the refusal names the replaced directory: {words}"
+    );
+    assert_eq!(
+        starts(&scene),
+        "",
+        "a tool was started in a directory the record was not written for"
+    );
+    remove(scene.root.as_path());
+}
+
+/// What:
+///  A main-checkout record whose folder became a bare repository starts no tool.
+/// Why:
+///  A bare repository has no worktree root and no `.git` folder,
+///  so the record's main-checkout proof must leave it alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const item = itemOfMain(scene, ['pnpm']); rm -rf scene.common; write HEAD, objects, refs at scene.worktree;
+/// const verdict = relink(scene, item); assert(verdict.kind === 'skipped'); assert(starts(scene) === '');
+/// ```
+#[test]
+fn a_main_checkout_record_whose_checkout_became_a_bare_repository_starts_no_tool() {
+    let scene: Scene = main_checkout_scene("relink-job-main-bare");
+    executable(
+        scene.bin.join("pnpm").as_path(),
+        recording_tool(&scene, "pnpm", 0).as_bytes(),
+    );
+    let item: WorkItem = item_of_a_main_checkout(&scene, vec![RelinkTool::Pnpm]);
+    std::fs::remove_dir_all(scene.common.as_path()).expect("the .git folder is removed");
+    std::fs::write(scene.worktree.join("HEAD"), b"ref: refs/heads/main\n").expect("HEAD");
+    std::fs::create_dir_all(scene.worktree.join("objects")).expect("objects");
+    std::fs::create_dir_all(scene.worktree.join("refs")).expect("refs");
+    let verdict: Verdict = relink(&scene, &item);
+    let Verdict::Skipped(words) = verdict else {
+        panic!("a bare repository is left alone: {verdict:?}");
+    };
+    assert!(
+        words.contains("no main checkout of"),
+        "the refusal names the missing main checkout: {words}"
+    );
+    assert_eq!(
+        starts(&scene),
+        "",
+        "a tool was started in a directory that is no main checkout"
+    );
+    remove(scene.root.as_path());
+}
+
+/// What:
+///  A main-checkout record whose `.git` folder was replaced by another directory starts no tool.
+/// Why:
+///  The checkout directory keeps its path and identity,
+///  so only the repository identity in the record tells that `.git` is another directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const item = itemOfMain(scene, ['pnpm']); rm -rf scene.common; mkdir scene.common;
+/// const verdict = relink(scene, item); assert(verdict.kind === 'skipped'); assert(starts(scene) === '');
+/// ```
+#[test]
+fn a_main_checkout_record_whose_git_directory_was_replaced_starts_no_tool() {
+    let scene: Scene = main_checkout_scene("relink-job-main-git-replaced");
+    executable(
+        scene.bin.join("pnpm").as_path(),
+        recording_tool(&scene, "pnpm", 0).as_bytes(),
+    );
+    let item: WorkItem = item_of_a_main_checkout(&scene, vec![RelinkTool::Pnpm]);
+    std::fs::remove_dir_all(scene.common.as_path()).expect("the .git folder is removed");
+    std::fs::create_dir_all(scene.common.as_path()).expect("a replacement .git folder");
+    let verdict: Verdict = relink(&scene, &item);
+    let Verdict::Skipped(words) = verdict else {
+        panic!("a replacement .git folder is left alone: {verdict:?}");
+    };
+    assert!(
+        words.contains("is not the repository the relink record named"),
+        "the refusal names the replaced repository: {words}"
+    );
+    assert_eq!(
+        starts(&scene),
+        "",
+        "a tool was started for a repository the record did not name"
+    );
+    remove(scene.root.as_path());
+}
+
+/// What:
+///  A main-checkout record whose `node_modules` is a link out of the checkout starts no tool.
+/// Why:
+///  An install through that link would rewrite the files of the directory it names,
+///  so the main checkout is left alone as a linked worktree is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const item = itemOfMain(scene, ['pnpm']); rm -rf node_modules; symlink(outside, node_modules);
+/// assert(relink(scene, item) === 'done'); assert(starts(scene) === '');
+/// ```
+#[test]
+fn a_main_checkout_record_whose_node_modules_leaves_the_checkout_starts_no_tool() {
+    let scene: Scene = main_checkout_scene("relink-job-main-modules-out");
+    executable(
+        scene.bin.join("pnpm").as_path(),
+        recording_tool(&scene, "pnpm", 0).as_bytes(),
+    );
+    let item: WorkItem = item_of_a_main_checkout(&scene, vec![RelinkTool::Pnpm]);
+    let outside: PathBuf = scene.root.join("outside-modules");
+    std::fs::create_dir_all(outside.as_path()).expect("the outside modules");
+    std::fs::remove_dir_all(scene.worktree.join("node_modules").as_path())
+        .expect("the checkout's node_modules is removed");
+    std::os::unix::fs::symlink(
+        outside.as_path(),
+        scene.worktree.join("node_modules").as_path(),
+    )
+    .expect("the node_modules link");
+    assert_eq!(relink(&scene, &item), Verdict::Done);
+    assert_eq!(
+        starts(&scene),
+        "",
+        "a tool was started through a node_modules link out of the checkout"
+    );
+    remove(scene.root.as_path());
 }
 
 /// Run the relinking as the service's round does.
@@ -714,6 +1008,7 @@ fn an_add_with_no_search_path_does_not_borrow_the_services_path() {
         root: scene.worktree.clone(),
         search_path: SearchPathOfTheAdd::Unset,
         tools: vec![RelinkTool::Toolchain],
+        proof: RelinkProof::LinkedWorktree,
     };
     let item: WorkItem = item_of(
         scene.common.as_path(),
