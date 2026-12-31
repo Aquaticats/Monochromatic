@@ -193,7 +193,10 @@ class SlintListViewPerformanceTest {
         }
         rule.waitForIdle()
         var flings = 0
-        while (listState.firstVisibleItemIndex < 9_990 && flings < 40) {
+        while (
+            listState.firstVisibleItemIndex + listState.visibleRowCount < 10_000 &&
+            flings < 80
+        ) {
             rule.onNodeWithTag("list", useUnmergedTree = true).performTouchInput {
                 swipeWithVelocity(
                     start = androidx.compose.ui.geometry.Offset(centerX, bottom - 1f),
@@ -211,13 +214,16 @@ class SlintListViewPerformanceTest {
         println(
             "PERF fling rows=$composedRows twice=$twice highest=$highest flings=$flings first=${listState.firstVisibleItemIndex}",
         )
-        if (listState.firstVisibleItemIndex < 9_990) {
+        if (listState.firstVisibleItemIndex + listState.visibleRowCount < 10_000) {
             throw AssertionError(
                 "the fling did not reach the end: first visible ${listState.firstVisibleItemIndex} after $flings flings",
             )
         }
         if (twice > 0) {
             throw AssertionError("$twice rows composed more than once during the fling; highest=$highest")
+        }
+        if (composedRows != 10_000) {
+            throw AssertionError("the fling composed $composedRows of 10000 rows")
         }
     }
 
