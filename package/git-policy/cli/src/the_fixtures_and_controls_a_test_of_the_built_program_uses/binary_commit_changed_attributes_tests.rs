@@ -5,8 +5,7 @@
 //! Why:
 //!  A file whose stat data still matches its index entry is not re-read by `git add` when the rules that
 //!  produce its stored bytes change,
-//!  so a join of new rules and old entries landed bytes older than the
-//!  rules with exit 0 and no word.
+//!  so a join of new rules and old entries landed bytes older than the rules with exit 0 and no word.
 //!  These controls use a throwaway repository,
 //!  a plain `filter.<name>.clean` (not Git LFS),
 //!  and the built executable as `git`.
@@ -275,6 +274,90 @@ fn a_named_commit_takes_the_files_the_changed_attributes_it_brings() {
         assert_nothing_left(&fixture, repo.as_path());
         remove_settled(&fixture);
     }
+}
+
+/// A changed `.gitattributes` counts only tracked files whose rules differ from the base commit's,
+/// and prints no line when every tracked file's rules stay the same.
+#[test]
+fn a_changed_attributes_file_counts_only_files_whose_rules_differ() {
+    let fixture: Fixture = fixture("attrs-rules-differ");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    git(
+        &fixture,
+        repo.as_path(),
+        &["config", "filter.upper.clean", "tr a-z A-Z"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["config", "filter.upper.smudge", "cat"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["config", "filter.lower.clean", "tr A-Z a-z"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["config", "filter.lower.smudge", "cat"],
+    );
+    std::fs::write(repo.join(".gitattributes"), NEW_RULES).expect("rules");
+    std::fs::write(repo.join("a.txt"), "one\n").expect("a");
+    std::fs::write(repo.join("b.txt"), "two\n").expect("b");
+    for path in [".gitattributes", "a.txt", "b.txt"] {
+        stamp_old(repo.join(path).as_path());
+    }
+    git(
+        &fixture,
+        repo.as_path(),
+        &["add", "--", ".gitattributes", "a.txt", "b.txt"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    keep_maintenance_in_the_foreground(&fixture, repo.as_path());
+    std::fs::write(
+        repo.join(".gitattributes"),
+        format!("{NEW_RULES}*.dat binary\n"),
+    )
+    .expect("unrelated rule");
+    let unrelated: Observed = run_commit(
+        &fixture,
+        repo.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--message=unrelated",
+            "--",
+            ".gitattributes",
+        ],
+    );
+    let unrelated_said: String = stderr_of(&unrelated);
+    assert_eq!(unrelated.code, Some(0), "{unrelated_said}");
+    assert!(
+        !unrelated_said.contains("git add --renormalize"),
+        "rules that stay the same earn no line: {unrelated_said}"
+    );
+    std::fs::write(repo.join(".gitattributes"), "*.txt filter=lower\n").expect("changed filter");
+    let changed: Observed = run_commit(
+        &fixture,
+        repo.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--message=changed-filter",
+            "--",
+            ".gitattributes",
+        ],
+    );
+    let changed_said: String = stderr_of(&changed);
+    assert_eq!(changed.code, Some(0), "{changed_said}");
+    assert_renormalize_notice(changed_said.as_str(), 2, &["a.txt", "b.txt"]);
+    assert_nothing_left(&fixture, repo.as_path());
+    remove_settled(&fixture);
 }
 
 /// A `.gitattributes` file changed in the worktree above a named path rewrites that named file,
