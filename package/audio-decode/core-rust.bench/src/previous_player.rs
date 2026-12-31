@@ -23,7 +23,7 @@
 ///     `crate::previous_clock::frames_from_ticks` converts a Symphonia tick count through the track's
 ///     optional time base into frames at a sample rate.
 /// Why:
-///     Opus packet start and end trims arrive in container ticks,
+///     HE-AAC and Opus packet start and end trims arrive in container ticks,
 ///     and the old player converted them to frames with this exact arithmetic before trimming.
 ///
 /// In TS you'd write (pseudocode):
@@ -205,6 +205,8 @@ pub(super) fn decode(
         .expect("HE-AAC configuration");
         // Construct a fresh old HE-AAC decoder borrowing the parsed settings.
         let mut decoder = aac_decoder::Decoder::new(&settings);
+        // Copy the track's optional time base for converting packet trim ticks to output frames.
+        let clock = track.time_base;
         // What:
         //     `while let Some(packet) = reader.next_packet().expect("reference packet")` loops until
         //     the container returns no more packets; the `Option` is unwrapped by the loop pattern.
@@ -222,33 +224,51 @@ pub(super) fn decode(
             }
             // Decode this packet with the old raw HE-AAC decoder; `&packet.data` borrows the compressed bytes.
             let raw = decoder.decode(&packet.data).expect("HE-AAC reference");
-            // Borrow the decoded interleaved samples and read the presentation channel count.
+            // Borrow the decoded interleaved samples and read the presentation channel count and output rate.
             let data = raw.interleaved();
             let channels = raw.channels();
+            // Read the old decoder's presentation sample rate for converting trim ticks to frames.
+            let rate = raw.sample_rate();
             // What:
-            //     `packet.trim_start.get() as usize * channels` turns the packet's leading trim count into
-            //     an interleaved sample offset; `.min(data.len())` clamps it to the decoded block length.
+            //     `let trim = |ticks: u64| return frames_from_ticks(clock, rate, ticks as i64) as usize * channels;`
+            //     defines a closure converting a packet tick trim to an interleaved sample count:
+            //     `ticks as i64` widens the unsigned trim for the signed timestamp conversion,
+            //     `as usize` makes the frame count indexable, and `* channels` turns frames into samples.
+            // Why:
+            //     HE-AAC packet trims are stored in container ticks,
+            //     while the decoded block is interleaved output samples at the presentation rate.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const trim = (ticks: number) => Math.trunc(framesFromTicks(clock, rate, ticks)) * channels;
+            // ```
+            let trim = |ticks: u64| {
+                return frames_from_ticks(clock, rate, ticks as i64) as usize * channels;
+            };
+            // What:
+            //     `trim(packet.trim_start.get()).min(data.len())` turns the leading trim count into
+            //     an interleaved sample offset and clamps it to the decoded block length.
             // Why:
             //     A malformed or oversized trim must never index past the decoded samples.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const start = Math.min(packet.trimStart * channels, data.length);
+            // const start = Math.min(trim(packet.trimStart), data.length);
             // ```
-            let start = (packet.trim_start.get() as usize * channels).min(data.len());
+            let start = trim(packet.trim_start.get()).min(data.len());
             // What:
-            //     `data.len().saturating_sub(trim_end * channels).max(start)` subtracts the trailing trim
+            //     `data.len().saturating_sub(trim(packet.trim_end.get())).max(start)` subtracts the trailing trim
             //     from the sample count without underflowing, then keeps the end at or after the start.
             // Why:
             //     Trailing padding is cut from the back while the front cut never produces a reversed slice.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const end = Math.max(start, data.length - packet.trimEnd * channels);
+            // const end = Math.max(start, data.length - trim(packet.trimEnd));
             // ```
             let end = data
                 .len()
-                .saturating_sub(packet.trim_end.get() as usize * channels)
+                .saturating_sub(trim(packet.trim_end.get()))
                 .max(start);
             // Copy the kept interleaved range into a new owned sample vector.
             let samples = data[start..end].to_vec();
