@@ -240,12 +240,11 @@ pub fn offer_to_every_shell(
             shell_words(tool)
         ));
     }
-    remark(&format!(
-        "Every new terminal can load the hook of {}.",
+    let heading: String = format!(
+        "Every new terminal can load the hook of {}.\nTick the shells that should have it:",
         tool.name
-    ));
-    remark("Tick the shells that should have it:");
-    let chosen: Vec<Entry> = match choose(entries) {
+    );
+    let chosen: Vec<Entry> = match choose(&heading, entries) {
         Ok(Some(chosen)) => chosen,
         Ok(None) => {
             say("Your shells stay as they were.");

@@ -156,8 +156,9 @@ const TRUE_PROGRAM: &str = "/usr/bin/true";
 ///     The body of the stand-in `findmnt`:
 ///     a shell script that ends with status 1 and prints nothing.
 /// Why:
-///     The fixture's answer then takes its runtime-number path on every machine,
-///     independent of the computer's real mounts;
+///     The fixture's answer then does not depend on the computer's real mounts:
+///     it is the runtime number,
+///     or on ZFS the identity the kernel gives;
 ///     this is a stand-in,
 ///     not a capture of any program's output.
 ///
@@ -480,10 +481,11 @@ impl TimeASide for AnAnswerAndTrue {
         if side == Side::Subject {
             // `answer_for` runs `fs_id_start` and asks `fs_id_take` until the text arrives.
             let answer: String = answer_for(self.fixture.path.as_c_str());
-            // The stand-in makes the answer take its runtime-number path with its reason.
+            // The stand-in leaves only the runtime number on most file systems.
+            // ZFS names itself to the kernel, so there the answer is a stable one, and its cost is what counts there.
             assert!(
-                answer.starts_with("runtime\n"),
-                "the fixture answer was not a runtime identity: {answer}"
+                answer.starts_with("runtime\n") || answer.starts_with("stable\n"),
+                "the fixture answer was no identity: {answer}"
             );
         } else {
             // What:     `Command::new` starts the do-nothing program with its streams discarded.
@@ -524,10 +526,10 @@ fn one_answer_costs_little_beside_a_program_that_does_nothing() {
     let fixture: Fixture = Fixture::new();
     // One ordinary answer proves the C calls do their work before timing.
     let once: String = answer_for(fixture.path.as_c_str());
-    // `assert!` fails unless the fixture took its runtime path.
+    // `assert!` fails unless the fixture got an identity, a runtime one or on ZFS a stable one.
     assert!(
-        once.starts_with("runtime\n"),
-        "the fixture answer was not a runtime identity: {once}"
+        once.starts_with("runtime\n") || once.starts_with("stable\n"),
+        "the fixture answer was no identity: {once}"
     );
     // The comparison's value owns the fixture for every turn.
     let mut programs: AnAnswerAndTrue = AnAnswerAndTrue {

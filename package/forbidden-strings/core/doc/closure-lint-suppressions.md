@@ -13,9 +13,9 @@ the rule's settings give a severity and a library path per file pattern and no a
 (`package/linter/monochromatic-lint/src/rust_rule_settings.rs`),
 and lowering the severity would also let a replaceable closure in (`AGENTS.md` LN7).
 
-This crate carries two suppressions,
-both in `src/parallel.rs`,
-one for each standard-library function that accepts only a callable.
+The rule leaves the two closures in `src/parallel.rs` alone,
+because each standard-library function accepts only a callable;
+the crate carries no suppression attribute.
 The proof is the signature in the sysroot source,
 as the Git wrapper's record shows in `package/git-policy/cli/doc/closure-lint-suppressions.md`,
 section "Standard-library functions that accept only a callable":

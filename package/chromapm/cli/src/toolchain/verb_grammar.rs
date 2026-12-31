@@ -5,7 +5,9 @@
 use super::compiling_on_this_computer::THE_OPTION_THAT_ALLOWS_COMPILING;
 /// The verbs that answer other programs.
 use super::verb_grammar_of_questions_other_programs_ask::{
+    cache_folders_command,
     catalog_specifiers_command,
+    forget_command,
     leaves_out_command,
 };
 /// The parser,
@@ -75,6 +77,7 @@ pub fn build_command() -> Command {
         .subcommand(list_command())
         .subcommand(use_command())
         .subcommand(leaves_out_command())
+        .subcommand(cache_folders_command())
         .subcommand(bin_command())
         .subcommand(init_command())
         .subcommand(doctor_command())
@@ -163,6 +166,13 @@ fn install_command(
                 .long("same-allowance-as")
                 .value_name("FOLDER")
                 .help("Record that this folder may do what FOLDER may; FOLDER's folders list must be allowed on this computer"),
+        )
+        .arg(
+            Arg::new("folder")
+                .long("folder")
+                .value_name("FOLDER")
+                .conflicts_with("global")
+                .help("Install for FOLDER instead of the checkout the command was started in"),
         )
         .arg(global_flag());
 }
@@ -381,28 +391,6 @@ fn forbid_command() -> Command {
     return Command::new("forbid")
         .about("Take back the allowance recorded for this checkout's folders list on this computer")
         .arg(global_flag());
-}
-
-/// What:
-/// The `forget` verb:
-/// drops a folder from the record of folders chromapm installed for.
-/// Why:
-/// The wrapper calls it when it removes a worktree,
-/// so the record needs no evidence of a folder a person has just taken away.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function forgetCommand(): Command { return new Command('forget').about('...').argument('<folder>') }
-/// ```
-fn forget_command() -> Command {
-    return Command::new("forget")
-        .about("Drop a folder from the record of folders chromapm installed for")
-        .arg(
-            Arg::new("folder")
-                .required(true)
-                .value_name("FOLDER")
-                .help("The folder to forget in the record"),
-        );
 }
 
 /// The `setup` verb:

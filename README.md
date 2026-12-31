@@ -50,6 +50,19 @@ copied and hidden.
 [Install it](package/system-monitor/app/README.md#install)
 · [Releases](https://github.com/Aquaticats/Monochromatic/releases?expanded=true&q=system-monitor-v)
 
+### Browser Selector
+
+[Browser Selector](package/browser-selector/desktop-app/) asks which browser or browser profile should open a link or a local web page,
+and opens one window per request.
+
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="https://monochromatic-lfs.aquaticat.workers.dev/451be1deeb2f53fb4f8f3bf62bb6780d436e27e26abf9462911b7aa680222085/package/browser-selector/desktop-app/asset/readme/picker-dark.avif">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/6f5cbe78cf1ccea0a0140b9d5360876dc5e5707ef868e585b3ab3e3f1fbf1509/package/browser-selector/desktop-app/asset/readme/picker-light.avif" width="560" alt="The picker window showing a link and four browsers: Alder Browser, Birch Browser, Cedar Browser and Dune Browser">
+</picture>
+
+[Install it](package/browser-selector/desktop-app/README.md#install)
+· [Releases](https://github.com/Aquaticats/Monochromatic/releases?expanded=true&q=browser-selector-v)
+
 ### Gold Inside Out
 
 Fly through a valley,
