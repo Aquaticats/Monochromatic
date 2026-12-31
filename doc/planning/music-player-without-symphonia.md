@@ -34,6 +34,10 @@ There is no measured ceiling for the whole player scope.
 
 ### Direct examples
 
+The [code quality review](../audit/music-player-code-quality-compared-with-rust-ports-of-ffmpeg.md)
+compares how these ports handle timing,
+errors and testing.
+
 - [Rustmpeg][rm] calls itself a clean-room rewrite but describes porting specific C files literally.
   Its [AAC reader and decoder][rmaac] names the FFmpeg 9.1 sources and follows the C arithmetic statement by statement.
   Its [Opus decoder][rmopus] maps to `libavcodec/opus/dec.c`.
