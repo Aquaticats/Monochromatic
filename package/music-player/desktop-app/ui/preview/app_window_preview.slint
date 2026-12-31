@@ -47,15 +47,15 @@ component CamelliaWindow inherits AppWindow {
         ];
     }
     track-rows: [
-        { kind: 0, title: "Another Xronixle", supporting: "4:35 · −1.2 dBTP", current: true, index: 0 },
-        { kind: 0, title: "Burning Aquamarine", supporting: "5:12 · −0.8 dBTP", current: false, index: 1 },
-        { kind: 0, title: "Dokuhebi", supporting: "4:01 · −1.4 dBTP", current: false, index: 2 },
-        { kind: 0, title: "ENÛMAVELIŠ", supporting: "9:47 · −0.3 dBTP", current: false, index: 3 },
-        { kind: 0, title: "Ghost", supporting: "3:22 · −1.1 dBTP", current: false, index: 4 },
-        { kind: 0, title: "Hyperflux", supporting: "4:44 · −0.9 dBTP", current: false, index: 5 },
-        { kind: 1, title: "Live", supporting: "3 tracks", current: false, index: -1 },
-        { kind: 0, title: "Ghost (Live)", supporting: "", current: false, index: 6 },
-        { kind: 0, title: "Hyperflux (Live)", supporting: "", current: false, index: 7 },
+        { kind: 0, title: "Another Xronixle", supporting: "4:35 · −1.2 dBTP", current: true, index: 0, title-wrapped: false, title-cut: false, supporting-cut: false },
+        { kind: 0, title: "Burning Aquamarine", supporting: "5:12 · −0.8 dBTP", current: false, index: 1, title-wrapped: false, title-cut: false, supporting-cut: false },
+        { kind: 0, title: "Dokuhebi", supporting: "4:01 · −1.4 dBTP", current: false, index: 2, title-wrapped: false, title-cut: false, supporting-cut: false },
+        { kind: 0, title: "ENÛMAVELIŠ", supporting: "9:47 · −0.3 dBTP", current: false, index: 3, title-wrapped: false, title-cut: false, supporting-cut: false },
+        { kind: 0, title: "Ghost", supporting: "3:22 · −1.1 dBTP", current: false, index: 4, title-wrapped: false, title-cut: false, supporting-cut: false },
+        { kind: 0, title: "Hyperflux", supporting: "4:44 · −0.9 dBTP", current: false, index: 5, title-wrapped: false, title-cut: false, supporting-cut: false },
+        { kind: 1, title: "Live", supporting: "3 tracks", current: false, index: -1, title-wrapped: false, title-cut: false, supporting-cut: false },
+        { kind: 0, title: "Ghost (Live)", supporting: "", current: false, index: 6, title-wrapped: false, title-cut: false, supporting-cut: false },
+        { kind: 0, title: "Hyperflux (Live)", supporting: "", current: false, index: 7, title-wrapped: false, title-cut: false, supporting-cut: false },
     ];
     deck-title: "Another Xronixle";
     deck-subtitle: "1 of 9";
@@ -114,8 +114,8 @@ export component CoverSearchLight inherits CamelliaWindow {
     route: 1;
     search-query: "an";
     search-rows: [
-        { kind: 1, title-segments: [{ text: "An", emphasized: true }, { text: "other Xronixle", emphasized: false }], parent-segments: [{ text: "Camellia", emphasized: false }], has-parent: true, current: true, playing: true, index: 0 , spoken: "Another Xronixle, Track, Camellia" },
-        { kind: 0, title-segments: [{ text: "Ca", emphasized: false }, { text: "n", emphasized: true }, { text: "tle", emphasized: false }], parent-segments: [], has-parent: false, current: false, playing: false, index: 1 , spoken: "Cantle, Folder" },
+        { kind: 1, title-first: [{ text: "An", emphasized: true }, { text: "other Xronixle", emphasized: false }], title-second: [], title-cut: false, title-full: "Another Xronixle", parent-first: [{ text: "Camellia", emphasized: false }], parent-second: [], parent-cut: false, parent-full: "Camellia", has-parent: true, current: true, playing: true, index: 0 , spoken: "Another Xronixle, Track, Camellia" },
+        { kind: 0, title-first: [{ text: "Ca", emphasized: false }, { text: "n", emphasized: true }, { text: "tle", emphasized: false }], title-second: [], title-cut: false, title-full: "Cantle", parent-first: [], parent-second: [], parent-cut: false, parent-full: "", has-parent: false, current: false, playing: false, index: 1 , spoken: "Cantle, Folder" },
     ];
     init => { Theme.scheme-override = 1; }
 }

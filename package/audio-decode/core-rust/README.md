@@ -4,7 +4,7 @@ Both players use this Rust library to turn file bytes into interleaved floating-
 Playback and peak measurement use the same sample data.
 This crate forbids unsafe Rust.
 It calls safe APIs in `opus1`,
-[the adapted MP3 decoder](src/vendor/rusty-mp3-decoder/README.md),
+[the adapted MP3 decoder](../mp3/README.md),
 `rusty_vorbis` and the [adapted AAC decoder](../aac/README.md).
 Those dependencies contain internal unsafe code for initialization or CPU-specific vector instructions.
 [The migration decision](../../music-player/design/decisions.md) sets the scope.
@@ -78,7 +78,7 @@ A non-seekable handle passed through `source::prepare` can only revisit its boun
   A seek rebuilds the preceding compressed data and filter history before presenting samples.
   The ARM synthesis transform groups four sets of frequency coefficients.
   Its tests compare the result with the direct sum on identical samples.
-  Run `pants --no-pantsd export-codegen //package/audio-decode/core-rust:test.mp3` for the imported tests.
+  Run `pants --no-pantsd export-codegen //package/audio-decode/mp3:test` for the imported tests.
 - [Ogg Vorbis](src/ogg_vorbis.rs) handles page continuations and seeks with one predecessor packet.
 - [Ogg FLAC](src/ogg_flac.rs) uses the native lossless decoder after checking the stream mapping.
 - [Apple Lossless](src/alac.rs) reconstructs each packet from its own predictor state.

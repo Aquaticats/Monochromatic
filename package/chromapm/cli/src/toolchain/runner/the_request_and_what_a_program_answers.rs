@@ -6,7 +6,7 @@
 //! an optional working directory,
 //! and an optional deadline),
 //! `RunOutcome` (the two streams and the exit code),
-//! `TheEndOfAProgram` (how the program ended),
+//! `TheEndOfAProgram` (how the program ended or did not start),
 //! and `TheProgramsAnswer`,
 //! the answer the wait builds before the outcome is decoded from it.
 //! Why:
@@ -178,11 +178,13 @@ pub struct RunOutcome {
 /// How a program this command started ended,
 /// as the callers have to tell the states apart:
 /// `EndedOnItsOwn`,
+/// `CouldNotStart`,
 /// `StoppedAtTheDeadline(Duration)`,
 /// and `StillRunningAfterTheStop { at_the_deadline_after, stopped_for }`.
 /// Why:
 /// Two `Option<Duration>` fields could hold the impossible pair "no deadline ended it,
 /// but a stop it did not answer",
+/// a program the system refused to start is not a program that exited nonzero,
 /// and the sentence for a stopped question differs by whether the stop took:
 /// an enumerated state makes the impossible pair unrepresentable,
 /// and every reader of the outcome asks its question of that state.
@@ -191,6 +193,7 @@ pub struct RunOutcome {
 /// ```ts
 /// type TheEndOfAProgram =
 ///   | { kind: 'ended-on-its-own' }
+///   | { kind: 'could-not-start' }
 ///   | { kind: 'stopped-at-the-deadline'; waited: number }
 ///   | { kind: 'still-running-after-the-stop'; waited: number; stoppedFor: number };
 /// ```
@@ -199,6 +202,9 @@ pub enum TheEndOfAProgram {
     /// The program ended by itself,
     /// and its status is the one the answer carries.
     EndedOnItsOwn,
+    /// The system refused to start the program at all,
+    /// and no status of the program exists.
+    CouldNotStart,
     /// The deadline passed,
     /// this command sent a stop,
     /// and the program was gone inside the bound.
@@ -237,7 +243,7 @@ impl TheEndOfAProgram {
     /// ```
     pub fn the_deadline_ended_it(&self) -> bool {
         return match self {
-            Self::EndedOnItsOwn => false,
+            Self::EndedOnItsOwn | Self::CouldNotStart => false,
             Self::StoppedAtTheDeadline(_)
             | Self::StillRunningAfterTheStop {
                 ..
@@ -258,7 +264,7 @@ impl TheEndOfAProgram {
     /// ```
     pub fn waited(&self) -> Option<Duration> {
         return match self {
-            Self::EndedOnItsOwn => None,
+            Self::EndedOnItsOwn | Self::CouldNotStart => None,
             Self::StoppedAtTheDeadline(waited) => Some(*waited),
             Self::StillRunningAfterTheStop {
                 at_the_deadline_after,
@@ -287,6 +293,12 @@ impl RunOutcome {
     /// Whether the program exited with code 0.
     pub fn succeeded(&self) -> bool {
         return self.code == 0;
+    }
+
+    /// Whether the system refused to start the program at all,
+    /// which is a fact about the start and not a status the program returned.
+    pub fn could_not_start(&self) -> bool {
+        return self.end == TheEndOfAProgram::CouldNotStart;
     }
 
     /// Standard error if it printed any,

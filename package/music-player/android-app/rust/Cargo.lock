@@ -449,6 +449,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "folder-rail"
+version = "0.1.0"
+dependencies = [
+ "search-core",
+ "unicode-normalization",
+ "uniffi",
+]
+
+[[package]]
 name = "fs-err"
 version = "3.3.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -848,14 +857,18 @@ name = "monochromatic-audio-decode"
 version = "0.1.0"
 dependencies = [
  "monochromatic-audio-decode-aac",
+ "monochromatic-audio-decode-mp3",
  "opus1",
  "oxideav-opus",
- "rusty-mp3-decoder",
  "rusty_vorbis",
 ]
 
 [[package]]
 name = "monochromatic-audio-decode-aac"
+version = "0.1.0"
+
+[[package]]
+name = "monochromatic-audio-decode-mp3"
 version = "0.1.0"
 
 [[package]]
@@ -904,6 +917,7 @@ dependencies = [
 name = "musicplayer-native"
 version = "0.2.1-alpha.6"
 dependencies = [
+ "folder-rail",
  "jni",
  "libc",
  "monochromatic-audio-decode",
@@ -915,6 +929,7 @@ dependencies = [
  "paired-text",
  "paranoid-android",
  "ringbuf",
+ "row-templates",
  "search-core",
  "sound-output-recovery",
  "theme-roles",
@@ -1229,6 +1244,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "row-templates"
+version = "0.1.0"
+
+[[package]]
 name = "rustc-hash"
 version = "2.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1261,10 +1280,6 @@ name = "rustversion"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
-
-[[package]]
-name = "rusty-mp3-decoder"
-version = "1.9.0"
 
 [[package]]
 name = "rusty_vorbis"

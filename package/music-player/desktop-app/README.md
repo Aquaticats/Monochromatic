@@ -1641,6 +1641,14 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    a track row has a cleaned title and a supporting line,
    and a subfolder header labels the tracks under it (D86),
    so deeper nesting stays visible.
+   A title,
+   the line under it and a subfolder heading take a second line when they do not fit the pane,
+   and one that needs more ends in an ellipsis on its second line (D207).
+   A name that fits stays on one line,
+   and its row keeps the height it had.
+   A row measures its height from the lines it draws,
+   so wrapped names grow the row instead of overlapping.
+   The full name is the tooltip while the name is cut and always the row's accessible label for a screen reader.
    The highlighted row is the currently selected track,
   playing or paused,
    and the transport deck names it (folder and title).
@@ -2191,7 +2199,8 @@ typing help,
 plain mistake sentences,
 parsed-template cache and measure text live in the shared [`row-templates`](../row-templates/README.md) crate;
 the desktop app keeps its editor state,
-preview and window glue.
+preview and window glue,
+and Android calls the same crate through JNI.
 
 The Preview rows and the Fields list are real tracks of the open library (D90,
 D95):
@@ -2200,6 +2209,7 @@ so every field has a value even when the library root holds loose files,
 and the first two tracks when fewer than two sit in a folder (D138).
 A field the example track has no value for reads "None for this track" (D137);
 "No value yet" read as a value still loading.
+A preview row's title and applied line follow the song list's two-line rule and grow their row when they wrap.
 
 The window decides the form with the same 600 px switch as the player.
 Below 600 px Settings is one full-width page with no maximum column width and no centering:
@@ -2452,8 +2462,16 @@ the row grows with its title line,
 its 12 px top padding and its 2 px gap and caption line,
 keeping 48 px as the least target without a second line and 72 px as the least with one,
 the group heading row grows from 38 px with the letter,
-and the folder name row grows from its 48 px touch target with the name line at 1.5 times its scaled size.
-A title wider than the pane still ends in an ellipsis.
+and the folder name row grows from its 48 px touch target with the name line at `TextSize.line-height` (24 px at the default folder name size).
+A song title,
+its caption,
+a subfolder heading,
+a folder name and the names in Search take up to two lines at the pane's width,
+and their row grows by the line that was added (D207);
+what fits stays on one line and keeps its row.
+A name that needs more ends in an ellipsis on the second line,
+its tooltip shows the full name only while it is cut,
+and a screen reader always hears the full name.
 Android is not part of this setting:
 it follows the system font size.
 `ui_text_size_window_tests.rs` checks the page in both forms,
@@ -2599,7 +2617,16 @@ the specification is in `design/decisions.md`).
 The header is the canvas color,
 72 px high at least and taller when the query line plus 24 px is taller,
 with a 1 px `outline-variant` divider under it.
-A result row is 72 px high at least and grows with its title and parent lines at 1.5 times their scaled sizes.
+A result row is 72 px high at least and measures its own lines:
+24 px of padding and the title and parent lines at 1.5 times their scaled sizes (D205,
+D207).
+The name and the parent folder take two lines at most,
+broken in Rust with the window's measuring (`ui_search_layout.rs`),
+with the matched part never cut;
+a line that needs more ends in an ellipsis on the second,
+and the tooltip shows the full name only while a name is cut.
+The result list's rows measure themselves in Slint,
+and the scroll anchor uses each row's height (`ui_search_anchor.rs`).
 A result that is not the playing track is flat on the canvas.
 The playing track carries the song list's mark (D36,
 D115):
@@ -2703,7 +2730,8 @@ and results arrive in place while the scan continues.
 the caret and the scroll position,
 edits one rows model in place,
 and anchors the list (`ui_search_anchor.rs`) so the first visible row keeps its place when a better match is
-inserted above it.
+inserted above it,
+using each row's own height.
 A tap resolves its row in the list last shown,
 not in a new search.
 A query that matches nothing says the library is still being scanned until the scan completes (D69).
@@ -3673,7 +3701,8 @@ in a folder under `TMPDIR` short enough for a socket's name.
 Run them with
 `pants --no-pantsd export-codegen //package/music-player/desktop-app:test:sound`
 on a machine with PipeWire's programs installed;
-the `music-player-desktop-sound` push check runs the same task on every change to the player.
+the `music-player-desktop-sound` push check runs the same task once a night when something it reads changed since its
+last green night.
 
 ### When the folder goes away
 

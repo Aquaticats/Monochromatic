@@ -6,6 +6,15 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+DL4:
+Delete a doc only when its work landed and each durable fact in it (root causes,
+workarounds,
+tradeoffs) has a new home other than Git history;
+read it first.
+
+DL5:
+Reference source files by repo-relative path.
+
 H0P:
 A handover holds only open work and current state.
 When an item lands or is superseded,

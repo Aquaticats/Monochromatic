@@ -5371,7 +5371,7 @@ and the `69` ending rests on the controls above.
 
 ### Replay a test archive on another host
 
-A build worker can compile the release tests once,
+A build worker can compile the tests once,
 even if only the replay host can run the delegated control group checks.
 Use a checkout of the same revision on both machines with the same operating system,
 architecture and compatible runtime libraries.

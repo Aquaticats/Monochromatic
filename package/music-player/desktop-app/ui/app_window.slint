@@ -14,7 +14,7 @@ import { DeckStatus } from "round_button_face.slint";
 import { FolderPickerPane, FolderRailCell } from "folders.slint";
 import { CoverTopRow, UnfoldedFoldersHeader, UnfoldedTrackHeader, HeaderActions } from "bars.slint";
 import { Focus } from "focus.slint";
-import { TrackListPane, TrackListRow } from "tracks.slint";
+import { TrackLayout, TrackListPane, TrackListRow } from "tracks.slint";
 import { SearchPage, SearchRow } from "search.slint";
 import { FeedbackOverlay, FeedbackItem } from "overlays.slint";
 import { FileDetails, FileFact, FileDetailsDialog } from "file_details.slint";
@@ -63,6 +63,20 @@ export component AppWindow inherits Window {
         root.layout-changed(root.unfolded);
         if (root.route == 0) {
             key-scope.focus();
+        }
+        // The list measures its names at the width of the pane that is now on screen.
+        TrackLayout.pane-width-changed(root.unfolded ? root.width / 2 : root.width);
+    }
+    // A width change keeps the folded and the unfolded list wrapped at their own widths (D207), and tells an open
+    // File details dialog so it lays out again.
+    changed width => {
+        // Search breaks its names for the pane's width.
+        if (root.route == 1) {
+            root.search-width-changed();
+        }
+        TrackLayout.pane-width-changed(root.unfolded ? root.width / 2 : root.width);
+        if (root.details-open) {
+            root.details-layout-changed();
         }
     }
 
@@ -430,11 +444,8 @@ export component AppWindow inherits Window {
             Focus.return-tick += 1;
         }
     }
-    changed width => {
-        if (root.details-open) {
-            root.details-layout-changed();
-        }
-    }
+    // Fired when the window's width changes while Search is open, so its rows wrap for the new pane width.
+    callback search-width-changed();
     callback menu-request(int);
     callback menu-select(int);
     callback menu-dismiss();

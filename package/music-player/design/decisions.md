@@ -7938,6 +7938,15 @@ the owner decided:
   A request goes into a queue of our own and the loop is woken.
 - When AccessKit brings a version for winit 0.31 and Slint uses it,
   our copy of it goes.
+- Both forks carry it since 2026-12-31T17:50:00-05:00.
+  In a hidden KWin a program built on it was read through the accessibility bus:
+  its label,
+  its button and its slider stand there,
+  a press through the bus changes the label and is reported,
+  and the focus follows.
+  For Windows and the Mac it compiles;
+  no screen reader was tried there
+  ([what was wrong and what changed](../../../doc/troubleshooting/slint-main-has-no-screen-reader-with-winit-0-31.md)).
 
 Rejected with it:
 the setting `font-variations` on the released Slint 1.19.1,

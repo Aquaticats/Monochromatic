@@ -1,10 +1,8 @@
 # `unsafe` in the AAC decoder
 
-**Last audited**:
-2026-12-31 (moved from the shared crate's vendor folder;
+The last audit was on 2026-12-31 (moved from the shared crate's vendor folder;
 edition 2024 explicit blocks for all unsafe functions).
-**Policy**:
-`unsafe` exists for two purposes only:
+Here `unsafe` exists for two purposes only:
 explicit SIMD intrinsics and filling freshly allocated capacity without a zero fill.
 There is no FFI,
 no `transmute`,
@@ -28,19 +26,19 @@ The scalar function is also the fallback on every CPU without the ISA.
 The two obligations,
 and how they are discharged:
 
-1. **The ISA is present.**
+1. The ISA is present:
    AVX is detected at runtime once with `is_x86_feature_detected!`,
    cached in the plan or a `OnceLock`,
    and every call into a `#[target_feature]` function sits behind that flag.
    SSE2 and NEON are baseline on x86-64 and AArch64 respectively.
-2. **Every access is in bounds.**
-   Operands are fixed-size arrays or slices the safe dispatcher re-bounds to the
+2. Every access is in bounds:
+   operands are fixed-size arrays or slices the safe dispatcher re-bounds to the
    exact length the kernel reads immediately before the call.
    Pointer offsets are functions of loop counters and those lengths,
    never of stream data.
    Table indices come from internal tables whose sizes are fixed at plan construction.
 
-### `src/dsp.rs`
+### `src/dsp_radix2_fft_simd.rs`
 
 - `Radix2Fft::run_avx`,
   `Radix2Fft::stages_avx` and `Radix2Fft::run_neon`
@@ -49,6 +47,9 @@ and how they are discharged:
   and `stw.len() == n - 2` by construction.
   Oracle tests:
   `fft_simd_matches_scalar` and `run_bitrev_matches_run`.
+
+### `src/dsp_pow2_dct4_sse.rs`
+
 - `Pow2Dct4::rotate_in_sse`,
   `Pow2Dct4::post_sse` and `Pow2Dct4::dct4_post_sse`
   are the IMDCT and QMF-synthesis DCT-IV pre-rotations and post-rotations.
@@ -95,13 +96,13 @@ and `src/sbr/qmf/aarch64.rs` (NEON).
   Oracle test:
   `qmf_window_matches_scalar`.
 
-### `src/sbr/dec.rs`
+### `src/sbr/dec/inverse_filter_avx.rs`
 
 - `hf_sums_avx` computes inverse-filter covariance window sums for eight bands.
-  The caller slices `rows` and `out` to exactly eight entries.
+  The caller in `src/sbr/dec/inverse_filter.rs` slices `rows` and `out` to exactly eight entries.
   It reads `rows[r][i]` for `r < 8` and `i < 40` with unaligned 64-bit loads.
   Oracle test:
-  `hf_sums_avx_matches_scalar`.
+  `hf_sums_avx_matches_scalar` in `src/sbr/dec_tests.rs`.
 
 ## Class 2: filling fresh capacity
 
@@ -112,13 +113,16 @@ The obligation is that every element is written before the length is set
 or the slice is viewed as initialised.
 Each site's `// SAFETY:` comment states why.
 
-### `src/dsp.rs`
+### `src/dsp_mdct_fft.rs`
 
 - `mdct_fast` FFT buffers `re` and `im`:
   the pre-rotation loop writes index `p` for every `p < m`.
 - `mdct_fast` output:
   `2p` covers the even indices and `L - 1 - 2p` the odd ones,
   with `L = 2M`.
+
+### `src/dsp_pow2_dct4.rs`
+
 - `Pow2Dct4::rotate_in_uninit` and its scalar body:
   `pre` and the pairs of `x` have `m` entries,
   so the loop writes all `m` elements before the `MaybeUninit` slice is viewed
@@ -129,7 +133,7 @@ They add no unsafe operations and remove none.
 
 ## Verification
 
-- `cargo nextest run --release` runs every oracle test on x86-64.
+- `cargo nextest run` runs every oracle test on x86-64.
 - `cargo clippy --all-targets --deny warnings` checks the x86-64 Linux build.
 - The `run_neon` and other AArch64 kernels compile under the
   `aarch64-linux-android` target check.

@@ -95,6 +95,10 @@ mod ui_screen_pages;
 /// and to which row.
 mod ui_screen_scroll;
 
+/// The pixel height of a text's lines,
+/// rounded the way Slint rounds a text's preferred height.
+mod ui_screen_text_height;
+
 /// Coalesced projection for updates that arrive in bursts.
 mod ui_screen_throttle;
 
@@ -164,6 +168,9 @@ mod ui_search_anchor;
 /// Applying Search answers to the window,
 /// in place.
 mod ui_search_apply;
+
+/// Breaking Search names and folders into two lines at most (D207).
+mod ui_search_layout;
 
 /// Window callbacks for the library screen:
 /// each user action becomes engine commands.

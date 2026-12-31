@@ -2576,7 +2576,7 @@ no reviewer from another vendor has read it.
   `.github/workflows/music-player-tests-on-windows-and-mac.yml` holds one machine outside the slots,
   so a run that starts it shares 11 slots instead of 12.
   Fixed single-job slots and counted matrix slots both start at 0;
-  the four long single jobs hold slots 7 to 10,
+  the long single jobs hold slots 7 to 10,
   while the short single jobs hold slots 0 to 6,
   so the first seven matrix legs do not fall on the long single jobs' slots.
   Simulated with the job times of run 51937708363 plus four guard-inspection legs of two hours each,
@@ -5355,7 +5355,7 @@ It runs in its own job of `push-checks.yml` on GitHub's own machines,
 which installs Bun and PowerShell so Bun is there for the forcing to override.
 The nightly checks that run at night share the numbered concurrency slots of
 `ci-push-checks-nightly-machines.ts`;
-this job takes slot 7.
+this job takes slot 6.
 
 The environment variable `MVM_STAND_IN_RUNTIME` names the wished runtime in words,
 `node` or `bun`,
@@ -5786,8 +5786,12 @@ case passed and none skipped;
 otherwise the job gate ends the job red and names the task to run again.
 The check shares the host-check job's inputs,
 its programs,
-the toolchain lock and plan,
-and it starts on every change to `package/music-player/android-app/` plus the daily run.
+the toolchain lock and plan.
+It runs at night and in a manual run that names it,
+never for a push or a request.
+A night starts it only when something it reads changed since its last green night,
+a red night writes no record so the next night runs it again,
+and no record yet reads the whole tree.
 
 Measured on a GitHub-hosted `ubuntu-latest` runner in run 53030471073 on 2026-12-31
 with a filtered install of `package/monorepo-task/core-exec`:
@@ -6017,8 +6021,12 @@ no review by another vendor has read it.
 `music-player-desktop-e2e` runs `//package/music-player/desktop-app:test.e2e`:
 it builds the desktop program and runs the whole keyboard suite of `package/music-player/desktop-e2e` in a nested Wayland
 compositor with PipeWire and software rendering.
-It runs on every push and request that changes the player or the keyboard runner,
-not only on the daily schedule or in a release.
+It runs at night and in a manual run that names it,
+never for a push or a request.
+A night starts it only when something it reads changed since its last green night:
+a red night writes no record,
+so the next night runs it again,
+and no record yet reads the whole tree.
 
 #### What selects the check
 
@@ -6026,7 +6034,7 @@ The check's `reads` are the desktop inputs of `src/music-player-release-platform
 the keyboard runner `package/music-player/desktop-e2e/`,
 and the five crate folders the desktop task declares beyond those inputs.
 The check narrows its shared inputs to its own workflow job,
-the two composite actions it uses,
+the composite actions it uses,
 its step programs,
 the pnpm workspace files and the lock and root configuration files its build reads,
 so a change to another workflow or another check's program starts nothing.
@@ -6035,7 +6043,8 @@ so a change to another workflow or another check's program starts nothing.
 
 `src/music-player-desktop-e2e-check.unit.test.ts` holds that a change to any desktop input,
 the keyboard runner or the check's own program starts it,
-and that a push runs it when the player changed.
+and that a night starts it only when something it reads changed since its last green night,
+while a push or a request never starts it.
 
 #### The job and its setup
 
@@ -6043,6 +6052,7 @@ The job `music-player-desktop-e2e` runs on `ubuntu-24.04`,
 the runner the release job's setup and apt package names are proven on.
 It restores the release job's cargo and target cache,
 installs the pinned Rust toolchain,
+installs the locked `cargo-nextest` the sound tests run through the repository tools action,
 and runs `src/music-player-desktop-e2e-push-check.ts`,
 which enters `src/music-player-desktop-e2e-job.ts` in its Pants-task mode.
 That program installs the Ubuntu build libraries and suite packages,
@@ -6059,6 +6069,10 @@ as the release job's desktop end-to-end step does.
 The job carries the check's record step,
 its last step is the gate every other job with a check carries,
 and the status job reads its outcome.
+On a night with nothing it reads changed the check chooser carries a pass at the head;
+a red night writes no record,
+so the next night runs it again and the status job names the check red like every other
+daily check.
 A branch check that runs only this check is:
 
 ```sh
@@ -6067,7 +6081,7 @@ gh workflow run push-checks.yml --ref <branch> --field checks=music-player-deskt
 ```
 
 The release workflow's `desktop-e2e` job still runs the same suite against the packed Linux x64 release file.
-The push check runs the suite for every change to the player,
+The push check runs the suite once a night when something it reads changed since its last green night,
 where the release runs it only before a release is built.
 
 #### Minutes and where they go
@@ -6086,21 +6100,23 @@ The cargo and target cache was not found in either run,
 because the key names the daily Rust toolchain and no release
 built that day.
 
-A changed-only push check costs about 15 to 17 runner minutes per player change.
+A changed-only push check would cost about 15 to 17 runner minutes per player change.
 In December 2026,
 512 of the 8,142 first-parent commits on `main` touched the desktop inputs or the keyboard runner,
 which at those two runs' lengths would be 8,100 to 8,800 machine-minutes a month.
-Once a day would cost at most about 500 machine-minutes a month and still catch a broken shortcut before most releases,
+The check runs once a night instead:
+a night runs it only when something it reads changed since its last green night,
+so it costs at most about 500 machine-minutes a month and still catches a broken shortcut within a day,
 while the release workflow's own `desktop-e2e` job keeps gating releases.
-The nightly schedule is the cheaper place to move the check if the owner judges the earlier catch by a day of protection
-not worth the minutes;
-the switch is `nightly: true` on the catalogue entry.
 
 #### The sound-output check
 
 `music-player-desktop-sound` runs `//package/music-player/desktop-app:test:sound`
 in the same job as the keyboard suite,
 so it reuses the runner's installed packages and toolchain without installing them twice.
+It follows the same nightly rule as the keyboard check:
+a night starts it only when something it reads changed since its last green night,
+and neither a push nor a request starts it.
 Its step `src/music-player-desktop-sound-push-check.ts` installs the same build libraries and suite packages,
 gives the tests a short folder under `RUNNER_TEMP` in `TMPDIR` for their private servers' sockets,
 and runs the ignored sound tests of the desktop player:
@@ -6979,6 +6995,30 @@ A crate another session is bringing into a push check is left out with an entry 
 `rust-tests-not-run`,
 whose words say who has it.
 
+#### Rust tests compiled for release
+
+Rust tests are compiled with Cargo's quick profile,
+so a task that runs `cargo nextest` with `--release` is refused,
+and so is a program under `bin/` that does.
+A release build optimises across every library again for each test program:
+after one changed file that took 367 processor seconds for `package/async-prompt/cli` and 368 for `package/chromapm/cli`,
+where the quick profile took 17 and 16
+(measured 2026-12-31).
+A task that measures speed keeps `--release`,
+because it measures what a user gets;
+one of the words of its name is `bench`,
+`limits`,
+`speed` or `timing`.
+A crate whose speed tests need the optimised program has them in a `test.speed` task of their own,
+which compiles only those test programs,
+and its `test` task leaves them out.
+A task with another reason,
+such as tests that start the release build their job makes anyway,
+has an entry by its name in the list of excuses,
+`rust-tests-for-release`.
+Tests that are too slow without optimisation get `opt-level = 1` under `[profile.test]` in their crate's `Cargo.toml`,
+or a longer time limit.
+
 #### The list of excuses
 
 `unit_test_exempt_packages.json` at the repository root is the one list,
@@ -6990,7 +7030,8 @@ read by this check and by the unit test runner (`own-tests`).
   "package/a/b": {
     "own-tests": "why there is nothing to test",
     "starts-the-command": { "the-command": { "closingBranch": "test/a-branch-that-adds-the-test" } },
-    "unrun-test-files": { "app/src/test/**": "why no task runs these" }
+    "unrun-test-files": { "app/src/test/**": "why no task runs these" },
+    "rust-tests-for-release": { "test.window": "why this task's tests are compiled for release" }
   }
 }
 ```
@@ -7373,8 +7414,14 @@ and the id in the step's name is what tells their records apart:
   and the state token the record step carries.
 - `ci-push-checks-music-player-desktop-tests-v1`:
   `music-player-desktop-tests`.
-- `ci-push-checks-music-player-desktop-e2e-v1`:
+- `ci-push-checks-music-player-desktop-e2e-v2`:
   `music-player-desktop-e2e`.
+  `v2` is the bump the repository tools action took:
+  a `v1` record was written by a job that did not install the `cargo-nextest` its sound step runs.
+- `ci-push-checks-music-player-desktop-sound-v2`:
+  `music-player-desktop-sound`.
+  `v2` is the bump the repository tools action took:
+  a `v1` record was written by a job that did not install the `cargo-nextest` its step runs.
 - `ci-push-checks-guard-inspections-v1`:
   `guard-inspections`,
   the cases the check chooser selected,

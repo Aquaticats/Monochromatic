@@ -266,6 +266,7 @@ class SearchResultsTest {
         assertEquals("A", itemsOf(searchLibrary("adele", library("Adele-Meow.mp3"), true)).single().folderName)
         assertEquals("A", itemsOf(searchLibrary("aaa", library("aaa lowercase loose.mp3"), true)).single().folderName)
         assertEquals("E", itemsOf(searchLibrary("emilie", library("Émilie.flac"), true)).single().folderName)
+        assertEquals("E", itemsOf(searchLibrary("emilie", library("Ếmilie.flac"), true)).single().folderName)
         assertEquals("#", itemsOf(searchLibrary("song", library("1 song.flac"), true)).single().folderName)
         assertEquals("#", itemsOf(searchLibrary("初音", library("初音.flac"), true)).single().folderName)
     }

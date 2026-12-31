@@ -311,9 +311,22 @@ if (options.product === 'desktop') {
   },);
 }
 else {
+  /**
+   SIL Open Font License 1.1 text that travels with the shared Roboto Flex file the Android app draws with (D218).
+   */
+  const robotoFlexLicense = await readTextFile({ path: join(
+    repository,
+    'package',
+    'font',
+    'roboto-flex',
+    'roboto-flex-license.txt',
+  ), },);
   extraNotices.push({
     heading: 'Assets drawn by the program',
     entries: [{
+      heading: 'Roboto Flex (package/font/roboto-flex/android-res/font/roboto_flex.ttf), SIL Open Font License 1.1',
+      text: robotoFlexLicense,
+    }, {
       heading: 'Material Symbols icons, Apache License 2.0',
       lines: [
         'The icons queue_music, play_circle, autoplay, license, check and close (Outlined style, weight 400, grade 0, optical size 24) come from https://github.com/google/material-design-icons at commit 49d4db35df873165d6bd6ba09b063c7dafbac2f4, published by Google under the Apache License, Version 2.0. The program embeds their outlines as vector path data, with each outline moved onto a 24 by 24 grid.',
@@ -327,7 +340,7 @@ else {
     programVersion,
     platforms: 'Android',
     intro: [
-      "This file lists the licenses of Music Player for Android and of every third-party component built into the app: the app's own license, the icons it draws, the Android libraries it includes, the Rust standard library and every Rust crate (library) compiled into its native library (libmusicplayer_native.so). The app carries the same text as assets/THIRD-PARTY-LICENSES.txt inside the APK.",
+      "This file lists the licenses of Music Player for Android and of every third-party component built into the app: the app's own license, the typeface and icons it draws, the Android libraries it includes, the Rust standard library and every Rust crate (library) compiled into its native library (libmusicplayer_native.so). The app carries the same text as assets/THIRD-PARTY-LICENSES.txt inside the APK.",
       '',
       `Music Player is licensed under the GNU Lesser General Public License, version 3 or later. The complete source code of each release is the repository tree at its tag (https://github.com/Aquaticats/Monochromatic, tag music-player-v${programVersion}), including the locally adapted audio crates. The File details notice identifies the files adapted from https://github.com/Aquaticat/Symphonia (D195). UniFFI comes from https://github.com/mozilla/uniffi-rs. The remaining registry crates are published on crates.io. Android libraries are available from Google's Maven repository and Maven Central under the coordinates given.`,
     ],

@@ -1452,6 +1452,7 @@ fn a_long_title_at_32_px_ends_in_an_ellipsis_inside_the_pane() {
     );
     let titles = visible(&app, "TrackListPane::title-text");
     assert_eq!(titles.len(), 2);
+    let line_height = f32::from(MAX_TEXT_SIZE_PX) * 1.3;
     for title in &titles {
         let (x, _y, width, height) = box_of(title);
         assert!(
@@ -1460,8 +1461,8 @@ fn a_long_title_at_32_px_ends_in_an_ellipsis_inside_the_pane() {
             x + width
         );
         assert!(
-            height <= 42.0 + 0.01,
-            "the title is one line of at most 42 px, not {height}"
+            height <= (2.0 * line_height).ceil() + 0.01,
+            "the title takes at most two lines of {line_height} px, not {height}"
         );
     }
 }
@@ -1514,10 +1515,10 @@ fn folder_name_rows_keep_their_48_px_height() {
     for px in [MIN_TEXT_SIZE_PX, MAX_TEXT_SIZE_PX] {
         let app = window_at(1200.0);
         show_sizes(&app, TextSizes::default().with(TextElement::FolderName, px));
-        let labels = visible(&app, "FolderPickerPane::name-label");
-        assert!(!labels.is_empty());
-        for label in &labels {
-            assert_eq!(box_of(label).3, 48.0, "name label height at {px} px");
+        let targets = visible(&app, "FolderPickerPane::name-touch");
+        assert!(!targets.is_empty());
+        for target in &targets {
+            assert_eq!(box_of(target).3, 48.0, "name target height at {px} px");
         }
     }
 }
@@ -1598,8 +1599,8 @@ fn the_five_text_sites_read_the_global_and_hold_no_literal_size() {
     );
     assert_eq!(
         count(&folders, "font-size: Sp.of(TextSize.folder-name / 1px);"),
-        1,
-        "the visible name reads the setting; the Rust side measures it at the same size (ui_picker/widths.rs)"
+        2,
+        "the visible name and its invisible copy, which tells a cut name from a whole one for the tooltip; the Rust side measures the name at the same size (ui_picker/widths.rs)"
     );
     assert_eq!(
         count(&tracks, "font-size: Sp.of(TextSize.track-title / 1px);"),

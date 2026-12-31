@@ -26,10 +26,26 @@
 /// so the geometry of the whole list crosses to the window as plain numbers,
 /// apart from the ring keys below.
 mod track_layout;
+/// What:
+/// `mod track_lines;` measures how many lines each row's names take at the pane's width
+/// (`src/ui_lists/track_lines.rs`).
+/// Why:
+/// a row's height now follows its wrapped lines,
+/// so the layout needs those counts before a row is drawn.
+mod track_lines;
 
 /// Re-exports the layout publication,
-/// which the screen calls after each projection through this module's path.
-pub(crate) use self::track_layout::publish_track_layout;
+/// which the screen calls after each projection through this module's path,
+/// along with the stored geometry the scroll and ring code ask for.
+pub(crate) use self::track_layout::{
+    active_pane_width,
+    pane_width_changed,
+    publish_track_layout,
+    published_heights,
+    published_tops,
+    row_height_at,
+    row_offset_at,
+};
 
 /// Imports the focus zone and the shortcut action that list keys carry.
 use music_player::keymap::{
@@ -62,12 +78,7 @@ use crate::ui_screen::{
 };
 /// Imports the row types of the track list and the folder picker.
 use crate::ui_screen_rows::ListRow;
-/// Imports the scroll geometry of the two rings:
-/// a row's height and where it starts.
-use crate::ui_screen_scroll::{
-    row_height_px,
-    row_offset_px,
-};
+// The ring's row offset and height come from the published layout of the whole list.
 
 /// What:
 /// `track_position_of` finds the list position of the track row with library index `ring`.
@@ -144,8 +155,8 @@ fn place_track_ring(
     }
     window.set_ring_track(row.index);
     window.set_track_ring_place(place_index_as_int(position));
-    window.set_track_ring_offset(row_offset_px(rows, position));
-    window.set_track_ring_height(row_height_px(row));
+    window.set_track_ring_offset(row_offset_at(position));
+    window.set_track_ring_height(row_height_at(position));
     window.set_track_ring_tick(window.get_track_ring_tick() + 1);
     tracing::debug!(index = row.index, position, "the track ring moved");
 }

@@ -1385,12 +1385,18 @@ fn the_search_results_have_a_scrollbar_and_a_long_title_ends_inside_the_page() {
         .map(|index| {
             return crate::SearchRow {
                 kind: 1,
-                title_segments: ModelRc::new(VecModel::from(vec![segment(if index == 0 {
+                title_first: ModelRc::new(VecModel::from(vec![segment(if index == 0 {
                     long.as_str()
                 } else {
                     "Short"
                 })])),
-                parent_segments: ModelRc::new(VecModel::from(vec![segment("Folder")])),
+                title_second: ModelRc::new(VecModel::from(Vec::new())),
+                title_cut: false,
+                title_full: if index == 0 { long.as_str() } else { "Short" }.into(),
+                parent_first: ModelRc::new(VecModel::from(vec![segment("Folder")])),
+                parent_second: ModelRc::new(VecModel::from(Vec::new())),
+                parent_cut: false,
+                parent_full: "Folder".into(),
                 has_parent: true,
                 current: false,
                 playing: false,

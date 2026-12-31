@@ -221,6 +221,11 @@ mod ui_folder_button_keyboard_tests;
 #[path = "ui_lists_render_tests.rs"]
 mod ui_lists_render_tests;
 
+/// Window tests of the song list's two-line names (D207) and rows that measure their own height.
+#[cfg(test)]
+#[path = "ui_track_list_names_window_tests.rs"]
+mod ui_track_list_names_window_tests;
+
 /// Rendered tests of the desktop seek bar:
 /// no loose dot or square rest near the end,
 /// and rounded ends beside the handle.
@@ -260,6 +265,12 @@ mod ui_focus_ring_pages_tests;
 #[cfg(test)]
 #[path = "ui_search_restyle_tests.rs"]
 mod ui_search_restyle_tests;
+
+/// Rendered window tests of D207:
+/// names in Search and the folder picker take two lines at most.
+#[cfg(test)]
+#[path = "ui_names_two_lines_window_tests.rs"]
+mod ui_names_two_lines_window_tests;
 
 /// Rendered tests of the track menu:
 /// the ring on a row (D117) and the card's color and outline (D119).

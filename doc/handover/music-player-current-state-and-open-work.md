@@ -1,6 +1,6 @@
 # Music player: current state and open work
 
-State of 2026-12-31T14:49:30-05:00.
+State of 2026-12-31T17:14:00-05:00.
 Whoever works on the player next keeps this current,
 and an item that lands is deleted here.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
@@ -15,7 +15,8 @@ You pick your order,
 raise anything you think is sus with me as you go."
 All of it is gathered on the branch `fix/music-player-what-the-review-of-2026-12-31-found`,
 which has `main` with the new decoder in it and is not on `main` itself yet.
-The owner's answers are D205 to D216 and D218,
+The owner's answers are D205 to D216,
+D218 and D220,
 what Claude settled is D217 and D219.
 
 Done on that branch,
@@ -34,49 +35,86 @@ tips and selected text in the player's colors,
 the notice about a folder the system does not watch,
 texts a screen reader hears once.
 
-Going on:
+Since then also done there:
+text and rows that grow with the system's size on every page of the desktop,
+the page Text size in sp,
+Android names on two lines,
+the new window that fits its screen,
+the trash in the Flatpak
+(it offers "Move to trash" and says why Delete could do nothing),
+the font as a package (`package/font/roboto-flex`),
+and the playback controls as one layout.
 
-- Text that follows the system's size (D205).
-  The table is in,
-  and the system's size is read on Linux but not used yet.
-  The controls,
-  headers,
-  menu and messages grow with it;
-  rows and Settings are being rebuilt with flexboxes and layouts (D214),
-  then the two are joined.
-- Names on two lines in both apps (D207):
-  Android is going,
-  the desktop comes after its lists.
-- Roboto Flex in both apps,
-  with the playing title bold at the same width (D218).
-  Three pieces are going:
-  `font-variations` in our fork of Slint (`Aquaticat/slint`,
-  branch `font-variations`),
-  the desktop player on Slint's main branch,
-  and the font as a package of its own.
-  Then each app takes the font,
-  and the owner sees the text of the pull request to Slint before anything is posted.
-- A new window on a KWin screen of 150 percent
-  ([7354](https://github.com/Aquaticats/Monochromatic/issues/7354)):
-  the first try did not mend the real case.
-- The trash in the Flatpak on Ubuntu 24.04
-  ([7355](https://github.com/Aquaticats/Monochromatic/issues/7355)).
+Names on two lines in every list of both apps,
+Android in Roboto Flex with the graded title,
+Android's rows whole in their first frame,
+its folder letters from the shared crate,
+hidden playback controls that draw nothing,
+and the sound,
+keyboard and device tests at night are on it too.
+
+What the branch still waits for:
+
+- The desktop's song list lays out every name again at each change of the pane's width,
+  not only those in view.
+  An agent takes each name's width once instead
+  (`perf/music-player-desktop-app-the-song-lists-heights-come-from-each-names-width-once`);
+  its files hold the last findings of Clippy.
+- Stored samples are turned into sound up to fifteen times slower on `main` since the afternoon of 2026-12-31
+  (`package/audio-decode/core-rust/src/pcm.rs`,
+  commit 6527b1dc59c);
+  the repair is on
+  `perf/audio-decode-core-rust-stored-samples-become-sound-by-vector-instructions-again`.
+- Then both suites once more on the merged branch.
+
+What comes after the branch,
+and does not hold it:
+
+- The desktop on Slint's main branch,
+  with `font-variations` and the screen reader from our forks
+  (`Aquaticat/slint`,
+  branch `music-player`,
+  and `Aquaticat/accesskit`;
+  D218).
+  Then the desktop takes Roboto Flex,
+  and a title no longer breaks at another word when its song starts.
+  The owner sees the text of the pull request to Slint before anything is posted.
 - One of everything:
-  theme colors and row templates are crates the desktop uses,
-  Android uses the colors and is being moved onto the templates;
-  the folder letters are going,
-  then queue and session.
+  the play queue is one crate and the desktop plays from it
+  (`refactor/music-player-the-play-queue-is-one-crate`,
+  merged after this branch has landed;
+  the desktop's whole suite has not run on it).
+  Android is being moved onto it,
+  which also ends a fault there:
+  with Shuffle the folder on,
+  Next can play a song from the folder shown before.
+  The session (what a restart remembers) follows.
 - Android's screens written from the desktop's `.slint` files
   ([plan](../planning/compose-screens-from-slint-files.md)).
-  The owner found the generated song list on a phone as good as the one written by hand.
-  [Where the generator reads a file](../planning/at-which-stage-of-slints-compiler-the-generator-reads-a-slint-file.md)
-  is proposed and being reviewed.
-- Tests that were ignored,
-  the keyboard suite and the Android device tests in jobs at GitHub,
-  each only if it is worth its cost (AGENTS.md,
-  `XQS`).
+  The generator reads the early document and writes one composable for each component,
+  and box layouts give Slint's places and sizes in nineteen drawings;
+  neither is merged.
+  Being written:
+  the first component on the real layouts,
+  flexbox,
+  `if` and `for`,
+  and `ListView`.
+  A list in the form the generator is to write is as fast as the handwritten one on the emulator
+  ([the measurement](../audit/the-new-song-list-form-is-as-fast-as-the-handwritten-one-2026-12-31.md)).
+  On 2026-12-31 at 17:56 the owner said "yes" to the generated list going on their phone:
+  once the generator itself has written the list and its tests are green,
+  it is installed there beside the handwritten one,
+  and both are measured.
+- Freya beside Slint for the desktop window (D220),
+  on the branch `try/music-player-desktop-window-in-freya`,
+  which is never merged.
+  Its window is being finished,
+  and typing Chinese is being measured in the Slint window first
+  (the nested session has `--input-method` for it).
+  Then both are measured,
+  and the owner decides.
 
-When it is all in:
+When the branch has all it waits for:
 the push checks,
 one run on Windows and macOS,
 a scan,
@@ -93,18 +131,17 @@ and the owner handed that session to the music player session on 2026-12-31 with
 "No need to recheck."
 No release has it.
 
-Two imported decoders in it,
-for AAC and MP3,
-still fail the repository's own checks:
-format,
-Clippy and thousands of missing comments.
-They are not to be excused.
-AAC becomes a package of ours first,
-then MP3,
-then their comments.
-The rest of the port lacks about 1,800 comments;
-the MP4 reader goes first as the sample for the others,
-and the list of tag kinds becomes a table.
+Its files,
+those of [the file facts](../../package/audio-file-facts/core-rust/README.md) and the decoders are explained line by line for somebody who knows only TypeScript.
+The containers,
+the file facts and AAC (`package/audio-decode/aac`) are done and on `main`,
+without a finding of the linter or of Clippy for Linux and the Mac.
+MP3 is a package of ours too (`package/audio-decode/mp3`);
+eight agents explain it,
+each some of its files,
+and the linter and Clippy for the Mac stay red until they have finished.
+The comparison programs (`package/audio-decode/core-rust.bench`) are explained by a ninth.
+After that the linter runs over all of it once more.
 On agents who go through this code the owner said:
 "Authorize the agent(s) to change/fix/improve as they go."
 

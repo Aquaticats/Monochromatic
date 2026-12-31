@@ -317,6 +317,15 @@ mod opening_probe;
 /// Host test of the stretch room a held film gets.
 #[cfg(test)]
 mod picture_room_tests;
+/// JNI entry points for the shared row-templates crate.
+mod template_jni;
+/// Reading and writing the arrays the template JNI entries pass.
+mod template_jni_read;
+/// Row batch,
+/// single evaluation and caret rule for the shared templates.
+mod template_jni_rows;
+/// One editor state's snapshot of derived template values.
+mod template_jni_snapshot;
 
 /// What:
 ///      `mod android_start_gain_matches_kotlin_tests;` declares the check that Kotlin's

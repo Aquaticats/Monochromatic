@@ -139,6 +139,7 @@ fn configure_child_environment(
     session_bus_address: Option<&str>,
     accessibility_bus_address: Option<&str>,
     gpu_variables: &[(&str, Option<&str>)],
+    speaks_text_input: bool,
 ) {
     // Keep the child on the compositor's device: variables Mesa reads in the client (headless GPU choice only).
     for (name, value) in gpu_variables {
@@ -152,6 +153,19 @@ fn configure_child_environment(
     // Do not let a clipboard library or child GUI fall back to the host X11 display.
     command.env_remove("DISPLAY");
     command.env_remove("XAUTHORITY");
+    // What: Remove every toolkit IM module switch for a text-input-v3 input method session.
+    // Why: With GTK_IM_MODULE or QT_IM_MODULE set a toolkit loads fcitx's own IM module
+    //      instead of speaking text-input-v3 to the compositor.
+    if speaks_text_input {
+        for name in [
+            "GTK_IM_MODULE",
+            "QT_IM_MODULE",
+            "QT_IM_MODULES",
+            "SDL_IM_MODULE",
+        ] {
+            command.env_remove(name);
+        }
+    }
     if let Some(address) = session_bus_address {
         command.env("DBUS_SESSION_BUS_ADDRESS", address);
         command.env_remove("DBUS_STARTER_ADDRESS");
@@ -226,6 +240,7 @@ pub fn spawn_child(
         session_bus_address,
         accessibility_bus_address,
         &gpu_variables,
+        state.input_method.is_some(),
     );
 
     // What:     `let child = cmd.spawn().with_context(|| format!("failed to spawn {program}"))?;`.
