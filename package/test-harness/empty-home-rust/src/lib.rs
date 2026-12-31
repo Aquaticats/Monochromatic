@@ -321,18 +321,18 @@ const REAL_TOOL_VARIABLES: [(&str, &str); 2] =
 /// ```
 static FRESH_ROOT: OnceLock<PathBuf> = OnceLock::new();
 
-/// What:
-///  `atexit` registers a function the C runtime calls when the process ends normally.
-///  Its sibling is a Rust `Drop` value,
-///  which does not run before main or after main returns.
-/// Why:
-///  No Rust destructor owns the fresh folder,
-///  so the C runtime's exit hook is what removes it after a passing or failing test.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // process.once('exit', removeFreshFolder);
-/// ```
+// What:
+//  `atexit` registers a function the C runtime calls when the process ends normally.
+//  Its sibling is a Rust `Drop` value,
+//  which does not run before main or after main returns.
+// Why:
+//  No Rust destructor owns the fresh folder,
+//  so the C runtime's exit hook is what removes it after a passing or failing test.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // process.once('exit', removeFreshFolder);
+// ```
 unsafe extern "C" {
     /// What:
     ///  Registers `callback` to run when the process ends through the C runtime.
@@ -467,19 +467,19 @@ fn is_non_empty_os_string(value: &std::ffi::OsString) -> bool {
 /// function isListRun(): boolean { return process.argv.includes('--list'); }
 /// ```
 fn is_list_run() -> bool {
-    /// What:
-    ///  On Linux,
-    ///  read the process's own command line from `/proc`.
-    ///  Its sibling is `std::env::args_os`,
-    ///  whose own `.init_array` entry may not have run yet.
-    /// Why:
-    ///  The loader calls this crate's constructor before other constructors,
-    ///  so the Linux path reads the kernel's copy of the arguments directly.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// // const bytes = fs.readFileSync('/proc/self/cmdline');
-    /// ```
+    // What:
+    //  On Linux,
+    //  read the process's own command line from `/proc`.
+    //  Its sibling is `std::env::args_os`,
+    //  whose own `.init_array` entry may not have run yet.
+    // Why:
+    //  The loader calls this crate's constructor before other constructors,
+    //  so the Linux path reads the kernel's copy of the arguments directly.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // // const bytes = fs.readFileSync('/proc/self/cmdline');
+    // ```
     #[cfg(target_os = "linux")]
     {
         // What: `/proc/self/cmdline` holds the arguments separated by zero bytes.
@@ -527,16 +527,16 @@ fn is_list_run() -> bool {
         // ```
         return false;
     }
-    /// What:
-    ///  On other systems,
-    ///  read the arguments through the standard library.
-    /// Why:
-    ///  macOS and Windows provide the process arguments without the Linux `/proc` file.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// // for (const argument of process.argv) { if (argument === '--list') return true; }
-    /// ```
+    // What:
+    //  On other systems,
+    //  read the arguments through the standard library.
+    // Why:
+    //  macOS and Windows provide the process arguments without the Linux `/proc` file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // // for (const argument of process.argv) { if (argument === '--list') return true; }
+    // ```
     #[cfg(not(target_os = "linux"))]
     {
         // What: `std::env::args_os()` is the process's arguments, each one operating-system text.
