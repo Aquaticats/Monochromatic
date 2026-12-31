@@ -330,6 +330,47 @@ fn ends_in_dots(
 }
 
 /// What:
+/// `dots_report` describes the ink columns of a box for a failing ellipsis check.
+/// Why:
+/// a failed pixel check needs the ink edges and their row counts to tell a letter from dots.
+fn dots_report(
+    frame: &Frame,
+    box_: (f32, f32, f32, f32),
+) -> String {
+    let left: usize = box_.0.max(0.0).ceil() as usize;
+    let right: usize = (box_.0 + box_.2).max(0.0).floor() as usize;
+    let top: usize = box_.1.max(0.0).ceil() as usize;
+    let bottom: usize = (box_.1 + box_.3).max(0.0).floor() as usize;
+    let background: [u8; 3] = dominant_color(frame, box_);
+    let ink_at = |x: usize, y: usize| {
+        let pixel: [u8; 3] = frame.at(x, y);
+        return pixel
+            .iter()
+            .zip(background.iter())
+            .any(|(a, b)| return a.abs_diff(*b) > INK_DIFFERENCE);
+    };
+    let columns: Vec<usize> = (left..right)
+        .filter(|x| return (top..bottom).any(|y| return ink_at(*x, y)))
+        .collect();
+    let Some(&first) = columns.first() else {
+        return "no ink".to_owned();
+    };
+    let Some(&last) = columns.last() else {
+        return "no ink".to_owned();
+    };
+    let rows_of = |start: usize, end: usize| -> usize {
+        return (top..bottom)
+            .filter(|y| return (start..=end).any(|x| return ink_at(x, *y)))
+            .count();
+    };
+    return format!(
+        "ink columns {first}..{last}, left rows {}, right rows {}",
+        rows_of(first, (first + 9).min(right - 1)),
+        rows_of(last.saturating_sub(9).max(left), last)
+    );
+}
+
+/// What:
 /// `tip_showing` tells whether the player's tip surface is drawn on screen.
 /// Why:
 /// a tooltip is a popup the testing window still reports in its element tree.
@@ -593,7 +634,8 @@ fn a_folder_picker_name_takes_a_second_line_and_a_taller_row_at_a_larger_text() 
     );
     assert!(
         ends_in_dots(&frame, second_line_box),
-        "the second line of the folder name ends in an ellipsis, box {second_line_box:?}"
+        "the second line of the folder name ends in an ellipsis, box {second_line_box:?}, bands {bands:?}, row {long_row:?}, report {}",
+        dots_report(&frame, second_line_box)
     );
     rendered.move_pointer_to(long_row.0 + long_row.2 / 2.0, long_row.1 + long_row.3 / 2.0);
     rendered.wait(TOOLTIP_WAIT_MS);

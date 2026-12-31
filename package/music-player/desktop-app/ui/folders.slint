@@ -582,6 +582,7 @@ export component FolderPickerPane inherits Rectangle {
                 // Invisible copy of the name at the same width with no line limit, whose natural height tells whether
                 // the two lines of the drawn name leave any of the name out for the tooltip.
                 name-measure := Text {
+                    visible: false;
                     x: 4px;
                     y: 0px;
                     width: parent.width - 8px;
