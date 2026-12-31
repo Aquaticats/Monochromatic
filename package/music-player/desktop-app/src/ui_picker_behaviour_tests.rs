@@ -367,34 +367,44 @@ fn accented_latin_folder_names_stand_under_their_plain_letters() {
     let (app, _host) = fresh_window_at(1280.0, 800.0);
     send(&app, &accented_latin_library());
     wait(&app);
-    let cells: BTreeSet<String> = ElementHandle::find_by_element_id(
-        &app,
-        "FolderPickerPane::cell-touch",
-    )
-    .filter_map(|cell| return cell.accessible_label().map(|label| return label.to_string()))
-    .collect();
+    let cells: BTreeSet<String> =
+        ElementHandle::find_by_element_id(&app, "FolderPickerPane::cell-touch")
+            .filter_map(|cell| {
+                return cell
+                    .accessible_label()
+                    .map(|label| return label.to_string());
+            })
+            .collect();
     assert_eq!(
         cells,
-        BTreeSet::from(["E".to_string(), "O".to_string(), "Ø".to_string(), "Z".to_string()]),
+        BTreeSet::from([
+            "E".to_string(),
+            "O".to_string(),
+            "Ø".to_string(),
+            "Z".to_string()
+        ]),
         "the rail shows one cell for E, one for O, Ø for a distinct letter and Z",
     );
-    let headings: Vec<(String, f32)> = ElementHandle::find_by_element_id(
-        &app,
-        "FolderPickerPane::heading-label",
-    )
-    .filter_map(|heading| {
-        return heading
-            .accessible_label()
-            .map(|label| return (label.to_string(), heading.absolute_position().y));
-    })
-    .collect();
+    let headings: Vec<(String, f32)> =
+        ElementHandle::find_by_element_id(&app, "FolderPickerPane::heading-label")
+            .filter_map(|heading| {
+                return heading
+                    .accessible_label()
+                    .map(|label| return (label.to_string(), heading.absolute_position().y));
+            })
+            .collect();
     let heading_labels: BTreeSet<String> = headings
         .iter()
         .map(|(label, _top)| return label.clone())
         .collect();
     assert_eq!(
         heading_labels,
-        BTreeSet::from(["E".to_string(), "O".to_string(), "Ø".to_string(), "Z".to_string()]),
+        BTreeSet::from([
+            "E".to_string(),
+            "O".to_string(),
+            "Ø".to_string(),
+            "Z".to_string()
+        ]),
         "each letter heads its folder names once",
     );
     let e_headings: Vec<f32> = headings
@@ -417,7 +427,11 @@ fn accented_latin_folder_names_stand_under_their_plain_letters() {
         .collect();
     assert_eq!(
         e_names,
-        vec!["Echo".to_string(), "Émilie Simon".to_string(), "Ếmilie".to_string()],
+        vec![
+            "Echo".to_string(),
+            "Émilie Simon".to_string(),
+            "Ếmilie".to_string()
+        ],
         "the accented and composed Vietnamese E names sit under E once in their order",
     );
     let o_top: f32 = headings

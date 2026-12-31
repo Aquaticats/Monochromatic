@@ -749,16 +749,8 @@ mod template_fixtures;
 /// ```
 pub mod track_supporting_line;
 
-/// What:
-///      `pub mod folder_rail;` the folder rail sections and collation keys (`src/folder_rail.rs`).
-/// Why:
-///       The folder picker and the search page both sort folder names with the same collation rule.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as folderRail from "./folder_rail";
-/// ```
-pub mod folder_rail;
+// The folder rail sections, accented-letter folding and letter-follow rule live in
+// the shared `folder_rail` crate (`package/music-player/folder-rail`), used by both apps.
 
 /// What:
 ///      `pub mod track_entries;` the flat track rows for one folder,

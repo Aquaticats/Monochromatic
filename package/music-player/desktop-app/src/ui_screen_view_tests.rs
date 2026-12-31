@@ -246,7 +246,7 @@ fn loose_tracks_sit_in_virtual_letter_folders_in_natural_order() {
         .pages()
         .map(|page| return page.label.as_str())
         .collect();
-    let rail = crate::ui_screen_rows::picker(&music_player::folder_rail::rail_for(&labels), "");
+    let rail = crate::ui_screen_rows::picker(&folder_rail::rail_for(&labels), "");
     let cells: Vec<&str> = rail
         .cells
         .iter()

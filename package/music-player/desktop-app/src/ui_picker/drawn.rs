@@ -38,7 +38,7 @@ use super::flow::{
     SECTION_GAP,
 };
 /// The rule that picks where the rail scrolls to show the letters in view.
-use super::rail_follow::{
+use folder_rail::{
     RailLetterPlace,
     rail_offset_showing_letters,
 };

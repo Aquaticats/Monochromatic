@@ -9,7 +9,7 @@
 //! the current row and the picker rules can be tested without a window.
 
 /// Imports the rail section type that the folder picker lists.
-use music_player::folder_rail::RailSection;
+use folder_rail::RailSection;
 /// Imports the title prefix helpers that shorten row titles.
 use music_player::title_prefix::{
     display_title,

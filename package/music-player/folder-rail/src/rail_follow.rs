@@ -6,7 +6,7 @@
 //! and the rail's own offset and height.
 //! Why:
 //! the names list and the rail are separate scroll areas,
-//! so the same pure rule lives beside Android's `core/RailLetterPlace.kt` with the same table of cases.
+//! so one pure rule serves both apps with the same table of cases.
 
 /// What:
 /// `RailLetterPlace { top_px, bottom_px }` is a record of the two edges of one letter's rail cell in the rail's content.
@@ -19,12 +19,12 @@
 /// type RailLetterPlace = { topPx: number; bottomPx: number };
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct RailLetterPlace {
+pub struct RailLetterPlace {
     /// Top edge of the cell in the rail content,
     /// hairlines and tabletop strip included.
-    pub(crate) top_px: i32,
+    pub top_px: i32,
     /// Bottom edge of the cell in the rail content.
-    pub(crate) bottom_px: i32,
+    pub bottom_px: i32,
 }
 
 /// Returns the rail offset that shows the letters from `first_in_view` to `last_in_view` by the shortest move.
@@ -47,7 +47,7 @@ pub(crate) struct RailLetterPlace {
 ///   railHeightPx: number,
 /// ): number
 /// ```
-pub(crate) fn rail_offset_showing_letters(
+pub fn rail_offset_showing_letters(
     first_in_view: i32,
     last_in_view: i32,
     places: &[RailLetterPlace],

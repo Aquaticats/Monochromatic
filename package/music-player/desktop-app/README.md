@@ -1596,6 +1596,10 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    the window markup is in `app_window.slint` (see the `ui/*.slint` files it imports).
    The folder picker lists the folders and the letter pages of loose files,
    with a rail that jumps by letter or writing system (D28).
+   The rail's sections,
+   cells,
+   accented-letter folding and letter-follow rule live in the shared
+   [`folder-rail`](../folder-rail/README.md) crate.
    Wide windows show the picker and the transport deck in the left pane and the selected folder's
   rows in the right pane,
    each its own scroll container;
@@ -2629,7 +2633,7 @@ path,
 folder before track,
 position).
 `search_index_rank.rs` computes collation keys only for candidates the integer tier and length keys cannot separate.
-The collation key is ICU4X's root-order primary key from `folder_rail::collation_key`,
+The collation key is ICU4X's root-order primary key from the Search core's `folder_rail::collation_key`,
 shared with the folder rail and folder index,
 with case and accents ignored.
 A query of two characters or more scans on four threads when its candidate work reaches 32,768 members,
