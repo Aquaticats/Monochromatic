@@ -1,0 +1,20 @@
+# Source of the user service that stops Namespace's machines shortly before the plan is used up.
+# `node package/monorepo-task/core-exec/src/namespace-plan-limit-install.ts` renders the at-sign placeholders and copies
+# it to ~/.config/systemd/user. There is deliberately no [Install] section: only namespace-plan-limit.timer starts it.
+[Unit]
+Description=Stop the machines of Namespace shortly before the plan is used up
+Documentation=file://@REPOSITORY@/doc/decision/ci-provider.md
+
+[Service]
+Type=oneshot
+WorkingDirectory=@REPOSITORY@
+# The desktop notification needs the session bus; the journal gets one line a run.
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=%t/bus
+Environment=PATH=@HOME@/.local/share/pnpm/bin:@REPOSITORY@/.cache/chromapm-bin:@HOME@/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=@NODE@ @REPOSITORY@/package/monorepo-task/core-exec/src/namespace-plan-limit.ts
+# Four questions of 30 seconds at most and a few calls of gh.
+TimeoutStartSec=5min
+MemoryMax=1G
+TasksMax=128
+IOWeight=10
+Nice=10
