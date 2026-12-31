@@ -279,8 +279,8 @@ export function decodeClosureRecordState(state: Absence<string>,): ClosureRecord
 /**
  Every shard's red packages joined into one state token.
 
- A shard state that cannot be decoded is returned as it stands, so the plan's own decode treats the whole record as
- unreadable and checks every Rust package rather than dropping a shard's red packages.
+ A shard state that cannot be decoded is returned as it stands, so the check chooser's own decode treats the whole
+ record as unreadable and checks every Rust package rather than dropping a shard's red packages.
 
  @param states - each shard's state token
 

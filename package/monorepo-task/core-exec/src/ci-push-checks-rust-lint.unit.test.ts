@@ -1,6 +1,6 @@
 /**
- Controls for the Rust lint check of the push checks: which crates the plan selects, which targets a crate's `BUILD`
- file declares, how the job judges what a task printed, and how the selected crates are spread over its shards.
+ Controls for the Rust lint check of the push checks: which crates the check chooser selects, which targets a crate's
+ `BUILD` file declares, how the job judges what a task printed, and how the selected crates are spread over its shards.
 
  Every case gives the plan and the job their own ranges, files and stand-in programs, so no case needs a checkout, Pants
  or Cargo. The strings standing for what Pants, Clippy and rustfmt print are copied from real runs, named where they are
@@ -84,7 +84,7 @@ const LAST_RESORT_BOUND_MILLISECONDS = 60_000;
 const RECORDED = 'a'.repeat(40,);
 
 /**
- The commit the plan validates.
+ The commit the check chooser validates.
  */
 const HEAD = 'f'.repeat(40,);
 

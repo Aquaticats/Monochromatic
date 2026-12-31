@@ -144,7 +144,7 @@ export async function decidePackageTestsCheck({
         readonly redPackages: readonly string[];
       },): Promise<PackageSelection> {
         /**
-         The file import graph of the commit, when the plan supplies one.
+         The file import graph of the commit, when the check chooser supplies one.
          */
         const importGraph = testable.importGraphAt === undefined
           ? undefined

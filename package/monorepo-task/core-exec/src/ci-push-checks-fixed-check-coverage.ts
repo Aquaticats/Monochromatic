@@ -4,7 +4,7 @@
 
  A list or file that cannot be compared stays in the check's coverage whole, as it did before.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

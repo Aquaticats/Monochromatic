@@ -555,7 +555,7 @@ await describe({
           },
         },),
         it({
-          name: 'fails and records nothing when the plan selected no crate',
+          name: 'fails and records nothing when the check chooser selected no crate',
           fn: async () => {
             const { run, calls, } = await runStep({
               packages: ' ',

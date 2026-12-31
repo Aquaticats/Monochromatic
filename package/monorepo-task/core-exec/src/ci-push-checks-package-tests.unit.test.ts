@@ -168,7 +168,7 @@ const PACKAGE_FOLDERS: readonly string[] = readdirSync(join(
 },);
 
 /**
- Each package's `BUILD` text, as the plan reads it.
+ Each package's `BUILD` text, as the check chooser reads it.
  */
 const BUILD_FILES: ReadonlyMap<string, string> = new Map(PACKAGE_FOLDERS
   .map(function entryOf(folder: string,) {
@@ -246,7 +246,8 @@ function blobOf(path: string,): string {
 }
 
 /**
- What can be tested, with the files the job runs read from this checkout as the plan reads them from the commit under test.
+ What can be tested, with the files the job runs read from this checkout as the check chooser reads them from the commit
+ under test.
  */
 const TESTABLE = {
   ...DECLARED,
@@ -1848,7 +1849,7 @@ await describe({
               namedPackages: ['package/or-throw/core',],
             },);
             /**
-             The checks the plan starts.
+             The checks the check chooser starts.
              */
             const running = decisions
               .filter(function runs(decision: CheckDecision,): boolean {
@@ -2235,7 +2236,7 @@ await describe({
 
              @param shard - the work one of them holds
 
-             @returns the shards the plan starts
+             @returns the shards the check chooser starts
              */
             function shardsOf({
               count,

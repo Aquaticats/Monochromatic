@@ -326,7 +326,7 @@ async function lintWholeTree({
  Runs the linter over the files of this check's range, or over the whole tree when the range is the whole tree, when it
  changes what the linter reports on unchanged files, or when its paths cannot be carried in one call.
 
- @param since - the plan's own range value for this check
+ @param since - the check chooser's own range value for this check
 
  @param cwd - the checkout
 

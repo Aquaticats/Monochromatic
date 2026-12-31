@@ -2,8 +2,8 @@
  When the Rust checks end on GitHub's machines and on Namespace machines, longest shard and setup included.
 
  The shard matrices, shard readers and measured lists decide each end, so the namespace choice compares the same times
- the jobs are built from. A selected package with no measured time counts at its list's default, which the plan names in
- its log line.
+ the jobs are built from. A selected package with no measured time counts at its list's default, which the check chooser
+ names in its log line.
 
  @module
  */

@@ -2,7 +2,7 @@
  The tasks other checks run, which the package tests check leaves to them: the ones the catalogue names, the ones other
  jobs' steps run, and the Android app's host checks, whose list is its own.
 
- Imports only sibling data modules, because the plan runs with the runner's own Node.
+ Imports only sibling data modules, because the check chooser runs with the runner's own Node.
 
  @module
  */

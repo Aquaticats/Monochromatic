@@ -36,7 +36,7 @@ import {
  */
 async function runLintCheck(): Promise<void> {
   /**
-   The plan's own range value for the lint check, which it always writes.
+   The check chooser's own range value for the lint check, which it always writes.
    */
   const since = process.env
     .SINCE

@@ -2,9 +2,9 @@
  Every path each replaced workflow watched still selects the check that replaces it, and every file the
  `catalog-specifiers` action runs is one `catalog-specifiers` reads.
 
- The plan replaced nine workflows, and one of them was a check's only reason to run for a path no package held. The nine
- files were deleted on 2026-12-06, so their `paths:` lists are carried here, one entry per line the file held, read from
- each file's own last version on `main` at `9acd8e7afe`, the commit this round started from
+ The check chooser replaced nine workflows, and one of them was a check's only reason to run for a path no package held.
+ The nine files were deleted on 2026-12-06, so their `paths:` lists are carried here, one entry per line the file held,
+ read from each file's own last version on `main` at `9acd8e7afe`, the commit this round started from
  (`git show 9acd8e7afe:.github/workflows/logger-fuzz.yml`). A path the catalogue forgot fails here instead of quietly
  stopping a check, which is the pin the files themselves used to give.
 
@@ -41,7 +41,7 @@ import {
   type PushCheck,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
 
-//region The workflows the plan replaces, and the checks they become
+//region The workflows the check chooser replaces, and the checks they become
 
 /**
  The repository root, which a test file does not run from: a test file runs from its package folder.
@@ -54,11 +54,12 @@ const REPOSITORY_ROOT = fileURLToPath(new URL('../../../../', import.meta.url,),
 const NOT_FOUND = -1;
 
 /**
- One replaced workflow, and what the plan does with the paths it watched.
+ One replaced workflow, and what the check chooser does with the paths it watched.
 
  `checks` names the checks that replace the workflow: exactly one for most of them, and both jobs of `env-local-json` for
- the workflow that ran two. An empty list is the plan's own reading, and says why: `advisory-core` watched every push and
- every pull request, so its checks are the drift checks the plan starts at every head, which no path list can express.
+ the workflow that ran two. An empty list is the check chooser's own reading, and says why: `advisory-core` watched
+ every push and every pull request, so its checks are the drift checks the check chooser starts at every head, which no
+ path list can express.
  */
 type ReplacedWorkflow = {
   /**
@@ -88,7 +89,7 @@ type ReplacedWorkflow = {
 };
 
 /**
- The nine workflows the plan replaced, with the checks each one became and the paths each one watched.
+ The nine workflows the check chooser replaced, with the checks each one became and the paths each one watched.
  */
 const REPLACED_WORKFLOWS: readonly ReplacedWorkflow[] = [
   {
@@ -245,7 +246,7 @@ const REPLACED_WORKFLOWS: readonly ReplacedWorkflow[] = [
   },
 ];
 
-//endregion The workflows the plan replaces, and the checks they become
+//endregion The workflows the check chooser replaces, and the checks they become
 
 //region Reading a workflow's own path list
 

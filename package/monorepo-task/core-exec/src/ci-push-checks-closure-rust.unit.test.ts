@@ -1,7 +1,7 @@
 /**
  Controls for the push check that runs `rust/avoidable-closure` over the Rust packages a push changed: which packages
- the plan selects and names, how the lint step judges each package's output, and which Ubuntu package names a selection
- needs.
+ the check chooser selects and names, how the lint step judges each package's output, and which Ubuntu package names a
+ selection needs.
 
  Every case gives the plan or the lint step its own ranges and stand-in programs, so no case needs a checkout, a linter,
  Cargo or a network.
@@ -560,7 +560,7 @@ await describe({
           name: 'gives every part of the run 51378725186 selection at most a quarter more than the mean and places every package in exactly one part',
           fn: async () => {
             /**
-             The package list the plan selected for the closure job of run 51378725186, read from its job log.
+             The package list the check chooser selected for the closure job of run 51378725186, read from its job log.
              */
             const selection: readonly string[] = [
               'package/async-prompt/cli',

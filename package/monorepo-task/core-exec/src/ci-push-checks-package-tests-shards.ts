@@ -216,10 +216,10 @@ export function packageTestsShardCountOf({
 /**
  The matrix a workflow's `fromJSON` reads for the package tests shards.
 
- When the plan did not ask for a Namespace machine, every leg stays on GitHub with all the selected packages. When it
- asked, the work splits by whether a Namespace machine can meet its packages' needs: one leg holds only packages that can
- run there and takes a Namespace machine, and another holds only packages that cannot and stays on GitHub. Each group is
- sharded on its own, and every leg carries its group so its steps read only that group's packages.
+ When the check chooser did not ask for a Namespace machine, every leg stays on GitHub with all the selected packages.
+ When it asked, the work splits by whether a Namespace machine can meet its packages' needs: one leg holds only packages
+ that can run there and takes a Namespace machine, and another holds only packages that cannot and stays on GitHub. Each
+ group is sharded on its own, and every leg carries its group so its steps read only that group's packages.
 
  @param packages - the plan's package list, or empty when nothing is selected
 
@@ -229,7 +229,7 @@ export function packageTestsShardCountOf({
 
  @param targetMilliseconds - the wall time one part aims for
 
- @param takesNamespaceMachine - whether the plan chose Namespace machines for the check's capable packages
+ @param takesNamespaceMachine - whether the check chooser chose Namespace machines for the check's capable packages
 
  @param needs - the runner needs data
 

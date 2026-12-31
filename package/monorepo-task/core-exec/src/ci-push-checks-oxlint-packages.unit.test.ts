@@ -1,6 +1,6 @@
 /**
- Controls for the push check that lints each package the plan selected with Oxlint: which paths select it, which
- packages a range maps to, how Oxlint's answer is read, and what each run records as red.
+ Controls for the push check that lints each package the check chooser selected with Oxlint: which paths select it,
+ which packages a range maps to, how Oxlint's answer is read, and what each run records as red.
 
  The plan and the workflow pins are beside this file; every call here is given its stand-in Git and task runner, so no
  case needs a checkout or a linter.
@@ -674,7 +674,7 @@ await describe({
           },
         },),
         it({
-          name: 'lints the packages the plan selected, in order, and records an empty red list when all pass',
+          name: 'lints the packages the check chooser selected, in order, and records an empty red list when all pass',
           fn: async () => {
             const { run: runGit, requests } = recordingGit({ listing: '', },);
             const { runTask, asked } = recordingTasks({

@@ -68,7 +68,7 @@ import {
   PACKAGE_TEST_OWN_BUILDS,
   PACKAGE_TEST_RUNNER_NEEDS,
 } from './ci-push-checks-tested-package-runner-needs.data.ts';
-import { OTHER_CHECKS_TASKS, } from './ci-push-checks-plan-package-inputs.ts';
+import { OTHER_CHECKS_TASKS, } from './ci-push-checks-chooser-package-inputs.ts';
 import { PACKAGE_TEST_EXEMPTIONS, } from './ci-push-checks-tested-package-exemptions.data.ts';
 import {
   say,

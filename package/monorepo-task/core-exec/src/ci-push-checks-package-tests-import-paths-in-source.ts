@@ -2,7 +2,7 @@
  Reading the repository paths source files name in strings and `new URL(..., import.meta.url)` expressions as edges of
  the import graph: a file named outright, a built path mapped to source, or a package folder named whole.
 
- Imports only `node:` builtins and sibling modules that do, because the plan runs with the runner's own Node.
+ Imports only `node:` builtins and sibling modules that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

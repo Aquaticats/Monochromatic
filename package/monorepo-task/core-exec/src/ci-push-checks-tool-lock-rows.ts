@@ -1,8 +1,8 @@
 /**
  Reading named rows out of the tool lock, `chromapm.lock.json`, and comparing them between two commits.
 
- The plan runs with the runner's own Node and before any dependency is installed, so the lock is read as JSON data and
- each caller names the rows its check reads.
+ The check chooser runs with the runner's own Node and before any dependency is installed, so the lock is read as JSON
+ data and each caller names the rows its check reads.
 
  @module
  */

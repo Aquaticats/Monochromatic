@@ -3,8 +3,8 @@
  `npm install --global` at the version `chromapm.lock.json` records.
 
  `pagefind` and `agent-browser` are such tools. Their rows name a version and the programs, and hold no archive
- (`chromapm.lock.json`, `.tools."npm:pagefind"` and `.tools."npm:agent-browser"`), because the plan asks for an npm
- package, not for a release asset. There is no checksum of this route in the lock, so there is
+ (`chromapm.lock.json`, `.tools."npm:pagefind"` and `.tools."npm:agent-browser"`), because the check chooser asks for an
+ npm package, not for a release asset. There is no checksum of this route in the lock, so there is
  none to check here; the registry serves the tarball and npm checks it against the integrity the registry publishes, which
  is what a global install outside the repository's own `pnpm-lock.yaml` can check.
 

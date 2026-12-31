@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 
 /**
- The Oxlint package check of `.github/workflows/push-checks.yml`: the packages the plan selected, each linted once by
- its Oxlint wrapper for every Oxlint task its `BUILD` file declares.
+ The Oxlint package check of `.github/workflows/push-checks.yml`: the packages the check chooser selected, each linted
+ once by its Oxlint wrapper for every Oxlint task its `BUILD` file declares.
 
  The selection and the task runs are `ci-push-checks-oxlint-packages.ts` beside this file; this entry reads the plan's
  `SINCE` range and `PACKAGES` list, which the workflow gives the step as environment variables, writes the state token the
@@ -75,7 +75,7 @@ async function runOxlintCheck(): Promise<void> {
     GITHUB_OUTPUT,
   } = process.env;
   /**
-   The plan's own range value for this check, which it always writes.
+   The check chooser's own range value for this check, which it always writes.
    */
   const since = SINCE
     ?? WHOLE_TREE_START;

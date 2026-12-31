@@ -52,7 +52,7 @@ type ManifestEntry = readonly [
 
  @param textAt - reads one file at one commit
 
- @param textsAt - reads many files' texts at one commit, when the plan already read them
+ @param textsAt - reads many files' texts at one commit, when the check chooser already read them
 
  @returns the prepared crate folders
 

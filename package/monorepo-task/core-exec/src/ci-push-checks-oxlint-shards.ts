@@ -105,11 +105,11 @@ export function shardCountOf({ packages, }: { readonly packages: string; },): nu
  The matrix a workflow's `fromJSON` reads for the Oxlint shards.
 
  Oxlint reads source and runs no package test, so a Namespace machine can lint every package; a leg stays on GitHub only
- when the plan did not ask for a Namespace machine.
+ when the check chooser did not ask for a Namespace machine.
 
  @param packages - the plan's package list, `*` for every package, or empty when nothing is selected
 
- @param takesNamespaceMachine - whether the plan chose Namespace machines for the check
+ @param takesNamespaceMachine - whether the check chooser chose Namespace machines for the check
 
  @returns one JSON line holding the matrix's legs as an array
 

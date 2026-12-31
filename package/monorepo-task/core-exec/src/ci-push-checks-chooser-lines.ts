@@ -1,5 +1,5 @@
 /**
- The lines the plan writes into `GITHUB_OUTPUT` for the workflow, one per answer.
+ The lines the check chooser writes into `GITHUB_OUTPUT` for the workflow, one per answer.
 
  @module
  */
@@ -17,7 +17,7 @@ import type {
 //region The lines a workflow step writes
 
 /**
- Every line the plan writes into `GITHUB_OUTPUT`, one per line, each in the `name=value` form a workflow reads.
+ Every line the check chooser writes into `GITHUB_OUTPUT`, one per line, each in the `name=value` form a workflow reads.
 
  The lines are per check and hold no newline: a check's reason is one sentence, so a step that appends these lines needs
  no heredoc. `checks-run` and `checks-failed` gather the ids, so the one Linux job can read the selected tasks from one

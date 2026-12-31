@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 
 /**
- The step of the package tests check of `.github/workflows/push-checks.yml`: the packages the plan selected, this matrix
- leg's part of them built, type checked and tested.
+ The step of the package tests check of `.github/workflows/push-checks.yml`: the packages the check chooser selected,
+ this matrix leg's part of them built, type checked and tested.
 
  The work is `ci-push-checks-package-tests-run.ts` beside this file. This entry reads the plan's `PACKAGES` list, the leg's
  `SHARD`, its machine `GROUP` and the time the leg may keep starting packages, `START_LIMIT_MINUTES`, which the workflow
@@ -110,8 +110,8 @@ async function runPackageTestsStep(): Promise<void> {
     shard,
     group,
   },);
-  // The plan starts this job only for packages to test and never more legs than packages, so an empty leg means the list
-  // was lost on the way. Passing it would record that nothing is red.
+  // The check chooser starts this job only for packages to test and never more legs than packages, so an empty leg
+  // means the list was lost on the way. Passing it would record that nothing is red.
   if (works.length === 0) {
     failWith({
       message: '::error::PACKAGES names no package for this shard, so nothing would be checked; the plan step writes the list',

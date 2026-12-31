@@ -1,6 +1,6 @@
 /**
- Which machine a leg of the package tests check takes: how the plan splits a selection by whether a Namespace machine
- can meet its packages' needs, and how a leg reads the machine group its matrix carries.
+ Which machine a leg of the package tests check takes: how the check chooser splits a selection by whether a Namespace
+ machine can meet its packages' needs, and how a leg reads the machine group its matrix carries.
 
  Imports only sibling modules that import `node:` builtins, because the plan and the job's steps run with the runner's
  own Node.
@@ -15,8 +15,8 @@ import { namespaceCanMeetNeedsOf, } from './ci-push-checks-where-the-typescript-
 //region The machine group of one leg
 
 /**
- Which machine a matrix leg of the package tests check takes: all packages when the plan did not split the selection, or
- one of the two groups it splits them into.
+ Which machine a matrix leg of the package tests check takes: all packages when the check chooser did not split the
+ selection, or one of the two groups it splits them into.
  */
 export type PackageTestLegGroup = 'all' | 'github' | 'namespace';
 

@@ -2,8 +2,8 @@
  When the Android app's checks start: on the app, the crates its native library is built from, its toolchain, and the
  programs of its own job, and on nothing else. The daily run starts them whatever changed.
 
- The coverage is read against the manifests the repository tracks, read from the repository root: the plan's own reader
- takes its working directory for the root, and a test file runs from its package folder.
+ The coverage is read against the manifests the repository tracks, read from the repository root: the check chooser's
+ own reader takes its working directory for the root, and a test file runs from its package folder.
 
  @module
  */

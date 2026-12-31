@@ -1,6 +1,7 @@
 /**
  Which machine the TypeScript package tests and Oxlint package lint checks take: a Namespace machine only when a
- hand-started run asks for one, the plan runs on a Namespace machine, and every package of the leg can run there.
+ hand-started run asks for one, the check chooser runs on a Namespace machine, and every package of the leg can run
+ there.
 
  @module
  */
@@ -226,7 +227,7 @@ await describe({
   name: 'the TypeScript jobs\' plans',
   children: [
     it({
-      name: 'takes Namespace machines only when the run names namespace and the plan runs on a Namespace machine',
+      name: 'takes Namespace machines only when the run names namespace and the check chooser runs on a Namespace machine',
       fn: async () => {
         /**
          The plan asking for Namespace machines on a Namespace runner.

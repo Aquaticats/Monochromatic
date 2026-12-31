@@ -5,7 +5,7 @@
  with `smoke`, or is `test.planted`. A task another check runs because that check names it, and a task that cannot run on
  a hosted runner by an exemption that says what, are left out.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

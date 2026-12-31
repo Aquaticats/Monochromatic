@@ -1,7 +1,7 @@
 /**
  Reading one file's text or many files' texts at one commit, as the checks compare the two ends of a range.
 
- Imports only `node:` builtins and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` builtins and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

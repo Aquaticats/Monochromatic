@@ -468,43 +468,43 @@ const DYNAMIC_MATRIX_ROWS: ReadonlyMap<string, readonly MatrixRow[]> = new Map<s
     [],
   ],
   [
-    'needs.plan.outputs.check-closure-rust-matrix',
+    'needs.choose-checks.outputs.check-closure-rust-matrix',
     [{ shard: 1, shards: 1, },],
   ],
   [
-    'needs.plan.outputs.check-oxlint-packages-matrix',
+    'needs.choose-checks.outputs.check-oxlint-packages-matrix',
     [{ shard: 1, shards: 1, },],
   ],
   [
-    'needs.plan.outputs.check-package-tests-matrix',
+    'needs.choose-checks.outputs.check-package-tests-matrix',
     [{ shard: 1, shards: 1, },],
   ],
   [
-    'needs.plan.outputs.check-rust-lint-matrix',
+    'needs.choose-checks.outputs.check-rust-lint-matrix',
     [{ shard: 1, shards: 1, },],
   ],
   [
-    'needs.plan.outputs.check-rust-tests-matrix',
+    'needs.choose-checks.outputs.check-rust-tests-matrix',
     [{ shard: 1, shards: 1, },],
   ],
   [
-    'needs.plan.outputs.check-container-tests-matrix',
+    'needs.choose-checks.outputs.check-container-tests-matrix',
     [{ shard: 1, shards: 1, },],
   ],
   [
-    'needs.plan.outputs.check-guard-inspections-matrix',
+    'needs.choose-checks.outputs.check-guard-inspections-matrix',
     [{ shard: 1, shards: 1, },],
   ],
   [
-    'needs.plan.outputs.check-fuzz-matrix',
+    'needs.choose-checks.outputs.check-fuzz-matrix',
     [{ shard: 1, shards: 1, },],
   ],
   [
-    'needs.plan.outputs.check-browser-tests-matrix',
+    'needs.choose-checks.outputs.check-browser-tests-matrix',
     [{ shard: 1, shards: 1, },],
   ],
   [
-    'needs.plan.outputs.check-music-player-android-app-matrix',
+    'needs.choose-checks.outputs.check-music-player-android-app-matrix',
     [{ shard: 1, shards: 1, linter: false, tools: '', savesGradleBuildCache: false, },],
   ],
   // The Android host checks of music-player-release.yml run on fixed Linux runners; only the job's matrix is read here.

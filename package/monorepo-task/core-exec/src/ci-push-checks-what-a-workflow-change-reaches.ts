@@ -6,7 +6,7 @@
  every package instead of nothing: a file that cannot be read, a job written in another form, an alias, the same keys in
  another order, and a check the catalogue does not name.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

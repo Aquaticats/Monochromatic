@@ -1,7 +1,7 @@
 /**
  Sharding for the guard inspections check: how many matrix legs a night starts and which cases each one runs.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

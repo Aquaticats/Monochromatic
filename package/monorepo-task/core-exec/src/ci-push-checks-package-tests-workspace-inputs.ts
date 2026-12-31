@@ -2,7 +2,7 @@
  What a change of `pnpm-workspace.yaml` reaches: its `catalog` entries hold one tool each, which the packages declaring
  that tool from the catalog read, and every other setting of the file reaches every package.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */
