@@ -97,6 +97,12 @@ const MILLISECONDS_PER_SECOND = 1_000;
 export const PACKAGE_TESTS_RUNS_ALONE_MILLISECONDS: number = 30_000;
 
 /**
+ Time beside other packages from which a small package counts as grown: twice the border, about what running beside others
+ cost at most in the same measurement.
+ */
+const GROWN_PACKAGE_MILLISECONDS = 2 * PACKAGE_TESTS_RUNS_ALONE_MILLISECONDS;
+
+/**
  Memory one package reserves for Pants, its build and its tests, and memory kept for the runner, Node and Pants beside
  the packages: the shares the trial of 2026-12-30 used (`ffb69ee6983`).
  */
@@ -408,7 +414,8 @@ export async function testPackages({
         if (warning !== '') printError(warning,);
       }
     }
-    else if (measuredAlone) {
+    // A small package that has grown is found out here: its next run is alone and gives the table its proper time.
+    else if (measuredAlone || (milliseconds >= GROWN_PACKAGE_MILLISECONDS)) {
       reportMeasuredTime({
         list: measuredTime.MEASURED_TIME_LISTS
           .packageTests,

@@ -39,6 +39,7 @@ import {
   type PackageNeedsReader,
   targetsIn,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
+import { PACKAGE_TESTS_RUNS_ALONE_MILLISECONDS, } from './ci-push-checks-package-tests-run-packages.ts';
 
 /**
  How many bytes one gibibyte holds.
@@ -1102,6 +1103,13 @@ await describe({
              */
             const reported: string[] = [];
             /**
+             A clock that moves on by `step` each time it is read.
+             */
+            const clock = {
+              at: 0,
+              step: 0,
+            };
+            /**
              Keeps each reported package.
              */
             function reportMeasuredTime(request: { readonly item: string; },): void {
@@ -1125,6 +1133,10 @@ await describe({
                     output: '',
                   };
                 },
+                now: function read() {
+                  clock.at += clock.step;
+                  return clock.at;
+                },
                 reportMeasuredTime,
                 print: function ignore() {},
                 printError: function ignore() {},
@@ -1145,6 +1157,12 @@ await describe({
               'package/pipe/core',
             ],);
             expect(reported,).toStrictEqual([],);
+            clock.step = 2 * PACKAGE_TESTS_RUNS_ALONE_MILLISECONDS;
+            await reportOf([
+              'package/fs-path/core',
+              'package/pipe/core',
+            ],);
+            expect(reported,).toHaveLength(2,);
           },
         },),
       ],
