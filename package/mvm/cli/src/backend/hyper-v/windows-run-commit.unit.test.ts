@@ -68,6 +68,7 @@ import {
 } from '../../../dist/final/node/index.mjs';
 import { copyGitRepository, } from '../../fixture.git-repository.ts';
 import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
+import { runtimeFolderOfThisTestFile, } from '../../fixture.runtime-folder-of-a-test-file.ts';
 
 //region Fixtures
 
@@ -93,7 +94,7 @@ const ROOT = await mkdtemp(join(homedir(), 'temp', 'agent', 'hvrcwin-',),);
 const RECORDS = createProviderRecordStore({
   dir: join(ROOT, 'provider-records',),
 },);
-const SHORT_RUNTIME = await mkdtemp(join(homedir(), 'temp', 'agent', 'mhw-',),);
+const SHORT_RUNTIME = runtimeFolderOfThisTestFile();
 process.env.XDG_RUNTIME_DIR = SHORT_RUNTIME;
 
 /**

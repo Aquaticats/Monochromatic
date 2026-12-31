@@ -43,6 +43,7 @@ import {
 } from '../../../dist/final/node/index.mjs';
 import { CHANGE_THE_MACHINE_LIST, } from './fixture.one-change-at-a-time-of-the-utm-machine-list.ts';
 import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
+import { runtimeFolderOfThisTestFile, } from '../../fixture.runtime-folder-of-a-test-file.ts';
 
 //region Fixtures
 
@@ -58,12 +59,7 @@ await mkdir(
   join(homedir(), 'temp', 'agent',),
   { recursive: true, },
 );
-const SHORT_RUNTIME = await mkdtemp(join(
-  homedir(),
-  'temp',
-  'agent',
-  'ub-',
-),);
+const SHORT_RUNTIME = runtimeFolderOfThisTestFile();
 
 /**
  One test world: throwaway root, stand-in ssh state, short runtime.
