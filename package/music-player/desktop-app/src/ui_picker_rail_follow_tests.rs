@@ -187,11 +187,11 @@ fn drawn_state(app: &AppWindow) -> DrawnState {
             let heading_label = letter.to_string();
             let name_label = folder_name(*letter);
             let heading_seen = headings.iter().any(|(label, rect)| {
-                *label == heading_label && overlaps_vertically(*rect, names_box)
+                return *label == heading_label && overlaps_vertically(*rect, names_box);
             });
             let name_seen = names
                 .iter()
-                .any(|(label, rect)| *label == name_label && overlaps_vertically(*rect, names_box));
+                .any(|(label, rect)| return *label == name_label && overlaps_vertically(*rect, names_box));
             return heading_seen || name_seen;
         })
         .collect();
@@ -224,7 +224,7 @@ fn drawn_state(app: &AppWindow) -> DrawnState {
     let (&whole_letter, &whole_rect) = whole;
     let at = LETTERS
         .iter()
-        .position(|letter| *letter == whole_letter)
+        .position(|letter| return *letter == whole_letter)
         .expect("a rail cell letter of the invented library");
     let offset_px = (at as f32 * CELL_PX - (whole_rect.1 - rail_top)).round() as i32;
     return DrawnState {
@@ -276,11 +276,11 @@ fn expected_offset(
     };
     let first = LETTERS
         .iter()
-        .position(|letter| *letter == *first_letter)
+        .position(|letter| return *letter == *first_letter)
         .expect("first visible letter");
     let last = LETTERS
         .iter()
-        .position(|letter| *letter == *last_letter)
+        .position(|letter| return *letter == *last_letter)
         .expect("last visible letter");
     let cell_px: i32 = CELL_PX as i32;
     let content_px: i32 = LETTERS.len() as i32 * cell_px;
@@ -480,7 +480,7 @@ fn the_rail_waits_while_pressed_and_catches_up_after_release() {
 fn opens_with_the_current_folders_letter_on_the_rail() {
     let middle = LETTERS
         .iter()
-        .position(|letter| *letter == 'M')
+        .position(|letter| return *letter == 'M')
         .expect("M in alphabet");
     let app = window_with_letters_playing(SHORT_HEIGHT, middle);
     // Two frames: the open timer runs on the first and the rail must stand at its place without a glide.
