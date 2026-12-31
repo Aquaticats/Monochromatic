@@ -80,6 +80,7 @@ import {
 import {
   checkedSandboxEnvironment,
   createSandbox,
+  MVM_UNDER_TEST,
   runCli,
   type Sandbox,
 } from './fixture.cli-harness.ts';
@@ -575,9 +576,9 @@ async function startRunCommitChild({
   }>;
 }> {
   const child = startProcess(
-    process.execPath,
+    MVM_UNDER_TEST.program,
     [
-      join(import.meta.dirname, '..', 'dist', 'final', 'node', 'cli.mjs'),
+      ...MVM_UNDER_TEST.words,
       '--backend',
       'beam',
       ...args,
@@ -876,9 +877,9 @@ async function startGcloudRunCommitChild({
   }>;
 }> {
   const child = startProcess(
-    process.execPath,
+    MVM_UNDER_TEST.program,
     [
-      join(import.meta.dirname, '..', 'dist', 'final', 'node', 'cli.mjs'),
+      ...MVM_UNDER_TEST.words,
       '--backend',
       'gcloud',
       ...args,

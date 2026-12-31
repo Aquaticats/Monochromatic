@@ -44,9 +44,9 @@ use crate::ui_screen::{
 /// Imports the row height,
 /// the anchor calculation and the result key.
 use crate::ui_search_anchor::{
-    SEARCH_ROW_HEIGHT_PX,
     anchored_offset,
     result_key,
+    search_row_height_px,
 };
 /// Imports the row and view types and the view builder.
 use crate::ui_search_model::{
@@ -177,7 +177,7 @@ pub(crate) fn show_view(
     window.set_search_status_title(view.status_title.as_str().into());
     window.set_search_status_detail(view.status_detail.as_str().into());
     let target: f32 = if anchor {
-        anchored_offset(&old_keys, &new_keys, offset_px, SEARCH_ROW_HEIGHT_PX)
+        anchored_offset(&old_keys, &new_keys, offset_px, search_row_height_px())
     } else {
         0.0
     };

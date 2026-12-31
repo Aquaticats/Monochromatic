@@ -259,9 +259,9 @@ fn the_summary_says_default_or_custom_and_the_spoken_summary_names_each_size() {
     assert_eq!(TextSizes::default().summary(), "Default sizes");
     assert_eq!(
         TextSizes::default().spoken_summary(),
-        "Pane titles 20 pixels, Group heading letter 20 pixels, Folder names 14 pixels, Track titles 14 pixels"
+        "Pane titles 20 sp, Group heading letter 20 sp, Folder names 14 sp, Track titles 14 sp"
     );
     let changed = TextSizes::default().with(TextElement::TrackTitle, MAX_TEXT_SIZE_PX);
     assert_eq!(changed.summary(), "Custom sizes");
-    assert!(changed.spoken_summary().ends_with("Track titles 32 pixels"));
+    assert!(changed.spoken_summary().ends_with("Track titles 32 sp"));
 }

@@ -292,7 +292,7 @@ fn measure_window(
         .map(|page| return page.label.clone())
         .collect();
     timed(&mut stages, "picker", || {
-        let sections = music_player::folder_rail::rail_for(&labels);
+        let sections = folder_rail::rail_for(&labels);
         return picker(&sections, &labels[labels.len() / 2]);
     });
     let on_page: Vec<std::path::PathBuf> = state

@@ -24,7 +24,7 @@ pub(crate) trait Measure {
 }
 
 /// Files the folder names into rail cells.
-use music_player::folder_rail::rail_for;
+use folder_rail::rail_for;
 /// The pages of the list,
 /// whose labels are the folder names.
 use music_player::page_index::PageIndex;

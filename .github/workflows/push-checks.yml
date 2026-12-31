@@ -438,6 +438,18 @@ jobs:
       check-music-player-desktop-tests-carry: ${{ steps.plan.outputs.check-music-player-desktop-tests-carry }}
       check-music-player-desktop-tests-fail: ${{ steps.plan.outputs.check-music-player-desktop-tests-fail }}
       check-music-player-desktop-tests-reason: ${{ steps.plan.outputs.check-music-player-desktop-tests-reason }}
+      check-music-player-desktop-e2e-runs: ${{ steps.plan.outputs.check-music-player-desktop-e2e-runs }}
+      check-music-player-desktop-e2e-since: ${{ steps.plan.outputs.check-music-player-desktop-e2e-since }}
+      check-music-player-desktop-e2e-record: ${{ steps.plan.outputs.check-music-player-desktop-e2e-record }}
+      check-music-player-desktop-e2e-carry: ${{ steps.plan.outputs.check-music-player-desktop-e2e-carry }}
+      check-music-player-desktop-e2e-fail: ${{ steps.plan.outputs.check-music-player-desktop-e2e-fail }}
+      check-music-player-desktop-e2e-reason: ${{ steps.plan.outputs.check-music-player-desktop-e2e-reason }}
+      check-music-player-desktop-sound-runs: ${{ steps.plan.outputs.check-music-player-desktop-sound-runs }}
+      check-music-player-desktop-sound-since: ${{ steps.plan.outputs.check-music-player-desktop-sound-since }}
+      check-music-player-desktop-sound-record: ${{ steps.plan.outputs.check-music-player-desktop-sound-record }}
+      check-music-player-desktop-sound-carry: ${{ steps.plan.outputs.check-music-player-desktop-sound-carry }}
+      check-music-player-desktop-sound-fail: ${{ steps.plan.outputs.check-music-player-desktop-sound-fail }}
+      check-music-player-desktop-sound-reason: ${{ steps.plan.outputs.check-music-player-desktop-sound-reason }}
       check-mvm-cli-unit-tests-under-node-runs: ${{ steps.plan.outputs.check-mvm-cli-unit-tests-under-node-runs }}
       check-mvm-cli-unit-tests-under-node-since: ${{ steps.plan.outputs.check-mvm-cli-unit-tests-under-node-since }}
       check-mvm-cli-unit-tests-under-node-record: ${{ steps.plan.outputs.check-mvm-cli-unit-tests-under-node-record }}
@@ -592,6 +604,12 @@ jobs:
       - name: record music-player-desktop-tests ci-push-checks-music-player-desktop-tests-v1 ${{ steps.plan.outputs.check-music-player-desktop-tests-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-music-player-desktop-tests-carry != '' }}
         run: echo music-player-desktop-tests carried forward its last pass at this commit
+      - name: record music-player-desktop-e2e ci-push-checks-music-player-desktop-e2e-v1 ${{ steps.plan.outputs.check-music-player-desktop-e2e-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-music-player-desktop-e2e-carry != '' }}
+        run: echo music-player-desktop-e2e carried forward its last pass at this commit
+      - name: record music-player-desktop-sound ci-push-checks-music-player-desktop-sound-v1 ${{ steps.plan.outputs.check-music-player-desktop-sound-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-music-player-desktop-sound-carry != '' }}
+        run: echo music-player-desktop-sound carried forward its last pass at this commit
       - name: record mvm-cli-unit-tests-under-node ci-push-checks-mvm-cli-unit-tests-under-node-v1 ${{ steps.plan.outputs.check-mvm-cli-unit-tests-under-node-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-mvm-cli-unit-tests-under-node-carry != '' }}
         run: echo mvm-cli-unit-tests-under-node carried forward its last pass at this commit
@@ -2701,6 +2719,88 @@ jobs:
           CHECKS_RUN: ${{ needs.choose-checks.outputs.checks-run }}
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
+  music-player-desktop-e2e:
+    concurrency:
+      group: ${{ ((needs.choose-checks.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 7)) || format('push-checks-{0}-{1}', github.run_id, 'music-player-desktop-e2e') }}
+      cancel-in-progress: false
+      queue: max
+    name: Desktop player keyboard end-to-end checks
+    needs: choose-checks
+# The desktop player's keyboard end-to-end suite builds the program with its own Pants task and runs the whole suite in
+# a nested Wayland compositor with PipeWire and software rendering, which no other push-check job sets up. The sound
+# tests share this job's installed packages and toolchain and start their own private sound servers. The job starts when
+# the player, its keyboard runner or a sound test changed.
+    if: ${{ !cancelled() && (needs.choose-checks.outputs.check-music-player-desktop-e2e-runs == 'true' || needs.choose-checks.outputs.check-music-player-desktop-sound-runs == 'true') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      music-player-desktop-e2e-outcome: ${{ steps.music-player-desktop-e2e.outcome }}
+      music-player-desktop-sound-outcome: ${{ steps.music-player-desktop-sound.outcome }}
+    steps:
+      - name: Take the stored copy of the repository
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Set up node, pnpm and the task CLI
+        uses: ./.github/actions/pants-setup
+      - name: Install the pinned Rust toolchain
+        uses: ./.github/actions/rust-toolchain-setup
+      - name: Restore the cargo and target caches
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            package/music-player/desktop-app/target
+          key: music-player-desktop-v1-${{ runner.os }}-${{ runner.arch }}-x86_64-unknown-linux-gnu-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('package/music-player/desktop-app/Cargo.lock') }}
+          restore-keys: |
+            music-player-desktop-v1-${{ runner.os }}-${{ runner.arch }}-x86_64-unknown-linux-gnu-${{ env.RUSTUP_TOOLCHAIN }}-
+      - name: Run the desktop player's keyboard end-to-end checks
+        id: music-player-desktop-e2e
+        if: ${{ !cancelled() && needs.choose-checks.outputs.check-music-player-desktop-e2e-runs == 'true' }}
+        continue-on-error: true
+        run: node package/monorepo-task/core-exec/src/music-player-desktop-e2e-push-check.ts
+      - name: Keep the summary and pictures of a red run
+        if: ${{ !cancelled() && steps.music-player-desktop-e2e.outcome == 'failure' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: music-player-desktop-e2e-failure
+          path: ${{ runner.temp }}/desktop-e2e-out
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: record music-player-desktop-e2e ci-push-checks-music-player-desktop-e2e-v1
+        if: ${{ !cancelled() && needs.choose-checks.outputs.check-music-player-desktop-e2e-record == 'on-success' && needs.choose-checks.outputs.check-music-player-desktop-e2e-runs == 'true' && steps.music-player-desktop-e2e.outcome == 'success' }}
+        run: echo music-player-desktop-e2e passed at this commit
+      - name: Run the desktop player's sound-output tests
+        id: music-player-desktop-sound
+        if: ${{ !cancelled() && needs.choose-checks.outputs.check-music-player-desktop-sound-runs == 'true' }}
+        continue-on-error: true
+        run: node package/monorepo-task/core-exec/src/music-player-desktop-sound-push-check.ts
+      - name: Keep the log of a red sound run
+        if: ${{ !cancelled() && steps.music-player-desktop-sound.outcome == 'failure' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: music-player-desktop-sound-failure
+          path: ${{ runner.temp }}/desktop-sound-out
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: record music-player-desktop-sound ci-push-checks-music-player-desktop-sound-v1
+        if: ${{ !cancelled() && needs.choose-checks.outputs.check-music-player-desktop-sound-record == 'on-success' && needs.choose-checks.outputs.check-music-player-desktop-sound-runs == 'true' && steps.music-player-desktop-sound.outcome == 'success' }}
+        run: echo music-player-desktop-sound passed at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.choose-checks.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   windows-firewall-tests:
     concurrency:
       group: ${{ ((needs.choose-checks.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 7)) || format('push-checks-{0}-{1}', github.run_id, 'windows-firewall-tests') }}
@@ -2937,6 +3037,7 @@ jobs:
       - music-player-android-app
       - music-player-desktop-tests-run
       - music-player-desktop-tests
+      - music-player-desktop-e2e
       - semantic-bridge-macos
       - semantic-bridge-windows
       - windows-firewall-tests
@@ -3016,6 +3117,8 @@ jobs:
           MUSIC_PLAYER_ANDROID_APP_OUTPUTS: ${{ toJSON(needs.music-player-android-app.outputs) }}
           MUSIC_PLAYER_DESKTOP_TESTS_RESULT: ${{ needs.music-player-desktop-tests.result }}
           MUSIC_PLAYER_DESKTOP_TESTS_OUTPUTS: ${{ toJSON(needs.music-player-desktop-tests.outputs) }}
+          MUSIC_PLAYER_DESKTOP_E2E_RESULT: ${{ needs.music-player-desktop-e2e.result }}
+          MUSIC_PLAYER_DESKTOP_E2E_OUTPUTS: ${{ toJSON(needs.music-player-desktop-e2e.outputs) }}
           LINTER_KOTLIN_OUTCOME_FILE: linter-kotlin-outcome/linter-kotlin-outcome.txt
           SEMANTIC_BRIDGE_MACOS_RESULT: ${{ needs.semantic-bridge-macos.result }}
           SEMANTIC_BRIDGE_MACOS_OUTPUTS: ${{ toJSON(needs.semantic-bridge-macos.outputs) }}

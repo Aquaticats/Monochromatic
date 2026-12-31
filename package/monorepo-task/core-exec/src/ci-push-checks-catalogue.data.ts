@@ -1225,6 +1225,97 @@ const MUSIC_PLAYER_DESKTOP_TESTS_CHECKS: readonly PushCheck[] = [
 
 //endregion The desktop player's Windows and Mac tests
 
+//region The desktop player's keyboard end-to-end check
+
+/**
+ What the desktop player's keyboard end-to-end check reads: the program and crates the desktop build compiles, the
+ keyboard runner, and the crates the task's declared inputs name beyond the release desktop inputs.
+ */
+const MUSIC_PLAYER_DESKTOP_E2E_READS: readonly string[] = [
+  ...DESKTOP_INPUTS,
+  'package/music-player/desktop-e2e/',
+  'package/nested-wayland-session/starting-a-program-in-a-test-rust/',
+  'package/starting-and-watching-programs/core-rust/',
+  'package/parallel-work-within-a-budget/core-rust/',
+  'package/disposable-test-folders/core-rust/',
+  'package/waiting-in-tests/core-rust/',
+];
+
+/**
+ What builds or runs the desktop player's keyboard end-to-end check, in place of the shared inputs: the job's workflow,
+ the composite actions its steps use, its step programs, and the lock and root configuration files the build and suite
+ read. The job compiles the desktop program and runs the whole keyboard suite, so a change to another workflow or
+ another check's program starts nothing.
+ */
+const MUSIC_PLAYER_DESKTOP_E2E_SHARED_INPUTS: readonly string[] = [
+  '.github/workflows/push-checks.yml',
+  '.github/actions/pants-setup/',
+  '.github/actions/rust-toolchain-setup/',
+  'package/monorepo-task/core-exec/src/music-player-desktop-e2e-*',
+  'package/monorepo-task/core-exec/src/music-player-desktop-action-system-libraries.ts',
+  'package/monorepo-task/core-exec/src/apt-get-update-arguments-for-ubuntu-package-lists.ts',
+  'package/monorepo-task/core-exec/src/github-actions-step-support*',
+  'package/monorepo-task/core-exec/src/pants-task-invocation.ts',
+  'package/monorepo-task/core-exec/src/pants-target-kind-of-build.ts',
+  'package/monorepo-task/core-exec/src/music-player-flatpak-job-background.ts',
+  'package/monorepo-task/core-exec/src/rust-toolchain-setup.ts',
+  'package/monorepo-task/core-exec/src/rustup-default-toolchain-of-a-runner.ts',
+  'package/monorepo-task/core-exec/src/pants-setup*.ts',
+  'package/caught-value/core/',
+  'package/download-retry/core/',
+  'chromapm.lock.json',
+  'chromapm.plan.jsonc',
+  '.cargo/config.toml',
+  'clippy.toml',
+  'pants.toml',
+  'pnpm-lock.yaml',
+  'pnpm-workspace.yaml',
+];
+
+/**
+ What builds or runs the desktop player's sound-output check, beside the shared inputs above: its own step program.
+ */
+const MUSIC_PLAYER_DESKTOP_SOUND_SHARED_INPUTS: readonly string[] = [
+  ...MUSIC_PLAYER_DESKTOP_E2E_SHARED_INPUTS,
+  'package/monorepo-task/core-exec/src/music-player-desktop-sound-*',
+];
+
+/**
+ The desktop player's keyboard end-to-end and sound-output checks, in one job: both install the same desktop player
+ packages and build the same program, while the keyboard suite runs in a nested compositor with software rendering and
+ the sound tests start their own private sound servers.
+ */
+const MUSIC_PLAYER_DESKTOP_E2E_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'music-player-desktop-e2e',
+    title: 'run the desktop player\'s keyboard end-to-end checks',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'music-player-desktop-e2e',
+    marker: `${MARKER_MASTHEAD}-music-player-desktop-e2e-v1`,
+    reads: MUSIC_PLAYER_DESKTOP_E2E_READS,
+    wholeTree: false,
+    alwaysRun: false,
+    task: '//package/music-player/desktop-app:test:e2e',
+    sharedInputs: MUSIC_PLAYER_DESKTOP_E2E_SHARED_INPUTS,
+  },
+  {
+    id: 'music-player-desktop-sound',
+    title: 'run the desktop player\'s sound-output tests against a private sound server',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'music-player-desktop-e2e',
+    marker: `${MARKER_MASTHEAD}-music-player-desktop-sound-v1`,
+    reads: MUSIC_PLAYER_DESKTOP_E2E_READS,
+    wholeTree: false,
+    alwaysRun: false,
+    task: '//package/music-player/desktop-app:test:sound',
+    sharedInputs: MUSIC_PLAYER_DESKTOP_SOUND_SHARED_INPUTS,
+  },
+];
+
+//endregion The desktop player's keyboard end-to-end check
+
 //region The Kotlin linter
 
 /**
@@ -1330,6 +1421,7 @@ export const CHECK_CATALOGUE: readonly PushCheck[] = [
   ...ENV_LOCAL_JSON_CHECKS,
   ...ANDROID_APP_CHECKS,
   ...MUSIC_PLAYER_DESKTOP_TESTS_CHECKS,
+  ...MUSIC_PLAYER_DESKTOP_E2E_CHECKS,
   ...RUST_LINT_CHECKS,
   ...LINTER_KOTLIN_CHECKS,
   ...WINDOWS_CRATE_TEST_CHECKS,

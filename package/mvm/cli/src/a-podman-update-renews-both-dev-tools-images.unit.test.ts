@@ -33,7 +33,7 @@ import {
   PODMAN_DEV_TOOLS_IMAGE_NAME,
 } from '../dist/final/node/index.mjs';
 import { installCompiledProgramBuilder, } from './fixture.compiled-program-builder.ts';
-import { CLI_PATH, } from './fixture.cli-harness.ts';
+import { MVM_UNDER_TEST, } from './fixture.cli-harness.ts';
 import { it, } from './fixture.test-limits.ts';
 import { finishedInTime, } from './fixture.wait-with-an-end.ts';
 import { STAND_IN_RUNTIME, } from './fixture.stand-in-runtime.ts';
@@ -167,9 +167,9 @@ async function dailyPodmanUpdate({
        */
       const done = await finishedInTime({
         running: spawn(
-          process.execPath,
+          MVM_UNDER_TEST.program,
           [
-            CLI_PATH,
+            ...MVM_UNDER_TEST.words,
             '--backend',
             'podman',
             'update',
