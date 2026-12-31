@@ -54,10 +54,17 @@ pub(super) fn header_ends(page: &Page) -> io::Result<bool> {
     let Some((&last, prior)) = page.laces.split_last() else {
         return Err(invalid("Ogg Opus header page has no segments"));
     };
-    if page.last || prior.iter().any(|&lace| return lace != u8::MAX) {
+    if page.last {
         return Err(invalid(
             "Ogg Opus headers require separate pages before audio",
         ));
+    }
+    for &lace in prior {
+        if lace != u8::MAX {
+            return Err(invalid(
+                "Ogg Opus headers require separate pages before audio",
+            ));
+        }
     }
     let complete = last != u8::MAX;
     // A page completing a header has position zero. A fragment has no position.
@@ -194,8 +201,10 @@ impl OpusHeader {
     /// In TypeScript,
     /// `const header = OpusHeader.parse(bytes)`.
     pub(crate) fn parse(bytes: &[u8]) -> io::Result<Self> {
-        let parsed =
-            OpusHead::parse(bytes).map_err(|_| return invalid("Invalid OpusHead packet"))?;
+        let parsed = match OpusHead::parse(bytes) {
+            Ok(parsed) => parsed,
+            Err(_) => return Err(invalid("Invalid OpusHead packet")),
+        };
         if parsed.mapping_family != 0 {
             return Err(io::Error::new(
                 io::ErrorKind::Unsupported,

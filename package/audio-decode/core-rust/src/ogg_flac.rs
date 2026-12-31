@@ -93,16 +93,17 @@ pub(crate) fn headers<R: Read>(
             return Err(invalid("nonzero Ogg FLAC metadata granule"));
         }
         while let Some(packet) = complete.next() {
-            let &[tag, a, b, c] = packet
-                .first_chunk::<4>()
-                .ok_or_else(|| return invalid("short FLAC metadata block"))?;
+            let Some(&[tag, a, b, c]) = packet.first_chunk::<4>() else {
+                return Err(invalid("short FLAC metadata block"));
+            };
             let size = u32::from_be_bytes([0, a, b, c]) as usize;
             if packet.len() != 4 + size || matches!(tag & 127, 0 | 127) {
                 return Err(invalid("invalid FLAC metadata type or size"));
             }
-            read = read
-                .checked_add(1)
-                .ok_or_else(|| return invalid("Ogg FLAC header count overflow"))?;
+            let Some(next_read) = read.checked_add(1) else {
+                return Err(invalid("Ogg FLAC header count overflow"));
+            };
+            read = next_read;
             let last = tag & 128 != 0;
             if count != 0 && last != (read == count) {
                 return Err(invalid("inconsistent Ogg FLAC header count"));
@@ -168,9 +169,9 @@ pub(crate) fn probe<R: Read + Seek>(
         Ok((info, _)) => info,
         Err(error) => return crate::ogg_vorbis::recover(pages.input, origin, error),
     };
-    let start = origin
-        .checked_add(pages.bytes_read)
-        .ok_or_else(|| return invalid("Ogg FLAC position overflow"))?;
+    let Some(start) = origin.checked_add(pages.bytes_read) else {
+        return Err(invalid("Ogg FLAC position overflow"));
+    };
     let mut player = Box::new(Playback {
         expected: pages.expected.expect("verified header stream"),
         start,
@@ -227,21 +228,23 @@ impl<R: Read + Seek> Playback<R> {
                 return Err(error);
             }
         };
-        self.next_byte = self
-            .next_byte
-            .checked_add(self.pages.bytes_read - before)
-            .ok_or_else(|| return invalid("Ogg page position overflow"))?;
+        let Some(next_byte) = self.next_byte.checked_add(self.pages.bytes_read - before) else {
+            return Err(invalid("Ogg page position overflow"));
+        };
+        self.next_byte = next_byte;
         let completed = assemble(&page, &mut self.partial)?;
         self.packets.clear();
         self.cursor = 0;
         for bytes in completed {
             let frame = frame_header(&bytes, self.info.bits_per_sample)?;
             let start = self.through;
-            let end = start
-                .checked_add(u64::from(frame.samples))
-                .ok_or_else(|| return invalid("Ogg FLAC sample overflow"))?;
-            if self.duration.is_some_and(|length| return end > length) {
-                return Err(invalid("Ogg FLAC frames exceed the stream duration"));
+            let Some(end) = start.checked_add(u64::from(frame.samples)) else {
+                return Err(invalid("Ogg FLAC sample overflow"));
+            };
+            if let Some(length) = self.duration {
+                if end > length {
+                    return Err(invalid("Ogg FLAC frames exceed the stream duration"));
+                }
             }
             self.largest = self.largest.max(bytes.len() as u64);
             self.packets.push(Packet {
@@ -260,8 +263,10 @@ impl<R: Read + Seek> Playback<R> {
             return Err(invalid("Ogg FLAC granule disagrees with the audio packets"));
         }
         if page.last {
-            if self.duration.is_some_and(|end| return end != self.through) {
-                return Err(invalid("Ogg FLAC duration mismatch"));
+            if let Some(end) = self.duration {
+                if end != self.through {
+                    return Err(invalid("Ogg FLAC duration mismatch"));
+                }
             }
             self.duration = Some(self.through);
             self.last = true;
@@ -310,8 +315,13 @@ impl<R: Read + Seek> Playback<R> {
                     0,
                 );
             }
-            if self.last || self.duration.is_some_and(|end| return self.target >= end) {
+            if self.last {
                 return Ok(Vec::new());
+            }
+            if let Some(end) = self.duration {
+                if self.target >= end {
+                    return Ok(Vec::new());
+                }
             }
             self.advance()?;
         }

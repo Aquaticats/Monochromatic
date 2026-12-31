@@ -5,7 +5,10 @@
 use super::Playback;
 /// Use the shared checksum-verified page search from Opus and Vorbis.
 use crate::ogg::{
-    page::invalid,
+    page::{
+        Page,
+        invalid,
+    },
     page_seek::Search,
 };
 use std::io::{
@@ -15,19 +18,30 @@ use std::io::{
     SeekFrom,
 };
 
+/// True when the page ends its last lace with a completed packet.
+fn ends_packet(page: &Page) -> bool {
+    return match page.laces.last() {
+        Some(&lace) => lace != u8::MAX,
+        None => false,
+    };
+}
+
 impl<R: Read + Seek> Playback<R> {
     /// Only the first stream's final granule can confirm its STREAMINFO duration.
     pub(super) fn inspect_tail(&mut self) -> io::Result<()> {
-        let last = self
+        let Some(last) = self
             .pages
             .playback_tail(self.next_byte, self.last.then_some(self.through))?
-            .ok_or_else(|| return invalid("Ogg FLAC final granule is unavailable"))?;
-        if last.granule < self.through
-            || self
-                .duration
-                .is_some_and(|length| return length != last.granule)
-        {
+        else {
+            return Err(invalid("Ogg FLAC final granule is unavailable"));
+        };
+        if last.granule < self.through {
             return Err(invalid("Ogg FLAC final granule disagrees with STREAMINFO"));
+        }
+        if let Some(length) = self.duration {
+            if length != last.granule {
+                return Err(invalid("Ogg FLAC final granule disagrees with STREAMINFO"));
+            }
         }
         self.duration = Some(last.granule);
         self.file_end = Some(last.byte);
@@ -57,18 +71,28 @@ impl<R: Read + Seek> Playback<R> {
         }
         self.pending = None;
         self.target = target;
-        if self.duration.is_some_and(|end| return target >= end) {
-            self.cursor = self.packets.len();
-            return Ok(());
+        if let Some(end) = self.duration {
+            if target >= end {
+                self.cursor = self.packets.len();
+                return Ok(());
+            }
         }
-        if self
-            .packets
-            .first()
-            .is_some_and(|first| return first.start <= target && target < self.through)
-        {
-            self.cursor = self
-                .packets
-                .partition_point(|packet| return packet.end <= target);
+        let cached = match self.packets.first() {
+            Some(first) => first.start <= target && target < self.through,
+            None => false,
+        };
+        if cached {
+            let mut low = 0;
+            let mut high = self.packets.len();
+            while low < high {
+                let middle = low + (high - low) / 2;
+                if self.packets[middle].end <= target {
+                    low = middle + 1;
+                } else {
+                    high = middle;
+                }
+            }
+            self.cursor = low;
             return Ok(());
         }
         // Forward seeks on a held stream walk only the requested pages.
@@ -91,9 +115,7 @@ impl<R: Read + Seek> Playback<R> {
             };
             // A lace of 255 leaves a partial packet. An independent restart
             // requires an anchor ending on a complete packet boundary.
-            self.pages.locate(search, |page| {
-                return page.laces.last().is_some_and(|&n| return n != u8::MAX);
-            })?
+            self.pages.locate(search, ends_packet)?
         } else {
             None
         };

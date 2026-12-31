@@ -22,9 +22,19 @@ use std::io::{
 /// The capture pattern can also appear inside a compressed packet.
 /// In TypeScript,
 /// `while ((index = data.indexOf(signature)) >= 0) tryPage(index)`.
+/// Five-byte capture pattern from RFC 3533 section 6:
+/// the four signature bytes plus the stream-structure version byte,
+/// which is zero for every supported page.
+const SIGNATURE: [u8; 5] = *b"OggS\0";
+
+/// True when a five-byte window is the Ogg capture pattern with version zero.
+fn signature(tag: &[u8]) -> bool {
+    return tag == SIGNATURE;
+}
+
 fn candidate(bytes: &[u8]) -> Option<(usize, Page)> {
     let mut rest = bytes;
-    while let Some(at) = rest.windows(5).position(|tag| return tag == b"OggS\0") {
+    while let Some(at) = rest.windows(SIGNATURE.len()).position(signature) {
         let mut page_bytes = &rest[at..];
         if let Ok(page) = Page::read(&mut page_bytes) {
             // Measure from the start of this window through the page's last segment.
@@ -148,7 +158,10 @@ impl<R: Read + Seek> Pages<R> {
         let mut anchor = None;
         // A split followed by one full page fits in two page widths.
         const WINDOW: u64 = 2 * MAX_PAGE as u64;
-        let mut estimate = search.duration.filter(|&frames| return frames > relative);
+        let mut estimate = match search.duration {
+            Some(frames) if frames > relative => Some(frames),
+            _ => None,
+        };
         let mut buffer = Vec::new();
         while upper.saturating_sub(lower) > WINDOW {
             let span = upper - lower;

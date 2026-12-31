@@ -241,7 +241,10 @@ impl Page {
         let stored_crc = u32::from_le_bytes(header[22..26].try_into().expect("checksum width"));
         let mut laces = vec![0; usize::from(header[26])];
         input.read_exact(&mut laces)?;
-        let size = laces.iter().map(|&n| return usize::from(n)).sum();
+        let mut size = 0usize;
+        for &lace in &laces {
+            size += usize::from(lace);
+        }
         let mut body = vec![0; size];
         input.read_exact(&mut body)?;
         header[22..26].fill(0);

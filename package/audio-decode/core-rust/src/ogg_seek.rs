@@ -7,6 +7,7 @@
 //! A page position counts decoded frames through its last completed packet.
 //! Any unfinished suffix of that same page is the prefix of the next packet.
 
+use super::page_seek::Search;
 use super::{
     Clock,
     MAX_AUDIO_PACKET_BYTES_PER_STREAM,
@@ -17,7 +18,6 @@ use super::{
         HEADER_BYTES,
         MAX_PAGE,
     },
-    page_seek::Search,
 };
 use std::io::{
     self,
@@ -45,6 +45,29 @@ fn restart_position(
     return None;
 }
 
+/// Whether a candidate page can restart the Opus clock at or before the goal.
+///
+/// A strict reader already holds the granule as the page position.
+/// A playback reader that tolerates drift must also stay on the Opus
+/// frame grid relative to the cropped start.
+fn opus_page_remains_restartable(
+    page: &Page,
+    playback: bool,
+    initial: u64,
+    goal: u64,
+) -> bool {
+    if !playback {
+        return true;
+    }
+    if page.granule < 0 {
+        return false;
+    }
+    return match restart_position(page.granule as u64, initial) {
+        Some(frame) => frame <= goal,
+        None => false,
+    };
+}
+
 /// A position between pages with enough state to continue without decoding the prefix.
 struct Resume {
     byte: u64,
@@ -62,9 +85,9 @@ impl<R: Read + Seek> OpusReader<R> {
         }
         let consumed = self.pages.bytes_read - self.header_bytes;
         let position = self.pages.input.stream_position()?;
-        let offset = position
-            .checked_sub(consumed)
-            .ok_or_else(|| return invalid("Ogg input position precedes its headers"))?;
+        let Some(offset) = position.checked_sub(consumed) else {
+            return Err(invalid("Ogg input position precedes its headers"));
+        };
         self.audio_start = Some(offset);
         return Ok(offset);
     }
@@ -122,10 +145,12 @@ impl<R: Read + Seek> OpusReader<R> {
         let Some(last) = self.pages.playback_tail(saved, finished)? else {
             return Ok(None);
         };
-        let duration = last
+        let Some(duration) = last
             .granule
             .checked_sub(initial + u64::from(self.header.pre_skip))
-            .ok_or_else(|| return invalid("Ogg end precedes the first audible frame"))?;
+        else {
+            return Err(invalid("Ogg end precedes the first audible frame"));
+        };
         self.duration = Some(duration);
         self.verified_end = Some(last.byte);
         return Ok(self.duration);
@@ -150,20 +175,23 @@ impl<R: Read + Seek> OpusReader<R> {
         if position < initial {
             return Err(invalid("Ogg seek position precedes the start"));
         }
-        let segments = page
-            .laces
-            .iter()
-            .rev()
-            .take_while(|&&size| return size == u8::MAX)
-            .count();
+        let mut segments = 0;
+        for &size in page.laces.iter().rev() {
+            if size != u8::MAX {
+                break;
+            }
+            segments += 1;
+        }
         let trailing = segments * usize::from(u8::MAX);
         if trailing > MAX_AUDIO_PACKET_BYTES_PER_STREAM || segments == page.laces.len() {
             return Err(invalid("Ogg seek page has no complete Opus packet"));
         }
         let partial = page.body[page.body.len() - trailing..].to_vec();
         let decoded = if self.play_through_drift {
-            restart_position(position, initial)
-                .ok_or_else(|| return invalid("Unaligned Opus seek page"))?
+            let Some(aligned) = restart_position(position, initial) else {
+                return Err(invalid("Unaligned Opus seek page"));
+            };
+            aligned
         } else {
             position
         };
@@ -226,13 +254,15 @@ impl<R: Read + Seek> OpusReader<R> {
             return self.resume(rewind);
         }
         let initial = self.initial_pcm()?;
-        let target = self.duration.map_or(relative, |frames| {
-            return relative.min(frames.saturating_sub(1));
-        });
+        let target = match self.duration {
+            Some(frames) => relative.min(frames.saturating_sub(1)),
+            None => relative,
+        };
         let wanted = initial.saturating_add(target);
-        let buffered = self.ready.front().is_some_and(|packet| {
-            return packet.start_frame <= wanted && wanted < self.clock.audible;
-        });
+        let buffered = match self.ready.front() {
+            Some(packet) => packet.start_frame <= wanted && wanted < self.clock.audible,
+            None => false,
+        };
         if !buffered {
             let pre_skip = u64::from(self.header.pre_skip);
             let point = if target < self.first_page_frames.saturating_sub(pre_skip) {
@@ -255,9 +285,7 @@ impl<R: Read + Seek> OpusReader<R> {
                 let playback = self.play_through_drift;
                 let goal = search.goal;
                 match self.pages.locate(search, |page| {
-                    return !playback
-                        || restart_position(page.granule as u64, initial)
-                            .is_some_and(|frame| return frame <= goal);
+                    return opus_page_remains_restartable(page, playback, initial, goal);
                 })? {
                     Some((byte, page)) => self.after_page(page, byte, initial)?,
                     None => rewind,
@@ -269,11 +297,10 @@ impl<R: Read + Seek> OpusReader<R> {
             }
         }
         // Keep the packet containing the requested frame, never trim it here.
-        while self
-            .ready
-            .get(1)
-            .is_some_and(|next| return next.start_frame <= wanted)
-        {
+        while let Some(next) = self.ready.get(1) {
+            if next.start_frame > wanted {
+                break;
+            }
             self.ready.pop_front();
         }
         return Ok(());

@@ -95,7 +95,10 @@ impl Description {
                 return Err(invalid("incomplete Ogg Opus identification"));
             }
             // Metadata is meaningful even for channel layouts outside stereo playback.
-            let head = OpusHead::parse(&id.body).map_err(|_| return invalid("invalid OpusHead"))?;
+            let head = match OpusHead::parse(&id.body) {
+                Ok(head) => head,
+                Err(_) => return Err(invalid("invalid OpusHead")),
+            };
             ("Opus", RATE, head.channel_count, OPUS_TAGS_MAGIC.as_slice())
         } else if id.body.starts_with(VORBIS_ID) {
             let (hz, count) = vorbis(&id)?;
@@ -182,7 +185,10 @@ fn first_link_end<R: Read + Seek>(
     while prefix.input.limit() > 0 {
         let page = prefix.next()?;
         if page.last {
-            if page.laces.last().is_none_or(|&size| return size == u8::MAX) {
+            let Some(&last_lace) = page.laces.last() else {
+                return Ok(None);
+            };
+            if last_lace == u8::MAX {
                 return Ok(None);
             }
             return Ok(u64::try_from(page.granule).ok());

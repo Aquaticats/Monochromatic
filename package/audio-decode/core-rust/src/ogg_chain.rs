@@ -32,11 +32,17 @@ impl Page {
         &self,
         byte: u64,
     ) -> io::Result<Boundary> {
-        if self.laces.last().is_none_or(|&n| return n == u8::MAX) {
+        let ends_packet = match self.laces.last() {
+            Some(&last) => last != u8::MAX,
+            None => false,
+        };
+        if !ends_packet {
             return Err(invalid("Final Ogg page contains no packet end"));
         }
-        let granule = u64::try_from(self.granule)
-            .map_err(|_| return invalid("Final Ogg page has no sample position"))?;
+        let granule = match u64::try_from(self.granule) {
+            Ok(granule) => granule,
+            Err(_) => return Err(invalid("Final Ogg page has no sample position")),
+        };
         return Ok(Boundary {
             byte,
             granule,
@@ -54,12 +60,13 @@ impl<R: Read + Seek> Pages<R> {
         finished: Option<u64>,
     ) -> io::Result<Option<Boundary>> {
         let end = self.input.seek(SeekFrom::End(0))?;
-        let known = finished.map(|granule| {
-            return Boundary {
+        let known = match finished {
+            Some(granule) => Some(Boundary {
                 byte: next,
                 granule,
-            };
-        });
+            }),
+            None => None,
+        };
         if next == end {
             return Ok(known);
         }
@@ -95,9 +102,9 @@ impl<R: Read + Seek> Pages<R> {
         mut first: Option<Boundary>,
     ) -> io::Result<Option<Boundary>> {
         let audio = crate::prefix::trailing_start(&mut self.input, next, end)?;
-        let length = audio
-            .checked_sub(next)
-            .ok_or_else(|| return invalid("Short Ogg input"))?;
+        let Some(length) = audio.checked_sub(next) else {
+            return Err(invalid("Short Ogg input"));
+        };
         if length == 0 {
             return Ok(first);
         }
@@ -114,8 +121,10 @@ impl<R: Read + Seek> Pages<R> {
                 return Err(invalid("Missing Ogg identification packet"));
             }
             if !page.laces.is_empty() {
-                if continued.is_some_and(|required| return required != page.continued) {
-                    return Err(invalid("Invalid Ogg packet continuation at a join"));
+                if let Some(required) = continued {
+                    if required != page.continued {
+                        return Err(invalid("Invalid Ogg packet continuation at a join"));
+                    }
                 }
                 continued = Some(page.laces.last() == Some(&u8::MAX));
             }

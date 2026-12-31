@@ -97,8 +97,10 @@ impl Packet {
                 u32::from(OpusTocByte::from_byte(toc).frame_size_tenths_ms)
             }
             _ => {
-                let parsed =
-                    OpusPacket::parse(data).map_err(|_| return invalid("Invalid Opus packet"))?;
+                let parsed = match OpusPacket::parse(data) {
+                    Ok(parsed) => parsed,
+                    Err(_) => return Err(invalid("Invalid Opus packet")),
+                };
                 u32::from(parsed.toc.frame_size_tenths_ms) * parsed.frame_count() as u32
             }
         };
@@ -170,7 +172,10 @@ impl<R: Read> OpusReader<R> {
     /// In TypeScript,
     /// `const reader = OpusReader.open(input)`.
     pub fn open(input: R) -> io::Result<Self> {
-        return Self::try_open(input).map_err(|(_, error)| return error);
+        return match Self::try_open(input) {
+            Ok(reader) => Ok(reader),
+            Err((_, error)) => Err(error),
+        };
     }
 
     /// What:
