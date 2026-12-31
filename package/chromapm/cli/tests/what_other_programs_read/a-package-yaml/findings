@@ -1,0 +1,1 @@
+{"kind":"unsupported-manifest-format","path":"deep/package.yaml","pathBytes":[100,101,101,112,47,112,97,99,107,97,103,101,46,121,97,109,108],"overridden":false,"message":"deep/package.yaml: this manifest format is not supported by the catalog specifier rule; use package.json"}

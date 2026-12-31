@@ -1,11 +1,12 @@
 //! What:
-//! `chromapm catalog-specifiers --folder <folder> [<manifest>...]`:
-//! judges manifest bytes the caller sends on standard input against the workspace bytes it sends there too,
-//! and prints one JSON object on each line for every finding.
+//! `chromapm catalog-specifiers` has two calls the Git wrapper makes:
+//! `--which` names the paths whose snapshot bytes the check wants,
+//! and the plain call judges those framed bytes and prints one JSON object on each line for every finding.
 //! Why:
 //! The Git wrapper judges what a commit would save,
 //! which can differ from the files in the folder,
-//! so the command reads no file under the folder,
+//! and knows no package manager file names,
+//! so chromapm names the files and reads no file under the folder,
 //! starts no program,
 //! uses no network and writes nothing.
 //! Its answer is the same as the wrapper's catalog-specifier policy
@@ -13,7 +14,8 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // const lines = findingsAsJsonLines(folder, manifests, process.stdin);
+//! // const wanted = wantedPaths(process.stdin, allTracked, unfinished);
+//! // const lines = findingsAsJsonLines(process.stdin);
 //! // process.stdout.write(lines);
 //! ```
 
@@ -22,77 +24,91 @@
 /// What:
 /// `ArgMatches` is clap's record of the options and positionals already parsed.
 /// Why:
-/// The folder and manifest paths are clap arguments;
-/// the stream and the rule have no command-line state.
+/// The folder and the two switches are clap arguments;
+/// the streams and the rule have no command-line state.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // const args = parseArgs(process.argv.slice(2));
 /// ```
 use clap::ArgMatches;
-/// Import `OsString` from `std::ffi`.
+/// Import `Path` from `std::path`.
 /// What:
-/// `OsString` is owned operating-system text,
-/// whose borrowed sibling is `OsStr`.
+/// `Path` is the borrowed view of a filesystem path,
+/// whose sibling `PathBuf` owns one.
 /// Why:
-/// A manifest path may hold bytes that are not UTF-8,
-/// and clap hands those paths over as `OsString`.
+/// `--all-tracked` names a file whose NUL-ended path list is read on the second `--which` call.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Node keeps a path as a string or a Buffer.
+/// // import { readFileSync } from 'node:fs';
 /// ```
-use std::ffi::OsString;
+use std::path::Path;
 
-/// Imports the rule's report builder from `super::super::catalog_specifiers`.
+/// Imports the rule's wanted-path chooser and report builder from `super::super::catalog_specifiers`.
 /// What:
-/// `findings_as_json_lines` reads the caller's framed bytes and answers the report text.
+/// `wanted_paths` answers the paths the second call takes,
+/// and `findings_as_json_lines` reads the framed bytes and answers the report text.
 /// Why:
-/// This verb only passes clap's arguments and standard input to it and prints what it answers.
+/// This verb only passes clap's arguments and standard input to them and prints what they answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { findingsAsJsonLines } from '../catalog-specifiers.ts';
+/// import { wantedPaths, findingsAsJsonLines } from '../catalog-specifiers.ts';
 /// ```
-use super::super::catalog_specifiers::findings_as_json_lines;
+use super::super::catalog_specifiers::{
+    findings_as_json_lines,
+    wanted_paths,
+};
+/// Imports the status that asks the caller for every tracked path.
+use crate::constants::CATALOG_SPECIFIERS_NEEDS_ALL_TRACKED_EXIT_CODE;
 
 /// What:
 /// `pub(super) fn catalog_specifiers_verb(matches: &ArgMatches) -> i32` runs the command
 /// and returns the process exit code.
 /// Why:
-/// The report is the command's whole product,
+/// The report or the NUL-ended wanted paths are the command's whole product,
 /// so a report that did not reach standard output whole ends non-zero,
 /// while findings themselves still end 0;
-/// an unreadable workspace or input ends 1 with one named line on standard error.
+/// an unreadable workspace or input ends 1 with one named line on standard error,
+/// and a changed workspace file without `--all-tracked` ends with the status that asks for it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function catalogSpecifiersVerb(matches: ArgMatches): number {
-///   const text = findingsAsJsonLines(folder, manifests, process.stdin);
+///   if (matches.which) return wantedPathsVerb(matches);
+///   const text = findingsAsJsonLines(process.stdin);
 ///   process.stdout.write(text);
 ///   return 0;
 /// }
 /// ```
 pub(super) fn catalog_specifiers_verb(matches: &ArgMatches) -> i32 {
-    // What: the folder whose relative manifest paths the finding names.
-    // Why: clap requires the option, so the empty fallback is unreachable on a valid command line.
-    let folder: &str = matches
-        .get_one::<String>("folder")
-        .map(String::as_str)
-        .unwrap_or("");
-    // What: the manifest paths to judge, in the order their content frames follow on standard input.
-    // Why: an absent value means no manifest was given, which judges nothing.
-    let manifests: Vec<OsString> = match matches.get_many::<OsString>("manifest") {
-        Some(values) => values.cloned().collect(),
-        None => Vec::new(),
-    };
-    // What: the process's standard input, locked for the one read of the framed bytes.
-    // Why: the caller writes the snapshot's bytes on standard input.
+    if matches.get_flag("which") {
+        let unfinished: bool = matches.get_flag("unfinished");
+        let all_tracked_file: Option<&Path> = matches
+            .get_one::<String>("all-tracked")
+            .map(String::as_str)
+            .map(Path::new);
+        let mut input = std::io::stdin().lock();
+        return match wanted_paths(&mut input, all_tracked_file, unfinished) {
+            Ok(Some(paths)) => {
+                let mut answer: Vec<u8> = Vec::new();
+                for path in paths {
+                    answer.extend_from_slice(path.as_slice());
+                    answer.push(0);
+                }
+                crate::notices::report_bytes(answer.as_slice())
+                    .the_status_when_the_report_is_the_only_product(0)
+            }
+            Ok(None) => CATALOG_SPECIFIERS_NEEDS_ALL_TRACKED_EXIT_CODE,
+            Err(reason) => {
+                crate::notices::say(&format!("chromapm catalog-specifiers: {reason}"));
+                1
+            }
+        };
+    }
     let mut input = std::io::stdin().lock();
-    // What: the call's answer, either the JSON lines or one reason it could not be built.
-    // Why: both the workspace parser and the frame reader report a failure as one sentence.
-    let outcome: Result<String, String> =
-        findings_as_json_lines(folder, manifests.as_slice(), &mut input);
+    let outcome: Result<String, String> = findings_as_json_lines(&mut input);
     return match outcome {
         Ok(lines) => {
             crate::notices::report(lines.as_str()).the_status_when_the_report_is_the_only_product(0)
