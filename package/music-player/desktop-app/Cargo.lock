@@ -3478,6 +3478,7 @@ dependencies = [
  "pipewire",
  "rfd",
  "ringbuf",
+ "row-templates",
  "search-core",
  "serde",
  "serde_json",
@@ -4934,6 +4935,10 @@ dependencies = [
  "portable-atomic",
  "portable-atomic-util",
 ]
+
+[[package]]
+name = "row-templates"
+version = "0.1.0"
 
 [[package]]
 name = "rowan"

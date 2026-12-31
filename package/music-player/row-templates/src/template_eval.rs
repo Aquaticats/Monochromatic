@@ -9,6 +9,11 @@
 //! that an unknown function or a wrong argument count stops before any argument is read.
 
 /// What:
+///  imports the shared cache lookup for parsed template texts.
+/// Why:
+///  `evaluate_template` and `template_mistakes` parse once per distinct text.
+use crate::parsed_template_cache::parsed_for;
+/// What:
 ///  imports the number reader and the text functions that `tf` and `tc` call.
 /// Why:
 ///  Each function keeps its rule in its own module.
@@ -43,7 +48,6 @@ use crate::template_parse::{
     FormulaNode,
     ParsedTemplate,
     TemplatePart,
-    parse_template,
 };
 
 /// What:
@@ -369,7 +373,10 @@ pub fn evaluate_template(
     track: &dyn TemplateTrack,
     fields: &[TemplateField],
 ) -> TemplateResult {
-    return evaluate_parsed_template(&parse_template(text), track, fields);
+    // What: `parsed` is the cached parse of the template text.
+    // Why: a repeated text shares one parse across rows and threads.
+    let parsed = parsed_for(text);
+    return evaluate_parsed_template(&parsed, track, fields);
 }
 
 /// What:
@@ -405,6 +412,61 @@ pub fn evaluate_parsed_template(
         return TemplateResult::Shown(output);
     }
     return TemplateResult::Refused(evaluation.errors);
+}
+
+/// What:
+///  `pub fn template_mistakes(text: &str, track: &dyn TemplateTrack, fields: &[TemplateField]) -> Vec<TemplateError>` reports every parse mistake and every formula's mistakes together,
+///  in template order.
+/// Why:
+///  A grid that shows every mistake at a time,
+///  such as Android's `templateMistakes`,
+///  keeps parse mistakes while still evaluating every formula that parsed;
+///  `evaluate_template` refuses a broken text before evaluating any formula.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const templateMistakes = (text, track, fields) => {
+///   const parsed = cache.parsedFor(text);
+///   const errors = [...parsed.errors];
+///   for (const formula of parsed.parts) if (isFormula(formula) && !parsed.errors.some(e => inSpan(e.at, formula))) errors.push(...evaluateTree(formula).errors);
+///   return errors;
+/// };
+/// ```
+pub fn template_mistakes(
+    text: &str,
+    track: &dyn TemplateTrack,
+    fields: &[TemplateField],
+) -> Vec<TemplateError> {
+    // What: `parsed` is the cached parse of the template text.
+    // Why: parse mistakes and formula spans come from the same parse.
+    let parsed = parsed_for(text);
+    // What: `errors` starts from the parse mistakes.
+    // Why: a grid shows them together with the evaluated formulas' mistakes.
+    let mut errors: Vec<TemplateError> = parsed.errors.clone();
+    // What: `evaluation` collects the mistakes of formulas that parsed.
+    // Why: a formula with a parse mistake is not evaluated, so its follow-on mistakes stay out.
+    let mut evaluation = TemplateEvaluation {
+        track,
+        allowed: fields,
+        errors: Vec::new(),
+    };
+    for part in &parsed.parts {
+        if let TemplatePart::Formula(formula) = part {
+            // What: `broken` is whether a parse mistake falls inside this formula's span.
+            // Why: the parser already recorded what is wrong with the formula.
+            let broken: bool = parsed.errors.iter().any(|error| {
+                return error.at >= formula.start && error.at <= formula.end;
+            });
+            if broken {
+                continue;
+            }
+            // What: `formula.tree` is evaluated and its mistakes appended to `evaluation.errors`.
+            // Why: every formula that parsed is checked, even when another formula did not.
+            evaluation.evaluate(&formula.tree);
+        }
+    }
+    errors.extend(evaluation.errors);
+    return errors;
 }
 
 /// What:

@@ -6,6 +6,11 @@
 //!  so its depth is set by the call nesting bound and its breadth by the template's own length.
 
 /// What:
+///  imports the shared cache lookup for parsed template texts.
+/// Why:
+///  Help reads the same cached parse that evaluation shares.
+use crate::parsed_template_cache::parsed_for;
+/// What:
 ///  imports the function table and the field helpers.
 /// Why:
 ///  Help reads the same table as evaluation.
@@ -26,7 +31,6 @@ use crate::template_parse::{
     FormulaNode,
     TemplatePart,
     formula_holds_caret,
-    parse_template,
 };
 
 /// What:
@@ -185,7 +189,7 @@ pub fn help_at(
     caret: usize,
     fields: &[TemplateField],
 ) -> Option<TemplateHelp> {
-    let parsed = parse_template(text);
+    let parsed = parsed_for(text);
     let innermost = innermost_call(&parsed.parts, caret)?;
     return help_for_call(innermost, caret, fields);
 }

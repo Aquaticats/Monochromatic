@@ -1394,6 +1394,15 @@ Run `pants --no-pantsd export-codegen //package/music-player/theme-roles:test` t
 their contrast fitting and the fixture shared with Android.
 The [theme roles library](theme-roles/README.md) explains its public surface.
 
+### The shared row templates
+
+Run `pants --no-pantsd export-codegen //package/music-player/row-templates:test` to check the template parser,
+evaluator,
+mistake sentences,
+typing help,
+parsed-template cache and measure text.
+The [row templates library](row-templates/README.md) explains its public surface.
+
 ## Architecture
 
 ### Desktop application
@@ -1482,6 +1491,17 @@ The desktop app depends on it by path,
 and Android's Kotlin port is checked against the same shared fixture,
 which the crate's tests also check.
 See the [theme roles library](theme-roles/README.md) for its public surface.
+
+### Shared row templates
+
+[`row-templates`](row-templates) holds the row template parser,
+evaluator,
+mistake sentences,
+typing help,
+parsed-template cache and measure text.
+The desktop app depends on it by path;
+Android's wiring and the deletion of its Kotlin copy are the next step.
+See the [row templates library](row-templates/README.md) for its public surface.
 
 ## Design record
 

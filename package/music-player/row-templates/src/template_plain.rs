@@ -9,19 +9,24 @@
 //! so the engine keeps its stable notes and the page keeps its wording.
 
 /// What:
-///  imports the mistake record.
+///  imports the shared cache lookup for parsed template texts.
 /// Why:
-///  Each sentence is written from one recorded mistake.
-use crate::template_model::TemplateError;
+///  A half-written formula's span and parse mistakes come from the cached parse.
+use crate::parsed_template_cache::parsed_for;
 /// What:
-///  imports the template splitter and its part type.
+///  imports the mistake record and its position helper.
 /// Why:
-///  A half-written formula records several follow-on mistakes,
-/// and grouping them needs each formula's span.
-use crate::template_parse::{
-    TemplatePart,
-    parse_template,
+///  Each sentence is written from one recorded mistake,
+/// and template order sorts by position.
+use crate::template_model::{
+    TemplateError,
+    error_position,
 };
+/// What:
+///  imports the template part type.
+/// Why:
+///  Grouping a half-written formula's mistakes needs each formula's span.
+use crate::template_parse::TemplatePart;
 
 /// What:
 ///  `pub fn plain_lines(text: &str, errors: &[TemplateError]) -> Vec<String>` writes one plain sentence per problem,
@@ -43,8 +48,8 @@ pub fn plain_lines(
     errors: &[TemplateError],
 ) -> Vec<String> {
     let mut ordered: Vec<&TemplateError> = errors.iter().collect();
-    ordered.sort_by_key(crate::template_model::error_position);
-    let parsed = parse_template(text);
+    ordered.sort_by_key(error_position);
+    let parsed = parsed_for(text);
     if parsed.errors.is_empty() {
         let mut sentences: Vec<String> = Vec::with_capacity(ordered.len());
         for error in &ordered {
@@ -80,7 +85,59 @@ pub fn plain_lines(
 }
 
 /// What:
-///  `fn plain_sentence(error: &TemplateError) -> String` writes one mistake as a sentence that names the call and says what to do.
+///  `pub fn plain_lines_one_per_formula(text: &str, errors: &[TemplateError]) -> Vec<String>` writes one plain sentence per formula that has a mistake,
+///  in template order.
+/// Why:
+///  Android's current `errorSentences` keeps the first mistake of each formula even for a formula that parsed;
+///  the desktop's `plain_lines` keeps every mistake of a formula that parsed,
+///  and this function names that other grouping so a caller can pick the one it shows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const plainLinesOnePerFormula = (text, errors) => onePerFormula(sortBy(errors, "at"), formulaSpans(text)).map(sentence);
+/// ```
+pub fn plain_lines_one_per_formula(
+    text: &str,
+    errors: &[TemplateError],
+) -> Vec<String> {
+    let mut ordered: Vec<&TemplateError> = errors.iter().collect();
+    ordered.sort_by_key(error_position);
+    let parsed = parsed_for(text);
+    // What: `spans` holds each formula's start and end as UTF-16 offsets.
+    // Why: a mistake belongs to the formula whose span contains its place.
+    let mut spans: Vec<(usize, usize)> = Vec::new();
+    for part in &parsed.parts {
+        if let TemplatePart::Formula(formula) = part {
+            spans.push((formula.start, formula.end));
+        }
+    }
+    // What: `seen` holds the formula indexes that already got a sentence.
+    // Why: each formula gets at most one sentence.
+    let mut seen: Vec<usize> = Vec::new();
+    let mut lines: Vec<String> = Vec::new();
+    for error in ordered {
+        // What: `owner` is the index of the formula whose span contains this mistake, or `None`.
+        // Why: a mistake outside every formula keeps its own sentence.
+        let mut owner: Option<usize> = None;
+        for (position, (start, end)) in spans.iter().enumerate() {
+            if *start <= error.at && error.at <= *end {
+                owner = Some(position);
+                break;
+            }
+        }
+        if let Some(index) = owner {
+            if seen.contains(&index) {
+                continue;
+            }
+            seen.push(index);
+        }
+        lines.push(plain_sentence(error));
+    }
+    return lines;
+}
+
+/// What:
+///  `pub fn plain_sentence(error: &TemplateError) -> String` writes one mistake as a sentence that names the call and says what to do.
 /// Why:
 ///  The recorded note says what the engine found;
 /// the user needs to know what to change.
@@ -89,7 +146,7 @@ pub fn plain_lines(
 /// ```ts
 /// const sentence = (e: TemplateError) => table[kindOf(e)](e);
 /// ```
-fn plain_sentence(error: &TemplateError) -> String {
+pub fn plain_sentence(error: &TemplateError) -> String {
     let subject = error.subject.as_str();
     let message = error.message.as_str();
     if let Some(field) = message.strip_prefix("unknown field ") {

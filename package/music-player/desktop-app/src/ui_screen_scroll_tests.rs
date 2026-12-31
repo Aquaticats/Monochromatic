@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::ui_screen_view::view;
-use music_player::template_model::TrackFields;
+use row_templates::template_model::TrackFields;
 
 /// What:
 /// `no_supporting_line` is the supporting-line function that never shows text.

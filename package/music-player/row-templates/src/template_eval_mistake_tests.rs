@@ -4,7 +4,10 @@
 // Mirrors the Kotlin `mistakesAreNamedOrderedAndNeverShownAsText` case: each mistake names its
 // function, sits in template order, and never leaks into the shown line.
 
-use super::evaluate_template;
+use super::{
+    evaluate_template,
+    template_mistakes,
+};
 use crate::template_fixtures::analysed;
 use crate::template_model::{
     TemplateResult,
@@ -48,6 +51,33 @@ fn assert_shows_analysed(
         TemplateResult::Shown(expected.to_string()),
         "{text}"
     );
+}
+
+// What: `fn template_mistakes_keeps_parse_errors_and_evaluates_parsed_formulas(...)` checks the combined mistake list.
+// Why: Android's current grid shows parse mistakes with the evaluated formulas' mistakes.
+#[test]
+fn template_mistakes_keeps_parse_errors_and_evaluates_parsed_formulas() {
+    let track = analysed();
+    let fields = track_template_fields();
+    let text = "$mi(\"title)$ and $tf(mi(title))$";
+    let errors = template_mistakes(text, &track, &fields);
+    assert_eq!(
+        error_lines(&errors),
+        vec![
+            "mi: a closing bracket is missing",
+            "text: a quotation mark is not closed",
+            "tf: needs a number of seconds, not Another Xronixle",
+        ],
+        "parse errors first, then the evaluated formula mistake"
+    );
+    let broken_formula = template_mistakes("$mi(title$", &track, &fields);
+    assert_eq!(
+        error_lines(&broken_formula),
+        vec!["mi: a closing bracket is missing"],
+        "a formula with a parse mistake is not evaluated again"
+    );
+    let clean = template_mistakes("$mi(title)$", &track, &fields);
+    assert!(clean.is_empty(), "a clean template has no mistakes");
 }
 
 // What: `fn unknown_functions_and_fields_are_named_in_order(...)` checks the two unknown names in one template.

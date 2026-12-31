@@ -4,7 +4,10 @@
 // `plain_lines`, so a note the engine words differently later cannot slip past as a developer fragment.
 
 use super::*;
-use crate::template_eval::evaluate_template;
+use crate::template_eval::{
+    evaluate_template,
+    template_mistakes,
+};
 use crate::template_fixtures::analysed;
 use crate::template_model::{
     TemplateResult,
@@ -174,6 +177,53 @@ fn an_unmapped_note_still_reads_as_a_plain_sentence() {
     assert_eq!(
         plain_sentence(&error),
         "mi needs a fix. Check its fields, brackets and quotation marks."
+    );
+}
+
+// What: `fn one_per_formula_keeps_only_the_first_mistake_of_a_parsed_call(...)` groups a parsed call's two mistakes.
+// Why: Android's current `errorSentences` shows one sentence for each formula that has a mistake.
+#[test]
+fn one_per_formula_keeps_only_the_first_mistake_of_a_parsed_call() {
+    let track = analysed();
+    let fields = track_template_fields();
+    let errors = template_mistakes("$tf(mi(title), mi(nope))$", &track, &fields);
+    assert_eq!(
+        plain_lines_one_per_formula("$tf(mi(title), mi(nope))$", &errors),
+        vec!["tf needs a number of seconds, not Another Xronixle. Use mi(len) for the duration."]
+    );
+    assert_eq!(
+        plain_lines("$tf(mi(title), mi(nope))$", &errors).len(),
+        2,
+        "the desktop grouping keeps both parsed-call mistakes"
+    );
+}
+
+// What: `fn one_per_formula_groups_parse_errors_and_keeps_errors_outside_formulas(...)` combines both kinds.
+// Why: parse mistakes and evaluated formulas can appear together, and a mistake outside a formula keeps its sentence.
+#[test]
+fn one_per_formula_groups_parse_errors_and_keeps_errors_outside_formulas() {
+    let track = analysed();
+    let fields = track_template_fields();
+    let text = "$mi($ and $tf(mi(title), mi(nope))$";
+    let errors = template_mistakes(text, &track, &fields);
+    let found = plain_lines_one_per_formula(text, &errors);
+    assert_eq!(found.len(), 2, "{found:?}");
+    assert!(
+        found[0].starts_with("mi is missing its closing bracket"),
+        "{found:?}"
+    );
+    assert!(
+        found[1].starts_with("tf needs a number of seconds"),
+        "{found:?}"
+    );
+    let synthetic = TemplateError {
+        subject: "mi".to_string(),
+        message: "unknown field nope".to_string(),
+        at: 999,
+    };
+    assert_eq!(
+        plain_lines_one_per_formula("plain text", &[synthetic]),
+        vec!["mi has no field called nope. Pick a name from the Fields list."]
     );
 }
 

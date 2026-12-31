@@ -44,7 +44,7 @@ use music_player::settings_layout::{
     SIDE_MARGIN,
     TITLE_X_FROM_EDGE,
 };
-use music_player::template_model::TemplateKind;
+use row_templates::template_model::TemplateKind;
 use slint::platform::{
     PointerEventButton,
     WindowEvent,

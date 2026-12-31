@@ -33,12 +33,12 @@ use std::time::{
     Instant,
 };
 
-use music_player::template_model::DEFAULT_TRACK_TEMPLATE;
 use music_player::track_measure::{
     TrackMeasure,
     apply_measures,
 };
 use music_player::track_supporting_line::supporting_line_from_template;
+use row_templates::template_model::DEFAULT_TRACK_TEMPLATE;
 
 use crate::scale_library_tests::{
     SyntheticLibrary,
