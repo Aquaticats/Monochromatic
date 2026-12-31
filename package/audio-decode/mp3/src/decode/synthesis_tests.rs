@@ -282,8 +282,8 @@ fn polyphase_blocks_matches_polyphase() {
 #[test]
 fn fifo_advances_and_output_is_finite() {
     // Feed every pass (all-ones) so the FIFO stays populated across the 18
-    // shifts. With the placeholder D (zeros) the PCM is zero but finite; the
-    // matrixing/FIFO must run cleanly and leave the FIFO non-empty.
+    // shifts. The window table is the real `SYNTH_D`, so the check is that the
+    // output is finite and the matrixing leaves the FIFO non-empty.
     let time = [1f32; GRANULE_LINES];
     let mut fifo = [0f32; 1024];
     let pcm = polyphase(&time, &mut fifo);
