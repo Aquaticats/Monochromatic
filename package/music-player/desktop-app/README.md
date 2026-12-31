@@ -954,10 +954,11 @@ Other tracks use
    and a short last sample of a fixed-block track are not played.
 - The [shared Rust decoder](../../audio-decode/core-rust/README.md) uses `opus1` for Opus.
   It reads Ogg Opus and the first audio track of supported Matroska and WebM files.
-  Symphonia supplies MP4 and fallback packets.
+  The [shared MP4 reader](../../audio-decode/core-rust/src/mp4.rs) handles complete progressive files.
+  Symphonia still reads fragmented or partially available MP4 files.
   Opus playback applies output gain and trims at 48 kHz for mono and stereo.
 - Both high-efficiency AAC profiles in MP4 use the [shared Rust decoder](../../audio-decode/core-rust/src/aac.rs).
-  Symphonia supplies packets from the selected track even when video comes first.
+  The first audio track is selected even when video comes first.
 
 ### Play an HE-AAC file
 

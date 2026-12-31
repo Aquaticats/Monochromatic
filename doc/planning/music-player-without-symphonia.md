@@ -14,6 +14,16 @@ The effort estimates that excluded Opus and retained the metadata fallback descr
 - Keep FFmpeg for reference comparisons.
   Remove the player runtime dependency when the replacement covers HE-AAC and HE-AAC v2.
 
+## Progressive MP4, 2026-12-31T08:19:55-05:00
+
+The [MP4 reader](../../package/audio-decode/core-rust/src/mp4.rs) now supplies packets for complete supported files.
+The [playback adapter](../../package/music-player/truepeak-core/src/mp4_packet_decoder.rs)
+keeps the current AAC-LC and ALAC codec implementations.
+Codex verified the new path against the [previous reader](../../package/audio-decode/core-rust.bench/README.md)
+under the owner's D203 requirement.
+The owner has not reviewed these measurements.
+The [handover](../handover/music-player-current-state-and-open-work.md) describes the current dependency boundary.
+
 ## Shared readers and performance, 2026-12-31T07:40:34-05:00
 
 The owner required the new code to match or beat the existing player in
