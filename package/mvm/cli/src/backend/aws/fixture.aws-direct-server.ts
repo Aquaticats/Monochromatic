@@ -52,6 +52,7 @@ import {
   writeExecutable,
   type Sandbox,
 } from '../../fixture.cli-harness.ts';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 //region Types
 
@@ -1718,7 +1719,7 @@ export async function writeAwsDirectCommand({
     `if (args[0] === 'configure' && args[1] === 'export-credentials') {`,
     credentialWords,
     `} else {`,
-    `  const run = spawnSync(process.execPath, [${JSON.stringify(standIn,)}, ...args], { stdio: 'inherit' });`,
+    `  const run = spawnSync(${JSON.stringify(STAND_IN_RUNTIME)}, [${JSON.stringify(standIn,)}, ...args], { stdio: 'inherit' });`,
     `  process.exitCode = run.status ?? 1;`,
     `}`,
   ].join('\n');

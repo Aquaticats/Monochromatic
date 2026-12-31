@@ -43,6 +43,7 @@ import {
   createSandbox,
   runCli,
 } from '../../fixture.cli-harness.ts';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 //region Fixtures
 
@@ -110,7 +111,7 @@ function standInEnv({
     MVM_HOST_CONNECTION_IDLE_SECONDS: '30',
     MVM_HOST_CONNECTION_PROBE_MS: '500',
     MVM_HOST_SSH_COMMAND: JSON.stringify([
-      process.execPath,
+      STAND_IN_RUNTIME,
       SSH_STAND_IN,
     ],),
     MVM_UTMCTL_COMMAND: UTMCTL_STAND_IN,

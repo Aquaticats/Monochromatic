@@ -57,6 +57,7 @@ import {
   WINDOWS_RUN_COMMIT_REPOSITORY_DIR,
 } from '../../../dist/final/node/index.mjs';
 import { copyGitRepository, } from '../../fixture.git-repository.ts';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 //region Fixtures
 
@@ -281,10 +282,10 @@ function envOf(
     GIT_CONFIG_GLOBAL: '/dev/null',
     GIT_CONFIG_NOSYSTEM: '1',
     [HOST_ROOT_FOLDER_ENV]: world.root,
-    [HOST_SCP_COMMAND_ENV]: JSON.stringify([process.execPath, SSH_STAND_IN, '--scp',],),
+    [HOST_SCP_COMMAND_ENV]: JSON.stringify([STAND_IN_RUNTIME, SSH_STAND_IN, '--scp',],),
     [HOSTS_FILE_ENV]: join(world.state, 'hosts.jsonc',),
     [HYPER_V_DATA_DIR_ENV]: join(world.root, 'data',),
-    [HYPER_V_GUEST_SSH_COMMAND_ENV]: JSON.stringify([process.execPath, GUEST_SSH_STAND_IN,],),
+    [HYPER_V_GUEST_SSH_COMMAND_ENV]: JSON.stringify([STAND_IN_RUNTIME, GUEST_SSH_STAND_IN,],),
     MVM_DEV_TOOLS_LOCK_ROOT: world.lockRoot,
     MVM_FAKE_HOST_ALIAS: HOST_ALIAS,
     MVM_FAKE_SSH_DIR: world.state,
@@ -292,7 +293,7 @@ function envOf(
     MVM_HOST_CONNECTION_IDLE_SECONDS: '30',
     MVM_HOST_CONNECTION_PROBE_MS: '500',
     MVM_HOST_HOLD_WAIT_MS: '10000',
-    MVM_HOST_SSH_COMMAND: JSON.stringify([process.execPath, SSH_STAND_IN,],),
+    MVM_HOST_SSH_COMMAND: JSON.stringify([STAND_IN_RUNTIME, SSH_STAND_IN,],),
     MVM_HYPER_V_WINDOWS_BASE_BAKE_START: '0',
     MVM_WINDOWS_EXEC_RETRY_DELAY_MS: '1',
     MVM_WINDOWS_EXEC_START_TIMEOUT_MS: '5000',

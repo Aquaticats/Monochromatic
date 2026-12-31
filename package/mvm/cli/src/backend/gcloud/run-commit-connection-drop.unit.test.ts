@@ -49,6 +49,7 @@ import {
   prepareGcloudWorld,
   type GcloudWorld,
 } from './fixture.gcloud-world.ts';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 //region Constants
 
@@ -148,12 +149,12 @@ async function streamCase({
   const env: Record<string, string> = {
     ...gcloudEnv({ state, }),
     MVM_GCLOUD_SCP_COMMAND: JSON.stringify([
-      process.execPath,
+      STAND_IN_RUNTIME,
       standIn,
       'scp',
     ],),
     MVM_GCLOUD_SSH_COMMAND: JSON.stringify([
-      process.execPath,
+      STAND_IN_RUNTIME,
       standIn,
       'ssh',
     ],),

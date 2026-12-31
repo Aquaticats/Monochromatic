@@ -42,6 +42,7 @@ import {
   withHostHold,
 } from '../../../dist/final/node/index.mjs';
 import { CHANGE_THE_MACHINE_LIST, } from './fixture.one-change-at-a-time-of-the-utm-machine-list.ts';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 //region Fixtures
 
@@ -140,7 +141,7 @@ async function withWorld<T>(world: World, fn: () => Promise<T>,): Promise<T> {
     MVM_HOST_CONNECTION_IDLE_SECONDS: '30',
     MVM_HOST_CONNECTION_PROBE_MS: '300',
     MVM_HOST_HOLD_WAIT_MS: '10000',
-    MVM_HOST_SSH_COMMAND: JSON.stringify([process.execPath, SSH_STAND_IN,],),
+    MVM_HOST_SSH_COMMAND: JSON.stringify([STAND_IN_RUNTIME, SSH_STAND_IN,],),
     MVM_UTM_SSH_COMMAND: JSON.stringify([process.execPath, join(world.bin, 'guest-ssh',),],),
     MVM_UTMCTL_COMMAND: JSON.stringify(['utmctl',],),
     MVM_UTMCTL_TIMEOUT_MS: '30000',

@@ -51,6 +51,7 @@ import {
 import type { FakeGcloudRunWorld, } from './fixture.gcloud-run-cli-stand-in.ts';
 import { it, } from '../../fixture.test-limits.ts';
 import { finishedInTime, } from '../../fixture.wait-with-an-end.ts';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 //region Fixtures
 
@@ -181,7 +182,7 @@ async function createFixture({ world, }: { readonly world: FakeGcloudRunWorld; }
     [CONTAINER_ROUTES_DIR_ENV]: routes,
     [FAKE_STATE_ENV]: state,
     [GCLOUD_COMMAND_ENV]: JSON.stringify([
-      process.execPath,
+      STAND_IN_RUNTIME,
       STAND_IN_PATH,
     ],),
   },);
@@ -324,7 +325,7 @@ async function runBuiltCliOnFixture({
               [CONTAINER_ROUTES_DIR_ENV]: fixture.routes,
               [FAKE_STATE_ENV]: fixture.state,
               [GCLOUD_COMMAND_ENV]: JSON.stringify([
-                process.execPath,
+                STAND_IN_RUNTIME,
                 STAND_IN_PATH,
               ],),
               PATH: '',

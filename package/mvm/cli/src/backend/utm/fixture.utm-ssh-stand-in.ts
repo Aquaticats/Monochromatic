@@ -27,6 +27,7 @@ import {
 import { setTimeout as delay, } from 'node:timers/promises';
 
 import { CHANGE_THE_MACHINE_LIST, } from './fixture.one-change-at-a-time-of-the-utm-machine-list.ts';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 /**
  State directory the stand-in reads its world from.
@@ -408,7 +409,7 @@ fs.appendFileSync(path.join(process.env.MVM_FAKE_SSH_STATE, 'swiftc-calls.jsonl'
 const newline = String.fromCharCode(10)
 const script = args.includes('efi-store.swift')
   ? ['#!/bin/sh', 'mkdir -p "$(dirname "$1")"', 'printf efi > "$1"'].join(newline) + newline
-  : ['#!/bin/sh', 'exec ' + JSON.stringify(process.execPath) + ' ' + JSON.stringify(${JSON.stringify(HELPER_STAND_IN)}) + ' "$@"'].join(newline) + newline
+  : ['#!/bin/sh', 'exec ' + JSON.stringify(${JSON.stringify(STAND_IN_RUNTIME)}) + ' ' + JSON.stringify(${JSON.stringify(HELPER_STAND_IN)}) + ' "$@"'].join(newline) + newline
 fs.writeFileSync(out, script, { mode: 0o755 })
 `,
     { mode: 0o755, },
@@ -428,7 +429,7 @@ fs.appendFileSync(path.join(process.env.MVM_FAKE_SSH_STATE, 'clang-calls.jsonl')
 const newline = String.fromCharCode(10)
 const script = args.includes('qemu-img-helper.c')
   ? ['#!/bin/sh', 'for last; do :; done', 'mkdir -p "$(dirname "$last")"', 'printf disk > "$last"'].join(newline) + newline
-  : ['#!/bin/sh', 'exec ' + JSON.stringify(process.execPath) + ' ' + JSON.stringify(${JSON.stringify(WINDOWS_STARTER_STAND_IN)}) + ' "$@"'].join(newline) + newline
+  : ['#!/bin/sh', 'exec ' + JSON.stringify(${JSON.stringify(STAND_IN_RUNTIME)}) + ' ' + JSON.stringify(${JSON.stringify(WINDOWS_STARTER_STAND_IN)}) + ' "$@"'].join(newline) + newline
 fs.writeFileSync(out, script, { mode: 0o755 })
 `,
     { mode: 0o755, },
