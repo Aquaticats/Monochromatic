@@ -59,6 +59,19 @@ use crate::controller::Controller;
 /// ```
 pub(crate) const LOOK_AGAIN_AFTER_A_REFUSED_WATCH: Duration = Duration::from_secs(60);
 
+/// How many times as long as its last walk the folder is left alone before a focus change walks it again.
+/// Why:
+/// the system refuses a watch above all for very large folders,
+/// where one walk takes up to 55 s (README,
+/// "The window projection");
+/// a minute alone would keep such a drive reading nearly all the time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const REST_PER_WALK = 10;
+/// ```
+pub(crate) const REST_PER_WALK: u32 = 10;
+
 /// What the last walks found about the watcher and when the folder was last walked.
 /// Why:
 /// one value keeps the state that decides the notice and the floor together.
@@ -76,6 +89,12 @@ pub(crate) struct WatchRefusal {
     /// When the last walk of the open folder ended,
     /// on the controller's listening clock.
     last_walk_nanos: Option<u64>,
+    /// When the watch and the walk that follows it began,
+    /// until that walk ends.
+    walk_started_nanos: Option<u64>,
+    /// How long the last walk took,
+    /// its watch included.
+    pub(crate) last_walk_took: Duration,
 }
 
 /// Methods of the controller for a refused folder watch.
@@ -112,6 +131,16 @@ impl Controller {
         let now: u64 = self.listening_now_nanos();
         self.watch_refusal.refused = refused;
         self.watch_refusal.last_walk_nanos = Some(now);
+        // What:     `take()` hands over the start and leaves `None` behind.
+        // Why:      A walk that began without a new watch has no start here, and the last measured time stays.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (started !== null) { lastWalkTook = now - started; started = null; }
+        // ```
+        if let Some(started) = self.watch_refusal.walk_started_nanos.take() {
+            self.watch_refusal.last_walk_took = Duration::from_nanos(now.saturating_sub(started));
+        }
         if refused == self.watch_refusal.reported_refused {
             tracing::debug!(
                 refused,
@@ -139,6 +168,7 @@ impl Controller {
     /// Why:
     /// a refused folder replaced by another must not keep the old refusal while the new one is open.
     pub(crate) fn watch_started(&mut self) {
+        self.watch_refusal.walk_started_nanos = Some(self.listening_now_nanos());
         self.watch_refusal.refused = false;
         self.watch_refusal.last_walk_nanos = None;
     }
@@ -179,15 +209,21 @@ impl Controller {
             return;
         }
         let now: u64 = self.listening_now_nanos();
-        // What:     `if let Some(last) = ... && ...` runs only when a walk ended before and the floor passed.
+        // The rest grows with the folder, so walks never take more than a small share of the time.
+        let rest: Duration = LOOK_AGAIN_AFTER_A_REFUSED_WATCH.max(
+            self.watch_refusal
+                .last_walk_took
+                .saturating_mul(REST_PER_WALK),
+        );
+        // What:     `if let Some(last) = ... && ...` runs only when a walk ended before and the rest is not over.
         // Why:      Two focus changes in a moment must not start two walks.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (lastWalk !== null && now - lastWalk < LOOK_AGAIN_AFTER_A_REFUSED_WATCH_MS) return;
+        // if (lastWalk !== null && now - lastWalk < rest) return;
         // ```
         if let Some(last) = self.watch_refusal.last_walk_nanos
-            && u128::from(now.saturating_sub(last)) < LOOK_AGAIN_AFTER_A_REFUSED_WATCH.as_nanos()
+            && Duration::from_nanos(now.saturating_sub(last)) < rest
         {
             tracing::debug!("the window came back before the floor since the last walk");
             return;

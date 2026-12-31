@@ -2,7 +2,10 @@
 //! and the folder is looked at again when the window comes back,
 //! at most once per floor.
 
-use super::LOOK_AGAIN_AFTER_A_REFUSED_WATCH;
+use super::{
+    LOOK_AGAIN_AFTER_A_REFUSED_WATCH,
+    REST_PER_WALK,
+};
 use crate::command::{
     Command,
     Update,
@@ -203,5 +206,38 @@ fn a_refused_watch_is_told_once_and_focus_walks_again_only_after_the_floor() {
         rig.refused_updates(),
         vec![true, false],
         "the new watch on the folder this test gave stands, so the notice is taken back"
+    );
+}
+
+#[test]
+fn a_folder_that_takes_long_to_walk_is_left_alone_for_longer() {
+    let mut rig = Rig::new("watch-refused-long-walk");
+    rig.open();
+    let (watcher, ref_known) = refused_watch(&rig.tree);
+    rig.controller.watcher = Some(watcher);
+    rig.controller.known_folders = Some(ref_known);
+    rig.controller.listening_test_now_ns = Some(START_NS);
+    rig.controller.handle_command(Command::Rescan);
+
+    let walk = LOOK_AGAIN_AFTER_A_REFUSED_WATCH / 2;
+    rig.controller.watch_refusal.last_walk_took = walk;
+    let rest_ns: u64 =
+        u64::try_from((walk * REST_PER_WALK).as_nanos()).expect("the rest fits in u64 nanoseconds");
+    rig.add("b.flac");
+    crate::folder_listing::reset_listing_counts();
+    rig.controller.listening_test_now_ns = Some(START_NS + rest_ns - 1);
+    rig.controller.handle_command(Command::WindowCameFront);
+    assert_eq!(
+        crate::folder_listing::listed_folders(),
+        0,
+        "a folder that took long to walk is not walked again right after the shortest rest"
+    );
+
+    rig.controller.listening_test_now_ns = Some(START_NS + rest_ns);
+    rig.controller.handle_command(Command::WindowCameFront);
+    assert_eq!(
+        rig.names(),
+        vec!["a.flac", "b.flac"],
+        "the folder is looked at again once the longer rest is over"
     );
 }

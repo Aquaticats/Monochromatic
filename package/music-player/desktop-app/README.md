@@ -3654,10 +3654,11 @@ and one lasting notification says so when it was;
 a later walk that finds the watch standing takes it back (`src/controller_watch_refused.rs`).
 When the window gets the focus while the watch is refused,
 the player registers the watch again and walks the folder again,
-at most once a minute:
+at most once a minute,
+and not before ten times as long as the last walk took:
 a walk of 1,000,000 files costs 10.6 s warm and 55 s cold,
 as measured under "The window projection" here,
-so a focus change must not start one sooner.
+and the system refuses a watch above all for folders of that size.
 Reads of a watched folder are not changes.
 A refresh costs what changed,
 not the size of the library:
