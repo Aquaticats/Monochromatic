@@ -724,7 +724,7 @@ fn open_template_editor(rendered: &Rendered) {
 /// ```ts
 /// function showLongNameWindow(): Rendered {
 ///   const rendered = Rendered.create(WINDOW[0], WINDOW[1]);
-///   const name = "Invented Folder/An invented track title that is far wider than the pane on any layout.flac";
+///   const name = "Invented Folder/An invented track title that is far wider than two lines of the pane can hold on any layout whatever the listener does.flac";
 ///   applyUpdate(rendered.app, { Library: [name] });
 ///   applyUpdate(rendered.app, { Queue: [name] });
 ///   applyUpdate(rendered.app, { NowPlaying: { index: 0, name, duration: 200 } });
@@ -734,8 +734,8 @@ fn open_template_editor(rendered: &Rendered) {
 /// ```
 fn show_long_name_window() -> Rendered {
     let rendered = Rendered::new(WINDOW.0, WINDOW.1);
-    // This invented name is wider than the folded pane once it is drawn.
-    let name = "Invented Folder/An invented track title that is far wider than the pane on any layout.flac";
+    // This invented name needs more than the two lines a title may take in the folded pane, so it is drawn cut.
+    let name = "Invented Folder/An invented track title that is far wider than two lines of the pane can hold on any layout whatever the listener does.flac";
     let paths: Vec<PathBuf> = vec![PathBuf::from("/nonexistent-library").join(name)];
     crate::ui_screen::apply_update(&rendered.app, &Update::Library(paths.into()));
     crate::ui_screen::apply_update(&rendered.app, &Update::Queue(vec![name.to_owned()].into()));
