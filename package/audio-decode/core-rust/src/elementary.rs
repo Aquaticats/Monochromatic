@@ -165,13 +165,31 @@ fn inspect<R: Read + Seek>(
 }
 
 /// Read a complete file's initial headers without decoding or changing its final cursor.
+/// File details can sample more AAC headers than playback.
+/// A three-second 48 kHz
+/// variable-rate control had 142 packets,
+/// of which the first 8 KiB predicted 137
+/// and the first 64 KiB predicted 142.
+/// Longer files still have an estimate.
+/// The limit matches the previous player's MediaSourceStreamOptions buffer.
 ///
 /// # Errors
 ///
 /// Returns failures reading or restoring the source.
 pub fn details(input: &mut (impl Read + Seek)) -> io::Result<Option<Details>> {
     let origin = input.stream_position()?;
-    let result = inspect(&mut BufReader::new(&mut *input), origin, true, |_| {});
+    const AAC_WINDOW: usize = 64 * 1024;
+    let mut signature = [0; 2];
+    // A complete inspection always seeks to the file end and then the supplied
+    // origin. Leave the smaller default read buffer for MPEG layers I and II.
+    let result = input.read_exact(&mut signature).and_then(|()| {
+        let mut source = if rusty_aac_decoder::is_adts(&signature) {
+            BufReader::with_capacity(AAC_WINDOW, &mut *input)
+        } else {
+            BufReader::new(&mut *input)
+        };
+        return inspect(&mut source, origin, true, |_| {});
+    });
     input.seek(SeekFrom::Start(origin))?;
     return match result {
         Ok(found) => Ok(found.map(|(_, _, metadata)| return metadata)),

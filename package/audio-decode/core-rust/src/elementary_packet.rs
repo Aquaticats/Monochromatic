@@ -269,8 +269,10 @@ impl Header {
             covered += next.bytes;
             packets += 1;
         }
-        let frames = packets * self.samples();
-        let duration_secs = available as f64 / covered as f64 * frames as f64 / f64::from(rate);
+        // A raw access unit cannot contribute a fraction of a packet.
+        // This estimate never truncates playback. EOF supplies the exact count.
+        let estimated_packets = (available as f64 / covered as f64 * packets as f64).round();
+        let duration_secs = estimated_packets * self.samples() as f64 / f64::from(rate);
         return Details {
             codec,
             channels,
