@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Stream PCM or adaptive differential PCM from a seekable WAVE file.
+//! Stream PCM,
+//! G.711 or adaptive differential PCM from a seekable WAVE file.
 //!
 //! This Rust port follows FFmpeg n9.1 `wav_read_packet` in `libavformat/wavdec.c`
 //! and `ff_pcm_read_seek` in `libavformat/pcm.c` (copyright 2001,
@@ -72,6 +73,7 @@ pub use playback::{
 /// 32 or 64-bit.
 /// IEEE float can be 32 or 64-bit.
 /// Standard extensible subtypes support left-aligned integer precision.
+/// G.711 A-law and mu-law store one eight-bit code per channel.
 /// Mono and stereo IMA and Microsoft ADPCM use independently decodable blocks.
 /// Other compressed audio,
 /// RIFX,

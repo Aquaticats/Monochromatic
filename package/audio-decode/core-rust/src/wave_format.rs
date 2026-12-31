@@ -4,7 +4,8 @@
 //! Rust port of FFmpeg n9.1 `ff_get_wav_header` and `parse_waveformatex`
 //! in `libavformat/riffdec.c` (copyright 2000 Fabrice Bellard,
 //! LGPL 2.1 or later).
-//! This port handles the player's uncompressed formats and keeps samples in file order.
+//! This port keeps samples in file order for uncompressed audio,
+//! G.711 and block ADPCM.
 
 /// What:
 ///     Bring the standard library's input trait and errors into this module.
@@ -26,6 +27,9 @@ use std::io::{
 const PCM: u32 = 1;
 /// The IEEE floating point format tag from the same table.
 const IEEE_FLOAT: u32 = 3;
+/// The WAVE format tags for G.711 A-law and mu-law in FFmpeg's RIFF audio table.
+const ALAW: u32 = 6;
+const MULAW: u32 = 7;
 /// This tag moves the actual encoding into the WAVEFORMATEXTENSIBLE subtype.
 const EXTENSIBLE: u16 = 0xfffe;
 /// FFmpeg's `FF_MEDIASUBTYPE_BASE_GUID` in `libavformat/riff.h`.
@@ -42,10 +46,16 @@ const MEDIA_SUBTYPE: [u8; 12] = [
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Encoding = "u8" | "i16" | "i24" | "i32" | "i64" | "f32" | "f64";
+/// type Encoding = "A-law" | "mu-law" | "ADPCM" | "u8" | "i16" | "i24" | "i32" | "i64" | "f32" | "f64";
 /// ```
 #[derive(Clone, Copy)]
 pub(super) enum Encoding {
+    /// One byte per channel,
+    /// expanded according to G.711 A-law.
+    ALaw,
+    /// One byte per channel,
+    /// expanded according to G.711 mu-law.
+    MuLaw,
     /// Unsigned samples with silence at the midpoint.
     Unsigned8,
     /// A signed two-byte integer.
@@ -81,7 +91,7 @@ pub(super) struct Format {
     /// in the file's interleaved order.
     pub(super) channels: u16,
     /// Bytes in a complete stored block.
-    /// PCM has one audio frame per block.
+    /// PCM and G.711 have one audio frame per block.
     pub(super) frame_bytes: u16,
     /// The interpretation of each sample's bytes.
     pub(super) encoding: Encoding,
@@ -244,6 +254,8 @@ pub(super) fn read_format(
     // const encoding = supported.get(codec)?.get(bits) ?? unsupported();
     // ```
     let encoding = match (codec, bits) {
+        (ALAW, 8) => Encoding::ALaw,
+        (MULAW, 8) => Encoding::MuLaw,
         (PCM, 8) => Encoding::Unsigned8,
         (PCM, 16) => Encoding::Signed16,
         (PCM, 24) => Encoding::Signed24,
@@ -273,7 +285,7 @@ pub(super) fn read_format(
         ));
     }
     let significant = if precision == 0 { bits } else { precision };
-    if significant > bits || (codec == IEEE_FLOAT && significant != bits) {
+    if significant > bits || (codec != PCM && significant != bits) {
         return Err(Error::new(
             ErrorKind::Unsupported,
             "unsupported WAVE sample precision",
