@@ -41,7 +41,6 @@ pub(crate) use self::track_layout::{
     active_pane_width,
     pane_width_changed,
     publish_track_layout,
-    published_heights,
     published_tops,
     refresh_rows_in_view,
     refresh_visible_rows,
@@ -50,6 +49,10 @@ pub(crate) use self::track_layout::{
     scroll_offset_for_published,
     top_row_and_delta,
 };
+/// Re-exports the published row heights,
+/// which the window tests read.
+#[cfg(test)]
+pub(crate) use self::track_layout::published_heights;
 
 /// Imports the focus zone and the shortcut action that list keys carry.
 use music_player::keymap::{

@@ -153,5 +153,4 @@ pub(crate) use ui_screen_projection::{
     project,
     rows_in_the_shown_model,
     track_rows_in_the_shown_model,
-    track_rows_with_lines,
 };

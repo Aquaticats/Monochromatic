@@ -140,7 +140,7 @@ impl LineStyle {
 /// Slint's `line-height-factor` multiplies this number,
 /// so a factor that gives the row rule's line height is the wanted height divided by it.
 fn natural_line_px(
-    font_context: &mut sharedparley::FontContext,
+    font_context: &mut parley::FontContext,
     size: f32,
     weight: i32,
 ) -> Option<f32> {
@@ -161,7 +161,9 @@ fn natural_line_px(
         italic: false,
     };
     // Slint reports the line height of a one-line text with the natural factor as a logical length.
-    return sharedparley::text_line_height(font_context, &request, None)
+    let mut wrapper: sharedparley::FontContext =
+        sharedparley::FontContext::new(font_context.clone());
+    return sharedparley::text_line_height(&mut wrapper, &request, None)
         .map(|line| return line.get());
 }
 
