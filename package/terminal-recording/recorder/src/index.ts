@@ -221,6 +221,7 @@ export {
 } from './cli-arguments.ts';
 export {
   defaultReplayConcurrency,
+  REPLAYS_PER_PROCESSOR,
   parseReplayConcurrencyText,
   validateReplayConcurrency,
 } from './replay-concurrency.ts';

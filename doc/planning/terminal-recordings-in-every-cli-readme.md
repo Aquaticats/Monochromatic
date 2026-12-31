@@ -597,6 +597,19 @@ and with it the raw output.
 So the check compares what the terminal shows,
 as `asciinema convert` writes it to text,
 with the masks over clocks and durations.
+The first full check on GitHub took 41 minutes for its replays on 2026-12-31,
+and all 547 recordings and videos that it replayed matched
+([the run](https://github.com/Aquaticats/Monochromatic/actions/runs/53025280604)).
+Only `secret-store` was missing,
+which was set to build without the network.
+
+### What the four shells brought to light
+
+A recording that ends well can still show an error:
+fish printed `Unknown command: until` and went on to the next prompt.
+So what each shell shows was compared with zsh for all 137 scenarios.
+The differences left are the shells' own,
+such as the `exit` that bash prints and the way a long command goes on.
 
 ### What a README shows
 
