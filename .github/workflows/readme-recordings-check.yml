@@ -78,5 +78,4 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_API_URL: ${{ github.api_url }}
-        # Twice the runner's processors: a replay mostly waits at reading speed.
-        run: node package/terminal-recording/recorder/dist/final/node/cli.mjs replay --update-issue --concurrency "$(( $(nproc) * 2 ))"
+        run: node package/terminal-recording/recorder/dist/final/node/cli.mjs replay --update-issue

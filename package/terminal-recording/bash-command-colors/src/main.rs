@@ -5,13 +5,26 @@
 //! The terminal recorder has all commands of a recording at once,
 //! so it starts this program once.
 
+/// What:
+/// Standard input and output.
+/// Why:
+/// The recorder sends the commands to one and reads the parts from the other.
 use std::io::{
     self,
     Read,
     Write,
 };
+/// What:
+/// How the program tells its caller whether it worked.
+/// Why:
+/// The recorder stops when the commands could not be read.
 use std::process::ExitCode;
 
+/// What:
+/// The library half of this package.
+/// Why:
+/// It finds the parts,
+/// and this file only reads and prints.
 use bash_command_colors::{
     CommandPart,
     parts_of_command,

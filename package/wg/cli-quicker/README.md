@@ -67,12 +67,6 @@ it names the programs whose traffic uses the tunnel,
 and ends with the exact key to change that (`ExemptMark = 100`),
 so a person can read it and act on it.
 
-Known issues:
-the `logger internal error: file sink batch append failed: EACCES` line
-and the indented lines after the logger lines
-([issue 7184](https://github.com/Aquaticats/Monochromatic/issues/7184),
-[issue 7185](https://github.com/Aquaticats/Monochromatic/issues/7185)).
-
 Take the tunnel down again:
 
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker/asset/readme/down-in-zsh.cast">
@@ -121,10 +115,6 @@ In PowerShell:
 </a>
 
 </details>
-
-The same error lines appear on `up` and on `down`
-([issue 7184](https://github.com/Aquaticats/Monochromatic/issues/7184),
-[issue 7185](https://github.com/Aquaticats/Monochromatic/issues/7185)).
 
 A mistyped interface name is refused before anything runs:
 
