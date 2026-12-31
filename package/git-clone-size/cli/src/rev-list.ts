@@ -40,9 +40,12 @@ export async function gitRevList(
   },
 ): Promise<RevListOutput> {
   /**
-   Captured stdout from the rev-list invocation.
+   Captured stdout and exit code from the rev-list invocation.
    */
-  const { stdout, } = await spawnResult({
+  const {
+    exitCode,
+    stdout,
+  } = await spawnResult({
     command: 'git',
     args: [
       '-C',
@@ -51,5 +54,7 @@ export async function gitRevList(
       ...args,
     ],
   },);
+  if ((exitCode !== 0) || (stdout === ''))
+    return NO_REV_LIST;
   return stdout;
 }
