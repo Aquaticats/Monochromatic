@@ -33,6 +33,7 @@ await describe({
         'isIntegerString',
         'it',
         'readAssertionSites',
+        'realHomePath',
         'testWithItsNeeds',
       ],);
       harness.expect('forwarded',).toBe('forwarded',);

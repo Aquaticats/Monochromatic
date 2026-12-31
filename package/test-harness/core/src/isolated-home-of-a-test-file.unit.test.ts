@@ -32,7 +32,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { scratchRoot, } from '../dist/final/node/scratch-root.mjs';
 
 //region Fixtures
 
@@ -40,29 +40,37 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
  The harness entry a fixture test file loads first, by the source path it has
  in this repository so the fixture needs no installed packages.
  */
-const HARNESS = new URL('./index.ts', import.meta.url,).href;
+const HARNESS = new URL(
+  'index.ts',
+  import.meta.url,
+).href;
 
 /**
  The preload a program that starts test files adds, by its source path.
  */
 const REFUSE_A_TEST_FILE_THAT_RAN_NO_TEST = new URL(
-  './refuse-a-test-file-that-ran-no-test.ts',
+  'refuse-a-test-file-that-ran-no-test.ts',
   import.meta.url,
 ).href;
+
+/**
+ Value a fixture prints when a session variable is absent.
+ */
+const ABSENT = 'absent';
 
 /**
  Values a fixture module records when its file first loads it.
  */
 const READ_HOME_AT_IMPORT = [
-  'export const valuesAtImport = {',
-  '  bus: process.env.DBUS_SESSION_BUS_ADDRESS ?? null,',
-  '  cache: process.env.XDG_CACHE_HOME,',
-  '  config: process.env.XDG_CONFIG_HOME,',
-  '  data: process.env.XDG_DATA_HOME,',
-  '  home: process.env.HOME,',
-  '  runtime: process.env.XDG_RUNTIME_DIR,',
-  '  state: process.env.XDG_STATE_HOME,',
-  '  tmpdir: process.env.TMPDIR,',
+  String.raw`export const valuesAtImport = {`,
+  String.raw`  bus: process.env.DBUS_SESSION_BUS_ADDRESS ?? '${ABSENT}',`,
+  String.raw`  cache: process.env.XDG_CACHE_HOME ?? '${ABSENT}',`,
+  String.raw`  config: process.env.XDG_CONFIG_HOME ?? '${ABSENT}',`,
+  String.raw`  data: process.env.XDG_DATA_HOME ?? '${ABSENT}',`,
+  String.raw`  home: process.env.HOME ?? '${ABSENT}',`,
+  String.raw`  runtime: process.env.XDG_RUNTIME_DIR ?? '${ABSENT}',`,
+  String.raw`  state: process.env.XDG_STATE_HOME ?? '${ABSENT}',`,
+  String.raw`  tmpdir: process.env.TMPDIR ?? '${ABSENT}',`,
   '};',
   '',
 ].join('\n',);
@@ -74,6 +82,41 @@ const SESSION_PLACES = {
   DBUS_SESSION_BUS_ADDRESS: 'unix:path=/stand-in/session-bus',
   XDG_RUNTIME_DIR: '/stand-in/session-runtime',
 } as const;
+
+/**
+ Creates a temporary root under the harness scratch folder.
+
+ @param prefix - name prefix of the root
+
+ @returns disposable root
+ */
+async function temporaryRoot(prefix: string,) {
+  const folder = join(scratchRoot(), prefix,);
+  return await mkdtempDisposable(folder,);
+}
+
+/**
+ Folder under a stand-in real home where fresh test folders live.
+
+ @param home - stand-in real home
+
+ @returns its `temp/agent` folder
+ */
+function agentFolderOf(home: string,): string {
+  return join(home, 'temp', 'agent',);
+}
+
+/**
+ Checks that a fresh folder sits under the stand-in real home's `temp/agent`.
+
+ @param fresh - fresh folder reported by the fixture
+
+ @param home - stand-in real home
+ */
+function expectUnderAgent(fresh: string, home: string,): void {
+  const agentFolder = agentFolderOf(home,);
+  expect(fresh.startsWith(agentFolder,),).toBe(true,);
+}
 
 /**
  Writes the module a fixture test file imports after the harness.
@@ -122,7 +165,7 @@ async function makePackage({
     file,
     [
       `import { describe, it } from ${JSON.stringify(HARNESS)};`,
-      'import { valuesAtImport } from \'./read-home-at-import.mjs\';',
+      String.raw`import { valuesAtImport } from './read-home-at-import.mjs';`,
       body,
       '',
     ].join('\n',),
@@ -146,11 +189,11 @@ async function runFixture({
   readonly file: string;
   readonly home: string;
 }): Promise<{
-  readonly status: number | null;
+  readonly status: number;
   readonly stderr: string;
   readonly stdout: string;
 }> {
-  const env = {
+  const env: NodeJS.ProcessEnv = {
     ...process.env,
     ...SESSION_PLACES,
     HOME: home,
@@ -178,34 +221,63 @@ async function runFixture({
   child.stderr.on('data', (chunk: Buffer,) => {
     stderr.push(chunk.toString('utf8',),);
   },);
-  const [status,] = await once(child, 'close',) as readonly [number | null,];
+  const [code,] = await once(child, 'close',) as readonly unknown[];
   return {
-    status,
+    status: (typeof code) === 'number' ? code : Number.NaN,
     stderr: stderr.join('',),
     stdout: stdout.join('',),
   };
 }
 
 /**
+ What a fixture report holds.
+ */
+type FixtureReport = {
+  readonly bus: string;
+  readonly cache: string;
+  readonly config: string;
+  readonly data: string;
+  readonly home: string;
+  readonly importBus: string;
+  readonly importCache: string;
+  readonly importConfig: string;
+  readonly importData: string;
+  readonly importHome: string;
+  readonly importRuntime: string;
+  readonly importState: string;
+  readonly importTmpdir: string;
+  readonly runtime: string;
+  readonly state: string;
+  readonly tmpdir: string;
+};
+
+/**
  A fixture test file that prints the environment it and its later import saw.
  */
 const REPORTING_BODY = [
   'await describe({',
-  '  name: \'\',',
+  String.raw`  name: '',`,
   '  children: [it({',
-  '    name: \'reports\',',
+  String.raw`    name: 'reports',`,
   '    fn: async () => {',
-  '      process.stdout.write(\'REPORT \' + JSON.stringify({',
-  '        bus: process.env.DBUS_SESSION_BUS_ADDRESS ?? null,',
-  '        cache: process.env.XDG_CACHE_HOME,',
-  '        config: process.env.XDG_CONFIG_HOME,',
-  '        data: process.env.XDG_DATA_HOME,',
-  '        home: process.env.HOME,',
-  '        runtime: process.env.XDG_RUNTIME_DIR,',
-  '        state: process.env.XDG_STATE_HOME,',
-  '        tmpdir: process.env.TMPDIR,',
-  '        valuesAtImport,',
-  '      }) + \'\\n\');',
+  String.raw`      process.stdout.write('REPORT ' + JSON.stringify({`,
+  String.raw`        bus: process.env.DBUS_SESSION_BUS_ADDRESS ?? '${ABSENT}',`,
+  String.raw`        cache: process.env.XDG_CACHE_HOME ?? '${ABSENT}',`,
+  String.raw`        config: process.env.XDG_CONFIG_HOME ?? '${ABSENT}',`,
+  String.raw`        data: process.env.XDG_DATA_HOME ?? '${ABSENT}',`,
+  String.raw`        home: process.env.HOME ?? '${ABSENT}',`,
+  String.raw`        importBus: valuesAtImport.bus,`,
+  String.raw`        importCache: valuesAtImport.cache,`,
+  String.raw`        importConfig: valuesAtImport.config,`,
+  String.raw`        importData: valuesAtImport.data,`,
+  String.raw`        importHome: valuesAtImport.home,`,
+  String.raw`        importRuntime: valuesAtImport.runtime,`,
+  String.raw`        importState: valuesAtImport.state,`,
+  String.raw`        importTmpdir: valuesAtImport.tmpdir,`,
+  String.raw`        runtime: process.env.XDG_RUNTIME_DIR ?? '${ABSENT}',`,
+  String.raw`        state: process.env.XDG_STATE_HOME ?? '${ABSENT}',`,
+  String.raw`        tmpdir: process.env.TMPDIR ?? '${ABSENT}',`,
+  String.raw`      }) + '\n');`,
   '    },',
   '  })]',
   '});',
@@ -218,16 +290,46 @@ const REPORTING_BODY = [
 
  @returns the reported values
  */
-function reportOf(stdout: string,): Record<string, Record<string, string | null> | string | null> {
+function reportOf(stdout: string,): FixtureReport {
   const line = stdout
     .split('\n',)
     .find(entry => entry.startsWith('REPORT ',),);
   if (line === undefined)
     throw new Error(`fixture printed no report: ${stdout}`,);
-  return JSON.parse(line.slice('REPORT '.length,),) as Record<
-    string,
-    Record<string, string | null> | string | null
-  >;
+  const parsed: unknown = JSON.parse(line.slice('REPORT '.length,),);
+  if ((typeof parsed) !== 'object')
+    throw new Error('fixture report is not an object',);
+  if (parsed === null)
+    throw new Error('fixture report is null',);
+  const values = new Map<string, string>();
+  for (const [key, value,] of Object.entries(parsed,) as readonly (readonly [string, unknown])[]) {
+    if ((typeof value) === 'string')
+      values.set(key, value,);
+  }
+  function textOf(key: keyof FixtureReport,): string {
+    const value = values.get(key,);
+    if (value === undefined)
+      throw new Error(`fixture report value for ${key} is missing`,);
+    return value;
+  }
+  return {
+    bus: textOf('bus',),
+    cache: textOf('cache',),
+    config: textOf('config',),
+    data: textOf('data',),
+    home: textOf('home',),
+    importBus: textOf('importBus',),
+    importCache: textOf('importCache',),
+    importConfig: textOf('importConfig',),
+    importData: textOf('importData',),
+    importHome: textOf('importHome',),
+    importRuntime: textOf('importRuntime',),
+    importState: textOf('importState',),
+    importTmpdir: textOf('importTmpdir',),
+    runtime: textOf('runtime',),
+    state: textOf('state',),
+    tmpdir: textOf('tmpdir',),
+  };
 }
 
 //endregion Fixtures
@@ -239,7 +341,7 @@ await describe({
     it({
       name: 'gives a file started by hand a fresh home, XDG folders and temporary folder before its later import loads',
       fn: async () => {
-        await using root = await mkdtempDisposable(join(scratchRoot(), 'isolated-home-hand-',),);
+        await using root = await temporaryRoot('isolated-home-hand-',);
         const home = join(root.path, 'stand-in-home',);
         await mkdir(home, { recursive: true, },);
         const file = await makePackage({
@@ -251,33 +353,30 @@ await describe({
         expect(run.status,).toBe(0,);
         expect(run.stderr,).toContain('[PASS] a.unit.test.ts: 1 test',);
         const report = reportOf(run.stdout,);
-        const homeSeen = report.home as string;
-        const fresh = homeSeen;
-        expect(fresh.startsWith(join(home, 'temp', 'agent',),),).toBe(true,);
+        const fresh = report.home;
+        expectUnderAgent(fresh, home,);
         expect(report.cache,).toBe(join(fresh, 'cache',),);
         expect(report.config,).toBe(join(fresh, 'config',),);
         expect(report.data,).toBe(join(fresh, 'data',),);
         expect(report.state,).toBe(join(fresh, 'state',),);
         expect(report.runtime,).toBe(join(fresh, 'run',),);
         expect(report.tmpdir,).toBe(join(fresh, 'tmp',),);
-        expect(report.bus,).toBeNull();
-        expect(report.valuesAtImport,).toEqual({
-          bus: null,
-          cache: join(fresh, 'cache',),
-          config: join(fresh, 'config',),
-          data: join(fresh, 'data',),
-          home: homeSeen,
-          runtime: join(fresh, 'run',),
-          state: join(fresh, 'state',),
-          tmpdir: join(fresh, 'tmp',),
-        },);
+        expect(report.bus,).toBe(ABSENT,);
+        expect(report.importHome,).toBe(fresh,);
+        expect(report.importCache,).toBe(join(fresh, 'cache',),);
+        expect(report.importConfig,).toBe(join(fresh, 'config',),);
+        expect(report.importData,).toBe(join(fresh, 'data',),);
+        expect(report.importState,).toBe(join(fresh, 'state',),);
+        expect(report.importRuntime,).toBe(join(fresh, 'run',),);
+        expect(report.importTmpdir,).toBe(join(fresh, 'tmp',),);
+        expect(report.importBus,).toBe(ABSENT,);
         expect(existsSync(fresh,),).toBe(false,);
       },
     },),
     it({
       name: 'does the same for a file started by the test program with its preload',
       fn: async () => {
-        await using root = await mkdtempDisposable(join(scratchRoot(), 'isolated-home-program-',),);
+        await using root = await temporaryRoot('isolated-home-program-',);
         const home = join(root.path, 'stand-in-home',);
         await mkdir(home, { recursive: true, },);
         const file = await makePackage({
@@ -292,16 +391,15 @@ await describe({
         },);
         expect(run.status,).toBe(0,);
         const report = reportOf(run.stdout,);
-        const fresh = report.home as string;
-        expect(fresh.startsWith(join(home, 'temp', 'agent',),),).toBe(true,);
-        expect(report.bus,).toBeNull();
-        expect(existsSync(fresh,),).toBe(false,);
+        expectUnderAgent(report.home, home,);
+        expect(report.bus,).toBe(ABSENT,);
+        expect(existsSync(report.home,),).toBe(false,);
       },
     },),
     it({
       name: 'leaves a package without the setting running as before',
       fn: async () => {
-        await using root = await mkdtempDisposable(join(scratchRoot(), 'isolated-home-off-',),);
+        await using root = await temporaryRoot('isolated-home-off-',);
         const home = join(root.path, 'stand-in-home',);
         await mkdir(home, { recursive: true, },);
         const file = await makePackage({
@@ -315,16 +413,17 @@ await describe({
         expect(report.home,).toBe(home,);
         expect(report.bus,).toBe(SESSION_PLACES.DBUS_SESSION_BUS_ADDRESS,);
         expect(report.runtime,).toBe(SESSION_PLACES.XDG_RUNTIME_DIR,);
-        const agentFolder = join(home, 'temp', 'agent',);
-        expect(existsSync(agentFolder,)
-          ? readdirSync(agentFolder,).filter(name => name.startsWith('test-',),)
-          : [],).toEqual([],);
+        const agentFolder = agentFolderOf(home,);
+        const freshFolders = existsSync(agentFolder,)
+          ? readdirSync(agentFolder,).filter(name => !name.startsWith('module-test-logs',),)
+          : [];
+        expect(freshFolders,).toEqual([],);
       },
     },),
     it({
       name: 'removes the fresh folder when the file fails',
       fn: async () => {
-        await using root = await mkdtempDisposable(join(scratchRoot(), 'isolated-home-fail-',),);
+        await using root = await temporaryRoot('isolated-home-fail-',);
         const home = join(root.path, 'stand-in-home',);
         await mkdir(home, { recursive: true, },);
         const file = await makePackage({
@@ -335,26 +434,27 @@ await describe({
         const run = await runFixture({ file, home, },);
         expect(run.status,).not.toBe(0,);
         expect(run.stderr,).toContain('fixture fails',);
-        expect(existsSync(join(home, 'temp', 'agent',),),).toBe(true,);
-        expect(readdirSync(join(home, 'temp', 'agent',),),).toEqual([],);
+        const agentFolder = agentFolderOf(home,);
+        expect(existsSync(agentFolder,),).toBe(true,);
+        expect(readdirSync(agentFolder,),).toEqual([],);
       },
     },),
     it({
       name: 'leaves only its own folder under the real home temp/agent when the file is killed',
       fn: async () => {
-        await using root = await mkdtempDisposable(join(scratchRoot(), 'isolated-home-kill-',),);
+        await using root = await temporaryRoot('isolated-home-kill-',);
         const home = join(root.path, 'stand-in-home',);
         await mkdir(home, { recursive: true, },);
         const file = await makePackage({
           body: [
-            'process.stdout.write(\'READY \' + process.env.HOME + \'\\n\');',
+            String.raw`process.stdout.write('READY ' + process.env.HOME + '\n');`,
             'setInterval(function keepAlive() {}, 60_000);',
             'await new Promise(() => {});',
           ].join('\n',),
           root: root.path,
           setting: true,
         },);
-        const env = {
+        const env: NodeJS.ProcessEnv = {
           ...process.env,
           ...SESSION_PLACES,
           HOME: home,
@@ -376,28 +476,63 @@ await describe({
         });
         child.kill('SIGKILL',);
         await once(child, 'close',);
-        const seenHome = line.slice('READY '.length,).trim();
-        const fresh = seenHome;
-        expect(fresh.startsWith(join(home, 'temp', 'agent',),),).toBe(true,);
-        expect(readdirSync(join(home, 'temp', 'agent',),),).toEqual([basename(fresh,),]);
+        const fresh = line.slice('READY '.length,).trim();
+        expectUnderAgent(fresh, home,);
+        const agentFolder = agentFolderOf(home,);
+        expect(readdirSync(agentFolder,),).toEqual([basename(fresh,),]);
+      },
+    },),
+    it({
+      name: 'gives a test that names a real home folder the folder of the stand-in real home',
+      fn: async () => {
+        await using root = await temporaryRoot('isolated-home-real-',);
+        const home = join(root.path, 'stand-in-home',);
+        const realFolder = join(home, '.cache', 'locked-tool',);
+        await mkdir(realFolder, { recursive: true, },);
+        await writeFile(join(realFolder, 'tool.txt',), 'real tool',);
+        const file = await makePackage({
+          body: [
+            `import { realHomePath } from ${JSON.stringify(HARNESS)};`,
+            String.raw`import { readFile } from 'node:fs/promises';`,
+            String.raw`import { join } from 'node:path';`,
+            String.raw`const folder = realHomePath('.cache/locked-tool');`,
+            'await describe({',
+            String.raw`  name: '',`,
+            '  children: [it({',
+            String.raw`    name: 'reads',`,
+            '    fn: async () => {',
+            String.raw`      const text = await readFile(join(folder, 'tool.txt'), 'utf8');`,
+            String.raw`      process.stdout.write('REAL ' + folder + ' ' + text.trim() + '\n');`,
+            '    },',
+            '  })],',
+            '});',
+          ].join('\n',),
+          root: root.path,
+          setting: true,
+        },);
+        const run = await runFixture({ file, home, },);
+        expect(run.status,).toBe(0,);
+        expect(run.stdout,).toContain(`REAL ${realFolder} real tool`,);
+        const agentFolder = agentFolderOf(home,);
+        expect(readdirSync(agentFolder,),).toEqual([],);
       },
     },),
     it({
       name: 'a forgetful write into the home leaves the stand-in real home untouched, and the same write without the setting lands there',
       fn: async () => {
-        await using root = await mkdtempDisposable(join(scratchRoot(), 'isolated-home-write-',),);
+        await using root = await temporaryRoot('isolated-home-write-',);
         const home = join(root.path, 'stand-in-home',);
         await mkdir(home, { recursive: true, },);
         const writeBody = [
-          'import { writeFile } from \'node:fs/promises\';',
-          'import { homedir } from \'node:os\';',
-          'import { join } from \'node:path\';',
+          String.raw`import { writeFile } from 'node:fs/promises';`,
+          String.raw`import { homedir } from 'node:os';`,
+          String.raw`import { join } from 'node:path';`,
           'await describe({',
-          '  name: \'\',',
+          String.raw`  name: '',`,
           '  children: [it({',
-          '    name: \'writes\',',
+          String.raw`    name: 'writes',`,
           '    fn: async () => {',
-          '      await writeFile(join(homedir(), \'forgotten.txt\'), \'left behind\\n\');',
+          String.raw`      await writeFile(join(homedir(), 'forgotten.txt'), 'left behind\n');`,
           '    },',
           '  })]',
           '});',
@@ -407,9 +542,10 @@ await describe({
           root: join(root.path, 'in',),
           setting: true,
         },);
+        const forgotten = join(home, 'forgotten.txt',);
         const optedInRun = await runFixture({ file: optedIn, home, },);
         expect(optedInRun.status,).toBe(0,);
-        expect(existsSync(join(home, 'forgotten.txt',),),).toBe(false,);
+        expect(existsSync(forgotten,),).toBe(false,);
         const optedOut = await makePackage({
           body: writeBody,
           root: join(root.path, 'out',),
@@ -417,7 +553,7 @@ await describe({
         },);
         const optedOutRun = await runFixture({ file: optedOut, home, },);
         expect(optedOutRun.status,).toBe(0,);
-        expect(existsSync(join(home, 'forgotten.txt',),),).toBe(true,);
+        expect(existsSync(forgotten,),).toBe(true,);
       },
     },),
   ],

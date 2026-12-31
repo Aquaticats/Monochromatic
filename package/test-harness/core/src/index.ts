@@ -10,6 +10,8 @@ redirectLogScratch();
 // Marked as the entry loads, so a process the file starts before its first suite runs stays quiet too.
 markTheProcessOfATestFile();
 
+export { realHomePath, } from './isolated-home-of-a-test-file.ts';
+
 export { RUNTIME_KEY, } from './async-failure-runtime-key.ts';
 
 export { caught, } from './caught.ts';
