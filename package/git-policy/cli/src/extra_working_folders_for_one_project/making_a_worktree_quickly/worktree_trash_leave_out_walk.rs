@@ -218,14 +218,14 @@ pub(super) struct Walk {
 /// ```ts
 /// type Share = { stage: string; tracked: Set<string>; prune: Prune; folders: string[]; next: { value: number } };
 /// ```
-#[derive(Clone)]
+#[derive(Clone, Copy)]
 struct Share<'a> {
     /// The snapshot.
     stage: &'a Path,
     /// The directories the index tracks something in.
     tracked: &'a HashSet<Vec<u8>>,
     /// The leave-out rules.
-    prune: Prune,
+    prune: &'a Prune,
     /// The folders of this depth.
     folders: &'a [Vec<u8>],
     /// The index of the next folder nobody has taken.
@@ -412,7 +412,7 @@ pub(super) fn walk_for_left_out(
             Share {
                 stage,
                 tracked,
-                prune,
+                prune: &prune,
                 folders: depth.as_slice(),
                 next: &next,
             };

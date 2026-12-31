@@ -294,7 +294,7 @@ fn stage_into(
         source_root,
         git_selected,
         excluded_source_roots.as_slice(),
-        prune,
+        prune.clone(),
     );
     let started: std::time::Instant = std::time::Instant::now();
     let mut left_out: LeftOut = LeftOut::default();
@@ -302,7 +302,7 @@ fn stage_into(
         source_root,
         candidate_roots.as_slice(),
         excluded_source_roots.as_slice(),
-        prune,
+        prune.clone(),
         &mut left_out,
         ceiling,
     )?;
