@@ -88,6 +88,17 @@
         { "absentPath": ["workspace"], "text": { "file": ".config/file-enforcer/cargo-workspace.toml" } },
       ],
     },
+    // A crate that began as somebody else's code keeps that code's license beside ours. This rule comes after
+    // `cargo-base` and builds on what that one planned.
+    {
+      "kind": "toml-keys",
+      "id": "cargo-license-of-the-adapted-aac-decoder",
+      "manifests": ["package/audio-decode/aac/Cargo.toml"],
+      "edits": [
+        // The code of rusty_aac 2.3.1 is under Apache-2.0 (`LICENSE` in the package), our changes under ours.
+        { "guard": ["package", "license"], "path": ["package", "license"], "value": "Apache-2.0 AND LGPL-3.0-or-later" },
+      ],
+    },
     // Crates that carry Dylint suppression attributes declare the dylint_lib cfg name.
     {
       "kind": "toml-keys",
