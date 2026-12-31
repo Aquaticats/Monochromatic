@@ -534,15 +534,24 @@ fn rail_indices_from_initials<I: Iterator<Item = char>>(initials: I) -> Vec<Rail
     // ```
     let mut label_positions: [HashMap<String, usize>; 6] =
         std::array::from_fn(|_| return HashMap::new());
-    // What:     `char_groups` maps each distinct leading character to its script slot and group position.
-    // Why:      many folders share a first letter,
-    //           so repeated characters skip script detection, decomposition and label lookup.
+    // What:     `ascii_groups` is a direct table from an ASCII leading character to its script slot and group position.
+    // Why:      most folder names start with an ASCII letter,
+    //           so looking them up needs no hashing and repeats skip script detection and label lookup.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const charGroups = new Map<string, [number, number]>();
+    // const asciiGroups: ([number, number] | null)[] = new Array(128).fill(null);
     // ```
-    let mut char_groups: HashMap<char, (usize, usize)> = HashMap::new();
+    let mut ascii_groups: [Option<(usize, usize)>; 128] = [None; 128];
+    // What:     `other_groups` lists each distinct non-ASCII leading character with its script slot and group position.
+    // Why:      non-ASCII initials are few in a folder list,
+    //           and a small linear list avoids hashing every one of them in this hot loop.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const otherGroups: [string, number, number][] = [];
+    // ```
+    let mut other_groups: Vec<(char, usize, usize)> = Vec::new();
     for (at, first) in initials.enumerate() {
         // What:     `u32::try_from(at).unwrap_or(u32::MAX)` converts the list position to the 32-bit
         //           unsigned integer the Kotlin `UInt` list carries, saturating at its largest value.
@@ -553,15 +562,23 @@ fn rail_indices_from_initials<I: Iterator<Item = char>>(initials: I) -> Vec<Rail
         // // number already holds this position
         // ```
         let position: u32 = u32::try_from(at).unwrap_or(u32::MAX);
-        // What:     `char_groups.get(&first)` returns the `(slot, group_at)` pair for a leading character
-        //           already filed earlier.
+        // What:     `known` is the `(slot, group_at)` pair already filed for this leading character, if any.
         // Why:      a repeated leading character appends its position without recomputing anything.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const known = charGroups.get(first);
+        // const known = first < 128 ? asciiGroups[first] : otherGroups.find((e) => e[0] === first);
         // ```
-        if let Some(&(slot, group_at)) = char_groups.get(&first) {
+        let known: Option<(usize, usize)> = if first.is_ascii() {
+            let index: usize = usize::try_from(u32::from(first)).unwrap_or(0);
+            ascii_groups[index]
+        } else {
+            other_groups
+                .iter()
+                .find(|entry| entry.0 == first)
+                .map(|entry| return (entry.1, entry.2))
+        };
+        if let Some((slot, group_at)) = known {
             groups_by_script[slot][group_at].1.push(position);
             continue;
         }
@@ -607,7 +624,19 @@ fn rail_indices_from_initials<I: Iterator<Item = char>>(initials: I) -> Vec<Rail
             }
         };
         groups_by_script[slot][group_at].1.push(position);
-        char_groups.insert(first, (slot, group_at));
+        // What:     a new ASCII character goes into its table slot, and any other character joins `other_groups`.
+        // Why:      later names with the same leading character skip script detection and label lookup.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (first < 128) asciiGroups[first] = [slot, groupAt]; else otherGroups.push([first, slot, groupAt]);
+        // ```
+        if first.is_ascii() {
+            let index: usize = usize::try_from(u32::from(first)).unwrap_or(0);
+            ascii_groups[index] = Some((slot, group_at));
+        } else {
+            other_groups.push((first, slot, group_at));
+        }
     }
     let mut sections: Vec<RailSectionIndices> = Vec::new();
     for (slot, script) in ALL_SCRIPTS.iter().enumerate() {

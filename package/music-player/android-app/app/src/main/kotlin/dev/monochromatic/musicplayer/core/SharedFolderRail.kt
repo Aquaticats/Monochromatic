@@ -77,6 +77,33 @@ data class RailCell(
     val names: List<String>,
 )
 
+// What:     `private class RailCellNames` is a read-only `List<String>` view over the caller's names and one cell's
+//           positions.
+// Why:      Building a new list of 10,000 name references per rail costs time and memory;
+//           reading a name through its stored position keeps one list of references and no copy.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class RailCellNames extends AbstractList<string> {
+//   constructor(source: string[], positions: number[]) { super(); this.source = source; this.positions = positions; }
+//   get size() { return this.positions.length; }
+//   get(index: number) { return this.source[this.positions[index]]; }
+// }
+// ```
+/** A read-only view of one rail cell's names over the caller's complete folder list. */
+private class RailCellNames(
+    /** The caller's complete folder name list. */
+    private val source: List<String>,
+    /** Positions in [source] of this cell's names, in library order. */
+    private val positions: List<UInt>,
+) : java.util.AbstractList<String>() {
+    /** Number of folder names in this cell. */
+    override val size: Int get() = positions.size
+
+    /** Returns the folder name at [index] of this cell. */
+    override fun get(index: Int): String = source[positions[index].toInt()]
+}
+
 // What:     `data class RailSection(val script, val label, val cells)` is one writing-system section of the rail.
 // Why:      Sections are separated by a hairline in the rail, so each carries its own heading and cells.
 //
@@ -121,9 +148,12 @@ fun railFor(names: List<String>): List<RailSection> {
         if (name.isEmpty()) {
             initials.append('\u0000')
         } else {
-            /** Code point of the name's first character, one or two UTF-16 units wide. */
-            val first: Int = name.codePointAt(0)
-            initials.append(name, 0, Character.charCount(first))
+            /** First UTF-16 unit of the name, the start of its leading Unicode scalar. */
+            val first: Char = name[0]
+            initials.append(first)
+            if (first.isHighSurrogate() && name.length > 1) {
+                initials.append(name[1])
+            }
         }
     }
     /** Generated sections whose cells name their members by positions in [names]. */
@@ -137,11 +167,7 @@ fun railFor(names: List<String>): List<RailSection> {
             cells = cells.map { cell ->
                 /** Positions in [names] of the folder names in this cell, in library order. */
                 val positions: List<UInt> = cell.nameIndices
-                RailCell(
-                    key = cell.key,
-                    label = cell.label,
-                    names = positions.map { position -> names[position.toInt()] },
-                )
+                RailCell(key = cell.key, label = cell.label, names = RailCellNames(source = names, positions = positions))
             },
         )
     }
