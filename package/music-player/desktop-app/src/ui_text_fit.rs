@@ -128,18 +128,30 @@ fn overlap(
 }
 
 /// What:
-/// `differ` tells whether two pixels differ enough to count as ink against background.
+/// `luminance` gives a pixel's perceived brightness from its red,
+/// green and blue channels.
 /// Why:
-/// anti-aliasing stays within a few counts;
-/// a glyph stroke is far from the surface colour.
+/// ink stands out from its surface in brightness,
+/// whether the surface is light or dark.
+fn luminance(pixel: [u8; 3]) -> f32 {
+    return 0.299 * f32::from(pixel[0]) + 0.587 * f32::from(pixel[1]) + 0.114 * f32::from(pixel[2]);
+}
+
+/// What:
+/// `differ` tells whether a pixel is ink against its surface.
+/// Why:
+/// a glyph is darker than a light surface or lighter than a dark one,
+/// while a surface beside a rounded icon can be brighter than the icon and is no ink.
 fn differ(
     pixel: [u8; 3],
     background: [u8; 3],
 ) -> bool {
-    return pixel
-        .iter()
-        .zip(background.iter())
-        .any(|(a, b)| return a.abs_diff(*b) > 40);
+    let background_luminance = luminance(background);
+    let pixel_luminance = luminance(pixel);
+    if background_luminance >= 128.0 {
+        return pixel_luminance < background_luminance - 40.0;
+    }
+    return pixel_luminance > background_luminance + 40.0;
 }
 
 /// What:
