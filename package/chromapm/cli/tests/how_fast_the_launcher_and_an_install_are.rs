@@ -67,18 +67,6 @@ use chromapm::toolchain::scope::{
     ScopeKind,
 };
 
-/// Import the JSON value types the fixture builds the plan and lock from.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: object and array literals, then JSON.stringify.
-/// ```
-use serde_json::{
-    Map,
-    Value,
-    json,
-};
-
 /// Import `fs`,
 /// which creates the fixture's directories and writes its files.
 ///
@@ -280,6 +268,24 @@ const MOST_TIMES_THROUGH_A_LAUNCHER: f64 = 6.0;
 const MOST_TIMES_INSTALLING_NOTHING: f64 = 100.0;
 
 /// What:
+/// The text of a plan or a lock that holds the given tool rows.
+/// Why:
+/// Both files have the same frame,
+/// and `json!` calls `unwrap`,
+/// which this crate allows in no test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fileOfTools = (tools: string[]): string => `{"schemaVersion": 1, "tools": {${tools.join(', ')}}}`;
+/// ```
+fn file_of_tools(tools: &[String]) -> String {
+    return format!(
+        r#"{{"schemaVersion": 1, "tools": {{{}}}}}"#,
+        tools.join(", ")
+    );
+}
+
+/// What:
 /// A disposable launcher tree:
 /// a lock whose version matches the installed copy,
 /// the compiled program in that copy,
@@ -344,7 +350,7 @@ impl LauncherFixture {
         let lock_file: PathBuf = directory.path().join("chromapm.lock.json");
         // What: the fixture lock's tool rows by id.
         // Why: the launcher parses every row to find the one pin it compares.
-        let mut tools: Map<String, Value> = Map::new();
+        let mut tools: Vec<String> = Vec::new();
         for number in 0..TOOLS_IN_A_LARGE_LOCK {
             // What: this row's tool id.
             // Why: the record's tool is one of the rows and the others stand for a checkout's rest.
@@ -353,16 +359,11 @@ impl LauncherFixture {
             } else {
                 format!("fixture-tool-{number}")
             };
-            tools.insert(
-                id,
-                json!({"version": LOCKED_VERSION, "route": "cargo-binstall"}),
-            );
+            tools.push(format!(
+                r#""{id}": {{"version": "{LOCKED_VERSION}", "route": "cargo-binstall"}}"#
+            ));
         }
-        let lock_text: String = json!({
-            "schemaVersion": 1,
-            "tools": Value::Object(tools),
-        })
-        .to_string();
+        let lock_text: String = file_of_tools(tools.as_slice());
         fs::write(&lock_file, lock_text).expect("write the launcher fixture lock");
         // What: where the launcher program sits.
         // Why: its own directory holds the record the launcher finds beside itself.
@@ -497,10 +498,10 @@ impl InstallFixture {
         fs::create_dir_all(&table).expect("make the fixture process table");
         // What: the plan's tools by id.
         // Why: the plan and lock must list the same rows in the same order.
-        let mut plan_tools: Map<String, Value> = Map::new();
+        let mut plan_tools: Vec<String> = Vec::new();
         // What: the lock's tools by id.
         // Why: signing the lock renders these rows with their digest.
-        let mut lock_tools: Map<String, Value> = Map::new();
+        let mut lock_tools: Vec<String> = Vec::new();
         // What: the toolchain root inside the fixture home.
         // Why: each planted version directory sits under its tool's id there.
         let toolchain_root: PathBuf = home
@@ -514,24 +515,14 @@ impl InstallFixture {
             let id: String = format!("fixture-tool-{number}");
             // What: this row's plan declaration.
             // Why: a pinned archive row with one declared program.
-            let declaration: Value = json!({
-                "request": format!("github:example/{id}@{LOCKED_VERSION}"),
-                "route": "archive",
-                "bins": [id.clone()],
-            });
-            plan_tools.insert(id.clone(), declaration);
+            plan_tools.push(format!(
+                r#""{id}": {{"request": "github:example/{id}@{LOCKED_VERSION}", "route": "archive", "bins": ["{id}"]}}"#
+            ));
             // What: this row's lock entry.
             // Why: the lock pins the version and records no artifact because nothing is downloaded.
-            let entry: Value = json!({
-                "request": format!("github:example/{id}@{LOCKED_VERSION}"),
-                "version": LOCKED_VERSION,
-                "route": "archive",
-                "bins": [id.clone()],
-                "env": {},
-                "options": {},
-                "artifacts": {},
-            });
-            lock_tools.insert(id.clone(), entry);
+            lock_tools.push(format!(
+                r#""{id}": {{"request": "github:example/{id}@{LOCKED_VERSION}", "version": "{LOCKED_VERSION}", "route": "archive", "bins": ["{id}"], "env": {{}}, "options": {{}}, "artifacts": {{}}}}"#
+            ));
             // What: the installed version directory of this tool.
             // Why: the observer reads the declared program and the completion marker here.
             let version_dir: PathBuf = toolchain_root.join(&id).join(LOCKED_VERSION);
@@ -556,19 +547,11 @@ impl InstallFixture {
         }
         // What: the plan file's text.
         // Why: the built binary parses it as JSONC; plain JSON is valid JSONC.
-        let plan_text: String = json!({
-            "schemaVersion": 1,
-            "tools": Value::Object(plan_tools),
-        })
-        .to_string();
+        let plan_text: String = file_of_tools(plan_tools.as_slice());
         fs::write(work.join(PLAN_FILE_NAME), plan_text).expect("write the fixture plan");
         // What: the unsigned lock file's text.
         // Why: the lock reader takes it and the renderer adds the digest the validator checks.
-        let unsigned_lock: String = json!({
-            "schemaVersion": 1,
-            "tools": Value::Object(lock_tools),
-        })
-        .to_string();
+        let unsigned_lock: String = file_of_tools(lock_tools.as_slice());
         // What: the parsed lock.
         // Why: rendering it adds the digest over its contents.
         let parsed = parse_lock(ScopeKind::Repo, unsigned_lock.as_str(), "fixture lock")
