@@ -41,7 +41,6 @@ use self::shared::{
     PackageLock,
     file_name_bytes,
     holds_git_marker,
-    is_run_record,
     is_wrappers_private,
     listed_entries,
     matches_cache_rule,
@@ -147,7 +146,7 @@ fn push_children(
             child.push(b'/');
         }
         child.extend_from_slice(entry.name.as_slice());
-        if is_wrappers_private(child.as_slice()) || is_run_record(child.as_slice()) {
+        if is_wrappers_private(child.as_slice()) {
             continue;
         }
         pending.push(child);
@@ -217,10 +216,7 @@ pub fn paths_a_copy_may_leave_out(
             }
             continue;
         }
-        if !relative.is_empty()
-            && matches_cache_rule(relative.as_slice())
-            && !is_protected(&state, relative.as_slice())
-        {
+        if !relative.is_empty() && matches_cache_rule(relative.as_slice()) {
             emit(&mut state, relative.as_slice());
             continue;
         }

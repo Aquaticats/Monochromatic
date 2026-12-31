@@ -29,19 +29,6 @@ pub(super) const CACHE_NAMES: [&[u8]; 4] = [b".pnpm-store", b".gradle", b".kotli
 pub(super) const TARGET_CACHE_NAMES: [&[u8]; 2] = [b"incremental", b"zig-global-cache"];
 
 /// What:
-/// Directory names holding the reports of earlier test,
-/// mutation and lint runs.
-/// Why:
-/// Those records are the wrapper's to leave out or copy,
-/// and chromapm names none of them.
-const RUN_RECORD_NAMES: [&[u8]; 4] = [
-    b"mutants.out",
-    b"mutants.out.old",
-    b"playwright-report",
-    b"test-results",
-];
-
-/// What:
 /// The prefix the wrapper gives a private stage container.
 /// Why:
 /// Another add's payload is the wrapper's own state and not package state of this source.
@@ -205,54 +192,17 @@ pub(super) fn is_wrappers_private(relative: &[u8]) -> bool {
 }
 
 /// What:
-/// Whether a relative path is a run record the wrapper keeps.
+/// Whether a relative directory path matches a store or cache rule.
 /// Why:
-/// The wrapper leaves those out or copies them by its own answer,
-/// never this command's.
-pub(super) fn is_run_record(relative: &[u8]) -> bool {
-    let name: &[u8] = file_name_bytes(relative);
-    if is_named(name, &RUN_RECORD_NAMES) {
-        return true;
-    }
-    let components: Vec<&[u8]> = relative.split(|byte| return *byte == b'/').collect();
-    let Some(last) = components.last() else {
-        return false;
-    };
-    if *last == b".monochromatic"
-        && components[..components.len() - 1].contains(&b"node_modules".as_slice())
-    {
-        return true;
-    }
-    if components.len() >= 2 {
-        let parent: &[u8] = components[components.len() - 2];
-        if (*last == b"cache" && parent == b".serena")
-            || (*last == b"verification" && parent == b"target")
-        {
-            return true;
-        }
-    }
-    return false;
-}
-
-/// What:
-/// Whether a relative directory path matches a store,
-/// cache or target-cache rule.
-/// Why:
-/// One scan of the components answers every name those rules compare.
+/// One scan of the components answers every name those rules compare;
+/// a target folder's own caches are found by the Cargo scan.
 pub(super) fn matches_cache_rule(relative: &[u8]) -> bool {
-    let mut below_target: bool = false;
     for (index, component) in relative.split(|byte| return *byte == b'/').enumerate() {
         if is_named(component, &CACHE_NAMES) {
             return true;
         }
         if component == b".cache" && index > 0 {
             return true;
-        }
-        if below_target && is_named(component, &TARGET_CACHE_NAMES) {
-            return true;
-        }
-        if component == b"target" {
-            below_target = true;
         }
     }
     return false;

@@ -1529,8 +1529,9 @@ llama-cpu-cli \
   A Cargo `target` folder stays in the copy and only the parts named inside it are left out.
   It leaves the root `.cache`,
   other checkouts,
-  the wrapper's stage and trash,
-  run records and every tracked path and its folders alone;
+  the wrapper's stage and trash and every tracked path and its folders alone;
+  a cache inside a run record still matches the cache rule,
+  while run records themselves stay the wrapper's own leave-out;
   the tracked paths come from the caller's file
   (`git ls-files -z --full-name`),
   because chromapm asks Git nothing.

@@ -11,7 +11,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! state.tracked = readTrackedPaths(file);
-//! readCargoFiles(state); // throws naming a manifest or lock it could not read
+//! readCargoFiles(state); // skips an unreadable manifest, throws on an unreadable lock
 //! ```
 
 /// Imports `BTreeSet` for the package and version sets one lock names.
@@ -227,7 +227,8 @@ fn quoted_value(
 /// Reads each tracked `Cargo.toml` and `Cargo.lock`,
 /// and records every lock beside a manifest.
 /// Why:
-/// A manifest or lock the command needs that cannot be read is a one-line failure.
+/// An unreadable manifest leaves its package alone,
+/// while a lock the command needs that cannot be read is a one-line failure.
 pub(super) fn read_cargo_files(state: &mut LeavesOut) -> Result<(), String> {
     let tracked: Vec<Vec<u8>> = state.tracked.clone();
     for relative in &tracked {
