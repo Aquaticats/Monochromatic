@@ -21,8 +21,10 @@ mod seek;
 use crate::opus::RATE;
 pub use header::OpusHeader;
 use oxideav_opus::{
+    MAX_FRAME_BYTES,
     MAX_AUDIO_PACKET_BYTES_PER_STREAM,
     OpusPacket,
+    OpusTocByte,
 };
 use page::{
     Page,
@@ -72,10 +74,20 @@ impl Packet {
     /// In TypeScript,
     /// `duration = frameCount * frameTenthsMs * rate / 10000`.
     pub(crate) fn parse(data: Vec<u8>) -> io::Result<Self> {
-        let parsed = OpusPacket::parse(&data).map_err(|_| return invalid("Invalid Opus packet"))?;
         // RFC 6716 section 3.2.5 caps the packet at 120 ms, or 1,200 tenths.
         const TENTHS_PER_SECOND: u32 = 10_000;
-        let tenths = u32::from(parsed.toc.frame_size_tenths_ms) * parsed.frame_count() as u32;
+        // Code zero packs exactly one frame. Check its byte limit here to avoid a
+        // short-lived vector of frame references in the common one-frame case.
+        let tenths = match data.split_first() {
+            Some((&toc, body)) if toc & 3 == 0 && body.len() <= MAX_FRAME_BYTES => {
+                u32::from(OpusTocByte::from_byte(toc).frame_size_tenths_ms)
+            }
+            _ => {
+                let parsed = OpusPacket::parse(&data)
+                    .map_err(|_| return invalid("Invalid Opus packet"))?;
+                u32::from(parsed.toc.frame_size_tenths_ms) * parsed.frame_count() as u32
+            }
+        };
         let decoded_frames = tenths * RATE / TENTHS_PER_SECOND;
         // The page timestamp applies to its last finished packet. Time them together.
         return Ok(Self {
@@ -296,7 +308,7 @@ impl<R: Read> OpusReader<R> {
             ));
         }
         let mut body = page.body.as_slice();
-        let mut packets = VecDeque::new();
+        let mut packets = VecDeque::with_capacity(page.laces.len());
         for &lace in &page.laces {
             let size = usize::from(lace);
             if self.partial.len() + size > MAX_AUDIO_PACKET_BYTES_PER_STREAM {

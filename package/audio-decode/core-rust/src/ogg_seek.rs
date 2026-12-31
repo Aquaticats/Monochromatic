@@ -175,7 +175,7 @@ impl<R: Read + Seek> OpusReader<R> {
             return Ok(self.duration);
         }
         // Always restore the next page's cursor before propagating a probe error.
-        let result = self.tail_granule(start, end);
+        let result = self.tail_granule(start.max(saved), end);
         self.pages.input.seek(SeekFrom::Start(saved))?;
         let Some(last) = result? else {
             return Ok(None);
