@@ -1468,8 +1468,8 @@ and [`PermissionsPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/Per
 Settings ends with an About group whose last row,
 Licenses,
 opens the license notices of the app.
-The text is the APK asset `THIRD-PARTY-LICENSES.txt`,
-and it carries Roboto Flex's SIL Open Font License 1.1 with the bundled font.
+The text is the APK asset `THIRD-PARTY-LICENSES.txt`;
+the release notices carry Roboto Flex's SIL Open Font License 1.1 with the bundled font.
 `ThirdPartyLicensesAssetTask` in [`app/build.gradle.kts`](app/build.gradle.kts) packs it into every variant:
 the file from `pants --no-pantsd export-codegen //package/music-player/android-app:notices` when
 `app/build/third-party-licenses/THIRD-PARTY-LICENSES.txt` exists,
