@@ -1149,7 +1149,7 @@ pub(super) fn hybrid_impl(
             //       for (let n = 9; n < 18; n++) samp[n] = -0;
             //     } else {
             // ```
-            // **D21** — a silent subband costs no dot products. Lines that are all
+            // The **D21** rule says a silent subband costs no dot products. Lines that are all
             // ±0.0 give every accumulator exactly +0.0 (`+0 + ±0 == +0` under
             // round-to-nearest), so the windowed samples are +0.0 except the negated
             // mirror `17 - n` (n < 9), which is -0.0; the tail becomes +0.0. Writing
@@ -1185,7 +1185,7 @@ pub(super) fn hybrid_impl(
                 //     // D3: compute 18 rows, mirror the other 18.
                 //     // D6: lane = output, k accumulates in order.
                 // ```
-                // **D3** — half the dot products are free. The kernel has two exact
+                // The **D3** rule says half the dot products are free. The kernel has two exact
                 // symmetries, and they hold BIT-EXACTLY in the stored f32 tables
                 // (pinned by `imdct_kernel_symmetries_are_bit_exact`):
                 //
@@ -1195,9 +1195,9 @@ pub(super) fn hybrid_impl(
                 // Because IEEE multiplication and round-to-nearest-even are both
                 // sign-symmetric, `Σ lines[k]·(−c[k])` is EXACTLY `−Σ lines[k]·c[k]`.
                 // So the mirrored output is bit-identical to computing its own dot
-                // product, not an approximation of it — 36×18 MACs become 18×18.
+                // product, not an approximation of it: 36×18 MACs become 18×18.
                 //
-                // **D6** — those 18 dot products now run 8-wide with the OUTPUT index
+                // The **D6** rule says those 18 dot products now run 8-wide with the OUTPUT index
                 // as the lane, so each still accumulates over `k` in the original
                 // order and the result is bit-identical (not merely close).
                 // What:

@@ -180,7 +180,7 @@ fn hybrid_reference(
                     _ => 0,
                 }
             };
-            // **D3** — half the dot products are free. The kernel has two exact
+            // The **D3** rule says half the dot products are free. The kernel has two exact
             // symmetries, and they hold BIT-EXACTLY in the stored f32 tables
             // (pinned by `imdct_kernel_symmetries_are_bit_exact`):
             //
@@ -190,9 +190,9 @@ fn hybrid_reference(
             // Because IEEE multiplication and round-to-nearest-even are both
             // sign-symmetric, `Σ lines[k]·(−c[k])` is EXACTLY `−Σ lines[k]·c[k]`.
             // So the mirrored output is bit-identical to computing its own dot
-            // product, not an approximation of it — 36×18 MACs become 18×18.
+            // product, not an approximation of it: 36×18 MACs become 18×18.
             //
-            // **D6** — those 18 dot products now run 8-wide with the OUTPUT index
+            // The **D6** rule says those 18 dot products now run 8-wide with the OUTPUT index
             // as the lane, so each still accumulates over `k` in the original
             // order and the result is bit-identical (not merely close).
             let mut dp = [0f32; 24];
@@ -496,7 +496,8 @@ fn hybrid_dense(
 /// What:
 ///     The **D3** corpus-gap closer.
 /// The 15-stream decode corpus covers long and short blocks (15-37% short) but shows MIXED blocks at 0.0% on every
-/// stream — LAME simply never emits them,
+/// stream,
+///     LAME simply never emits them,
 /// so no LAME-sourced corpus can reach that path.
 /// Rather than claim coverage we do not have,
 /// the mixed case (and every other block type) is gated directly against the dense oracle here,
@@ -628,7 +629,8 @@ fn imdct36_scalar_matches_serial() {
 /// What:
 ///     The **D3** gate.
 /// The half-work IMDCT is bit-identical ONLY because these four
-/// symmetries hold exactly in the stored f32 tables — not merely to within a tolerance.
+/// symmetries hold exactly in the stored f32 tables,
+///     not merely to within a tolerance.
 /// If the table generation is ever changed (different argument form,
 /// f32 math instead of f64,
 /// a fast-cos),
