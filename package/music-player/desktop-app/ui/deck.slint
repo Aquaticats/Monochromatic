@@ -748,43 +748,35 @@ export component TransportDeck inherits Rectangle {
     // Width of the unfilled part, never negative.
     property <length> unfilled-w: max(0px, root.slider-x + root.slider-w - root.unfilled-x);
 
-    // Filled part of the track; its right end is square next to the thumb gap.
+    // Filled part of the track: round at the start and a small corner next to the handle, as Material's slider.
     seek-filled := Rectangle {
         x: root.slider-x;
         y: root.track-y;
         width: root.filled-w;
         height: root.track-h;
-        border-radius: root.track-h / 2;
+        border-top-left-radius: root.track-h / 2;
+        border-bottom-left-radius: root.track-h / 2;
+        border-top-right-radius: 2px;
+        border-bottom-right-radius: 2px;
         background: Theme.primary;
     }
-    // Square cover over the rounded right end of the filled part.
-    Rectangle {
-        x: root.slider-x + root.filled-w - min(root.filled-w, root.track-h / 2);
-        y: root.track-y;
-        width: min(root.filled-w, root.track-h / 2);
-        height: root.track-h;
-        background: Theme.primary;
-    }
-    // Unfilled part of the track, rounded on the right end only.
+    // Unfilled part of the track, with a small corner next to the handle and a round end at the track end.
+    // Material's slider draws it only while it is wider than half the track height, so it takes no square rest at the end.
     seek-unfilled := Rectangle {
         x: root.unfilled-x;
         y: root.track-y;
-        width: root.unfilled-w;
+        width: root.unfilled-w > root.track-h / 2 ? root.unfilled-w : 0px;
         height: root.track-h;
-        border-radius: root.track-h / 2;
-        background: Theme.secondary-container;
-    }
-    // Square cover over the rounded left end of the unfilled part.
-    Rectangle {
-        x: root.unfilled-x;
-        y: root.track-y;
-        width: min(root.unfilled-w, root.track-h / 2);
-        height: root.track-h;
+        border-top-left-radius: 2px;
+        border-bottom-left-radius: 2px;
+        border-top-right-radius: root.track-h / 2;
+        border-bottom-right-radius: root.track-h / 2;
         background: Theme.secondary-container;
     }
     // Dot at the track end that marks the remaining length, drawn in the primary role as in the capture.
+    // It goes with the unfilled part: Material's slider hides both once the part is no wider than half the track height.
     Rectangle {
-        visible: root.unfilled-w > 0px;
+        visible: root.unfilled-w > root.track-h / 2;
         x: root.slider-x + root.slider-w - 10px;
         y: root.track-y + 6px;
         width: 4px;
