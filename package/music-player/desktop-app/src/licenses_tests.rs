@@ -250,6 +250,10 @@ fn the_notices_script_finds_its_files_under_a_path_with_a_space() {
             fixture_repository.join("package/third-party-notices/core/src/android-section.ts"),
         ),
         (
+            package.join("../../third-party-notices/core/src/application-notices.ts"),
+            fixture_repository.join("package/third-party-notices/core/src/application-notices.ts"),
+        ),
+        (
             package.join("../../third-party-notices/core/src/cargo-runner.ts"),
             fixture_repository.join("package/third-party-notices/core/src/cargo-runner.ts"),
         ),

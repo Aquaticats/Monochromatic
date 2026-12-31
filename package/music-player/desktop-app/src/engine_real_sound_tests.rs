@@ -137,7 +137,7 @@ mod private_sound_server {
                     ),
                 );
                 let engine = Engine::spawn(notifier, None, move |update| {
-                    let line = match update {
+                    let update_line = match update {
                         Update::Playing(true) => Some("playing:true".to_string()),
                         Update::Playing(false) => Some("playing:false".to_string()),
                         Update::Position(secs) => Some(format!("position:{secs}")),
@@ -149,7 +149,7 @@ mod private_sound_server {
                         Update::PlayUnheard => Some("unheard".to_string()),
                         _ => None,
                     };
-                    if let Some(line) = line {
+                    if let Some(line) = update_line {
                         drop(tx.send(line));
                     }
                 });
