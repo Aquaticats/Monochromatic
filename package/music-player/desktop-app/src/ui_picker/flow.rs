@@ -27,7 +27,7 @@ const MIN_WIDTH: f32 = 48.0;
 /// Height of a name row.
 pub(crate) const NAME_HEIGHT: f32 = 48.0;
 /// The gap above every heading but the first.
-const SECTION_GAP: f32 = 16.0;
+pub(crate) const SECTION_GAP: f32 = 16.0;
 
 /// What the lines are broken from.
 #[derive(Clone, Copy, Debug)]
@@ -168,6 +168,24 @@ impl Flow {
             Err(line) => line,
         };
         return after.saturating_sub(1);
+    }
+
+    /// Top edge of the line that holds `row`,
+    /// rounded as the window rounds it.
+    /// What:
+    /// `row_top` answers the drawn top of the line of this row within the whole content.
+    /// Why:
+    /// the rail follow needs where a cell's heading and its last name are drawn without building the rows.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function rowTop(row: number): number { return Math.round(lineTops[lineOf(row)]); }
+    /// ```
+    pub(crate) fn row_top(
+        &self,
+        row: usize,
+    ) -> f32 {
+        return self.line_tops[self.line_of(row)].round();
     }
 
     /// The rows of every line that crosses the stretch from `top` to `bottom`,
