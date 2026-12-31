@@ -224,11 +224,18 @@ pub(super) fn entropy<S>(
     };
     // What: sum the bit budgets of every coded granule and channel.
     // Why: each `part2_3_length` is the bits that granule's scalefactors plus Huffman data occupy.
-    let part2_3_bits: usize = si.granules[..granules]
-        .iter()
-        .flat_map(|g| return &g[..channels])
-        .map(|g| return usize::from(g.part2_3_length))
-        .sum();
+    let mut part2_3_bits = 0usize;
+    // What: visit every granule in the frame.
+    // Why: every granule contributes its coded channels' bit lengths to the frame total.
+    for granule_info in &si.granules[..granules] {
+        // What: visit every coded channel of this granule.
+        // Why: only `channels` of the two side-info slots are present in a mono frame.
+        for channel_info in &granule_info[..channels] {
+            // What: add this channel's declared bit budget to the frame total.
+            // Why: the sum is compared with the bytes this frame can reach before decoding starts.
+            part2_3_bits += usize::from(channel_info.part2_3_length);
+        }
+    }
     // What: check that those bit budgets fit the bytes this frame can reach: its own main data plus `main_data_begin`.
     // Why: a frame claiming more bits than it can address is malformed and refused whole.
     if part2_3_bits > (frame_main_data.len() + usize::from(si.main_data_begin)) * 8 {
@@ -291,10 +298,14 @@ pub(super) fn entropy<S>(
             // one's `part2_3_length`s say it ends.
             // What: sum this granule's declared bit lengths across its coded channels.
             // Why: the bit position must advance over its bits even when they were not decoded.
-            let len: usize = si.granules[gr][..channels]
-                .iter()
-                .map(|g| return usize::from(g.part2_3_length))
-                .sum();
+            let mut len = 0usize;
+            // What: visit every coded channel of this concealed granule.
+            // Why: its declared length is the sum of its channels' part2_3 budgets.
+            for channel_info in &si.granules[gr][..channels] {
+                // What: add this channel's declared bit length.
+                // Why: the bit position must advance over the whole granule even while concealed.
+                len += usize::from(channel_info.part2_3_length);
+            }
             // What: check whether this concealed granule extends past the missing prefix into real main data.
             // Why: its tail starts inside `main`, so the next granule starts at `len - missing_bits`.
             if len >= missing_bits {
@@ -335,7 +346,11 @@ pub(super) fn entropy<S>(
             let part2_3_start = bit_pos;
             // What: pass granule 0's scalefactors when reading granule 1, otherwise no previous record.
             // Why: MPEG-1 `scfsi` lets granule 1 copy flagged band groups from granule 0.
-            let prev = (gr == 1).then(|| return &scalefac[0][ch]);
+            let prev = if gr == 1 {
+                Some(&scalefac[0][ch])
+            } else {
+                None
+            };
             // What: read this channel's scalefactors and advance the shared bit position.
             // Why: the Huffman stage reads its bits from where the scalefactors ended.
             let sf = scalefactors::decode(main, &mut bit_pos, header, &si, gr, ch, prev);
