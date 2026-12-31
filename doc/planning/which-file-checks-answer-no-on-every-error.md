@@ -24,6 +24,15 @@ or goes on without something it needed.
 A search among several candidates that skips what it cannot use is right.
 So is a check whose caller tries the path right after and reports that error.
 
+## What follows
+
+No check destroys something that cannot be made again,
+and no run is known in which one of them went wrong.
+What the wrong ones cost is a false reason in a message,
+or a file that is made again.
+So nobody goes through them for their own sake:
+whoever changes one of these files next gives its check the small change named here.
+
 ## Command D re-run
 
 Command D of [issue 619](https://github.com/Aquaticats/Monochromatic/issues/619)
@@ -57,24 +66,7 @@ now prints 85 declarations under `package/` with `*.ts` and not `*.test.ts`.
   and `package/pi-plugin/bash-poke/src/shell-resolution.ts`.
   Their probe code did not change.
 
-## Wrong checks with a loss
-
-### `package/upstream-fork/conf/src/file-io.ts:103` `pathExists`
-
-- Uses `existsSync`,
-  so every failure is false.
-- Caller:
-  `store-file.ts:216` exposes `fileExists()`,
-  and `conf.ts:550` calls `writeStore(nullRecord())` when it is false.
-- Effect:
-  an unreadable existing config path is treated as absent
-  and overwritten with an empty store.
-- Shown:
-  `conf pathExists(loop)=false` on the loop fixture.
-- Smallest change:
-  use `lstat` or `stat` in a `try`
-  and return false only when `errorCodeIn({ error, codes: new Set(['ENOENT', 'ENOTDIR']) })` is true.
-  Rethrow other errors.
+## Wrong checks
 
 ### `package/ssg/aquati.cat/src/image/convert.ts:53` `fileExists`
 
@@ -351,7 +343,23 @@ now prints 85 declarations under `package/` with `*.ts` and not `*.test.ts`.
   return false only for `errorCodeIn` with `ENOENT` and `ENOTDIR`.
   Throw a tooling error carrying the caught error for other codes.
 
-## Wrong check without a loss
+## Wrong checks whose answer does no harm
+
+### `package/upstream-fork/conf/src/file-io.ts:103` `pathExists`
+
+- Uses `existsSync`,
+  so every failure is false.
+- Caller:
+  `conf.ts` writes an empty store when a watched file is not there.
+- Effect:
+  none.
+  `createConf` reads the file first,
+  and that read throws on every failure but a missing file.
+- Shown with `createConf({ watch: true })` and a stored value,
+  after the first version of this page had called it the worst case:
+  a folder with mode 0 and a file with mode 0 ended in `EACCES`,
+  a loop of links in `ELOOP`,
+  and the stored value and the link stood unchanged.
 
 ### `package/pi-shared/subagent-driver/src/worktrees-of-a-finished-branch.ts:145` `folderIsThere`
 
