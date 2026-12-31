@@ -78,7 +78,10 @@ fn open_track(
     if let Some(file) = held {
         // A small recording can become wholly resident while reading the first
         // block. Its tail now costs no drive access and can provide a duration.
-        if partial && let Track::Flac(flac) = track.as_mut() && file.is_whole() {
+        if partial
+            && let Track::Flac(flac) = track.as_mut()
+            && file.is_whole()
+        {
             flac.recover_duration()?;
         }
         let seconds = track.duration_secs();
