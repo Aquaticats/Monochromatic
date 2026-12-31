@@ -5,6 +5,10 @@ import {
   tagged,
 } from '@monochromatic-dev/logger-core/ts';
 
+import {
+  gitRevList,
+  NO_REV_LIST,
+} from './rev-list.ts';
 import { spawnResult, } from './spawn.ts';
 
 /**
@@ -100,26 +104,24 @@ export async function partialCommitCount(
   }
 
   /**
-   Captured `rev-list --count --all` output and exit code.
+   Captured `rev-list --count --all` listing, or {@link NO_REV_LIST} when git
+   gave no usable answer.
    */
-  const {
-    stdout,
-    exitCode,
-  } = await spawnResult({
-    command: 'git',
+  const stdout = await gitRevList({
+    clonePath,
     args: [
-      '-C',
-      clonePath,
-      'rev-list',
       '--count',
       '--all',
     ],
   },);
+  if (stdout === NO_REV_LIST)
+    return NO_TREE0;
   /**
-   Parsed commit count across all refs.
+   Parsed commit count across all refs; an unparseable listing leaves the
+   count unknown.
    */
   const count = Math.trunc(Number(stdout,),);
-  if ((exitCode !== 0) || (!Number.isFinite(count,)))
+  if (!Number.isFinite(count,))
     return NO_TREE0;
   rl.debug(`tree:0 commit count: ${String(count,)}`,);
   return {
@@ -134,27 +136,25 @@ export async function partialCommitCount(
  
  @param clonePath - bare blobless clone directory
  
- @returns number of object lines carrying a path
+ @returns number of object lines carrying a path, or {@link NO_REV_LIST} when
+   git failed or printed nothing
  */
-export async function countPathObjects({ clonePath, }: { readonly clonePath: string; },): Promise<number> {
+export async function countPathObjects(
+  { clonePath, }: { readonly clonePath: string; },
+): Promise<number | typeof NO_REV_LIST> {
   /**
-   Captured `rev-list --objects --all` listing and exit code.
+   Captured `rev-list --objects --all` listing, or {@link NO_REV_LIST} when git
+   gave no usable answer.
    */
-  const {
-    stdout,
-    exitCode,
-  } = await spawnResult({
-    command: 'git',
+  const stdout = await gitRevList({
+    clonePath,
     args: [
-      '-C',
-      clonePath,
-      'rev-list',
       '--objects',
       '--all',
     ],
   },);
-  if ((exitCode !== 0) || (stdout === ''))
-    return 0;
+  if (stdout === NO_REV_LIST)
+    return NO_REV_LIST;
   return stdout
     .split('\n',)
     .filter(function hasPath(line,) {
@@ -175,7 +175,8 @@ export async function countPathObjects({ clonePath, }: { readonly clonePath: str
  
  @param signal - abort signal enforcing the wall-clock budget
  
- @returns churn counts, or {@link NO_CHURN} when unsupported
+ @returns churn counts, or {@link NO_CHURN} when the clone fails or its
+   path-object listing is unavailable
  
  @example
  ```ts
@@ -228,9 +229,14 @@ export async function partialChurn(
   }
 
   /**
-   Distinct path-bearing objects across all history.
+   Distinct path-bearing objects across all history; an unknown count yields
+   {@link NO_CHURN} rather than a churn factor of zero.
    */
   const distinctPathObjects = await countPathObjects({ clonePath, },);
+  if (distinctPathObjects === NO_REV_LIST) {
+    rl.debug('churn path object count not known',);
+    return NO_CHURN;
+  }
 
   /**
    Files present at the tip, the churn denominator.
