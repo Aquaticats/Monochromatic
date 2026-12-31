@@ -21,6 +21,7 @@
 import type {
   AlpineTestLeg,
   DesktopLeg,
+  DesktopPlatform,
   MuslLeg,
   Platform,
   WindowsTestLeg,
@@ -144,11 +145,14 @@ export const PLATFORMS: readonly Platform[] = [
   },
   {
     // The Mac file of a release is built on a Namespace machine, the same macOS 15 Sequoia the GitHub runner had:
-    // D186 of package/music-player/design/decisions.md.
+    // D186 of package/music-player/design/decisions.md. While PUSH_CHECKS_ON_GITHUB_MACHINES is true it takes GitHub's
+    // arm64 macos-15 instead, free for this public repository, so a release starts no Namespace machine; the two runner
+    // labels differ, so their caches stay apart (GitHub's GitHub-hosted runners reference, read 2026-12-31).
     id: MACOS_PLATFORM_ID,
     family: 'desktop',
     artifact: 'asset-macos-arm64',
     releaseFiles: ['macos-arm64.dmg',],
+    githubRunner: 'macos-15',
     leg: {
       os: 'macos',
       arch: 'arm64',
@@ -356,9 +360,28 @@ export type DesktopHost = {
 };
 
 /**
+ One desktop platform's leg, with the runner its job claims on this run.
+
+ @param platform - the desktop platform
+
+ @param onGitHubMachines - whether PUSH_CHECKS_ON_GITHUB_MACHINES sends it to GitHub's runner
+
+ @returns the leg with the chosen runner
+ */
+function desktopLegOf(platform: DesktopPlatform, onGitHubMachines: boolean,): DesktopLeg {
+  if (onGitHubMachines && (platform.githubRunner !== undefined)) {
+    return {
+      ...platform.leg,
+      runner: platform.githubRunner,
+    };
+  }
+  return platform.leg;
+}
+
+/**
  Group only the requested targets by native runner.
 
- @param platforms - Selected records
+ @param options - selected records and whether PUSH_CHECKS_ON_GITHUB_MACHINES is true
 
  @returns One entry per runner with the target and its checks together
 
@@ -366,10 +389,18 @@ export type DesktopHost = {
 
  @example
  ```ts
- const hosts = desktopHosts(PLATFORMS,);
+ const hosts = desktopHosts({ platforms: PLATFORMS, },);
  ```
  */
-export function desktopHosts(platforms: readonly Platform[],): readonly DesktopHost[] {
+export function desktopHosts(
+  {
+    platforms,
+    onGitHubMachines = false,
+  }: {
+    readonly platforms: readonly Platform[];
+    readonly onGitHubMachines?: boolean;
+  },
+): readonly DesktopHost[] {
   /**
    Partial selections sharing the same host, in platform table order.
    */
@@ -380,9 +411,13 @@ export function desktopHosts(platforms: readonly Platform[],): readonly DesktopH
       || (platform.id === LINUX_X64_PLATFORM_ID))
       continue;
     /**
+     The leg with the runner this run's job claims.
+     */
+    const leg = platform.family === 'desktop' ? desktopLegOf(platform, onGitHubMachines,) : platform.leg;
+    /**
      The runner label identifies one OS and CPU in the platform table.
      */
-    const { runner, } = platform.leg;
+    const { runner, } = leg;
     /**
      Preserve any other toolchain already selected on this runner.
      */
@@ -402,13 +437,13 @@ export function desktopHosts(platforms: readonly Platform[],): readonly DesktopH
      */
     const target = platform.family === 'musl'
       ? {
-        ...platform.leg,
+        ...leg,
         smoke_arch: platform.alpineTest
           .arch,
       }
       : {
         ...windows,
-        ...platform.leg,
+        ...leg,
       };
     hosts.set(
       runner,
@@ -426,18 +461,26 @@ export function desktopHosts(platforms: readonly Platform[],): readonly DesktopH
 
  A leg carries no identifier, so each leg is exactly the YAML entry it replaced.
 
- @param platforms - The run's selection
+ @param options - the run's selection and whether PUSH_CHECKS_ON_GITHUB_MACHINES is true
 
  @returns the matrix legs, in {@link PLATFORMS} order
 
  @example
  ```ts
- const legs = desktopLegs(PLATFORMS,);
+ const legs = desktopLegs({ platforms: PLATFORMS, },);
  ```
  */
-export function desktopLegs(platforms: readonly Platform[],): readonly DesktopLeg[] {
+export function desktopLegs(
+  {
+    platforms,
+    onGitHubMachines = false,
+  }: {
+    readonly platforms: readonly Platform[];
+    readonly onGitHubMachines?: boolean;
+  },
+): readonly DesktopLeg[] {
   return platforms.flatMap(function legOf(platform: Platform,) {
-    return (platform.family === 'desktop') ? [platform.leg,] : [];
+    return (platform.family === 'desktop') ? [desktopLegOf(platform, onGitHubMachines,),] : [];
   },);
 }
 

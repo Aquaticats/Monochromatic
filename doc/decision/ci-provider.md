@@ -206,6 +206,13 @@ What stays on GitHub's machines:
   while the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`.
   That is the way back when Namespace is down or the month's minutes are used up:
   `gh variable set PUSH_CHECKS_ON_GITHUB_MACHINES --body true`.
+  The music player's Windows and Mac test workflow follows it too:
+  Windows takes GitHub's `windows-2025`,
+  the Mac takes GitHub's arm64 `macos-15` when started by hand,
+  and the Mac job does not start on the nightly schedule.
+  A release of the player takes GitHub's arm64 `macos-15` for its Mac leg too.
+  The nightly check records no pass for the skipped Mac,
+  so the first night after the variable is cleared runs both systems.
 
 What it costs:
 the plan holds 160 Linux processors at once and 250,000 unit minutes a month,
