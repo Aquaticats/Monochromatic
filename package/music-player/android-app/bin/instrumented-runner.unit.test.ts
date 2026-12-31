@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
-import { readFileSync, } from 'node:fs';
+import { readdirSync, readFileSync, } from 'node:fs';
 import { join, } from 'node:path';
 import test, { afterEach, } from 'node:test';
 
 import {
   checkInstrumentationResult,
+  FULL_SUITE_CLASSES,
+  instrumentationArguments,
   parseContentQueryNames,
   parseInstrumentationOutput,
   requireGrantedPermission,
@@ -149,4 +151,31 @@ test('rejects a package dump where the media permission is not granted', () => {
   );
   const granted = `  ${MEDIA_PERMISSION}: granted=true, flags=[USER_SENSITIVE_WHEN_GRANTED]`;
   requireGrantedPermission({ packageDump: granted, },);
+});
+
+test('requests raw status records for both the full suite and a named class', () => {
+  const selected = FULL_SUITE_CLASSES[0];
+  const full = instrumentationArguments();
+  const named = instrumentationArguments(selected,);
+  for (const args of [full, named,]) {
+    assert.ok(args.includes('-w',),);
+    assert.ok(args.includes('-r',),);
+  }
+  assert.ok(!full.includes('-e',),);
+  assert.deepEqual(named.slice(-4, -1,), ['-e', 'class', selected,],);
+  assert.equal(full.at(-1,), named.at(-1,),);
+});
+
+test('checks each installed instrumentation class against the current test sources', () => {
+  const packageName = 'dev.monochromatic.musicplayer';
+  const directory = join(import.meta.dirname, '../app/src/androidTest/kotlin', ...packageName.split('.',),);
+  const files = readdirSync(directory,);
+  const classes = files
+    .filter(function isTest(file,) {
+      return file.endsWith('Test.kt',);
+    },)
+    .map(function fullyQualified(file,) {
+      return `${packageName}.${file.slice(0, -'.kt'.length,)}`;
+    },);
+  assert.deepEqual([...FULL_SUITE_CLASSES,].sort(), classes.sort(),);
 });

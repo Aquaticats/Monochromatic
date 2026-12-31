@@ -1191,6 +1191,7 @@ adhoc_tool(
         "ANDROID_HOME",
         "ANDROID_NDK_HOME",
         "ANDROID_SERIAL",
+        "ANDROID_ADB_SERVER_PORT",
         "FORBIDDEN_STRINGS_RULES",
         "JAVA_HOME",
         "PNPM_CONFIG_STORE_DIR",
@@ -1229,6 +1230,34 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
+)
+
+# Check the host runner and its tests independently of Gradle and a connected device.
+adhoc_tool(
+    name="lint.types",
+    runnable="//:node",
+    args=[
+        "../../monorepo-task/core-exec/src/tsrs-filter.ts",
+        "--ignoreConfig",
+        "--noEmit",
+        "--allowImportingTsExtensions",
+        "--module",
+        "nodenext",
+        "--target",
+        "esnext",
+        "--types",
+        "node",
+        "bin/instrumented-runner.ts",
+        "bin/instrumented-runner.unit.test.ts",
+    ],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME"],
+    timeout=900,
+    log_output=True,
 )
 
 # task //package/music-player/android-app:lint:android
