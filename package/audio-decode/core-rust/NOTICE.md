@@ -1,0 +1,31 @@
+# FFmpeg source notices
+
+Music Player's Rust audio library adapts the following sources from FFmpeg `n9.1`
+(commit `74e4393595cf2b5857f0da925c4e0dd74ea306e5`).
+The Rust translations started on 2026-12-31.
+The original files grant the GNU Lesser General Public License version 2.1 or later.
+The port uses the version 3 or later option.
+
+- `libavformat/matroskadec.c`,
+  copyright (c) 2003-2008 The FFmpeg Project.
+- `libavformat/matroska.c`,
+  copyright (c) 2003-2004 The FFmpeg project.
+- `libavformat/wavdec.c`,
+  copyright (c) 2001,
+  2002 Fabrice Bellard and (c) 2009 Daniel Verkamp.
+- `libavformat/riffdec.c`,
+  copyright (c) 2000 Fabrice Bellard.
+- `libavformat/pcm.c`,
+  copyright (c) 2003 Fabrice Bellard.
+- `libavcodec/pcm.c`,
+  copyright (c) 2001 Fabrice Bellard.
+- `libavcodec/flac.c`,
+  copyright (c) 2009 Justin Ruggles.
+- `libavcodec/flacdec.c` and `libavcodec/flacdata.c`,
+  copyright (c) 2003 Alex Beregszaszi.
+- `libavcodec/flacdsp_template.c`,
+  copyright (c) 2012 Mans Rullgard.
+
+The [LGPL](LICENSES/LGPL-3.0-or-later.txt) and [GPL](LICENSES/GPL-3.0-or-later.txt) texts accompany the port.
+There is no warranty,
+including any implied warranty of merchantability or fitness for a particular purpose.
