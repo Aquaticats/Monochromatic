@@ -6,33 +6,7 @@
 //!  Keeping these helpers beside the stand-in keeps its main program small and
 //!  avoids starting Node or shell programs in Rust tests.
 /// Import the serde derive that reads the scripted answer file.
-///
-/// What:
-///     `Deserialize` derives the JSON reader for a record type;
-///     its sibling `Serialize` writes JSON,
-///     which the reader does not need.
-/// Why:
-///     the stand-in reads its scripted rules and counters from JSON files.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.parse(readFileSync(answersPath, 'utf8'));
-/// ```
 use serde::Deserialize;
-/// Import the serde derive that writes the stand-in's recorded calls as JSON.
-///
-/// What:
-///     `Serialize` derives the JSON writer for a record type;
-///     its sibling `Deserialize` reads JSON,
-///     which the writer does not need.
-/// Why:
-///     each recorded call and counter file is written as JSON.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.stringify(call);
-/// ```
-use serde::Serialize;
 /// Import the sorted map that keeps the call counters in a fixed order.
 ///
 /// What:
@@ -46,41 +20,12 @@ use serde::Serialize;
 /// const counters = new Map<string, number>();
 /// ```
 use std::collections::BTreeMap;
-/// Import the filesystem calls the stand-in makes for its rules and shared files.
-///
-/// What:
-///     `OpenOptions` opens a file with chosen create and append flags,
-///     `read_to_string` reads a whole text file,
-///     `set_permissions` sets a file's permission bits,
-///     and `write` writes a whole new file;
-///     their sibling `fs::write` would append nothing to the call log.
-/// Why:
-///     the stand-in appends its call log,
-///     reads its rules and writes its shared files.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { appendFileSync, chmodSync, readFileSync, writeFileSync } from 'node:fs';
-/// ```
+/// Import the filesystem calls that read rules and write shared files.
 use std::fs::{
-    OpenOptions,
     read_to_string,
     set_permissions,
     write,
 };
-/// Import the `Write` trait that gives a file handle its writing methods.
-///
-/// What:
-///     `Write` is the trait with the writing methods of a byte sink;
-///     its sibling `BufWriter` would buffer the lines instead of writing each at once.
-/// Why:
-///     each recorded call is written to the call log as one whole line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// fs.appendFileSync(callsPath, `${line}\n`);
-/// ```
-use std::io::Write;
 /// Import the `PermissionsExt` trait that exposes permission bits as a number.
 ///
 /// What:
@@ -110,20 +55,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// One recorded stand-in invocation line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type CallRecord = { program: string; args: string[] };
-/// ```
-#[derive(Serialize)]
-struct CallRecord<'args> {
-    /// The role name the stand-in was invoked under.
-    program: &'args str,
-    /// Its complete argument array.
-    args: &'args [String],
-}
 
 /// One scripted answer rule.
 ///
@@ -330,34 +261,6 @@ pub fn choose_rule(
         }
     }
     return StandInRule::default();
-}
-
-/// Append one call record line to the case's calls file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// appendFileSync(callsPath, JSON.stringify({ program, args }) + '\n');
-/// ```
-pub fn record_call(
-    case_dir: &Path,
-    role: &str,
-    args: &[String],
-) -> Result<(), String> {
-    // Open the calls file for append and write one JSON line.
-    let calls_path: PathBuf = case_dir.join("calls.jsonl");
-    let mut file = OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(calls_path.as_path())
-        .map_err(|error| return error.to_string())?;
-    let record = CallRecord {
-        program: role,
-        args,
-    };
-    let line: String = serde_json::to_string(&record).map_err(|error| return error.to_string())?;
-    file.write_all(format!("{line}\n").as_bytes())
-        .map_err(|error| return error.to_string())?;
-    return Ok(());
 }
 
 /// Write one stand-in-created file with the captured `0644` mode.

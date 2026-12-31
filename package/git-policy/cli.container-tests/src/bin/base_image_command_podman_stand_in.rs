@@ -11,6 +11,8 @@
 //! // const args = process.argv.slice(2); appendFileSync(log, JSON.stringify(args) + '\n'); process.exit(answer.status);
 //! ```
 
+/// Import the shared stand-in stream writer.
+use git_policy_cli_container_tests::stand_in_program_calls_and_answers::write_live;
 /// Import JSON values for reading the answer configuration.
 ///
 /// What:
@@ -580,40 +582,6 @@ fn answer_for(
 }
 
 /// What:
-///  Writes one configured stream when its text is non-empty and flushes it.
-/// Why:
-///  the stand-in adds one newline after non-empty text exactly as the TypeScript stand-in does.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// if (text !== '') stream.write(text + '\n');
-/// ```
-fn write_stream(
-    mut stream: impl Write,
-    text: &str,
-) {
-    // What: `if !text.is_empty()` avoids writing a lone newline for an empty answer.
-    // Why:  A missing output field writes nothing.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (text !== '') stream.write(text + '\n');
-    // ```
-    if !text.is_empty() {
-        // What: writes the text and the trailing newline.
-        // Why:  The captured answers do not include the final line break.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // stream.write(text + '\n');
-        // ```
-        let _written: Result<(), std::io::Error> = stream.write_all(text.as_bytes());
-        let _newline: Result<(), std::io::Error> = stream.write_all(b"\n");
-        let _flushed: Result<(), std::io::Error> = stream.flush();
-    }
-}
-
-/// What:
 ///  Runs the inert Podman stand-in for one invocation.
 /// Why:
 ///  the controls start it by its `podman` name on PATH.
@@ -755,7 +723,7 @@ fn main() {
         // ```ts
         // process.stdout.write('pacman\n/usr/local/bin/pacman\n');
         // ```
-        write_stream(std::io::stdout(), "pacman\n/usr/local/bin/pacman");
+        write_live(std::io::stdout(), "pacman\n/usr/local/bin/pacman", true);
         // What: returns after answering the writer call.
         // Why:  no fixture configuration applies to the node role.
         //
@@ -964,7 +932,7 @@ fn main() {
     // if (answer.stdout !== '') process.stdout.write(answer.stdout + '\n');
     // ```
     let standard_output = std::io::stdout();
-    write_stream(standard_output, answer.stdout.as_str());
+    write_live(standard_output, answer.stdout.as_str(), true);
     // What: writes the configured stderr text with its newline.
     // Why:  The captured answer's stderr reaches the caller.
     //
@@ -973,7 +941,7 @@ fn main() {
     // if (answer.stderr !== '') process.stderr.write(answer.stderr + '\n');
     // ```
     let standard_error = std::io::stderr();
-    write_stream(standard_error, answer.stderr.as_str());
+    write_live(standard_error, answer.stderr.as_str(), true);
     // What: exits with the configured status.
     // Why:  The caller judges zero and nonzero statuses.
     //
