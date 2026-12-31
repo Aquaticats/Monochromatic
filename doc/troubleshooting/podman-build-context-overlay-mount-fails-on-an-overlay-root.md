@@ -72,12 +72,25 @@ The gate's two image builds now add `TMPDIR=/dev/shm` from `PODMAN_BUILD_TEMP_DI
 `package/git-policy/cli.container-tests/src/container_image_base_image_constants.rs`,
 in `build_derived_image` in `package/git-policy/cli.container-tests/src/remote_prepare_gate_images_derived.rs` and
 `build_the_test_image_with` in `package/git-policy/cli.container-tests/src/remote_prepare_gate_images.rs`.
-`package/nested-wayland-session/cli` sets it on its two `podman build` calls as well.
+The shared image builder does it for every image built through it,
+and only where the temporary folder stands on an overlay file system
+(`environmentOfAnImageBuild` in `package/test-harness/core-matrix/src/image-build-temporary-folder.ts`).
 
 Tradeoff:
 the build's temporary files use shared memory (8 GiB on the tested Beam machine),
-which is safe for the small build-context scaffolding
-but would exhaust memory if a build wrote large temporary files there.
+and these are not only the small build-context scaffolding:
+Podman also writes each finished layer there before it stores it.
+On a GitHub machine,
+whose root is no overlay and which did not need the setting,
+the layer with Wine and a compiler of the music player's Windows image ended the build in the night of 2026-12-31
+(run 52962732618,
+job "container tests (1/6)"):
+
+```text
+copying layers and metadata for container "...": writing blob: storing blob to file "/dev/shm/container_images_storage949693549/1": write /dev/shm/container_images_storage949693549/1: disk quota exceeded
+```
+
+On a machine whose root is an overlay such a large layer still has only its shared memory.
 
 ## A child mount below the build context
 

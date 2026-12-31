@@ -89,12 +89,6 @@ const TAG_HEX_LENGTH = 12;
  */
 const SHARED_IMAGE_BUILDER_PATH = 'package/test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts';
 
-/**
- Build temporary directory on tmpfs, so Buildah's build-context overlay mounts on a guest whose root is overlayfs
- (doc/troubleshooting/podman-build-context-overlay-mount-fails-on-an-overlay-root.md).
- */
-const RUNTIME_IMAGE_BUILD_TEMP_DIRECTORY = '/dev/shm';
-
 //endregion Image constants
 
 //region Content hashing
@@ -320,25 +314,6 @@ export function runtimeImageBuildArguments({
   ];
 }
 
-/**
- Environment the shared image builder runs with, so its `podman build` scaffolding stays on tmpfs.
-
- @param environment - the caller's environment
-
- @returns the caller's environment with `TMPDIR` on tmpfs
-
- @example
- ```ts
- const environment = runtimeImageBuildEnvironment(process.env);
- ```
- */
-export function runtimeImageBuildEnvironment(environment: ForeignBorrowed<NodeJS.ProcessEnv>,): NodeJS.ProcessEnv {
-  return {
-    ...environment,
-    TMPDIR: RUNTIME_IMAGE_BUILD_TEMP_DIRECTORY,
-  };
-}
-
 //endregion Build arguments
 
 //region Image resolution
@@ -415,7 +390,6 @@ export async function ensureRuntimeImage(options: {
     ],
     {
       cwd: options.repoRoot,
-      env: runtimeImageBuildEnvironment(process.env,),
       stdout: 'inherit',
       stderr: 'inherit',
     },
