@@ -283,6 +283,28 @@ impl Seek for Provider {
 }
 
 /// What:
+///     `poll_readable` builds one `libc::pollfd` asking to wait until `fd` is readable.
+///     Its sibling `poll` waits on two of these records together.
+/// Why:
+///     The read loop needs two identical poll descriptors for the input and cancellation handles,
+///     and a named function keeps the mapping free of a zero-capture closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pollReadable(fd: number): { fd: number; events: number; revents: number } {
+///   return { fd, events: POLLIN, revents: 0 };
+/// }
+/// ```
+fn poll_readable(fd: std::os::fd::RawFd) -> libc::pollfd {
+    // Build the poll descriptor asking for readable events on this handle.
+    return libc::pollfd {
+        fd,
+        events: libc::POLLIN,
+        revents: 0,
+    };
+}
+
+/// What:
 ///     The `impl Read for Provider` block supplies the blocking read that waits on both the pipe and cancellation.
 /// Why:
 ///     The shared decoder reads bytes through this method,
@@ -334,7 +356,7 @@ impl Read for Provider {
         //     `let mut events = [self.input.as_raw_fd(), self.cancelled.as_raw_fd()].map(...)`
         //     builds a two-element array of `libc::pollfd` records, one per descriptor.
         //     `as_raw_fd()` borrows each owned handle's integer number;
-        //     the closure turns each number into a `pollfd` asking for `POLLIN` (readable) events.
+        //     `poll_readable` turns each number into a `pollfd` asking for `POLLIN` (readable) events.
         //     `events: libc::POLLIN` is the event mask to wait for, and `revents: 0` is cleared for `poll` to fill.
         //     `mut` allows `poll` to write the reported events into the array.
         // Why:
@@ -345,13 +367,7 @@ impl Read for Provider {
         // ```ts
         // const events = [toPollFd(input.fd), toPollFd(cancelled.fd)];
         // ```
-        let mut events = [self.input.as_raw_fd(), self.cancelled.as_raw_fd()].map(|fd| {
-            return libc::pollfd {
-                fd,
-                events: libc::POLLIN,
-                revents: 0,
-            };
-        });
+        let mut events = [self.input.as_raw_fd(), self.cancelled.as_raw_fd()].map(poll_readable);
         loop {
             // What:
             //     `unsafe { libc::poll(...) }` calls the operating system's polling function.
