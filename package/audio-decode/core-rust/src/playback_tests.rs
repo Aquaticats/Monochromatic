@@ -91,6 +91,8 @@ fn original_rate_layout_video_and_first_chunk_survive_the_shared_route() {
     let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../music-player/desktop-app/fixture");
     for name in [
         "tone.wav",
+        "tone.mp3",
+        "tone.ogg",
         "tone.flac",
         "tone.opus",
         "tone.mka",
@@ -104,6 +106,8 @@ fn original_rate_layout_video_and_first_chunk_survive_the_shared_route() {
                 panic!("unexpected fallback for {name}");
             };
             let claimed = match track.as_ref() {
+                Track::OggVorbis(_) => name.ends_with(".ogg"),
+                Track::Mp3(_) => name.ends_with(".mp3"),
                 Track::Mp4(_) => name.ends_with(".mp4"),
                 Track::Wave(_) => name.ends_with(".wav"),
                 Track::Flac(_) => name.ends_with(".flac"),
