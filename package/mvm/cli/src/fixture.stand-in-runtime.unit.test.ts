@@ -13,9 +13,59 @@ import {
 import { awsEnv, } from './backend/aws/fixture.aws-world.ts';
 import { beamEnv, } from './backend/beam/fixture.beam-world.ts';
 import { gcloudEnv, } from './backend/gcloud/fixture.gcloud-world.ts';
-import { STAND_IN_RUNTIME, } from './fixture.stand-in-runtime.ts';
+import { STAND_IN_RUNTIME, STAND_IN_RUNTIME_ENV, } from './fixture.stand-in-runtime.ts';
 
 const BUN_RUNS = spawnSync('bun', ['--version',], { stdio: 'ignore', },).status === 0;
+
+/**
+ Runs the runtime choice in a child process with the given wish.
+
+ @param wish - the value of {@link STAND_IN_RUNTIME_ENV}, absent when the variable is unset
+
+ @returns what the child printed, its status and its standard error
+
+ @example
+ ```ts
+ runtimeInChild({ wish: 'node' });
+ ```
+ */
+function runtimeInChild({ wish, }: { readonly wish?: string; },): {
+  readonly status: number | null;
+  readonly stdout: string;
+  readonly stderr: string;
+} {
+  /**
+   Environment the child gets, with the variable set only when the case asks for it.
+   */
+  const env = { ...process.env, };
+  delete env[STAND_IN_RUNTIME_ENV];
+  if (wish !== undefined) env[STAND_IN_RUNTIME_ENV] = wish;
+  /**
+   Module whose exported choice the child prints.
+   */
+  const moduleUrl = new URL('./fixture.stand-in-runtime.ts', import.meta.url,).href;
+  /**
+   Child that imports the module and writes its choice.
+   */
+  const answer = spawnSync(
+    process.execPath,
+    [
+      '--input-type=module-typescript',
+      '-e',
+      `const { STAND_IN_RUNTIME } = await import(${JSON.stringify(moduleUrl,)}); process.stdout.write(STAND_IN_RUNTIME);`,
+    ],
+    {
+      cwd: import.meta.dirname,
+      encoding: 'utf8',
+      env,
+    },
+  );
+  return {
+    status: answer.status,
+    stdout: answer.stdout,
+    stderr: answer.stderr,
+  };
+}
 
 await describe({
   name: 'the stand-in runtime',
@@ -27,6 +77,31 @@ await describe({
           expect(STAND_IN_RUNTIME,).toContain('bun',);
         else
           expect(STAND_IN_RUNTIME,).toBe(process.execPath,);
+      },
+    },),
+    it({
+      name: 'forces node when MVM_STAND_IN_RUNTIME names node, even when bun runs',
+      fn: async () => {
+        const answer = runtimeInChild({ wish: 'node', },);
+        expect(answer.status,).toBe(0,);
+        expect(answer.stdout,).toBe(process.execPath,);
+      },
+    },),
+    it({
+      name: 'forces bun when MVM_STAND_IN_RUNTIME names bun and bun runs',
+      skip: !BUN_RUNS,
+      fn: async () => {
+        const answer = runtimeInChild({ wish: 'bun', },);
+        expect(answer.status,).toBe(0,);
+        expect(answer.stdout,).toContain('bun',);
+      },
+    },),
+    it({
+      name: 'refuses a word for the runtime that names neither node nor bun',
+      fn: async () => {
+        const answer = runtimeInChild({ wish: 'python', },);
+        expect(answer.status,).not.toBe(0,);
+        expect(answer.stderr,).toContain(STAND_IN_RUNTIME_ENV,);
       },
     },),
     it({

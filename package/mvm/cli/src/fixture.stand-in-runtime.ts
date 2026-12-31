@@ -12,6 +12,11 @@ import {
 } from 'node:path';
 
 /**
+ Variable naming the runtime the stand-ins must use, `node` or `bun`.
+ */
+export const STAND_IN_RUNTIME_ENV = 'MVM_STAND_IN_RUNTIME';
+
+/**
  Absence marker for one PATH folder without bun.
  */
 const NO_BUN: unique symbol = Symbol('no bun in this PATH folder',);
