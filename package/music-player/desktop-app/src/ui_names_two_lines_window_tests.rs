@@ -27,7 +27,10 @@ use std::time::{
 
 use i_slint_backend_testing::ElementHandle;
 use music_player::command::Update;
-use slint::ComponentHandle;
+use slint::{
+    ComponentHandle,
+    Model,
+};
 
 use crate::ui_render_support::{
     Frame,
@@ -47,9 +50,10 @@ const LONG_FOLDER: &str =
 const LONG_TITLE: &str =
     "Invented long song title that goes on and needs a second line to fit every word";
 /// An invented long folder name that needs more than two lines in the picker.
-const LONG_PICKER_NAME: &str = "An invented folder name that keeps going across the picker and needs more than two lines to show all of its words";
+const LONG_PICKER_NAME: &str = "An invented folder name that keeps going across the picker and needs more than two lines to show all of its words and continues with another invented phrase so that even at the default size it needs a third line to show the rest of it";
 /// An invented picker name that fits in two lines but is wider than one.
-const TWO_LINE_PICKER_NAME: &str = "An invented folder name just long enough for two lines";
+const TWO_LINE_PICKER_NAME: &str =
+    "An invented folder name that is just long enough to need two lines in the picker";
 /// An invented long word with no space that needs more than two lines.
 const LONG_WORD: &str = "InventedNoSpaceWordThatHasToWrapAcrossTheWholePaneAndStillNeedsMoreThanTwoLinesAndEvenMoreLettersToMakeTheSingleWordLongEnoughToNeedAThirdLine";
 /// An invented Japanese name that needs more than two lines.
@@ -86,9 +90,10 @@ fn library_updates(names: &[String]) -> (Update, Update) {
 /// Why:
 /// the software renderer runs no event loop,
 /// so the test delivers the answers itself.
-fn pump_search(
+fn pump_search_until(
     rendered: &Rendered,
     inbox: &Arc<Mutex<Vec<music_player::search_service::SearchAnswer>>>,
+    done: impl Fn(&crate::AppWindow) -> bool,
 ) {
     let deadline: Instant = Instant::now() + PATIENCE;
     loop {
@@ -99,16 +104,29 @@ fn pump_search(
         for answer in waiting {
             crate::ui_search_apply::apply_answer(&rendered.app, answer);
         }
-        if rendered.app.get_search_rows().row_count() > 0 {
+        if done(&rendered.app) {
             rendered.wait(200);
             return;
         }
         assert!(
             Instant::now() < deadline,
-            "the Search service never answered with rows"
+            "the Search service never reached the expected state"
         );
         std::thread::sleep(Duration::from_millis(5));
     }
+}
+
+/// What:
+/// `pump_search` applies waiting answers until the window has rows.
+/// Why:
+/// a first query starts on an empty rows model.
+fn pump_search(
+    rendered: &Rendered,
+    inbox: &Arc<Mutex<Vec<music_player::search_service::SearchAnswer>>>,
+) {
+    pump_search_until(rendered, inbox, |app| {
+        return app.get_search_rows().row_count() > 0;
+    });
 }
 
 /// What:
@@ -187,11 +205,12 @@ fn row_box_with_label_prefix(
 /// a name that takes two lines draws its pieces at two different heights.
 fn lines_in_row(
     rendered: &Rendered,
-    id: &str,
+    ids: &[&str],
     row: (f32, f32, f32, f32),
 ) -> Vec<f32> {
-    let mut tops: Vec<f32> = visible_boxes(rendered, id)
-        .into_iter()
+    let mut tops: Vec<f32> = ids
+        .iter()
+        .flat_map(|id| return visible_boxes(rendered, id))
         .filter(|(_x, y, _width, height)| {
             return *y >= row.1 - 1.0 && *y + *height <= row.1 + row.3 + 1.0;
         })
@@ -302,24 +321,34 @@ fn a_search_result_name_and_folder_take_a_second_line_at_each_scale() {
             "at {factor} the row with a two-line name is taller than 72 px, is {}",
             row.3
         );
-        let title_lines = lines_in_row(&rendered, "SearchPage::title-text", row);
+        let title_lines = lines_in_row(
+            &rendered,
+            &["SearchPage::title-text", "SearchPage::title-second-text"],
+            row,
+        );
         assert!(
             title_lines.len() >= 2,
             "at {factor} the long name draws on two lines, tops {title_lines:?} in row {:?}",
             row
         );
-        let parent_lines = lines_in_row(&rendered, "SearchPage::parent-text", row);
+        let parent_lines = lines_in_row(
+            &rendered,
+            &["SearchPage::parent-text", "SearchPage::parent-second-text"],
+            row,
+        );
         assert!(
             parent_lines.len() >= 2,
             "at {factor} the long folder draws on two lines, tops {parent_lines:?} in row {:?}",
             row
         );
-        for (x, _y, width, _height) in visible_boxes(&rendered, "SearchPage::title-text") {
-            assert!(
-                x + width <= 443.0 + 0.5,
-                "at {factor} a title piece ends inside the page, at {}",
-                x + width
-            );
+        for id in ["SearchPage::title-text", "SearchPage::title-second-text"] {
+            for (x, _y, width, _height) in visible_boxes(&rendered, id) {
+                assert!(
+                    x + width <= 443.0 + 0.5,
+                    "at {factor} a title piece ends inside the page, at {}",
+                    x + width
+                );
+            }
         }
         let labels: Vec<String> =
             ElementHandle::find_by_element_id(&rendered.app, "SearchPage::row-touch")
@@ -352,15 +381,30 @@ fn a_long_word_japanese_arabic_and_hebrew_names_take_two_lines_and_end_in_dots()
         ("שם", LONG_HEBREW),
     ] {
         rendered.app.invoke_search_query_edited(query.into());
-        pump_search(&rendered, &inbox);
+        pump_search_until(&rendered, &inbox, |app| {
+            let rows = app.get_search_rows();
+            return (0..rows.row_count()).any(|position| {
+                return rows
+                    .row_data(position)
+                    .is_some_and(|row| return row.title_full.starts_with(full_name));
+            });
+        });
         let row = row_box_with_label_prefix(&rendered, full_name);
-        let title_lines = lines_in_row(&rendered, "SearchPage::title-text", row);
+        let title_lines = lines_in_row(
+            &rendered,
+            &["SearchPage::title-text", "SearchPage::title-second-text"],
+            row,
+        );
         assert!(
             title_lines.len() >= 2,
             "{query}: the long name draws on two lines, tops {title_lines:?} in row {:?}",
             row
         );
-        let mut boxes = visible_boxes(&rendered, "SearchPage::title-text");
+        let mut boxes: Vec<(f32, f32, f32, f32)> =
+            ["SearchPage::title-text", "SearchPage::title-second-text"]
+                .iter()
+                .flat_map(|id| return visible_boxes(&rendered, id))
+                .collect();
         boxes.retain(|(_x, y, _width, height)| {
             return *y >= row.1 - 1.0 && *y + *height <= row.1 + row.3 + 1.0;
         });
@@ -396,13 +440,13 @@ fn a_long_word_japanese_arabic_and_hebrew_names_take_two_lines_and_end_in_dots()
 
 #[test]
 fn a_search_tooltip_shows_only_while_a_name_is_cut() {
-    let long_cut: String = format!("Invented {LONG_WORD}.mp3");
+    let long_cut_title: String = format!("Invented {LONG_WORD}");
     let names: Vec<String> = vec![
-        format!("Folder/{long_cut}"),
+        format!("Folder/{long_cut_title}.mp3"),
         "Folder/Invented short.mp3".to_owned(),
     ];
     let (rendered, _inbox) = search_rendered(443, &names, "Invented", 1.0);
-    let cut_row = row_box_with_label_prefix(&rendered, "InventedNoSpace");
+    let cut_row = row_box_with_label_prefix(&rendered, long_cut_title.as_str());
     rendered.move_pointer_to(cut_row.0 + cut_row.2 / 2.0, cut_row.1 + cut_row.3 / 2.0);
     rendered.wait(TOOLTIP_WAIT_MS);
     assert!(
@@ -427,7 +471,11 @@ fn the_playing_songs_title_keeps_its_height_and_line_break_when_it_starts() {
     let names: Vec<String> = vec![format!("Folder/{long}")];
     let (rendered, inbox) = search_rendered(443, &names, "invented", 1.0);
     let before = row_box_with_label_prefix(&rendered, LONG_TITLE);
-    let before_lines = lines_in_row(&rendered, "SearchPage::title-text", before);
+    let before_lines = lines_in_row(
+        &rendered,
+        &["SearchPage::title-text", "SearchPage::title-second-text"],
+        before,
+    );
     assert!(
         before_lines.len() >= 2,
         "the long title takes two lines before it plays: {before_lines:?}"
@@ -444,10 +492,21 @@ fn the_playing_songs_title_keeps_its_height_and_line_break_when_it_starts() {
         },
     );
     rendered.app.invoke_search_query_edited("invented".into());
-    pump_search(&rendered, &inbox);
+    pump_search_until(&rendered, &inbox, |app| {
+        let rows = app.get_search_rows();
+        return (0..rows.row_count()).any(|position| {
+            return rows
+                .row_data(position)
+                .is_some_and(|row| return row.current);
+        });
+    });
     rendered.wait(100);
     let after = row_box_with_label_prefix(&rendered, LONG_TITLE);
-    let after_lines = lines_in_row(&rendered, "SearchPage::title-text", after);
+    let after_lines = lines_in_row(
+        &rendered,
+        &["SearchPage::title-text", "SearchPage::title-second-text"],
+        after,
+    );
     assert!(
         (after.3 - before.3).abs() < 0.6,
         "the row keeps its height when its song starts: before {}, after {}",

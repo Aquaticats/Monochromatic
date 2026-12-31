@@ -2446,8 +2446,11 @@ the row grows with its title line,
 its 12 px top padding and its 2 px gap and caption line,
 keeping 48 px as the least target without a second line and 72 px as the least with one,
 the group heading row grows from 38 px with the letter,
-and the folder name row grows from its 48 px touch target with the name line at 1.5 times its scaled size.
-A title wider than the pane still ends in an ellipsis.
+and the folder name row grows from its 48 px touch target with the name line at `TextSize.line-height` (24 px at the default folder name size),
+while a name wider than the pane takes two growing lines in a row of its own (D207).
+A folder name that needs more than two lines ends in an ellipsis on the second,
+its tooltip shows the full name only while it is cut,
+and a screen reader always hears the full name.
 Android is not part of this setting:
 it follows the system font size.
 `ui_text_size_window_tests.rs` checks the page in both forms,
@@ -2593,7 +2596,16 @@ the specification is in `design/decisions.md`).
 The header is the canvas color,
 72 px high at least and taller when the query line plus 24 px is taller,
 with a 1 px `outline-variant` divider under it.
-A result row is 72 px high at least and grows with its title and parent lines at 1.5 times their scaled sizes.
+A result row is 72 px high at least and measures its own lines:
+24 px above and below and the title and parent lines at their scaled line heights (D205,
+D207).
+The name and the parent folder take two lines at most,
+broken in Rust with the window's measuring (`ui_search_layout.rs`),
+with the matched part never cut;
+a line that needs more ends in an ellipsis on the second,
+and the tooltip shows the full name only while a name is cut.
+The result list's rows measure themselves in Slint,
+and the scroll anchor uses each row's height (`ui_search_anchor.rs`).
 A result that is not the playing track is flat on the canvas.
 The playing track carries the song list's mark (D36,
 D115):
@@ -2697,7 +2709,8 @@ and results arrive in place while the scan continues.
 the caret and the scroll position,
 edits one rows model in place,
 and anchors the list (`ui_search_anchor.rs`) so the first visible row keeps its place when a better match is
-inserted above it.
+inserted above it,
+using each row's own height.
 A tap resolves its row in the list last shown,
 not in a new search.
 A query that matches nothing says the library is still being scanned until the scan completes (D69).

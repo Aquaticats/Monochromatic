@@ -302,13 +302,6 @@ export component SearchPage inherits Rectangle {
                         clip: true;
                         background: row.current ? Theme.current-row : transparent;
 
-                        // The full name only while the name or its folder is cut; the spoken row always carries the
-                        // whole name (D115, D207).
-                        if row.title-cut || row.parent-cut : Tooltip {
-                            Tip {
-                                text: row.title-cut ? row.title-full : row.parent-full;
-                            }
-                        }
                         // Hover and pressed layer, rounded like the shape so it never leaves it.
                         StateLayer {
                             width: parent.width;
@@ -343,6 +336,13 @@ export component SearchPage inherits Rectangle {
                             accessible-item-selected: row.current;
                             accessible-action-default => { root.open(row.index); }
                             clicked => { root.open(row.index); }
+                            // The full name only while the name or its folder is cut; the spoken row always carries the
+                            // whole name (D115, D207).
+                            if row.title-cut || row.parent-cut : Tooltip {
+                                Tip {
+                                    text: row.title-cut ? row.title-full : row.parent-full;
+                                }
+                            }
                         }
 
                         // Playing-track marker (D36, D115, VD6): a 4 px bar in the primary role on the row's left edge, inside the text
@@ -423,17 +423,17 @@ export component SearchPage inherits Rectangle {
                         if row.title-second.length > 0 : HorizontalLayout {
                             alignment: stretch;
                             for segment[position] in row.title-second: Rectangle {
-                                preferred-width: title-text.preferred-width;
-                                preferred-height: title-text.preferred-height;
-                                min-height: title-text.preferred-height;
-                                min-width: position == row.title-second.length - 1 ? 0px : title-text.preferred-width;
+                                preferred-width: title-second-text.preferred-width;
+                                preferred-height: title-second-text.preferred-height;
+                                min-height: title-second-text.preferred-height;
+                                min-width: position == row.title-second.length - 1 ? 0px : title-second-text.preferred-width;
                                 horizontal-stretch: position == row.title-second.length - 1 ? 1 : 0;
                                 Rectangle {
                                     x: 0px;
-                                    width: min(parent.width, title-text.preferred-width);
+                                    width: min(parent.width, title-second-text.preferred-width);
                                     background: segment.emphasized ? root.match-fill : transparent;
                                 }
-                                title-text := Text {
+                                title-second-text := Text {
                                     x: 0px;
                                     width: parent.width;
                                     text: segment.text;
@@ -477,17 +477,17 @@ export component SearchPage inherits Rectangle {
                         if row.has-parent && row.parent-second.length > 0 : HorizontalLayout {
                             alignment: stretch;
                             for segment[position] in row.parent-second: Rectangle {
-                                preferred-width: parent-text.preferred-width;
-                                preferred-height: parent-text.preferred-height;
-                                min-height: parent-text.preferred-height;
-                                min-width: position == row.parent-second.length - 1 ? 0px : parent-text.preferred-width;
+                                preferred-width: parent-second-text.preferred-width;
+                                preferred-height: parent-second-text.preferred-height;
+                                min-height: parent-second-text.preferred-height;
+                                min-width: position == row.parent-second.length - 1 ? 0px : parent-second-text.preferred-width;
                                 horizontal-stretch: position == row.parent-second.length - 1 ? 1 : 0;
                                 Rectangle {
                                     x: 0px;
-                                    width: min(parent.width, parent-text.preferred-width);
+                                    width: min(parent.width, parent-second-text.preferred-width);
                                     background: segment.emphasized ? root.match-fill : transparent;
                                 }
-                                parent-text := Text {
+                                parent-second-text := Text {
                                     x: 0px;
                                     width: parent.width;
                                     text: segment.text;
