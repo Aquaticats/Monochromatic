@@ -417,18 +417,18 @@ class TwoLineNamesWiringTest {
             }
         }
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText(titleOf(0)).assertIsDisplayed()
-        val target: Int = libraryIndexOf(40)
+        composeTestRule.onNodeWithText(titleOf(1)).assertIsDisplayed()
+        val target: Int = libraryIndexOf(41)
         composeTestRule.runOnIdle { playing.value = target }
         composeTestRule.waitForIdle()
         composeTestRule.runOnIdle { reveal.value += 1 }
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodes(hasText(titleOf(40))).fetchSemanticsNodes().isNotEmpty()
+            composeTestRule.onAllNodes(hasText(titleOf(41))).fetchSemanticsNodes().isNotEmpty()
         }
-        composeTestRule.onNodeWithText(titleOf(40)).assertIsDisplayed()
+        composeTestRule.onNodeWithText(titleOf(41)).assertIsDisplayed()
     }
 
-    /** Opening a page of mixed-height rows with track 40 playing shows that row. */
+    /** Opening a page of mixed-height rows with track 41 playing shows that row. */
     @Test(timeout = CASE_LIMIT_MS)
     fun mixedHeightRowsOpenOnThePlayingRow() {
         /** Sixty invented rows, every other one with a two-line title and supporting line. */
@@ -439,12 +439,12 @@ class TwoLineNamesWiringTest {
                 rowEntry(index = libraryIndexOf(at), title = titleOf(at), supportingLine = "mp3")
             }
         }
-        showTrackList(entries, mutableStateOf(libraryIndexOf(40)))
+        showTrackList(entries, mutableStateOf(libraryIndexOf(41)))
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodes(hasText(titleOf(40))).fetchSemanticsNodes().isNotEmpty()
+            composeTestRule.onAllNodes(hasText(titleOf(41))).fetchSemanticsNodes().isNotEmpty()
         }
-        composeTestRule.onNodeWithText(titleOf(40)).assertIsDisplayed()
-        composeTestRule.onNodeWithText(titleOf(0)).assertDoesNotExist()
+        composeTestRule.onNodeWithText(titleOf(41)).assertIsDisplayed()
+        composeTestRule.onNodeWithText(titleOf(1)).assertDoesNotExist()
     }
 
     /** A two-line row crossed by the fold hops whole below the band, with no text left inside it. */
