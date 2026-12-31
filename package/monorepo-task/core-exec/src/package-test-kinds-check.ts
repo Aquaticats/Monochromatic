@@ -36,6 +36,10 @@ import {
   rustFormatChecksOf,
 } from './package-test-kinds-rust-format.ts';
 import {
+  RUST_TESTS_FOR_RELEASE_EXCUSE_KIND,
+  rustTestsForReleaseOf,
+} from './package-test-kinds-rust-test-profile.ts';
+import {
   RUST_TESTS_NOT_RUN_EXCUSE_KIND,
   rustCratesWithoutRunTestsOf,
 } from './package-test-kinds-rust-tests-run.ts';
@@ -149,14 +153,19 @@ export async function checkPackageTestKinds({ tree, }: { readonly tree: Checkout
       ];
     },),);
   /**
-   The judged packages that have a speed test.
+   The packages that have a speed test. Sidecars count here although they are not judged: the speed tests of a crate
+   often stand in its `.bench` folder, and an entry has to be able to name that folder.
    */
-  const hasSpeedTest = new Set<string>(judged
-    .filter(function hasSpeed([folder,]: readonly [
+  const hasSpeedTest = new Set<string>([...repository.packages,]
+    .filter(function hasSpeed([folder, entry,]: readonly [
       string,
       PackageFolder,
     ],): boolean {
-      return (supplied.get(folder,) ?? []).some(function isSpeed(one,): boolean {
+      return (supplied.get(folder,) ?? suppliedTo({
+        repository,
+        run,
+        entry,
+      },)).some(function isSpeed(one,): boolean {
         return one.kind === 'speed-test';
       },);
     },)
@@ -373,6 +382,30 @@ export async function checkPackageTestKinds({ tree, }: { readonly tree: Checkout
     findings.push({
       problem: 'no-run-rust-tests',
       folder,
+    },);
+  }
+  /**
+   The tasks and programs that compile Rust tests for release.
+   */
+  const forRelease = await rustTestsForReleaseOf({
+    tree,
+    repository,
+  },);
+  for (const {
+    folder,
+    place,
+  } of forRelease) {
+    if (excusing({
+      folder,
+      kind: RUST_TESTS_FOR_RELEASE_EXCUSE_KIND,
+      covers: function isThatPlace(name,): boolean {
+        return name === place;
+      },
+    },)) continue;
+    findings.push({
+      problem: 'rust-tests-for-release',
+      folder,
+      place,
     },);
   }
   // These only keep an entry from reading as stale: the Rust lint job is what refuses a crate that fails for a system.

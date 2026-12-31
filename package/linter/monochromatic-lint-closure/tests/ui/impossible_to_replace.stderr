@@ -1,0 +1,67 @@
+warning: this closure captures no variables, so a named function can take its place; also, the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
+  --> $DIR/impossible_to_replace.rs:43:19
+   |
+LL |       thread::scope(|scope| {
+   |  ___________________^
+LL | |         let v = vec![1];
+LL | |         // verdict: allowed
+LL | |         scope.spawn(move || v.len());
+LL | |     });
+   | |_____^
+   |
+   = help: move the body into a named function and pass the function's path; a closure is accepted only when it captures a variable and the callee keeps it past the call
+   = note: `#[warn(avoidable_closure)]` on by default
+
+warning: this closure captures no variables, so a named function can take its place; also, the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
+  --> $DIR/impossible_to_replace.rs:53:38
+   |
+LL |     let _ = std::panic::catch_unwind(|| 1 + 1);
+   |                                      ^^^^^^^^
+   |
+   = help: move the body into a named function and pass the function's path; a closure is accepted only when it captures a variable and the callee keeps it past the call
+
+warning: this closure captures no variables, so a named function can take its place; also, the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
+  --> $DIR/impossible_to_replace.rs:59:19
+   |
+LL |       thread::scope(|scope| {
+   |  ___________________^
+LL | |         // verdict: reported
+LL | |         scope.spawn(|| 1 + 1);
+LL | |     });
+   | |_____^
+   |
+   = help: move the body into a named function and pass the function's path; a closure is accepted only when it captures a variable and the callee keeps it past the call
+
+warning: this closure captures no variables, so a named function can take its place; also, the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
+  --> $DIR/impossible_to_replace.rs:61:21
+   |
+LL |         scope.spawn(|| 1 + 1);
+   |                     ^^^^^^^^
+   |
+   = help: move the body into a named function and pass the function's path; a closure is accepted only when it captures a variable and the callee keeps it past the call
+
+warning: this closure captures `v`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
+  --> $DIR/impossible_to_replace.rs:76:19
+   |
+LL |     let _ = scope(|| v.len());
+   |                   ^^^^^^^^^^
+   |
+   = help: replace the closure with a named function that takes the state as parameters, or with the same operation written without a closure; the replacement must do no more work than the closure did; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+
+warning: this closure captures `v`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
+  --> $DIR/impossible_to_replace.rs:82:26
+   |
+LL |     let _ = catch_unwind(|| v.len());
+   |                          ^^^^^^^^^^
+   |
+   = help: replace the closure with a named function that takes the state as parameters, or with the same operation written without a closure; the replacement must do no more work than the closure did; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+
+warning: this closure captures `v`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
+  --> $DIR/impossible_to_replace.rs:93:29
+   |
+LL |     let _ = try_io(&handle, |_| v.len());
+   |                             ^^^^^^^^^^^
+   |
+   = help: replace the closure with a named function that takes the state as parameters, or with the same operation written without a closure; the replacement must do no more work than the closure did; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+
+warning: 7 warnings emitted

@@ -79,6 +79,11 @@ on:
         type: boolean
         required: false
         default: false
+      build-and-test-only:
+        description: 'With dry-run: start only the archive builds and crate tests, never the two Git wrapper checks'
+        type: boolean
+        required: false
+        default: false
 
 permissions: {}
 
@@ -116,6 +121,12 @@ jobs:
       if: ${{ github.ref != 'refs/heads/main' && !inputs.dry-run }}
       run: |
         echo "::error::crate-release merges into main, so dispatch it on main, not on $GITHUB_REF"
+        exit 1
+
+    - name: Refuse build-and-test-only for a real release
+      if: ${{ inputs.build-and-test-only && !inputs.dry-run }}
+      run: |
+        echo "::error::--build-and-test-only only applies to a dry run: a published version keeps all its checks"
         exit 1
 
     - name: Checkout the release checks of the dispatched ref
@@ -207,6 +218,7 @@ jobs:
         GH_TOKEN: ${{ github.token }}
         CRATE: ${{ inputs.crate }}
         DRY_RUN: ${{ inputs.dry-run }}
+        BUILD_AND_TEST_ONLY: ${{ inputs.build-and-test-only }}
         BRANCH: ${{ needs.release.outputs.release_branch }}
         RELEASE_COMMIT: ${{ needs.release.outputs.release_commit }}
       run: node package/crate-release/cli/bin/start-cargo-publish.ts

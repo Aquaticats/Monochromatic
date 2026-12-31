@@ -1,32 +1,26 @@
-//! Modified by Monochromatic to fuse signed dequantization into short codewords.
-//! Spectral Huffman decode,
-//! table-driven down to the signed tuple.
+//! What:
+//!     Spectral Huffman decoding down to signed tuples and their dequantised coefficients.
+//!     AAC compresses a band of 2 or 4 quantized spectral values into one variable-length Huffman codeword,
+//!     optionally followed by one sign bit per nonzero value (unsigned books) or a variable-length escape value (book 11).
+//!     For example in book 7 the codeword 0x0C (4 bits `1100`) decodes to symbol index 24 = magnitudes `(3, 0)`,
+//!     and the next sign bit makes it `(-3, 0)` or `(3, 0)`.
+//!     The module is split into four sibling files:
+//!     `spectral_fast_table.rs` builds a flat 2048-entry table per codebook,
+//!     `spectral_bit_cache.rs` holds the 64-bit look-ahead and the one-tuple step,
+//!     `spectral_generic.rs` keeps the generic fallback and oracle for long or slow symbols,
+//!     and `spectral_dequant.rs` runs a whole band and optionally dequantises in the same loop.
+//!     This file re-exports the entry points the channel decoder uses and holds the tests.
+//! Why:
+//!     Decoding spectral tuples is one of the two hot loops of AAC-LC and AAC Main;
+//!     one table load per tuple replaced the original digit unpacking and per-sign branch,
+//!     and the tests prove both routes yield the same integers and bit positions.
+//!     Splitting the code keeps every source file inside the repository's 300-code-line budget.
 //!
-//! The generic path (`HuffBook::decode` → `tuple_table` → `finish_tuple`) costs
-//! one lazily-initialised lookup per codeword,
-//! a two-level LUT walk,
-//! and then a
-//! data-dependent branch plus a one-bit read per sign.
-//! Here each spectral book
-//! gets ONE flat table indexed by the next [`FAST_BITS`] bits whose entry,
-//! when
-//! the codeword AND its sign bits both fit in the window,
-//! is the final signed
-//! tuple plus the total bit count:
-//! one load,
-//! one skip,
-//! no per-sign branch.
-//!
-//! Entries that do not fit (long codewords,
-//! or a codeword whose sign bits run
-//! past the window) fall back to the generic path,
-//! which stays in-tree as the
-//! oracle.
-//! Both paths produce the same integers bit for bit
-//! (`fast_tables_match_generic_decode`),
-//! and the dequantiser that follows is
-//! unchanged,
-//! so the PCM is unchanged.
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export { fastBook, FastBook, FAST_BITS } from './spectral_fast_table.ts';
+//! export { decodeRun, decodeRunDequant, SmallPow43 } from './spectral_dequant.ts';
+//! ```
 
 // Untrusted input: narrowing casts are lint-enforced here (H-17).
 #![warn(
@@ -35,576 +29,102 @@
     clippy::cast_possible_wrap
 )]
 
-use crate::Result;
-use crate::bits::BitReader;
-use crate::codebook::{
-    CODEBOOKS,
-    Codebook,
-    finish_tuple,
-    tuple_table,
+/// What:
+///     The private `spectral_bit_cache` module holds the 64-bit look-ahead cache and the inline tuple step.
+/// Why:
+///     The hot loop's bit cache and tuple decoding live together in their own source file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as spectralBitCache from './spectral_bit_cache.ts';
+/// ```
+#[path = "spectral_bit_cache.rs"]
+mod spectral_bit_cache;
+/// What:
+///     The private `spectral_dequant` module holds `decode_run`,
+///     the fused `decode_run_dequant` and `SmallPow43`.
+/// Why:
+///     Band decoding and dequantisation share the inline loop and live in their own source file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as spectralDequant from './spectral_dequant.ts';
+/// ```
+#[path = "spectral_dequant.rs"]
+mod spectral_dequant;
+/// What:
+///     The private `spectral_fast_table` module contains the flat 2048-entry table builder and its layout constants;
+///     this file re-exports the public pieces of those files.
+/// Why:
+///     Splitting the table builder into a file of its own keeps each file within the line budget;
+///     the module stays private because callers reach it through the re-exports.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as spectralFastTable from './spectral_fast_table.ts';
+/// ```
+#[path = "spectral_fast_table.rs"]
+mod spectral_fast_table;
+/// What:
+///     The private `spectral_generic` module holds `slow_tuple` and `escapes`,
+///     the generic fallback path.
+/// Why:
+///     Keeping the cold generic code separate lets the compiler keep it out of the hot loop and gives the tests an oracle.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as spectralGeneric from './spectral_generic.ts';
+/// ```
+#[path = "spectral_generic.rs"]
+mod spectral_generic;
+
+/// What:
+///     The re-exports of `SmallPow43`,
+///     `decode_run` and `decode_run_dequant` make the band entry points reachable as `decode::spectral::SmallPow43`,
+///     `decode::spectral::decode_run` and `decode::spectral::decode_run_dequant`,
+///     the paths `decode/channel.rs` already calls.
+///     `SmallPow43` is the small `|q|^(4/3)` table,
+///     `decode_run` writes integer tuples to scratch,
+///     and `decode_run_dequant` writes dequantised floats straight to the coefficient buffer.
+/// Why:
+///     Keeping the existing module path means the channel decoder needs no edit;
+///     the implementation lives in `spectral_dequant.rs` to keep files within the line budget.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { SmallPow43, decodeRun, decodeRunDequant } from './spectral_dequant.ts';
+/// ```
+pub use spectral_dequant::{
+    SmallPow43,
+    decode_run,
+    decode_run_dequant,
 };
-use crate::tables::spectral_book;
-use std::sync::OnceLock;
+/// What:
+///     The re-export of `fast_book` makes the flat table getter reachable as `decode::spectral::fast_book`,
+///     the path `decode/channel.rs` calls for each coded band.
+///     `fast_book(cbn)` builds or returns the process-wide 2048-entry table for spectral book `cbn`.
+/// Why:
+///     The channel decoder asks for the table once per band and passes it to `decode_run` or `decode_run_dequant`;
+///     keeping the module path unchanged means no caller edit is needed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { fastBook } from './spectral_fast_table.ts';
+/// ```
+pub use spectral_fast_table::fast_book;
 
-/// Width of the per-book window (2^11 entries x 4 bytes = 8 KiB per book).
-pub const FAST_BITS: u32 = 11;
-
-/// Entry kinds (bits 5..6).
-const KIND_SLOW: u32 = 0;
-const KIND_FULL: u32 = 1 << 5;
-const KIND_SYM: u32 = 2 << 5;
-const KIND_MASK: u32 = 3 << 5;
-/// A FULL book-11 entry holding an escape magnitude (16):
-/// escapes follow.
-const ESC: u32 = 1 << 7;
-
-/// One book's flat table.
-/// Entry layout:
-/// * bits 0..5   — bits to consume (codeword + signs for FULL,
-///   codeword for SYM);
-/// * bits 5..7   — kind:
-///   SLOW (generic decode),
-///   FULL (values final),
-///   SYM (symbol
-///   known,
-///   signs still to read);
-/// * bit 7       — ESC (FULL only);
-/// * bits 8..24  — FULL:
-///   the tuple,
-///   four signed nibbles (dim 4) or two signed
-///   bytes (dim 2);
-///   SYM:
-///   the symbol index.
-pub struct FastBook {
-    pub lut: Vec<u32>,
-}
-
-fn build(cbn: u8) -> FastBook {
-    let cb = &CODEBOOKS[cbn as usize];
-    let book = spectral_book(cbn);
-    let tuples = tuple_table(cbn);
-    let n = FAST_BITS;
-    let mut lut = vec![KIND_SLOW; 1 << n];
-    for (sym, t) in tuples.iter().enumerate() {
-        let (code, raw_len) = book.code(sym);
-        let len = u32::from(raw_len);
-        if len == 0 || len > n {
-            continue; // longer codes: the generic decoder (entry stays SLOW)
-        }
-        let dim = cb.dim as usize;
-        let nz = if cb.unsigned {
-            t[..dim]
-                .iter()
-                .map(|&v| return u32::from(v != 0))
-                .sum::<u32>()
-        } else {
-            0
-        };
-        let base = (code << (n - len)) as usize;
-        for suffix in 0..(1u32 << (n - len)) {
-            let e = if len + nz <= n {
-                // Sign bits sit in the window right after the codeword, one per
-                // non-zero magnitude, in order; a 1 makes it negative.
-                let mut signs = suffix >> (n - len - nz);
-                let mut vals = [0i32; 4];
-                for k in (0..dim).rev() {
-                    let v = i32::from(t[k]);
-                    vals[k] = if cb.unsigned && v != 0 {
-                        let neg = signs & 1 != 0;
-                        signs >>= 1;
-                        if neg { -v } else { v }
-                    } else {
-                        v
-                    };
-                }
-                let mut e = KIND_FULL | (len + nz);
-                if cb.esc
-                    && vals[..dim]
-                        .iter()
-                        .any(|v| return v.unsigned_abs() == u32::from(cb.lav))
-                {
-                    e |= ESC;
-                }
-                #[allow(
-                    clippy::cast_sign_loss,
-                    reason = "two's-complement packing of small signed lanes"
-                )]
-                if dim == 4 {
-                    for (k, v) in vals.iter().enumerate() {
-                        e |= ((*v as u32) & 0xF) << (8 + 4 * k);
-                    }
-                } else {
-                    for (k, v) in vals[..2].iter().enumerate() {
-                        e |= ((*v as u32) & 0xFF) << (8 + 8 * k);
-                    }
-                }
-                e
-            } else {
-                #[allow(
-                    clippy::cast_possible_truncation,
-                    reason = "a symbol index (< 289) fits in the 16-bit field"
-                )]
-                let s = sym as u32;
-                KIND_SYM | len | (s << 8)
-            };
-            lut[base + suffix as usize] = e;
-        }
-    }
-    return FastBook {
-        lut,
-    };
-}
-
-/// The fast table for spectral book `cbn` (1..=11),
-/// built on first use.
-pub fn fast_book(cbn: u8) -> &'static FastBook {
-    static T: [OnceLock<FastBook>; 12] = [const { OnceLock::new() }; 12];
-    return T[cbn as usize].get_or_init(|| return build(cbn));
-}
-
-/// The generic decode of one tuple (the oracle path,
-/// and the fallback).
-#[inline(never)]
-#[cold]
-fn slow_tuple(
-    cbn: u8,
-    cb: Codebook,
-    r: &mut BitReader,
-    e: u32,
-    out: &mut [i32],
-) -> Result<()> {
-    crate::prof::bump(crate::prof::Counter::SlowTuples, 1);
-    let tab = tuple_table(cbn);
-    let sym = if e & KIND_MASK == KIND_SYM {
-        crate::prof::bump(crate::prof::Counter::SymTuples, 1);
-        r.skip((e & 31) as usize)?;
-        (e >> 8) as usize
-    } else {
-        spectral_book(cbn).decode(r)? as usize
-    };
-    let t = tab
-        .get(sym)
-        .ok_or_else(|| return crate::Error::invalid("aac: bad spectral codeword"))?;
-    let mut tuple = [0i32; 4];
-    for (o, &v) in tuple.iter_mut().zip(t) {
-        *o = i32::from(v);
-    }
-    finish_tuple(&cb, r, &mut tuple)?;
-    out.copy_from_slice(&tuple[..out.len()]);
-    return Ok(());
-}
-
-/// Book 11 after a FULL entry flagged ESC:
-/// replace each magnitude-16 value by
-/// its escape sequence (in order),
-/// keeping the sign.
-#[inline(never)]
-#[cold]
-fn escapes(
-    r: &mut BitReader,
-    out: &mut [i32],
-) -> Result<()> {
-    crate::prof::bump(crate::prof::Counter::EscTuples, 1);
-    let mut t = [0i32; 4];
-    t[..2].copy_from_slice(out);
-    // Signs are already applied, so only the escape half of `finish_tuple` runs.
-    let esc_only = Codebook {
-        dim: 2,
-        unsigned: false,
-        lav: 16,
-        esc: true,
-    };
-    finish_tuple(&esc_only, r, &mut t)?;
-    out.copy_from_slice(&t[..2]);
-    return Ok(());
-}
-
-/// A 64-bit bit cache over the reader's bytes for one run of tuples:
-/// the next
-/// bits sit left-aligned in `buf`,
-/// so a table index is a shift of a register
-/// rather than a fresh unaligned load per codeword,
-/// and a reload happens only
-/// when fewer than [`FAST_BITS`] valid bits remain (every ~5-8 codewords).
-/// The generic path still runs on the `BitReader`:
-/// the position is handed
-/// over and taken back around it.
-struct Cache<'a> {
-    data: &'a [u8],
-    /// Bit position of `buf`'s first bit.
-    pos: usize,
-    buf: u64,
-    /// Valid (in-data or zero-padded) bits in `buf`.
-    valid: u32,
-    /// `8 * data.len()`:
-    /// consuming past it is an error,
-    /// as `BitReader::skip`.
-    limit: usize,
-}
-
-impl<'a> Cache<'a> {
-    #[inline(always)]
-    fn new(r: &BitReader<'a>) -> Self {
-        let data = r.data();
-        let pos = r.position();
-        let mut c = Self {
-            data,
-            pos,
-            buf: 0,
-            valid: 0,
-            limit: data.len() * 8,
-        };
-        c.load();
-        return c;
-    }
-
-    #[inline(always)]
-    fn load(&mut self) {
-        self.buf = BitReader::window_at(self.data, self.pos);
-        #[allow(
-            clippy::cast_possible_truncation,
-            reason = "a bit offset within a byte (< 8)"
-        )]
-        let skew = (self.pos % 8) as u32;
-        self.valid = 64 - skew;
-    }
-
-    #[inline(always)]
-    fn consume(
-        &mut self,
-        n: u32,
-    ) -> Result<()> {
-        self.buf <<= n;
-        self.valid -= n;
-        self.pos += n as usize;
-        if self.pos > self.limit {
-            return Err(crate::Error::invalid("aac: skip past end of data"));
-        }
-        return Ok(());
-    }
-
-    /// Hand the position to the generic reader,
-    /// run `f`,
-    /// take it back.
-    #[inline(always)]
-    fn via_reader<T>(
-        &mut self,
-        f: impl FnOnce(&mut BitReader<'a>) -> Result<T>,
-    ) -> Result<T> {
-        let mut r = BitReader::new(self.data);
-        r.set_position(self.pos);
-        let out = f(&mut r)?;
-        self.pos = r.position();
-        self.load();
-        return Ok(out);
-    }
-}
-
-/// One tuple through the fast table (or the generic path),
-/// as integers.
-#[inline(always)]
-fn tuple<const DIM: usize>(
-    cbn: u8,
-    cb: Codebook,
-    lut: &[u32; 1 << FAST_BITS],
-    c: &mut Cache<'_>,
-) -> Result<[i32; DIM]> {
-    let mut o = [0i32; DIM];
-    if c.valid < FAST_BITS {
-        c.load();
-    }
-    let e = lut[(c.buf >> (64 - FAST_BITS)) as usize];
-    if e & KIND_MASK == KIND_FULL {
-        c.consume(e & 31)?;
-        if DIM == 4 {
-            for (k, v) in o.iter_mut().enumerate() {
-                #[allow(clippy::cast_possible_wrap, reason = "nibble sign extension")]
-                let x = ((e << (20 - 4 * k)) as i32) >> 28;
-                *v = x;
-            }
-        } else {
-            for (k, v) in o.iter_mut().enumerate() {
-                #[allow(clippy::cast_possible_wrap, reason = "byte sign extension")]
-                let x = ((e << (16 - 8 * k)) as i32) >> 24;
-                *v = x;
-            }
-            if e & ESC != 0 {
-                c.via_reader(|r| return escapes(r, &mut o))?;
-            }
-        }
-    } else {
-        c.via_reader(|r| return slow_tuple(cbn, cb, r, e, &mut o))?;
-    }
-    return Ok(o);
-}
-
-fn lut_of(fb: &FastBook) -> &[u32; 1 << FAST_BITS] {
-    return fb.lut[..].try_into().expect("a full window table");
-}
-
-/// Decode `out.len() / DIM` tuples of spectral book `cbn` into `out`.
-#[inline(always)]
-pub fn decode_run<const DIM: usize>(
-    cbn: u8,
-    fb: &FastBook,
-    r: &mut BitReader,
-    out: &mut [i32],
-) -> Result<()> {
-    let cb = CODEBOOKS[cbn as usize];
-    let lut = lut_of(fb);
-    let mut c = Cache::new(r);
-    for o in out.as_chunks_mut::<DIM>().0 {
-        o.copy_from_slice(&tuple::<DIM>(cbn, cb, lut, &mut c)?);
-    }
-    r.set_position(c.pos);
-    return Ok(());
-}
-
-/// Use the raw bits packed by the fast Huffman table as signed indices.
-/// Each pair element occupies a byte and each quadruple element a nibble.
-/// Sign extension and exponentiation happen once,
-/// outside the hot loop.
-struct SignedPowers {
-    pairs: [f32; 256],
-    quads: [f32; 16],
-}
-
-fn signed_powers() -> &'static SignedPowers {
-    static POWERS: OnceLock<SignedPowers> = OnceLock::new();
-    return POWERS.get_or_init(|| {
-        let table = crate::dsp::pow43_table();
-        return SignedPowers {
-            pairs: std::array::from_fn(|i| {
-                let byte = u8::try_from(i).expect("pair index fits in u8");
-                return crate::dsp::dequant_with(table, i32::from(byte.cast_signed()));
-            }),
-            quads: std::array::from_fn(|i| {
-                let nibble = i32::try_from(i).expect("quad index fits in i32");
-                return crate::dsp::dequant_with(table, nibble << 28 >> 28);
-            }),
-        };
-    });
-}
-
-/// `|q|^(4/3)` for the magnitudes a non-escaped tuple can hold (0..=16,
-/// padded
-/// to 32 so the index needs no bounds check),
-/// copied from
-/// [`crate::dsp::pow43_table`] - the very values `dequant_with` reads.
-pub struct SmallPow43([f32; 32]);
-
-impl SmallPow43 {
-    pub fn get() -> &'static Self {
-        static T: OnceLock<SmallPow43> = OnceLock::new();
-        return T.get_or_init(|| {
-            let t = crate::dsp::pow43_table();
-            return Self(std::array::from_fn(|i| return t[i]));
-        });
-    }
-
-    /// Exactly `dsp::dequant_with(pow43, q)`:
-    /// a table value with `q`'s sign.
-    /// Setting the sign bit of a non-negative value IS its negation,
-    /// so the
-    /// branch on the sign (a misprediction per random sign) becomes an OR.
-    #[inline(always)]
-    fn dequant(
-        &self,
-        pow43: &[f32],
-        q: i32,
-    ) -> f32 {
-        let a = q.unsigned_abs();
-        if a < 32 {
-            #[allow(clippy::cast_sign_loss, reason = "isolating the sign bit")]
-            let sign = (q as u32) & 0x8000_0000;
-            return f32::from_bits(self.0[a as usize].to_bits() | sign);
-        } else {
-            return crate::dsp::dequant_with(pow43, q);
-        }
-    }
-}
-
-/// [`decode_run`] fused with the dequantiser:
-/// writes `dequant(q) * gain`
-/// straight into the coefficients - the same two operations,
-/// on the same
-/// values,
-/// as the separate pass over the integer scratch it replaces,
-/// so the
-/// floats are bit-identical (`fused_dequant_matches_two_pass`).
-#[inline(always)]
-pub fn decode_run_dequant<const DIM: usize>(
-    cbn: u8,
-    fb: &FastBook,
-    r: &mut BitReader,
-    out: &mut [f32],
-    gain: f32,
-    small: &SmallPow43,
-    pow43: &[f32],
-) -> Result<()> {
-    let cb = CODEBOOKS[cbn as usize];
-    let lut = lut_of(fb);
-    let mut c = Cache::new(r);
-    let signed = signed_powers();
-    for o in out.as_chunks_mut::<DIM>().0 {
-        if c.valid < FAST_BITS {
-            c.load();
-        }
-        let e = lut[(c.buf >> (64 - FAST_BITS)) as usize];
-        // The generic path still consumes escape values, extra sign bits
-        // and long or invalid codes, including truncated tails.
-        if e & (KIND_MASK | ESC) == KIND_FULL {
-            c.consume(e & 31)?;
-            if DIM == 4 {
-                let table = &signed.quads;
-                o[0] = table[((e >> 8) & 15) as usize] * gain;
-                o[1] = table[((e >> 12) & 15) as usize] * gain;
-                o[2] = table[((e >> 16) & 15) as usize] * gain;
-                o[3] = table[((e >> 20) & 15) as usize] * gain;
-            } else {
-                let table = &signed.pairs;
-                o[0] = table[((e >> 8) & 255) as usize] * gain;
-                o[1] = table[((e >> 16) & 255) as usize] * gain;
-            }
-            continue;
-        }
-        let t = tuple::<DIM>(cbn, cb, lut, &mut c)?;
-        for (x, &q) in o.iter_mut().zip(&t) {
-            *x = small.dequant(pow43, q) * gain;
-        }
-    }
-    r.set_position(c.pos);
-    return Ok(());
-}
-
+/// What:
+///     The sidecar test module `spectral_tests` (file `spectral_tests.rs`) holds the checks that the fast tables,
+///     the fused dequantiser and the generic decoder agree on every codeword and tail pattern.
+/// Why:
+///     Tests live in sidecar files by repository rule;
+///     they need private access to this module's internals,
+///     so they remain a child module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // built in: vitest imports the test file directly
+/// ```
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Every codeword of every book,
-    /// followed by every sign pattern (and an
-    /// escape for book 11),
-    /// decodes to the same integers and the same bit
-    /// position through the fast table and through the generic path.
-    #[test]
-    #[cfg_attr(miri, ignore = "too slow to interpret")]
-    fn fast_tables_match_generic_decode() {
-        for cbn in 1..=11u8 {
-            let cb = CODEBOOKS[cbn as usize];
-            let dim = cb.dim as usize;
-            let book = spectral_book(cbn);
-            let fb = fast_book(cbn);
-            for sym in 0..tuple_table(cbn).len() {
-                let (code, len) = book.code(sym);
-                for tail in [
-                    0u32,
-                    0xFFFF_FFFF,
-                    0xA5A5_A5A5,
-                    0x5A5A_5A5A,
-                    0x0F0F_0F0F,
-                    0x8000_0001,
-                ] {
-                    // codeword, then 32 tail bits, then zero padding.
-                    let mut bits: Vec<u8> = (0..len)
-                        .rev()
-                        .map(|b| return ((code >> b) & 1) as u8)
-                        .collect();
-                    bits.extend((0..32).rev().map(|b| return ((tail >> b) & 1) as u8));
-                    let mut bytes = vec![0u8; bits.len().div_ceil(8) + 8];
-                    for (k, &b) in bits.iter().enumerate() {
-                        bytes[k / 8] |= b << (7 - k % 8);
-                    }
-                    let mut a = BitReader::new(&bytes);
-                    let mut b = BitReader::new(&bytes);
-                    let mut got = [0i32; 4];
-                    let ra = if dim == 4 {
-                        decode_run::<4>(cbn, fb, &mut a, &mut got[..4])
-                    } else {
-                        decode_run::<2>(cbn, fb, &mut a, &mut got[..2])
-                    };
-                    let mut want = [0i32; 4];
-                    let rb = crate::codebook::decode_tuple(&cb, book, &mut b, &mut want);
-                    assert_eq!(ra.is_ok(), rb.is_ok(), "book {cbn} sym {sym}");
-                    if ra.is_err() {
-                        continue; // e.g. a runaway escape: both refuse
-                    }
-                    assert_eq!(
-                        got[..dim],
-                        want[..dim],
-                        "book {cbn} sym {sym} tail {tail:x}"
-                    );
-                    assert_eq!(a.position(), b.position(), "book {cbn} sym {sym}");
-                }
-            }
-        }
-    }
-
-    /// The fused decode+dequant writes,
-    /// bit for bit,
-    /// what the two-pass form
-    /// (integers,
-    /// then `dequant_with(q) * gain`) writes - on every book,
-    /// over a
-    /// stream of every codeword with varied sign/escape tails,
-    /// and at gains
-    /// spanning the scalefactor range.
-    #[test]
-    #[cfg_attr(miri, ignore = "too slow to interpret")]
-    fn fused_dequant_matches_two_pass() {
-        let pow43 = crate::dsp::pow43_table();
-        let small = SmallPow43::get();
-        for cbn in 1..=11u8 {
-            let cb = CODEBOOKS[cbn as usize];
-            let dim = cb.dim as usize;
-            let book = spectral_book(cbn);
-            let fb = fast_book(cbn);
-            // Every codeword, each followed by 12 pseudo-random bits.
-            let mut bits: Vec<u8> = Vec::new();
-            let mut seed = 0x1234_5678u32;
-            for sym in 0..tuple_table(cbn).len() {
-                let (code, len) = book.code(sym);
-                bits.extend((0..len).rev().map(|b| return ((code >> b) & 1) as u8));
-                for _ in 0..12 {
-                    seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-                    bits.push((seed >> 31) as u8);
-                }
-            }
-            let mut bytes = vec![0u8; bits.len().div_ceil(8) + 8];
-            for (k, &b) in bits.iter().enumerate() {
-                bytes[k / 8] |= b << (7 - k % 8);
-            }
-            for sf in [0, 37, 100, 163, 255] {
-                let gain = crate::dsp::sf_gain(sf);
-                let (mut a, mut b) = (BitReader::new(&bytes), BitReader::new(&bytes));
-                // Decode until the first error (the random tails desynchronise
-                // the stream, which is fine: both paths must agree throughout).
-                for _ in 0..4 * tuple_table(cbn).len() {
-                    let (mut f, mut q) = ([0f32; 4], [0i32; 4]);
-                    let ra = if dim == 4 {
-                        decode_run_dequant::<4>(cbn, fb, &mut a, &mut f[..4], gain, small, pow43)
-                    } else {
-                        decode_run_dequant::<2>(cbn, fb, &mut a, &mut f[..2], gain, small, pow43)
-                    };
-                    let rb = if dim == 4 {
-                        decode_run::<4>(cbn, fb, &mut b, &mut q[..4])
-                    } else {
-                        decode_run::<2>(cbn, fb, &mut b, &mut q[..2])
-                    };
-                    assert_eq!(ra.is_ok(), rb.is_ok());
-                    if ra.is_err() {
-                        break;
-                    }
-                    for k in 0..dim {
-                        let want = crate::dsp::dequant_with(pow43, q[k]) * gain;
-                        assert_eq!(
-                            f[k].to_bits(),
-                            want.to_bits(),
-                            "book {cbn} sf {sf} q {}",
-                            q[k]
-                        );
-                    }
-                }
-            }
-        }
-    }
-}
+#[path = "spectral_tests.rs"]
+mod spectral_tests;

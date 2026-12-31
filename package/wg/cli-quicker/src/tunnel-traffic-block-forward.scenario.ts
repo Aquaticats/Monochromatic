@@ -22,7 +22,6 @@ import {
   deleteRules,
   probe,
   ruleOrder,
-  scratchDirectory,
   type Chain,
   type Probed,
 } from './tunnel-traffic-block-scenario-support.ts';
@@ -273,7 +272,6 @@ function installBlock(): Promise<void> {
   return installTrafficBlock({
     interfaceName: INTERFACE_NAME,
     clearnet: CLEARNET,
-    makeDirectory: scratchDirectory,
   },);
 }
 

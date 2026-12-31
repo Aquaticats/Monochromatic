@@ -22,6 +22,7 @@ import {
   releaseWorkflowInputs,
   unfinishedRunLimit,
 } from './constants.ts';
+import { CrateReleaseError } from './error.ts';
 import {
   dispatchGotNoAnswer,
 } from './dispatched-release-run-lookup.ts';
@@ -319,6 +320,8 @@ async function cancelSupersededRuns({
 
  @param dryRun - whether the publish is a rehearsal
 
+ @param buildAndTestOnly - whether a rehearsal starts only the archive builds and crate tests
+
  @param releaseCommit - bump commit the release job made
 
  @param repo - `owner/name` of the repository
@@ -339,6 +342,7 @@ export async function startCargoPublish({
   crate,
   branch,
   dryRun,
+  buildAndTestOnly = false,
   releaseCommit,
   repo,
   run,
@@ -348,11 +352,14 @@ export async function startCargoPublish({
   readonly crate: string;
   readonly branch: string;
   readonly dryRun: boolean;
+  readonly buildAndTestOnly?: boolean;
   readonly releaseCommit: string;
   readonly repo: string;
   readonly run: WaitRunner;
   readonly print: (line: string) => void;
 }): Promise<number> {
+  if (buildAndTestOnly && (!dryRun))
+    throw new CrateReleaseError('--build-and-test-only only applies to a --dry-run rehearsal: a published version keeps all its checks.');
   /**
    The branch, checked before it reaches a `gh` argument.
    */
@@ -388,7 +395,8 @@ export async function startCargoPublish({
       `--ref=${branchName}`,
       `--raw-field=${releaseWorkflowInputs.crate}=${crate}`,
       `--raw-field=${releaseWorkflowInputs.dryRun}=${String(dryRun)}`,
-      ...(dryRun ? [`--raw-field=${publishRunChecksInput}=true`] : []),
+      ...(dryRun && (!buildAndTestOnly) ? [`--raw-field=${publishRunChecksInput}=true`] : []),
+      ...(buildAndTestOnly ? [`--raw-field=${releaseWorkflowInputs.buildAndTestOnly}=true`] : []),
       `--raw-field=${publishReleaseCommitInput}=${releaseCommit}`,
     ],
     cwd: root,

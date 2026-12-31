@@ -142,7 +142,7 @@ use super::what_the_known_locks_name::{
     NamedByTheLocks,
     TheNameALockHoldsItBy,
     TheVersionADeletionWouldTake,
-    named_by_all,
+    named_by_known_locks,
 };
 /// Imports the read of this account's processes,
 /// which keeps a version only on readable evidence that a process uses it.
@@ -319,6 +319,13 @@ pub(crate) fn prune_toolchain_report(
     // ```
     let listed: Vec<ListedVersionDirectories> =
         after_removing_on(listed_version_directories(&scope.toolchain_root), &removed)?;
+    // What: the folder record is seeded and stale entries are dropped before any lock is read.
+    // Why: a run that may write is the one that settles a folder provably gone;
+    //  a dry run reads the same evidence and changes nothing.
+    let _: super::super::installed_folders::FolderEvidence =
+        super::super::installed_folders::evidence_of(scope, !dry_run)?;
+    #[cfg(test)]
+    super::the_effect_a_control_makes_at_the_folder_record_read::the_effect_a_control_armed_now();
     // What: every lock this decision reads, from one place, so the version cleanup and the manager retirement
     //  cannot come to read different sets of locks,
     //  and the read taken again before each deletion walks this same list.
@@ -376,7 +383,7 @@ pub(crate) fn prune_toolchain_report(
             &scope.lock_file,
         ));
     }
-    let names: NamedByTheLocks = named_by_all(&locks.discovered, &locks.explicit)?;
+    let names: NamedByTheLocks = named_by_known_locks(&locks)?;
     // What: one line on standard error for each tool folder under this account's root that no lock this run reads
     //  names at all, said before the first deletion of this run.
     // Why: the root is one per account, so a repository whose lock is none of the files this run reads installs into

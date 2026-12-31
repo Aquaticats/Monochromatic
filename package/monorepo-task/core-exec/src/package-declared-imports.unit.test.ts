@@ -226,6 +226,29 @@ await describe({
             ],);
           },
         },),
+        it({
+          name: 'tell an import of types from a default import that is named type',
+          fn: async () => {
+            /**
+             One import each, with whether Node leaves it out when it runs the source.
+             */
+            const cases: readonly (readonly [string, boolean])[] = [
+              ["import type { A, } from './a.ts';", true,],
+              ["import type A from './a.ts';", true,],
+              ["export type { A, } from './a.ts';", true,],
+              ["export type * from './a.ts';", true,],
+              ["import { type A, } from './a.ts';", false,],
+              ["import type from './a.ts';", false,],
+              ["import type, { a, } from './a.ts';", false,],
+            ];
+            for (const [sourceText, typeOnly,] of cases) {
+              expect({ sourceText, found: importedSpecifiers({ sourceText, },), },).toStrictEqual({
+                sourceText,
+                found: [{ specifier: './a.ts', line: 1, typeOnly, },],
+              },);
+            }
+          },
+        },),
       ],
     },),
   ],
