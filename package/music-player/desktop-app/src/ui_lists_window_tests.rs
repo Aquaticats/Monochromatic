@@ -930,7 +930,7 @@ fn clicking_a_folder_name_after_scrolling_the_picker_keeps_it_in_place() {
         .into_iter()
         .find(|row| {
             let (left, top, width, height) = box_of(row);
-            return left >= 599.0 && width > 0.0 && height > 0.0 && top >= 0.0 && top < 800.0;
+            return left >= 599.0 && width > 0.0 && height > 0.0 && (0.0..800.0).contains(&top);
         })
         .expect("a track row on screen");
     let (track_x, track_y, track_width, track_height) = box_of(&track);
@@ -956,7 +956,7 @@ fn clicking_a_folder_name_after_scrolling_the_picker_keeps_it_in_place() {
         .into_iter()
         .find(|pane| {
             let (left, top, width, height) = box_of(pane);
-            return left >= 47.0 && left < 49.0 && top >= 55.0 && width > 0.0 && height > 0.0;
+            return (47.0..49.0).contains(&left) && top >= 55.0 && width > 0.0 && height > 0.0;
         })
         .expect("the names pane on screen");
     let (pane_left, pane_top, pane_width, pane_height) = box_of(&pane);
