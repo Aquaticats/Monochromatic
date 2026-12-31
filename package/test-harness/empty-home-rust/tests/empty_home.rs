@@ -348,16 +348,16 @@ fn write_report(
     }
     let start_path: std::ffi::OsString = real_search_path();
     text.push_str(&format!("START_PATH={}\n", start_path.to_string_lossy()));
-    if let Some(home) = env::var_os("HOME") {
-        if let Some(root) = Path::new(&home).parent() {
-            let bin: PathBuf = root.join("bin");
-            text.push_str(&format!("BIN.exists={}\n", bin.is_dir()));
-            match fs::read_link(bin.join("git")) {
-                Ok(target) => {
-                    text.push_str(&format!("BIN.git={}\n", target.to_string_lossy()));
-                }
-                Err(_) => text.push_str("BIN.git=<absent>\n"),
+    if let Some(home) = env::var_os("HOME")
+        && let Some(root) = Path::new(&home).parent()
+    {
+        let bin: PathBuf = root.join("bin");
+        text.push_str(&format!("BIN.exists={}\n", bin.is_dir()));
+        match fs::read_link(bin.join("git")) {
+            Ok(target) => {
+                text.push_str(&format!("BIN.git={}\n", target.to_string_lossy()));
             }
+            Err(_) => text.push_str("BIN.git=<absent>\n"),
         }
     }
     let real_marker: PathBuf = real_home_path("real-marker");
