@@ -48,6 +48,12 @@ import {
 const GIBIBYTE = 1_024 ** 3;
 
 /**
+ Longest two stand-in runs are given to be running at the same moment. Runs beside each other meet at once however slow the
+ machine is, so only a runner that takes one package at a time waits this out, and then the check fails.
+ */
+const LONGEST_WAIT_TO_MEET_MILLISECONDS = 20_000;
+
+/**
  What stands before the number of the process that a program under test started.
  */
 const HOLDER_MARK = 'holder ';
@@ -910,7 +916,10 @@ await describe({
              */
             const gate = Promise.withResolvers<void>();
             // A machine that runs one package at a time starts only one, so a bound ends the wait and the checks fail.
-            const bound = setTimeout(gate.resolve, 200,);
+            const bound = setTimeout(
+              gate.resolve,
+              LONGEST_WAIT_TO_MEET_MILLISECONDS,
+            );
             await testPackages({
               folders: [
                 'package/fs-path/core',
@@ -973,7 +982,10 @@ await describe({
              */
             const gate = Promise.withResolvers<void>();
             // A machine that runs one package at a time starts only one, so a bound ends the wait and the checks fail.
-            const bound = setTimeout(gate.resolve, 200,);
+            const bound = setTimeout(
+              gate.resolve,
+              LONGEST_WAIT_TO_MEET_MILLISECONDS,
+            );
             /**
              What became of each package.
              */
