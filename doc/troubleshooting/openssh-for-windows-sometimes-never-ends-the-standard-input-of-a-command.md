@@ -604,6 +604,25 @@ It found:
 A draft report would hold the 60-round counts and the three readers,
 the source trace in `Root cause`,
 and the open single-connection question in `Root cause`.
+It is not fileable as-is because constraint 6 is open:
+
+```text
+# draft comment for PowerShell/Win32-OpenSSH#2496 (do not file as-is)
+Same symptom on OpenSSH for Windows 10.4 (OpenSSH_for_Windows_10.4 Win32-OpenSSH-GitHub),
+with each call opening its own connection rather than two channels on one connection.
+On 2026-12-31, 60 rounds each of 6000, 20000 and 40000 letters:
+- [Console]::In.ReadLine(): 180 answered, 0 hung
+- [Console]::In.ReadToEnd(): 175 answered, 5 hung
+- a Read loop printing counts: 175 answered, 5 hung
+Every hung Read loop call printed the full length plus the line ending (20001/20001, 40001/40001).
+An earlier 8-round series at 1500/8000/12000/40000 letters hung once in 32 ReadToEnd calls at 40000.
+Source at v10.4.0.0:
+https://github.com/PowerShell/openssh-portable/blob/274893f8d1fe86c4d128b514c3af4bc10cdc0c99/contrib/win32/win32compat/fileio.c#L1107-L1114
+where a nonzero wait return exits before CloseHandle, and w32_close clears the fd slot.
+The trigger of the nonzero return in a one-connection call is not established;
+a debug log showing `chan_shutdown_write ... close() failed` or an open write-end handle would show it.
+```
+
 The work-in-progress check was:
 `gh pr list --repo PowerShell/openssh-portable --state all --search 'fileio_close OR fileio.c'`.
 It returned open
