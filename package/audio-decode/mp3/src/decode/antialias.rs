@@ -254,8 +254,9 @@ fn weights() -> &'static ([f32; 8], [f32; 8]) {
 ///     this wrapper passes `SUBBANDS` (32),
 ///     meaning no subband is promised silent.
 /// Why:
-///     Most callers and tests have a complete spectrum and only need the transformed lines;
-///     the decoder's granule loop calls `reduce_live` so it can skip top subbands already known to be zero.
+///     The decode module's tests and antialias_tests.rs have a complete spectrum and call this wrapper;
+///     the production decoder calls `reduce_live` from `decode/mod.rs::TransformState::granule_to_pcm`
+///     so it can skip top subbands already known to be zero.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

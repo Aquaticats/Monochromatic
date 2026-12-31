@@ -167,10 +167,12 @@ use crate::frame::{
 ///     Its sibling is `hybrid_into`,
 ///     which writes into a caller-owned buffer and shares the silent-top bookkeeping across granules.
 /// Why:
-///     Tests and simple callers need a self-contained result with no persistent `Above` state,
-///     and this wrapper gives them that by allocating the output and using a fresh default `Above`
-///     with all 32 subbands marked live.
-///     The decoder's hot path calls `hybrid_into` instead to reuse its buffers and skipped subbands.
+///     The decode module's tests in `decode/mod.rs` and the sidecar `imdct_tests.rs` call this
+///     wrapper because they need a self-contained result with no persistent `Above` state,
+///     and it gives them that by allocating the output and using a fresh default `Above` with all 32
+///     subbands marked live.
+///     The production decoder calls `hybrid_into` from `decode/mod.rs::TransformState::granule_to_pcm`
+///     instead to reuse its buffers and skipped subbands.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -301,8 +303,8 @@ pub(crate) struct Above {
 ///     as computed by the caller after alias reduction;
 ///     `above` is the state shared with the previous granule of the same channel.
 /// Why:
-///     The decoder calls this for every granule instead of allocating an output and resetting the
-///     silent-top state each time.
+///     `decode/mod.rs::TransformState::granule_to_pcm` calls this for every granule instead of
+///     allocating an output and resetting the silent-top state each time.
 ///     If `live` is below 32,
 ///     `quiet` writes the exact zero pattern for the silent top subbands from `live` up to the boundary that changed,
 ///     and the loop below only visits subbands `0..live`.
