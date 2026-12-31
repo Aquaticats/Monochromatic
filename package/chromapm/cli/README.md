@@ -406,12 +406,10 @@ A missing folder whose parent folder exists,
 is readable,
 and has the recorded device number and inode is taken as deleted and its entry goes;
 a missing folder whose parent is missing or on another file system keeps the tool versions its entry recorded.
-The first cleanup that makes the record deletes nothing:
-it keeps the version directories,
-manager installs and old copies that stood then
-until `chromapm store prune --yes` is asked by a person,
-and names each held item in one line.
-A version installed after the record was made is judged as usual.
+The first run that finds no record makes it from the folders on this computer's allowed list.
+A folder that is on no list and had no install since is not known then:
+a tool version only it names can go,
+and its next `chromapm install` fetches it again.
 pnpm has no verb for allowing or forbidding a folder list,
 so these two names stand outside the pnpm-named verbs.
 This does not protect against a program that already runs as the person,
@@ -1807,7 +1805,7 @@ llama-cpu-cli \
   and names the programs a manager placed that no record of this tool names
   (see "What a manager installed and the lock no longer declares").
   `--dry-run` prints the same lines and removes nothing,
-  and `--lockfile` protects a clone git does not list.
+  and `--lockfile` protects a folder no record names.
 - `chromapm forget <folder>`:
   drops the folder's entry from the record of folders chromapm installed for,
   uses no network and deletes no file outside the record,
@@ -3742,7 +3740,7 @@ every `install` removes the older managed copies of this repository's tools:
 - An `install --global` searches no checkout,
   so it keeps the repository root's older copies and a later `install` inside a checkout removes them.
 - The scope's own older copies go whatever the search found.
-- A clone that git does not list for the repository is unseen:
+- A folder no record names is unseen:
   its launchers keep working through the forward,
   and a link that names a version directory itself dangles until that tree's next `install`.
 
@@ -4515,7 +4513,7 @@ from one list in the code.
   the `chromapm.lock.json` of every recorded folder that exists,
   the recorded tool rows of every recorded folder whose lock cannot be read,
   the machine-wide scope's lock when the run is a repository scope,
-  and each file given with `--lockfile` (a clone that git does not list).
+  and each file given with `--lockfile` (a folder no record names).
   The machine-wide scope knows no checkout of this repository,
   so it reads its own lock and the ones `--lockfile` names.
 - The machine-wide lock is the one known lock no recorded folder holds,
@@ -4837,10 +4835,10 @@ from one list in the code.
   or when this scope's own lock is not there at all,
   or when a known lock names a release archive of this repository under an id,
   version or first bin that is not one plain directory name.
-  A recorded folder whose lock cannot be found keeps what its entry recorded;
-  when the entry recorded nothing,
-  it is a lock that could not be read,
-  as for a missing disk.
+  A recorded folder whose lock cannot be found keeps what its entry recorded.
+  When the entry recorded nothing,
+  a folder that is there names nothing,
+  and one that is gone with its parent is a lock that could not be read.
   "What a manager installed and the lock no longer declares" names every one of them,
   with each state's own words and the command that ends it,
   because `prune` meets the same list and keeps what it cannot read instead of refusing.
@@ -4874,7 +4872,7 @@ from one list in the code.
   (this scope's lock first,
   then the recorded folders',
   then each `--lockfile` file).
-- A `--lockfile` is the only way to protect a tree that git does not list.
+- A `--lockfile` is the only way to protect a folder no record names.
   The toolchain root is one per account,
   so a repository whose lock is none of the locks this run reads installs into the same root this checkout prunes,
   and its finished copies go with the versions that are no longer named.
@@ -5247,7 +5245,7 @@ beside `.postinstall-links.json`.
   including a machine-wide plan this checkout cannot see any other way,
   and the line names the lock that still asks for it:
   `left the pnpm package wrangler 1.2.3 alone: the lock /x/chromapm.lock.json still names it (it was installed for the row npm:wrangler)`.
-  A clone git does not list is not a known lock unless it is named with `--lockfile`,
+  The lock of a folder no record names is not a known lock unless it is named with `--lockfile`,
   which `prune` takes as `store prune` does.
 - A known lock that cannot be read keeps every install a stale entry would have removed,
   because a lock read as naming nothing is a lock that protects nothing,
@@ -5265,54 +5263,16 @@ beside `.postinstall-links.json`.
   No verb of this tool rewrites a lock it cannot read,
   and `chromapm update` refuses on the same text,
   so putting the committed copy back is what a person does.
-  A registered worktree whose directory is gone is the same kind of state until a person settles it:
-  a locked entry names `git worktree unlock <path>` and then `git worktree remove <path>`,
-  which a checkout on an unmounted disk does not need;
-  an entry git marks prunable names `git worktree prune` and mounting the disk.
-  A registered worktree git marks prunable while its directory is still there is that same kind of state:
-  git marks an entry prunable when the `.git` file the registration points at is gone,
-  which is what an unmounted disk and a worktree a person removed the files of both leave,
-  and that says nothing about what else the directory holds,
-  so the line names git's own mark rather than calling the directory empty:
-  ``left the pnpm package foo 1.0.0 alone: the lock /x/chromapm.lock.json is behind the worktree /x/wt, which git lists and marks prunable while its directory is still there (the `.git` file the registration points at is gone, which is what a disk that is not mounted and a worktree a person removed the files of both leave), so it cannot be read, so nothing it might still ask for is removed; mount that disk if the worktree is on one, or run `git worktree prune` if it is gone``.
-  A registered worktree git lists as locked and whose `chromapm.lock.json` is not in its directory is that same kind
-  of state,
-  and the three shapes its slot can have are told apart by what the slot holds,
-  because the command that ends each one is not the same command:
-  a slot holding only the `.git` file is the one a managed clone that is not mounted leaves
-  (the wrapper registers such a clone locked from its first moment,
-  and the clone's own lock file lives inside the clone),
-  an empty directory is the mount point whose disk is not there,
-  and a slot holding the worktree's own files is a worktree a person locked on a commit whose `chromapm.lock.json` is
-  not in it.
-  git marks no locked entry prunable at all,
-  so the lock flag is what tells all three from a worktree a person emptied and left unlocked.
-  A slot this run may not list is a fourth state and not an empty folder:
-  its line says the folder is there and cannot be listed,
-  the remedy is to check the account's rights on that folder,
-  and neither `git worktree prune` nor `git worktree remove` is named,
-  because both drop the registration of a worktree whose files may all still be there.
-  The line says which of the three it met and what ends the keep:
-  ``left the pnpm package foo 1.0.0 alone: the lock /x/wt/chromapm.lock.json is behind the worktree /x/wt, which git lists as locked and whose chromapm.lock.json is not there (the slot holds only the `.git` file git wrote in it, which is what a managed clone that is not mounted keeps), so it cannot be read, so nothing it might still ask for is removed; mount that disk if the worktree is on one, or run `git worktree unlock /x/wt` and then `git worktree remove --force /x/wt` if the clone is not coming back``.
-  A slot holding only the `.git` file needs `--force`,
-  because git refuses `git worktree remove` there with `contains modified or untracked files, use --force to delete it`;
-  an emptied mount point needs `git worktree prune` after the unlock instead,
-  because `git worktree remove` refuses it even with `--force`
-  (`validation failed, cannot remove working tree: '/x/wt/.git' does not exist`)
-  while `prune` drops the registration and leaves the directory;
-  and a worktree whose files are there needs the unlock alone,
-  which ends the keep,
-  because a checkout whose commit holds no lock file declares nothing and that worktree's next `install` puts back what
-  it wants.
-  Those three commands were run as the line prints them,
-  with plain `git`,
-  which on this repository's own machines is the Git policy wrapper,
-  and with `/usr/bin/git`,
-  in one fixture of each shape;
-  `git worktree unlock` alone leaves a slot holding the `.git` file registered and unlocked,
-  and the next run reads that as a worktree that declares nothing,
-  which is why the line names both commands.
-  A lock file that is there is read whatever state git marks its entry in,
+  A recorded folder whose lock is not there is judged by what its entry recorded at its last install:
+  the tools and packages named there stay,
+  and the line names the lock that still asks for them.
+  That holds for a folder that is gone with its parent (a disk that is not mounted)
+  and for a folder that is there without its lock (a managed clone that is not mounted leaves its slot so).
+  An entry that recorded nothing names nothing while its folder is there.
+  When the folder is gone with its parent it is a lock that cannot be read,
+  and its line says what ends the keep:
+  ``left the pnpm package foo 1.0.0 alone: the lock /x/wt/chromapm.lock.json is behind the folder /x/wt, which is missing and whose lock was not recorded when the record was made, so what it might name cannot be read, so nothing it might still ask for is removed; mount that disk if the folder is on one, or run `chromapm forget /x/wt` if it is gone``.
+  A lock file that is there is read,
   and a lock file that is there and cannot be read through is a lock this run could not read too:
   that is what a `chromapm.lock.json` which is a symbolic link into a folder that is no longer reachable leaves,
   the link resolves to nothing,

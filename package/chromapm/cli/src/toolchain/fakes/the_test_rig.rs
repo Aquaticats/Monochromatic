@@ -178,7 +178,7 @@ impl Rig {
                 continue;
             };
             let folder = std::path::PathBuf::from(text);
-            if !folder.is_dir() {
+            if folder == self.scope.root || !folder.is_dir() {
                 continue;
             }
             let lock_text: Option<String> =

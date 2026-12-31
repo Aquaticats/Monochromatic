@@ -150,7 +150,7 @@ const LISTED: &[ListedSite] = &[
     ListedSite {
         file: "toolchain/worktrees.rs",
         command: "chromapm forget {folder}",
-        how_many: 2,
+        how_many: 1,
         why: "a recorded folder whose parent is missing is the account's own entry, so the command that drops it\n              takes no scope word and works from any folder",
     },
     ListedSite {
@@ -158,12 +158,6 @@ const LISTED: &[ListedSite] = &[
         command: "chromapm install",
         how_many: 1,
         why: "an unreadable folder record entry is rewritten by an install in the folder whose record it is,\n              which is where the person runs the unqualified command",
-    },
-    ListedSite {
-        file: "toolchain/installed_folders/the_first_run_hold.rs",
-        command: "chromapm store prune --yes",
-        how_many: 1,
-        why: "the hold applies to every scope, so a person releases it with the store prune of the scope they ran",
     },
     // What: the two commands the round that built the cleanup pass's units prints, and the reason each spelling is
     //  the right one for the run that prints it.

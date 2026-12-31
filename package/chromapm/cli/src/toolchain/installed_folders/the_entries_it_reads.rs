@@ -228,7 +228,7 @@ fn read_one_entry(file: &Path) -> Option<InstalledFolderEntry> {
 ///   return [...found]
 /// }
 /// ```
-pub(super) fn seed_folders_of(scope: &Scope) -> BTreeSet<PathBuf> {
+fn seed_folders_of(scope: &Scope) -> BTreeSet<PathBuf> {
     let mut found: BTreeSet<PathBuf> = BTreeSet::new();
     found.insert(super::physical_folder_path(&scope.root));
     let config_folder: PathBuf = match &scope.other_scope_lock {
@@ -366,9 +366,6 @@ pub fn evidence_of(
     let root: PathBuf = installed_folders_root(&scope.state_dir);
     let (mut entries, unreadable): (Vec<InstalledFolderEntry>, Vec<PathBuf>) = read_entries(&root);
     if fs::symlink_metadata(&root).is_err() {
-        if write {
-            super::the_first_run_hold::write_if_record_absent(scope)?;
-        }
         let seeds: BTreeSet<PathBuf> = seed_folders_of(scope);
         for folder in seeds {
             let entry: InstalledFolderEntry = seeded_entry_of(scope, &folder)?;

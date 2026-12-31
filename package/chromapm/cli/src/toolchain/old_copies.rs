@@ -299,17 +299,6 @@ fn plan_cargo_bin_copies(
             continue;
         }
         for candidate in candidates_of(ctx, tool) {
-            if super::installed_folders::old_copy_held_by_first_run(ctx.scope, &candidate.path) {
-                plans.push(kept_plan(
-                    tool,
-                    &candidate,
-                    None,
-                    super::installed_folders::first_run_hold_line(
-                        &super::installed_folders::held_path_subject(&candidate.path),
-                    ),
-                ));
-                continue;
-            }
             let recorded: Option<&RecordedInstall> = match &installs {
                 Ok(rows) => install_naming_bin(rows, &candidate.bin),
                 Err(reason) => {

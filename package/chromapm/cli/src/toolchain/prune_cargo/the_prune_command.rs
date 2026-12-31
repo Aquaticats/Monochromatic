@@ -90,9 +90,6 @@ pub fn run_prune_command(
         }
     }
     let dry_run: bool = matches.get_flag("dry-run");
-    if matches.get_flag("yes") && !dry_run {
-        crate::toolchain::installed_folders::clear_first_run_hold(&scope);
-    }
     // What: `--managers` is the second scoped prune,
     //  and it works from the plan, the lock and the record of manager installs.
     // Why: `--toolchain` deletes version directories under the toolchain root,

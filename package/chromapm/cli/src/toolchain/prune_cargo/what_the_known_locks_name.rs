@@ -207,8 +207,6 @@ pub(crate) struct NamedByTheLocks {
     pub(crate) copies: BTreeMap<String, NamedCopies>,
     /// The directory names a lock row of a route this build does not know names.
     pub(crate) unknown_route_directories: BTreeSet<String>,
-    /// The version paths the first-run hold keeps.
-    pub(crate) held_paths: BTreeSet<PathBuf>,
 }
 
 /// What:

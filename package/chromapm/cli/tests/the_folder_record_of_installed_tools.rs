@@ -352,39 +352,13 @@ fn a_folder_installed_before_the_record_is_seeded_from_its_allowed_list() {
         text(&pruned.stdout)
     );
     assert!(
-        fixture
-            .toolchain_root()
-            .join(install_dir_name(TOOL_ID))
-            .join("1.0.2")
-            .exists(),
-        "the first cleanup deletes nothing: {}",
-        text(&pruned.stdout)
-    );
-    let released = fixture.run_in(&fixture.checkout(), &["store", "prune", "--yes"]);
-    assert_eq!(
-        released.status.code(),
-        Some(0),
-        "{}{}",
-        text(&released.stdout),
-        text(&released.stderr)
-    );
-    assert!(
-        fixture
-            .toolchain_root()
-            .join(install_dir_name(TOOL_ID))
-            .join("1.0.1")
-            .exists(),
-        "the seeded folder's version is kept: {}",
-        text(&released.stdout)
-    );
-    assert!(
         !fixture
             .toolchain_root()
             .join(install_dir_name(TOOL_ID))
             .join("1.0.2")
             .exists(),
-        "another version is deleted after --yes: {}",
-        text(&released.stdout)
+        "another version is still deleted: {}",
+        text(&pruned.stdout)
     );
 }
 

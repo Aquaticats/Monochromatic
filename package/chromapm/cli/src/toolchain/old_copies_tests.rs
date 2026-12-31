@@ -126,14 +126,7 @@ impl Scene {
             tools,
         };
         fs::write(&rig.scope.plan_file, GIT_PLAN).expect("write the plan");
-        let signed: String = render_lock(&lock);
-        fs::write(&rig.scope.lock_file, &signed).expect("write the lock");
-        super::installed_folders::record_folder(
-            &rig.scope.state_dir,
-            &rig.scope.root,
-            Some(&signed),
-        )
-        .expect("record the scope's folder");
+        fs::write(&rig.scope.lock_file, render_lock(&lock)).expect("write the lock");
         rig.runner.on("cargo binstall", fake_binstall(&[GIT_BIN]));
         return Scene {
             rig,
@@ -1305,23 +1298,4 @@ fn malformed_cargo_ownership_keeps_the_installed_program() {
         "{report:?}"
     );
     assert_eq!(scene.uninstalls(), 0);
-}
-
-#[test]
-fn the_first_cleanup_keeps_an_old_copy_until_yes_is_asked() {
-    let scene = Scene::new();
-    fs::remove_dir_all(super::installed_folders::installed_folders_root(
-        &scene.rig.scope.state_dir,
-    ))
-    .expect("no folder record yet");
-    scene.write_old_copy();
-    scene.install_managed("0.4.5");
-    super::installed_folders::evidence_of(&scene.rig.scope, true)
-        .expect("the first cleanup makes the record");
-    let plans = plan_old_copies(&scene.context(), &[]);
-    let kept = plans.plans[0].kept.clone().unwrap_or_default();
-    assert!(
-        kept.contains("chromapm store prune --yes"),
-        "the old copy that stood before the folder record stays and names --yes: {plans:?}"
-    );
 }

@@ -424,17 +424,6 @@ fn a_lock_whose_rows_are_whole_lets_the_pass_remove_a_copy_no_lock_names() {
     }
     a_finished_copy(&root, A_VERSION_THE_COUNT_LEAVES_OUT);
     write_the_lock(&rig, A_LOCK_WHOSE_ROWS_ARE_WHOLE);
-    rig.record_folder_listing(
-        "git -C",
-        &format!(
-            "worktree {}
-HEAD a
-
-",
-            rig.scope.root.display()
-        ),
-        0,
-    );
     // What: every path this run removed, which is the answer a whole lock leaves the pass.
     // Why: a removal that did not happen is a folder a person has to clear by hand, and the list says it did.
     //
