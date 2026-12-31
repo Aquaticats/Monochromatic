@@ -299,35 +299,28 @@ fn help_calls_answer_without_starting_node() {
     );
 }
 
-/// Calls that are no help call,
-/// including refusals today prints,
-/// are handed over.
+/// Calls the program leaves to today's program are handed over.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// it('hands over every call that is not a help call', () => { ... });
+/// it('hands over every call it leaves to todays program', () => { ... });
 /// ```
 #[test]
-fn calls_today_refuses_are_handed_over() {
+fn calls_left_to_todays_program_are_handed_over() {
     let trap = make_trap();
-    // What: calls that are not help calls, including ones today refuses.
+    // What: calls this program does not answer itself.
     // Why:  each must reach the program on PATH instead of printing a clap page.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const calls = [[], ['-h'], ['help'], ..., ['exec', 'vm', '--', 'tool', '--help']];
+    // const calls = [['scan-a-branch', '--bogus'], ['--bogus', '--help'], ...];
     // ```
     let calls: &[&[&str]] = &[
-        &[],
-        &["-h"],
-        &["help"],
-        &["--version"],
-        &["exec", "vm", "--", "tool", "--help"],
-        &["create", "--from", "--help"],
-        &["destroy", "--by", "--help"],
         &["scan-a-branch", "--help", "junk"],
         &["scan-a-branch", "--base", "--help"],
-        &["--", "--help"],
+        &["--bogus", "--help"],
+        &["--internal-iap-tunnel"],
+        &["bake-windows-dev-tools"],
     ];
     for &args in calls {
         clear_marker(&trap);
