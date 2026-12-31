@@ -1,26 +1,18 @@
-//! The number of lines each track-list name takes at the pane's text width,
+//! The width of each track-list text on one line and the lines it takes at a pane's text width,
 //! measured with Slint's own fonts.
 //!
 //! What:
-//! `measure_row_lines` wraps every row's title and second line with the same font family,
-//! sizes and line-breaking rules that Slint's `Text` uses,
-//! and returns how many lines each takes,
-//! capped at the two lines the rows show,
-//! whether each name needs more than two lines,
-//! and the line-height factors that make each drawn line the height the row rule asks for.
+//! `TrackLineMeasurer` measures a text's right edge once at its font size and weight,
+//! and breaks a text into lines only when told whether more than two lines were cut off.
+//! `row_lines_from_widths` turns widths kept beside the rows into the one or two lines each row takes.
 //! Why:
-//! the pane builds only the rows in view,
-//! so it must know where every row starts before a row is drawn,
-//! and a row's height now follows the lines its texts wrap onto.
-//! A name that fits keeps its one line,
-//! and one that needs more ends in an ellipsis on its second.
+//! a text takes two lines at most,
+//! so its line count follows from comparing its one-line width with the pane's text width,
+//! and a resize compares numbers and adds heights instead of shaping every name again.
+//! Only a row in view asks Parley whether its second line was cut for the tooltip.
 
-/// Imports the borrowed family list and font family names that the shaping builder takes.
+/// Imports the borrowed family list that the shaping builder takes.
 use std::borrow::Cow;
-/// Imports the cell and map that remember line counts between projections.
-use std::cell::RefCell;
-/// Imports the map keyed by text role and words.
-use std::collections::HashMap;
 
 /// Reaches the window's Slint font context without creating a platform.
 use i_slint_core::context::with_existing_context;
@@ -37,7 +29,7 @@ use slint::SharedString;
 
 /// Imports the plain track-list row type.
 use crate::ui_screen_rows::ListRow;
-/// Imports the line count a row takes and the line heights of the current text sizes.
+/// Imports the line count a row takes and the text metrics of the current sizes.
 use crate::ui_screen_scroll::{
     RowLines,
     TrackTextMetrics,
@@ -51,12 +43,13 @@ const FONT_FAMILY: &str = "Inter Variable";
 /// Why:
 /// the text box measured here is the pane width less this padding,
 /// as Slint lays it out.
-const TEXT_INSET_PX: f32 = 16.0;
-/// The text roles the line cache tells apart,
-/// because each has its own size and weight.
-const ROLE_TITLE: u8 = 0;
-const ROLE_SMALL: u8 = 1;
-const ROLE_LABEL: u8 = 2;
+pub(crate) const TEXT_INSET_PX: f32 = 16.0;
+/// The weight of plain track titles and supporting lines.
+const WEIGHT_REGULAR: i32 = 400;
+/// The weight of subfolder heading names.
+const WEIGHT_HEADING: i32 = 500;
+/// The weight of the playing track's title until Roboto Flex's grade keeps one width for both weights (D218).
+const WEIGHT_PLAYING: i32 = 700;
 
 /// What:
 /// `RowLineFactors` holds the `line-height-factor` of the three text kinds,
@@ -76,48 +69,68 @@ pub(crate) struct RowLineFactors {
 }
 
 /// What:
-/// `LineStyleKey` identifies the width and text sizes a cached line count was measured at.
+/// `DEFAULT_ROW_LINE_FACTORS` are the factors used without a font context.
 /// Why:
-/// a line count is only valid for one width and font size,
-/// so a change in either empties the cache.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct LineStyleKey {
-    /// Text box width in logical pixels,
-    /// as bits so the key can be compared.
-    width: u32,
-    /// Title font size in logical pixels.
-    title_size: u32,
-    /// Small-text font size in logical pixels.
-    small_size: u32,
-    /// Label-text font size in logical pixels.
-    label_size: u32,
+/// a preview or a test without fonts still needs a finite factor for every row.
+pub(crate) const DEFAULT_ROW_LINE_FACTORS: RowLineFactors = RowLineFactors {
+    title: 1.0,
+    small: 1.0,
+    label: 1.0,
+};
+
+/// What:
+/// `RowTextWidths` holds the one-line widths of one row's title and supporting line in logical pixels.
+/// Why:
+/// the two widths are stored beside the row they belong to,
+/// without keeping a copy of either text,
+/// so a width change compares numbers for the whole list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RowTextWidths = { title: number; supporting: number };
+/// ```
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct RowTextWidths {
+    /// One-line width of the title or heading name.
+    pub(crate) title: f32,
+    /// One-line width of the supporting line or heading count.
+    pub(crate) supporting: f32,
 }
 
 /// What:
-/// `LineCache` remembers the line count and cut flag of each measured text for the current style.
+/// `LineStyle` identifies the font sizes whose measured widths are kept.
 /// Why:
-/// a projection rebuilds the rows,
-/// and measuring every unchanged name again would make a playing-row change cost the whole page.
-struct LineCache {
-    /// The width and sizes the counts under `lines` belong to,
-    /// or None before any measurement.
-    style: Option<LineStyleKey>,
-    /// The capped line count and whether it was cut,
-    /// keyed by the text's role,
-    /// weight and words.
-    lines: HashMap<(u8, i32, String), (u8, bool)>,
+/// a width belongs to the text size it was measured at,
+/// so a change of size measures the widths again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type LineStyle = { titleSize: number; smallSize: number; labelSize: number };
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct LineStyle {
+    /// Title font size in bits,
+    /// so the key compares exactly.
+    title_size: u32,
+    /// Supporting-line font size in bits.
+    small_size: u32,
+    /// Subfolder heading font size in bits.
+    label_size: u32,
 }
 
-thread_local! {
+/// Methods of `LineStyle`.
+impl LineStyle {
     /// What:
-    /// `LINE_CACHE` is this window thread's last set of measured line counts.
+    /// `of` builds the style key from the track list's text metrics.
     /// Why:
-    /// the projection runs on the window thread,
-    /// and one cache per thread keeps the counts across projections without a lock.
-    static LINE_CACHE: &'static RefCell<LineCache> = Box::leak(Box::new(RefCell::new(LineCache {
-        style: None,
-        lines: HashMap::new(),
-    })));
+    /// the cached widths stay valid exactly while the three font sizes stay equal.
+    pub(crate) fn of(metrics: &TrackTextMetrics) -> LineStyle {
+        return LineStyle {
+            title_size: metrics.title_size.to_bits(),
+            small_size: metrics.small_size.to_bits(),
+            label_size: metrics.label_size.to_bits(),
+        };
+    }
 }
 
 /// What:
@@ -153,27 +166,24 @@ fn natural_line_px(
 }
 
 /// What:
-/// `wrapped_lines` breaks `text` into lines at `width` the way a track list `Text` does,
-/// and returns the count capped at two lines and whether a third line was cut off.
+/// `shape_wrapped` shapes `text` with the properties a track-list `Text` wraps with,
+/// without breaking it into lines yet.
 /// Why:
-/// a row's height follows whether its text takes one or two lines,
-/// and whether the tooltip is needed follows whether a third line was cut off.
-fn wrapped_lines(
+/// measuring the one-line width and breaking lines for the tooltip must use one shaping style,
+/// and the text's font family list,
+/// weight and sizes must match Slint's drawn text.
+fn shape_wrapped(
     font_context: &mut parley::FontContext,
     layouts: &mut parley::LayoutContext<()>,
     text: &str,
     size: f32,
     weight: i32,
-    width: f32,
-) -> (u8, bool) {
-    if text.is_empty() {
-        return (0, false);
-    }
+) -> parley::Layout<()> {
     // What:
     // `families` is the bundled family followed by Slint's two fallback families.
     // Why:
     // Slint shapes a Text with the same family list,
-    // so Japanese, Arabic and Hebrew names break where the drawn text breaks.
+    // so Japanese, Arabic and Hebrew names measure and break as they are drawn.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -187,8 +197,8 @@ fn wrapped_lines(
     // What:
     // the builder holds the text's style: family list, weight, size and word wrapping.
     // Why:
-    // only the words' advances matter for the line count,
-    // and the style must be the one the drawn Text has.
+    // the style must be the one the drawn Text has,
+    // so widths and line breaks agree with the window.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -217,22 +227,7 @@ fn wrapped_lines(
         parley::style::OverflowWrap::Anywhere,
     ));
     builder.push_default(parley::StyleProperty::Brush(()));
-    // What:
-    // `layout` is the shaped and broken text.
-    // Why:
-    // `break_all_lines` fills the line vector whose length is the line count.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const layout = builder.build(text);
-    // layout.breakAllLines(width);
-    // return [Math.min(2, layout.lines.length), layout.lines.length > 2];
-    // ```
-    let mut layout = builder.build(text);
-    layout.break_all_lines(Some(width.max(0.0)));
-    let count: usize = layout.len();
-    let lines: u8 = u8::try_from(count.clamp(1, 2)).unwrap_or(2);
-    return (lines, count > 2);
+    return builder.build(text);
 }
 
 /// What:
@@ -240,7 +235,17 @@ fn wrapped_lines(
 /// Why:
 /// measuring happens in a loop over the rows,
 /// so one font context and one layout scratch space serve the whole pass.
-struct TrackLineMeasurer {
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class TrackLineMeasurer {
+///   private fonts: FontContext | null;
+///   private layouts: LayoutContext;
+///   widthOf(text: string, size: number, weight: number): number { ... }
+///   wrappedLines(text: string, size: number, weight: number, width: number): [number, boolean] { ... }
+/// }
+/// ```
+pub(crate) struct TrackLineMeasurer {
     /// A clone of the window's font context;
     /// None without a platform or fonts.
     fonts: Option<parley::FontContext>,
@@ -251,12 +256,61 @@ struct TrackLineMeasurer {
 /// Methods of `TrackLineMeasurer`.
 impl TrackLineMeasurer {
     /// What:
-    /// `lines` returns the capped line count and cut flag of one text,
-    /// or zero lines for an empty text.
+    /// `new` copies the window's Slint font context.
     /// Why:
-    /// a missing font context falls back to one line
-    /// rather than making the window draw rows of no height.
-    fn lines(
+    /// the measured widths and line breaks must come from the same fonts Slint draws with.
+    pub(crate) fn new() -> TrackLineMeasurer {
+        let fonts: Option<parley::FontContext> = match with_existing_context(|context| {
+            return context.font_context().borrow().inner.clone();
+        }) {
+            Ok(context) => Some(context),
+            Err(error) => {
+                tracing::warn!(%error, "no font context, so track names are measured as one line");
+                None
+            }
+        };
+        return TrackLineMeasurer {
+            fonts,
+            layouts: parley::LayoutContext::new(),
+        };
+    }
+
+    /// What:
+    /// `width_of` gives the width of `text` on one line in logical pixels,
+    /// or infinity when the text holds a forced line break.
+    /// Why:
+    /// a text wider than the pane takes two lines,
+    /// and a text with an explicit line break takes two lines at any pane width.
+    /// A text without fonts measures zero so a preview keeps one-line rows.
+    pub(crate) fn width_of(
+        &mut self,
+        text: &str,
+        size: f32,
+        weight: i32,
+    ) -> f32 {
+        if text.is_empty() {
+            return 0.0;
+        }
+        let Some(fonts) = self.fonts.as_mut() else {
+            return 0.0;
+        };
+        let mut layout: parley::Layout<()> =
+            shape_wrapped(fonts, &mut self.layouts, text, size, weight);
+        layout.break_all_lines(None);
+        if layout.len() > 1 {
+            return f32::INFINITY;
+        }
+        // `width` leaves out hanging trailing whitespace, which stays on one line as Slint draws it.
+        return layout.width();
+    }
+
+    /// What:
+    /// `wrapped_lines` breaks `text` into lines at `width` the way a track list `Text` does,
+    /// and returns the count capped at two lines and whether a third line was cut off.
+    /// Why:
+    /// the tooltip follows whether a third line was cut off,
+    /// which the one-line width alone does not tell.
+    pub(crate) fn wrapped_lines(
         &mut self,
         text: &str,
         size: f32,
@@ -266,216 +320,237 @@ impl TrackLineMeasurer {
         if text.is_empty() {
             return (0, false);
         }
-        // What:
-        // `per_character` is a width bound per character at this font size.
-        // Why:
-        // a worst-case glyph per character would still fit on one line,
-        // so most short names in a long list need no shaping.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const perCharacter = text.isAscii() ? 1.5 : 2.5;
-        // ```
-        let per_character: f32 = if text.is_ascii() { 1.5 } else { 2.5 };
-        if text.chars().count() as f32 * size * per_character <= width {
-            return (1, false);
-        }
         let Some(fonts) = self.fonts.as_mut() else {
             return (1, false);
         };
-        return wrapped_lines(fonts, &mut self.layouts, text, size, weight, width);
+        let mut layout: parley::Layout<()> =
+            shape_wrapped(fonts, &mut self.layouts, text, size, weight);
+        layout.break_all_lines(Some(width.max(0.0)));
+        let count: usize = layout.len();
+        let lines: u8 = u8::try_from(count.clamp(1, 2)).unwrap_or(2);
+        return (lines, count > 2);
+    }
+
+    /// What:
+    /// `line_factors` gives the line-height factors the drawn rows need for `metrics`.
+    /// Why:
+    /// Slint multiplies a font's natural line height by each factor,
+    /// so the drawn line heights and the Rust row heights agree (D205).
+    pub(crate) fn line_factors(
+        &mut self,
+        metrics: &TrackTextMetrics,
+    ) -> RowLineFactors {
+        let Some(fonts) = self.fonts.as_mut() else {
+            return DEFAULT_ROW_LINE_FACTORS;
+        };
+        let title_natural: f32 = natural_line_px(fonts, metrics.title_size, WEIGHT_REGULAR)
+            .unwrap_or(metrics.title_size * 1.2);
+        let small_natural: f32 = natural_line_px(fonts, metrics.small_size, WEIGHT_REGULAR)
+            .unwrap_or(metrics.small_size * 1.2);
+        let label_natural: f32 = natural_line_px(fonts, metrics.label_size, WEIGHT_HEADING)
+            .unwrap_or(metrics.label_size * 1.2);
+        return RowLineFactors {
+            title: metrics.title_line / title_natural,
+            small: metrics.small_line / small_natural,
+            label: metrics.label_line / label_natural,
+        };
     }
 }
 
 /// What:
-/// `prepare_cache` empties the line cache when the width or sizes changed.
+/// `text_width_for_pane` gives the width a drawn row's text box gets inside the row's horizontal padding.
 /// Why:
-/// a cached count belongs to the style it was measured at,
-/// and the pane width changes when the window is resized.
-fn prepare_cache(style: LineStyleKey) {
-    LINE_CACHE.with(|cache| {
-        let mut cache = cache.borrow_mut();
-        if cache.style != Some(style) {
-            cache.style = Some(style);
-            cache.lines.clear();
-        }
-    });
+/// line breaks depend on this width,
+/// not the whole pane width.
+pub(crate) fn text_width_for_pane(pane_width: f32) -> f32 {
+    return (pane_width - 2.0 * TEXT_INSET_PX).max(0.0);
 }
 
 /// What:
-/// `cached_lines` gives the line count and cut flag of one name,
-/// measuring and storing them when they are not cached yet.
+/// `lines_for_width` gives one or two lines for a text whose one-line width is `width` in a box of `available` pixels.
 /// Why:
-/// a projection repeats the same names at the same style,
-/// and only a changed name pays for shaping.
-fn cached_lines(
-    measurer: &mut TrackLineMeasurer,
-    role: u8,
-    text: &str,
-    size: f32,
-    weight: i32,
-    width: f32,
-) -> (u8, bool) {
-    // What:
-    // `key` pairs the text's role and weight with its words to look up or store one count.
-    // Why:
-    // the same words wrap differently at another size or when the playing row draws them bold.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const key = [role, weight, text] as const;
-    // ```
-    let key: (u8, i32, String) = (role, weight, text.to_owned());
-    let cached: Option<(u8, bool)> =
-        LINE_CACHE.with(|cache| return cache.borrow().lines.get(&key).copied());
-    if let Some(lines) = cached {
-        return lines;
-    }
-    let lines: (u8, bool) = measurer.lines(text, size, weight, width);
-    LINE_CACHE.with(|cache| {
-        cache.borrow_mut().lines.insert(key, lines);
-    });
-    return lines;
-}
-
-/// What:
-/// `measure_row_lines` measures the lines of every row at `width` logical pixels
-/// and returns the line-height factors the drawn rows need.
-/// Why:
-/// the track list hands Slint one factor per text kind,
-/// so every line is exactly the height the row rule gives it (D205),
-/// and the Rust row tops agree with the drawn row heights.
+/// a text wider than the row takes a second line,
+/// and every row shows at most two lines.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function measureRowLines(rows: ListRow[], metrics: TrackTextMetrics, width: number):
-///   { lines: RowLines[]; factors: RowLineFactors } { ... }
+/// const linesForWidth = (width: number, available: number): number =>
+///   width <= available ? 1 : 2;
 /// ```
-pub(crate) fn measure_row_lines(
-    rows: &[ListRow],
-    metrics: &TrackTextMetrics,
+pub(crate) fn lines_for_width(
     width: f32,
-) -> (Vec<RowLines>, RowLineFactors) {
+    available: f32,
+) -> u8 {
+    if width <= available {
+        return 1;
+    }
+    return 2;
+}
+
+/// What:
+/// `measure_row_widths` measures one row's title and supporting line on one line.
+/// Why:
+/// the widths are kept beside every row and reused until the text or the text size changes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function measureRowWidths(measurer: TrackLineMeasurer, row: ListRow, metrics: TrackTextMetrics): RowTextWidths
+/// ```
+pub(crate) fn measure_row_widths(
+    measurer: &mut TrackLineMeasurer,
+    row: &ListRow,
+    metrics: &TrackTextMetrics,
+) -> RowTextWidths {
     // What:
-    // `text_width` is the width the drawn Text gets inside the row's horizontal padding.
+    // a subfolder heading's name uses the label size and medium weight,
+    // while a track's title uses the title size at regular weight;
+    // the playing track's bold width is measured separately for its one row.
     // Why:
-    // line breaks depend on this width, not the whole pane width.
+    // each drawn text has its own font size and weight.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const textWidth = Math.max(0, width - 2 * 16);
+    // const heading = row.kind === 1;
+    // const titleSize = heading ? metrics.labelSize : metrics.titleSize;
+    // const titleWeight = heading ? 500 : 400;
     // ```
-    let text_width: f32 = (width - 2.0 * TEXT_INSET_PX).max(0.0);
-    // What:
-    // `prepared` holds the factors and the cloned font context, or an error without a platform.
-    // Why:
-    // the factors are read from Slint's own text layout,
-    // and asking without a context keeps pure tests and previews working.
-    let prepared: Result<(parley::FontContext, RowLineFactors), slint::PlatformError> =
-        with_existing_context(|context| {
-            let mut font_context = context.font_context().borrow_mut();
-            let title_natural: f32 = natural_line_px(&mut font_context, metrics.title_size, 400)
-                .unwrap_or(metrics.title_size * 1.2);
-            let small_natural: f32 = natural_line_px(&mut font_context, metrics.small_size, 400)
-                .unwrap_or(metrics.small_size * 1.2);
-            let label_natural: f32 = natural_line_px(&mut font_context, metrics.label_size, 500)
-                .unwrap_or(metrics.label_size * 1.2);
-            let factors: RowLineFactors = RowLineFactors {
-                title: metrics.title_line / title_natural,
-                small: metrics.small_line / small_natural,
-                label: metrics.label_line / label_natural,
-            };
-            return (font_context.inner.clone(), factors);
-        });
-    // What:
-    // `measurer` shapes the names; without a context its font is None and every name counts one line.
-    // Why:
-    // the caller still gets a full geometry so nothing divides by zero or forgets a row.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const measurer = new TrackLineMeasurer();
-    // ```
-    let (fonts, factors): (Option<parley::FontContext>, RowLineFactors) = match prepared {
-        Ok((fonts, factors)) => (Some(fonts), factors),
-        Err(error) => {
-            tracing::warn!(%error, "no font context, so track names are measured as one line");
-            (
-                None,
-                RowLineFactors {
-                    title: 1.0,
-                    small: 1.0,
-                    label: 1.0,
-                },
-            )
-        }
+    let heading: bool = row.kind == 1;
+    let title_size: f32 = if heading {
+        metrics.label_size
+    } else {
+        metrics.title_size
     };
-    let mut measurer: TrackLineMeasurer = TrackLineMeasurer {
-        fonts,
-        layouts: parley::LayoutContext::new(),
+    let title_weight: i32 = if heading {
+        WEIGHT_HEADING
+    } else {
+        WEIGHT_REGULAR
     };
-    prepare_cache(LineStyleKey {
-        width: text_width.to_bits(),
-        title_size: metrics.title_size.to_bits(),
-        small_size: metrics.small_size.to_bits(),
-        label_size: metrics.label_size.to_bits(),
-    });
-    let mut measured: Vec<RowLines> = Vec::with_capacity(rows.len());
-    for row in rows {
-        // What:
-        // a subfolder heading's name uses the label size and medium weight,
-        // while a track's title uses the title size and the weight it draws at.
-        // Why:
-        // each drawn text breaks at the width its own font gives it,
-        // and the playing track's bold title breaks where it is drawn bold.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const heading = row.kind === 1;
-        // const titleWeight = heading ? 500 : row.current ? 700 : 400;
-        // ```
+    let title_width: f32 = measurer.width_of(row.title.as_str(), title_size, title_weight);
+    let supporting_width: f32 = if row.supporting.is_empty() {
+        0.0
+    } else {
+        measurer.width_of(
+            row.supporting.as_str(),
+            metrics.small_size,
+            WEIGHT_REGULAR,
+        )
+    };
+    return RowTextWidths {
+        title: title_width,
+        supporting: supporting_width,
+    };
+}
+
+/// What:
+/// `measure_playing_title_width` measures one track title at the playing row's bold weight.
+/// Why:
+/// with Inter the bold title is wider than the regular one (D218),
+/// so the playing row needs one extra width until the desktop draws with Roboto Flex's grade.
+pub(crate) fn measure_playing_title_width(
+    measurer: &mut TrackLineMeasurer,
+    title: &str,
+    metrics: &TrackTextMetrics,
+) -> f32 {
+    return measurer.width_of(title, metrics.title_size, WEIGHT_PLAYING);
+}
+
+/// What:
+/// `row_lines_from_widths` turns one row's stored widths into the lines its title and supporting line take.
+/// Why:
+/// a resize and a projection both need the line counts,
+/// and comparing stored numbers costs no shaping.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function rowLinesFromWidths(row: ListRow, widths: RowTextWidths, boldTitle: number | undefined, textWidth: number): RowLines {
+///   const titleWidth = row.current ? (boldTitle ?? widths.title) : widths.title;
+///   const title = row.title === "" ? 0 : titleWidth <= textWidth ? 1 : 2;
+///   const supporting = row.supporting === "" ? 0 : widths.supporting <= textWidth ? 1 : 2;
+///   return { title, supporting, titleCut: false, supportingCut: false };
+/// }
+/// ```
+pub(crate) fn row_lines_from_widths(
+    row: &ListRow,
+    widths: RowTextWidths,
+    bold_title: Option<f32>,
+    text_width: f32,
+) -> RowLines {
+    let title_width: f32 = if row.current {
+        bold_title.unwrap_or(widths.title)
+    } else {
+        widths.title
+    };
+    let title: u8 = if row.title.is_empty() {
+        0
+    } else {
+        lines_for_width(title_width, text_width)
+    };
+    let supporting: u8 = if row.supporting.is_empty() {
+        0
+    } else {
+        lines_for_width(widths.supporting, text_width)
+    };
+    return RowLines {
+        title,
+        supporting,
+        title_cut: false,
+        supporting_cut: false,
+    };
+}
+
+/// What:
+/// `add_cut_flags` fills the tooltip cut flags of a row whose title or supporting line takes two lines.
+/// Why:
+/// whether a third line was cut off needs Parley's line breaking,
+/// which only a row in view asks for,
+/// and a one-line text can never be cut after two lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function addCutFlags(measurer: TrackLineMeasurer, row: ListRow, metrics: TrackTextMetrics, textWidth: number, lines: RowLines): void
+/// ```
+pub(crate) fn add_cut_flags(
+    measurer: &mut TrackLineMeasurer,
+    row: &ListRow,
+    metrics: &TrackTextMetrics,
+    text_width: f32,
+    lines: &mut RowLines,
+) {
+    if lines.title >= 2 {
         let heading: bool = row.kind == 1;
-        let title_role: u8 = if heading { ROLE_LABEL } else { ROLE_TITLE };
         let title_size: f32 = if heading {
             metrics.label_size
         } else {
             metrics.title_size
         };
         let title_weight: i32 = if heading {
-            500
+            WEIGHT_HEADING
         } else if row.current {
-            700
+            WEIGHT_PLAYING
         } else {
-            400
+            WEIGHT_REGULAR
         };
-        let (title_lines, title_cut): (u8, bool) = cached_lines(
-            &mut measurer,
-            title_role,
+        let (_count, cut): (u8, bool) = measurer.wrapped_lines(
             row.title.as_str(),
             title_size,
             title_weight,
             text_width,
         );
-        let title_lines: u8 = title_lines.max(1);
-        let (supporting_lines, supporting_cut): (u8, bool) = if row.supporting.is_empty() {
-            (0, false)
-        } else {
-            let (lines, cut): (u8, bool) = cached_lines(
-                &mut measurer,
-                ROLE_SMALL,
-                row.supporting.as_str(),
-                metrics.small_size,
-                400,
-                text_width,
-            );
-            (lines.max(1), cut)
-        };
-        measured.push(RowLines {
-            title: title_lines,
-            supporting: supporting_lines,
-            title_cut,
-            supporting_cut,
-        });
+        lines.title_cut = cut;
     }
-    return (measured, factors);
+    if lines.supporting >= 2 {
+        let (_count, cut): (u8, bool) = measurer.wrapped_lines(
+            row.supporting.as_str(),
+            metrics.small_size,
+            WEIGHT_REGULAR,
+            text_width,
+        );
+        lines.supporting_cut = cut;
+    }
 }
+
+/// Unit tests of `track_lines`,
+/// in the sidecar file `track_lines_tests.rs`.
+#[cfg(test)]
+#[path = "track_lines_tests.rs"]
+mod tests;

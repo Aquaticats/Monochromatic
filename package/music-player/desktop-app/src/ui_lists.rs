@@ -43,8 +43,12 @@ pub(crate) use self::track_layout::{
     publish_track_layout,
     published_heights,
     published_tops,
+    refresh_rows_in_view,
+    refresh_visible_rows,
     row_height_at,
     row_offset_at,
+    scroll_offset_for_published,
+    top_row_and_delta,
 };
 
 /// Imports the focus zone and the shortcut action that list keys carry.

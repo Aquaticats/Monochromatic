@@ -3,13 +3,14 @@
 //! handed to the window so its pane builds only the rows on screen.
 //!
 //! What:
-//! `publish_track_layout` measures the lines each row's names wrap onto,
+//! `publish_track_layout` keeps one width per text beside the rows,
+//! turns those widths into each row's lines and heights at the pane width,
 //! gives Slint the line-height factors they are drawn at,
 //! and stores the row tops and heights the two layout callbacks answer from.
 //! Why:
 //! the list can hold a whole library's worth of rows while the pane builds a screenful,
 //! and a row's height follows the lines its title and second line take,
-//! so the layout crosses as plain numbers instead of a window model,
+//! so a resize compares stored widths and adds heights instead of shaping every name again,
 //! and the probes cost no copy of the list.
 
 /// What:
@@ -26,21 +27,34 @@
 use std::cell::RefCell;
 
 /// What:
-///      `use slint::ComponentHandle;`.
-///  The trait that gives a window handle its generated `global::<T>()` accessor.
+///      `use slint::{ComponentHandle, Model};`.
+///  The traits that reach the window's generated globals and read or replace model rows.
 /// Why:
-///       `publish_track_layout` reaches the window's `TrackLayout` global through it.
+///       `publish_track_layout` writes the `TrackLayout` global,
+///  and the visible-row refresh touches only the rows the pane built.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // no equivalent: the global is part of the generated component
 /// ```
-use slint::ComponentHandle;
+use slint::{
+    ComponentHandle,
+    Model,
+};
 
-/// Imports the name line measurement that uses Slint's fonts.
+/// Imports the width measurement,
+/// line comparison and cut-flag helpers that use Slint's fonts.
 use super::track_lines::{
+    DEFAULT_ROW_LINE_FACTORS,
+    LineStyle,
     RowLineFactors,
-    measure_row_lines,
+    RowTextWidths,
+    TrackLineMeasurer,
+    add_cut_flags,
+    measure_playing_title_width,
+    measure_row_widths,
+    row_lines_from_widths,
+    text_width_for_pane,
 };
 /// Imports the window whose layout global the row tops are published to.
 use crate::AppWindow;
@@ -51,10 +65,11 @@ use crate::ui_screen_rows::ListRow;
 /// Imports the geometry calculations of the track list.
 use crate::ui_screen_scroll::{
     RowLines,
+    ScrollRequest,
     TrackTextMetrics,
     row_at_px,
-    row_heights_with_lines,
-    row_tops_with_lines,
+    row_height_with_lines,
+    scroll_offset_for_heights,
     top_of_px,
     track_text_metrics,
 };
@@ -62,6 +77,24 @@ use crate::ui_screen_scroll::{
 /// Width of the window at and above which the unfolded two-pane layout is used,
 /// matching `unfold-width` in `ui/app_window.slint`.
 const UNFOLD_WIDTH_PX: f32 = 600.0;
+
+/// What:
+/// `BoldTitleWidth` is the width of the playing row's bold title and which row it belongs to.
+/// Why:
+/// Inter's bold title is wider than the regular one (D218),
+/// so the playing row needs one extra number until the desktop has Roboto Flex's grade.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type BoldTitleWidth = { row: number; width: number };
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct BoldTitleWidth {
+    /// Position of the playing row in the shown rows.
+    row: usize,
+    /// One-line width of that row's title at weight 700.
+    width: f32,
+}
 
 /// What:
 /// `Published` holds the geometry of the whole track list that the window's callbacks answer from.
@@ -78,6 +111,17 @@ struct Published {
     heights: Vec<f32>,
     /// The pane width in logical pixels the geometry was measured at.
     pane_width: f32,
+    /// The text sizes the stored widths were measured at,
+    /// or None before any measurement.
+    style: Option<LineStyle>,
+    /// The line-height factors the drawn texts use at those sizes.
+    factors: RowLineFactors,
+    /// One-line widths of every row's title and supporting line,
+    /// beside the rows and without copies of the texts.
+    widths: Vec<RowTextWidths>,
+    /// The playing row's bold title width,
+    /// or None when no row plays.
+    bold_title: Option<BoldTitleWidth>,
 }
 
 thread_local! {
@@ -90,6 +134,10 @@ thread_local! {
         tops: Vec::new(),
         heights: Vec::new(),
         pane_width: 0.0,
+        style: None,
+        factors: DEFAULT_ROW_LINE_FACTORS,
+        widths: Vec::new(),
+        bold_title: None,
     })));
 }
 
@@ -169,39 +217,18 @@ pub(crate) fn active_pane_width(window: &AppWindow) -> f32 {
 }
 
 /// What:
-/// `publish_track_layout` measures the whole track list at `pane_width` and gives its geometry to the window.
+/// `write_layout_to_window` writes the stored factors and total height to the window and bumps the generation.
 /// Why:
-/// the pane builds only the rows that are on screen,
-/// so it needs where every row starts,
-/// how tall the content is,
-/// and the factors its texts draw their lines at.
-/// The callbacks are installed on the first call,
-/// and each call bumps the generation so a pane asks again after the rows changed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function publishTrackLayout(win: AppWindow, rows: ListRow[], paneWidth: number): void {
-///   const { lines, factors } = measureRowLines(rows, trackTextMetrics(), paneWidth);
-///   ...
-/// }
-/// ```
-pub(crate) fn publish_track_layout(
-    window: &AppWindow,
-    rows: &[ListRow],
-    pane_width: f32,
-) -> Vec<RowLines> {
-    let metrics: TrackTextMetrics = track_text_metrics();
-    let (lines, factors): (Vec<RowLines>, RowLineFactors) =
-        measure_row_lines(rows, &metrics, pane_width);
-    let tops: Vec<f32> = row_tops_with_lines(rows, &lines, &metrics);
-    let heights: Vec<f32> = row_heights_with_lines(rows, &lines, &metrics);
-    let total: f32 = tops.last().copied().unwrap_or(0.0);
-    {
-        let mut stored = published().borrow_mut();
-        stored.tops = tops;
-        stored.heights = heights;
-        stored.pane_width = pane_width;
-    }
+/// both a projection and a resize publish the same geometry to the pane,
+/// so the pane asks again for its first row.
+fn write_layout_to_window(window: &AppWindow) {
+    let (total, factors): (f32, RowLineFactors) = {
+        let stored = published().borrow();
+        (
+            stored.tops.last().copied().unwrap_or(0.0),
+            stored.factors,
+        )
+    };
     let layout = window.global::<TrackLayout>();
     if !layout.get_wired() {
         layout.on_row_at(row_at_offset);
@@ -214,13 +241,210 @@ pub(crate) fn publish_track_layout(
     layout.set_label_line_factor(factors.label);
     layout.set_total_height(total);
     layout.set_generation(layout.get_generation().wrapping_add(1));
-    tracing::debug!(
-        rows = rows.len(),
-        total_height = total,
-        pane_width,
-        "the track layout was published"
-    );
+}
+
+/// What:
+/// `recompute_geometry` fills the stored row heights and tops in place from the stored widths.
+/// Why:
+/// a resize compares numbers and adds heights without allocating new vectors or shaping names.
+fn recompute_geometry(
+    stored: &mut Published,
+    rows: &[ListRow],
+    metrics: &TrackTextMetrics,
+) {
+    let text_width: f32 = text_width_for_pane(stored.pane_width);
+    stored.heights.clear();
+    stored.tops.clear();
+    stored.tops.reserve(rows.len() + 1);
+    let mut top: f32 = 0.0;
+    stored.tops.push(top);
+    for (index, row) in rows.iter().enumerate() {
+        let widths: RowTextWidths = stored.widths[index];
+        let bold_title: Option<f32> = match stored.bold_title {
+            Some(bold) if bold.row == index && row.current => Some(bold.width),
+            _ => None,
+        };
+        let lines: RowLines = row_lines_from_widths(row, widths, bold_title, text_width);
+        let height: f32 = row_height_with_lines(row, lines, metrics);
+        top += height;
+        stored.heights.push(height);
+        stored.tops.push(top);
+    }
+}
+
+/// What:
+/// `update_widths` keeps each text's width beside its row and measures only new or changed texts.
+/// Why:
+/// a projection repeats the same names at the same text size,
+/// and a resize changes neither text nor size,
+/// so only a changed name or a changed text size pays for shaping.
+fn update_widths(
+    stored: &mut Published,
+    rows: &[ListRow],
+    previous_rows: Option<&[ListRow]>,
+    metrics: &TrackTextMetrics,
+    measurer_slot: &mut Option<TrackLineMeasurer>,
+) {
+    let style: LineStyle = LineStyle::of(metrics);
+    let style_changed: bool = stored.style != Some(style);
+    let length_changed: bool = stored.widths.len() != rows.len();
+    if style_changed {
+        let measurer: &mut TrackLineMeasurer =
+            measurer_slot.get_or_insert_with(TrackLineMeasurer::new);
+        stored.factors = measurer.line_factors(metrics);
+        stored.style = Some(style);
+        stored.bold_title = None;
+    }
+    if length_changed {
+        stored.widths.resize(rows.len(), RowTextWidths::default());
+    }
+    if style_changed || length_changed {
+        let measurer: &mut TrackLineMeasurer =
+            measurer_slot.get_or_insert_with(TrackLineMeasurer::new);
+        for (index, row) in rows.iter().enumerate() {
+            stored.widths[index] = measure_row_widths(measurer, row, metrics);
+        }
+    } else if let Some(previous) = previous_rows {
+        for (index, row) in rows.iter().enumerate() {
+            let Some(old_row) = previous.get(index) else {
+                let measurer: &mut TrackLineMeasurer =
+                    measurer_slot.get_or_insert_with(TrackLineMeasurer::new);
+                stored.widths[index] = measure_row_widths(measurer, row, metrics);
+                continue;
+            };
+            if old_row.kind == row.kind
+                && old_row.title == row.title
+                && old_row.supporting == row.supporting
+            {
+                continue;
+            }
+            let measurer: &mut TrackLineMeasurer =
+                measurer_slot.get_or_insert_with(TrackLineMeasurer::new);
+            stored.widths[index] = measure_row_widths(measurer, row, metrics);
+        }
+    }
+    let current_position: Option<usize> = rows.iter().position(|row| return row.current);
+    match current_position {
+        Some(index) => {
+            let row: &ListRow = &rows[index];
+            let title_changed: bool = match previous_rows.and_then(|previous| previous.get(index)) {
+                Some(old_row) => old_row.kind != row.kind || old_row.title != row.title,
+                None => false,
+            };
+            let reusable: bool = stored.style == Some(style)
+                && !style_changed
+                && !length_changed
+                && !title_changed
+                && stored.bold_title.is_some_and(|bold| return bold.row == index);
+            if !reusable {
+                let measurer: &mut TrackLineMeasurer =
+                    measurer_slot.get_or_insert_with(TrackLineMeasurer::new);
+                let width: f32 = measure_playing_title_width(measurer, row.title.as_str(), metrics);
+                stored.bold_title = Some(BoldTitleWidth {
+                    row: index,
+                    width,
+                });
+            }
+        }
+        None => {
+            stored.bold_title = None;
+        }
+    }
+}
+
+/// What:
+/// `publish_track_layout` measures any new name widths,
+/// computes every row's lines and heights at `pane_width`,
+/// and gives the geometry and line-height factors to the window.
+/// Why:
+/// the pane builds only the rows that are on screen,
+/// so it needs where every row starts,
+/// how tall the content is,
+/// and the factors its texts draw their lines at.
+/// The callbacks are installed on the first call,
+/// and each call bumps the generation so a pane asks again after the rows changed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function publishTrackLayout(win: AppWindow, rows: ListRow[], previousRows: ListRow[] | null, paneWidth: number): RowLines[]
+/// ```
+pub(crate) fn publish_track_layout(
+    window: &AppWindow,
+    rows: &[ListRow],
+    previous_rows: Option<&[ListRow]>,
+    pane_width: f32,
+) -> Vec<RowLines> {
+    let metrics: TrackTextMetrics = track_text_metrics();
+    let mut measurer_slot: Option<TrackLineMeasurer> = None;
+    let mut lines: Vec<RowLines> = Vec::with_capacity(rows.len());
+    {
+        let mut stored = published().borrow_mut();
+        update_widths(
+            &mut stored,
+            rows,
+            previous_rows,
+            &metrics,
+            &mut measurer_slot,
+        );
+        stored.pane_width = pane_width;
+        recompute_geometry(&mut stored, rows, &metrics);
+        let text_width: f32 = text_width_for_pane(pane_width);
+        for (index, row) in rows.iter().enumerate() {
+            let widths: RowTextWidths = stored.widths[index];
+            let bold_title: Option<f32> = match stored.bold_title {
+                Some(bold) if bold.row == index && row.current => Some(bold.width),
+                _ => None,
+            };
+            lines.push(row_lines_from_widths(row, widths, bold_title, text_width));
+        }
+    }
+    write_layout_to_window(window);
+    {
+        let stored = published().borrow();
+        tracing::debug!(
+            rows = rows.len(),
+            total_height = stored.tops.last().copied().unwrap_or(0.0),
+            pane_width,
+            "the track layout was published"
+        );
+    }
     return lines;
+}
+
+/// What:
+/// `republish_layout_for_width` recomputes heights and tops at a new pane width from the stored widths.
+/// Why:
+/// a resize changes no text and no text size,
+/// so it compares numbers and adds heights and shapes nothing for the whole list.
+fn republish_layout_for_width(
+    window: &AppWindow,
+    rows: &[ListRow],
+    pane_width: f32,
+) {
+    let metrics: TrackTextMetrics = track_text_metrics();
+    let needs_measurement: bool = {
+        let stored = published().borrow();
+        stored.style != Some(LineStyle::of(&metrics)) || stored.widths.len() != rows.len()
+    };
+    if needs_measurement {
+        let _lines: Vec<RowLines> = publish_track_layout(window, rows, None, pane_width);
+        return;
+    }
+    {
+        let mut stored = published().borrow_mut();
+        stored.pane_width = pane_width;
+        recompute_geometry(&mut stored, rows, &metrics);
+    }
+    write_layout_to_window(window);
+    {
+        let stored = published().borrow();
+        tracing::debug!(
+            rows = rows.len(),
+            total_height = stored.tops.last().copied().unwrap_or(0.0),
+            pane_width,
+            "the track layout was republished for a new width"
+        );
+    }
 }
 
 /// What:
@@ -264,8 +488,7 @@ pub(crate) fn row_height_at(position: usize) -> f32 {
 /// What:
 /// `published_tops` copies the row tops of the whole list for the Rust side's own anchoring.
 /// Why:
-/// a text-size change and a width change read where the top row is before measuring again,
-/// and the window's callbacks answer only one offset at a time.
+/// tests read where rows start without a window callback for every index.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -278,8 +501,7 @@ pub(crate) fn published_tops() -> Vec<f32> {
 /// What:
 /// `published_heights` copies the row heights of the whole list.
 /// Why:
-/// a pending scroll request lands on a row's top,
-/// and the projection reads it from these heights.
+/// the window tests compare the drawn rows' heights with the measured ones.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -290,7 +512,164 @@ pub(crate) fn published_heights() -> Vec<f32> {
 }
 
 /// What:
-/// `pane_width_changed` measures the rows again at the new pane width and keeps the top row in view.
+/// `top_row_and_delta` gives the row at a scroll offset and how far into that row the offset sits.
+/// Why:
+/// a projection that scrolls nowhere keeps the listener on the same row without copying the row tops.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const topRowAndDelta = (offset: number): [number, number] | null => { ... };
+/// ```
+pub(crate) fn top_row_and_delta(offset: f32) -> Option<(usize, f32)> {
+    let stored = published().borrow();
+    if stored.tops.len() <= 1 {
+        return None;
+    }
+    let scroll: f32 = offset.max(0.0);
+    let top: usize = row_at_px(&stored.tops, scroll);
+    let top_offset: f32 = stored.tops.get(top).copied().unwrap_or(0.0);
+    return Some((top, scroll - top_offset));
+}
+
+/// What:
+/// `scroll_offset_for_published` gives the offset of a scroll request from the published row heights.
+/// Why:
+/// a scroll request brings a row to the top without copying the whole height list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const scrollOffsetForPublished = (request: ScrollRequest, rows: ListRow[]): number =>
+///   scrollOffsetForHeights(request, rows, published().heights);
+/// ```
+pub(crate) fn scroll_offset_for_published(
+    request: ScrollRequest,
+    rows: &[ListRow],
+) -> f32 {
+    let stored = published().borrow();
+    return scroll_offset_for_heights(request, rows, &stored.heights);
+}
+
+/// What:
+/// `visible_row_range` gives the first visible row at `offset` and how many rows fill the pane.
+/// Why:
+/// only the rows in view ask Parley whether their second line was cut off.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const visibleRowRange = (window: AppWindow, rowCount: number, offset: number): [number, number] => { ... };
+/// ```
+pub(crate) fn visible_row_range(
+    window: &AppWindow,
+    row_count: usize,
+    offset: f32,
+) -> (usize, usize) {
+    if row_count == 0 {
+        return (0, 0);
+    }
+    let first: usize = {
+        let stored = published().borrow();
+        if stored.tops.len() <= 1 {
+            0
+        } else {
+            row_at_px(&stored.tops, offset.max(0.0))
+        }
+    };
+    let logical_height: f32 =
+        window.window().size().height as f32 / window.window().scale_factor();
+    let estimated: usize = usize::try_from((logical_height / 48.0).ceil()).unwrap_or(0) + 2;
+    let built: usize =
+        usize::try_from(window.global::<TrackLayout>().get_built_rows()).unwrap_or(0);
+    let wanted: usize = estimated.max(built).max(4);
+    let count: usize = wanted.min(row_count.saturating_sub(first));
+    return (first, count);
+}
+
+/// What:
+/// `refresh_visible_rows` fills the tooltip cut flags and wrapped marker of the rows in view in the window's model.
+/// Why:
+/// whether a second line was cut needs Parley's line breaking,
+/// and only a row in view shows a tooltip;
+/// the rest of the list keeps its numbers without being shaped.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function refreshVisibleRows(window: AppWindow, rows: ListRow[], first: number, count: number): void { ... }
+/// ```
+pub(crate) fn refresh_visible_rows(
+    window: &AppWindow,
+    rows: &[ListRow],
+    first: usize,
+    count: usize,
+) {
+    if rows.is_empty() || count == 0 {
+        return;
+    }
+    let start: usize = first.min(rows.len());
+    let end: usize = start.saturating_add(count).min(rows.len());
+    let metrics: TrackTextMetrics = track_text_metrics();
+    let style: LineStyle = LineStyle::of(&metrics);
+    let mut visible: Vec<(usize, RowLines)> = Vec::with_capacity(end - start);
+    let mut measurer_slot: Option<TrackLineMeasurer> = None;
+    {
+        let stored = published().borrow();
+        if stored.style != Some(style) || stored.widths.len() != rows.len() {
+            return;
+        }
+        let text_width: f32 = text_width_for_pane(stored.pane_width);
+        for (index, row) in rows.iter().enumerate().take(end).skip(start) {
+            let widths: RowTextWidths = stored.widths[index];
+            let bold_title: Option<f32> = match stored.bold_title {
+                Some(bold) if bold.row == index && row.current => Some(bold.width),
+                _ => None,
+            };
+            let mut lines: RowLines =
+                row_lines_from_widths(row, widths, bold_title, text_width);
+            if lines.title >= 2 || lines.supporting >= 2 {
+                let measurer: &mut TrackLineMeasurer =
+                    measurer_slot.get_or_insert_with(TrackLineMeasurer::new);
+                add_cut_flags(measurer, row, &metrics, text_width, &mut lines);
+            }
+            visible.push((index, lines));
+        }
+    }
+    let model = window.get_track_rows();
+    if model.row_count() != rows.len() {
+        return;
+    }
+    for (index, lines) in visible {
+        let Some(mut row) = model.row_data(index) else {
+            continue;
+        };
+        let title_wrapped: bool = lines.title > 1;
+        if row.title_wrapped == title_wrapped
+            && row.title_cut == lines.title_cut
+            && row.supporting_cut == lines.supporting_cut
+        {
+            continue;
+        }
+        row.title_wrapped = title_wrapped;
+        row.title_cut = lines.title_cut;
+        row.supporting_cut = lines.supporting_cut;
+        model.set_row_data(index, row);
+    }
+}
+
+/// What:
+/// `refresh_rows_in_view` refreshes the rows in view at a given scroll offset.
+/// Why:
+/// a projection or resize knows the offset the list is heading to,
+/// so it refreshes the rows the listener will see without waiting for the pane's callback.
+pub(crate) fn refresh_rows_in_view(
+    window: &AppWindow,
+    rows: &[ListRow],
+    offset: f32,
+) {
+    let (first, count): (usize, usize) = visible_row_range(window, rows.len(), offset);
+    refresh_visible_rows(window, rows, first, count);
+}
+
+/// What:
+/// `pane_width_changed` recomputes the rows at the new pane width from their stored widths and keeps the top row in view.
 /// Why:
 /// a wider or narrower pane wraps names onto different lines,
 /// so the row heights and tops change,
@@ -299,10 +678,10 @@ pub(crate) fn published_heights() -> Vec<f32> {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function paneWidthChanged(window: AppWindow, width: number): void {
-///   const rows = readScreen().shownRows.slice();
+///   const rows = readScreen().shownRows;
 ///   const oldTops = publishedTops();
 ///   const top = rowAtPx(oldTops, -window.trackLayout.scrollY);
-///   publishTrackLayout(window, rows, width);
+///   republishLayoutForWidth(window, rows, width);
 ///   window.scrollOffset = publishedTops()[top] ?? 0;
 ///   window.scrollTick += 1;
 /// }
@@ -311,14 +690,14 @@ pub(crate) fn pane_width_changed(
     window: &AppWindow,
     width: f32,
 ) {
-    let rows: Vec<ListRow> = crate::ui_screen::read_state(|state| return state.shown_rows.clone());
+    let state = crate::ui_screen::read_screen();
+    let rows: &[ListRow] = &state.shown_rows;
     let already_measured: bool = (published().borrow().pane_width - width).abs() < 0.01;
     if already_measured && !rows.is_empty() {
         return;
     }
-    let old_tops: Vec<f32> = published().borrow().tops.clone();
     // What:
-    // `top_row` is the row that was at the top before the new measurement, or None when the view was at the top.
+    // `top_row` is the row that was at the top before the new geometry, or None when the view was at the top.
     // Why:
     // a row's top changes with the lines the narrower pane takes, and keeping the row keeps the listener's place.
     //
@@ -326,22 +705,27 @@ pub(crate) fn pane_width_changed(
     // ```ts
     // const topRow = rows.length ? rowAtPx(oldTops, -scrollY) : undefined;
     // ```
-    let top_row: Option<usize> = if rows.is_empty() || old_tops.len() <= 1 {
-        None
-    } else {
-        let offset: f32 = -window.global::<TrackLayout>().get_scroll_y();
-        Some(row_at_px(&old_tops, offset.max(0.0)))
+    let old_offset: f32 = (-window.global::<TrackLayout>().get_scroll_y()).max(0.0);
+    let top_row: Option<usize> = {
+        let stored = published().borrow();
+        if rows.is_empty() || stored.tops.len() <= 1 {
+            None
+        } else {
+            Some(row_at_px(&stored.tops, old_offset))
+        }
     };
-    let lines: Vec<RowLines> = publish_track_layout(window, &rows, width);
-    let updated_rows = crate::ui_screen::track_rows_with_lines(&rows, &lines);
-    window.set_track_rows(crate::ui_screen::rows_in_the_shown_model(
-        window.get_track_rows(),
-        updated_rows,
-    ));
-    if let Some(index) = top_row {
-        let new_tops: Vec<f32> = published().borrow().tops.clone();
-        let new_offset: f32 = top_of_px(&new_tops, index);
-        window.set_scroll_offset(new_offset);
-        window.set_scroll_tick(window.get_scroll_tick() + 1);
-    }
+    republish_layout_for_width(window, rows, width);
+    let scroll_offset: f32 = match top_row {
+        Some(index) => {
+            let new_offset: f32 = {
+                let stored = published().borrow();
+                top_of_px(&stored.tops, index)
+            };
+            window.set_scroll_offset(new_offset);
+            window.set_scroll_tick(window.get_scroll_tick() + 1);
+            new_offset
+        }
+        None => old_offset,
+    };
+    refresh_rows_in_view(window, rows, scroll_offset);
 }
