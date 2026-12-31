@@ -130,8 +130,9 @@ fn raw_id3_names_and_duplicates_share_one_row() {
     facts.tag_records.push(crate::tags::TagRecord {
         raw_key: "TITLE".to_string(),
         raw_text: "Raw Song".to_string(),
-        standard: Some(crate::tag_values::StandardTag::TrackTitle(
-            "Raw Song".to_string().into(),
+        standard: Some(crate::tag_values::StandardTag::text(
+            "TrackTitle",
+            "Raw Song",
         )),
         from_id3v1: false,
     });
