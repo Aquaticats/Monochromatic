@@ -155,6 +155,8 @@ impl Controller {
                 // The walks that follow tell it each folder, so it reads none itself.
                 self.known_folders = Some(watcher.watch_as_read(&root));
             }
+            // A new watch is asked for: what the last walk found does not count until this folder's walk ends.
+            self.watch_started();
         } else {
             // No folder is open: stop watching the one before, its presence included.
             if let Some(watcher) = self.watcher.as_mut() {
@@ -162,6 +164,8 @@ impl Controller {
                 self.known_folders = None;
             }
             self.folder_presence = None;
+            // No folder is open, so a refused watch of the folder before is no lasting state now.
+            self.forget_watch_refusal();
         }
     }
 

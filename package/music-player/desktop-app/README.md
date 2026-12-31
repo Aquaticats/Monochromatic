@@ -3648,6 +3648,16 @@ or "everything" when it lost events (an overflow of the kernel queue,
 an error),
 after each registration,
 and when a folder is opened.
+A watch the system refused is logged by the watcher and reports nothing.
+Once a walk ends the player asks the watcher whether it was refused (`was_refused()`),
+and one lasting notification says so when it was;
+a later walk that finds the watch standing takes it back (`src/controller_watch_refused.rs`).
+When the window gets the focus while the watch is refused,
+the player registers the watch again and walks the folder again,
+at most once a minute:
+a walk of 1,000,000 files costs 10.6 s warm and 55 s cold,
+as measured under "The window projection" here,
+so a focus change must not start one sooner.
 Reads of a watched folder are not changes.
 A refresh costs what changed,
 not the size of the library:
@@ -3814,6 +3824,8 @@ so it does not break through Do Not Disturb.
   lasts until the rows on screen are measured.
 - "Folder not there":
   lasts until the folder is back or another one is opened.
+- "New songs may not appear right away":
+  lasts until a later walk finds the watch standing or another folder is opened.
 
 A single event is posted with the server's expiry and left for the person to clear:
 "Track removed" and "The last track couldn't be reopened".

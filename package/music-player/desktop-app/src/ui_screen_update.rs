@@ -301,6 +301,9 @@ pub(crate) fn apply_update(
         | Update::FolderBack
         | Update::TapFolderGone {
             ..
+        }
+        | Update::FolderWatchRefused {
+            ..
         } => crate::ui_folder_gone::apply(app, update),
         // A folder that is denied, or two that fit the saved one equally, is named with words of its own.
         Update::FolderDenied {

@@ -568,6 +568,19 @@ pub enum Command {
     /// ```
     WindowLostFront,
     /// What:
+    /// `WindowCameFront` says the window took the front again.
+    /// Why:
+    /// when the system refused the folder's watch,
+    /// the player can notice changes made meanwhile
+    /// only by looking at the folder again,
+    /// at most once per floor.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "windowCameFront" }
+    /// ```
+    WindowCameFront,
+    /// What:
     ///      `SweepReport(SweepReport)` carries one report from a background sweep or re-analysis.
     /// Why:
     ///       Sweep threads cannot reach the update callback,
@@ -988,6 +1001,23 @@ pub enum Update {
     /// { kind: "folderBack" }
     /// ```
     FolderBack,
+    /// What:
+    /// `FolderWatchRefused { name, refused }` says whether the last walk that ended found its watch refused.
+    /// Why:
+    /// the window words one lasting notification (D148) when it was refused,
+    /// and takes it back
+    /// when a later walk finds the watch standing.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "folderWatchRefused"; name: string; refused: boolean }
+    /// ```
+    FolderWatchRefused {
+        /// Display name of the open folder.
+        name: String,
+        /// Whether the watcher of the open folder was refused.
+        refused: bool,
+    },
     /// The person asked for a track that is in the folder that is away.
     ///
     /// In TS you'd write (pseudocode):
