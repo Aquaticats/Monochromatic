@@ -80,7 +80,8 @@ On the rented 4-vCPU machine on 2026-12-31 it measured:
 0 cell compositions,
 1 child measure (the changed cell;
 Compose reused the eleven unchanged placeables),
-and 52,768 and 52,976 bytes allocated on the test thread in two runs (about 53 kB).
+and 52,768,
+52,976 and 53,024 bytes allocated on the test thread in three runs (about 53 kB).
 The measure policy asks Compose to measure each child once per frame and reads no Compose intrinsic.
 
 ## Checks
