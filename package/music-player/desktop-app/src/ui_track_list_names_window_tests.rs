@@ -218,7 +218,7 @@ fn a_title_that_needs_two_lines_takes_a_second_line_and_its_row_grows() {
     let titles = in_pane(&app, "TrackListPane::title-text", 600.0);
     let title = titles
         .iter()
-        .find(|element| return box_of(element).1 <= 56.0 + BOX_SLACK_PX)
+        .min_by(|left, right| return box_of(left).1.total_cmp(&box_of(right).1))
         .expect("the first row's title");
     let (_x, _y, _w, height) = box_of(title);
     assert!(
@@ -251,7 +251,7 @@ fn a_title_and_the_line_under_it_both_wrap_and_the_row_holds_both() {
     advance(64);
     let title = in_pane(&app, "TrackListPane::title-text", 600.0)
         .into_iter()
-        .find(|element| return box_of(element).1 <= 56.0 + BOX_SLACK_PX)
+        .min_by(|left, right| return box_of(left).1.total_cmp(&box_of(right).1))
         .expect("the first row's title");
     let (_tx, _ty, _tw, title_height) = box_of(&title);
     assert!(
@@ -353,6 +353,38 @@ fn long_names_in_every_script_take_two_lines_at_each_scale() {
     }
 }
 
+/// Only a name that is cut at two lines asks for the full-name tooltip,
+/// while the row's accessible label always has the whole name.
+#[test]
+fn only_a_cut_name_offers_the_full_name_tooltip() {
+    let long = format!("Aster Vale/{}.flac", long_word());
+    let names = vec![long.clone(), "Aster Vale/Still Water.flac".to_owned()];
+    let (app, _host) = fresh_window_at(WIDE_WINDOW.0, WIDE_WINDOW.1);
+    load_names(&app, &names, None);
+    advance(64);
+    let rows: Vec<crate::TrackListRow> = app.get_track_rows().iter().collect();
+    assert_eq!(rows.len(), 2, "two rows were built into the window model");
+    assert!(
+        rows[0].title_wrapped && rows[0].title_cut,
+        "the long word wraps past two lines and is cut, so its tooltip shows the full title"
+    );
+    assert!(
+        !rows[1].title_wrapped && !rows[1].title_cut,
+        "the fitting title stays one line and needs no tooltip"
+    );
+    let touchers: Vec<ElementHandle> = in_pane(&app, "TrackListPane::row-touch", 600.0);
+    let labels: Vec<String> = touchers
+        .iter()
+        .filter_map(|touch| return touch.accessible_label())
+        .collect();
+    assert!(
+        labels
+            .iter()
+            .any(|label| return label.starts_with("Moonlight")),
+        "the cut row still says its whole title to a screen reader: {labels:?}"
+    );
+}
+
 /// A track row that starts playing keeps its height and its line break,
 /// with no room kept for a bold copy.
 #[test]
@@ -369,7 +401,7 @@ fn a_track_row_keeps_its_height_and_its_line_break_when_its_song_starts() {
     advance(64);
     let before_title = in_pane(&app, "TrackListPane::title-text", 0.0)
         .into_iter()
-        .find(|element| return box_of(element).1 <= 56.0 + BOX_SLACK_PX)
+        .min_by(|left, right| return box_of(left).1.total_cmp(&box_of(right).1))
         .expect("the first row's title");
     let before_row = row_around(&app, &before_title, 0.0);
     let (_, _, _, before_title_height) = box_of(&before_title);
@@ -389,7 +421,7 @@ fn a_track_row_keeps_its_height_and_its_line_break_when_its_song_starts() {
     advance(64);
     let after_title = in_pane(&app, "TrackListPane::title-text", 0.0)
         .into_iter()
-        .find(|element| return box_of(element).1 <= 56.0 + BOX_SLACK_PX)
+        .min_by(|left, right| return box_of(left).1.total_cmp(&box_of(right).1))
         .expect("the first row's title");
     let after_row = row_around(&app, &after_title, 0.0);
     let (_, _, _, after_title_height) = box_of(&after_title);
