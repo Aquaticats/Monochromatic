@@ -29,8 +29,12 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function imdctHalf(spec: Float32Array, out: Float32Array, gain: number): void { /* pow2 plan or mixed plan */ }
-//! export function mdctAny(x: Float32Array): Float32Array { /* fold, mixed DCT-IV, cast to f32 */ }
+//! export function imdctHalf(spec: Float32Array, out: Float32Array, gain: number): void {
+//!   /* pow2 plan or mixed plan */
+//! }
+//! export function mdctAny(x: Float32Array): Float32Array {
+//!   /* fold, mixed DCT-IV, cast to f32 */
+//! }
 //! ```
 
 /// What:
@@ -493,7 +497,8 @@ impl Dct4Plan {
         // In TS you'd write (pseudocode):
         // ```ts
         // const pre: [number, number][] = [];
-        // for (let p = 0; p < m; ++p) { const th = Math.PI * (4 * p + 1) / (4 * l); pre.push([Math.cos(th), Math.sin(th)]); }
+        // for (let p = 0; p < m; ++p) { const th = Math.PI * (4 * p + 1) / (4 * l); pre.push([Math.cos(th),
+        // Math.sin(th)]); }
         // ```
         let mut pre: Vec<(f64, f64)> = Vec::with_capacity(m);
         for p in 0..m {

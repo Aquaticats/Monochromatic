@@ -777,7 +777,8 @@ fn bessel_i0(x: f64) -> f64 {
     //     Every term holds `(x/2)^(2k)`, so the halved argument is computed once.
     let half_x = x / 2.0;
     // What:
-    //     `for k in 1..50` runs the recurrence; the language's `for` loop over a range is `for (let k = 1; k < 50; ++k)`.
+    //     `for k in 1..50` runs the recurrence; the language's `for` loop over a range is `for (let k = 1; k < 50;
+    // ++k)`.
     // Why:
     //     Fifty terms is more than enough for the largest window argument (`x` around 19)
     //     and the break below usually stops much earlier.
@@ -829,7 +830,8 @@ fn bessel_i0(x: f64) -> f64 {
 /// function kbdWindow(n: number, alpha: number): Float32Array {
 ///   const half = n / 2, cum: number[] = [0]; let running = 0;
 ///   for (let p = 0; p <= half; ++p) {
-///     const r = 2 * p / half - 1; running += besselI0(Math.PI * alpha * Math.sqrt(Math.max(0, 1 - r * r))); cum.push(running);
+///     const r = 2 * p / half - 1; running += besselI0(Math.PI * alpha * Math.sqrt(Math.max(0, 1 - r * r)));
+/// cum.push(running);
 ///   }
 ///   const total = cum[half]; const w = new Float32Array(n);
 ///   for (let i = 0; i < half; ++i) { w[i] = Math.sqrt(cum[i] / total); w[n - 1 - i] = w[i]; }

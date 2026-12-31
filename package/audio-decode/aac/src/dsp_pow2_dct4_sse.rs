@@ -89,8 +89,10 @@ impl Pow2Dct4 {
         x: &[f32],
         v: &mut [MaybeUninit<[f32; 2]>],
     ) {
-        // SAFETY: the caller upholds the # Safety contract above: the feature check and exact slice bounds listed there.
-        // What:     The `unsafe { ... }` block is where Rust 2024 requires every call to an unsafe intrinsic and pointer operation.
+        // SAFETY: the caller upholds the # Safety contract above:
+        // the feature check and exact slice bounds listed there.
+        // What:     The `unsafe { ...
+        // }` block is where Rust 2024 requires every call to an unsafe intrinsic and pointer operation.
         // Why:      The function's `# Safety` contract already gives the slice lengths and the four-lane multiple.
         //
         // In TS you'd write (pseudocode):
@@ -108,13 +110,15 @@ impl Pow2Dct4 {
             // // Built in, so there is nothing to import: no SIMD ops exist in the language.
             // ```
             /// What:
-            ///     `std::arch::x86_64` brings the x86_64 SIMD intrinsic functions used in this function body into scope.
+            ///     `std::arch::x86_64` brings the x86_64 SIMD intrinsic functions used in this function body into
+            /// scope.
             /// Why:
             ///     The loop below is written from those calls;
             ///     the import sits where that body needs it.
             use std::arch::x86_64::*;
             // What:
-            //     `let (l, m) = (self.l, self.l / 2);` copies the plan's length `L` and pair count `m = L/2` out of `self`.
+            //     `let (l, m) = (self.l,
+            // self.l / 2);` copies the plan's length `L` and pair count `m = L/2` out of `self`.
             // Why:
             //     The loop bounds, the mirrored input offset and the `debug_assert` all need both numbers.
             let (l, m) = (self.l, self.l / 2);
@@ -171,7 +175,8 @@ impl Pow2Dct4 {
                 //     and lanes 0 and 2 of `b` for the high two, producing
                 //     `[x[2p], x[2p+2], x[2p+4], x[2p+6]]`.
                 // Why:
-                //     Those four are the even inputs `yr` of the four pairs; the shuffle gathers them into one register.
+                //     Those four are the even inputs `yr` of the four pairs;
+                // the shuffle gathers them into one register.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
@@ -287,7 +292,8 @@ impl Pow2Dct4 {
         out: &mut [f32],
         scale: f32,
     ) {
-        // SAFETY: the caller upholds the # Safety contract above: the feature check and exact slice bounds listed there.
+        // SAFETY: the caller upholds the # Safety contract above:
+        // the feature check and exact slice bounds listed there.
         // What:     The `unsafe { ... }` block holds the intrinsic and pointer calls under the `# Safety` contract.
         // Why:      The caller proved `v`, `post` and `out` lengths and the four-lane multiple.
         //
@@ -305,7 +311,8 @@ impl Pow2Dct4 {
             // // Built in, so there is nothing to import: no SIMD ops exist in the language.
             // ```
             /// What:
-            ///     `std::arch::x86_64` brings the x86_64 SIMD intrinsic functions used in this function body into scope.
+            ///     `std::arch::x86_64` brings the x86_64 SIMD intrinsic functions used in this function body into
+            /// scope.
             /// Why:
             ///     The loop below is written from those calls;
             ///     the import sits where that body needs it.
@@ -473,7 +480,8 @@ impl Pow2Dct4 {
         v: &[[f32; 2]],
         out: &mut [f32],
     ) {
-        // SAFETY: the caller upholds the # Safety contract above: the feature check and exact slice bounds listed there.
+        // SAFETY: the caller upholds the # Safety contract above:
+        // the feature check and exact slice bounds listed there.
         // What:     The `unsafe { ... }` block holds the intrinsic and pointer calls under the `# Safety` contract.
         // Why:      The caller proved the slice lengths and the four-lane multiple.
         //
@@ -490,7 +498,8 @@ impl Pow2Dct4 {
             // // Built in, so there is nothing to import: no SIMD ops exist in the language.
             // ```
             /// What:
-            ///     `std::arch::x86_64` brings the x86_64 SIMD intrinsic functions used in this function body into scope.
+            ///     `std::arch::x86_64` brings the x86_64 SIMD intrinsic functions used in this function body into
+            /// scope.
             /// Why:
             ///     The loop below is written from those calls;
             ///     the import sits where that body needs it.
@@ -515,7 +524,8 @@ impl Pow2Dct4 {
                 //     The two loads read the four pairs `q..q+4`; the two shuffles gather
                 //     their real parts `vr` and imaginary parts `vi`.
                 // Why:
-                //     The even output multiplies the forward pairs' real and imaginary parts by the root's cosine and sine.
+                //     The even output multiplies the forward pairs' real and imaginary parts by the root's cosine
+                // and sine.
                 let v0 = _mm_loadu_ps(vp.add(2 * q));
                 let v1 = _mm_loadu_ps(vp.add(2 * q + 4));
                 let vr = _mm_shuffle_ps::<0b10_00_10_00>(v0, v1);
@@ -545,7 +555,8 @@ impl Pow2Dct4 {
                 let ur = _mm_shuffle_ps::<0b00_10_00_10>(u1, u0);
                 let ui = _mm_shuffle_ps::<0b01_11_01_11>(u1, u0);
                 // What:
-                //     `w0` and `w1` load the four mirrored roots; the shuffles gather their cosines `uc` and sines `us`.
+                //     `w0` and `w1` load the four mirrored roots;
+                // the shuffles gather their cosines `uc` and sines `us`.
                 // Why:
                 //     The odd output multiplies the mirrored pairs by the mirrored roots.
                 let w0 = _mm_loadu_ps(pp.add(2 * (m - 4 - q)));

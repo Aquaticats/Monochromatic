@@ -88,8 +88,10 @@ impl Radix2Fft {
         buf: &mut [[f32; 2]],
         permuted: bool,
     ) {
-        // SAFETY: the caller upholds the # Safety contract above: the feature check and exact slice bounds listed there.
-        // What:     The `unsafe { ... }` block is where Rust 2024 requires every intrinsic and pointer call inside an `unsafe fn`.
+        // SAFETY: the caller upholds the # Safety contract above:
+        // the feature check and exact slice bounds listed there.
+        // What:     The `unsafe { ...
+        // }` block is where Rust 2024 requires every intrinsic and pointer call inside an `unsafe fn`.
         // Why:      The caller and the `# Safety` contract already guarantee AVX and the exact buffer length.
         //
         // In TS you'd write (pseudocode):
@@ -106,7 +108,8 @@ impl Radix2Fft {
             // // Built in, so there is nothing to import: no SIMD ops exist in the language.
             // ```
             /// What:
-            ///     `std::arch::x86_64` brings the x86_64 SIMD intrinsic functions used in this function body into scope.
+            ///     `std::arch::x86_64` brings the x86_64 SIMD intrinsic functions used in this function body into
+            /// scope.
             /// Why:
             ///     The loop below is written from those calls;
             ///     the import sits where that body needs it.
@@ -133,13 +136,17 @@ impl Radix2Fft {
                 }
                 // What:
                 //     `let tw = self.stw.as_ptr().cast::<f32>();` points at the flat twiddle table's floats.
-                //     `let w2 = _mm_loadu_ps(tw);` loads the first four floats: the two twiddle pairs `[cos0, sin0, cos0, sin0]`
-                //     of the half-2 stage (`stw[0]` is `[1, 0]` twice in memory? Both pairs of the first stage are `[1, 0]`).
+                //     `let w2 = _mm_loadu_ps(tw);` loads the first four floats: the two twiddle pairs `[cos0, sin0,
+                // cos0, sin0]`
+                //     of the half-2 stage (`stw[0]` is `[1,
+                // 0]` twice in memory? Both pairs of the first stage are `[1, 0]`).
                 //     `let (wr2, wi2) = (_mm_moveldup_ps(w2), _mm_movehdup_ps(w2));` duplicates the even lanes
                 //     (cosines) and odd lanes (sines) into two registers.
                 // Why:
-                //     The complex multiply by a twiddle needs its cosine broadcast to the real lanes and its sine to the imaginary ones;
-                //     `_mm_moveldup_ps` copies lanes 0 and 2 to both even positions and `_mm_movehdup_ps` does the same for lanes 1 and 3.
+                //     The complex multiply by a twiddle needs its cosine broadcast to the real lanes and its sine to
+                // the imaginary ones;
+                //     `_mm_moveldup_ps` copies lanes 0 and 2 to both even positions and `_mm_movehdup_ps` does the
+                // same for lanes 1 and 3.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
@@ -170,7 +177,8 @@ impl Radix2Fft {
                     //     `a_low = _mm256_castps256_ps128(ra)` and `a_high = _mm256_extractf128_ps::<1>(ra)`
                     //     split that result into its two 128-bit lanes.
                     //     `a_high_swapped = _mm_permute_ps::<0b10_11_00_01>(a_high)` swaps the real and imaginary
-                    //     parts of the two upper points; `a_twiddled = _mm_addsub_ps(_mm_mul_ps(a_high, wr2), _mm_mul_ps(a_high_swapped, wi2))`
+                    //     parts of the two upper points; `a_twiddled = _mm_addsub_ps(_mm_mul_ps(a_high, wr2),
+                    // _mm_mul_ps(a_high_swapped, wi2))`
                     //     computes `b*cos` minus-plus `swap(b)*sin`, the same complex multiply as the scalar stage.
                     //     `a = _mm256_set_m128(_mm_sub_ps(a_low, a_twiddled), _mm_add_ps(a_low, a_twiddled))`
                     //     writes the low lane as `a_low - t` and the high lane as `a_low + t`, assembling one
@@ -338,7 +346,8 @@ impl Radix2Fft {
         p: *mut f32,
         mut half: usize,
     ) {
-        // SAFETY: the caller upholds the # Safety contract above: the feature check and exact slice bounds listed there.
+        // SAFETY: the caller upholds the # Safety contract above:
+        // the feature check and exact slice bounds listed there.
         // What:     The `unsafe { ... }` block holds the pointer loads and stores under the `# Safety` contract.
         // Why:      The caller proved the buffer length and that the earlier stages already ran.
         //
@@ -355,7 +364,8 @@ impl Radix2Fft {
             // // Built in, so there is nothing to import: no SIMD ops exist in the language.
             // ```
             /// What:
-            ///     `std::arch::x86_64` brings the x86_64 SIMD intrinsic functions used in this function body into scope.
+            ///     `std::arch::x86_64` brings the x86_64 SIMD intrinsic functions used in this function body into
+            /// scope.
             /// Why:
             ///     The loop below is written from those calls;
             ///     the import sits where that body needs it.
@@ -386,13 +396,15 @@ impl Radix2Fft {
                         //     complex points in this block; `a = _mm_loadu_ps(pa)` and `b = _mm_loadu_ps(pb)`
                         //     load them as two four-float registers.
                         // Why:
-                        //     The two butterflies of this block read `a` and `b` and write their sums and differences back.
+                        //     The two butterflies of this block read `a` and `b` and write their sums and
+                        // differences back.
                         let pa = p.add(2 * s);
                         let pb = p.add(2 * s + 4);
                         let a = _mm_loadu_ps(pa);
                         let b = _mm_loadu_ps(pb);
                         // What:
-                        //     `bs = _mm_permute_ps::<0b10_11_00_01>(b)` swaps the real and imaginary parts of both points;
+                        //     `bs = _mm_permute_ps::<0b10_11_00_01>(b)` swaps the real and imaginary parts of both
+                        // points;
                         //     `t = _mm_addsub_ps(_mm_mul_ps(b, wr), _mm_mul_ps(bs, wi))` computes
                         //     `b*cos -/+ swap(b)*sin`, the complex multiply by the twiddle;
                         //     `_mm_storeu_ps(pa, _mm_add_ps(a, t))` and `_mm_storeu_ps(pb, _mm_sub_ps(a, t))`
@@ -422,7 +434,8 @@ impl Radix2Fft {
                     // `let mut s = 0;` starts the block index at zero; `while s < n` walks blocks of `2 * half` points.
                     let mut s = 0;
                     while s < n {
-                        // `let mut j = 0;` starts the butterfly index inside this block; `while j < half` walks four per trip.
+                        // `let mut j = 0;` starts the butterfly index inside this block;
+                        // `while j < half` walks four per trip.
                         let mut j = 0;
                         while j < half {
                             // What:
@@ -430,7 +443,8 @@ impl Radix2Fft {
                             //     the lower and upper complex points of this butterfly; the two `_mm256_loadu_ps`
                             //     calls load four complex points from each side as 256-bit registers `a` and `b`.
                             // Why:
-                            //     Four butterflies of the stage run at once, one per lane pair of the 256-bit registers.
+                            //     Four butterflies of the stage run at once,
+                            // one per lane pair of the 256-bit registers.
                             let pa = p.add(2 * (s + j));
                             let pb = p.add(2 * (s + j + half));
                             let a = _mm256_loadu_ps(pa);
@@ -440,7 +454,8 @@ impl Radix2Fft {
                             //     `wr = _mm256_moveldup_ps(w)` and `wi = _mm256_movehdup_ps(w)` broadcast their
                             //     cosines and sines.
                             // Why:
-                            //     The complex multiply needs the cosine in the real lanes and the sine in the imaginary ones.
+                            //     The complex multiply needs the cosine in the real lanes and the sine in the
+                            // imaginary ones.
                             let w = _mm256_loadu_ps(wbase.add(2 * j));
                             let wr = _mm256_moveldup_ps(w);
                             let wi = _mm256_movehdup_ps(w);
@@ -505,12 +520,13 @@ impl Radix2Fft {
     ) {
         // SAFETY: NEON is baseline on aarch64; `buf` has exactly `self.n` complex
         // entries and `stw` holds every stage's twiddles (see `# Safety`).
-        // What:     The `unsafe { ... }` block holds the NEON intrinsic and pointer calls under the `# Safety` contract.
+        // What:     The `unsafe { ...
+        // }` block holds the NEON intrinsic and pointer calls under the `# Safety` contract.
         // Why:      The caller proved the buffer length and NEON is baseline on aarch64.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // // No 1:16 equivalent: TS checks no memory access at compile time.
+        // // No 1:1 equivalent: TS checks no memory access at compile time.
         // ```
         unsafe {
             // What:     `use std::arch::aarch64::*;` imports the NEON intrinsics
@@ -522,7 +538,8 @@ impl Radix2Fft {
             // // Built in, so there is nothing to import: no SIMD ops exist in the language.
             // ```
             /// What:
-            ///     `std::arch::aarch64` brings the aarch64 SIMD intrinsic functions used in this function body into scope.
+            ///     `std::arch::aarch64` brings the aarch64 SIMD intrinsic functions used in this function body into
+            /// scope.
             /// Why:
             ///     The loop below is written from those calls;
             ///     the import sits where that body needs it.
@@ -556,7 +573,8 @@ impl Radix2Fft {
                 // `let mut s = 0;` starts the block index at zero; `while s < n` walks blocks of `2 * half` points.
                 let mut s = 0;
                 while s < n {
-                    // `let mut j = 0;` starts the butterfly index inside the block; `while j < half` walks two per trip.
+                    // `let mut j = 0;` starts the butterfly index inside the block;
+                    // `while j < half` walks two per trip.
                     let mut j = 0;
                     while j < half {
                         // What:
@@ -564,7 +582,8 @@ impl Radix2Fft {
                         //     lower and upper complex points; `vld1q_f32` loads two complex points (four floats)
                         //     from each side into registers `a` and `b`.
                         // Why:
-                        //     Two butterflies of the stage run at once, one complex point per 64-bit half of a 128-bit register.
+                        //     Two butterflies of the stage run at once,
+                        // one complex point per 64-bit half of a 128-bit register.
                         let pa = p.add(2 * (s + j));
                         let pb = p.add(2 * (s + j + half));
                         let a = vld1q_f32(pa);

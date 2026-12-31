@@ -160,7 +160,8 @@ impl Pow2Dct4 {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// function newPow2Dct4(l: number): Pow2Dct4 { return { l, pre: preTable(l), post: postTable(l), fft: new Radix2Fft(l / 2, -1) }; }
+    /// function newPow2Dct4(l: number): Pow2Dct4 { return { l, pre: preTable(l), post: postTable(l), fft:
+    /// new Radix2Fft(l / 2, -1) }; }
     /// ```
     fn new(l: usize) -> Self {
         // What:
@@ -252,7 +253,8 @@ impl Pow2Dct4 {
         //     Every paired read below is proven in bounds by the slice's length `L`.
         let x_slice = &x[..self.l];
         // What:
-        //     The `for ... in v.iter_mut().zip(x_slice.as_chunks::<2>().0).zip(x_slice.rchunks_exact(2)).zip(&self.pre)`
+        //     The `for ...
+        // in v.iter_mut().zip(x_slice.as_chunks::<2>().0).zip(x_slice.rchunks_exact(2)).zip(&self.pre)`
         //     loop walks four sequences at once:
         //     each output pair `vp` (mutable reference to one `[f32; 2]`),
         //     a front chunk `a` of two x values (their indices `2p`, `2p+1`),
@@ -405,7 +407,8 @@ impl Pow2Dct4 {
             .zip(x_slice.rchunks_exact(2))
             .zip(&self.pre)
         {
-            // `(yr, yi) = (a[0], b[1])` picks the even input from the front chunk and the mirrored odd one from the back.
+            // `(yr, yi) = (a[0],
+            // b[1])` picks the even input from the front chunk and the mirrored odd one from the back.
             let (yr, yi) = (a[0], b[1]);
             // What:
             //     `vp.write([yr * c + yi * s, yi * c - yr * s]);` writes the rotated pair into the
