@@ -65,14 +65,101 @@ fn folder_of(relative: &[u8]) -> Vec<u8> {
 }
 
 /// What:
-/// Parses one `Cargo.toml` text for its `[package] name`.
+/// One manifest's package name and the path-dependency folders it declares.
 /// Why:
-/// Cargo names a local package's build folder by that name,
-/// and not by the folder's name.
-fn package_name_of(
+/// Cargo names a local package's build folder by the package name,
+/// and a path dependency is a local package too.
+struct ParsedManifest {
+    /// The `[package] name`,
+    /// when the manifest declares a package.
+    name: Option<String>,
+    /// The dependency folders the manifest names by path.
+    path_dependencies: Vec<Vec<u8>>,
+}
+
+/// What:
+/// Resolves one path-dependency folder against its manifest's folder.
+/// Why:
+/// A path dependency is written relative to the manifest that names it.
+fn resolve_relative_folder(
+    manifest_folder: &[u8],
+    declared: &str,
+) -> Option<Vec<u8>> {
+    if declared.starts_with('/') {
+        return None;
+    }
+    let mut parts: Vec<&[u8]> = Vec::new();
+    for part in manifest_folder.split(|byte| return *byte == b'/') {
+        if !part.is_empty() {
+            parts.push(part);
+        }
+    }
+    for part in declared.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                parts.pop()?;
+            }
+            other => parts.push(other.as_bytes()),
+        }
+    }
+    let mut folder: Vec<u8> = Vec::new();
+    for part in parts {
+        if !folder.is_empty() {
+            folder.push(b'/');
+        }
+        folder.extend_from_slice(part);
+    }
+    return Some(folder);
+}
+
+/// What:
+/// Collects the `path` values of every dependency table in one TOML value.
+/// Why:
+/// Dependencies may stand in several tables,
+/// and one work stack finds all of them.
+fn collect_path_dependencies(
+    document: &toml::Value,
+    folder: &[u8],
+    found: &mut Vec<Vec<u8>>,
+) {
+    let mut pending: Vec<&toml::Value> = vec![document];
+    while let Some(value) = pending.pop() {
+        let Some(table) = value.as_table() else {
+            continue;
+        };
+        for (key, child) in table {
+            if key == "dependencies" || key == "dev-dependencies" || key == "build-dependencies" {
+                let Some(dependencies) = child.as_table() else {
+                    continue;
+                };
+                for dependency in dependencies.values() {
+                    let Some(path) = dependency
+                        .as_table()
+                        .and_then(|entry| return entry.get("path"))
+                        .and_then(toml::Value::as_str)
+                    else {
+                        continue;
+                    };
+                    if let Some(resolved) = resolve_relative_folder(folder, path) {
+                        found.push(resolved);
+                    }
+                }
+            }
+            pending.push(child);
+        }
+    }
+}
+
+/// What:
+/// Parses one `Cargo.toml` text for its package name and path dependencies.
+/// Why:
+/// Cargo names local package build folders from both.
+fn parse_manifest(
     text: &str,
     path: &Path,
-) -> Result<Option<String>, String> {
+    folder: &[u8],
+) -> Result<ParsedManifest, String> {
     let document: toml::Table = text.parse::<toml::Table>().map_err(|error| {
         return format!(
             "cannot read the Cargo manifest {}: {error}",
@@ -85,7 +172,16 @@ fn package_name_of(
         .and_then(|table| return table.get("name"))
         .and_then(toml::Value::as_str)
         .map(String::from);
-    return Ok(name);
+    let mut path_dependencies: Vec<Vec<u8>> = Vec::new();
+    collect_path_dependencies(
+        &toml::Value::Table(document),
+        folder,
+        &mut path_dependencies,
+    );
+    return Ok(ParsedManifest {
+        name,
+        path_dependencies,
+    });
 }
 
 /// What:
@@ -156,8 +252,14 @@ pub(super) fn read_cargo_files(state: &mut LeavesOut) -> Result<(), String> {
                 );
             })?;
             let folder: Vec<u8> = folder_of(relative.as_slice());
-            let package: Option<String> = package_name_of(text.as_str(), full.as_path())?;
-            state.manifests.insert(folder, package.unwrap_or_default());
+            let parsed: ParsedManifest =
+                parse_manifest(text.as_str(), full.as_path(), folder.as_slice())?;
+            state
+                .manifests
+                .insert(folder.clone(), parsed.name.unwrap_or_default());
+            state
+                .path_dependencies
+                .insert(folder, parsed.path_dependencies);
         } else if name == b"Cargo.lock" {
             let full: PathBuf = path_of(state.root.as_path(), relative.as_slice());
             let text: String = std::fs::read_to_string(full.as_path()).map_err(|error| {

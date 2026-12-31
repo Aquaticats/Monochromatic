@@ -125,16 +125,28 @@ fn rules_for<'a>(
         };
     };
     let mut local: BTreeSet<String> = BTreeSet::new();
-    for (manifest_folder, name) in &state.manifests {
-        if name.is_empty() {
+    let mut pending: Vec<Vec<u8>> = vec![folder.clone()];
+    let mut visited: BTreeSet<Vec<u8>> = BTreeSet::new();
+    while let Some(manifest_folder) = pending.pop() {
+        if !visited.insert(manifest_folder.clone()) {
             continue;
         }
-        let contained: bool = folder.is_empty()
-            || manifest_folder == &folder
-            || (manifest_folder.starts_with(folder.as_slice())
-                && manifest_folder.get(folder.len()) == Some(&b'/'));
-        if contained {
-            local.insert(name.clone());
+        for (candidate_folder, name) in &state.manifests {
+            if name.is_empty() {
+                continue;
+            }
+            let contained: bool = folder.is_empty()
+                || candidate_folder == &manifest_folder
+                || (candidate_folder.starts_with(manifest_folder.as_slice())
+                    && candidate_folder.get(manifest_folder.len()) == Some(&b'/'));
+            if contained {
+                local.insert(name.clone());
+            }
+        }
+        if let Some(dependencies) = state.path_dependencies.get(&manifest_folder) {
+            for dependency in dependencies {
+                pending.push(dependency.clone());
+            }
         }
     }
     let mut lock_relative: Vec<u8> = folder.clone();

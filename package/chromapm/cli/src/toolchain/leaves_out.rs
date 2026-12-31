@@ -76,6 +76,9 @@ struct LeavesOut {
     /// The parsed lock of every tracked `Cargo.lock`,
     /// by its relative path.
     locks: BTreeMap<Vec<u8>, PackageLock>,
+    /// The path-dependency folders of each tracked `Cargo.toml`,
+    /// by its folder's relative path.
+    path_dependencies: BTreeMap<Vec<u8>, Vec<Vec<u8>>>,
     /// The paths the walk found,
     /// sorted and without duplicates.
     found: BTreeSet<Vec<u8>>,
@@ -94,7 +97,7 @@ fn is_protected(
     }
     if state
         .tracked
-        .binary_search_by(|entry| entry.as_slice().cmp(relative))
+        .binary_search_by(|entry| return entry.as_slice().cmp(relative))
         .is_ok()
     {
         return true;
@@ -104,18 +107,18 @@ fn is_protected(
     prefix.push(b'/');
     let index: usize = state
         .tracked
-        .partition_point(|entry| entry.as_slice() < prefix.as_slice());
+        .partition_point(|entry| return entry.as_slice() < prefix.as_slice());
     return state
         .tracked
         .get(index)
-        .is_some_and(|entry| entry.starts_with(prefix.as_slice()));
+        .is_some_and(|entry| return entry.starts_with(prefix.as_slice()));
 }
 
 /// What:
 /// Adds one relative path to the answer unless a tracked path holds it.
 /// Why:
 /// Every rule goes through this one gate so no rule can name a tracked path.
-pub(super) fn emit(
+fn emit(
     state: &mut LeavesOut,
     relative: &[u8],
 ) {
@@ -177,6 +180,7 @@ pub fn paths_a_copy_may_leave_out(
         tracked,
         manifests: BTreeMap::new(),
         locks: BTreeMap::new(),
+        path_dependencies: BTreeMap::new(),
         found: BTreeSet::new(),
     };
     read_cargo_files(&mut state)?;
@@ -220,11 +224,12 @@ pub fn paths_a_copy_may_leave_out(
             }
             continue;
         }
-        if !relative.is_empty() && matches_cache_rule(relative.as_slice()) {
-            if !is_protected(&state, relative.as_slice()) {
-                emit(&mut state, relative.as_slice());
-                continue;
-            }
+        if !relative.is_empty()
+            && matches_cache_rule(relative.as_slice())
+            && !is_protected(&state, relative.as_slice())
+        {
+            emit(&mut state, relative.as_slice());
+            continue;
         }
         push_children(entries.as_slice(), relative.as_slice(), &mut pending);
     }
