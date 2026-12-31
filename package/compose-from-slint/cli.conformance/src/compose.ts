@@ -152,7 +152,10 @@ export async function runCompose({
     ...(offline ? ['--offline',] : []),
   ];
   const startedAt = performance.now();
-  const gradle = spawn(join(renderer, 'gradlew',), args, {
+  // The Android app's wrapper jar is one of the repository's three allowed Java archives; its wrapper starts Gradle
+  // with this folder as the project, so the bench keeps no fourth jar.
+  const gradlew = join(PACKAGE_ROOT, '..', '..', 'music-player', 'android-app', 'gradlew',);
+  const gradle = spawn(gradlew, args, {
     cwd: renderer,
     env: process.env,
     stdio: ['ignore', 'pipe', 'pipe',],
