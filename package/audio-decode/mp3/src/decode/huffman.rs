@@ -185,7 +185,7 @@ mod quad_table;
 
 /// What:
 ///     `reference_decoder` holds the original bit-at-a-time decoder,
-///     compiled only for tests and the fuzz target.
+///     compiled only for tests and when the crate is built with the `fuzzing` cfg.
 /// Why:
 ///     Every fast path in this module is proven equal to this simple version on every codeword and random streams.
 ///
@@ -290,7 +290,7 @@ pub use quad_table::QuadTable;
 pub(crate) use short_block_sink::decode_dequant_short;
 
 /// What:
-///     This re-export exposes the slow reference decoder to tests and the fuzz target.
+///     This re-export exposes the slow reference decoder to tests and to a build with the `fuzzing` cfg.
 /// Why:
 ///     Tests compare the fast decoder against it bit for bit.
 ///

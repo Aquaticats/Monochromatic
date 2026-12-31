@@ -101,7 +101,8 @@ pub(super) fn fast_quad(b: bool) -> &'static [u16; 1 << QUAD_BITS] {
     static T: [OnceLock<Box<[u16; 1 << QUAD_BITS]>>; 2] = [const { OnceLock::new() }; 2];
     // What:
     //     `usize::from(b)` turns the boolean into index 0 or 1;
-    //     `T[index].get_or_init(|| return build_quad(...))` builds the selected table once;
+    //     the loop returns `T[index].get()` when the table is stored;
+    //     otherwise it calls `set(build_quad(...))` and checks again;
     //     `if b { &QUAD_B } else { &QUAD_A }` borrows the chosen canonical codebook.
     // Why:
     //     The side information picks one of two fixed codebooks;
@@ -109,7 +110,7 @@ pub(super) fn fast_quad(b: bool) -> &'static [u16; 1 << QUAD_BITS] {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return T[b ? 1 : 0].getOrInit(() => buildQuad(b ? QUAD_B : QUAD_A));
+    // while (true) { const t = T[b ? 1 : 0].get(); if (t) return t; T[b ? 1 : 0].set(buildQuad(b ? QUAD_B : QUAD_A)); }
     // ```
     let codebook = if b { &QUAD_B } else { &QUAD_A };
     loop {

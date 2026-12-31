@@ -367,18 +367,14 @@ pub(super) fn small_powers() -> &'static [f64; 32] {
     ///     Every sink construction asks for the same table.
     static T: OnceLock<[f64; 32]> = OnceLock::new();
     // What:
-    //     `T.get_or_init(|| { ... })` builds the table once and returns a reference to it;
-    //     `pow` borrows the main low power table,
-    //     and `std::array::from_fn(|v| ...)` builds each of 32 entries by index.
+    //     `T.get_or_init(build_small_powers)` builds the table once by calling the named builder
+    //     and returns a reference to it.
     // Why:
     //     The table depends only on the fixed low power table and lives for the whole process.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return T.getOrInit(() => {
-    //   const pow = powers.low();
-    //   return Array.from({ length: 32 }, (_, v) => v < 16 ? pow[v] : -pow[32 - v]);
-    // });
+    // return T.getOrInit(buildSmallPowers);
     // ```
     return T.get_or_init(build_small_powers);
 }
@@ -443,18 +439,14 @@ pub(super) fn pair_powers(
     e: u16,
 ) -> [f64; 2] {
     // What:
-    //     `at` is a small closure taking a shift count and reading one five-bit field from `e` in `small`.
-    //     It captures `small` and `e` by reference;
-    //     `usize::from(e >> shift)` widens the masked field for array indexing.
+    //     The return array reads the five-bit `x` field at shift 5 and the `y` field at shift 10;
+    //     `usize::from(e >> shift) & 31` widens and masks each field for `small` indexing.
     // Why:
-    //     The two values live at shifts 5 and 10;
-    //     one closure keeps the mask and index expression in one place.
-    //     `return [at(5), at(10)]` calls it for both fields.
+    //     Two direct index expressions avoid a closure call and keep both lookups side by side.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const at = (shift: number) => small[(e >> shift) & 31];
-    // return [at(5), at(10)];
+    // return [small[(e >> 5) & 31], small[(e >> 10) & 31]];
     // ```
     return [
         small[usize::from(e >> 5) & 31],

@@ -24,7 +24,7 @@
 /// What:
 ///     `OnceLock` is a cell that stores the built fast table on first use.
 ///     Its siblings `LazyLock` and `static mut` also hold process-wide state,
-///     but `OnceLock` accepts a closure and returns a shared reference safely.
+///     but `OnceLock` stores one value safely and returns a shared reference.
 /// Why:
 ///     Each codebook's flat table is built lazily and then shared by every call.
 ///
@@ -176,15 +176,14 @@ pub(super) fn fast_pair(t: usize) -> &'static FastPair {
     static T: [OnceLock<FastPair>; 32] = [const { OnceLock::new() }; 32];
     let table = if t < 16 { t } else { t & 0x18 };
     // What:
-    //     `T[table].get_or_init(|| return build_pair(PAIR_TABLES[table]))` builds the table on first use
-    //     and returns the cached reference;
-    //     the closure captures `table` and the return makes its closure body's value explicit.
+    //     The loop returns `T[table].get()` when the table is already stored;
+    //     otherwise it calls `T[table].set(build_pair(PAIR_TABLES[table]))` and checks again.
     // Why:
     //     The table depends on the chosen ISO codebook and must exist only once per family.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return T[table].getOrInit(() => buildPair(PAIR_TABLES[table]));
+    // while (true) { const t = T[table].get(); if (t) return t; T[table].set(buildPair(PAIR_TABLES[table])); }
     // ```
     loop {
         if let Some(fast) = T[table].get() {

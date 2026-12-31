@@ -640,7 +640,7 @@ impl HuffBook {
         // What:
         //     `return t;` hands the built vector to `OnceLock`, which stores it and returns the slice.
         // Why:
-        //     The table must outlive this closure and stay borrowed by every later decode.
+        //     The table must outlive this build call and stay borrowed by every later decode.
         //
         // In TS you'd write (pseudocode):
         // ```ts
