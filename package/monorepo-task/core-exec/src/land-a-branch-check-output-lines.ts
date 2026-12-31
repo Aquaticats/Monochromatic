@@ -333,8 +333,31 @@ function isFindingCountLine(line: string,): boolean {
 }
 
 /**
- Tells whether a line only says how a check went along: which BUILD files were read, or a step of Pants. It reads
- differently for another range of commits, and it is no finding.
+ What the repository's Git program puts before each of its lines.
+ */
+const GIT_PROGRAM_PREFIX = 'monochromatic-git-policy-cli: ';
+
+/**
+ What the Git program calls a worktree somebody else's command left half made.
+ */
+const INTERRUPTED_ADD = 'an interrupted `git worktree add`';
+
+/**
+ Tells whether a line is the Git program's notice about a worktree another command left half made. Any Git command of a
+ check can print it, at one moment and not at the next, and it says nothing about the branch.
+
+ @param line - one output line without its leading indentation
+
+ @returns whether the line is such a notice
+ */
+function isNoticeAboutAnotherWorktree(line: string,): boolean {
+  return line.startsWith(GIT_PROGRAM_PREFIX,) && line.includes(INTERRUPTED_ADD,);
+}
+
+/**
+ Tells whether a line only says how a check went along: which BUILD files were read, a step of Pants, or a notice of the
+ Git program about another worktree. It reads differently for another range of commits or another moment, and it is no
+ finding.
 
  @param line - one output line without its leading indentation
 
@@ -342,6 +365,7 @@ function isFindingCountLine(line: string,): boolean {
  */
 function isProgressLine(line: string,): boolean {
   if (line.startsWith('BUILD files: ',)) return true;
+  if (isNoticeAboutAnotherWorktree(line,)) return true;
   /**
    What stands after the time of day a Pants line starts with.
    */
