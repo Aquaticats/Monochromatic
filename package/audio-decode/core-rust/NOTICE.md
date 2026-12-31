@@ -50,6 +50,10 @@ The test suite uses the `opus` bindings to Xiph's C decoder as a reference.
 
 ## High-efficiency AAC
 
-The HE-AAC packet decoder uses the standalone Rust implementation in `aac-decoder`.
+The HE-AAC packet decoder uses the [local copy](src/vendor/aac-decoder/README.md)
+of the Rust implementation in `aac-decoder` 0.0.3.
+The [synthesis bank](src/vendor/aac-decoder/src/sbr/qmf.rs) computes adjacent outputs in groups of eight.
+The original arithmetic order is preserved for each sample.
+The unmodified registry release is the comparison decoder in the benchmark.
 Copyright (c) 2026 StayBlue.
 The [MIT licence and copyright notice](LICENSES/aac-decoder-MIT.txt) accompany the library.

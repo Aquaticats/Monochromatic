@@ -5,6 +5,10 @@ version = 4
 [[package]]
 name = "aac-decoder"
 version = "0.0.3"
+
+[[package]]
+name = "aac-decoder"
+version = "0.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "311852a19f207db3aed8f3f582a16b722ef4e32267964d026b7accd49ab3c195"
 
@@ -73,7 +77,7 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 name = "monochromatic-audio-decode"
 version = "0.1.0"
 dependencies = [
- "aac-decoder",
+ "aac-decoder 0.0.3",
  "opus1",
  "oxideav-opus",
 ]
@@ -82,6 +86,7 @@ dependencies = [
 name = "monochromatic-audio-decode-bench"
 version = "0.1.0"
 dependencies = [
+ "aac-decoder 0.0.3 (registry+https://github.com/rust-lang/crates.io-index)",
  "monochromatic-audio-decode",
  "monochromatic-speed-comparison-in-turns",
  "opus",
