@@ -573,11 +573,11 @@ class TrackListPaneWiringTest {
                 val node: SemanticsNode = rowNode(title) ?: error("the row $title disappeared")
                 !textsOf(node).contains(EXTENSION_LINE)
             }
+        assertEquals("rows missing their line in the first frame of the middle page", emptyList<String>(), missingLine)
         composeTestRule.mainClock.autoAdvance = true
         composeTestRule.waitForIdle()
         /** Settled height of each shown row, read after every frame ran. */
         val settledHeights: Map<String, Float> = firstHeights.keys.associateWith { title -> rowRect(title).height }
-        assertEquals("rows missing their line in the first frame of the middle page", emptyList<String>(), missingLine)
         for ((title, firstHeight) in firstHeights) {
             assertEquals(
                 "first-frame height of $title",
