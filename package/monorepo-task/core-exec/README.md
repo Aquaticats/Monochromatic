@@ -2064,8 +2064,7 @@ what in a change calls for it and what runs.
 A row that names a push-checks catalogue check takes that catalogue's own reads and shared inputs through
 `src/quick-checks-selection.ts`;
 a row the catalogue lacks states its own reads and is judged by the same matcher and dependency graph.
-The decision that names the command is
-`doc/decision/a-change-goes-to-main-without-a-whole-github-run-first.md`.
+The decision that names the command is `doc/decision/a-change-goes-to-main-without-a-whole-github-run-first.md`.
 
 Clippy,
 type checks and each package's own tests stay out of the command:

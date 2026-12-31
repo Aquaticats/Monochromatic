@@ -38,8 +38,7 @@ and the tests for what it changes are green.
 Nobody starts a whole run of the push checks for a branch just to be allowed to land it,
 and nobody waits for one.
 
-- The quick checks are the checks that
-  `node package/monorepo-task/core-exec/src/quick-checks-before-main.ts` runs,
+- The quick checks are the checks that `node package/monorepo-task/core-exec/src/quick-checks-before-main.ts` runs,
   chosen by the files the change touches;
   the heading "The command that runs the quick checks" names the command and says why each check is there.
   Clippy,
