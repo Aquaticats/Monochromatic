@@ -58,9 +58,10 @@ and how they are discharged:
   `imdct_rotations_sse_match_scalar` and
   `dct4_and_imdct_half_match_reference`.
 
-### `src/decode/synth.rs`
+### `src/decode/synth_window_overlap.rs`
 
-- `fmul_window_sse` and `fmul_window_neon` are the IMDCT overlap window.
+- `fmul_window_sse` and `fmul_window_neon` are the IMDCT overlap window
+  (moved here from `src/decode/synth.rs` when that file was split into one file per responsibility).
   All four slices are re-sliced to `len` and `2 * len`.
   The NEON helper `rev4` is register-only.
   Oracle test:
