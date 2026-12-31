@@ -8,6 +8,7 @@
 use super::{
     header::header_ends,
     page::{
+        MAX_PAGE,
         PACKET_LIMIT,
         Page,
         Pages,
@@ -66,19 +67,17 @@ pub struct Description {
 
 impl Description {
     /// Read the identification and comment packets,
-    /// then inspect at most one maximum-size
-    /// Ogg page at the tail.
+    /// then inspect the bounded tail.
+    /// For a chained file,
+    /// also check the first stream's ending in a bounded prefix.
     /// The caller supplies the source at the first page.
     pub fn read<R: Read + Seek>(input: &mut R) -> io::Result<Self> {
         let mut pages = Pages::new(BufReader::new(input));
         let id = pages.next()?;
         if id.body.starts_with(crate::ogg_flac::MARKER) {
             let (info, packet) = crate::ogg_flac::headers(&mut pages, &id)?;
-            let start = pages.input.stream_position()?;
-            let end = pages.input.seek(SeekFrom::End(0))?;
-            let frames = pages
-                .tail_granule(id.serial, start, end)?
-                .or((info.total != 0).then_some(info.total));
+            let frames =
+                duration(&mut pages, id.serial)?.or((info.total != 0).then_some(info.total));
             return Ok(Self {
                 codec: "FLAC",
                 rate: info.sample_rate,
@@ -108,9 +107,7 @@ impl Description {
         if !packet.starts_with(marker) {
             return Err(invalid("missing Ogg comment signature"));
         }
-        let start = pages.input.stream_position()?;
-        let end = pages.input.seek(SeekFrom::End(0))?;
-        let frames = pages.tail_granule(id.serial, start, end)?;
+        let frames = duration(&mut pages, id.serial)?;
         return Ok(Self {
             codec,
             rate,
@@ -128,6 +125,69 @@ impl Description {
     pub fn comments(&self) -> &[u8] {
         return &self.packet[self.signature..];
     }
+}
+
+/// The identification and comments remain useful if a tail is incomplete,
+/// structurally invalid or unavailable on a source without end seeks.
+/// Propagate device errors and cancellation.
+fn duration<R: Read + Seek>(
+    pages: &mut Pages<R>,
+    serial: u32,
+) -> io::Result<Option<u64>> {
+    return match first_link_end(pages, serial) {
+        Err(error)
+            if matches!(
+                error.kind(),
+                ErrorKind::Unsupported | ErrorKind::InvalidData | ErrorKind::UnexpectedEof
+            ) =>
+        {
+            Ok(None)
+        }
+        answer => answer,
+    };
+}
+
+/// What:
+///     Preserve the first logical stream's granule clock in a chained Ogg file.
+/// Why:
+///     Playback requires a single stream through the physical end.
+///     File details
+///     can still show the first stream's duration if its verified end is nearby.
+///     RFC 3533 section 4 defines chaining as concatenating complete logical streams.
+///     Reuse the tail probe's one-page byte bound so a chain never triggers
+///     a linear search through the entire recording.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const frames = verifiedTail() ?? firstEndingWithin(prefix);
+/// ```
+fn first_link_end<R: Read + Seek>(
+    pages: &mut Pages<R>,
+    serial: u32,
+) -> io::Result<Option<u64>> {
+    let start = pages.input.stream_position()?;
+    let end = pages.input.seek(SeekFrom::End(0))?;
+    match pages.tail_granule(serial, start, end) {
+        Err(error)
+            if matches!(
+                error.kind(),
+                ErrorKind::Unsupported | ErrorKind::InvalidData
+            ) => {}
+        answer => return answer,
+    }
+    pages.input.seek(SeekFrom::Start(start))?;
+    let mut prefix = Pages::new((&mut pages.input).take(MAX_PAGE as u64));
+    prefix.expected = pages.expected;
+    while prefix.input.limit() > 0 {
+        let page = prefix.next()?;
+        if page.last {
+            if page.laces.last().is_none_or(|&size| return size == u8::MAX) {
+                return Ok(None);
+            }
+            return Ok(u64::try_from(page.granule).ok());
+        }
+    }
+    return Ok(None);
 }
 
 /// Vorbis I section 4.2.2 fixes the header at 30 bytes and the version at zero.
