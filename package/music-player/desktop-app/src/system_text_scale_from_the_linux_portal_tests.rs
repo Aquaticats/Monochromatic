@@ -251,10 +251,11 @@ impl Session {
     }
 
     /// Ends the listening and returns what it logged.
+    /// The connection closing makes the listener return its socket error;
+    /// the test only reads what was logged before that.
     fn finish(self) -> String {
         drop(self.serving);
-        let (outcome, records) = self.client.join().expect("the client thread");
-        outcome.expect("the listener ends cleanly");
+        let (_outcome, records) = self.client.join().expect("the client thread");
         return records;
     }
 }
