@@ -73,6 +73,7 @@ use std::path::Path;
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const verificationCrates = [
+///   'fs-path/core-rust',
 ///   'git-policy/cli.container-tests',
 ///   'git-policy/cli.e2e',
 ///   'git-policy/cli.mutation',
@@ -80,6 +81,7 @@ use std::path::Path;
 /// ] as const;
 /// ```
 pub const VERIFICATION_CRATES: &[&str] = &[
+    "fs-path/core-rust",
     "git-policy/cli.container-tests",
     "git-policy/cli.e2e",
     "git-policy/cli.mutation",
@@ -96,6 +98,7 @@ pub const VERIFICATION_CRATES: &[&str] = &[
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const verificationCrateEntryNames = {
+///   'fs-path/core-rust': ['Cargo.toml', 'Cargo.lock', 'src'],
 ///   'git-policy/cli.container-tests': ['Cargo.toml', 'Cargo.lock', 'src', 'red-only-on-a-bare-machine.txt'],
 ///   'git-policy/cli.e2e': ['Cargo.toml', 'Cargo.lock', 'src', 'fixtures/concurrent-commit-suite/current-service/catalog.json'],
 ///   'git-policy/cli.mutation': ['Cargo.toml', 'Cargo.lock', 'src'],
@@ -103,6 +106,10 @@ pub const VERIFICATION_CRATES: &[&str] = &[
 /// } as const;
 /// ```
 pub const VERIFICATION_CRATE_ENTRIES: &[CrateSnapshotEntries] = &[
+    CrateSnapshotEntries {
+        crate_folder: "fs-path/core-rust",
+        names: &["Cargo.toml", "Cargo.lock", "src"],
+    },
     CrateSnapshotEntries {
         crate_folder: "git-policy/cli.container-tests",
         names: &[
