@@ -121,6 +121,11 @@ Tradeoffs:
 it records one address and no other argument,
 and an address longer than a path may be cannot be a link's target.
 
+A test that needs a browser which writes on its standard error registers `/usr/bin/cp`,
+with the address and a file of the test as what to copy:
+it complains about the address and then copies the file,
+which marks its end.
+
 ### Register the test's browsers in `mimeapps.list`
 
 A desktop entry's link types are found through `mimeinfo.cache` or through `mimeapps.list`.
