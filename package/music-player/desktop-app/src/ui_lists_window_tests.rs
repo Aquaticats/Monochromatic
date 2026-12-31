@@ -934,8 +934,16 @@ fn clicking_a_folder_name_after_scrolling_the_picker_keeps_it_in_place() {
         })
         .expect("a track row on screen");
     let (track_x, track_y, track_width, track_height) = box_of(&track);
-    press_at(&app, track_x + track_width / 2.0, track_y + track_height / 2.0);
-    release_at(&app, track_x + track_width / 2.0, track_y + track_height / 2.0);
+    press_at(
+        &app,
+        track_x + track_width / 2.0,
+        track_y + track_height / 2.0,
+    );
+    release_at(
+        &app,
+        track_x + track_width / 2.0,
+        track_y + track_height / 2.0,
+    );
     advance(64);
     // Scroll the folder list away from the current folder, which is where the keyboard would land.
     wheel_at(&app, 300.0, 300.0, -1200.0);
