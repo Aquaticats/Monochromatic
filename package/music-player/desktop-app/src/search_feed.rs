@@ -257,13 +257,6 @@ pub(crate) fn prepare_in_order(
     }
     let next_chunk: AtomicUsize = AtomicUsize::new(0);
     let halted: AtomicBool = AtomicBool::new(false);
-    #[cfg_attr(
-        dylint_lib = "monochromatic_lint_closure",
-        expect(
-            avoidable_closure,
-            reason = "std::thread::scope takes only a callable bounded by the scope, and the scoped spawn takes only a callable that borrows the counters and the work list; no named function can carry them and no loop can start the threads"
-        )
-    )]
     thread::scope(|scope| {
         let (outbox, receiver) = mpsc::sync_channel::<(usize, PreparedBatch)>(workers * 2);
         for _ in 0..workers {

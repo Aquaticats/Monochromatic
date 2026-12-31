@@ -355,8 +355,8 @@ function isNoticeAboutAnotherWorktree(line: string,): boolean {
 }
 
 /**
- Tells whether a line only says how a check went along: which BUILD files were read, a step of Pants, or a notice of the
- Git program about another worktree. It reads differently for another range of commits or another moment, and it is no
+ Tells whether a line only says how a check went along: which BUILD files were read, which smaller check passed, a step
+ of Pants, or a notice of the Git program about another worktree. It reads differently for another range of commits or another moment, and it is no
  finding.
 
  @param line - one output line without its leading indentation
@@ -365,6 +365,7 @@ function isNoticeAboutAnotherWorktree(line: string,): boolean {
  */
 function isProgressLine(line: string,): boolean {
   if (line.startsWith('BUILD files: ',)) return true;
+  if (line.startsWith('quick check passed: ',)) return true;
   if (isNoticeAboutAnotherWorktree(line,)) return true;
   /**
    What stands after the time of day a Pants line starts with.
