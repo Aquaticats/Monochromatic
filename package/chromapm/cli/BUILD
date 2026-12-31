@@ -870,7 +870,7 @@ adhoc_tool(
 adhoc_tool(
     name="test.speed",
     runnable="//:cargo",
-    args=["nextest", "run", "--release", "--all-features", "--filterset", "binary(/^how_fast_/)"],
+    args=["nextest", "run", "--release", "--all-features", "--success-output=final", "--filterset", "binary(/^how_fast_/)"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
