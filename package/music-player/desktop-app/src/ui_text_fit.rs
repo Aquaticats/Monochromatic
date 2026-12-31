@@ -22,11 +22,11 @@ use crate::ui_render_support::{
 };
 
 /// What:
-///  samples the surface at the box's top-left corner.
+/// `background_inside` samples the surface at the box's top-left corner.
 /// Why:
 /// a glyph line leaves that corner as surface,
-///  while pixels above a card's header lie on the dimmed
-/// backdrop behind it rather than on the card itself.
+/// while pixels above a card's header lie on the dimmed backdrop behind it rather than on the
+/// card itself.
 fn background_inside(
     frame: &Frame,
     item: &TextBox,
@@ -136,29 +136,6 @@ fn differ(
         .iter()
         .zip(background.iter())
         .any(|(a, b)| return a.abs_diff(*b) > 40);
-}
-
-/// What:
-/// `background_near` samples the surface just above the box,
-/// or just below when the box touches
-/// the top edge of the window.
-/// Why:
-/// a text box itself holds ink,
-/// so the surrounding pixel gives the surface its glyphs sit on.
-fn background_near(
-    frame: &Frame,
-    item: &TextBox,
-) -> [u8; 3] {
-    let column = item.x.max(0.0) as usize;
-    let above = (item.y as isize) - 1;
-    if above >= 0 {
-        return frame.at(column.min(frame.width - 1), above as usize);
-    }
-    let below = (item.y + item.height) as usize;
-    if below < frame.height {
-        return frame.at(column.min(frame.width - 1), below);
-    }
-    return frame.at(column.min(frame.width - 1), item.y as usize);
 }
 
 /// What:
