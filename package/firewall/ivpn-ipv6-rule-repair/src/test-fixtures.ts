@@ -30,6 +30,9 @@ export type FakeFirewall = Readonly<{
   lines: string[];
   commands: string[];
   setBuild: (build: ClientBuild,) => void;
+  clearChains: () => void;
+  setPolicyRules: (rules: readonly string[],) => void;
+  policyRules: () => readonly string[];
   setDefaultRoute: (device: string,) => void;
   clearDefaultRoute: () => void;
   rebuildBefore: (
@@ -141,6 +144,13 @@ export function fakeFirewall({
    */
   const state = {
     routes: 'default via fe80::1 dev wlan0 proto ra metric 1024\n',
+    rules: [
+      '0:\tfrom all lookup local',
+      '32764:\tfrom all lookup main suppress_prefixlength 0 proto 202',
+      '32765:\tfrom all fwmark 0xca6c lookup ivpn-exclude-tbl',
+      '32766:\tfrom all lookup main',
+      '32767:\tfrom all lookup default',
+    ],
   };
 
   /**
@@ -223,9 +233,112 @@ export function fakeFirewall({
       load,
     },);
     if (words[0] === '/usr/sbin/ip') {
+      if (!words.includes('rule',)) {
+        return answer({
+          ok: true,
+          text: state.routes,
+        },);
+      }
+      /**
+       The action after `rule`, which decides what `ip` would change or print.
+       */
+      const action = words[words.indexOf('rule',) + 1] ?? '';
+      if (action === 'show') {
+        return answer({
+          ok: true,
+          text: state.rules.length === 0 ? '' : `${state.rules.join('\n',)}\n`,
+        },);
+      }
+      if (action === 'add') {
+        /**
+         The words after `add`, with `protocol` shown as `proto` the way `ip rule show` prints it.
+         */
+        const rest = words.slice(words.indexOf('add',) + 1,)
+          .map(function shown(word,) {
+            return word === 'protocol' ? 'proto' : word;
+          },);
+        /**
+         The preference of every rule already listed, for the default insert position.
+         */
+        const existing = state.rules.map(function priorityOf(one,) {
+          return Number(one.split(':',)[0] ?? '');
+        },)
+          .filter(function positive(one,) {
+            return one > 0;
+          },);
+        /**
+         The rule's preference: the explicit one, or one less than the lowest positive one,
+         which is where the real `ip -6 rule add` placed rules in the control container.
+         */
+        const priority = rest[0] === 'pref'
+          ? Number(rest[1],)
+          : Math.min(32766, ...existing) - 1;
+        /**
+         The rule's words.
+         */
+        const text = (rest[0] === 'pref' ? rest.slice(2,) : rest).join(' ',);
+        state.rules.push(`${String(priority,)}\t${text}`,);
+        state.rules.sort(function byPriority(
+          left,
+          right,
+        ) {
+          return Number(left.split(':',)[0]) - Number(right.split(':',)[0]);
+        },);
+        return answer({
+          ok: true,
+          text: '',
+        },);
+      }
+      if (action === 'del') {
+        /**
+         The words after `del`.
+         */
+        const rest = words.slice(words.indexOf('del',) + 1,);
+        /**
+         Where `pref` stands in those words.
+         */
+        const prefAt = rest.indexOf('pref',);
+        if (prefAt === (-1)) return answer({
+          ok: false,
+          text: 'a preference is needed',
+        },);
+        /**
+         The preference and rule text the delete selects.
+         */
+        const priority = Number(rest[prefAt + 1],);
+        const text = [...rest.slice(
+          0,
+          prefAt,
+        ), ...rest.slice(prefAt + 2,),]
+          .map(function shown(word,) {
+            return word === 'protocol' ? 'proto' : word;
+          },)
+          .join(' ',);
+        /**
+         Where that rule stands.
+         */
+        const index = state.rules.findIndex(function match(one,) {
+          return (Number(one.split(':',)[0]) === priority)
+            && (one.slice(one.indexOf(':',) + 1,)
+              .trim()
+              === text);
+        },);
+        if (index === (-1)) return answer({
+          ok: false,
+          text: 'RTNETLINK answers: No such file or directory',
+        },);
+        state.rules.splice(
+          index,
+          1,
+        );
+        return answer({
+          ok: true,
+          text: '',
+        },);
+      }
       return answer({
-        ok: true,
-        text: state.routes,
+        ok: false,
+        text: `the fake firewall does not answer ip rule ${action}`,
       },);
     }
     /**
@@ -355,6 +468,15 @@ export function fakeFirewall({
     lines,
     commands,
     setBuild: load,
+    clearChains: function clearChains(): void {
+      chains.clear();
+    },
+    setPolicyRules: function setPolicyRules(rules,): void {
+      state.rules = [...rules,];
+    },
+    policyRules: function policyRules(): readonly string[] {
+      return [...state.rules,];
+    },
     setDefaultRoute: function setDefaultRoute(device,): void {
       state.routes = `default via fe80::1 dev ${device} proto ra metric 1024\n`;
     },

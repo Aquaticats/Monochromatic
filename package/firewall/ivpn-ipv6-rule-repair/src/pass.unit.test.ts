@@ -53,7 +53,31 @@ const EDITING_WORDS: readonly string[] = [
   ' -D ',
   ' -I ',
   ' -R ',
+  ' -6 rule add ',
+  ' -6 rule del ',
 ];
+
+/**
+ The kernel's own IPv6 policy rules, as `ip -6 rule show` prints them.
+ */
+const LOCAL_RULE = '0:\tfrom all lookup local';
+const MAIN_RULE = '32766:\tfrom all lookup main';
+const DEFAULT_RULE = '32767:\tfrom all lookup default';
+
+/**
+ IVPN's IPv6 rule for marked packets, as `ip -6 rule show` prints it.
+ */
+const MARK_RULE = '32765:\tfrom all fwmark 0xca6c lookup ivpn-exclude-tbl';
+
+/**
+ A main-table suppression rule with this package's proto 202 tag, as `ip -6 rule show` prints it.
+ */
+const OUR_RULE = '32764:\tfrom all lookup main suppress_prefixlength 0 proto 202';
+
+/**
+ A main-table suppression rule another writer made, without the proto 202 tag.
+ */
+const FOREIGN_SUPPRESSION = '32764:\tfrom all lookup main suppress_prefixlength 0';
 
 /**
  Whether a list of commands changed a rule.
@@ -470,6 +494,272 @@ await describe({
             },);
             expect(written,).toHaveLength(1,);
             expect(written[0],).toContain('would repaired:',);
+          },
+        },),
+        it({
+          name: 'adds the IPv6 main-table suppression rule this package tags proto 202 in front of IVPN\'s mark rule',
+          fn: async function addsSuppression() {
+            const firewall = firewallOf({
+              device: 'wlan0',
+              blocked: false,
+              ipv4Blocked: false,
+            },);
+            firewall.setPolicyRules([
+              LOCAL_RULE,
+              MARK_RULE,
+              MAIN_RULE,
+              DEFAULT_RULE,
+            ],);
+            await runPass({
+              machine: firewall.machine,
+              checkOnly: false,
+            },);
+            const rules = firewall.policyRules();
+            const ourAt = rules.findIndex(function isOurs(rule,) {
+              return rule.includes('from all lookup main suppress_prefixlength 0 proto 202',);
+            },);
+            const markAt = rules.findIndex(function isMark(rule,) {
+              return rule.includes('from all fwmark 0xca6c lookup ivpn-exclude-tbl',);
+            },);
+            expect(ourAt,).toBeGreaterThanOrEqual(0,);
+            expect(markAt,).toBeGreaterThan(ourAt,);
+            expect(linesAt({
+              lines: firewall.lines,
+              level: 'info',
+            },).join(' ',),).toContain('main-table suppression rule',);
+          },
+        },),
+        it({
+          name: 'moves this package\'s suppression rule back in front when IVPN\'s mark rule stands ahead of it',
+          fn: async function movesBack() {
+            const firewall = firewallOf({
+              device: 'wlan0',
+              blocked: false,
+              ipv4Blocked: false,
+            },);
+            firewall.setPolicyRules([
+              LOCAL_RULE,
+              '32763:\tfrom all fwmark 0xca6c lookup ivpn-exclude-tbl',
+              '32764:\tfrom all lookup main suppress_prefixlength 0 proto 202',
+              MAIN_RULE,
+            ],);
+            await runPass({
+              machine: firewall.machine,
+              checkOnly: false,
+            },);
+            const rules = firewall.policyRules();
+            const ourAt = rules.findIndex(function isOurs(rule,) {
+              return rule.includes('proto 202',);
+            },);
+            const markAt = rules.findIndex(function isMark(rule,) {
+              return rule.includes('from all fwmark 0xca6c lookup ivpn-exclude-tbl',);
+            },);
+            expect(ourAt,).toBeGreaterThanOrEqual(0,);
+            expect(markAt,).toBeGreaterThan(ourAt,);
+          },
+        },),
+        it({
+          name: 'removes this package\'s suppression rule when IVPN\'s IPv6 mark rule is gone',
+          fn: async function removesWhenMarkGone() {
+            const firewall = firewallOf({
+              device: 'wlan0',
+              blocked: false,
+              ipv4Blocked: false,
+            },);
+            firewall.setPolicyRules([
+              LOCAL_RULE,
+              OUR_RULE,
+              MAIN_RULE,
+            ],);
+            await runPass({
+              machine: firewall.machine,
+              checkOnly: false,
+            },);
+            expect(firewall.policyRules().some(function isOurs(rule,) {
+              return rule.includes('proto 202',);
+            },),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'removes this package\'s suppression rule when the split tunnel is off and leaves a rule another writer made',
+          fn: async function removesWhenOff() {
+            const firewall = firewallOf({
+              device: 'wlan0',
+              blocked: false,
+              ipv4Blocked: false,
+            },);
+            firewall.clearChains();
+            firewall.setPolicyRules([
+              LOCAL_RULE,
+              FOREIGN_SUPPRESSION,
+              '32765:\tfrom all lookup main suppress_prefixlength 0 proto 202',
+              MAIN_RULE,
+            ],);
+            await runPass({
+              machine: firewall.machine,
+              checkOnly: false,
+            },);
+            const rules = firewall.policyRules();
+            expect(rules.some(function isOurs(rule,) {
+              return rule.includes('proto 202',);
+            },),).toBe(false,);
+            expect(rules.some(function isForeign(rule,) {
+              return rule === FOREIGN_SUPPRESSION;
+            },),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'removes this package\'s rule when another main-table suppression rule already stands in front of IVPN\'s mark rule',
+          fn: async function yieldsToAnother() {
+            const firewall = firewallOf({
+              device: 'wlan0',
+              blocked: false,
+              ipv4Blocked: false,
+            },);
+            firewall.setPolicyRules([
+              LOCAL_RULE,
+              FOREIGN_SUPPRESSION,
+              MARK_RULE,
+              '32766:\tfrom all lookup main suppress_prefixlength 0 proto 202',
+              '32767:\tfrom all lookup main',
+            ],);
+            await runPass({
+              machine: firewall.machine,
+              checkOnly: false,
+            },);
+            const rules = firewall.policyRules();
+            expect(rules.some(function isOurs(rule,) {
+              return rule.includes('proto 202',);
+            },),).toBe(false,);
+            expect(rules,).toContain(FOREIGN_SUPPRESSION,);
+          },
+        },),
+        it({
+          name: 'refuses an IPv6 rule list with a rule it does not understand, naming what it met and changing nothing',
+          fn: async function refusesPolicy() {
+            const firewall = firewallOf({
+              device: 'wlan0',
+              blocked: false,
+              ipv4Blocked: false,
+            },);
+            const stranger = '32760:\tfrom 2001:db8::/64 lookup 17';
+            const before = [
+              LOCAL_RULE,
+              stranger,
+              MARK_RULE,
+              MAIN_RULE,
+            ];
+            firewall.setPolicyRules(before,);
+            await runPass({
+              machine: firewall.machine,
+              checkOnly: false,
+            },);
+            const refused = linesAt({
+              lines: firewall.lines,
+              level: 'warn',
+            },);
+            expect(refused,).toHaveLength(1,);
+            expect(refused[0],).toContain('refused:',);
+            expect(refused[0],).toContain('from 2001:db8::/64 lookup 17',);
+            expect(editedAnything(firewall.commands,),).toBe(false,);
+            expect(firewall.policyRules(),).toEqual(before,);
+          },
+        },),
+        it({
+          name: 'reports under --check that it would add the suppression rule and changes no rule',
+          fn: async function checkPolicyAdd() {
+            const firewall = firewallOf({
+              device: 'wlan0',
+              blocked: false,
+              ipv4Blocked: false,
+            },);
+            const before = [
+              LOCAL_RULE,
+              MARK_RULE,
+              MAIN_RULE,
+            ];
+            firewall.setPolicyRules(before,);
+            await runPass({
+              machine: firewall.machine,
+              checkOnly: true,
+            },);
+            expect(editedAnything(firewall.commands,),).toBe(false,);
+            const written = linesAt({
+              lines: firewall.lines,
+              level: 'info',
+            },);
+            expect(written,).toHaveLength(1,);
+            expect(written[0],).toContain('would ',);
+            expect(written[0],).toContain('main-table suppression rule',);
+            expect(firewall.policyRules(),).toEqual(before,);
+          },
+        },),
+        it({
+          name: 'reports under --check that it would remove the suppression rule and leaves it in place',
+          fn: async function checkPolicyRemove() {
+            const firewall = firewallOf({
+              device: 'wlan0',
+              blocked: false,
+              ipv4Blocked: false,
+            },);
+            const before = [
+              LOCAL_RULE,
+              OUR_RULE,
+              MAIN_RULE,
+            ];
+            firewall.setPolicyRules(before,);
+            await runPass({
+              machine: firewall.machine,
+              checkOnly: true,
+            },);
+            expect(editedAnything(firewall.commands,),).toBe(false,);
+            const written = linesAt({
+              lines: firewall.lines,
+              level: 'info',
+            },);
+            expect(written,).toHaveLength(1,);
+            expect(written[0],).toContain('would ',);
+            expect(written[0],).toContain('removed',);
+            expect(firewall.policyRules(),).toEqual(before,);
+          },
+        },),
+        it({
+          name: 'changes nothing and prints nothing new on the pass after it put the suppression rule in place',
+          fn: async function policyTwice() {
+            const firewall = firewallOf({
+              device: 'wlan0',
+              blocked: false,
+              ipv4Blocked: false,
+            },);
+            firewall.setPolicyRules([
+              LOCAL_RULE,
+              MARK_RULE,
+              MAIN_RULE,
+            ],);
+            await runPass({
+              machine: firewall.machine,
+              checkOnly: false,
+            },);
+            const after = firewall.policyRules();
+            expect(after.some(function isOurs(rule,) {
+              return rule.includes('proto 202',);
+            },),).toBe(true,);
+            firewall.commands.length = 0;
+            firewall.lines.length = 0;
+            await runPass({
+              machine: firewall.machine,
+              checkOnly: false,
+            },);
+            expect(editedAnything(firewall.commands,),).toBe(false,);
+            expect(linesAt({
+              lines: firewall.lines,
+              level: 'info',
+            },),).toHaveLength(0,);
+            expect(linesAt({
+              lines: firewall.lines,
+              level: 'warn',
+            },),).toHaveLength(0,);
+            expect(firewall.policyRules(),).toEqual(after,);
           },
         },),
       ],
