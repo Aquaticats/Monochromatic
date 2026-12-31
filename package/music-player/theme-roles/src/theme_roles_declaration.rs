@@ -56,6 +56,7 @@ macro_rules! define_role_set {
         /// type RoleSet = { canvas: Srgb8; deck: Srgb8; /* ... one field per role ... */ };
         /// ```
         #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
         pub struct RoleSet {
             $(
                 $(#[$field_doc])*
