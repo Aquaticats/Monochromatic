@@ -41,6 +41,11 @@ export const JOB_STEP_JUDGEMENTS: readonly JobStepJudgement[] = [
   //region closure-rust
   {
     job: 'closure-rust',
+    step: 'Take the stored copy of the repository',
+    counts: true,
+  },
+  {
+    job: 'closure-rust',
     step: 'Check out this commit',
     counts: true,
   },
@@ -114,6 +119,11 @@ export const JOB_STEP_JUDGEMENTS: readonly JobStepJudgement[] = [
   //region oxlint-packages
   {
     job: 'oxlint-packages',
+    step: 'Take the stored copy of the repository',
+    counts: true,
+  },
+  {
+    job: 'oxlint-packages',
     step: 'Check out this commit',
     counts: true,
   },
@@ -155,6 +165,11 @@ export const JOB_STEP_JUDGEMENTS: readonly JobStepJudgement[] = [
   },
   //endregion oxlint-packages
   //region package-tests
+  {
+    job: 'package-tests',
+    step: 'Take the stored copy of the repository',
+    counts: true,
+  },
   {
     job: 'package-tests',
     step: 'Check out this commit',
@@ -218,6 +233,11 @@ export const JOB_STEP_JUDGEMENTS: readonly JobStepJudgement[] = [
   },
   //endregion package-tests
   //region browser-tests
+  {
+    job: 'browser-tests',
+    step: 'Take the stored copy of the repository',
+    counts: true,
+  },
   {
     job: 'browser-tests',
     step: 'Check out this commit',
