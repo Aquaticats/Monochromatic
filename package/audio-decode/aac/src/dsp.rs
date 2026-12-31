@@ -36,12 +36,25 @@ pub fn dequant(q: i32) -> f32 {
 /// The `|q|^(4/3)` table,
 /// for callers that hoist it out of a coefficient loop.
 pub fn pow43_table() -> &'static [f32] {
+    /// What:
+    ///     The table of `|q|^(4/3)` values built on the first call.
+    /// Why:
+    ///     One build serves every later coefficient lookup without calling `powf` again.
     static POW43: OnceLock<Vec<f32>> = OnceLock::new();
-    return POW43.get_or_init(|| {
-        return (0..POW43_LEN)
-            .map(|i| return dequant_formula(i as i32))
-            .collect();
-    });
+    return POW43.get_or_init(build_pow43_table);
+}
+
+/// What:
+///     Builds the `|q|^(4/3)` lookup table for every magnitude in `0..POW43_LEN`.
+/// Why:
+///     `OnceLock::get_or_init` takes a named function where the closure check forbids a closure,
+///     and the table is filled in index order once.
+fn build_pow43_table() -> Vec<f32> {
+    let mut table: Vec<f32> = Vec::with_capacity(POW43_LEN);
+    for magnitude in 0..POW43_LEN {
+        table.push(dequant_formula(magnitude as i32));
+    }
+    return table;
 }
 
 /// [`dequant`] against an already-fetched [`pow43_table`].
@@ -77,12 +90,34 @@ fn dequant_formula(q: i32) -> f32 {
 pub fn sf_gain(sf: i32) -> f32 {
     // Regular scalefactors span 0..=255: tabulated with the same formula (a libm
     // `pow` per band otherwise); anything else takes the formula.
+    /// What:
+    ///     The gain table for scalefactors `0..=255`,
+    ///     built on the first call.
+    /// Why:
+    ///     One build serves every later band gain without calling `powf` again.
     static T: OnceLock<[f32; 256]> = OnceLock::new();
-    let t = T.get_or_init(|| return std::array::from_fn(|i| return sf_gain_formula(i as i32)));
+    let t = T.get_or_init(build_sf_gain_table);
     match t.get(sf as usize) {
         Some(&g) if sf >= 0 => return g,
         _ => return sf_gain_formula(sf),
     }
+}
+
+/// What:
+///     Builds the 256-entry scalefactor gain table by the defining formula.
+/// Why:
+///     `OnceLock::get_or_init` takes a named function where the closure check forbids a closure.
+fn build_sf_gain_table() -> [f32; 256] {
+    return std::array::from_fn(sf_gain_at_index);
+}
+
+/// What:
+///     The gain for table slot `index`,
+///     read as a scalefactor.
+/// Why:
+///     `std::array::from_fn` fills each slot by calling this named function instead of a closure.
+fn sf_gain_at_index(index: usize) -> f32 {
+    return sf_gain_formula(index as i32);
 }
 
 /// The defining formula (the table's source and oracle).
@@ -223,12 +258,14 @@ fn fft(
 /// in the order the reference loop performs them.
 fn bitrev_swaps(n: usize) -> Vec<(u32, u32)> {
     let bits = n.trailing_zeros();
-    return (1..n)
-        .filter_map(|i| {
-            let j = ((i as u32).reverse_bits() >> (32 - bits)) as usize;
-            return (i < j).then_some((i as u32, j as u32));
-        })
-        .collect();
+    let mut swaps: Vec<(u32, u32)> = Vec::new();
+    for i in 1..n {
+        let j = ((i as u32).reverse_bits() >> (32 - bits)) as usize;
+        if i < j {
+            swaps.push((i as u32, j as u32));
+        }
+    }
+    return swaps;
 }
 
 /// The straightforward FFT [`fft`] restructures:
@@ -341,12 +378,57 @@ impl MdctTwiddles {
 /// any other size
 /// (tests) builds a fresh set.
 fn mdct_twiddles(n: usize) -> Option<&'static MdctTwiddles> {
+    /// What:
+    ///     The twiddle set for the 2048-sample long block,
+    ///     built on the first call.
+    /// Why:
+    ///     Both block sizes keep their own set for the life of the process.
     static LONG: OnceLock<MdctTwiddles> = OnceLock::new();
+    /// What:
+    ///     The twiddle set for the 256-sample short block,
+    ///     built on the first call.
+    /// Why:
+    ///     Short blocks use the same factorisation with a smaller FFT.
     static SHORT: OnceLock<MdctTwiddles> = OnceLock::new();
     match n {
-        2048 => return Some(LONG.get_or_init(|| return MdctTwiddles::build(2048))),
-        256 => return Some(SHORT.get_or_init(|| return MdctTwiddles::build(256))),
+        2048 => return Some(LONG.get_or_init(long_mdct_twiddles)),
+        256 => return Some(SHORT.get_or_init(short_mdct_twiddles)),
         _ => return None,
+    }
+}
+
+/// What:
+///     Builds the twiddle set for a 2048-sample block.
+/// Why:
+///     `OnceLock::get_or_init` takes a named function where the closure check forbids a closure.
+fn long_mdct_twiddles() -> MdctTwiddles {
+    return MdctTwiddles::build(2048);
+}
+
+/// What:
+///     Builds the twiddle set for a 256-sample block.
+/// Why:
+///     `OnceLock::get_or_init` takes a named function where the closure check forbids a closure.
+fn short_mdct_twiddles() -> MdctTwiddles {
+    return MdctTwiddles::build(256);
+}
+
+/// What:
+///     `mdct_fold` reads folded time-domain sample `mm` of a block `x` of `N = 2L` samples.
+/// Why:
+///     The fast MDCT and the mixed-radix MDCT fold input the same way,
+///     and a named function keeps both callers sharing one definition without a closure.
+#[inline(always)]
+fn mdct_fold(
+    x: &[f32],
+    l2: usize,
+    l32: usize,
+    mm: usize,
+) -> f64 {
+    if mm < l2 {
+        return -f64::from(x[l32 - 1 - mm]) - f64::from(x[mm + l32]);
+    } else {
+        return f64::from(x[mm - l2]) - f64::from(x[l32 - 1 - mm]);
     }
 }
 
@@ -377,20 +459,16 @@ pub fn mdct_fast(x: &[f32]) -> Vec<f32> {
     };
     // TDAC fold x[0..N] → y[mm] (computed on the fly), for the two indices each p needs.
     let (l2, l32) = (l / 2, 3 * l / 2);
-    let fold = |mm: usize| -> f64 {
-        if mm < l2 {
-            return -f64::from(x[l32 - 1 - mm]) - f64::from(x[mm + l32]);
-        } else {
-            return f64::from(x[mm - l2]) - f64::from(x[l32 - 1 - mm]);
-        }
-    };
     // Pack + pre-rotate into M complex: v[p] = (y[2p] + i·y[L-1-2p])·e^{-iπ(4p+1)/4L}.
     // Every element is computed, so the FFT buffers are filled from fresh
     // capacity rather than zero-filled and overwritten.
     let (mut re, mut im) = (Vec::<f64>::with_capacity(m), Vec::<f64>::with_capacity(m));
     let (rp, ip) = (re.spare_capacity_mut(), im.spare_capacity_mut());
     for p in 0..m {
-        let (yr, yi) = (fold(2 * p), fold(l - 1 - 2 * p));
+        let (yr, yi) = (
+            mdct_fold(x, l2, l32, 2 * p),
+            mdct_fold(x, l2, l32, l - 1 - 2 * p),
+        );
         rp[p].write(yr * tw.pre_c[p] + yi * tw.pre_s[p]);
         ip[p].write(yi * tw.pre_c[p] - yr * tw.pre_s[p]);
     }
@@ -491,12 +569,11 @@ struct MixedFft {
 
 impl MixedFft {
     fn new(n: usize) -> Self {
-        let w = (0..n)
-            .map(|t| {
-                let a = -2.0 * PI * t as f64 / n as f64;
-                return (a.cos(), a.sin());
-            })
-            .collect();
+        let mut w: Vec<(f64, f64)> = Vec::with_capacity(n);
+        for t in 0..n {
+            let a = -2.0 * PI * t as f64 / n as f64;
+            w.push((a.cos(), a.sin()));
+        }
         return Self {
             n,
             w,
@@ -585,18 +662,16 @@ struct Dct4Plan {
 impl Dct4Plan {
     fn new(l: usize) -> Self {
         let m = l / 2;
-        let pre = (0..m)
-            .map(|p| {
-                let th = PI * (4.0 * p as f64 + 1.0) / (4.0 * l as f64);
-                return (th.cos(), th.sin());
-            })
-            .collect();
-        let post = (0..m)
-            .map(|p| {
-                let ph = PI * p as f64 / l as f64;
-                return (ph.cos(), ph.sin());
-            })
-            .collect();
+        let mut pre: Vec<(f64, f64)> = Vec::with_capacity(m);
+        for p in 0..m {
+            let th = PI * (4.0 * p as f64 + 1.0) / (4.0 * l as f64);
+            pre.push((th.cos(), th.sin()));
+        }
+        let mut post: Vec<(f64, f64)> = Vec::with_capacity(m);
+        for p in 0..m {
+            let ph = PI * p as f64 / l as f64;
+            post.push((ph.cos(), ph.sin()));
+        }
         return Self {
             l,
             pre,
@@ -606,20 +681,48 @@ impl Dct4Plan {
     }
 
     /// Returns `2·D·y` (D = the L-point DCT-IV),
-    /// exactly the core `mdct_fast` uses.
-    fn run(
+    /// exactly the core `mdct_fast` uses,
+    /// for `L` time-domain samples `y` held as `f32`.
+    fn run_samples(
         &self,
-        y: impl Fn(usize) -> f64,
+        y: &[f32],
     ) -> Vec<f64> {
         let (l, m) = (self.l, self.l / 2);
-        let v: Vec<(f64, f64)> = (0..m)
-            .map(|p| {
-                let (yr, yi) = (y(2 * p), y(l - 1 - 2 * p));
-                let (c, s) = self.pre[p];
-                return (yr * c + yi * s, yi * c - yr * s);
-            })
-            .collect();
+        let mut v: Vec<(f64, f64)> = Vec::with_capacity(m);
+        for p in 0..m {
+            let (yr, yi) = (f64::from(y[2 * p]), f64::from(y[l - 1 - 2 * p]));
+            let (c, s) = self.pre[p];
+            v.push((yr * c + yi * s, yi * c - yr * s));
+        }
         let f = self.fft.forward(&v);
+        return self.post_rotation(&f);
+    }
+
+    /// Returns `2·D·y` for the folded MDCT input `x` of `2L` samples.
+    fn run_folded(
+        &self,
+        x: &[f32],
+    ) -> Vec<f64> {
+        let (l, m) = (self.l, self.l / 2);
+        let (l2, l32) = (l / 2, 3 * l / 2);
+        let mut v: Vec<(f64, f64)> = Vec::with_capacity(m);
+        for (p, &(c, s)) in self.pre.iter().enumerate() {
+            let (yr, yi) = (
+                mdct_fold(x, l2, l32, 2 * p),
+                mdct_fold(x, l2, l32, l - 1 - 2 * p),
+            );
+            v.push((yr * c + yi * s, yi * c - yr * s));
+        }
+        let f = self.fft.forward(&v);
+        return self.post_rotation(&f);
+    }
+
+    /// The post-rotation shared by [`Self::run_samples`] and [`Self::run_folded`].
+    fn post_rotation(
+        &self,
+        f: &[(f64, f64)],
+    ) -> Vec<f64> {
+        let (l, m) = (self.l, self.l / 2);
         let mut z = vec![0f64; l];
         for p in 0..m {
             let (vr, vi) = f[p];
@@ -631,26 +734,44 @@ impl Dct4Plan {
     }
 }
 
-/// Run `f` with the mixed-radix DCT-IV plan for length `l`.
-/// The lengths the
-/// codec uses (960/120-sample frames,
-/// 480 for LD/ELD,
-/// and their halves) are
-/// cached for the life of the process in a fixed table;
-/// any other length is
-/// built for the call and dropped.
-/// (A map of leaked plans keyed by any `l`
-/// would grow without bound if a caller ever fed it unbounded lengths.)
-fn with_dct4_plan<R>(
-    l: usize,
-    f: impl FnOnce(&Dct4Plan) -> R,
-) -> R {
-    const CACHED: [usize; 6] = [60, 120, 240, 480, 960, 1920];
-    static PLANS: [OnceLock<Dct4Plan>; CACHED.len()] = [const { OnceLock::new() }; CACHED.len()];
-    match CACHED.iter().position(|&c| return c == l) {
-        Some(i) => return f(PLANS[i].get_or_init(|| return Dct4Plan::new(l))),
-        None => return f(&Dct4Plan::new(l)),
+/// What:
+///     The mixed-radix DCT-IV plan for length `l` when the codec caches it,
+///     or `None` for any other length.
+/// Why:
+///     The lengths the codec uses (960/120-sample frames,
+///     480 for LD/ELD,
+///     and their halves) stay cached for the life of the process in a fixed table;
+///     any other length is built by the caller and dropped afterwards.
+///     A map of leaked plans keyed by any `l` would grow without bound if a caller ever fed it unbounded lengths.
+fn cached_dct4_plan(l: usize) -> Option<&'static Dct4Plan> {
+    /// What:
+    ///     One cached plan per codec frame length:
+    ///     60,
+    ///     120,
+    ///     240,
+    ///     480,
+    ///     960 and 1920.
+    /// Why:
+    ///     Each slot is built on first use and shared by every later call.
+    static PLANS: [OnceLock<Dct4Plan>; 6] = [const { OnceLock::new() }; 6];
+    match l {
+        60 => return Some(PLANS[0].get_or_init(build_dct4_plan::<60>)),
+        120 => return Some(PLANS[1].get_or_init(build_dct4_plan::<120>)),
+        240 => return Some(PLANS[2].get_or_init(build_dct4_plan::<240>)),
+        480 => return Some(PLANS[3].get_or_init(build_dct4_plan::<480>)),
+        960 => return Some(PLANS[4].get_or_init(build_dct4_plan::<960>)),
+        1920 => return Some(PLANS[5].get_or_init(build_dct4_plan::<1920>)),
+        _ => return None,
     }
+}
+
+/// What:
+///     Builds the mixed-radix DCT-IV plan for the compile-time length `L`.
+/// Why:
+///     `OnceLock::get_or_init` takes a named function where the closure check forbids a closure,
+///     and `L` gives each cached slot its own function.
+fn build_dct4_plan<const L: usize>() -> Dct4Plan {
+    return Dct4Plan::new(L);
 }
 
 /// Half-length IMDCT for any even `L` with 2/3/5 factors:
@@ -673,7 +794,15 @@ pub fn imdct_half(
     if let Some(plan) = pow2_dct4(l) {
         return plan.imdct_half(spec, out, gain as f32);
     }
-    let z = with_dct4_plan(l, |plan| return plan.run(|i| return f64::from(spec[i])));
+    let owned: Dct4Plan;
+    let plan: &Dct4Plan = match cached_dct4_plan(l) {
+        Some(cached) => cached,
+        None => {
+            owned = Dct4Plan::new(l);
+            &owned
+        }
+    };
+    let z = plan.run_samples(spec);
     // z = 2·D·X; the spec IMDCT is (2/N)·Fᵀ·D·X with N = 2L, so scale by 1/(2L)·…
     // middle[k] = −(D·X)[L−1−k]·(2/N)·…  — see `imdct_fast`'s unfold.
     let scale = gain / (2 * l) as f64;
@@ -731,26 +860,29 @@ impl Radix2Fft {
     ) -> Self {
         assert!(n.is_power_of_two() && n >= 2);
         let bits = n.trailing_zeros();
-        let rev: Vec<u16> = (0..n)
-            .map(|i| return ((i as u32).reverse_bits() >> (32 - bits)) as u16)
-            .collect();
-        let swaps = (0..n)
-            .filter_map(|i| {
-                let j = rev[i] as usize;
-                return (i < j).then_some((i as u16, j as u16));
-            })
-            .collect();
-        let tw: Vec<[f32; 2]> = (0..n / 2)
-            .map(|t| {
-                let a = sign * 2.0 * PI * t as f64 / n as f64;
-                return [a.cos() as f32, a.sin() as f32];
-            })
-            .collect();
+        let mut rev: Vec<u16> = Vec::with_capacity(n);
+        for i in 0..n {
+            rev.push(((i as u32).reverse_bits() >> (32 - bits)) as u16);
+        }
+        let mut swaps: Vec<(u16, u16)> = Vec::new();
+        for (i, &reversed) in rev.iter().enumerate() {
+            let j = reversed as usize;
+            if i < j {
+                swaps.push((i as u16, j as u16));
+            }
+        }
+        let mut tw: Vec<[f32; 2]> = Vec::with_capacity(n / 2);
+        for t in 0..n / 2 {
+            let a = sign * 2.0 * PI * t as f64 / n as f64;
+            tw.push([a.cos() as f32, a.sin() as f32]);
+        }
         let mut stw = Vec::with_capacity(n.saturating_sub(2));
         let mut half = 2;
         while half < n {
             let step = n / (2 * half);
-            stw.extend((0..half).map(|j| return tw[j * step]));
+            for j in 0..half {
+                stw.push(tw[j * step]);
+            }
             half *= 2;
         }
         return Self {
@@ -937,21 +1069,40 @@ impl Radix2Fft {
                 let (wr4, wi4) = (_mm256_moveldup_ps(w4), _mm256_movehdup_ps(w4));
                 // Stages 1 and 2 on four points in one register: the first stage as
                 // below, then the half-2 butterflies between its two 128-bit halves.
-                let stage12 = |q: *const f32| {
-                    let x = _mm256_loadu_ps(q);
-                    let y = _mm256_castpd_ps(_mm256_permute_pd::<0b0101>(_mm256_castps_pd(x)));
-                    let r =
-                        _mm256_blend_ps::<0b1100_1100>(_mm256_add_ps(x, y), _mm256_sub_ps(y, x));
-                    let a = _mm256_castps256_ps128(r);
-                    let b = _mm256_extractf128_ps::<1>(r);
-                    let bs = _mm_permute_ps::<0b10_11_00_01>(b);
-                    let t = _mm_addsub_ps(_mm_mul_ps(b, wr2), _mm_mul_ps(bs, wi2));
-                    return _mm256_set_m128(_mm_sub_ps(a, t), _mm_add_ps(a, t));
-                };
                 let mut s = 0;
                 while s < n {
-                    let a = stage12(p.add(2 * s));
-                    let b = stage12(p.add(2 * s + 8));
+                    // The first half of the block of eight: two radix-2 stages in one register.
+                    let xa = _mm256_loadu_ps(p.add(2 * s));
+                    let ya = _mm256_castpd_ps(_mm256_permute_pd::<0b0101>(_mm256_castps_pd(xa)));
+                    let ra = _mm256_blend_ps::<0b1100_1100>(
+                        _mm256_add_ps(xa, ya),
+                        _mm256_sub_ps(ya, xa),
+                    );
+                    let a_low = _mm256_castps256_ps128(ra);
+                    let a_high = _mm256_extractf128_ps::<1>(ra);
+                    let a_high_swapped = _mm_permute_ps::<0b10_11_00_01>(a_high);
+                    let a_twiddled =
+                        _mm_addsub_ps(_mm_mul_ps(a_high, wr2), _mm_mul_ps(a_high_swapped, wi2));
+                    let a = _mm256_set_m128(
+                        _mm_sub_ps(a_low, a_twiddled),
+                        _mm_add_ps(a_low, a_twiddled),
+                    );
+                    // The second half: the same two stages on the next four points.
+                    let xb = _mm256_loadu_ps(p.add(2 * s + 8));
+                    let yb = _mm256_castpd_ps(_mm256_permute_pd::<0b0101>(_mm256_castps_pd(xb)));
+                    let rb = _mm256_blend_ps::<0b1100_1100>(
+                        _mm256_add_ps(xb, yb),
+                        _mm256_sub_ps(yb, xb),
+                    );
+                    let b_low = _mm256_castps256_ps128(rb);
+                    let b_high = _mm256_extractf128_ps::<1>(rb);
+                    let b_high_swapped = _mm_permute_ps::<0b10_11_00_01>(b_high);
+                    let b_twiddled =
+                        _mm_addsub_ps(_mm_mul_ps(b_high, wr2), _mm_mul_ps(b_high_swapped, wi2));
+                    let b = _mm256_set_m128(
+                        _mm_sub_ps(b_low, b_twiddled),
+                        _mm_add_ps(b_low, b_twiddled),
+                    );
                     let bs = _mm256_permute_ps::<0b10_11_00_01>(b);
                     let t = _mm256_addsub_ps(_mm256_mul_ps(b, wr4), _mm256_mul_ps(bs, wi4));
                     _mm256_storeu_ps(p.add(2 * s), _mm256_add_ps(a, t));
@@ -1127,18 +1278,16 @@ pub struct Pow2Dct4 {
 impl Pow2Dct4 {
     fn new(l: usize) -> Self {
         let m = l / 2;
-        let pre = (0..m)
-            .map(|p| {
-                let th = PI * (4.0 * p as f64 + 1.0) / (4.0 * l as f64);
-                return [th.cos() as f32, th.sin() as f32];
-            })
-            .collect();
-        let post = (0..m)
-            .map(|p| {
-                let ph = PI * p as f64 / l as f64;
-                return [ph.cos() as f32, ph.sin() as f32];
-            })
-            .collect();
+        let mut pre: Vec<[f32; 2]> = Vec::with_capacity(m);
+        for p in 0..m {
+            let th = PI * (4.0 * p as f64 + 1.0) / (4.0 * l as f64);
+            pre.push([th.cos() as f32, th.sin() as f32]);
+        }
+        let mut post: Vec<[f32; 2]> = Vec::with_capacity(m);
+        for p in 0..m {
+            let ph = PI * p as f64 / l as f64;
+            post.push([ph.cos() as f32, ph.sin() as f32]);
+        }
         return Self {
             l,
             pre,
@@ -1580,37 +1729,66 @@ impl Pow2Dct4 {
 /// The cached power-of-two DCT-IV plan for `l` (16..=2048),
 /// if `l` qualifies.
 pub fn pow2_dct4(l: usize) -> Option<&'static Pow2Dct4> {
+    /// What:
+    ///     One cached plan per power-of-two length,
+    ///     at the slot of `l.trailing_zeros()`.
+    /// Why:
+    ///     The codec's QMF and IMDCT call a handful of lengths repeatedly,
+    ///     so each plan is built once and kept.
     static PLANS: [OnceLock<Pow2Dct4>; 12] = [const { OnceLock::new() }; 12];
     if !l.is_power_of_two() || !(16..=2048).contains(&l) {
         return None;
     }
-    return Some(PLANS[l.trailing_zeros() as usize].get_or_init(|| return Pow2Dct4::new(l)));
+    match l {
+        16 => return Some(PLANS[4].get_or_init(build_pow2_dct4::<16>)),
+        32 => return Some(PLANS[5].get_or_init(build_pow2_dct4::<32>)),
+        64 => return Some(PLANS[6].get_or_init(build_pow2_dct4::<64>)),
+        128 => return Some(PLANS[7].get_or_init(build_pow2_dct4::<128>)),
+        256 => return Some(PLANS[8].get_or_init(build_pow2_dct4::<256>)),
+        512 => return Some(PLANS[9].get_or_init(build_pow2_dct4::<512>)),
+        1024 => return Some(PLANS[10].get_or_init(build_pow2_dct4::<1024>)),
+        2048 => return Some(PLANS[11].get_or_init(build_pow2_dct4::<2048>)),
+        _ => return None,
+    }
+}
+
+/// What:
+///     Builds the power-of-two DCT-IV plan for the compile-time length `L`.
+/// Why:
+///     `OnceLock::get_or_init` takes a named function where the closure check forbids a closure.
+fn build_pow2_dct4<const L: usize>() -> Pow2Dct4 {
+    return Pow2Dct4::new(L);
 }
 
 /// Forward MDCT with the same normalisation as [`mdct`] (`2·Σ`),
 /// any 2/3/5 size.
 pub fn mdct_any(x: &[f32]) -> Vec<f32> {
     let n = x.len();
-    let (l, l2, l32) = (n / 2, n / 4, 3 * n / 4);
-    let fold = |mm: usize| -> f64 {
-        if mm < l2 {
-            return -f64::from(x[l32 - 1 - mm]) - f64::from(x[mm + l32]);
-        } else {
-            return f64::from(x[mm - l2]) - f64::from(x[l32 - 1 - mm]);
+    let l = n / 2;
+    let owned: Dct4Plan;
+    let plan: &Dct4Plan = match cached_dct4_plan(l) {
+        Some(cached) => cached,
+        None => {
+            owned = Dct4Plan::new(l);
+            &owned
         }
     };
-    return with_dct4_plan(l, |plan| return plan.run(fold))
-        .iter()
-        .map(|&v| return v as f32)
-        .collect();
+    let z = plan.run_folded(x);
+    let mut out: Vec<f32> = Vec::with_capacity(l);
+    for &v in &z {
+        out.push(v as f32);
+    }
+    return out;
 }
 
 /// AAC sine analysis/synthesis window:
 /// `w[n] = sin(π/N·(n+½))`.
 pub fn sine_window(n: usize) -> Vec<f32> {
-    return (0..n)
-        .map(|i| return (PI / n as f64 * (i as f64 + 0.5)).sin() as f32)
-        .collect();
+    let mut window: Vec<f32> = Vec::with_capacity(n);
+    for i in 0..n {
+        window.push((PI / n as f64 * (i as f64 + 0.5)).sin() as f32);
+    }
+    return window;
 }
 
 /// Modified Bessel function of the first kind,
