@@ -1171,7 +1171,15 @@ fn a_waiting_removal_that_saw_its_holder_as_a_removal_looks_again_when_the_same_
     );
     drop(held);
     remove(fixture.common().parent().expect("the fixture root"));
-    let stop: RemovalStop = result.expect_err("the holder never gave its claim back");
+    let stop: RemovalStop = match result {
+        Err(stop) => stop,
+        Ok(TheClaimTheOrderTook::Held(_)) => {
+            panic!("the holder never gave its claim back, so the waiter must not hold the slot")
+        }
+        Ok(TheClaimTheOrderTook::JustRemoved {
+            ..
+        }) => panic!("the holder never gave its claim back, so nothing was just removed"),
+    };
     match &stop {
         RemovalStop::TheSlotIsClaimed {
             waited,
