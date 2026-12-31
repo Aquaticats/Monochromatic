@@ -877,6 +877,13 @@ mod worktree_removal_copy_pause;
 #[path = "binary_worktree_removal_hidden_folder_tests.rs"]
 mod worktree_removal_hidden_folder;
 
+/// A typed removal of a folder whose `.git` file names a missing registration of this repository:
+/// the forced command the interrupted-add notice prints removes it,
+/// an unforced removal leaves it and names that command,
+/// and a folder without that pointer or with another repository's stays Git's refusal.
+#[path = "binary_worktree_removal_a_missing_registration_tests.rs"]
+mod worktree_removal_a_missing_registration;
+
 /// A folder without the write bit does not stop a removal,
 /// typed or made by the commit service.
 #[path = "binary_read_only_folder_removal_tests.rs"]
