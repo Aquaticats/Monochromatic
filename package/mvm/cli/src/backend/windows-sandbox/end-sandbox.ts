@@ -20,7 +20,7 @@ import type {
   HostNote,
   HostNoteReady
 } from '../hosts/host-note-json.ts';
-import { runHostPowerShell, } from './host-binary.ts';
+import { runHostPowerShell, } from '../hosts/host-powershell.ts';
 import {
   sandboxIdPath,
   sandboxTaskName,

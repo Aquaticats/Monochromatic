@@ -5,7 +5,7 @@
  @module
  */
 
-import { runHostPowerShell, } from './host-binary.ts';
+import { runHostPowerShell, } from '../hosts/host-powershell.ts';
 import {
   powerShellSingleQuoted,
   SANDBOX_LIST_TASKS_MARKER,

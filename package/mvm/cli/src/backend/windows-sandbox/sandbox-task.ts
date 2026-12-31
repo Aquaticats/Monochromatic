@@ -15,7 +15,7 @@ import {
   removeHostFile,
   writeHostText,
 } from '../hosts/host-files.ts';
-import { runHostPowerShell, } from './host-binary.ts';
+import { runHostPowerShell, } from '../hosts/host-powershell.ts';
 import {
   hostPathJoin,
   makerFilePath,

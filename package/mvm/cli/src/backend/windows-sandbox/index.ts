@@ -73,7 +73,7 @@ export {
   endMakerScript,
   removeFolderScript,
 } from './sandbox-maker-scripts.ts';
-export { runHostPowerShell as runSandboxHostPowerShell, } from './host-binary.ts';
+export { runHostPowerShell as runSandboxHostPowerShell, } from '../hosts/host-powershell.ts';
 export {
   argumentString,
   sandboxTaskScript,
