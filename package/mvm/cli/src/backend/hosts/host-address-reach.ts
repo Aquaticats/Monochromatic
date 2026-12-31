@@ -8,6 +8,7 @@
 import { runCommandKeepingItsOutput, } from '../running-a-command-keeping-its-output.ts';
 import {
   answeringAddressOfName,
+  HOST_NAME_HAS_NO_ADDRESS,
   NO_HOST_ADDRESS_ANSWERED,
 } from './host-address-connection.ts';
 import { hostSshCommand, } from './ssh-command.ts';
@@ -344,6 +345,12 @@ export async function hostReach({
     port: plan.port,
     ...(signal === undefined ? {} : { signal, }),
   },);
+  if (address === HOST_NAME_HAS_NO_ADDRESS) {
+    return {
+      kind: 'as-before',
+      options: [],
+    };
+  }
   if (address === NO_HOST_ADDRESS_ANSWERED)
     return (signalIsAborted(signal,) ? { kind: 'aborted', } : { kind: 'none-answered', });
   ANSWERED_ADDRESS_BY_ALIAS.set(

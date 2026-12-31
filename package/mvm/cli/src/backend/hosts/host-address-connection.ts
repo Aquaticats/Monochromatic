@@ -27,6 +27,12 @@ import {
 export const NO_HOST_ADDRESS_ANSWERED: unique symbol = Symbol('the TCP attempts all failed or ran out of time, so ssh must not start',);
 
 /**
+ Returned when the resolver found no entries for the host name at all, so `ssh`
+ itself asks the name as it did before.
+ */
+export const HOST_NAME_HAS_NO_ADDRESS: unique symbol = Symbol('resolver found zero entries for this queried machine label',);
+
+/**
  Milliseconds between two questions of one name while no address answers.
 
  Node's own family autodetection moves to its next address at
@@ -173,7 +179,7 @@ async function viewAsSettled(work: Promise<readonly HostAddress[]>,): Promise<'s
  @returns the answered word
  */
 async function viewAsAnswered(
-  answered: Promise<string | typeof NO_HOST_ADDRESS_ANSWERED>,
+  answered: Promise<string | typeof NO_HOST_ADDRESS_ANSWERED | typeof HOST_NAME_HAS_NO_ADDRESS>,
 ): Promise<'answered'> {
   await answered;
   return 'answered';
@@ -196,7 +202,8 @@ async function viewAsAnswered(
 
  @param signal - abort signal that stops the probe
 
- @returns the address that stood, or {@link NO_HOST_ADDRESS_ANSWERED}
+ @returns the address that stood, {@link NO_HOST_ADDRESS_ANSWERED}, or
+ {@link HOST_NAME_HAS_NO_ADDRESS}
 
  @example
  ```ts
@@ -217,7 +224,7 @@ export async function answeringAddressOfName({
   readonly open?: HostAddressOpen;
   readonly port: number;
   readonly signal?: AbortSignal;
-},): Promise<string | typeof NO_HOST_ADDRESS_ANSWERED> {
+},): Promise<string | typeof NO_HOST_ADDRESS_ANSWERED | typeof HOST_NAME_HAS_NO_ADDRESS> {
   if ((signal?.aborted) === true)
     return NO_HOST_ADDRESS_ANSWERED;
   /**
@@ -231,28 +238,35 @@ export async function answeringAddressOfName({
   /**
    Resolves once with the address that stood, or with no answer.
    */
-  const answered = Promise.withResolvers<string | typeof NO_HOST_ADDRESS_ANSWERED>();
+  const answered = Promise.withResolvers<string | typeof NO_HOST_ADDRESS_ANSWERED | typeof HOST_NAME_HAS_NO_ADDRESS>();
   /**
-   Whether an answer or the deadline already settled this probe, and how the
-   last question of the name ended.
+   Whether an answer or the deadline already settled this probe, how the last
+   question of the name ended, and the addresses that question named.
    */
   const state: {
+    addresses: readonly HostAddress[];
     outcome: 'answered' | 'expired' | 'settled';
     settled: boolean
   } = {
+    addresses: [],
     outcome: 'expired',
     settled: false,
   };
   /**
-   Addresses this probe already tried, each once.
+   Addresses this probe already tried, each once, and whether the resolver ever
+   named any address.
    */
   const tried = new Set<string>();
   /**
+   Whether the resolver named any address at all.
+   */
+  const named = { any: false, };
+  /**
    Settles this probe once.
 
-   @param value - address that stood, or no answer
+   @param value - address that stood, or a no-answer sentinel
    */
-  function settle(value: string | typeof NO_HOST_ADDRESS_ANSWERED,): void {
+  function settle(value: string | typeof NO_HOST_ADDRESS_ANSWERED | typeof HOST_NAME_HAS_NO_ADDRESS,): void {
     if (state.settled)
       return;
     state.settled = true;
@@ -403,7 +417,12 @@ export async function answeringAddressOfName({
      */
     const lookupPromise = (async function askName(): Promise<readonly HostAddress[]> {
       try {
-        return await lookup(hostname,);
+        /**
+         Addresses the resolver named for this host name.
+         */
+        const found = await lookup(hostname,);
+        state.addresses = found;
+        return found;
       }
       catch (error: unknown) {
         tagged({
@@ -421,9 +440,18 @@ export async function answeringAddressOfName({
     },);
     if ((state.settled) || (state.outcome === 'answered'))
       break;
+    /**
+     Addresses the last question of the name named.
+     */
+    const { addresses, } = state;
     if (state.outcome === 'settled') {
-      // oxlint-disable-next-line no-await-in-loop -- the lookup already settled, this reads its addresses
-      for (const target of await lookupPromise) {
+      if ((addresses.length === 0) && (!named.any)) {
+        settle(HOST_NAME_HAS_NO_ADDRESS,);
+        break;
+      }
+      if (addresses.length > 0)
+        named.any = true;
+      for (const target of addresses) {
         if (tried.has(target.address,))
           continue;
         tried.add(target.address,);

@@ -27,6 +27,7 @@ export {
 } from './host-address-lookup.ts';
 export {
   answeringAddressOfName,
+  HOST_NAME_HAS_NO_ADDRESS,
   NO_HOST_ADDRESS_ANSWERED,
   type HostAddressAttempt,
   type HostAddressLookup,

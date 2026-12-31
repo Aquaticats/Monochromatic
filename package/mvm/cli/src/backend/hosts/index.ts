@@ -25,6 +25,7 @@ export {
   answeringAddressOfName,
   HOST_ADDRESSES_ENV,
   hostReach,
+  HOST_NAME_HAS_NO_ADDRESS,
   lookupHostAddresses,
   NO_HOST_ADDRESS_ANSWERED,
   type HostAddress,
