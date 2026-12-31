@@ -228,6 +228,7 @@ fn the_answer_lists_store_cache_and_cargo_leave_outs_and_keeps_the_wrappers_own(
             "target/debug/incremental",
             "target/debug/zig-global-cache",
             "target/zig-global-cache",
+            "test-results/.cache",
         ]
     );
 }
