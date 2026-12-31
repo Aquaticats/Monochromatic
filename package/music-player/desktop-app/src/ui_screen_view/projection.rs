@@ -557,7 +557,7 @@ pub fn view(
                 .unwrap_or(DEFAULT_PLAYING_TEMPLATE);
             match playing_subtitle(
                 template,
-                &playing_track(&name, position + 1, playing_count, playing_measure),
+                &playing_track(&name, position + 1, playing_count, playing_measure.as_ref()),
             ) {
                 Some(subtitle) => subtitle,
                 None => place_line,
