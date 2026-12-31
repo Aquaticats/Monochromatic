@@ -2576,9 +2576,9 @@ no reviewer from another vendor has read it.
   `.github/workflows/music-player-tests-on-windows-and-mac.yml` holds one machine outside the slots,
   so a run that starts it shares 11 slots instead of 12.
   Fixed single-job slots and counted matrix slots both start at 0;
-  the long single jobs hold slots 6 to 10,
-  while the short single jobs hold slots 0 to 5,
-  so the first six matrix legs do not fall on the long single jobs' slots.
+  the long single jobs hold slots 7 to 10,
+  while the short single jobs hold slots 0 to 6,
+  so the first seven matrix legs do not fall on the long single jobs' slots.
   Simulated with the job times of run 51937708363 plus four guard-inspection legs of two hours each,
   the old consecutive single-job slots gave a peak of 12 machines at once and an end after 201.4 minutes,
   and the spread slots give the same peak of 12 and an end after 200.3 minutes,
@@ -5355,7 +5355,7 @@ It runs in its own job of `push-checks.yml` on GitHub's own machines,
 which installs Bun and PowerShell so Bun is there for the forcing to override.
 The nightly checks that run at night share the numbered concurrency slots of
 `ci-push-checks-nightly-machines.ts`;
-this job takes slot 7.
+this job takes slot 6.
 
 The environment variable `MVM_STAND_IN_RUNTIME` names the wished runtime in words,
 `node` or `bun`,

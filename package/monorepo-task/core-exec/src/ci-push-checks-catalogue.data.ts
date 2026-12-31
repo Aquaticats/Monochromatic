@@ -1173,6 +1173,7 @@ const ANDROID_APP_CHECKS: readonly PushCheck[] = [
     task: '//package/music-player/android-app:test:instrumented',
     reads: [
       'package/music-player/android-app/',
+      'package/font/roboto-flex/',
       'package/music-player/desktop-app/Cargo.toml',
       'package/linter/kotlin/',
       'package/gradle/switch-library-sites/switch-library-sites.gradle.kts',

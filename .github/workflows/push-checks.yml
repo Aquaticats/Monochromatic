@@ -113,7 +113,7 @@ env:
 # numbered slots are in package/monorepo-task/core-exec/src/ci-push-checks-nightly-machines.ts; the desktop player's
 # Windows job called from music-player-tests-on-windows-and-mac.yml holds one machine outside the slots, so a run that
 # starts it shares 11 slots. The check chooser itself holds no slot; fixed single-job slots and counted matrix slots
-# both start at 0, with the long single jobs on slots 6, 7, 9 and 10 and short single jobs on 0 to 7, and a Namespace leg takes
+# both start at 0, with the long single jobs on slots 7 to 10 and short single jobs on 0 to 6, and a Namespace leg takes
 # no slot.
 jobs:
   choose-checks:
@@ -1871,7 +1871,7 @@ jobs:
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   mvm-cli-unit-tests-under-node:
     concurrency:
-      group: ${{ ((needs.choose-checks.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 7)) || format('push-checks-{0}-{1}', github.run_id, 'mvm-cli-unit-tests-under-node') }}
+      group: ${{ ((needs.choose-checks.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 6)) || format('push-checks-{0}-{1}', github.run_id, 'mvm-cli-unit-tests-under-node') }}
       cancel-in-progress: false
       queue: max
     name: mvm unit tests under node
@@ -2642,7 +2642,7 @@ jobs:
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   music-player-android-device-tests:
     concurrency:
-      group: ${{ ((needs.choose-checks.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 6)) || format('push-checks-{0}-{1}', github.run_id, 'music-player-android-device-tests') }}
+      group: ${{ ((needs.choose-checks.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 7)) || format('push-checks-{0}-{1}', github.run_id, 'music-player-android-device-tests') }}
       cancel-in-progress: false
       queue: max
     name: Android music player device tests
@@ -2782,7 +2782,7 @@ jobs:
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   music-player-desktop-e2e:
     concurrency:
-      group: ${{ ((needs.choose-checks.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 7)) || format('push-checks-{0}-{1}', github.run_id, 'music-player-desktop-e2e') }}
+      group: ${{ ((needs.choose-checks.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 8)) || format('push-checks-{0}-{1}', github.run_id, 'music-player-desktop-e2e') }}
       cancel-in-progress: false
       queue: max
     name: Desktop player keyboard end-to-end checks
@@ -2871,7 +2871,7 @@ jobs:
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   windows-firewall-tests:
     concurrency:
-      group: ${{ ((needs.choose-checks.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 7)) || format('push-checks-{0}-{1}', github.run_id, 'windows-firewall-tests') }}
+      group: ${{ ((needs.choose-checks.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 6)) || format('push-checks-{0}-{1}', github.run_id, 'windows-firewall-tests') }}
       cancel-in-progress: false
       queue: max
     name: Windows firewall tests
@@ -2939,11 +2939,11 @@ jobs:
           CHECKS_RUN: ${{ needs.choose-checks.outputs.checks-run }}
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
-# In a bounded whole-tree run this job shares slot 7 with the Windows firewall tests job, so the two run one after the
+# In a bounded whole-tree run this job shares slot 6 with the Windows firewall tests job, so the two run one after the
 # other and the run still holds at most twelve GitHub machines.
   windows-crate-tests:
     concurrency:
-      group: ${{ ((needs.choose-checks.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 7)) || format('push-checks-{0}-{1}', github.run_id, 'windows-crate-tests') }}
+      group: ${{ ((needs.choose-checks.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 6)) || format('push-checks-{0}-{1}', github.run_id, 'windows-crate-tests') }}
       cancel-in-progress: false
       queue: max
     name: Windows crate tests
