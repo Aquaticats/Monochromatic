@@ -9,7 +9,10 @@ use super::{
     ToolFolders,
     tool_folders,
 };
-use std::ffi::OsString;
+use std::ffi::{
+    OsStr,
+    OsString,
+};
 use std::path::PathBuf;
 
 /// Tool name used by every fixture.
@@ -289,5 +292,24 @@ fn windows_only_placement_keeps_the_unix_cache_folder_without_the_publisher() {
         )
         .cache,
         Some(PathBuf::from("/fixture/home/.cache/example")),
+    );
+}
+
+/// A home folder whose name is not UTF-8 keeps its bytes on Linux.
+#[cfg(unix)]
+#[test]
+fn a_home_folder_that_is_not_utf_8_keeps_its_bytes() {
+    use std::os::unix::ffi::OsStrExt;
+    let home: &OsStr = OsStr::from_bytes(b"/home/\xff");
+    let folders = tool_folders(
+        OsStr::new("example"),
+        PublisherPlacement::Everywhere,
+        System::XdgUnix,
+        &Environment::default(),
+        Some(home),
+    );
+    assert_eq!(
+        folders.cache,
+        Some(std::path::Path::new(home).join(".cache/monochromatic-dev/example")),
     );
 }

@@ -102,11 +102,6 @@ and [issue 7146](https://github.com/Aquaticats/Monochromatic/issues/7146),
 which lists the tools that still have to move.
 The rest is **Written by Claude**.
 
-Status:
-unapproved and non-final;
-written by Claude on 2026-12-31,
-citing no owner acceptance and no review by another vendor.
-
 ## Checks
 
 ```sh

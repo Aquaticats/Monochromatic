@@ -401,10 +401,7 @@ fn folder(
     environment: &Environment,
     home: Option<&OsStr>,
 ) -> Option<PathBuf> {
-    let base: PathBuf = match base_folder(rule, system, environment, home) {
-        Some(path) => path,
-        None => return None,
-    };
+    let base: PathBuf = base_folder(rule, system, environment, home)?;
     let has_publisher: bool = placement == PublisherPlacement::Everywhere
         || (placement == PublisherPlacement::WindowsOnly && system == System::Windows);
     let mut names: Vec<&OsStr> = Vec::new();
@@ -508,63 +505,56 @@ fn is_windows_separator(byte: u8) -> bool {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function hasUncServerAndShare(bytes: Uint8Array): boolean {
-///   const serverEnd = bytes.indexOf(92);
-///   if (serverEnd <= 0) return false;
-///   const rest = bytes.slice(serverEnd + 1);
-///   const shareEnd = rest.indexOf(92);
-///   return shareEnd === -1 ? rest.length > 0 : shareEnd > 0;
+/// function hasUncServerAndShare(text: string): boolean {
+///   const [server, share] = text.split(/[\\/]/);
+///   return !!server && !!share;
 /// }
 /// ```
 fn has_unc_server_and_share(bytes: &[u8]) -> bool {
-    let mut server_end: Option<usize> = None;
-    for (index, byte) in bytes.iter().enumerate() {
-        if is_windows_separator(*byte) {
-            server_end = Some(index);
-            break;
-        }
-    }
-    let Some(server_end) = server_end else {
-        return false;
-    };
-    if server_end == 0 {
-        return false;
-    }
-    let after_server: &[u8] = &bytes[server_end + 1..];
-    for (index, byte) in after_server.iter().enumerate() {
-        if is_windows_separator(*byte) {
-            return index > 0;
-        }
-    }
-    return !after_server.is_empty();
+    let mut names = bytes.split(is_separator_of_windows);
+    let has_server: bool = names.next().is_some_and(is_named);
+    let has_share: bool = names.next().is_some_and(is_named);
+    return has_server && has_share;
 }
 
-/// Joins folder names below a Unix base path with `/`.
+/// Whether one borrowed byte is a Windows path separator,
+/// in the form a split over bytes asks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function joinPosix(base: string, names: string[]): string {
-///   let joined = base.replace(/\/+$/, '') || base;
-///   for (const name of names) joined += (joined === '' || joined.endsWith('/') ? '' : '/') + name;
-///   return joined;
-/// }
+/// const isSeparatorOfWindows = isWindowsSeparator;
+/// ```
+fn is_separator_of_windows(byte: &u8) -> bool {
+    return is_windows_separator(*byte);
+}
+
+/// Whether one part of a path holds a name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isNamed = (part: string) => part.length > 0;
+/// ```
+fn is_named(part: &[u8]) -> bool {
+    return !part.is_empty();
+}
+
+/// Joins folder names below a Unix base path.
+/// The bytes of the base stay as they are,
+/// because the name of a home folder need not be UTF-8.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const joinPosix = (base: string, names: string[]) => posix.join(base, ...names);
 /// ```
 fn join_posix(
     base: &OsStr,
     names: &[&OsStr],
 ) -> PathBuf {
-    let mut joined: String = base.to_string_lossy().into_owned();
-    while joined.len() > 1 && joined.ends_with('/') {
-        joined.pop();
-    }
+    let mut joined: PathBuf = PathBuf::from(base);
     for name in names {
-        if !joined.is_empty() && !joined.ends_with('/') {
-            joined.push('/');
-        }
-        let name_text = name.to_string_lossy();
-        joined.push_str(name_text.as_ref());
+        joined.push(name);
     }
-    return PathBuf::from(joined);
+    return joined;
 }
 
 /// Joins folder names below a Windows base path with `\`.
