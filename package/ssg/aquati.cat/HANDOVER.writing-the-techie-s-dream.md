@@ -1,0 +1,163 @@
+# Writing The Techie’s Dream
+
+## Writing handover at 2026-12-31T06:20:10-05:00
+
+**The author supplied the essay. Its body is unchanged by AI coaching.**
+OpenAI Codex wrote this handover,
+edited the title and description,
+added a tag,
+checked sources and suggested passages in conversation.
+The author asked for a public account of that help,
+saying “if I used AI I'd rather people know.”
+
+The draft is local and uncommitted at `src/content/en/the-techie-s-dream.mdx` in this package.
+The author asked for coaching and edits to the frontmatter.
+Keep the body in the author’s hands.
+Permission to share this handover covers the handover alone.
+
+## What Codex changed
+
+- Codex expanded the author’s title to **The Techie’s Dream of a World That Compiles**.
+- Codex wrote the description,
+  “A compiler can tell us we’re wrong in seconds. How long does it take a person to get us to listen?”
+- Codex kept `philosophy` and added `accessibility` from the [site’s tag list](src/i18n/tag-names.ts).
+
+Codex compared the body before and after editing,
+built a disposable copy and checked the rendered post,
+English index,
+tag pages and RSS feed.
+The author has given no verdict on the new wording.
+
+## Where to pick up the essay
+
+Read the latest draft before coaching.
+The author wants the work behind fast feedback to be visible.
+Techies invest time and money in their fields,
+sometimes “an absurd amount”,
+and see results.
+
+The author wonders whether deep concentration on difficult work helps explain the impression that
+“smart people are usually busy working on their own things”.
+That work can succeed on its own terms and still do harm.
+The author also challenges the idea that humanity owes its survival to malicious people being inept or lacking access.
+Someone in a chain of command can question an instruction and stop events from proceeding.
+
+The author wonders whether lack of knowledge is the biggest obstacle for someone who intends harm,
+adding “I'm not sure if that's completely right.”
+Keep this an open question.
+Codex suggests separating intelligence,
+the skills a particular act requires and the power to enlist others.
+Someone can lack the necessary skills and still direct a person who has them.
+What changes when that person can refuse?
+
+The author proposed Vladimir Putin as an example of intelligence coexisting with wrongdoing.
+Codex suggests asking what happens when someone uses political skill to weaken a check on their own power.
+A single example can show that the two qualities coexist.
+It cannot establish how frequently they do.
+
+Codex suggests keeping the echo between “an absurd amount” and the author’s “absurdly slow checks and balances”.
+The programmer sees a result when something works.
+What does a successful intervention look like when the event it prevents never happens?
+Distinguish the time a check takes from the power it gives someone to disagree.
+The wording and choice of examples remain open.
+
+## Keep the people affected in view
+
+The author objected to “for some reason” in a sample passage about the wait for public access.
+Name the decisions made by people who already knew about the barrier.
+The author also asked Codex to read [One Among Us](https://one-among.us/).
+Codex read memorials in English alongside the Chinese and took a lesson for the coaching.
+Name the recurring pattern,
+then stay with the person who lives with its consequences.
+Codex recommends leaving the memorials themselves out of the proposed examples.
+
+Codex suggested keeping “we” and asking what we count as a successful result.
+An app can correctly tell a rider that a station is inaccessible.
+The software passes its test.
+The rider still needs to get home.
+The author’s point about affordability raises the same question for a stair-climbing wheelchair.
+What changes for everyone who cannot buy one?
+None of the sample prose appears in the draft.
+
+## Evidence and open questions
+
+- **PixelWerks One.** The author asked “Check PixelWerks One”.
+  Codex checked the [advertised stair and curb features][stairs] and the [manufacturer’s reservation terms][price].
+  PixelWerks estimates US$45,000 to US$50,000.
+  The chair is under development.
+  [New Atlas reports an early 2028 delivery estimate][delivery].
+  PixelWerks leaves the delivery date open.
+- **Affordability.** The author said “Most wheelchair users can't afford this.”
+  In the Disability Rights Education and Defense Fund’s 2023 survey of wheelchair and scooter users,
+  [143 of 231 respondents who disclosed their annual income][income] put it at US$50,000 or less.
+  At the high end of the estimate,
+  the chair would cost at least a full year’s income for those respondents.
+  The [sample was self-selected][sample].
+  This comparison gives no estimate of what insurance would pay or what share of all users could afford the chair.
+- **Keep the prices separate.** Codex initially suggested [Jake Laser’s July 2026 project][laser].
+  [Thomasnet][robot] reports $100,000 for the robot he adapted for his father.
+  That figure belongs to a different project.
+- **Public access.** Codex proposed Toronto’s Museum Station as a comparison.
+  The TTC dates [the opening to 1963][station] and [the elevators entering service to December 10, 2026][lifts].
+  In [April 2014][budget] the TTC Board recorded that a C$240 million reduction in the Easier Access budget
+  left 17 stations including Museum without funding for elevators and other access improvements.
+  The Board asked its chair and CEO to seek the money’s reinstatement.
+  In [2025][contract] the TTC attributed a separate delay at Museum to an elevator subcontractor’s default.
+  These records explain specific decisions and delays within the interval.
+  Neither accounts for all 63 years.
+- **AI and power.** In [the December exchange, mirrored here][thread],
+  Michael (`@mgrczyk`) wrote “The elite who are in control do not need to be human” in a personal reply.
+  The other participant had raised the ability to take power back through collective action.
+  Check the draft’s wording against the reply before quoting it.
+- **Checks and balances.** Codex checked [the 1983 Soviet false alarm][petrov].
+  Stanislav Petrov reported his assessment that the warning was false.
+  Other people higher in the chain still had to evaluate it.
+  He did not refuse a launch order.
+  The account leaves open what would have happened had he agreed with the computer.
+  This case concerns a mistaken warning.
+  It cannot tell us what stops someone intent on harm.
+- **Political power.** [Russia’s 2020 constitutional amendments][terms] reset the count of Putin’s terms,
+  allowing him to stand again in 2024.
+  That is a concrete example of changing a constraint.
+  The judgment about his intelligence and character belongs to the author.
+- **Delegating a dishonest task.** Codex checked [a 2025 experiment in Nature][delegation].
+  When asked to cheat to the maximum on a die-roll task,
+  human participants did so in 42% of cases and GPT-4 in 93%.
+  The [researchers also tested safeguards][safeguards] that reduced compliance.
+  The experiment measured how often participants carried out instructions in a game.
+  It cannot rank barriers to harm in general.
+- **Intelligence and morality.** Codex could not verify the quotation connecting intelligence with goodness.
+  Treat the claims about busy people and human survival as paraphrases unless the author supplies a source.
+  If the author keeps the claim about [eugenics][genetics],
+  explain the connection to heredity and reproduction.
+  Codex suggested [December reporting on embryo selection][cbs] as a separate example.
+
+## Keep the handover current
+
+After each round,
+update this file with the author’s decisions,
+any wording Codex contributed that entered the draft,
+and the evidence still needed.
+Tell the author what changed and flag any attribution they need to correct.
+Replace resolved questions with the current answer.
+When the essay is ready,
+check the disclosure against the final text and give the author the public link.
+
+[stairs]: https://pwerks.com/#:~:text=Climb%20Stairs%20%26%20Navigate%20Curbs
+[price]: https://pwerks.com/reservation-terms/#:~:text=%2445%2C000%20to%20%2450%2C000%20USD
+[delivery]: https://newatlas.com/urban-transport/pixelwerks-one-bmw-designworks-ai-wheelchair/#:~:text=2028
+[income]: https://dredf.org/mdus-full-report/#:~:text=Less%20than%20%2410%2C000
+[sample]: https://dredf.org/mdus-full-report/#:~:text=cannot%20be%20considered%20representative
+[laser]: https://www.youtube.com/watch?v=ZyHrKD3SE-M
+[robot]: https://www.thomasnet.com/insights/unitree-quadruped-terrain-mobility-chair/#:~:text=%24100%2C000
+[station]: https://www.ttc.ca/TheInterchange/2026/October/Station-Spotlight-Museum-Station#:~:text=Opened%20in%201963
+[lifts]: https://www.ttc.ca/about-the-ttc/projects-and-plans/Museum#:~:text=December%2010%2C%202026
+[budget]: https://www.ttc.ca/All-public-meetings/board/2014/board-meetings-apr-30?tab=1#:~:text=%24240%20million
+[contract]: https://www.toronto.ca/legdocs/mmis/2025/ttc/bgrd/backgroundfile-258170.pdf#page=5
+[thread]: https://www.nitter.cf/mgrczyk/status/2136614860826067238
+[petrov]: https://russianforces.org/blog/2022/10/did_stanislav_petrov_save_the_.shtml#:~:text=at%20least%20three
+[terms]: https://www.rferl.org/a/30704684.html#:~:text=term%2Dlimit%20clock%20to%20zero
+[delegation]: https://www.nature.com/articles/s41586-025-09505-x#Fig3
+[safeguards]: https://www.nature.com/articles/s41586-025-09505-x#Fig4
+[genetics]: https://www.genome.gov/genetics-glossary/Eugenics#:~:text=selective%20breeding
+[cbs]: https://www.cbsnews.com/news/nucleus-genomics-fertility-start-up-embryo-testing/#:~:text=IQ

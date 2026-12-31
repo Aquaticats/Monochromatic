@@ -98,13 +98,16 @@ so it reports only the findings.
 - Set-algebra rules.
   Intersection `A & B` and complement `~(A)` are first-class in the dialect,
    so "match X but not Y" needs no lookaround.
-   PCRE-family engines
-  (gitleaks,
+  The engines behind gitleaks,
    trufflehog,
-   secretlint,
-   plain RE2) cannot do this;
-   their workaround is per-rule allowlists,
-   which scale badly.
+   and secretlint have no such operators for whole patterns.
+  gitleaks and trufflehog match with RE2 or [Go's own `regexp`](https://pkg.go.dev/regexp),
+   and both follow [RE2's syntax](https://github.com/google/re2/blob/main/doc/syntax.txt),
+   which has no lookaround either.
+  A [gitleaks rule](https://github.com/gitleaks/gitleaks#configuration)
+   or a [trufflehog custom detector][trufflehog-custom-detector] can list its exceptions separately instead.
+  secretlint matches with JavaScript's `RegExp`,
+   which can write "X but not Y" with a [negative lookahead][javascript-lookahead].
 - Sensitive rules can live out-of-band.
   The committed baseline holds non-sensitive rules;
    the gitignored appendix and the CI-only `FORBIDDEN_STRINGS_LIST` secret hold sensitive rules.
@@ -1310,5 +1313,7 @@ then `lint:scripts:oxlint` over `src` and `bin`.
 `pants --no-pantsd run //package/forbidden-strings/cli:lint.scripts.oxlint -- <path>` narrows a one-off run to the path it is given.
 The Oxlint task keeps explicit roots `src` and `bin`.
 
+[javascript-lookahead]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Regular_expressions/Lookahead_assertion
 [native-scanner-evidence]: https://github.com/Aquaticats/Monochromatic/blob/main/doc/handover/scanner-native-verification.md
 [scan-program]: https://github.com/Aquaticats/Monochromatic/blob/main/package/monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts
+[trufflehog-custom-detector]: https://github.com/trufflesecurity/trufflehog/blob/main/pkg/custom_detectors/CUSTOM_DETECTORS.md

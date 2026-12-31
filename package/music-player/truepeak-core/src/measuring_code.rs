@@ -1,4 +1,4 @@
-//! Canonical source hashing for the shared code that turns decoded audio into a level.
+//! Canonical source hashing for the shared decoder and meter that turn audio into a level.
 //!
 //! Both the build script and tests call these functions so the identity a build embeds
 //! and the identity tests compute can never use different rules.
@@ -28,6 +28,12 @@ use std::fs;
 /// type Path = string;
 /// ```
 use std::path::Path;
+
+/// The local decoder is a path dependency.
+/// Cargo.lock records its version
+/// without a revision or checksum.
+/// Both apps use this source tree.
+pub const DECODER_SOURCE_DIR: &str = "../../audio-decode/core-rust/src";
 
 /// The production source files whose code can change a measured level.
 /// What:
@@ -286,35 +292,100 @@ pub fn canonicalize_rust_source(source: &str) -> String {
     return out.trim().to_string();
 }
 
-/// Compute the measuring-code identity for a copy of the crate sources rooted at `root`.
 /// What:
-///     Reads every file in `MEASURING_SOURCES` below `root`,
-///     canonicalizes each one,
-///     and folds a domain tag plus each relative path and canonical content into one FNV-1a hash.
+/// Collect production Rust paths relative to the shared decoder's source folder.
 /// Why:
-///     The build script and the source-copy tests call this exact function,
-///     so the identity is reproducible across machines,
-/// folders,
-/// line endings,
-///     and checkouts without Git metadata.
+/// Every new codec and reader must participate without a hand-maintained list.
+/// Build paths use forward slashes and sorted names so Windows and Linux agree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function measuringCodeId(root: string): bigint { ... }
+/// function decoderSources(root: string): string[] { return productionRustFiles(root).sort(); }
 /// ```
-pub fn measuring_code_id(root: &Path) -> u64 {
+fn decoder_sources(root: &Path) -> std::io::Result<Vec<String>> {
+    // What: A stack holds the unfinished subfolders with their trailing slash.
+    // Why: Iteration avoids recursion and directory links cannot introduce cycles.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pending = [""], files: string[] = [];
+    // while (pending.length) for (const item of readdirSync(pending.pop())) { /* ... */ }
+    // ```
+    let mut pending = vec![String::new()];
+    let mut files = Vec::new();
+    while let Some(prefix) = pending.pop() {
+        // A failed scan must stop the build instead of silently omitting a decoder.
+        for result in fs::read_dir(root.join(&prefix))? {
+            let entry = result?;
+            // file_type reports links as links, leaving the crate's uses/ links alone.
+            let kind = entry.file_type()?;
+            let name = entry
+                .file_name()
+                .into_string()
+                .expect("Rust source names must be UTF-8");
+            if kind.is_dir() && name != "tests" && name != "uses" {
+                pending.push(format!("{prefix}{name}/"));
+            } else if kind.is_file()
+                && name.ends_with(".rs")
+                && name != "tests.rs"
+                && !name.ends_with("_tests.rs")
+            {
+                // Only production code affects previously measured levels.
+                files.push(format!("{prefix}{name}"));
+            }
+        }
+    }
+    // Directory enumeration order is not stable across filesystems.
+    files.sort_unstable();
+    return Ok(files);
+}
+
+/// Add a path and its canonical Rust tokens with lengths so file boundaries are unambiguous.
+fn add_source(
+    hash: u64,
+    root: &Path,
+    relative: &str,
+) -> u64 {
+    let path = root.join(relative);
+    let source = match fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(error) => panic!("cannot read measuring source {}: {error}", path.display()),
+    };
+    let canonical = canonicalize_rust_source(&source);
+    let with_name = fold_part(hash, relative.as_bytes());
+    return fold_part(with_name, canonical.as_bytes());
+}
+
+/// What:
+/// Fold both source trees into the same measurement identity.
+/// Why:
+/// The app's locked packages can be identical after a local decoder edit.
+/// Neither the absolute checkout location nor Git metadata enters the identity.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function measuringCodeId(root: string, decoderSrc: string): bigint { ... }
+/// ```
+pub fn measuring_code_id(
+    root: &Path,
+    decoder_src: &Path,
+) -> u64 {
     let mut hash = fold_bytes(FNV_OFFSET, b"truepeak.measuring-code.v1\0");
     let mut sorted: Vec<&str> = MEASURING_SOURCES.to_vec();
     sorted.sort_unstable();
     for relative in sorted {
-        let path = root.join(relative);
-        let source = match fs::read_to_string(&path) {
-            Ok(text) => text,
-            Err(error) => panic!("cannot read measuring source {}: {error}", path.display()),
-        };
-        let canonical = canonicalize_rust_source(&source);
-        hash = fold_part(hash, relative.as_bytes());
-        hash = fold_part(hash, canonical.as_bytes());
+        hash = add_source(hash, root, relative);
+    }
+    // A separate domain distinguishes identically named files in different crates.
+    hash = fold_part(hash, b"monochromatic-audio-decode");
+    let files = decoder_sources(decoder_src).unwrap_or_else(|error| {
+        panic!(
+            "cannot enumerate decoder sources in {}: {error}",
+            decoder_src.display()
+        )
+    });
+    for relative in files {
+        hash = add_source(hash, decoder_src, &relative);
     }
     return hash;
 }

@@ -921,6 +921,7 @@ await describe({
               'host-evidence-linux',
               'music-player-android-app',
               'music-player-desktop-tests',
+              'mvm-cli-unit-tests-under-node',
               'oxlint-packages',
               'package-tests',
               'rust-lint',

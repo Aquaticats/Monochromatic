@@ -43,6 +43,7 @@ import {
 } from '../../../dist/final/node/index.mjs';
 import { copyGitRepository, } from '../../fixture.git-repository.ts';
 import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
+import { runtimeFolderOfThisTestFile, } from '../../fixture.runtime-folder-of-a-test-file.ts';
 
 //region Fixtures
 
@@ -76,7 +77,7 @@ const STATE = join(ROOT, 'state',);
 const HOST_ROOT = join(ROOT, 'host-root',);
 const DATA_DIR = join(ROOT, 'data',);
 const BIN = join(ROOT, 'bin',);
-const SHORT_RUNTIME = await mkdtemp(join(homedir(), 'temp', 'agent', 'mr-',),);
+const SHORT_RUNTIME = runtimeFolderOfThisTestFile();
 await mkdir(STATE, { recursive: true, },);
 await mkdir(HOST_ROOT, { recursive: true, },);
 await mkdir(DATA_DIR, { recursive: true, },);

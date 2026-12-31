@@ -86,22 +86,8 @@ i-slint-backend-winit = { workspace = true }
 icu_provider = { workspace = true, features = ["logging"] }
 # Where one character a reader sees ends and the next begins, for the round button that stands for the deck (D162).
 icu_segmenter = { workspace = true }
-# The crates.io 0.4.0 release (2026-08-23) is the opus-rs backend that replaced
-# audiopus_sys. The former 0.3.1 release depended on audiopus_sys 0.2.2, whose BUNDLED
-# libopus (commit 7b05f44) declares cmake_minimum_required(VERSION 3.1); CMake 4.x removed
-# compatibility with < 3.5 and aborts configuring it (seen on Windows with CMake 4.3.3).
-# 0.4.0 depends on opusic-sys ^0.7.3, which bundles libopus 1.6.1
-# (cmake_minimum_required(VERSION 3.16)), so it configures cleanly under CMake 4
-# with no CMAKE_POLICY_VERSION_MINIMUM override. opusic-sys's `bundled` feature is
-# ON by default and the `opus` crate pulls it with default features, so libopus is
-# compiled from source via cmake on EVERY platform (this is why the Containerfile
-# now installs cmake; macOS and Windows already have it). The public `opus` API
-# (Decoder/Channels/decode_float/reset_state/Error) is unchanged from the former git
-# revision (opus-rs master at that revision plus the readme, `cargo update` and version
-# bump commits became v0.4.0), so src/opus.rs and error.rs need no edits. This replaces
-# the former git revision pin; the committed Cargo.lock records the resolved registry source.
-# See ../../../doc/troubleshooting/audiopus-cmake4-libopus-min-version.md.
-opus = { workspace = true }
+# The shared Rust packet decoder also supplies the samples for peak measurements.
+monochromatic-audio-decode = { path = "../../audio-decode/core-rust", version = "=0.1.0" }
 rfd = { workspace = true }
 ringbuf = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
@@ -363,7 +349,6 @@ jiff = { version = ">=1.1.1", default-features = false }
 libc = ">=0.2.192"
 objc2-app-kit = { version = ">=0.3.2", default-features = false }
 objc2-foundation = { version = ">=0.3.2", default-features = false }
-opus = ">=0.4"
 pipewire = ">=0.10.1"
 rfd = ">=0.18.0"
 ringbuf = ">=0.6.1"

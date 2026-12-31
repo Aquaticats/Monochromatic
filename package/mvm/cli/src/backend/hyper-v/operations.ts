@@ -29,8 +29,11 @@ import type {
 import { readHostNotes, } from '../hosts/host-note.ts';
 import type { HostNote, } from '../hosts/host-note-json.ts';
 import {
-  runOnHost,
-} from '../hosts/ssh-command-run.ts';
+  runHostPowerShell as runHostPowerShellWithStdin,
+} from '../hosts/host-powershell.ts';
+import {
+  hostCommandTimeoutMs,
+} from '../hosts/ssh-command.ts';
 import {
   hostBackend,
 } from '../hosts/host-backend.ts';
@@ -166,33 +169,13 @@ export function hyperVMachineFolder({ name, }: { readonly name: string; },): str
 //region PowerShell
 
 /**
- Encodes one PowerShell script for `powershell -EncodedCommand`.
-
- @param script - script text
-
- @returns base64 of its UTF-16LE bytes
-
- @example
- ```ts
- const encoded = powerShellEncodedCommand("Write-Output 'ready'");
- ```
- */
-export function powerShellEncodedCommand(script: string,): string {
-  return Buffer.from(
-    script,
-    'utf16le',
-  )
-    .toString('base64',);
-}
-
-/**
  Runs one PowerShell script on a host and returns its status and streams.
 
  @param alias - SSH alias of the host
 
  @param script - PowerShell text to run
 
- @param deadlineMs - how long the call may take
+ @param deadlineMs - how long the call may take, the configured bound when absent
 
  @param input - text handed to its standard input, when any
 
@@ -224,17 +207,11 @@ export async function runHostPowerShell({
   readonly stdout: string;
   readonly stderr: string;
 }> {
-  return await runOnHost({
+  return await runHostPowerShellWithStdin({
     alias,
-    words: [
-      'powershell',
-      '-NoProfile',
-      '-NonInteractive',
-      '-EncodedCommand',
-      powerShellEncodedCommand(script,),
-    ],
-    ...(deadlineMs === undefined ? {} : { deadlineMs, }),
+    deadlineMs: deadlineMs ?? hostCommandTimeoutMs(),
     ...(input === undefined ? {} : { input, }),
+    script,
     ...(signal === undefined ? {} : { signal, }),
   },);
 }

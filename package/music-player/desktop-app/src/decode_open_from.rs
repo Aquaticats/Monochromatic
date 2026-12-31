@@ -35,6 +35,11 @@ use symphonia::core::io::{
 };
 /// Import the metadata options.
 use symphonia::core::meta::MetadataOptions;
+/// Connect WAVE playback to the same Source trait as the fallback decoders.
+#[path = "decode_wave.rs"]
+mod wave;
+/// Select the shared PCM route by signature before the general format probe.
+use monochromatic_audio_decode::wave::WaveProbe;
 
 /// Reads only the header of a held file,
 /// and gives it the stretch room when it has a moving picture.
@@ -58,6 +63,19 @@ pub(super) fn open_from(
     media: Box<dyn MediaSource>,
     held: Option<&monochromatic_file_read_ahead::HeldFile>,
 ) -> Result<Box<dyn Source>, PlayerError> {
+    // Held readers support seeking. Their first is_seekable response belongs to
+    // Symphonia's no-look-at-the-end wrapper, so leave it intact on fallback.
+    let seekable = held.is_some() || media.is_seekable();
+    let remaining = match WaveProbe::open(media, seekable)? {
+        WaveProbe::Ready(wave) => {
+            // PCM has no moving picture, so it can use the full audio read-ahead room.
+            if let Some(file) = held {
+                file.set_room_bytes(file.full_room_bytes());
+            }
+            return Ok(Box::new(wave));
+        }
+        WaveProbe::Other(input) => input,
+    };
     // What:     `MediaSourceStream::new(Box::new(file), Default::default())`. `Box::new(file)`
     //           heap-allocates the file and erases it to the `MediaSource` trait object the
     //           stream wants. `Default::default()` builds the default options struct (type
@@ -68,7 +86,7 @@ pub(super) fn open_from(
     // ```ts
     // const mss = new MediaSourceStream(file, {});
     // ```
-    let mss = MediaSourceStream::new(media, Default::default());
+    let mss = MediaSourceStream::new(remaining, Default::default());
 
     // What:     `let mut hint = Hint::new();`. `Hint::new()` is a constructor returning an
     //           empty hint. `mut` marks the binding mutable so we can add the extension below.

@@ -20,7 +20,7 @@ import type {
   HostNote,
   HostNoteReady
 } from '../hosts/host-note-json.ts';
-import { runHostPowerShell, } from './host-binary.ts';
+import { runHostPowerShell, } from '../hosts/host-powershell.ts';
 import {
   sandboxIdPath,
   sandboxTaskName,
@@ -29,6 +29,9 @@ import {
   endMakerScript,
   removeFolderScript,
 } from './sandbox-maker-scripts.ts';
+import {
+  endSandboxTasks,
+} from './sandbox-task-stopping.ts';
 import { runSandboxTask, } from './sandbox-task.ts';
 import { shortRandomId, } from './short-random-id.ts';
 
@@ -275,6 +278,19 @@ export async function endSandbox({
     return {
       gone: false,
       left: `the maker task of ${note.name} on host ${alias} is still running or could not be ended`,
+    };
+  }
+  /**
+   Whether every task in the attempt folder ended before its files are removed.
+   */
+  const tasksEnded = await endSandboxTasks({
+    alias,
+    folder: note.folder,
+  },);
+  if (!tasksEnded) {
+    return {
+      gone: false,
+      left: `the tasks in the attempt folder ${note.folder} of ${note.name} on host ${alias} could not be ended`,
     };
   }
   if ((typeof sandboxId) === 'string') {
