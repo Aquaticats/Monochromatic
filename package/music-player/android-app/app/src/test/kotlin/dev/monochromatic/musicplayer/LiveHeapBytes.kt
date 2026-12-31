@@ -20,8 +20,11 @@ internal fun liveHeapClasses(): Map<String, Long> = liveHeapSnapshot().second
  * @returns the total bytes, then the bytes of each class
  */
 internal fun liveHeapSnapshot(): Pair<Long, Map<String, Long>> {
+    /** Probe time before the collections. */
+    val probeStart: Long = System.nanoTime()
     /** The JVM's class histogram after full collections. */
     val histogram: String = liveHeapHistogram()
+    println("PROBE heap snapshot ms=${(System.nanoTime() - probeStart) / 1_000_000L}")
     // The last line reads "Total", the number of instances, the number of bytes.
     /** Live bytes of all objects. */
     val total: Long = histogram.trimEnd().substringAfterLast(' ').toLong()
@@ -44,9 +47,14 @@ private fun liveHeapHistogram(): String {
     // has not already taken and waits for that thread alone; it misses an object the reference thread has not queued
     // yet. A pause after each collection lets both threads finish, so waiting for time is better than that signal here.
     repeat(4) {
+        /** Probe time before one collection. */
+        val gcStart: Long = System.nanoTime()
         System.gc()
+        println("PROBE gc ms=${(System.nanoTime() - gcStart) / 1_000_000L}")
         Thread.sleep(50L)
     }
+    /** Probe time before reading the histogram. */
+    val histogramStart: Long = System.nanoTime()
     val server: Any = Class.forName("java.lang.management.ManagementFactory")
         .getMethod("getPlatformMBeanServer")
         .invoke(null)!!
@@ -60,5 +68,6 @@ private fun liveHeapHistogram(): String {
             arrayOf<Any>(emptyArray<String>()),
             arrayOf(Array<String>::class.java.name),
         ) as String
+    println("PROBE histogram ms=${(System.nanoTime() - histogramStart) / 1_000_000L}")
     return histogram
 }

@@ -234,8 +234,10 @@ class WalkBatchesHeapTest {
     @OptIn(DelicateCoroutinesApi::class)
     @Test(timeout = 600_000L)
     fun aStartWithAMillionSongsFedInBatchesHoldsTheListAlone() {
+        probeTime("walk start start")
         /** What one whole list of the same songs needs, measured on this runtime. */
         val alone: Long = listAloneBytes()
+        probeTime("walk start alone done")
         /** Live bytes over what the case held before it began, by song. */
         val states = States("start, batches at a million", SONGS)
         /** Completed once the walk fed every song and its last batch is shown. */
@@ -285,6 +287,7 @@ class WalkBatchesHeapTest {
             assertUnderBar(end, alone + END_OVER_ONE_LIST_BYTES_PER_SONG * SONGS, alone, "the start's answer")
             /** The same songs built into one list at once. */
             val expected: PackedTracks = builtAtOnce(SONGS, added = false)
+            probeTime("walk start expected done")
             assertSameTracks(got, expected, "the start's list")
         } finally {
             scanning.cancel()
@@ -296,8 +299,10 @@ class WalkBatchesHeapTest {
     @OptIn(DelicateCoroutinesApi::class)
     @Test(timeout = 600_000L)
     fun aRescanOfAnUnchangedMillionSongsFedInBatchesHoldsTheListAlone() {
+        probeTime("walk unchanged start")
         /** What one whole list of the same songs needs, measured on this runtime. */
         val alone: Long = listAloneBytes()
+        probeTime("walk unchanged alone done")
         /** Live bytes over what the case held before it began, by song. */
         val states = States("unchanged rescan, batches at a million", SONGS)
         /** The list the folder already has, built at once. */
@@ -357,8 +362,10 @@ class WalkBatchesHeapTest {
     @OptIn(DelicateCoroutinesApi::class)
     @Test(timeout = 600_000L)
     fun aRescanWithOneAddedSongFedInBatchesHoldsTheListAlone() {
+        probeTime("walk added start")
         /** What one whole list of the same songs needs, measured on this runtime. */
         val alone: Long = listAloneBytes()
+        probeTime("walk added alone done")
         /** Live bytes over what the case held before it began, by song. */
         val states = States("one added song, batches at a million", SONGS)
         /** The list the folder already has, built at once. */
@@ -405,6 +412,7 @@ class WalkBatchesHeapTest {
             assertEquals("one more song than before", SONGS + 1, got.size)
             /** The same songs built into one list at once. */
             val expected: PackedTracks = builtAtOnce(SONGS, added = true)
+            probeTime("walk added expected done")
             assertSameTracks(got, expected, "the added song's list")
         } finally {
             scanning.cancel()

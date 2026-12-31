@@ -19,6 +19,14 @@ import org.junit.Assert.assertTrue
 /** Classes printed for each state. */
 private const val CLASSES_PRINTED: Int = 8
 
+/** Probe time the test process started, in nanoseconds. */
+private val PROBE_START: Long = System.nanoTime()
+
+/** Prints a probe timestamp for a phase of a heap test. */
+internal fun probeTime(what: String) {
+    println("PROBE $what at ms=${(System.nanoTime() - PROBE_START) / 1_000_000L}")
+}
+
 /** How long the owner may take over one answer before the test gives up. */
 private const val ASKED_WAIT_NANOS: Long = 120_000_000_000L
 

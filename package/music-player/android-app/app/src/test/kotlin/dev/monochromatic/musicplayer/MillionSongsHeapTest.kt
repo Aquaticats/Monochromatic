@@ -62,12 +62,14 @@ class MillionSongsHeapTest {
 
     @Test
     fun theWholeWayAtAMillion() {
+        probeTime("million start")
         val tree: Uri = listedTree()
         installListing(0 until SONGS)
         LibraryRoot.save(application, tree)
         application.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         val states = States("a million", SONGS)
         val scanned: ListedScan = scanTheIndexedFolder()
+        probeTime("million scan done")
         scanned.answer = null
         scanned.library = null
         var listed: PackedTracks? = scanned.controller.listedRows()!!.packedRows()!!
@@ -95,7 +97,9 @@ class MillionSongsHeapTest {
                 }
             }
             states.settled("kept list read")
+            probeTime("million kept read done")
             var walk: FolderWalkResult? = walkOver(listed!!, tree)
+            probeTime("million walk built")
             states.between("the walk's answer is held")
             owner.offerWalk(tree.toString(), walk!!) { tree.toString() }
             walk = null
@@ -106,11 +110,13 @@ class MillionSongsHeapTest {
             }
             /** Addresses the foreground sweep holds while it measures; the view makes no string for a song. */
             val sweepAddresses: List<String> = sweepAddressesOf(LibraryRows(listed!!))
+            probeTime("million sweep addresses done")
             measureTheFirst(
                 application,
                 known,
                 atListed = { states.between("the sweep has listed the index") },
             ) { states.settled("measuring") }
+            probeTime("million measure first done")
             /** Keeps the sweep's addresses alive through the measuring state, as the service holds them. */
             assertEquals(listed!!.uriAt(0), sweepAddresses[0])
             assertEquals(SONGS, sweepAddresses.size)
@@ -125,6 +131,7 @@ class MillionSongsHeapTest {
             val peak: Long = states.peak
 
             // The worst case: another million songs listed while these still play.
+            probeTime("million rescan done")
             installListing(SONGS until 2 * SONGS)
             listed = null
             scanListing(into = scanned) { onBatch ->
@@ -137,6 +144,7 @@ class MillionSongsHeapTest {
                 again.library = null
             }
             states.settled("the second list in the first one's place")
+            probeTime("million second list done")
 
             println("a million: highest $peak, settled $settled, with a second list ${states.peak} bytes a song")
             assertTrue("${peak * SONGS} bytes at once", peak * SONGS < PHONE_HEAP_BYTES)
@@ -154,6 +162,7 @@ class MillionSongsHeapTest {
      */
     @Test
     fun aQueueOfAMillionIsPublishedAsItsPart() {
+        probeTime("queue start")
         /** Loads nothing: only the queue matters here. */
         val controller = PlayerController(FakeAudioEngine())
         /** The list being packed, a row at a time, so that no list of `Track` objects exists. */
@@ -168,6 +177,7 @@ class MillionSongsHeapTest {
             )
         }
         controller.openLibrary(LibraryRows(packing.snapshot()))
+        probeTime("queue packed and opened")
         controller.selectIndex(SONGS / 2)
         assertEquals("the queue is the whole page", SONGS / 2, controller.currentScopeIndex())
         /** Heap counted from here, with the list and the queue already there. */
