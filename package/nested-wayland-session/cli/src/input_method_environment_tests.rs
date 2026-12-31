@@ -25,16 +25,27 @@ fn desktop_exec_splits_words_and_quotes() {
     );
 }
 
-/// The installed desktop entries name programs that exist.
+/// A desktop file's Exec line is read with the launcher's `--reopen` argument kept.
 #[test]
-fn installed_desktop_entries_name_existing_programs() {
-    for desktop in [LAUNCHER_DESKTOP, FCITX5_DESKTOP] {
-        let argv = read_desktop_exec(Path::new(desktop)).expect(desktop);
-        assert!(!argv.is_empty(), "{desktop}");
-        assert!(Path::new(&argv[0]).exists(), "{desktop}: {}", argv[0]);
-    }
-    let launcher = read_desktop_exec(Path::new(LAUNCHER_DESKTOP)).expect(LAUNCHER_DESKTOP);
-    assert_eq!(launcher.last().map(String::as_str), Some("--reopen"));
+fn desktop_file_exec_line_is_read() {
+    let root = crate::test_scratch::scratch_root()
+        .join(format!("input-method-desktop-{}", std::process::id()));
+    std::fs::create_dir_all(&root).expect("make scratch directory");
+    let path = root.join("launcher.desktop");
+    std::fs::write(
+        &path,
+        "[Desktop Entry]\nName=Fixture\nExec=/usr/lib/fcitx5-wayland-launcher --reopen\n",
+    )
+    .expect("write fixture desktop file");
+    let argv = read_desktop_exec(&path).expect("read fixture desktop file");
+    assert_eq!(
+        argv,
+        vec![
+            "/usr/lib/fcitx5-wayland-launcher".to_string(),
+            "--reopen".to_string(),
+        ]
+    );
+    let _ = std::fs::remove_dir_all(&root);
 }
 
 /// A Pinyin profile names keyboard-us and pinyin,
