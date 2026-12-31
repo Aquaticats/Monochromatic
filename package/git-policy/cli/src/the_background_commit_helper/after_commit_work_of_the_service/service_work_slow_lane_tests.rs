@@ -2494,7 +2494,7 @@ impl HeldSlowHandlers {
     /// Why:
     ///  Every slow kind of this control holds the same kind of place,
     ///  so the ways to ask one differ only in whether the control watches its first poll.
-    fn held_awaiting(&self) -> Pin<Box<dyn Future<Output = Verdict> + Send + '_>> {
+    fn held_awaiting(&self) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + '_>> {
         let state: TheHeldSlowWork = self.hold.clone();
         return Box::pin(async move {
             let _outcome = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_job_or_in_turn(
@@ -2518,7 +2518,7 @@ impl WorkHandlers for HeldSlowHandlers {
     fn push_awaiting<'a>(
         &'a self,
         items: &'a [WorkItem],
-    ) -> Pin<Box<dyn Future<Output = Verdict> + Send + 'a>> {
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
         return self.real.push_awaiting(items);
     }
 
@@ -2532,7 +2532,7 @@ impl WorkHandlers for HeldSlowHandlers {
     fn maintenance_awaiting<'a>(
         &'a self,
         _item: &'a WorkItem,
-    ) -> Pin<Box<dyn Future<Output = Verdict> + Send + 'a>> {
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
         return self.held_awaiting();
     }
 
@@ -2546,7 +2546,7 @@ impl WorkHandlers for HeldSlowHandlers {
     fn review_awaiting<'a>(
         &'a self,
         _item: &'a WorkItem,
-    ) -> Pin<Box<dyn Future<Output = Verdict> + Send + 'a>> {
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
         return self.held_awaiting();
     }
 
@@ -2560,7 +2560,7 @@ impl WorkHandlers for HeldSlowHandlers {
     fn trash_awaiting<'a>(
         &'a self,
         _item: &'a WorkItem,
-    ) -> Pin<Box<dyn Future<Output = Verdict> + Send + 'a>> {
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
         return self.held_awaiting();
     }
 
@@ -2574,7 +2574,7 @@ impl WorkHandlers for HeldSlowHandlers {
     fn prewarm_awaiting<'a>(
         &'a self,
         _item: &'a WorkItem,
-    ) -> Pin<Box<dyn Future<Output = Verdict> + Send + 'a>> {
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
         let state: TheHeldSlowWork = self.hold.clone();
         let waiting = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_job_or_in_turn(
             state,
@@ -2600,7 +2600,7 @@ impl WorkHandlers for HeldSlowHandlers {
     fn relink_awaiting<'a>(
         &'a self,
         _item: &'a WorkItem,
-    ) -> Pin<Box<dyn Future<Output = Verdict> + Send + 'a>> {
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
         return self.held_awaiting();
     }
 
@@ -2614,7 +2614,7 @@ impl WorkHandlers for HeldSlowHandlers {
     fn landed_sweep_awaiting<'a>(
         &'a self,
         _item: &'a WorkItem,
-    ) -> Pin<Box<dyn Future<Output = Verdict> + Send + 'a>> {
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
         return self.held_awaiting();
     }
 
@@ -2628,7 +2628,7 @@ impl WorkHandlers for HeldSlowHandlers {
     fn subvolume_delete_awaiting<'a>(
         &'a self,
         _item: &'a WorkItem,
-    ) -> Pin<Box<dyn Future<Output = Verdict> + Send + 'a>> {
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
         return self.held_awaiting();
     }
 }
