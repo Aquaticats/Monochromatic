@@ -49,6 +49,15 @@ use crate::ui_test_support::{
     fresh_window_at,
     settle,
 };
+/// Imports the track row type so the height test can read what the window shows.
+use crate::ui_screen_rows::ListRow;
+/// Imports the row geometry rules the window and the markup share.
+use crate::ui_screen_scroll::{
+    row_at_px,
+    row_height_px,
+    row_offset_px,
+    row_tops_px,
+};
 
 /// The factors the tests check:
 /// 100,
@@ -345,6 +354,86 @@ fn the_folder_picker_holds_every_line_at_100_130_and_200_percent() {
         faults.is_empty(),
         "cut or overlapping text in the folder picker:\n{}",
         faults.join("\n")
+    );
+}
+
+/// The heights Rust computes for the track rows match the height of the rows the window draws at 100,
+/// 130 and 200 percent.
+#[test]
+fn rust_track_row_heights_match_the_drawn_rows_at_each_scale() {
+    let names = invented_names();
+    let mut faults: Vec<String> = Vec::new();
+    for factor in FACTORS {
+        let (app, _host) = fresh_window_at(WIDE_WIDTH, WINDOW_HEIGHT);
+        load_names(&app, &names);
+        set_text_scale(&app, factor);
+        crate::ui_screen::project(&app);
+        advance(64);
+        let rows: Vec<ListRow> = crate::ui_screen::read_state(|state| return state.shown_rows.clone());
+        let tops: Vec<f32> = row_tops_px(&rows);
+        let scroll: f32 = -(app.global::<crate::TrackLayout>().get_scroll_y()).max(0.0);
+        let first: usize = row_at_px(&tops, scroll);
+        let mut drawn: Vec<(f32, f32)> = ElementHandle::find_by_element_id(&app, "TrackListPane::item")
+            .map(|element| {
+                let position = element.absolute_position();
+                return (position.y, element.size().height);
+            })
+            .collect();
+        drawn.sort_by(|left, right| return left.0.total_cmp(&right.0));
+        if drawn.len() < rows.len().min(4) {
+            faults.push(format!("factor {factor}: only {} rows drawn", drawn.len()));
+            continue;
+        }
+        for (slot, (_y, height)) in drawn.iter().take(rows.len().min(6)).enumerate() {
+            let row = match rows.get(first + slot) {
+                Some(row) => row,
+                None => break,
+            };
+            let expected: f32 = row_height_px(row);
+            if (height - expected).abs() > 0.6 {
+                faults.push(format!(
+                    "factor {factor}, row {} (kind {}, supporting {:?}): drawn {height:.2} px, Rust says {expected:.2} px",
+                    first + slot, row.kind, row.supporting
+                ));
+            }
+        }
+    }
+    assert!(
+        faults.is_empty(),
+        "the drawn track rows and Rust disagree on their heights:\n{}",
+        faults.join("\n")
+    );
+}
+
+/// The row at the top of the song list stays at the top when the system text scale changes while the player
+/// runs.
+#[test]
+fn the_top_track_row_stays_at_the_top_when_the_scale_changes() {
+    let names = invented_names();
+    let (app, _host) = fresh_window_at(NARROW_WIDTH, WINDOW_HEIGHT);
+    load_names(&app, &names);
+    crate::ui_screen::project(&app);
+    advance(64);
+    let rows: Vec<ListRow> = crate::ui_screen::read_state(|state| return state.shown_rows.clone());
+    let wanted: usize = 3.min(rows.len().saturating_sub(1));
+    let offset: f32 = row_offset_px(&rows, wanted);
+    app.set_scroll_offset(offset);
+    app.set_scroll_tick(app.get_scroll_tick() + 1);
+    advance(64);
+    set_text_scale(&app, 2.0);
+    crate::ui_screen::project(&app);
+    advance(64);
+    let tops: Vec<f32> = row_tops_px(&rows);
+    let scroll: f32 = -(app.global::<crate::TrackLayout>().get_scroll_y()).max(0.0);
+    assert_eq!(
+        row_at_px(&tops, scroll),
+        wanted,
+        "the row at the top changed when the text scale grew; scroll {scroll}"
+    );
+    let expected: f32 = row_offset_px(&rows, wanted);
+    assert!(
+        (scroll - expected).abs() < 0.6,
+        "the top row starts at {scroll}, not at its new top {expected}"
     );
 }
 
