@@ -226,7 +226,7 @@ export async function runPodman({
 
  @returns cache base folder path
  */
-function recordingCacheBase(): string {
+export function recordingCacheBase(): string {
   /**
    Configured cache home, when set to a non-empty value.
    */
