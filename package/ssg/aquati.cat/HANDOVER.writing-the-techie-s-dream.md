@@ -1,6 +1,6 @@
 # Writing The Techie’s Dream
 
-## Writing handover at 2026-12-31T06:44:44-05:00
+## Writing handover at 2026-12-31T06:47:09-05:00
 
 **The author supplied the essay. Its body is unchanged by AI coaching.**
 OpenAI Codex wrote this handover,
@@ -31,6 +31,24 @@ The author has given no verdict on the new wording.
 ## Where to pick up the essay
 
 Read the latest draft before coaching.
+The author said “That should be all my main points.”
+Codex recommends aiming for about 2,000 words of finished prose,
+with 1,800 to 2,200 as a comfortable range.
+The author has yet to choose a length.
+Give the malaria nets the most room because a prediction changes what someone does with money today.
+Let the flying car make its point in a few lines.
+
+Codex suggests this rough allocation if it helps with drafting.
+
+- 250 words on fast feedback and the work it takes to get it.
+- 300 on the wheelchair and the stairs.
+- 450 on pre-solved problems, scaling, ASI and Amodei’s predictions.
+- 350 on intelligence, power and who can say no.
+- 550 on Todd’s argument, the people waiting for nets and Táíwò’s question.
+- 100 to return to the opening and ask what counts as a result.
+
+## Pre-solved problems
+
 The author brought back an argument they made on another platform and defined **pre-solved problems**.
 
 > Problems no one knows how to solve now but techies are sure can be solved with MORE POWER.
