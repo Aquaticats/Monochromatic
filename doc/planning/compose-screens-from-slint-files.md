@@ -262,8 +262,12 @@ and the owner decides those that a listener would notice.
     built from the trial's code as it is.
     The frames of the same fling are measured in both as well.
     If scrolling feels worse and tuning does not mend it,
-    the work stops here,
-    before anything is built on it.
+the work stops here,
+before anything is built on it.
+Passed on 2026-12-31:
+the owner tried both lists on a Pixel 6 and answered "Both are fine."
+On the emulator a frame of the generated list took up to twice as long,
+so its cost stays something to bring down.
 2.  The generator and its support code become packages with tests,
     drawing what the trial draws.
 3.  The song list replaces the handwritten one in the player,
@@ -340,9 +344,16 @@ and the places with Slint's own colors.
   by the review's count,
   draw handwritten screens;
   nobody has sorted them.
-- Which differences between the two apps have no reason in the device,
-  such as "Open" on Android and "Open folder" on the desktop.
-  Nobody has listed them yet.
+- At which stage of Slint's compiler the generator reads a file.
+  The trial reads the last one,
+  where every layout has become calculated positions,
+  so its output can hold no `Row`,
+  `Column` or `FlowRow`,
+  which this page promises.
+  This is looked at before the generator becomes a package,
+  because it also decides whether layout code of our own is needed.
+
+The differences between the two apps are listed in three records and settled in D215 to D217.
 
 
 ## Who looked at it
