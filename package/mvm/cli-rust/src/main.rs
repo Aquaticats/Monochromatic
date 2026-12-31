@@ -222,7 +222,7 @@ fn run() -> Result<(), String> {
     // ```ts
     // return handOver(program);
     // ```
-    hand_over(program.as_path())
+    return hand_over(program.as_path());
 }
 
 /// Explain a failure to read this executable's own path.
