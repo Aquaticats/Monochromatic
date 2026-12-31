@@ -42,6 +42,7 @@ import {
   prepareAwsWorld,
   type AwsWorld,
 } from './fixture.aws-world.ts';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 //region Helpers
 
@@ -274,7 +275,7 @@ async function writeStandInAws({
     `    }));`,
     `  }`,
     `} else {`,
-    `  const run = spawnSync(process.execPath, [${JSON.stringify(standIn,)}, ...args], { stdio: 'inherit' });`,
+    `  const run = spawnSync(${JSON.stringify(STAND_IN_RUNTIME)}, [${JSON.stringify(standIn,)}, ...args], { stdio: 'inherit' });`,
     `  process.exitCode = run.status ?? 1;`,
     `}`,
   ].join('\n',);

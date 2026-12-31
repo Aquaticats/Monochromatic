@@ -27,6 +27,7 @@ import {
   prepareAwsWorld,
   type AwsWorld,
 } from './fixture.aws-world.ts';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 //region World
 
@@ -176,7 +177,7 @@ export async function directCase(options: {
           ...((options.commandIsStandIn === true)
             ? {
               MVM_AWS_COMMAND: JSON.stringify([
-                process.execPath,
+                STAND_IN_RUNTIME,
                 join(
                   import.meta.dirname,
                   'fixture.aws-cli-stand-in.ts',
