@@ -576,7 +576,7 @@ class TrackListPaneWiringTest {
         composeTestRule.mainClock.autoAdvance = true
         composeTestRule.waitForIdle()
         /** Settled height of each shown row, read after every frame ran. */
-        val settledHeights: Map<String, Float> = firstTitles.associateWith { title -> rowRect(title).height }
+        val settledHeights: Map<String, Float> = firstHeights.keys.associateWith { title -> rowRect(title).height }
         assertEquals("rows missing their line in the first frame of the middle page", emptyList<String>(), missingLine)
         for ((title, firstHeight) in firstHeights) {
             assertEquals(
