@@ -83,8 +83,8 @@ export const NEURALWATT_DEEPSEEK_FLEX_MODEL: PooledModel = {
 };
 
 /**
- Muse Ember 1.1 through Vercel AI Gateway, the last member both virtual selections ask after every other
- member refuses, whatever the refusal was.
+ Muse Ember 1.1 through Vercel AI Gateway, which both virtual selections ask after every plan member refuses,
+ whatever the refusal was.
 
  The owner's words on 2026-12-19: "Still wrong. I meant put Ember as the last member in the pool so we never
  run out of concurrency." Vercel is the route because two trial runs through it met no rate limit where the
@@ -96,16 +96,29 @@ export const VERCEL_AI_GATEWAY_EMBER_MODEL: PooledModel = {
 };
 
 /**
+ Muse Ember 1.1 through OpenRouter, asked after every other member, Vercel's route to the same model included.
+
+ The owner's words on 2026-12-31: "Add openrouter muse ember 1.1 to our pool." It stands at the end because the
+ owner put Ember there on 2026-12-19, and after Vercel because Vercel's route has trial runs behind it. Its window
+ and prices come from Pi's catalog at run time, not from here.
+ */
+export const OPENROUTER_EMBER_MODEL: PooledModel = {
+  provider: 'openrouter',
+  id: 'meta/muse-ember-1.1',
+};
+
+/**
  Members both virtual selections ask, in the order they ask them.
 
  One list for both, because the owner typed "Change writer's list to match the reviewer's list." on 2026-11-27.
  The provider named `deepseek` is never a member. A tuple rather than an array, so a consumer that names each
  member by its place stops compiling when a member is added or leaves.
 
- Ember is always last here, after every member whose allowance a quota read orders; the router keeps it last
- whatever that order is.
+ Ember's routes are always last here, after every member whose allowance a quota read orders; the router keeps
+ them last whatever that order is.
  */
 export const WRITER_AND_REVIEWER_MODELS: readonly [
+  PooledModel,
   PooledModel,
   PooledModel,
   PooledModel,
@@ -119,6 +132,7 @@ export const WRITER_AND_REVIEWER_MODELS: readonly [
   OPENCODE_GO_DEEPSEEK_MODEL,
   NEURALWATT_DEEPSEEK_FLEX_MODEL,
   VERCEL_AI_GATEWAY_EMBER_MODEL,
+  OPENROUTER_EMBER_MODEL,
 ];
 
 //endregion The models the virtual writer and reviewer ask
