@@ -8,6 +8,7 @@ import { Focus, FocusStop, FocusRing, Keys } from "focus.slint";
 import { Scrollbar } from "scrollbar.slint";
 import { TextSize } from "text_size.slint";
 import { NumberStepper } from "number_stepper.slint";
+import { Tip } from "tip.slint";
 
 // One row of the page: the name of the text and its number stepper. In a pane too narrow for both on one line the
 // stepper sits under the name and the row grows by that line; the row keeps its width at every value.
@@ -189,7 +190,9 @@ export component TextSizePage inherits Rectangle {
                     root.back();
                 }
                 Tooltip {
-                    text: @markdown("Back (\{Keys.texts.back})");
+                    Tip {
+                        text: "Back (\{Keys.texts.back})";
+                    }
                 }
             }
             back-stop := FocusStop {

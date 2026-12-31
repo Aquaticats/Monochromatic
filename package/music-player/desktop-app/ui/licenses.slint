@@ -9,6 +9,7 @@ import { StateLayer } from "state_layer.slint";
 import { AboutSlint, ListView } from "std-widgets.slint";
 import { Focus, FocusStop, FocusRing, Keys } from "focus.slint";
 import { Scrollbar } from "scrollbar.slint";
+import { Tip } from "tip.slint";
 
 // Header with the Back target, the "Made with Slint" widget, and the scrolling notice text.
 export component LicensesPage inherits Rectangle {
@@ -85,7 +86,9 @@ export component LicensesPage inherits Rectangle {
                     root.back();
                 }
                 Tooltip {
-                    text: @markdown("Back (\{Keys.texts.back})");
+                    Tip {
+                        text: "Back (\{Keys.texts.back})";
+                    }
                 }
             }
             back-stop := FocusStop {

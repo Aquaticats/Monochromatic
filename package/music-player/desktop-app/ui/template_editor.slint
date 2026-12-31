@@ -10,6 +10,7 @@ import { Theme } from "theme.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, FocusStop, FocusRing, KeyBadge, Keys } from "focus.slint";
 import { Scrollbar, LastInput } from "scrollbar.slint";
+import { Tip } from "tip.slint";
 
 // One insertable field row: its name, the call a tap inserts, and its value for the first preview track.
 export struct EditorFieldRow {
@@ -189,7 +190,9 @@ export component TemplateEditor inherits Rectangle {
                 root.back();
             }
             Tooltip {
-                text: @markdown("Back (\{Keys.texts.back})");
+                Tip {
+                    text: "Back (\{Keys.texts.back})";
+                }
             }
         }
         back-stop := FocusStop {
@@ -261,7 +264,9 @@ export component TemplateEditor inherits Rectangle {
                 root.reset();
             }
             Tooltip {
-                text: @markdown("Reset to default (\{Keys.texts.editor-reset})");
+                Tip {
+                    text: "Reset to default (\{Keys.texts.editor-reset})";
+                }
             }
         }
         reset-stop := FocusStop {
@@ -436,6 +441,8 @@ export component TemplateEditor inherits Rectangle {
                     accessible-label: "Template";
                     font-size: Theme.body-large;
                     color: Theme.on-surface;
+                    selection-background-color: Theme.primary;
+                    selection-foreground-color: Theme.on-primary;
                     single-line: false;
                     wrap: word-wrap;
                     vertical-alignment: center;

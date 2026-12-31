@@ -301,6 +301,11 @@ mod ui_message_fit_window_tests;
 #[path = "ui_overlay_colours_tests.rs"]
 mod ui_overlay_colours_tests;
 
+/// Rendered tests of the colours of every tip and of selected text in Search and the template editor.
+#[cfg(test)]
+#[path = "ui_tip_and_selection_colours_tests.rs"]
+mod ui_tip_and_selection_colours_tests;
+
 /// Window tests of the transport deck's decided geometry:
 /// the mode control's edges,
 /// the Shuffle segment's width and the folder name's middle ellipsis (D135,

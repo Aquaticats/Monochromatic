@@ -30,6 +30,7 @@ import { Theme } from "theme.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, FocusRing, KeyBadge, Keys, PlayerStop } from "focus.slint";
 import { DeckStatus, RoundButtonFace } from "round_button_face.slint";
+import { Tip } from "tip.slint";
 
 export component DeckAsAButton inherits Rectangle {
     // True to show the full deck. The host sets it, from the two requests below.
@@ -256,7 +257,9 @@ export component DeckAsAButton inherits Rectangle {
                 root.open-requested();
             }
             Tooltip {
-                text: @markdown("\{"Show the playback controls (" + Keys.texts.play + " plays or pauses)"}");
+                Tip {
+                    text: "\{"Show the playback controls (" + Keys.texts.play + " plays or pauses)"}";
+                }
             }
         }
         button-stop := PlayerStop {

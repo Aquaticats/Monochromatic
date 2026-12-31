@@ -6,6 +6,7 @@ import { StateLayer } from "state_layer.slint";
 import { Focus, FocusStop, FocusRing, Keys } from "focus.slint";
 import { Scrollbar, LastInput } from "scrollbar.slint";
 import { FolderWriteNoticeSettingsLine } from "folder_write_failure_notice.slint";
+import { Tip } from "tip.slint";
 
 // One row of the Templates section: the template's name, the line it currently yields and its leading icon.
 export struct SettingsTemplateRow {
@@ -722,7 +723,9 @@ export component SettingsPage inherits Rectangle {
                 root.back();
             }
             Tooltip {
-                text: @markdown("Back (\{Keys.texts.back})");
+                Tip {
+                    text: "Back (\{Keys.texts.back})";
+                }
             }
         }
         back-stop := FocusStop {
