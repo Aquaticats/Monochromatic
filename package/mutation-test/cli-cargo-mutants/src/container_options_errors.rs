@@ -146,6 +146,28 @@ impl CargoMutantsToolingError {
     pub fn name(&self) -> &'static str {
         return "CargoMutantsToolingError";
     }
+
+    /// What:
+    ///  `message()` returns the diagnostic sentence without the error class name.
+    ///  Its sibling `&str` cannot borrow a formatted variant's text,
+    ///  so it returns one owned `String`.
+    /// Why:
+    ///  Callers of the gate proof and of the mutation launcher read `error.message` as TypeScript does.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// error.message;
+    /// ```
+    pub fn message(&self) -> String {
+        // What: `to_string()` formats this error through its `Display` implementation.
+        // Why:  The variants already render one exact sentence there.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return String(error);
+        // ```
+        return self.to_string();
+    }
 }
 
 /// What:

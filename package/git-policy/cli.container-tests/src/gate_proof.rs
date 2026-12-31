@@ -49,13 +49,13 @@ pub use crate::gate_proof_limits::{
 /// What:
 ///  Re-exports the memory size error so callers can name a limits refusal.
 /// Why:
-///  `limits_at_least` returns this error when a campaign bound cannot be parsed.
+///  `limits_at_least` returns the shared mutation engine error when a campaign bound cannot be parsed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import type { CargoMutantsToolingError } from './container-limits.ts';
 /// ```
-pub use crate::gate_proof_memory_size::CargoMutantsToolingError;
+pub use monochromatic_mutation_test_cli_cargo_mutants::container_options_errors::CargoMutantsToolingError;
 
 /// What:
 ///  Re-exports the record type,

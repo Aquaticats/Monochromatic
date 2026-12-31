@@ -30,6 +30,16 @@ use git_policy_cli_container_tests::fuzz_options_images::{
     limits,
 };
 /// What:
+///  `SharedContainerLimits` is the one container limit record the mutation engine defines.
+/// Why:
+///  The test proves the fuzz module names that record and not a second copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ContainerLimits as SharedContainerLimits } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts';
+/// ```
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::ContainerLimits as SharedContainerLimits;
+/// What:
 ///  `Value` is the parsed JSON fixture document.
 /// Why:
 ///  Captured cases and constants are read through the shared fixture helpers.
@@ -113,7 +123,22 @@ fn container_limits_value(limits_record: &ContainerLimits) -> Value {
         String::from("memory"),
         Value::from(limits_record.memory.clone()),
     );
-    fields.insert(String::from("cpus"), Value::from(limits_record.cpus));
+    // What: `cpus` is a JSON number that the captured fixture writes as an integer when its value is whole.
+    // Why:  The shared limit record stores CPUs as `f64`, while JavaScript `JSON.stringify` prints `4`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fields.cpus = limits.cpus;
+    // ```
+    let cpus: Value = if limits_record.cpus.fract() == 0.0
+        && limits_record.cpus >= 0.0
+        && limits_record.cpus <= (u64::MAX as f64)
+    {
+        Value::from(limits_record.cpus as u64)
+    } else {
+        Value::from(limits_record.cpus)
+    };
+    fields.insert(String::from("cpus"), cpus);
     fields.insert(
         String::from("pidsLimit"),
         Value::from(limits_record.pids_limit),
@@ -227,7 +252,7 @@ fn constants_and_limits_match_captured_values() {
         default_container_limits(),
         ContainerLimits {
             memory: String::from("2g"),
-            cpus: 2,
+            cpus: 2.0,
             pids_limit: 512,
         }
     );
@@ -237,4 +262,29 @@ fn constants_and_limits_match_captured_values() {
     assert_eq!(plan.build_limits, build_limits(&observed_weights));
     assert_eq!(u64::from(plan.max_input_bytes), u64::from(MAX_INPUT_BYTES));
     assert_eq!(plan.build_memory, BUILD_MEMORY);
+}
+
+/// What:
+///  `fuzz_limits_are_the_shared_container_limits` checks that the fuzz limit record is the
+///  mutation engine's container limit record rather than another type with the same fields.
+/// Why:
+///  One definition of the limits a container of the Rust test programs gets cannot drift from a copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(TypeId.of(ContainerLimits)).toBe(TypeId.of(SharedContainerLimits));
+/// ```
+#[test]
+fn fuzz_limits_are_the_shared_container_limits() {
+    // What: `TypeId::of` reads the unique runtime identity of each named type.
+    // Why:  Equal identities prove the fuzz module uses the shared record type.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(ContainerLimits).toBe(SharedContainerLimits);
+    // ```
+    assert_eq!(
+        std::any::TypeId::of::<ContainerLimits>(),
+        std::any::TypeId::of::<SharedContainerLimits>()
+    );
 }
