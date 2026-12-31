@@ -214,6 +214,7 @@ fn the_earlier_word_does_the_same_as_the_new_word_plus_one_notice_for_every_comm
         owed_index_records: &owed_index_records_section,
         failed_work: &failed_work_section,
         worktree_place: &worktree_place_section,
+        another_home_service: &no_another_home_service_section,
     };
     for &command in MANAGEMENT_COMMANDS {
         let current: Action = plan_invocation_with_sections(

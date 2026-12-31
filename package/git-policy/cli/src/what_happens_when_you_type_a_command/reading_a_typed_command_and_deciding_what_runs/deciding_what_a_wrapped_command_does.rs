@@ -48,6 +48,7 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
     push_is_dry_run,
     recover_before_read_only,
     run_commit_if_real,
+    stop_when_the_home_is_not_the_accounts,
 };
 /// What:
 ///  `use` brings names from sibling files into this file;
@@ -160,6 +161,22 @@ pub fn run_wrapped_command<F: RepositoryFacts>(
             Err(ending) => return ending,
         }
     };
+    // What: The real-home gate runs before any notice, recovery hand-over or commit that could start the commit service.
+    // Why:  A command that would serve this repository from a throwaway home must be refused before a service starts there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const gateConfig = loaded ? loaded.config.policies : PolicyConfig.defaults();
+    // const refused = stopWhenTheHomeIsNotTheAccounts(stripped, gateConfig, checks);
+    // if (refused) return refused;
+    // ```
+    let config_for_the_gate: PolicyConfig = match loaded.as_ref() {
+        Some(config) => config.policies.clone(),
+        None => PolicyConfig::defaults(),
+    };
+    if let Some(ending) = stop_when_the_home_is_not_the_accounts(stripped, &config_for_the_gate, checks) {
+        return ending;
+    }
     // After the configuration step, so a command that had Git answer the repository location shows from that answer, and
     //  before the commit, so a failure shows ahead of the commit's own output.
     show_push_failures(stripped, checks);

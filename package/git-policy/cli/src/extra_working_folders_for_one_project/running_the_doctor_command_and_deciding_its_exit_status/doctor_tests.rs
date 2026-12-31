@@ -1617,6 +1617,7 @@ fn the_route_section_prints_after_the_filesystem_section_and_leaves_the_exit_sta
         owed_index_records: &no_owed_index_records_section,
         failed_work: &no_failed_work_section,
         worktree_place: &no_worktree_place_section,
+        another_home_service: &no_another_home_service_section,
     };
     let finished: Finished =
         doctor_action_with_sections(&context, repo.as_path(), None, sections, None);
@@ -1735,6 +1736,7 @@ fn a_stale_owed_index_record_is_named_by_the_report_and_kept() {
             owed_index_records: &crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does_the_host_sections::host_owed_index_records_section,
             failed_work: &no_failed_work_section,
             worktree_place: &no_worktree_place_section,
+            another_home_service: &no_another_home_service_section,
         };
     let (code, stdout, stderr) = exit_parts(doctor_action_with_sections(
         &git_context(),
@@ -1847,6 +1849,7 @@ fn the_report_summarizes_failed_work_records_one_line_per_kind() {
         owed_index_records: &no_owed_index_records_section,
         failed_work: &host_failed_work_section,
         worktree_place: &no_worktree_place_section,
+        another_home_service: &no_another_home_service_section,
     };
     let (code, stdout, stderr) = exit_parts(doctor_action_with_sections(
         &git_context(),

@@ -104,6 +104,9 @@
 //!   the names one `git worktree add` creates.
 //! - `rule_name_description.rs`:
 //!   which branch and worktree names one command creates.
+//! - `policy_real_home.rs`:
+//!   the real-home policy:
+//!   a repository whose wrapper state lives under this account's home is refused from another home.
 //! - `the_answers_a_policy_gives.rs`:
 //!   nothing found,
 //!   one finding about the command,
@@ -230,6 +233,10 @@ pub(crate) mod policy_forced_push;
 /// The shallow-fetch policy:
 ///  a fetch or pull that would make a repository with linked worktrees shallow is refused.
 pub(crate) mod policy_shallow_fetch;
+
+/// The real-home policy:
+///  a repository whose wrapper state lives under this account's home is refused from another home.
+pub(crate) mod policy_real_home;
 
 /// The branch-worktree-only check.
 pub mod policy_branch_worktree;

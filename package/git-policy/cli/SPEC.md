@@ -153,6 +153,9 @@ and the opt-out of each:
 - `shallow-fetch`:
   `--no-enforce-shallow-fetch`,
   written directly after `fetch` or `pull`.
+- `real-home`:
+  `--no-enforce-real-home`,
+  written directly after the subcommand or before it.
 - Any shipped policy:
   the generic `--no-enforce-<policy-id>` of
   "Generic `--no-enforce-<policy-id>` escapes and the legacy safeguard aliases".
@@ -322,7 +325,7 @@ The optional policies (`markdown/autofix`,
 `name-description`,
 `worktree-place` and `forced-push`) run only where `monochromatic-git-policy-cli.config.jsonc` lists them.
 A no-config invocation therefore runs the built-ins only,
-`shallow-fetch` among them.
+`shallow-fetch` and `real-home` among them.
 
 The forbidden-strings scanner is linked into the executable and needs no separate installation.
 `mono/catalog-specifiers` links the `monochromatic-catalog-specifier` crate the same way
@@ -24047,6 +24050,38 @@ A refusal that comes from the object reader standing down names `shallow`,
 grafts,
 replaced objects or an unreadable `packed-refs`,
 whichever applies (issue 7298).
+
+### The real-home policy
+
+`real-home` refuses,
+at `pre-forward` and before any notice or commit path that could start the commit service,
+a command in a repository whose wrapper state lives under this account's home when this command's environment leads to
+another home
+(`src/running_every_check_in_order/the_built_in_policies/policy_real_home.rs`).
+It runs without being listed and accepts no options.
+The account's home is the password database's home of this account,
+and the repository's wrapper state is its worktree
+instance's journal,
+worktree note or socket under that home.
+The command's environment leads to another home when `HOME`,
+`XDG_STATE_HOME`,
+`XDG_CACHE_HOME`,
+`XDG_DATA_HOME` or `XDG_RUNTIME_DIR` names another folder than the account's;
+the account's standard session runtime folder (`/run/user/<uid>`) and its fallback folder (`.run` under its home) are
+this account's.
+A repository with no wrapper state under the account's home passes,
+as does a command outside a repository or with the account's own folders.
+The finding code is `other-home`,
+and its message names each variable that differs with the folder it names and the account's folder,
+the harm,
+two ways out (a throwaway repository,
+or the real Git by its path),
+and `--no-enforce-real-home`.
+`--no-enforce-real-home` directly after the subcommand or before it lets one command through.
+A commit refused this way is refused before its transaction makes the commit or starts its service.
+`doctor` also names each running commit service of this repository whose `HOME` is another one than this command's,
+with its process number,
+and changes nothing.
 
 ## Whole-sequence fixing
 

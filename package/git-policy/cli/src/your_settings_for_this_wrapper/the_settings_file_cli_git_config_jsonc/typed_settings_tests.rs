@@ -198,6 +198,7 @@ fn defaults_run_built_ins_only_with_incumbent_tuning() {
             PolicyId::AddExplicit,
             PolicyId::FinalNewline,
             PolicyId::ShallowFetch,
+            PolicyId::RealHome,
         ]
     );
     assert_eq!(defaults.policies, PolicyConfig::defaults());

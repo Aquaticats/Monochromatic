@@ -85,6 +85,9 @@ use crate::running_every_check_in_order::the_built_in_policies::policy_name_desc
 /// The shallow-fetch check,
 /// one policy of its own file.
 use crate::running_every_check_in_order::the_built_in_policies::policy_shallow_fetch::check_shallow_fetch;
+/// The real-home check,
+/// one policy of its own file.
+use crate::running_every_check_in_order::the_built_in_policies::policy_real_home::check_real_home;
 /// The forced-push check,
 /// one policy of its own file.
 use crate::running_every_check_in_order::the_built_in_policies::policy_forced_push::{
@@ -433,6 +436,13 @@ impl<F: RepositoryFacts> PolicyChecks for ShippedChecks<F> {
                     &mut self.facts,
                     forwarded.effective_word.as_slice(),
                     forwarded.decided_region.as_slice(),
+                    &mut self.notices,
+                );
+            }
+            PolicyId::RealHome => {
+                return check_real_home(
+                    &mut self.facts,
+                    self.environment.as_slice(),
                     &mut self.notices,
                 );
             }

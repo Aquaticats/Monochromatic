@@ -160,6 +160,7 @@ pub fn doctor_action(
         owed_index_records: &no_owed_index_records_section,
         failed_work: &no_failed_work_section,
         worktree_place: &no_worktree_place_section,
+        another_home_service: &no_another_home_service_section,
     };
     return match run_on_runtime(read_for_doctor(context, cwd)) {
         Ok(Ok(read)) => read.report(None, sections, None),
@@ -246,6 +247,9 @@ pub(crate) struct TheDoctorsSections<'a> {
     /// The registered worktrees outside the repository's place,
     /// which this report names and never moves.
     pub worktree_place: &'a dyn Fn(&CheckoutViewpoint<'_>) -> String,
+    /// The running commit services of this repository whose home differs from this command's,
+    /// which this report names with their process numbers and leaves running.
+    pub another_home_service: &'a dyn Fn(&CheckoutViewpoint<'_>) -> String,
 }
 
 /// What:
@@ -347,6 +351,22 @@ pub(crate) fn no_failed_work_section(_viewpoint: &CheckoutViewpoint<'_>) -> Stri
 }
 
 /// What:
+///  A service-with-another-home section that is always empty,
+///  for every caller that judges the report without reading the process table.
+/// Why:
+///   A control compares exact output,
+///  and its host holds no service of the repository it reports on,
+///  so the caller names this function where it wants none of those lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const noAnotherHomeServiceSection = (_viewpoint: CheckoutViewpoint) => '';
+/// ```
+pub(crate) fn no_another_home_service_section(_viewpoint: &CheckoutViewpoint<'_>) -> String {
+    return String::new();
+}
+
+/// What:
 ///  A worktree-place section that is always empty,
 ///  for every caller that judges the report without reading registered worktrees.
 /// Why:
@@ -395,6 +415,7 @@ pub async fn doctor_action_with_section(
         owed_index_records: &no_owed_index_records_section,
         failed_work: &no_failed_work_section,
         worktree_place: &no_worktree_place_section,
+        another_home_service: &no_another_home_service_section,
     };
     return match read_for_doctor(context, cwd).await {
         Ok(read) => read.report(home, sections, None),
@@ -557,13 +578,14 @@ impl DoctorRead {
                 location.common_directory.as_path(),
             );
         let notes: String = format!(
-            "{}{}{}{}{}{}",
+            "{}{}{}{}{}{}{}",
             render_notes(&findings),
             fsmonitor_said,
             (sections.owed_index_records)(&viewpoint),
             (sections.failed_work)(&viewpoint),
             queued_pushes,
-            kept_worktrees
+            kept_worktrees,
+            (sections.another_home_service)(&viewpoint)
         );
         // A report changes nothing, so the earlier release's names in this directory are read where they are and never moved
         // (`SPEC.md`, section Doctor): moving them is left to the commands that write there.
