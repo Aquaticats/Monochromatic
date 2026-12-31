@@ -9,7 +9,7 @@ import {
   mkdtempDisposable,
   readFile,
 } from 'node:fs/promises';
-import { join, resolve, } from 'node:path';
+import { join, resolve as resolvePath, } from 'node:path';
 
 import {
   describe,
@@ -67,8 +67,8 @@ function changeOf(paths: readonly string[],): Change {
     base: 'base-commit',
     head: 'head-commit',
     paths,
-    fileText: async function noText() {
-      return '';
+    textAt: async function noText() {
+      return ['', '',];
     },
   };
 }
@@ -88,8 +88,8 @@ function changeOf(paths: readonly string[],): Change {
 function changeNamingProgramOf(text: string,): Change {
   return {
     ...changeOf(['package/a/b/src/run.ts',],),
-    fileText: async function changedText() {
-      return text;
+    textAt: async function changedText() {
+      return [text, text,];
     },
   };
 }
@@ -252,7 +252,7 @@ await describe({
             const outputLine = red?.reasons.find((reason,) => reason.startsWith('whole output: ',),);
             expect(outputLine,).toBeDefined();
             if (outputLine === undefined) throw new Error('the whole output path was not printed',);
-            const outputPath = resolve(fixture.path, outputLine.slice('whole output: '.length,),);
+            const outputPath = resolvePath(fixture.path, outputLine.slice('whole output: '.length,),);
             expect(await readFile(outputPath, 'utf8',),).toContain('the line that says why the stand-in check went red',);
             expect(ran,).toEqual(['stand-in-green', 'stand-in-red',],);
           },
@@ -334,8 +334,8 @@ await describe({
                 };
               },
             },);
-            const deadline = new Promise<never>((_, reject) => {
-              const timer = setTimeout(() => {
+            const deadline = new Promise<never>(function deadlineOf(_resolve, reject,) {
+              const timer = setTimeout(function stopWaiting() {
                 reject(new Error('the first node check never saw the second start',),);
               }, OVERLAP_DEADLINE_MILLISECONDS,);
               timer.unref();
@@ -379,8 +379,7 @@ await describe({
                 const word = request.args.includes('//package/monorepo-task/core-exec:build',)
                   ? 'build'
                   : request.args[0] ?? '';
-                events.push(`start ${word}`,);
-                events.push(`end ${word}`,);
+                events.push(`start ${word}`, `end ${word}`,);
                 return {
                   status: SUCCESS_STATUS,
                   stdout: '',

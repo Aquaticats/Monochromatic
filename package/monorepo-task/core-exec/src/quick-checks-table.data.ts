@@ -26,7 +26,7 @@ export type Command = readonly string[];
 
  @example
  ```ts
- const change: Change = { base: 'a', head: 'b', paths: ['x.ts'], fileText };
+ const change: Change = { base: 'a', head: 'b', paths: ['x.ts'], textAt };
  ```
  */
 export type Change = {
@@ -43,9 +43,9 @@ export type Change = {
    */
   readonly paths: readonly string[];
   /**
-   The text of one file at one commit, or an empty string when that commit holds none.
+   The file's text at the base and at the head, in that order, or an empty string for one side that holds none.
    */
-  readonly fileText: (revision: string, path: string) => Promise<string>;
+  readonly textAt: (path: string) => Promise<readonly string[]>;
 };
 
 /**
@@ -70,7 +70,7 @@ export type QuickCheck = {
    */
   readonly runs:
     | readonly Command[]
-    | ((workflowTestFiles: () => Promise<readonly string[]>) => Promise<readonly Command[]>);
+      | ((workflowTestFiles: () => Promise<readonly string[]>) => Promise<readonly Command[]>);
   /**
    Whether the core-exec package is built once before the check starts, for a check that reads its built output.
    */
@@ -185,23 +185,29 @@ function unitTestCommand(file: string,): Command {
  */
 async function namesPodmanOrDocker(change: Change,): Promise<boolean> {
   /**
+   The changed paths.
+   */
+  const { paths, } = change;
+  /**
    Each changed path's answer.
    */
-  const found = await Promise.all(change.paths.map(async function namesProgram(path: string,): Promise<boolean> {
-    /**
-     The file's text at the base.
-     */
-    const oldText = await change.fileText(change.base, path,);
-    /**
-     The file's text at the head.
-     */
-    const newText = await change.fileText(change.head, path,);
-    /**
-     Both texts lowercased, so a program name written in any case is found.
-     */
-    const lower = `${oldText}\n${newText}`.toLowerCase();
-    return lower.includes('podman',) || lower.includes('docker',);
-  },),);
+  const found = await Promise.all(
+    paths.map(async function namesProgram(path: string,): Promise<boolean> {
+      /**
+       The file's text at the base and at the head.
+       */
+      const texts = await change.textAt(path,);
+      /**
+       Both texts joined.
+       */
+      const joined = texts.join('\n',);
+      /**
+       Both texts lowercased, so a program name written in any case is found.
+       */
+      const lower = joined.toLowerCase();
+      return lower.includes('podman',) || lower.includes('docker',);
+    },),
+  );
   return found.includes(true,);
 }
 
@@ -222,13 +228,17 @@ async function namesPodmanOrDocker(change: Change,): Promise<boolean> {
  */
 async function rustToolchainVersionChanged(change: Change,): Promise<boolean> {
   /**
+   The lock text at the base and at the head.
+   */
+  const texts = await change.textAt('chromapm.lock.json',);
+  /**
    The lock text at the base.
    */
-  const oldText = await change.fileText(change.base, 'chromapm.lock.json',);
+  const oldText = texts[0] ?? '';
   /**
    The lock text at the head.
    */
-  const newText = await change.fileText(change.head, 'chromapm.lock.json',);
+  const newText = texts[1] ?? '';
   if (oldText === newText) return false;
   try {
     return rustToolchainChannelFromLock(oldText,) !== rustToolchainChannelFromLock(newText,);

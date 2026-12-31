@@ -13,10 +13,13 @@ export type {
   Command,
   QuickCheck,
 } from './quick-checks-table.data.ts';
-export { runQuickChecks, selectQuickChecks, } from './quick-checks-before-main.ts';
+export {
+  runQuickChecks,
+  selectQuickChecks,
+} from './quick-checks-running.ts';
 export type {
   QuickCheckProgramResult,
   QuickCheckResult,
   RunProgram,
   RunProgramRequest,
-} from './quick-checks-before-main.ts';
+} from './quick-checks-running.ts';

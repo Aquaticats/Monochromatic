@@ -63,7 +63,7 @@ and nobody waits for one.
 `node package/monorepo-task/core-exec/src/quick-checks-before-main.ts` runs them,
 prints one line per check with its result and its seconds,
 names a check no changed file calls for as not needed,
-prints the lines that say why under a red check,
+prints the lines that say why and the path holding the whole output under a red check,
 and exits 1 when one is red.
 It compares the head with the merge base of `origin/main` and `HEAD` read from the checkout's own history,
 and it fetches nothing;
@@ -71,9 +71,13 @@ and it fetches nothing;
 Its table is `package/monorepo-task/core-exec/src/quick-checks-table.data.ts`,
 one row per check:
 a name,
-what in a change calls for it and what runs.
-A check the push-checks catalogue already chooses takes that catalogue's own reads and shared inputs;
+what in a change calls for it,
+and the command lines it runs as plain lists of words.
+A row names path patterns or a small function of the change,
+and the three rows the push-checks catalogue already describes read its paths and shared inputs;
 a red `main` adds one row there.
+The `node` command lines run at once,
+and the `pants` command lines run one after another in one chain beside them.
 
 - The repository linter over the changed static files and the workflow security check:
   the linter refuses what its rules refuse,
