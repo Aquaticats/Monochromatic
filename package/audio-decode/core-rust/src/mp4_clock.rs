@@ -42,8 +42,8 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ErrorKind } from 'node:os';
-/// // Throw new Error with a kind property set to InvalidData or Unsupported.
+/// // Built in, so there is nothing to import: a thrown Error with a `kind` of its own.
+/// throw Object.assign(new Error('zero MP4 clock rate'), { kind: 'InvalidData' });
 /// ```
 use std::io::{
     self,
