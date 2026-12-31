@@ -65,9 +65,22 @@ We could remove the workspace-level key and pass `--os=linux --cpu=x64` only in 
 This would shrink local `.pnpm` stores but requires every CI pipeline and Dockerfile to remember the flags,
 and local lockfile generation would still be platform-specific.
 
-**Deferred.
-** Revisit if pnpm ever stores platform variants in the lockfile
+**Deferred** for the install on a developer's computer.
+Revisit if pnpm ever stores platform variants in the lockfile
 automatically without downloading them to the local store.
+
+**Used on GitHub's machines since 2026-12-31**,
+beside the workspace-level key.
+Every job there installs through `.github/actions/pants-setup`,
+which passes the flags of its own machine,
+so no workflow has to remember them,
+and the lockfile stays portable.
+A job on Linux x64 then downloads 221 MB instead of 512 MB
+and has its setup in 22 to 24 seconds instead of 26 to 39
+(four jobs of each kind,
+2026-12-31).
+Keeping the package store in GitHub's cache saved nothing more:
+the restore took 11 to 17 seconds.
 
 ### 2. Generate lockfile from CI
 

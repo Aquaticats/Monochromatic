@@ -136,6 +136,7 @@ jobs:
       records: ${{ steps.plan.outputs.records }}
       checks-run: ${{ steps.plan.outputs.checks-run }}
       checks-failed: ${{ steps.plan.outputs.checks-failed }}
+      quick-runs: ${{ steps.plan.outputs.quick-runs }}
       check-build-logger-core-runs: ${{ steps.plan.outputs.check-build-logger-core-runs }}
       check-build-logger-core-since: ${{ steps.plan.outputs.check-build-logger-core-since }}
       check-build-logger-core-record: ${{ steps.plan.outputs.check-build-logger-core-record }}
@@ -673,6 +674,8 @@ jobs:
       queue: max
     name: quick checks
     needs: choose-checks
+# A run started by hand for other checks has none for this job, which then only set up a machine.
+    if: ${{ needs.choose-checks.outputs.quick-runs != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
 # The fetch of main's history leaves the file contents out, so Git asks for each when it is read and tries no such request again.
