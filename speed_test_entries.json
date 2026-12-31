@@ -92,9 +92,6 @@
       "reason": "its cost is the caller's: the speed test of package/advisor/claude-code-mcp runs through it."
     }
   },
-  "package/chromapm/cli": {
-    "test-still-to-be-written": "a command a person waits for; its speed test is still to be written."
-  },
   "package/claude-code-plugin/hook-type": {
     "nothing-takes-time": "it holds TypeScript type declarations only, so nothing in it runs."
   },
