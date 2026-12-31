@@ -18,7 +18,9 @@ one static constructor in the platform's init section
 `__DATA,__mod_init_func` on macOS,
 `.CRT$XCU` on Windows) creates one fresh folder and sets:
 
-- `HOME` and `USERPROFILE` to one empty folder inside it;
+- `HOME` and `USERPROFILE` to one empty folder inside it,
+  which on Windows holds an empty `Documents` folder,
+  because Windows and PowerShell ask for it and every account has one;
 - `XDG_CACHE_HOME`,
   `XDG_CONFIG_HOME`,
   `XDG_DATA_HOME`,

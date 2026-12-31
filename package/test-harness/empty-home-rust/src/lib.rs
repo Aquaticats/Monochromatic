@@ -344,6 +344,23 @@ const REAL_TOOL_VARIABLES: [(&str, &str); 2] =
 const WINDOWS_VARIABLES: [(&str, &str); 2] = [("APPDATA", "config"), ("LOCALAPPDATA", "cache")];
 
 /// What:
+///  On Windows,
+///  the folder inside the fresh home that Windows makes for every account.
+///  Its sibling is a home with nothing in it,
+///  which no Windows account has.
+/// Why:
+///  Windows answers where the documents of an account are only when that folder exists,
+///  and PowerShell keeps its profile there.
+///  In a home without it the question fails with "cannot find the file specified" (GitHub run 52987241503).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WINDOWS_DOCUMENTS_FOLDER = 'Documents';
+/// ```
+#[cfg(windows)]
+const WINDOWS_DOCUMENTS_FOLDER: &str = "Documents";
+
+/// What:
 ///  The exit status of a test process that could get no empty home.
 ///  Its siblings are 101 (a failed Rust test) and 1 (any failure),
 ///  which would not tell this end from those.
@@ -972,7 +989,18 @@ fn make_fresh_folders(root: &Path) -> bool {
         // ```
         make_private(folder.as_path());
     }
-    // What: `return true` answers that every folder exists and is empty.
+    // What: `root.join("home").join(WINDOWS_DOCUMENTS_FOLDER)` is the documents folder of the fresh home.
+    // Why:  every Windows account has it, and Windows names it only when it exists.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!mkdirSync(join(root, 'home', WINDOWS_DOCUMENTS_FOLDER))) return false;
+    // ```
+    #[cfg(windows)]
+    if fs::create_dir(root.join("home").join(WINDOWS_DOCUMENTS_FOLDER)).is_err() {
+        return false;
+    }
+    // What: `return true` answers that every folder exists and, but for that one, is empty.
     // Why:  the caller can now point the environment variables at them.
     //
     // In TS you'd write (pseudocode):
