@@ -888,7 +888,8 @@ fn bar_scopes(
 #[test]
 fn the_clocks_keep_their_line_at_twice_the_largest_audited_text_scale() {
     let failures = std::thread::spawn(move || {
-        let rendered = Rendered::new(NARROW_PX, TALL_PX);
+        // Twice the tall window keeps the deck in its place at this scale instead of the round button.
+        let rendered = Rendered::new(NARROW_PX, TALL_PX * 2);
         set_text_scale(&rendered.app, TALL_CLOCK_SCALE);
         settle();
         rendered.wait(200);
