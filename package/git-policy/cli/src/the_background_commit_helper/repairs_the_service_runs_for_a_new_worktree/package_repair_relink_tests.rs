@@ -39,6 +39,7 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::{
     RELINK_REFERENCE,
     RelinkEntry,
+    RelinkProof,
     SearchPathOfTheAdd,
     decode,
     encode,
@@ -86,6 +87,7 @@ fn entry(root: &Path) -> RelinkEntry {
         root: root.to_path_buf(),
         search_path: SearchPathOfTheAdd::NotRecorded,
         tools: vec![RelinkTool::Pnpm, RelinkTool::Toolchain],
+        proof: RelinkProof::LinkedWorktree,
     };
 }
 
@@ -134,19 +136,42 @@ fn both_tools_round_trip_through_the_payload() {
         SearchPathOfTheAdd::Unset,
         SearchPathOfTheAdd::Set(OsString::from("bin:/usr/bin:/bin")),
     ];
-    for search_path in answers {
-        let written: RelinkEntry = RelinkEntry {
-            root: PathBuf::from("/w/topic"),
-            search_path: search_path.clone(),
-            tools: vec![RelinkTool::Pnpm, RelinkTool::Toolchain],
-        };
-        let text: String = encode(&written).expect("the payload");
-        assert_eq!(
-            decode(text.as_str()).expect("the entry"),
-            written,
-            "{text} did not come back as it went"
-        );
+    let checkout =
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId::decode(
+            "131074:1763750400:123456789",
+        )
+        .expect("the checkout identity");
+    let repository =
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId::decode(
+            "131074:1763750401:123456790",
+        )
+        .expect("the repository identity");
+    let proofs: [RelinkProof; 2] = [
+        RelinkProof::LinkedWorktree,
+        RelinkProof::MainCheckout {
+            checkout,
+            repository,
+        },
+    ];
+    for proof in proofs {
+        for search_path in answers.clone() {
+            let written: RelinkEntry = RelinkEntry {
+                root: PathBuf::from("/w/topic"),
+                search_path: search_path.clone(),
+                tools: vec![RelinkTool::Pnpm, RelinkTool::Toolchain],
+                proof,
+            };
+            let text: String = encode(&written).expect("the payload");
+            assert_eq!(
+                decode(text.as_str()).expect("the entry"),
+                written,
+                "{text} did not come back as it went"
+            );
+        }
     }
+    let installed: RelinkEntry = decode("{\"root\":\"/w\",\"tools\":[\"pnpm\"]}")
+        .expect("a record written by the installed release decodes");
+    assert_eq!(installed.proof, RelinkProof::LinkedWorktree);
 }
 
 /// What:
@@ -165,6 +190,10 @@ fn a_payload_that_names_no_known_tool_is_refused() {
         "{\"root\":\"/w\",\"tools\":[7]}",
         "{\"tools\":[\"pnpm\"]}",
         "{\"root\":\"/w\"}",
+        "{\"root\":\"/w\",\"tools\":[\"pnpm\"],\"proof\":\"somewhere\"}",
+        "{\"root\":\"/w\",\"tools\":[\"pnpm\"],\"proof\":7}",
+        "{\"root\":\"/w\",\"tools\":[\"pnpm\"],\"proof\":\"main-checkout\"}",
+        "{\"root\":\"/w\",\"tools\":[\"pnpm\"],\"proof\":\"main-checkout\",\"checkoutIdentity\":\"broken\",\"repositoryIdentity\":\"1:2:3:4\"}",
         "[]",
         "{}",
         "not json",
@@ -176,7 +205,8 @@ fn a_payload_that_names_no_known_tool_is_refused() {
         encode(&RelinkEntry {
             root: PathBuf::from("/w"),
             search_path: SearchPathOfTheAdd::NotRecorded,
-            tools: Vec::new()
+            tools: Vec::new(),
+            proof: RelinkProof::LinkedWorktree,
         })
         .is_err(),
         "a relink of no tool is no work"
@@ -1072,6 +1102,7 @@ fn a_search_path_that_cannot_be_written_names_no_record() {
         root: destination.clone(),
         search_path: SearchPathOfTheAdd::Set(OsString::from("bin")),
         tools: vec![RelinkTool::Pnpm],
+        proof: RelinkProof::LinkedWorktree,
     };
     let start: Result<std::path::PathBuf, String> = Ok(root.clone());
     let recorded: Result<WorkItem, String> =
@@ -1109,6 +1140,7 @@ fn a_relative_search_path_is_recorded_against_the_adds_directory() {
         root: destination.clone(),
         search_path: SearchPathOfTheAdd::Set(OsString::from("bin")),
         tools: vec![RelinkTool::Pnpm],
+        proof: RelinkProof::LinkedWorktree,
     };
     let start: Result<std::path::PathBuf, String> = Ok(root.clone());
     let item: WorkItem =

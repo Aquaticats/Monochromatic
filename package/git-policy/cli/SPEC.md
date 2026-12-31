@@ -11636,6 +11636,10 @@ of which the two that rewrite link layouts in place are the service's work whene
   The record's object name is a digest of the worktree's path and the moment the add asked,
   so a worktree removed and added again at the same path never takes an earlier record's answer,
   whether that record settled or failed there.
+  The record also carries which worktree proof the service must use:
+  a linked worktree's pointer and registration,
+  or the main checkout's checkout and repository identities,
+  and a record written before that field existed is proved as a linked worktree.
 
 A relink record that failed for missing offline metadata before this online retry is recovered by the step in the
 [README](README.md#repairing-package-manager-state-in-a-new-worktree),
@@ -11721,9 +11725,17 @@ which is also where a command in the adding worktree reads it.
 
 What the service proves before it relinks:
 the record's payload and its repository field must name one directory,
-that directory's `.git` must name a registration under the repository's `worktrees`,
+and the proof its payload names must hold there.
+For a linked worktree that directory's `.git` must name a registration under the repository's `worktrees`,
 that registration's `gitdir` back-link must name the directory's own `.git` file,
 and its `commondir` must be this repository.
+For the main checkout the checkout directory and its `.git` folder must have the identities the record carries,
+which are those of the merge's checkout directory and the repository's Git directory,
+and the record's repository path must still name that `.git` folder;
+a replacement folder,
+a bare repository,
+and a `.git` folder of another repository therefore fail the proof.
+A record written before the proof field existed is proved as a linked worktree.
 The pointer is read without waiting for a writer,
 so a `.git` that is no regular file is refused at once instead of holding the round,
 and the directory is held open for the whole run,

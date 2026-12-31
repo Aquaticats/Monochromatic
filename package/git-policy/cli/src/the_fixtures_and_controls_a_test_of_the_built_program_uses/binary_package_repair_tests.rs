@@ -792,6 +792,7 @@ fn a_record_a_claim_takes_while_the_queue_is_read_is_still_counted() {
             search_path:
                 git_policy_cli::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::SearchPathOfTheAdd::Unset,
             tools: vec![monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_relink_here::RelinkTool::Pnpm],
+            proof: git_policy_cli::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::RelinkProof::LinkedWorktree,
         };
     let item: git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem =
         git_policy_cli::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_work_item::item_of(
@@ -1348,9 +1349,7 @@ fn a_merge_with_no_service_prints_the_manual_install_command() {
 /// const mainCheckout = repositoryWithNodeModules(fixture); const record = fakePnpm(fixture, 0);
 /// commitLockOnBranch(mainCheckout, 'lock-change'); commitMain(mainCheckout, 'main.txt'); return [mainCheckout, record];
 /// ```
-fn a_main_checkout_whose_branch_merges_a_lock_change(
-    fixture: &Fixture
-) -> (PathBuf, PathBuf) {
+fn a_main_checkout_whose_branch_merges_a_lock_change(fixture: &Fixture) -> (PathBuf, PathBuf) {
     let repo: PathBuf = repository_with_node_modules(fixture);
     let record: PathBuf = fake_pnpm(fixture, 0);
     git(
@@ -1496,11 +1495,7 @@ fn a_merge_in_the_main_checkout_that_moved_no_lock_queues_nothing() {
         repo.as_path(),
         &["commit", "--quiet", "--message=main"],
     );
-    let merged: Observed = run_wrapped(
-        &fixture,
-        repo.as_path(),
-        &["merge", "--no-edit", "topic"],
-    );
+    let merged: Observed = run_wrapped(&fixture, repo.as_path(), &["merge", "--no-edit", "topic"]);
     assert_eq!(merged.code, Some(0), "{}", stderr_of(&merged));
     let printed: String = stderr_of(&merged);
     assert!(

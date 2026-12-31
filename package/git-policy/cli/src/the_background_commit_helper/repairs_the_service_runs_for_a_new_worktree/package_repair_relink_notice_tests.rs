@@ -21,6 +21,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_relink_here::RelinkTool;
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::{
     RELINK_REFERENCE,
+    RelinkProof,
     SearchPathOfTheAdd,
 };
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_work_item::{
@@ -44,6 +45,7 @@ fn entry_rooted_at(worktree: &Path) -> RelinkEntry {
         root: worktree.to_path_buf(),
         search_path: SearchPathOfTheAdd::Unset,
         tools: vec![RelinkTool::Pnpm, RelinkTool::Toolchain],
+        proof: RelinkProof::LinkedWorktree,
     };
 }
 
@@ -193,6 +195,7 @@ fn a_relink_record_names_the_tools_it_asked_for() {
         root: worktree.clone(),
         search_path: SearchPathOfTheAdd::Unset,
         tools: vec![RelinkTool::Pnpm],
+        proof: RelinkProof::LinkedWorktree,
     };
     let item: WorkItem = item_of(
         root.as_path(),
