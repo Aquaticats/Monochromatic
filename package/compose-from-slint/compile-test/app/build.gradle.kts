@@ -90,7 +90,7 @@ android {
         compose = true
     }
     sourceSets {
-        getByName("main").kotlin.srcDir(generatedKotlinDir)
+        getByName("main").kotlin.srcDir("build/generated/kotlin")
     }
     testOptions {
         unitTests {
