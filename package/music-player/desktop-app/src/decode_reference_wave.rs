@@ -25,7 +25,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { AudioSpec } from "./decode";
+/// import type { AudioSpec } from "./decode.ts";
 /// ```
 use super::AudioSpec;
 /// What:

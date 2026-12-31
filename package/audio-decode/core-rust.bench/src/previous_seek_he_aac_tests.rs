@@ -21,7 +21,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import * as seek from "./previous_seek_he_aac";
+/// import * as seek from "./previous_seek_he_aac.ts";
 /// ```
 use super::*;
 

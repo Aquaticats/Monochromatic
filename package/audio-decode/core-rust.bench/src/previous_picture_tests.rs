@@ -18,7 +18,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { previous, current, Probe, compareTurns } from "./previous_picture";
+/// import { previous, current, Probe, compareTurns } from "./previous_picture.ts";
 /// ```
 use super::*;
 

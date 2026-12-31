@@ -23,7 +23,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import * as metadataSpeed from "./elementary_metadata_speed";
+/// import * as metadataSpeed from "./elementary_metadata_speed.ts";
 /// ```
 use super::*;
 

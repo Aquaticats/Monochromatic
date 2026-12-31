@@ -25,7 +25,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { PlayerError } from "./error";
+/// import { PlayerError } from "./error.ts";
 /// ```
 use crate::error::PlayerError;
 /// What:
@@ -53,8 +53,8 @@ use crate::error::PlayerError;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Opened, type Track } from "monochromatic_audio_decode/playback";
-/// import { type MediaSource, prepare } from "monochromatic_audio_decode/source";
+/// import { Opened, type Track } from "../../../../audio-decode/core-rust/src/playback.ts";
+/// import { type MediaSource, prepare } from "../../../../audio-decode/core-rust/src/source.ts";
 /// ```
 use monochromatic_audio_decode::{
     playback::{
@@ -77,7 +77,7 @@ use monochromatic_audio_decode::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { HeldFile } from "monochromatic_file_read_ahead";
+/// import type { HeldFile } from "../../../../file-read-ahead/core-rust/src/lib.ts";
 /// ```
 use monochromatic_file_read_ahead::HeldFile;
 /// What:
@@ -96,9 +96,9 @@ use monochromatic_file_read_ahead::HeldFile;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { openSync, FileHandle } from "node:fs";
+/// import { openSync } from "node:fs";
+/// import type { PathLike } from "node:fs";
 /// import type { Readable } from "node:stream";
-/// import { fileURLToPath } from "node:url";
 /// // Built in: file descriptors are plain numbers, and `Readable.from` wraps in-memory bytes.
 /// ```
 use std::{
@@ -971,7 +971,7 @@ pub(crate) fn self_test() -> bool {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import "./decode_seek_tests";
+/// // import "./decode_seek_tests.ts";
 /// ```
 #[cfg(test)]
 #[path = "decode_seek_tests.rs"]
@@ -985,7 +985,7 @@ mod seek_tests;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import "./decode_tests";
+/// // import "./decode_tests.ts";
 /// ```
 #[cfg(test)]
 #[path = "decode_tests.rs"]

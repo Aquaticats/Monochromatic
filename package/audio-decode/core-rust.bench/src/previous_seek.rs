@@ -21,7 +21,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { framesFromTicks, ticksFromFrames } from "./previous_clock";
+/// import { framesFromTicks, ticksFromFrames } from "./previous_clock.ts";
 /// ```
 use crate::previous_clock::{
     frames_from_ticks,
@@ -60,7 +60,7 @@ use std::io::Cursor;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { AudioDecoder, AudioDecoderOptions, Error, FormatReader, SeekMode, SeekTo, TrackType, Hint, MediaSourceStream, Packet, TimeBase, Timestamp } from "symphonia";
+/// // Built in: no Node equivalent; this control runs the Rust crate the previous player used.
 /// ```
 use symphonia::core::{
     codecs::audio::{
@@ -95,7 +95,7 @@ use symphonia::core::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { SeeksByFrame, dropBeforeThePlace, seekToBeforeThePlace } from "truepeak_core/seek_to_the_place";
+/// import { SeeksByFrame, dropBeforeThePlace, seekToBeforeThePlace } from "../../../music-player/truepeak-core/src/seek_to_the_place.ts";
 /// ```
 use truepeak_core::seek_to_the_place::{
     SeeksByFrame,
@@ -114,7 +114,7 @@ use truepeak_core::seek_to_the_place::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import * as heAac from "./previous_seek_he_aac";
+/// import * as heAac from "./previous_seek_he_aac.ts";
 /// ```
 #[path = "previous_seek_he_aac.rs"]
 mod he_aac;

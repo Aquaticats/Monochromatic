@@ -25,7 +25,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Previous, framesFromTicks, seekToBeforeThePlace } from "./previous_seek";
+/// import { Previous, framesFromTicks, seekToBeforeThePlace } from "./previous_seek.ts";
 /// ```
 use super::{
     Previous,
@@ -43,7 +43,7 @@ use super::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { CANDIDATE, compareTurns } from "./compare_playback_cost";
+/// import { CANDIDATE, compareTurns } from "./compare_playback_cost.ts";
 /// ```
 use crate::compare_playback_cost::{
     CANDIDATE,
@@ -64,7 +64,7 @@ use crate::compare_playback_cost::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { AudioSpecificConfig, Decoder, Ps, Sbr } from "aac-decoder";
+/// // Built in: no Node equivalent; this control runs the Rust crate the previous player used.
 /// ```
 use aac_decoder::{
     AudioSpecificConfig,
@@ -84,7 +84,7 @@ use aac_decoder::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Access, Opened, Track } from "monochromatic_audio_decode/playback";
+/// import { Access, Opened, Track } from "../../../audio-decode/core-rust/src/playback.ts";
 /// ```
 use monochromatic_audio_decode::playback::{
     Access,
@@ -99,7 +99,7 @@ use monochromatic_audio_decode::playback::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { TakeATurn } from "monochromatic_speed_comparison_in_turns/taking_turns";
+/// import type { TakeATurn } from "../../../speed-comparison-in-turns/core-rust/src/taking_turns.ts";
 /// ```
 use monochromatic_speed_comparison_in_turns::taking_turns::TakeATurn;
 /// What:
@@ -136,7 +136,7 @@ use std::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { TrackType, Hint, MediaSourceStream } from "symphonia";
+/// // Built in: no Node equivalent; this control runs the Rust crate the previous player used.
 /// ```
 use symphonia::core::{
     formats::{
@@ -682,7 +682,7 @@ impl TakeATurn for Jumps {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import "./previous_seek_he_aac_tests"; // tests only
+/// // import "./previous_seek_he_aac_tests.ts"; // tests only
 /// ```
 #[cfg(test)]
 #[path = "previous_seek_he_aac_tests.rs"]

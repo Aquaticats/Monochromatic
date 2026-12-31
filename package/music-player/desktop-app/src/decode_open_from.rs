@@ -18,7 +18,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { Source } from "./decode";
+/// import type { Source } from "./decode.ts";
 /// ```
 use super::Source;
 /// What:
@@ -33,7 +33,7 @@ use super::Source;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { PlayerError } from "./error";
+/// import { PlayerError } from "./error.ts";
 /// ```
 use crate::error::PlayerError;
 /// What:
@@ -55,8 +55,8 @@ use crate::error::PlayerError;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Access, Opened } from "monochromatic_audio_decode/playback";
-/// import { type MediaSource, prepare } from "monochromatic_audio_decode/source";
+/// import { Access, Opened } from "../../../audio-decode/core-rust/src/playback.ts";
+/// import { type MediaSource, prepare } from "../../../audio-decode/core-rust/src/source.ts";
 /// ```
 use monochromatic_audio_decode::{
     playback::{
@@ -79,7 +79,7 @@ use monochromatic_audio_decode::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { HeldFile } from "monochromatic_file_read_ahead";
+/// import type { HeldFile } from "../../../file-read-ahead/core-rust/src/lib.ts";
 /// ```
 use monochromatic_file_read_ahead::HeldFile;
 /// What:

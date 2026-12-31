@@ -24,7 +24,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { matroska, mp4, type MediaSource } from "monochromatic_audio_decode";
+/// import { matroska, mp4, type MediaSource } from "../../../audio-decode/core-rust/src/lib.ts";
 /// ```
 use monochromatic_audio_decode::{
     matroska,
@@ -44,7 +44,7 @@ use monochromatic_audio_decode::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type HeldFile, pictureRoom } from "monochromatic_file_read_ahead";
+/// import { type HeldFile, pictureRoom } from "../../../file-read-ahead/core-rust/src/lib.ts";
 /// ```
 use monochromatic_file_read_ahead::{
     HeldFile,
@@ -68,8 +68,8 @@ use monochromatic_file_read_ahead::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { Readable, Seekable } from "./streams";
-/// // Built in: Error and its `code`/`kind` property.
+/// import type { Readable } from "node:stream";
+/// // Built in: Error and its `code`/`kind` property, and a Readable with `seek` stands for Rust's Seek.
 /// ```
 use std::io::{
     self,

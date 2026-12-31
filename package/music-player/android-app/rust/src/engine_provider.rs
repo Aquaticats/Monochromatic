@@ -24,7 +24,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { MediaSource } from "monochromatic_audio_decode/source";
+/// import type { MediaSource } from "../../../../audio-decode/core-rust/src/source.ts";
 /// ```
 use monochromatic_audio_decode::source::MediaSource;
 
@@ -80,10 +80,9 @@ use monochromatic_audio_decode::source::MediaSource;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { File } from "node:fs";
-/// import { ErrorKind } from "./errors";
-/// import type { Read, Seek } from "./streams";
-/// // Built in: Node's `FileHandle.fd` is the raw descriptor, and `node:net` has socket pairs.
+/// import { openSync } from "node:fs";
+/// import type { Readable } from "node:stream";
+/// // Built in: `openSync` returns a numeric descriptor, `Error` carries a `kind`, and `node:net` sockets stand in for the pair.
 /// ```
 use std::{
     fs::File,

@@ -18,7 +18,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { CHANNELS, FRAMES, PACKET } from "./aiff_speed_tests";
+/// import { CHANNELS, FRAMES, PACKET } from "./aiff_speed_tests.ts";
 /// ```
 use super::{
     CHANNELS,
@@ -35,7 +35,7 @@ use super::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { compareTurns } from "./compare_playback_cost";
+/// import { compareTurns } from "./compare_playback_cost.ts";
 /// ```
 use crate::compare_playback_cost::compare_turns;
 /// What:
@@ -49,7 +49,7 @@ use crate::compare_playback_cost::compare_turns;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Access, Opened } from "monochromatic_audio_decode/playback";
+/// import { Access, Opened } from "../../../audio-decode/core-rust/src/playback.ts";
 /// ```
 use monochromatic_audio_decode::playback::{
     Access,
@@ -66,7 +66,7 @@ use monochromatic_audio_decode::playback::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { TakeATurn } from "monochromatic_speed_comparison_in_turns/taking_turns";
+/// import type { TakeATurn } from "../../../speed-comparison-in-turns/core-rust/src/taking_turns.ts";
 /// ```
 use monochromatic_speed_comparison_in_turns::taking_turns::TakeATurn;
 /// What:
@@ -121,7 +121,7 @@ use std::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { AudioDecoderOptions, TrackType, Hint, MediaSource, MediaSourceStream } from "symphonia";
+/// // Built in: no Node equivalent; this control runs the Rust crate the previous player used.
 /// ```
 use symphonia::core::{
     codecs::audio::AudioDecoderOptions,
@@ -143,7 +143,7 @@ use symphonia::core::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { TruePeakMeter } from "truepeak_core";
+/// import { TruePeakMeter } from "../../../music-player/truepeak-core/src/lib.ts";
 /// ```
 use truepeak_core::TruePeakMeter;
 

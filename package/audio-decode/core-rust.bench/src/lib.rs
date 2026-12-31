@@ -26,7 +26,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import "./compare_playback_cost"; // tests only
+/// // import "./compare_playback_cost.ts"; // tests only
 /// ```
 #[cfg(test)]
 mod compare_playback_cost;
@@ -145,7 +145,7 @@ mod matroska_tests;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import "./previous_seek"; // tests only
+/// // import "./previous_seek.ts"; // tests only
 /// ```
 #[cfg(test)]
 mod previous_seek;
@@ -189,7 +189,7 @@ mod adpcm_speed_tests;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import "./aiff_speed_tests"; // tests only
+/// // import "./aiff_speed_tests.ts"; // tests only
 /// ```
 #[cfg(test)]
 mod aiff_speed_tests;
@@ -233,7 +233,7 @@ mod elementary_speed_tests;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import "./previous_clock"; // tests only
+/// // import "./previous_clock.ts"; // tests only
 /// ```
 #[cfg(test)]
 mod previous_clock;

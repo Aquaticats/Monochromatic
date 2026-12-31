@@ -6,7 +6,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! export function open(path: string): Source;
-//! export type { AudioSpec } from "truepeak-core";
+//! export type { AudioSpec } from "../../../music-player/truepeak-core/src/source.ts";
 //! ```
 
 /// What:
@@ -22,8 +22,8 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import "./decode_ffmpeg"; // tests only
-/// // import "./decode_ffmpeg_lookup"; // tests only
+/// // import "./decode_ffmpeg.ts"; // tests only
+/// // import "./decode_ffmpeg_lookup.ts"; // tests only
 /// ```
 #[cfg(test)]
 #[path = "decode_ffmpeg.rs"]
@@ -36,7 +36,7 @@ mod ffmpeg;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import "./decode_ffmpeg_lookup"; // tests only
+/// // import "./decode_ffmpeg_lookup.ts"; // tests only
 /// ```
 #[cfg(test)]
 #[path = "decode_ffmpeg_lookup.rs"]
@@ -53,7 +53,7 @@ mod lookup;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import "./decode_heard";
+/// import "./decode_heard.ts";
 /// ```
 #[path = "decode_heard.rs"]
 mod heard;
@@ -65,7 +65,7 @@ mod heard;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import * as openFrom from "./decode_open_from";
+/// import * as openFrom from "./decode_open_from.ts";
 /// ```
 #[path = "decode_open_from.rs"]
 mod open_from;
@@ -82,7 +82,7 @@ mod open_from;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { PlayerError } from "./error";
+/// import { PlayerError } from "./error.ts";
 /// ```
 use crate::error::PlayerError;
 /// What:
@@ -93,7 +93,7 @@ use crate::error::PlayerError;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { openHeard } from "./decode_heard";
+/// export { openHeard } from "./decode_heard.ts";
 /// ```
 #[cfg(test)]
 pub(crate) use heard::open_heard;
@@ -106,7 +106,7 @@ pub(crate) use heard::open_heard;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { openHeardInterruptible } from "./decode_heard";
+/// export { openHeardInterruptible } from "./decode_heard.ts";
 /// ```
 pub(crate) use heard::open_heard_interruptible;
 /// What:
@@ -122,7 +122,7 @@ pub(crate) use heard::open_heard_interruptible;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Readiness } from "monochromatic_file_read_ahead";
+/// import { Readiness } from "../../../file-read-ahead/core-rust/src/lib.ts";
 /// ```
 use monochromatic_file_read_ahead::Readiness;
 /// What:
@@ -135,7 +135,7 @@ use monochromatic_file_read_ahead::Readiness;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { limitPictureRoomOfHeld } from "./decode_open_from";
+/// export { limitPictureRoomOfHeld } from "./decode_open_from.ts";
 /// ```
 pub(crate) use open_from::limit_picture_room_of_held;
 /// What:
@@ -146,7 +146,7 @@ pub(crate) use open_from::limit_picture_room_of_held;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { openFrom } from "./decode_open_from";
+/// import { openFrom } from "./decode_open_from.ts";
 /// ```
 use open_from::open_from;
 /// What:
@@ -184,7 +184,7 @@ use std::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export type { AudioSpec } from "truepeak-core";
+/// export type { AudioSpec } from "../../../music-player/truepeak-core/src/source.ts";
 /// ```
 pub use truepeak_core::AudioSpec;
 
@@ -529,7 +529,7 @@ fn matroska_tick_frames(rate: u32) -> usize {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import "./decode_he_aac_tests"; // tests only
+/// // import "./decode_he_aac_tests.ts"; // tests only
 /// ```
 #[cfg(test)]
 #[path = "decode_he_aac_tests.rs"]
@@ -541,7 +541,7 @@ mod he_aac_tests;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import "./decode_mended_files_tests"; // tests only
+/// // import "./decode_mended_files_tests.ts"; // tests only
 /// ```
 #[cfg(test)]
 #[path = "decode_mended_files_tests.rs"]
@@ -553,7 +553,7 @@ mod mended_files_tests;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import "./decode_seek_tests"; // tests only
+/// // import "./decode_seek_tests.ts"; // tests only
 /// ```
 #[cfg(test)]
 #[path = "decode_seek_tests.rs"]
@@ -565,7 +565,7 @@ mod seek_tests;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import "./decode_tests"; // tests only
+/// // import "./decode_tests.ts"; // tests only
 /// ```
 #[cfg(test)]
 #[path = "decode_tests.rs"]

@@ -14,7 +14,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { compareTurns } from "./compare_playback_cost";
+/// import { compareTurns } from "./compare_playback_cost.ts";
 /// ```
 use crate::compare_playback_cost::compare_turns;
 /// What:
@@ -28,7 +28,7 @@ use crate::compare_playback_cost::compare_turns;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { matroska, mp4 } from "monochromatic_audio_decode";
+/// import { matroska, mp4 } from "../../../audio-decode/core-rust/src/lib.ts";
 /// ```
 use monochromatic_audio_decode::{
     matroska,
@@ -42,7 +42,7 @@ use monochromatic_audio_decode::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { TakeATurn } from "monochromatic_speed_comparison_in_turns/taking_turns";
+/// import type { TakeATurn } from "../../../speed-comparison-in-turns/core-rust/src/taking_turns.ts";
 /// ```
 use monochromatic_speed_comparison_in_turns::taking_turns::TakeATurn;
 /// What:
@@ -91,7 +91,7 @@ use std::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { CodecParameters, VideoCodecId, CODEC_ID_MJPEG, FourCc, TrackType, Hint, MediaSourceStream } from "symphonia";
+/// // Built in: no Node equivalent; this control runs the Rust crate the previous player used.
 /// ```
 use symphonia::core::{
     codecs::{
@@ -447,7 +447,7 @@ impl TakeATurn for Probe<'_> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import "./previous_picture_tests"; // tests only
+/// // import "./previous_picture_tests.ts"; // tests only
 /// ```
 #[cfg(test)]
 #[path = "previous_picture_tests.rs"]

@@ -13,7 +13,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import * as provider from "./engine_provider";
+/// import * as provider from "./engine_provider.ts";
 /// ```
 use super::*;
 /// What:
@@ -26,7 +26,7 @@ use super::*;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { Writable } from "./streams";
+/// import type { Writable } from "node:stream";
 /// // Built in: Node's socket descriptor is an owned handle.
 /// ```
 use std::{
