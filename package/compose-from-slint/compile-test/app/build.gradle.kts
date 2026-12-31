@@ -1,3 +1,13 @@
+import javax.inject.Inject
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.Directory
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.TaskAction
+import org.gradle.process.ExecOperations
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 // What:     The plugins that compile the generated Kotlin with Compose and host its Robolectric tests.
@@ -33,25 +43,29 @@ val generatorBinary: Provider<String> = providers.gradleProperty("composeFromSli
 // ```
 val generatedKotlinDir: Provider<Directory> = layout.buildDirectory.dir("generated/kotlin")
 
-// What:     `generateKotlin` runs the generator on OpenPill and the package's four examples.
-// Why:      compiling the result is the test that the generated Kotlin is accepted by the Kotlin compiler.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const generateKotlin = task("generateKotlin", () => { for (const file of fixtures) exec(generator, ...); });
-// ```
-val generateKotlin: TaskProvider<Exec> = tasks.register<Exec>("generateKotlin") {
-    // Every example `.slint` file and the generator binary are inputs of this generation.
-    val exampleFolder = layout.projectDirectory.dir("../../cli/example")
-    inputs.dir(exampleFolder)
-    inputs.property("generator", generatorBinary)
-    outputs.dir(generatedKotlinDir)
-    doFirst {
-        // Clear the previous generated folder so stale files never compile.
-        val output = generatedKotlinDir.get().asFile
+/** Runs compose-from-slint on OpenPill and the package's four examples. */
+abstract class GenerateKotlinTask @Inject constructor(
+    private val execOperations: ExecOperations,
+) : DefaultTask() {
+    /** Built compose-from-slint executable. */
+    @get:Input
+    abstract val generator: Property<String>
+
+    /** Folder holding the example `.slint` files. */
+    @get:InputDirectory
+    abstract val exampleFolder: DirectoryProperty
+
+    /** Folder receiving generated window files and support files. */
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    /** Clears the output and generates every example into one package. */
+    @TaskAction
+    fun generate() {
+        val output = outputDirectory.get().asFile
         output.deleteRecursively()
         output.mkdirs()
-        // Generate each fixture into the same package, one invocation per `.slint` file.
+        val examples = exampleFolder.get().asFile
         val files = listOf(
             "open_pill.slint" to "OpenPill",
             "one_rectangle.slint" to "*",
@@ -60,21 +74,31 @@ val generateKotlin: TaskProvider<Exec> = tasks.register<Exec>("generateKotlin") 
             "child_component.slint" to "*",
         )
         for ((name, component) in files) {
-            // Each generator run writes its window file and the shared support files into the output folder.
-            val command = listOf(
-                generatorBinary.get(),
-                "--slint-file", exampleFolder.file(name).asFile.absolutePath,
-                "--component", component,
-                "--kotlin-package", "dev.monochromatic.composeslints.screens",
-                "--output-folder", output.absolutePath,
-            )
-            val process = ProcessBuilder(command).inheritIO().start()
-            val status = process.waitFor()
-            if (status != 0) {
-                throw GradleException("compose-from-slint failed for $name with status $status")
+            execOperations.exec {
+                commandLine(
+                    generator.get(),
+                    "--slint-file", File(examples, name).absolutePath,
+                    "--component", component,
+                    "--kotlin-package", "dev.monochromatic.composeslints.screens",
+                    "--output-folder", output.absolutePath,
+                )
             }
         }
     }
+}
+
+// What:     `generateKotlin` runs the generator on OpenPill and the package's four examples.
+// Why:      compiling the result is the test that the generated Kotlin is accepted by the Kotlin compiler.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const generateKotlin = task("generateKotlin", () => { for (const file of fixtures) exec(generator, ...); });
+// ```
+val generateKotlin: TaskProvider<GenerateKotlinTask> = tasks.register<GenerateKotlinTask>("generateKotlin") {
+    // Every example `.slint` file and the generator binary are inputs of this generation.
+    exampleFolder.set(layout.projectDirectory.dir("../../cli/example"))
+    generator.set(generatorBinary)
+    outputDirectory.set(generatedKotlinDir)
 }
 
 android {
