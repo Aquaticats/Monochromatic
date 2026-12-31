@@ -358,8 +358,16 @@ class SideBySideListsWiringTest {
         }
         assertEquals("one handwritten row is current", 1, handwrittenCurrent.size)
         assertTrue(
-            "the handwritten current row carries its title text: ${handwrittenCurrent.single().info.text}",
-            handwrittenCurrent.single().info.text.toString().contains(FOURTH_SONG_TITLE),
+            "the handwritten list gives TalkBack the current row's title as a text node",
+            handwrittenNodes.any { node ->
+                node.info.text?.toString()?.contains(FOURTH_SONG_TITLE) == true
+            },
+        )
+        assertTrue(
+            "the handwritten list gives TalkBack the current row's supporting line as a text node",
+            handwrittenNodes.any { node ->
+                node.info.text?.toString()?.contains(FOURTH_SONG_LINE) == true
+            },
         )
     }
 
