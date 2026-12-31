@@ -23,6 +23,21 @@
 #[path = "../a_search_path_without_an_installed_async_prompt/mod.rs"]
 mod a_search_path_without_an_installed_async_prompt;
 
+/// Import the hang limit every test of this repository waits under.
+/// What:
+/// `monochromatic_waiting_in_tests` is this repository's own library for tests that wait.
+/// `A_HANG` is how long a test waits for something that has to come before it says that it never came.
+/// Why:
+/// The waits here are for real shells and processes,
+/// and on a busy computer PowerShell alone took longer than the ten seconds these tests once gave it.
+/// A test that passes never waits longer than it has to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { A_HANG } from '../../../waiting-in-tests/core-rust/src/lib.ts';
+/// ```
+use monochromatic_waiting_in_tests::A_HANG;
+
 /// Import the file functions.
 /// What:
 /// `fs` makes folders,
@@ -925,7 +940,7 @@ impl InteractiveBash {
     pub fn finish(mut self) -> Vec<u8> {
         // Asking bash to exit closes the shell and its liveness pipe.
         self.send_line("exit");
-        let deadline: Instant = Instant::now() + Duration::from_secs(3);
+        let deadline: Instant = Instant::now() + A_HANG;
         let mut exited: bool = false;
         while Instant::now() < deadline {
             match self.child.try_wait() {
