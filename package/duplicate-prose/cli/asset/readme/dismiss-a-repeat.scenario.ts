@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell in the sample repository.
- */
-const PROMPT = 'recorder@recording:~/Projects/shop$ ';
-
-/**
  What the recorder types and waits for.
  */
 const scenario: Scenario = {
@@ -55,8 +50,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -69,8 +63,7 @@ const scenario: Scenario = {
       label: 'statement the other document repeats',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the first report',
     },
     {
@@ -78,8 +71,7 @@ const scenario: Scenario = {
       text: "echo '777fa8e6a917 # kept on purpose' >> duplicate-prose.ignore.txt",
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the dismissal',
     },
     {
@@ -92,8 +84,7 @@ const scenario: Scenario = {
       label: 'summary with the dismissal',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the second report',
       readingPauseMs: 3_000,
     },

@@ -17,25 +17,101 @@ and points Node's `fetch` at it through the loopback proxy.
 
 Search the web and get one JSONL line per stand-in result:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/search-fetch/cli/asset/readme/search-web.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/search-fetch/cli/asset/readme/search-web-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/search-web-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/search-web-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/search-web-still-light.svg">
-<img src="asset/readme/search-web-animated-light.svg" width="1024" height="244" alt="Terminal recording: search-fetch search returns stand-in sample results as JSONL.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/search-web-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/search-web-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/search-web-in-zsh-still-light.svg">
+<img src="asset/readme/search-web-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: search-fetch search returns stand-in sample results as JSONL.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/search-fetch/cli/asset/readme/search-web-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/search-web-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/search-web-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/search-web-in-bash-still-light.svg">
+<img src="asset/readme/search-web-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: search-fetch search returns stand-in sample results as JSONL.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/search-fetch/cli/asset/readme/search-web-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/search-web-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/search-web-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/search-web-in-fish-still-light.svg">
+<img src="asset/readme/search-web-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: search-fetch search returns stand-in sample results as JSONL.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/search-fetch/cli/asset/readme/search-web-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/search-web-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/search-web-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/search-web-in-pwsh-still-light.svg">
+<img src="asset/readme/search-web-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: search-fetch search returns stand-in sample results as JSONL.">
+</picture>
+</a>
+
+</details>
 
 Fetch a known URL and get the stand-in page as markdown:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/search-fetch/cli/asset/readme/fetch-page.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/search-fetch/cli/asset/readme/fetch-page-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/fetch-page-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/fetch-page-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/fetch-page-still-light.svg">
-<img src="asset/readme/fetch-page-animated-light.svg" width="1024" height="288" alt="Terminal recording: search-fetch fetch prints the stand-in sample deploy checklist as markdown.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/fetch-page-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/fetch-page-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/fetch-page-in-zsh-still-light.svg">
+<img src="asset/readme/fetch-page-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: search-fetch fetch prints the stand-in sample deploy checklist as markdown.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/search-fetch/cli/asset/readme/fetch-page-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/fetch-page-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/fetch-page-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/fetch-page-in-bash-still-light.svg">
+<img src="asset/readme/fetch-page-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: search-fetch fetch prints the stand-in sample deploy checklist as markdown.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/search-fetch/cli/asset/readme/fetch-page-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/fetch-page-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/fetch-page-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/fetch-page-in-fish-still-light.svg">
+<img src="asset/readme/fetch-page-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: search-fetch fetch prints the stand-in sample deploy checklist as markdown.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/search-fetch/cli/asset/readme/fetch-page-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/fetch-page-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/fetch-page-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/fetch-page-in-pwsh-still-light.svg">
+<img src="asset/readme/fetch-page-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: search-fetch fetch prints the stand-in sample deploy checklist as markdown.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.

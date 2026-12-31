@@ -57,7 +57,7 @@ Put the recording at `package/<path>/asset/readme/<name>.cast` on `main`,
 then link the page with its repository-relative path in the `recording` query parameter:
 
 ```md
-[Watch the recording](https://aquaticats.github.io/Monochromatic/?recording=package/page-weight/cli/asset/readme/weigh-built-site.cast)
+[Watch the recording](https://aquaticats.github.io/Monochromatic/?recording=package/page-weight/cli/asset/readme/weigh-built-site-in-zsh.cast)
 ```
 
 The path check is a linear scan over these rules:

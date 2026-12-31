@@ -7,14 +7,52 @@ processes custom `@mixin`/`@apply` syntax into expanded CSS.
 
 Run `build-css` on an entry stylesheet and read the bundle it writes:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/css/cli/asset/readme/bundle-imports-and-mixins.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/css/cli/asset/readme/bundle-imports-and-mixins-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/bundle-imports-and-mixins-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/bundle-imports-and-mixins-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/bundle-imports-and-mixins-still-light.svg">
-<img src="asset/readme/bundle-imports-and-mixins-animated-light.svg" width="1284" height="442" alt="Terminal recording: build-css builds src/main.css into dist/bundle.css after cat shows its input files, inlining src/theme.css and expanding mixins, then cat shows the bundled CSS.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/bundle-imports-and-mixins-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/bundle-imports-and-mixins-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/bundle-imports-and-mixins-in-zsh-still-light.svg">
+<img src="asset/readme/bundle-imports-and-mixins-in-zsh-animated-light.svg" width="1284" alt="Terminal recording: build-css builds src/main.css into dist/bundle.css after cat shows its input files, inlining src/theme.css and expanding mixins, then cat shows the bundled CSS.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/css/cli/asset/readme/bundle-imports-and-mixins-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/bundle-imports-and-mixins-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/bundle-imports-and-mixins-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/bundle-imports-and-mixins-in-bash-still-light.svg">
+<img src="asset/readme/bundle-imports-and-mixins-in-bash-animated-light.svg" width="1284" alt="Terminal recording in bash: build-css builds src/main.css into dist/bundle.css after cat shows its input files, inlining src/theme.css and expanding mixins, then cat shows the bundled CSS.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/css/cli/asset/readme/bundle-imports-and-mixins-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/bundle-imports-and-mixins-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/bundle-imports-and-mixins-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/bundle-imports-and-mixins-in-fish-still-light.svg">
+<img src="asset/readme/bundle-imports-and-mixins-in-fish-animated-light.svg" width="1284" alt="Terminal recording in fish: build-css builds src/main.css into dist/bundle.css after cat shows its input files, inlining src/theme.css and expanding mixins, then cat shows the bundled CSS.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/css/cli/asset/readme/bundle-imports-and-mixins-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/bundle-imports-and-mixins-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/bundle-imports-and-mixins-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/bundle-imports-and-mixins-in-pwsh-still-light.svg">
+<img src="asset/readme/bundle-imports-and-mixins-in-pwsh-animated-light.svg" width="1284" alt="Terminal recording in PowerShell: build-css builds src/main.css into dist/bundle.css after cat shows its input files, inlining src/theme.css and expanding mixins, then cat shows the bundled CSS.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
@@ -22,25 +60,101 @@ seek and copy the text.
 Imports from a package through its `exports` map keep their layer condition
 and expand mixins:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/css/cli/asset/readme/import-from-package.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/css/cli/asset/readme/import-from-package-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/import-from-package-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/import-from-package-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/import-from-package-still-light.svg">
-<img src="asset/readme/import-from-package-animated-light.svg" width="694" height="640" alt="Terminal recording: build-css shows its input files with cat, then builds src/main.css into dist/bundle.css importing CSS from the tokens package through its exports map, keeping the layer condition and expanding mixins, and cat shows the bundle.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/import-from-package-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/import-from-package-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/import-from-package-in-zsh-still-light.svg">
+<img src="asset/readme/import-from-package-in-zsh-animated-light.svg" width="694" alt="Terminal recording: build-css shows its input files with cat, then builds src/main.css into dist/bundle.css importing CSS from the tokens package through its exports map, keeping the layer condition and expanding mixins, and cat shows the bundle.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/css/cli/asset/readme/import-from-package-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/import-from-package-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/import-from-package-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/import-from-package-in-bash-still-light.svg">
+<img src="asset/readme/import-from-package-in-bash-animated-light.svg" width="694" alt="Terminal recording in bash: build-css shows its input files with cat, then builds src/main.css into dist/bundle.css importing CSS from the tokens package through its exports map, keeping the layer condition and expanding mixins, and cat shows the bundle.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/css/cli/asset/readme/import-from-package-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/import-from-package-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/import-from-package-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/import-from-package-in-fish-still-light.svg">
+<img src="asset/readme/import-from-package-in-fish-animated-light.svg" width="694" alt="Terminal recording in fish: build-css shows its input files with cat, then builds src/main.css into dist/bundle.css importing CSS from the tokens package through its exports map, keeping the layer condition and expanding mixins, and cat shows the bundle.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/css/cli/asset/readme/import-from-package-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/import-from-package-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/import-from-package-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/import-from-package-in-pwsh-still-light.svg">
+<img src="asset/readme/import-from-package-in-pwsh-animated-light.svg" width="694" alt="Terminal recording in PowerShell: build-css shows its input files with cat, then builds src/main.css into dist/bundle.css importing CSS from the tokens package through its exports map, keeping the layer condition and expanding mixins, and cat shows the bundle.">
+</picture>
+</a>
+
+</details>
 
 A circular mixin reference is refused with the chain that names it:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/css/cli/asset/readme/circular-mixin-error.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/css/cli/asset/readme/circular-mixin-error-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/circular-mixin-error-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/circular-mixin-error-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/circular-mixin-error-still-light.svg">
-<img src="asset/readme/circular-mixin-error-animated-light.svg" width="844" height="442" alt="Terminal recording: build-css shows src/cycle.css with cat, then refuses its circular mixin reference after printing part of its minified source, and the error message names the chain --a -&gt; --b -&gt; --a.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/circular-mixin-error-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/circular-mixin-error-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/circular-mixin-error-in-zsh-still-light.svg">
+<img src="asset/readme/circular-mixin-error-in-zsh-animated-light.svg" width="844" alt="Terminal recording: build-css shows src/cycle.css with cat, then refuses its circular mixin reference after printing part of its minified source, and the error message names the chain --a -&gt; --b -&gt; --a.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/css/cli/asset/readme/circular-mixin-error-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/circular-mixin-error-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/circular-mixin-error-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/circular-mixin-error-in-bash-still-light.svg">
+<img src="asset/readme/circular-mixin-error-in-bash-animated-light.svg" width="844" alt="Terminal recording in bash: build-css shows src/cycle.css with cat, then refuses its circular mixin reference after printing part of its minified source, and the error message names the chain --a -&gt; --b -&gt; --a.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/css/cli/asset/readme/circular-mixin-error-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/circular-mixin-error-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/circular-mixin-error-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/circular-mixin-error-in-fish-still-light.svg">
+<img src="asset/readme/circular-mixin-error-in-fish-animated-light.svg" width="844" alt="Terminal recording in fish: build-css shows src/cycle.css with cat, then refuses its circular mixin reference after printing part of its minified source, and the error message names the chain --a -&gt; --b -&gt; --a.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/css/cli/asset/readme/circular-mixin-error-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/circular-mixin-error-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/circular-mixin-error-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/circular-mixin-error-in-pwsh-still-light.svg">
+<img src="asset/readme/circular-mixin-error-in-pwsh-animated-light.svg" width="844" alt="Terminal recording in PowerShell: build-css shows src/cycle.css with cat, then refuses its circular mixin reference after printing part of its minified source, and the error message names the chain --a -&gt; --b -&gt; --a.">
+</picture>
+</a>
+
+</details>
 
 Known issue:
 the minified source before the message,

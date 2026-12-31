@@ -12,11 +12,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell inside the invented project folder.
- */
-const PROMPT = 'recorder@recording:~/Projects/example-project$ ';
-
-/**
  Invented repository destination the stand-in GitHub answers for.
  */
 const REPOSITORY = 'https://github.com/example/review-demo';
@@ -62,13 +57,12 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: 'cat review.json',
+      text: 'bat review.json',
     },
     {
       kind: 'waitFor',
@@ -77,8 +71,7 @@ const scenario: Scenario = {
       readingPauseMs: 700,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the review file',
       readingPauseMs: 300,
     },
@@ -133,8 +126,7 @@ const scenario: Scenario = {
       label: 'created Issue URL',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after publication',
     },
     {

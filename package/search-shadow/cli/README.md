@@ -59,14 +59,52 @@ The measurements are in `doc/planning/agent-search-io-throttle.md`.
 A wide recursive search from a repository root is refused with status `2`,
 and the same tool runs when given a narrower path:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/search-shadow/cli/asset/readme/refuse-wide-walks.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/search-shadow/cli/asset/readme/refuse-wide-walks-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-wide-walks-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-wide-walks-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-wide-walks-still-light.svg">
-<img src="asset/readme/refuse-wide-walks-animated-light.svg" width="824" height="552" alt="Terminal recording: search-shadow refuses recursive grep and find at a repository root with exit status 2, then grep finds needle in the narrower src folder.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-wide-walks-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-wide-walks-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-wide-walks-in-zsh-still-light.svg">
+<img src="asset/readme/refuse-wide-walks-in-zsh-animated-light.svg" width="824" alt="Terminal recording: search-shadow refuses recursive grep and find at a repository root with exit status 2, then grep finds needle in the narrower src folder.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/search-shadow/cli/asset/readme/refuse-wide-walks-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-wide-walks-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-wide-walks-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-wide-walks-in-bash-still-light.svg">
+<img src="asset/readme/refuse-wide-walks-in-bash-animated-light.svg" width="824" alt="Terminal recording in bash: search-shadow refuses recursive grep and find at a repository root with exit status 2, then grep finds needle in the narrower src folder.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/search-shadow/cli/asset/readme/refuse-wide-walks-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-wide-walks-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-wide-walks-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-wide-walks-in-fish-still-light.svg">
+<img src="asset/readme/refuse-wide-walks-in-fish-animated-light.svg" width="824" alt="Terminal recording in fish: search-shadow refuses recursive grep and find at a repository root with exit status 2, then grep finds needle in the narrower src folder.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/search-shadow/cli/asset/readme/refuse-wide-walks-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-wide-walks-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-wide-walks-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-wide-walks-in-pwsh-still-light.svg">
+<img src="asset/readme/refuse-wide-walks-in-pwsh-animated-light.svg" width="824" alt="Terminal recording in PowerShell: search-shadow refuses recursive grep and find at a repository root with exit status 2, then grep finds needle in the narrower src folder.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens a recording in a player where you can pause,
 seek and copy the text.
@@ -82,14 +120,52 @@ The shell shows each refusal's status with `echo "exit status: $?"`.
 A `grep -R` search over a directory with a link circle ends instead of looping,
 and a file reached only through a link is still searched:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/search-shadow/cli/asset/readme/follow-links.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/search-shadow/cli/asset/readme/follow-links-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/follow-links-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/follow-links-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/follow-links-still-light.svg">
-<img src="asset/readme/follow-links-animated-light.svg" width="774" height="420" alt="Terminal recording: search-shadow rewrites grep -R over a tree with a loop to a self link and a link to shared/extra.txt, prints its notice, and searches each file once.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/follow-links-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/follow-links-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/follow-links-in-zsh-still-light.svg">
+<img src="asset/readme/follow-links-in-zsh-animated-light.svg" width="774" alt="Terminal recording: search-shadow rewrites grep -R over a tree with a loop to a self link and a link to shared/extra.txt, prints its notice, and searches each file once.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/search-shadow/cli/asset/readme/follow-links-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/follow-links-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/follow-links-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/follow-links-in-bash-still-light.svg">
+<img src="asset/readme/follow-links-in-bash-animated-light.svg" width="774" alt="Terminal recording in bash: search-shadow rewrites grep -R over a tree with a loop to a self link and a link to shared/extra.txt, prints its notice, and searches each file once.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/search-shadow/cli/asset/readme/follow-links-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/follow-links-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/follow-links-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/follow-links-in-fish-still-light.svg">
+<img src="asset/readme/follow-links-in-fish-animated-light.svg" width="774" alt="Terminal recording in fish: search-shadow rewrites grep -R over a tree with a loop to a self link and a link to shared/extra.txt, prints its notice, and searches each file once.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/search-shadow/cli/asset/readme/follow-links-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/follow-links-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/follow-links-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/follow-links-in-pwsh-still-light.svg">
+<img src="asset/readme/follow-links-in-pwsh-animated-light.svg" width="774" alt="Terminal recording in PowerShell: search-shadow rewrites grep -R over a tree with a loop to a self link and a link to shared/extra.txt, prints its notice, and searches each file once.">
+</picture>
+</a>
+
+</details>
 
 `head` shows both files the search reads,
 and `ls -F tree` marks the links with `@`.
@@ -1343,14 +1419,56 @@ and `search-shadow --help` opens by saying it is a shadow and not a tool of its 
 search-shadow link .cache/search-shadow-bin
 ```
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/search-shadow/cli/asset/readme/link-tools.cast">
+zsh and bash remember where they found a tool,
+so in a shell that is already open run `rehash` in zsh or `hash -r` in bash once,
+or open a new one.
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/search-shadow/cli/asset/readme/link-tools-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/link-tools-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/link-tools-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/link-tools-still-light.svg">
-<img src="asset/readme/link-tools-animated-light.svg" width="984" height="376" alt="Terminal recording: search-shadow links the installed tools into .cache/search-shadow-bin, then a shadowed grep prints its shadow version line and finds needle in project/app/notes.txt.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/link-tools-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/link-tools-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/link-tools-in-zsh-still-light.svg">
+<img src="asset/readme/link-tools-in-zsh-animated-light.svg" width="984" alt="Terminal recording: search-shadow links the installed tools into .cache/search-shadow-bin, then a shadowed grep prints its shadow version line and finds needle in project/app/notes.txt.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/search-shadow/cli/asset/readme/link-tools-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/link-tools-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/link-tools-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/link-tools-in-bash-still-light.svg">
+<img src="asset/readme/link-tools-in-bash-animated-light.svg" width="984" alt="Terminal recording in bash: search-shadow links the installed tools into .cache/search-shadow-bin, then a shadowed grep prints its shadow version line and finds needle in project/app/notes.txt.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/search-shadow/cli/asset/readme/link-tools-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/link-tools-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/link-tools-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/link-tools-in-fish-still-light.svg">
+<img src="asset/readme/link-tools-in-fish-animated-light.svg" width="984" alt="Terminal recording in fish: search-shadow links the installed tools into .cache/search-shadow-bin, then a shadowed grep prints its shadow version line and finds needle in project/app/notes.txt.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/search-shadow/cli/asset/readme/link-tools-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/link-tools-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/link-tools-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/link-tools-in-pwsh-still-light.svg">
+<img src="asset/readme/link-tools-in-pwsh-animated-light.svg" width="984" alt="Terminal recording in PowerShell: search-shadow links the installed tools into .cache/search-shadow-bin, then a shadowed grep prints its shadow version line and finds needle in project/app/notes.txt.">
+</picture>
+</a>
+
+</details>
 
 The recording's container carries GNU `grep`,
 `find` and `du`,

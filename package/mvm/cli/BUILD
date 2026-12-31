@@ -583,6 +583,7 @@ adhoc_tool(
         "RUSTUP_HOME",
         "MVM_STAND_IN_RUNTIME",
         "MONOCHROMATIC_TEST_STAND_IN_RUNTIME_CHECK",
+        "MVM_PROGRAM_UNDER_TEST",
     ],
     timeout=900,
     log_output=True,
