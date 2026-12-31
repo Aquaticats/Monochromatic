@@ -1,3 +1,4 @@
+// Monochromatic: Layer I decodes allocated bands and uses four-way synthesis.
 // Monochromatic: Layer II uses the same optimized AArch64 synthesis as Layer III.
 //! MPEG-1/2 Audio **Layer I and Layer II** decoding (MP1 / MP2),
 //! including the
@@ -764,13 +765,27 @@ impl Layer12Decode {
     }
 
     /// The PCM of a Layer I frame.
-    fn synthesize_blocks(&mut self, sb: &SbSamples, header: &Layer12Header) -> Vec<f32> {
+    fn synthesize_blocks(
+        &mut self,
+        sb: &SbSamples,
+        header: &Layer12Header,
+    ) -> Vec<f32> {
         let channels = header.channels();
         let mut pcm = vec![0f32; header.samples_per_frame() * channels];
         for ch in 0..channels {
-            // This entry's rings start at 0.
-            self.fifo[ch].rotate_left(std::mem::take(&mut self.head[ch]));
-            synthesis::polyphase_blocks(&sb[ch], &mut self.fifo[ch], &mut pcm[ch..], channels);
+            #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+            synthesis::layer1_blocks(
+                &sb[ch],
+                &mut self.fifo[ch],
+                &mut self.head[ch],
+                &mut pcm[ch..],
+                channels,
+            );
+            #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
+            {
+                self.fifo[ch].rotate_left(std::mem::take(&mut self.head[ch]));
+                synthesis::polyphase_blocks(&sb[ch], &mut self.fifo[ch], &mut pcm[ch..], channels);
+            }
         }
         pcm
     }
@@ -839,7 +854,16 @@ fn read_layer1(br: &mut BitReader<'_>, header: &Layer12Header, sb: &mut SbSample
     if alloc.iter().flatten().any(|&a| a == 15) {
         return false;
     }
+    // Layer I sends no code at all for a silent subband. Collect the
+    // occupied indices while reading scalefactors, then consult only those
+    // twelve times. The caller cleared the entire destination before entry.
+    let mut active = [0usize; SUBBANDS];
+    let mut used = 0;
     for i in 0..SUBBANDS {
+        if alloc[0][i] != 0 || alloc[1][i] != 0 {
+            active[used] = i;
+            used += 1;
+        }
         for ch in 0..channels {
             if alloc[ch][i] != 0 {
                 scale[ch][i] = br.read_u8(6);
@@ -847,7 +871,7 @@ fn read_layer1(br: &mut BitReader<'_>, header: &Layer12Header, sb: &mut SbSample
         }
     }
     for j in 0..12 {
-        for i in 0..SUBBANDS {
+        for &i in &active[..used] {
             if i < bound {
                 for ch in 0..channels {
                     let n = u32::from(alloc[ch][i]);
@@ -901,8 +925,11 @@ struct Field {
     /// the mask of one,
     /// and
     /// 2^52 above the zero.
+    #[cfg(target_arch = "x86_64")]
     down: [i64; 4],
+    #[cfg(target_arch = "x86_64")]
     mask: i64,
+    #[cfg(target_arch = "x86_64")]
     above: f64,
     /// What a level counts for,
     /// per channel:
@@ -996,8 +1023,11 @@ impl Field {
             levels,
             bits,
             zero: (1 << (bits - 1)) - 1,
+            #[cfg(target_arch = "x86_64")]
             down: [2 * i64::from(bits), i64::from(bits), 0, 0],
+            #[cfg(target_arch = "x86_64")]
             mask: (1 << bits) - 1,
+            #[cfg(target_arch = "x86_64")]
             above: 4_503_599_627_370_496.0 + f64::from((1 << (bits - 1)) - 1),
             scale,
         }
