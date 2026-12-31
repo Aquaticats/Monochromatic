@@ -305,7 +305,8 @@ export component KeyBadge inherits Rectangle {
     in property <string> text;
 
     visible: root.text != "";
-    height: 18px;
+    // 18 px at 100 percent holds the 12 px line; a larger system text size grows the chip with its line.
+    height: max(18px, label.preferred-height);
     width: max(18px, label.preferred-width + 10px);
     border-radius: 4px;
     background: Theme.on-surface;

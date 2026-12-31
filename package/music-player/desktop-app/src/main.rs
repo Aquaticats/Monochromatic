@@ -389,19 +389,6 @@ use main_startup_helpers::{
 use music_player::notification_permission::PermissionSystem;
 
 /// What:
-///      `mod ui_font_scale;` loads the sibling `ui_font_scale.rs` module.
-/// Why:
-///       The OS-font-tracking scale handler uses the generated `AppWindow`,
-///  so it belongs beside `main.rs`;
-///  splitting it out also keeps `main.rs` under the max-lines limit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as uiFontScale from "./ui_font_scale";
-/// ```
-mod ui_font_scale;
-
-/// What:
 ///      `mod ui_text_scale;` loads the sibling `ui_text_scale.rs` module.
 /// Why:
 ///       The shared text scale table is written into the `Sp` global from one factor,
@@ -887,18 +874,6 @@ fn main() -> Result<()> {
     // const weak = new WeakRef(app);
     // ```
     let weak = app.as_weak();
-
-    // What:     `ui_font_scale::apply_os_font_scale(&app);` registers the callback that
-    //           scales every UI font to 0.9x the OS UI font once Slint's async portal
-    //           read lands the real value.
-    // Why:      Lives in a sibling module so `main.rs` stays under the max-lines limit;
-    //           see `ui_font_scale.rs` for the async-portal and binding-loop rationale.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // applyOsFontScale(app);
-    // ```
-    ui_font_scale::apply_os_font_scale(&app);
 
     // What:     `ui_text_scale::set_text_scale(&app, music_player::text_scale::DEFAULT_FACTOR);`
     //           writes the 100 percent table into the `Sp` global and keeps the factor for the folder-name measurement.

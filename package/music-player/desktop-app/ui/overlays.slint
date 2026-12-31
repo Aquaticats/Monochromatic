@@ -64,12 +64,10 @@ export component FeedbackOverlay inherits Rectangle {
             property <color> ring-outer: item.kind == 0 ? Theme.on-primary : Theme.inverse-surface;
 
             horizontal-stretch: 0;
-            // Content width, capped by the caller's width.
+            // Content width, capped by the caller's width. The row gives the card its height: the message column
+            // already carries the room above and below its lines, and the controls are at least the touch target.
             width: root.available-width > 0px ? min(row.preferred-width, root.available-width) : row.preferred-width;
-            // The message's own box is asked for by name: the row's preferred height does not know the width the text
-            // wraps at.
-            height: max(48px, message-height);
-            property <length> message-height: message-text.height + Theme.touch-target - Theme.body-medium * 2.5;
+            height: max(48px, row.preferred-height);
             background: card.container;
             border-radius: 24px;
             // Fade in when the message appears, so it does not pop onto the deck (D83). It starts at 0 and `init` raises it
@@ -155,8 +153,10 @@ export component FeedbackOverlay inherits Rectangle {
                 VerticalLayout {
                     horizontal-stretch: 1;
                     alignment: center;
-                    padding-top: (Theme.touch-target - Theme.body-medium * 2.5) / 2;
-                    padding-bottom: (Theme.touch-target - Theme.body-medium * 2.5) / 2;
+                    // A single line sits in the 48 px target with the same room above and below as before; a larger
+                    // text takes at least two and a half lines and keeps the padding at zero instead of negative.
+                    padding-top: max(0px, (Theme.touch-target - Theme.body-medium * 2.5) / 2);
+                    padding-bottom: max(0px, (Theme.touch-target - Theme.body-medium * 2.5) / 2);
                     message-text := Text {
                         horizontal-stretch: 1;
                         // A name with no place to break breaks inside itself; without this its width is the least the row
@@ -181,7 +181,8 @@ export component FeedbackOverlay inherits Rectangle {
                     alignment: center;
                     action-target := Rectangle {
                         width: max(Theme.touch-target, action-text.preferred-width + 16px);
-                        height: Theme.touch-target;
+                        // 48 px is the least touch target; a larger label grows the button with its line.
+                        height: max(Theme.touch-target, action-text.preferred-height);
                         // Pill-shaped hover and pressed layer, 40 px tall in the 48 px target. On the pill it is tinted with the
                         // action's own colour, the one its label is drawn in, as Material 3's snackbar tints the action it wraps;
                         // the error card keeps the content colour D83 draws it in. The pill leaves 4 px above and below, more

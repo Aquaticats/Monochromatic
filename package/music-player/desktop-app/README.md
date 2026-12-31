@@ -3128,7 +3128,8 @@ Holding modifiers for 300 ms shows a small badge (the key letter) on each contro
 holding more modifiers narrows the badges to the chords of exactly that set;
 releasing hides them.
 The badges take no pointer input and move no content;
-they are drawn from `Theme` roles.
+they are drawn from `Theme` roles,
+and a badge grows with its key line at a larger system text size.
 
 ### Known limits
 
@@ -3233,6 +3234,13 @@ which follows Android's non-linear font scale from one factor (`src/text_scale.r
 At 100 percent the table is the identity,
 so no pixel changes.
 No other file types a font size in (D161).
+The header bars,
+the Open folder pill,
+the message cards,
+the key hint badges,
+the round button that stands for the deck and the rows of the playback controls grow with their text,
+so no line is cut and none overlaps another at 100,
+130 or 200 percent.
 The template editor's template field,
 help signature and field insert column take the window's own font,
 Inter Variable,
@@ -3266,13 +3274,15 @@ Rejected alternatives:
 
 A window is short when the transport deck,
 at its own measured height,
-would leave less than two track rows (144 px) in view under the 56 px top row or header.
+would leave less than two track rows (144 px at 100 percent) in view under the top row or header,
+which is 56 px at 100 percent and grows with its text at a larger system text size.
 The rule is the same in the narrow and the wide form,
 where the deck stands under the folders.
 A short window that grows comes back to the deck only with 8 px to spare,
 so resizing to and fro at the limit does not change its form each time.
 
-In a short window a round button of 56 px stands where the deck was,
+In a short window a round button of 56 px at 100 percent stands where the deck was,
+growing with the letters it shows at a larger system text size,
 16 px from the foot and the right edge of its list:
 the track list in the narrow form,
 the folder list in the wide one.
@@ -3305,7 +3315,8 @@ and that it opens the controls.
 
 The list under the button gets scroll room so its last row comes clear of it,
 and messages stand above the button.
-The open deck is at most as high as the window less the 56 px of the top row or header,
+The open deck is at most as high as the window less the top row or header,
+56 px at 100 percent and taller when its text is,
 which stay in view,
 so a press there closes it too;
 a deck taller than that scrolls inside,
@@ -3998,9 +4009,11 @@ and `src/ui_overlay_placement_tests.rs` measures both gaps and those boxes aroun
 #### A message is never cut off
 
 A message's card grows with its text.
-One or two lines take the same 48 px card,
+At 100 percent one or two lines take the same 48 px card,
 and every further line makes the card higher by one line,
 upwards from where it sits.
+At a larger system text size the message's least height is two and a half lines of its font,
+so the card and the Undo button grow with it instead of cutting a line.
 The text,
 the warning glyph and the controls stand at the middle of the card's height.
 In a short window the round button stands for the deck and a message stands above it.
