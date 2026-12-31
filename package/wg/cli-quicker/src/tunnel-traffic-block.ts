@@ -1,6 +1,3 @@
-import { writeFile, } from 'node:fs/promises';
-import { join, } from 'node:path';
-
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
@@ -11,7 +8,6 @@ import {
   run,
   runAllowingFailure,
 } from './runner.ts';
-import { makeTempDir, } from './tempdir.ts';
 import {
   readClearnet,
   type Clearnet,
@@ -80,7 +76,7 @@ export function trafficBlockTable({ interfaceName, }: { readonly interfaceName: 
  nothing leaves outside the tunnel unprotected while the teardown is unfinished,
  and what was always meant to leave outside it is not cut off.
 
- The script is one transaction (`nft -f` applies a file atomically) that creates the table when it is absent,
+ The script is one transaction (`nft` applies one script atomically) that creates the table when it is absent,
  empties it when it is present,
  and fills it,
  so replacing a block that is already in place never leaves a moment without one:
@@ -91,7 +87,7 @@ export function trafficBlockTable({ interfaceName, }: { readonly interfaceName: 
  @param clearnet - What the routing sends around the tunnel,
  let through ahead of the drop.
 
- @returns The script for `nft -f`.
+ @returns The script for `nft --file -`.
 
  @example
  ```ts
@@ -156,9 +152,6 @@ export function trafficBlockScript(
  @param runCommand - Command runner,
  replaceable in tests.
 
- @param makeDirectory - Maker of the scratch directory that holds the script,
- replaceable in tests that run without the privileges of the real one.
-
  @throws {@link CommandError} when `nft` cannot install the block.
 
  @example
@@ -174,39 +167,23 @@ export async function installTrafficBlock(
       interfaces: [],
     },
     runCommand = run,
-    makeDirectory = makeTempDir,
   }: {
     readonly interfaceName: string;
     readonly clearnet?: Clearnet;
     readonly runCommand?: typeof run;
-    readonly makeDirectory?: typeof makeTempDir;
   },
 ): Promise<void> {
-  /**
-   Temp file holding the nft script;
-   `nft -f` reads a seekable file.
-   */
-  await using dir = await makeDirectory();
-  /**
-   Path of the nft script file.
-   */
-  const scriptPath = join(
-    dir.path,
-    'traffic-block.nft',
-  );
-  await writeFile(
-    scriptPath,
-    trafficBlockScript({
+  await runCommand({
+    command: 'nft',
+    // Standard input, because an AppArmor profile of nft may refuse every file outside /etc/nftables.
+    args: [
+      '--file',
+      '-',
+    ],
+    input: trafficBlockScript({
       interfaceName,
       clearnet,
     },),
-  );
-  await runCommand({
-    command: 'nft',
-    args: [
-      '-f',
-      scriptPath,
-    ],
   },);
 }
 

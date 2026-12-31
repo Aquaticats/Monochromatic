@@ -106,7 +106,7 @@ const SUCCEEDING_PROGRAM = `#!${process.execPath}\nprocess.exit(0,);\n`;
 const STAND_IN_NFT = `#!${process.execPath}
 import { existsSync, writeFileSync } from 'node:fs';
 const words = process.argv.slice(2);
-if (process.env.WG_TEST_NFT_MODE === 'hold-f' && words.includes('-f')) {
+if (process.env.WG_TEST_NFT_MODE === 'hold-f' && words.includes('--file')) {
   writeFileSync(process.env.WG_TEST_NFT_WAITING_FILE, '1');
   const deadline = Date.now() + 60000;
   while ((!existsSync(process.env.WG_TEST_NFT_GO_FILE)) && (Date.now() < deadline))

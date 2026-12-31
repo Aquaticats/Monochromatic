@@ -14,7 +14,6 @@ import { installTrafficBlock, } from '../dist/final/node/tunnel-traffic-block.mj
 import {
   probe,
   ruleOrder,
-  scratchDirectory,
   type Probed,
 } from './tunnel-traffic-block-scenario-support.ts';
 
@@ -98,33 +97,47 @@ function outputProbe({
 
  @param address - Destination.
 
- @param mark - Socket mark to ask `ping` to set,
- or nothing.
-
  @returns What `probe` reports.
 
  @example
  ```ts
- await ping({ address: '10.99.0.7', mark: 100 });
+ await ping({ address: '10.99.0.7' });
  ```
  */
-function ping({
-  address,
-  mark,
-}: {
-  readonly address: string;
-  readonly mark?: number
-},): Promise<Probed> {
+function ping({ address, }: { readonly address: string; },): Promise<Probed> {
   return outputProbe({
     command: 'ping',
     args: [
       '-c1',
       `-W${PING_WAIT_SECONDS}`,
-      ...(mark === undefined ? [] : [
-        '-m',
-        String(mark,),
-      ]),
       address,
+    ],
+  },);
+}
+
+/**
+ Sends one marked datagram to an address that is not an exception.
+ `ping -m` cannot do it everywhere:
+ an AppArmor profile of `ping` may refuse the mark,
+ and the packet then leaves without one.
+
+ @param mark - Socket mark of the datagram.
+
+ @returns What `probe` reports.
+
+ @example
+ ```ts
+ await sendMarked({ mark: 100 });
+ ```
+ */
+function sendMarked({ mark, }: { readonly mark: number; },): Promise<Probed> {
+  return outputProbe({
+    command: 'python3',
+    args: [
+      '-I',
+      '-c',
+      MARKING_PROGRAM,
+      String(mark,),
     ],
   },);
 }
@@ -201,7 +214,6 @@ await installTrafficBlock({
       },
     ],
   },
-  makeDirectory: scratchDirectory,
 },);
 /**
  The rules of the output chain,
@@ -221,15 +233,7 @@ const forwardOrder = await ruleOrder({
 /**
  A marking program run with the capabilities of the namespace's root.
  */
-const withCapabilities = await outputProbe({
-  command: 'python3',
-  args: [
-    '-I',
-    '-c',
-    MARKING_PROGRAM,
-    String(RECOMMENDED_EXEMPT_MARK,),
-  ],
-},);
+const withCapabilities = await sendMarked({ mark: RECOMMENDED_EXEMPT_MARK, },);
 /**
  The same program without the capabilities the kernel asks for to set a mark.
  */
@@ -245,19 +249,9 @@ const withoutCapabilities = await outputProbe({
   ],
 },);
 /**
- A packet with the exempt mark to an address that is not an exception.
- */
-const marked = await ping({
-  address: OTHER_ADDRESS,
-  mark: RECOMMENDED_EXEMPT_MARK,
-},);
-/**
  A packet with a mark one above the exempt mark.
  */
-const markedPlusOne = await ping({
-  address: OTHER_ADDRESS,
-  mark: RECOMMENDED_EXEMPT_MARK + 1,
-},);
+const markedPlusOne = await sendMarked({ mark: RECOMMENDED_EXEMPT_MARK + 1, },);
 /**
  A packet without a mark.
  */
@@ -274,7 +268,6 @@ process.stdout
   .write(`${JSON.stringify({
     outputOrder,
     forwardOrder,
-    marked,
     markedPlusOne,
     unmarked,
     host,

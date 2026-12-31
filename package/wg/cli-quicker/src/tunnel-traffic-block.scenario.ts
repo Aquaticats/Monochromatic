@@ -9,14 +9,7 @@
  */
 
 import { spawn, } from 'node:child_process';
-import {
-  mkdtemp,
-  rm,
-} from 'node:fs/promises';
-import { join, } from 'node:path';
 import { setTimeout as wait, } from 'node:timers/promises';
-
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import { run, } from '../dist/final/node/runner.mjs';
 import { blockStatements, } from '../dist/final/node/tunnel-teardown-manual.mjs';
@@ -71,40 +64,6 @@ const CLEARNET = {
 const MONITOR_SETTLE_MS = 400;
 
 /**
- Makes a scratch directory in the test scratch root,
- removed when the scope exits,
- because the real one may belong to another user inside the namespace.
-
- @returns A disposable directory.
-
- @example
- ```ts
- await using dir = await scratchDirectory();
- ```
- */
-async function scratchDirectory(): ReturnType<NonNullable<Parameters<typeof installTrafficBlock>[0]['makeDirectory']>> {
-  /**
-   Path of the new directory.
-   */
-  const path = await mkdtemp(join(
-    scratchRoot(),
-    'wg-quicker-scenario-',
-  ),);
-  return {
-    path,
-    [Symbol.asyncDispose]: async function removeScratchDirectory(): Promise<void> {
-      await rm(
-        path,
-        {
-          recursive: true,
-          force: true,
-        },
-      );
-    },
-  };
-}
-
-/**
  Installs the block in the namespace.
 
  @example
@@ -115,7 +74,6 @@ async function scratchDirectory(): ReturnType<NonNullable<Parameters<typeof inst
 async function install(): Promise<void> {
   await installTrafficBlock({
     interfaceName: INTERFACE_NAME,
-    makeDirectory: scratchDirectory,
   },);
 }
 
@@ -215,7 +173,6 @@ async function tryName({ interfaceName, }: { readonly interfaceName: string; },)
   try {
     await installTrafficBlock({
       interfaceName,
-      makeDirectory: scratchDirectory,
     },);
   }
   catch (error) {
@@ -255,13 +212,12 @@ async function listing(): Promise<string> {
 
 /**
  Installs the block with what it lets through,
- the way wg-quicker does: a script file read by `nft -f`.
+ the way wg-quicker does: a script on the standard input of `nft`.
  */
 async function installWithExceptions(): Promise<void> {
   await installTrafficBlock({
     interfaceName: INTERFACE_NAME,
     clearnet: CLEARNET,
-    makeDirectory: scratchDirectory,
   },);
 }
 

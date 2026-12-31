@@ -1,16 +1,8 @@
 import {
-  mkdtemp,
-  readFile,
-  rm,
-} from 'node:fs/promises';
-import { join, } from 'node:path';
-
-import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   formatMark,
@@ -142,31 +134,6 @@ const NO_SUCH_TABLE: Answer = listing({ tables: [{ family: 'inet', name: 'other'
  */
 const NOT_PERMITTED: Answer = { exitCode: 1, stderr: 'Error: Operation not permitted\n', };
 
-/**
- Makes a scratch directory in the test scratch root,
- removed when the scope exits,
- where the real one may belong to another user.
-
- @returns A disposable directory.
-
- @example
- ```ts
- await using dir = await scratchDirectory();
- ```
- */
-async function scratchDirectory(): ReturnType<NonNullable<Parameters<typeof installTrafficBlock>[0]['makeDirectory']>> {
-  /**
-   Path of the new directory.
-   */
-  const path = await mkdtemp(join(scratchRoot(), 'wg-quicker-block-',),);
-  return {
-    path,
-    [Symbol.asyncDispose]: async (): Promise<void> => {
-      await rm(path, { recursive: true, force: true, },);
-    },
-  };
-}
-
 await describe({
   name: installTrafficBlock.name,
   children: [
@@ -178,20 +145,19 @@ await describe({
          */
         const seen: { readonly args: readonly string[]; readonly script: string; }[] = [];
         /**
-         Runner that reads the script file while the call runs,
-         because the file is removed when the install ends.
+         Runner that keeps the script it is given on standard input.
 
          @param call - The invocation.
 
          @returns An empty result.
          */
         const runner: StrictRunner = async (call,) => {
-          seen.push({ args: [...call.args,], script: await readFile(call.args[1] ?? '', 'utf8',), },);
+          seen.push({ args: [...call.args,], script: call.input ?? '', },);
           return { stdout: '', stderr: '', };
         };
-        await installTrafficBlock({ interfaceName: 'wgtest', runCommand: runner, makeDirectory: scratchDirectory, },);
+        await installTrafficBlock({ interfaceName: 'wgtest', runCommand: runner, },);
         expect(seen.length,).toBe(1,);
-        expect(seen[0]?.args[0],).toBe('-f',);
+        expect(seen[0]?.args,).toEqual(['--file', '-',],);
         /**
          Lines of the script.
          */
@@ -204,7 +170,7 @@ await describe({
          The same install with exceptions.
          */
         seen.length = 0;
-        await installTrafficBlock({ interfaceName: 'wgtest', clearnet: { mark: RECOMMENDED_EXEMPT_MARK, hosts: [], interfaces: [], }, runCommand: runner, makeDirectory: scratchDirectory, },);
+        await installTrafficBlock({ interfaceName: 'wgtest', clearnet: { mark: RECOMMENDED_EXEMPT_MARK, hosts: [], interfaces: [], }, runCommand: runner, },);
         expect(seen[0]?.script,).toBe(trafficBlockScript({ interfaceName: 'wgtest', clearnet: { mark: RECOMMENDED_EXEMPT_MARK, hosts: [], interfaces: [], }, },),);
         expect(seen[0]?.script,).toContain('counter accept',);
       },
