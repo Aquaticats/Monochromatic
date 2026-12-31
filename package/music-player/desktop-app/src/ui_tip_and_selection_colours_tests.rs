@@ -329,9 +329,28 @@ fn hover_until_tip(
         (x + width / 2.0).round(),
         (y + height / 2.0).round(),
     );
+    hover_pointer_until_tip(rendered, pointer);
+    return pointer;
+}
+
+/// What:
+/// `hover_pointer_until_tip(rendered, pointer)` rests the pointer on a window point and waits for its tip.
+/// Why:
+/// a full-name tip near the widest tip width needs a pointer close to the window's left edge to stay inside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hoverPointerUntilTip(rendered: Rendered, pointer: [number, number]): void {
+///   rendered.movePointerTo(...pointer);
+///   await rendered.wait(2000);
+/// }
+/// ```
+fn hover_pointer_until_tip(
+    rendered: &Rendered,
+    pointer: (f32, f32),
+) {
     rendered.move_pointer_to(pointer.0, pointer.1);
     rendered.wait(TOOLTIP_WAIT_MS);
-    return pointer;
 }
 
 /// What:
@@ -364,14 +383,8 @@ fn active_tip(
     // Prefer the player's tip surface, then the old full-name surface, then Slint's wrapper.
     for type_name in ["Tip", "FullNameTip", "ToolTipImpl"] {
         for element in ElementHandle::find_by_element_type_name(app, type_name) {
-            let raw: (f32, f32, f32, f32) = box_of(&element);
-            println!(
-                "DEBUG candidate {type_name} id {:?} raw {:?}",
-                element.id(),
-                raw
-            );
             if element.size().width > 0.0 && element.size().height > 0.0 {
-                let local: (f32, f32, f32, f32) = raw;
+                let local: (f32, f32, f32, f32) = box_of(&element);
                 return (
                     pointer.0 + local.0,
                     pointer.1 + TOOLTIP_OFFSET_PX + local.1,
@@ -520,23 +533,6 @@ fn assert_tip_colours(
         hex(content),
         hex(dominant),
         pixels.len()
-    );
-    let mut all_left: usize = usize::MAX;
-    let mut all_top: usize = usize::MAX;
-    let mut all_right: usize = 0;
-    let mut all_bottom: usize = 0;
-    for y in 0..frame.height {
-        for x in 0..frame.width {
-            if frame.at(x, y) == fill {
-                all_left = all_left.min(x);
-                all_top = all_top.min(y);
-                all_right = all_right.max(x);
-                all_bottom = all_bottom.max(y);
-            }
-        }
-    }
-    println!(
-        "DEBUG {scheme_name}: pointer {pointer:?}, tip {tip:?}, fill bbox x {all_left}..{all_right} y {all_top}..{all_bottom}"
     );
     assert_eq!(
         dominant, fill,
@@ -789,7 +785,11 @@ fn a_full_name_tip_wears_the_inverse_roles_in_both_schemes() {
         rendered.wait(SETTLE_MS);
         rendered.move_pointer_to(1.0, 1.0);
         rendered.wait(100);
-        let pointer: (f32, f32) = hover_until_tip(&rendered, &title);
+        // Near the title's left edge, so the widest full-name tip still fits inside the 443 px window and Slint does
+        // not slide the popup left.
+        let (x, y, _, height) = box_of(&title);
+        let pointer: (f32, f32) = ((x + 2.0).round(), (y + height / 2.0).round());
+        hover_pointer_until_tip(&rendered, pointer);
         assert_tip_colours(&rendered, pointer, scheme_name);
     }
 }
