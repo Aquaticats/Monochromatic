@@ -149,6 +149,7 @@ private fun icon(c: E_BuiltInMouseCursor): PointerIcon = PointerIcon(when (c) {
     else -> android.view.PointerIcon.TYPE_ARROW
 })
 
+// The Final pass lets a scrollable above the row consume a drag before the row sees it, so a drag cancels the press and the list keeps its fling.
 private suspend fun PointerInputScope.touch(t: TouchArea, ctx: SlintContext) = awaitPointerEventScope {
     var held: PointerId? = null; var button = E_PointerEventButton.Other; var finger = 0
     fun tell(k: E_PointerEventKind, b: E_PointerEventButton, e: ComposePointerEvent) { t.pointer_event.f?.invoke(PointerEvent(b, k, mods(e.keyboardModifiers), finger)) }
@@ -156,7 +157,7 @@ private suspend fun PointerInputScope.touch(t: TouchArea, ctx: SlintContext) = a
     fun drop(e: ComposePointerEvent) { if (held != null) { held = null; t.pressed.set(false); if (e.changes.first().type != PointerType.Mouse) t.has_hover.set(false); tell(E_PointerEventKind.Cancel, E_PointerEventButton.Other, e) } }
     try {
         while (true) {
-            val e = awaitPointerEvent()
+            val e = awaitPointerEvent(PointerEventPass.Final)
             val c = e.changes.firstOrNull { it.id == held } ?: e.changes.first()
             when (e.type) {
                 PointerEventType.Enter -> { at(c.position); t.has_hover.set(true) }
