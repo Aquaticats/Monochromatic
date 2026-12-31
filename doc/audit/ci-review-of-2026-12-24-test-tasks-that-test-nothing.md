@@ -99,7 +99,7 @@ fix that too" where the tests exist but are never wired.
 
 ### 3. The only cargo-shadow CI suite returns 0 after leaving 8 tests out
 
-**Closed on 2026-12-31:**
+This finding was closed on 2026-12-31:
 the switch `CARGO_SHADOW_PUSH_CHECK` is gone,
 and a run that leaves a test out ends with status 69 at GitHub too.
 That morning the silent status 0 had hidden 172 tests for half an hour:
