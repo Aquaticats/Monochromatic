@@ -408,7 +408,7 @@ adhoc_tool(
 adhoc_tool(
     name="test",
     runnable="//:cargo",
-    args=["nextest", "run", "--locked", "--release"],
+    args=["nextest", "run", "--locked"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -474,7 +474,6 @@ adhoc_tool(
         "nextest",
         "run",
         "--locked",
-        "--release",
         "--test",
         "native_host",
         "--run-ignored",

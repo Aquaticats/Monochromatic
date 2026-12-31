@@ -74,6 +74,8 @@ use super::what_every_verb_prints::{
     warn_older_locks,
 };
 
+/// Imports the folder record writer.
+use super::super::installed_folders::record_this_scope;
 /// Imports the plan reader,
 /// so the folder list is built from the plan the checkout holds now.
 use super::super::plan::read_plan;
@@ -127,6 +129,7 @@ fn write_and_allow_the_folders_list(
     let folders = folders_for_plan(scope, &plan)?;
     let written = write_list_if_changed(scope, &folders)?;
     allow_list(env, &scope.home, &scope.root, &written.bytes)?;
+    record_this_scope(scope)?;
     if let Some(donor) = same_allowance_as {
         record_same_allowance_as(env, &scope.home, &scope.root, std::path::Path::new(donor))?;
     }

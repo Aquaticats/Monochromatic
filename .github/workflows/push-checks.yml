@@ -113,7 +113,7 @@ env:
 # numbered slots are in package/monorepo-task/core-exec/src/ci-push-checks-nightly-machines.ts; the desktop player's
 # Windows job called from music-player-tests-on-windows-and-mac.yml holds one machine outside the slots, so a run that
 # starts it shares 11 slots. The check chooser itself holds no slot; fixed single-job slots and counted matrix slots
-# both start at 0, with the long single jobs on slots 8 to 10 and short single jobs on 0 to 7, and a Namespace leg takes
+# both start at 0, with the long single jobs on slots 9 and 10 and short single jobs on 0 to 7, and a Namespace leg takes
 # no slot.
 jobs:
   choose-checks:
@@ -2405,6 +2405,7 @@ jobs:
         .cargo/config.toml
         clippy.toml
         package/audio-decode/aac/**
+        package/audio-decode/mp3/**
         package/audio-decode/core-rust/**
         package/audio-file-facts/core-rust/**
         package/file-read-ahead/core-rust/**

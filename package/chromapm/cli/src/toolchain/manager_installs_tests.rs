@@ -77,7 +77,7 @@ fn write_lock_file(
 /// The manager questions a run asked,
 /// in order.
 /// Why:
-/// Every stale entry also costs one `git worktree list`,
+/// Every stale entry also costs one folder record read,
 /// which is what the known locks are found by,
 /// and a test about managers should count the managers' own calls.
 fn questions_asked(rig: &Rig) -> Vec<String> {
@@ -1390,7 +1390,7 @@ fn an_entry_the_record_cannot_read_names_nothing() {
 /// whose lock is `lock`.
 /// Why:
 /// The known locks are this scope's,
-/// the worktrees `git worktree list` reports,
+/// the folders the folder record names,
 /// and the files named with `--lockfile`;
 /// a control about two scopes needs a second worktree git reports and a lock on disk.
 ///
@@ -1410,15 +1410,12 @@ fn with_another_worktree(
         .join("another-worktree");
     fs::create_dir_all(&directory).expect("make the other worktree");
     fs::write(directory.join("chromapm.lock.json"), lock).expect("write the other lock");
-    rig.runner.answer(
-        "git -C",
-        &format!(
-            "worktree {}\n\nworktree {}\n",
-            rig.scope.root.display(),
-            directory.display()
-        ),
-        0,
-    );
+    if super::installed_folders::record_folder(&rig.scope.state_dir, &directory, Some(lock))
+        .is_err()
+    {
+        super::installed_folders::record_folder(&rig.scope.state_dir, &directory, None)
+            .expect("record the other folder");
+    }
     return directory;
 }
 
@@ -1733,7 +1730,7 @@ fn a_clone_git_does_not_list_is_not_a_known_lock() {
 /// What:
 /// A helper that makes the other worktree of a rig a directory whose `chromapm.lock.json` is a symbolic link to
 /// `target`,
-/// and answers the worktree list with both.
+/// and records both folders.
 /// Why:
 /// A lock behind a link is the state this round's M1 was found in,
 /// and each shape of the link (missing target,
@@ -1760,15 +1757,8 @@ fn a_worktree_whose_lock_is_a_link(
         fs::remove_file(&link).expect("the link from an earlier control is gone");
     }
     std::os::unix::fs::symlink(&target, &link).expect("link the lock");
-    rig.runner.answer(
-        "git -C",
-        &format!(
-            "worktree {}\n\nworktree {}\n",
-            rig.scope.root.display(),
-            other.display()
-        ),
-        0,
-    );
+    super::installed_folders::record_folder(&rig.scope.state_dir, &other, None)
+        .expect("record the other folder");
     return link;
 }
 
@@ -2077,15 +2067,8 @@ fn a_lock_that_cannot_be_read_through_keeps_every_install_whatever_the_shape_of_
             fs::create_dir_all(&other).expect("make the other worktree");
             let link: std::path::PathBuf = other.join("chromapm.lock.json");
             std::os::unix::fs::symlink(&link, &link).expect("link the link to itself");
-            rig.runner.answer(
-                "git -C",
-                &format!(
-                    "worktree {}\n\nworktree {}\n",
-                    rig.scope.root.display(),
-                    other.display()
-                ),
-                0,
-            );
+            super::installed_folders::record_folder(&rig.scope.state_dir, &other, None)
+                .expect("record the other folder");
             link
         } else {
             a_worktree_whose_lock_is_a_link(&rig, target)
@@ -2114,128 +2097,6 @@ fn a_lock_that_cannot_be_read_through_keeps_every_install_whatever_the_shape_of_
         );
     }
 }
-
-#[test]
-fn the_remedy_a_locked_slot_prints_is_the_one_git_accepts_in_that_state() {
-    // L1 and L2 of the second-pass read of 0.2.7-alpha.28: the line named `git worktree remove <path>` for every
-    // locked state, and git refuses it in three of the four. Each state now names the command a fixture run measured
-    // with plain `git` (the policy wrapper on this account) and with /usr/bin/git:
-    //   a slot holding only the `.git` file:  unlock, then `remove --force`
-    //   an empty directory (a mount point):   unlock, then `prune`
-    //   a checkout whose commit has no lock:  unlock alone, which ends the keep
-    let rig = Rig::new();
-    let entry = an_entry(
-        &rig,
-        "npm:gone",
-        Route::Pnpm,
-        Manager::Pnpm,
-        "gone",
-        "1.0.0",
-        &["gone"],
-    );
-    plant_a_record(&rig, std::slice::from_ref(&entry));
-    let other: std::path::PathBuf = rig
-        .scope
-        .root
-        .parent()
-        .expect("the scope root has a parent")
-        .join("a-locked-worktree");
-    // What: the three shapes of a locked worktree whose lock file is not there, built one after another.
-    // Why: one control for each remedy, because the state is the same to git and the commands that clear it are not.
-    for (shape, files) in [
-        ("slot", &[".git"][..]),
-        ("empty", &[][..]),
-        ("checkout", &[".git", "README.md", "src"][..]),
-    ] {
-        if other.exists() {
-            fs::remove_dir_all(&other).expect("the previous shape is gone");
-        }
-        fs::create_dir_all(&other).expect("make the locked worktree");
-        for name in files {
-            fs::write(other.join(name), ".git: gitdir: /nowhere\n")
-                .expect("write the shape's file");
-        }
-        let locked: bool = true;
-        rig.runner.answer(
-            "git -C",
-            &format!(
-                "worktree {}\n\nworktree {}\nHEAD abc\ndetached\nlocked managed clone\n",
-                rig.scope.root.display(),
-                other.display()
-            ),
-            0,
-        );
-        assert!(locked, "every shape here is a locked registration");
-        let host: Host = Host::current();
-        let retirement = retire_with(
-            &without_a_lock(&rig, &host),
-            false,
-            Some(an_install_run_nobody_failed()),
-            &[],
-        )
-        .expect("a line, not a failure");
-        assert!(retirement.removed.is_empty(), "{shape}: {retirement:?}");
-        let line: &String = &retirement.left[0];
-        let expected: (&str, &str) = match shape {
-            "slot" => ("holds only the `.git` file", "`git worktree remove --force"),
-            "empty" => ("holds nothing", "`git worktree prune`"),
-            _ => ("its files are there", "which ends this keep"),
-        };
-        assert!(
-            line.contains(expected.0) && line.contains(expected.1),
-            "{shape}: the line says what the slot holds and names the command git accepts there: {line}"
-        );
-        assert!(
-            line.contains("`git worktree unlock"),
-            "{shape}: every one of them starts with the unlock: {line}"
-        );
-    }
-    // What: the fourth state, a slot this run may not list.
-    // Why: the released build read an unreadable slot as an empty folder, called the live worktree's directory empty and
-    //  printed the remedy that drops its registration (F3 of the second-pass read of `0.2.7-alpha.29`).
-    if other.exists() {
-        fs::remove_dir_all(&other).expect("the previous shape is gone");
-    }
-    fs::create_dir_all(&other).expect("make the locked worktree");
-    fs::write(other.join("README.md"), "the files of a live checkout\n").expect("write a file");
-    let mut mode = fs::metadata(&other)
-        .expect("the worktree's metadata")
-        .permissions();
-    std::os::unix::fs::PermissionsExt::set_mode(&mut mode, 0o000);
-    fs::set_permissions(&other, mode).expect("make the slot unreadable");
-    let host: Host = Host::current();
-    let retirement = retire_with(
-        &without_a_lock(&rig, &host),
-        false,
-        Some(an_install_run_nobody_failed()),
-        &[],
-    )
-    .expect("a line, not a failure");
-    let mut writable = fs::metadata(&other)
-        .expect("the worktree's metadata")
-        .permissions();
-    std::os::unix::fs::PermissionsExt::set_mode(&mut writable, 0o700);
-    fs::set_permissions(&other, writable).expect("the test can clean up");
-    assert_eq!(retirement.removed.len(), 0, "{retirement:?}");
-    let line: &String = retirement
-        .left
-        .iter()
-        .find(|line| return line.contains("cannot list it"))
-        .unwrap_or_else(|| panic!("the line says the slot cannot be listed: {retirement:?}"));
-    assert!(
-        !line.contains("holds nothing"),
-        "the line does not call an unreadable slot empty: {line}"
-    );
-    assert!(
-        !line.contains("`git worktree prune`") && !line.contains("`git worktree remove"),
-        "the remedy does not drop the registration of a worktree whose files may all be there: {line}"
-    );
-    assert!(
-        line.contains(&other.display().to_string()) && line.contains("may list"),
-        "the remedy names the folder and what to check: {line}"
-    );
-}
-
 #[test]
 fn the_host_tuple_is_one_question_for_a_run_that_judges_and_removes_a_rustup_entry() {
     // L5 of the second-pass read of 0.2.7-alpha.28: the README said the tuple costs "one more question" per row, and
@@ -2538,7 +2399,7 @@ fn a_lock_that_cannot_be_read_keeps_every_install_and_says_so() {
         .join("another-worktree");
     fs::create_dir_all(other.join("chromapm.lock.json"))
         .expect("make a directory in the lock's place");
-    rig.runner.answer(
+    rig.record_folder_listing(
         "git -C",
         &format!(
             "worktree {}\n\nworktree {}\n",
@@ -2605,7 +2466,7 @@ fn a_lock_left_in_the_middle_of_a_merge_keeps_every_install_and_gives_the_remedy
         "<<<<<<< HEAD\n{\"schemaVersion\":1,\"tools\":{}}\n=======\n{\"schemaVersion\":1,\"tools\":{}}\n>>>>>>> origin/main\n",
     )
     .expect("write a lock mid-merge");
-    rig.runner.answer(
+    rig.record_folder_listing(
         "git -C",
         &format!(
             "worktree {}\n\nworktree {}\n",
@@ -2630,81 +2491,6 @@ fn a_lock_left_in_the_middle_of_a_merge_keeps_every_install_and_gives_the_remedy
     );
     assert!(installs_on_disk(&rig).contains_key("npm:wrangler"));
 }
-
-#[test]
-fn a_worktree_whose_directory_is_gone_keeps_every_install_and_names_unlock_not_prune() {
-    // F1: the words the read found named `git worktree prune`, which does nothing to a locked entry, and `--lockfile`,
-    // which `install` does not take.
-    let rig = Rig::new();
-    let entry = an_entry(
-        &rig,
-        "npm:wrangler",
-        Route::Pnpm,
-        Manager::Pnpm,
-        "wrangler",
-        "1.2.3",
-        &["wrangler"],
-    );
-    plant_a_record(&rig, std::slice::from_ref(&entry));
-    rig.runner.answer(
-        "git -C",
-        &format!(
-            "worktree {}\n\nworktree /mnt/offline/tree\nHEAD abc\ndetached\nlocked on a disk that is not mounted\n",
-            rig.scope.root.display()
-        ),
-        0,
-    );
-    let host: Host = Host::current();
-    let retirement =
-        retire_with(&without_a_lock(&rig, &host), false, None, &[]).expect("a line, not a failure");
-    assert!(retirement.removed.is_empty(), "{retirement:?}");
-    assert!(
-        retirement.left[0].contains("/mnt/offline/tree")
-            && retirement.left[0].contains("`git worktree unlock /mnt/offline/tree`")
-            && !retirement.left[0].contains("--lockfile"),
-        "the remedy works from a shell and for `install`, which takes no --lockfile: {}",
-        retirement.left[0]
-    );
-    assert!(installs_on_disk(&rig).contains_key("npm:wrangler"));
-}
-
-#[test]
-fn a_checkout_git_cannot_list_keeps_every_install_and_says_which_command_to_run() {
-    // F1's last state: a scope root that is no git work tree, which the read staged as exit 1 in all three verbs.
-    let rig = Rig::new();
-    let entry = an_entry(
-        &rig,
-        "npm:wrangler",
-        Route::Pnpm,
-        Manager::Pnpm,
-        "wrangler",
-        "1.2.3",
-        &["wrangler"],
-    );
-    plant_a_record(&rig, std::slice::from_ref(&entry));
-    rig.runner.fail(
-        "git -C",
-        "fatal: not a git repository (or any parent up to mount point /)",
-    );
-    let host: Host = Host::current();
-    let retirement = retire_with(
-        &without_a_lock(&rig, &host),
-        false,
-        Some(an_install_run_nobody_failed()),
-        &[],
-    )
-    .expect("a checkout git cannot list is a line, not a failure");
-    assert!(retirement.removed.is_empty(), "{retirement:?}");
-    assert!(
-        retirement.left[0].contains("git can list")
-            && retirement.left[0].contains("not a git repository")
-            && retirement.left[0].contains("git -C <the checkout> worktree list --porcelain"),
-        "the line names git's own words and the command a person runs: {}",
-        retirement.left[0]
-    );
-    assert!(installs_on_disk(&rig).contains_key("npm:wrangler"));
-}
-
 #[test]
 fn a_lock_that_cannot_be_read_names_the_other_locks_too_when_there_are_more() {
     // A person who repairs one worktree has to know the night will stop there again for the next one.
@@ -2738,7 +2524,7 @@ fn a_lock_that_cannot_be_read_names_the_other_locks_too_when_there_are_more() {
         fs::write(directory.join("chromapm.lock.json"), "<<<<<<< HEAD\n")
             .expect("write a broken lock");
     }
-    rig.runner.answer(
+    rig.record_folder_listing(
         "git -C",
         &format!(
             "worktree {}\n\nworktree {}\n\nworktree {}\n",
@@ -4319,131 +4105,6 @@ fn a_uv_tool_another_worktree_spells_with_an_underscore_or_a_dot_is_the_tool_the
         "another uv tool is not the recorded one: {retirement:?}"
     );
 }
-
-#[test]
-fn a_listed_worktree_whose_directory_holds_no_git_is_a_lock_that_could_not_be_read() {
-    // M3: a registered worktree whose directory is an empty mount point (its disk is not mounted) has no lock to
-    // read, and the run read that as a lock declaring nothing, so it removed the installs only that worktree's lock
-    // names. git still lists the entry and marks it prunable, and the directory holds no `.git` entry, which is the
-    // one sign an unmounted disk and a directory a person emptied share.
-    let rig = Rig::new();
-    let entry = an_entry(
-        &rig,
-        "npm:foo",
-        Route::Pnpm,
-        Manager::Pnpm,
-        "foo",
-        "1.0.0",
-        &["foo"],
-    );
-    plant_a_record(&rig, std::slice::from_ref(&entry));
-    rig.runner.answer(
-        "pnpm list --global",
-        a_pnpm_listing("foo", "1.0.0").as_str(),
-        0,
-    );
-    rig.runner.answer_after(
-        "pnpm remove",
-        "pnpm list --global",
-        "[{\"dependencies\": {}}]",
-        0,
-    );
-    let mount_point: std::path::PathBuf = rig
-        .scope
-        .root
-        .parent()
-        .expect("the scope root has a parent")
-        .join("an-unmounted-disk");
-    fs::create_dir_all(&mount_point).expect("make the empty mount point");
-    rig.runner.answer(
-        "git -C",
-        &format!(
-            "worktree {}\nHEAD abc\n\nworktree {}\nHEAD def\ndetached\nprunable gitdir file points to non-existent location\n",
-            rig.scope.root.display(),
-            mount_point.display()
-        ),
-        0,
-    );
-    let host: Host = Host::current();
-    let retirement = retire_with(
-        &without_a_lock(&rig, &host),
-        false,
-        Some(an_install_run_nobody_failed()),
-        &[],
-    )
-    .expect("an empty mount point is a line, not a failure");
-    assert!(
-        retirement.removed.is_empty(),
-        "what the worktree's lock may name stays: {retirement:?}"
-    );
-    assert!(
-        retirement.left.iter().any(|line| {
-            return line.contains("marks prunable while its directory is still there")
-                && line.contains("git worktree prune");
-        }),
-        "the line says what the directory is and the remedy that clears the entry: {:?}",
-        retirement.left
-    );
-    assert!(
-        !questions_asked(&rig)
-            .iter()
-            .any(|line| return line.contains("remove")),
-        "nothing is removed: {:?}",
-        rig.runner.lines()
-    );
-    // The control: a directory with no `.git` that git does not list is not a worktree of this repository at all,
-    // so its absence still names nothing.
-    let unlisted: Rig = Rig::new();
-    unlisted.install_binary("pnpm", "pnpm");
-    plant_a_record(
-        &unlisted,
-        &[an_entry(
-            &unlisted,
-            "npm:foo",
-            Route::Pnpm,
-            Manager::Pnpm,
-            "foo",
-            "1.0.0",
-            &["foo"],
-        )],
-    );
-    let emptied: std::path::PathBuf = unlisted
-        .scope
-        .root
-        .parent()
-        .expect("the scope root has a parent")
-        .join("a-directory-a-person-emptied");
-    fs::create_dir_all(&emptied).expect("make the emptied directory");
-    unlisted.runner.answer(
-        "git -C",
-        &format!("worktree {}\nHEAD abc\n", unlisted.scope.root.display()),
-        0,
-    );
-    unlisted.runner.answer(
-        "pnpm list --global",
-        a_pnpm_listing("foo", "1.0.0").as_str(),
-        0,
-    );
-    unlisted.runner.answer_after(
-        "pnpm remove",
-        "pnpm list --global",
-        "[{\"dependencies\": {}}]",
-        0,
-    );
-    let control = retire_with(
-        &without_a_lock(&unlisted, &host),
-        false,
-        Some(an_install_run_nobody_failed()),
-        &[],
-    )
-    .expect("a plan");
-    assert_eq!(
-        control.removed.len(),
-        1,
-        "a path git does not list names nothing: {control:?}"
-    );
-}
-
 #[test]
 fn every_unreadable_lock_is_named_in_a_line_of_its_own() {
     // L2: with several unreadable locks the line for each kept install named the first and said "and N more locks
@@ -4475,9 +4136,11 @@ fn every_unreadable_lock_is_named_in_a_line_of_its_own() {
         .expect("the scope root has a parent");
     let conflicted: std::path::PathBuf = parent.join("a-worktree-mid-merge");
     let cut: std::path::PathBuf = parent.join("a-worktree-with-a-cut-lock");
-    let gone: std::path::PathBuf = parent.join("a-locked-worktree-with-no-directory");
+    let away_disk: std::path::PathBuf = parent.join("a-disk-that-is-not-mounted");
+    let gone: std::path::PathBuf = away_disk.join("a-locked-worktree-with-no-directory");
     fs::create_dir_all(&conflicted).expect("make the worktree mid-merge");
     fs::create_dir_all(&cut).expect("make the worktree with the cut lock");
+    fs::create_dir_all(&gone).expect("make the recorded folder on the disk that is away");
     fs::write(
         conflicted.join("chromapm.lock.json"),
         "{\n<<<<<<< HEAD\n  \"tools\": {}\n=======\n  \"tools\": {}\n>>>>>>> other\n}\n",
@@ -4488,8 +4151,7 @@ fn every_unreadable_lock_is_named_in_a_line_of_its_own() {
         "{\"tools\":{\"npm:foo\":{\"req",
     )
     .expect("write the cut lock");
-    rig.runner.answer(
-        "git -C",
+    rig.record_folder_listing("git -C",
         &format!(
             "worktree {}\nHEAD abc\n\nworktree {}\nHEAD def\n\nworktree {}\nHEAD ghi\n\nworktree {}\nHEAD jkl\ndetached\nlocked on a disk that is not mounted\n",
             rig.scope.root.display(),
@@ -4499,6 +4161,7 @@ fn every_unreadable_lock_is_named_in_a_line_of_its_own() {
         ),
         0,
     );
+    fs::remove_dir_all(&away_disk).expect("move the disk that holds the recorded folder away");
     let host: Host = Host::current();
     let retirement = retire_with(
         &without_a_lock(&rig, &host),
@@ -4528,84 +4191,6 @@ fn every_unreadable_lock_is_named_in_a_line_of_its_own() {
             .any(|line| return line.contains("more lock")),
         "a count of unnamed locks is what L2 named: {:?}",
         retirement.left
-    );
-}
-
-#[test]
-fn a_locked_registration_whose_lock_is_not_there_is_a_lock_that_could_not_be_read() {
-    // H1 of the second-pass read of 0.2.7-alpha.27: a managed clone that is not mounted is a registration git
-    // holds locked from its first moment (`package/git-policy/cli/SPEC.md`, "the registration is locked from its
-    // first moment") over a slot folder that shows only the `.git` file git wrote, because the clone's own
-    // `chromapm.lock.json` is inside the clone (`SPEC.md`, "while the clone is unmounted"). git marks a locked
-    // entry prunable in no state (a probe of git 2.56.1 in this round's scratch folder), so the run read the
-    // missing lock as a lock naming nothing and removed the installs only that clone's lock names.
-    let rig = Rig::new();
-    let entry = an_entry(
-        &rig,
-        "npm:foo",
-        Route::Pnpm,
-        Manager::Pnpm,
-        "foo",
-        "1.0.0",
-        &["foo"],
-    );
-    plant_a_record(&rig, std::slice::from_ref(&entry));
-    rig.runner.answer(
-        "pnpm list --global",
-        a_pnpm_listing("foo", "1.0.0").as_str(),
-        0,
-    );
-    rig.runner.answer_after(
-        "pnpm remove",
-        "pnpm list --global",
-        "[{\"dependencies\": {}}]",
-        0,
-    );
-    let slot: std::path::PathBuf = rig
-        .scope
-        .root
-        .parent()
-        .expect("the scope root has a parent")
-        .join("a-managed-clone-that-is-not-mounted");
-    fs::create_dir_all(&slot).expect("make the slot");
-    fs::write(slot.join(".git"), "gitdir: /nowhere/slot-pointer\n")
-        .expect("write the underlay pointer");
-    rig.runner.answer(
-        "git -C",
-        &format!(
-            "worktree {}\nHEAD abc\nbranch refs/heads/main\n\nworktree {}\nHEAD def\ndetached\nlocked managed clone\n",
-            rig.scope.root.display(),
-            slot.display()
-        ),
-        0,
-    );
-    let host: Host = Host::current();
-    let retirement = retire_with(
-        &without_a_lock(&rig, &host),
-        false,
-        Some(an_install_run_nobody_failed()),
-        &[],
-    )
-    .expect("a locked registration is a line, not a failure");
-    assert!(
-        retirement.removed.is_empty(),
-        "what the clone's lock may name stays: {retirement:?}"
-    );
-    assert!(
-        retirement.left.iter().any(|line| {
-            return line.contains("is behind the worktree")
-                && line.contains("locked")
-                && line.contains("`git worktree unlock ");
-        }),
-        "the line says the registration is locked and gives the remedy for that state: {:?}",
-        retirement.left
-    );
-    assert!(
-        !questions_asked(&rig)
-            .iter()
-            .any(|line| return line.contains("remove")),
-        "the manager is not asked to remove anything: {:?}",
-        rig.runner.lines()
     );
 }
 
@@ -4771,8 +4356,7 @@ fn a_prunable_registration_whose_lock_is_there_is_read_and_keeps_what_it_names()
         a_lock_naming_a_pnpm_package("foo"),
     )
     .expect("write the other lock");
-    rig.runner.answer(
-        "git -C",
+    rig.record_folder_listing("git -C",
         &format!(
             "worktree {}\nHEAD abc\n\nworktree {}\nHEAD def\ndetached\nprunable gitdir file points to non-existent location\n",
             rig.scope.root.display(),
@@ -4842,7 +4426,7 @@ fn the_remedy_for_a_lock_that_is_not_json_works_in_a_mid_merge_worktree_and_outs
         "{\n<<<<<<< HEAD\n  \"tools\": {}\n=======\n  \"tools\": {}\n>>>>>>> other\n}\n",
     )
     .expect("write the conflicted lock");
-    rig.runner.answer(
+    rig.record_folder_listing(
         "git -C",
         &format!(
             "worktree {}\nHEAD abc\n\nworktree {}\nHEAD def\ndetached\n",
@@ -4923,7 +4507,7 @@ fn two_locks_that_spell_one_rustup_toolchain_two_ways_name_the_same_toolchain() 
          \"route\":\"rustup-toolchain\",\"packageId\":\"stable-gnu\",\"bins\":[\"rustc\"]}}}",
     )
     .expect("write the other lock");
-    rig.runner.answer(
+    rig.record_folder_listing(
         "git -C",
         &format!(
             "worktree {}\nHEAD abc\n\nworktree {}\nHEAD def\ndetached\n",
@@ -4991,7 +4575,7 @@ fn two_locks_that_spell_one_rustup_toolchain_two_ways_name_the_same_toolchain() 
          \"route\":\"rustup-toolchain\",\"packageId\":\"1.80\",\"bins\":[\"rustc\"]}}}",
     )
     .expect("write the other lock");
-    different.runner.answer(
+    different.record_folder_listing(
         "git -C",
         &format!(
             "worktree {}\nHEAD abc\n\nworktree {}\nHEAD def\ndetached\n",
@@ -5206,4 +4790,53 @@ fn a_lock_reclaiming_a_package_during_the_listing_keeps_the_install_and_record()
 #[test]
 fn a_lock_damaged_during_the_listing_keeps_the_install_and_record() {
     check_the_lock_change_during_a_listing("{".to_string());
+}
+
+#[test]
+fn a_recorded_folder_whose_lock_is_away_keeps_the_install_its_entry_names() {
+    let rig = Rig::new();
+    let entry = an_entry(
+        &rig,
+        "npm:gone",
+        Route::Pnpm,
+        Manager::Pnpm,
+        "gone",
+        "1.0.0",
+        &["gone"],
+    );
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    rig.install_binary("pnpm", "pnpm");
+    rig.runner
+        .answer("pnpm list --global", &a_pnpm_listing("gone", "1.0.0"), 0);
+    rig.runner.answer_after(
+        "pnpm remove",
+        "pnpm list --global",
+        "[{\"dependencies\": {}}]",
+        0,
+    );
+    let other = rig._directory.path().join("a-folder-whose-lock-is-away");
+    fs::create_dir_all(&other).expect("make the other folder");
+    let lock = a_lock_naming_a_pnpm_package("gone");
+    fs::write(other.join("chromapm.lock.json"), &lock).expect("write the other lock");
+    super::installed_folders::record_folder(&rig.scope.state_dir, &other, Some(&lock))
+        .expect("record the other folder");
+    fs::remove_file(other.join("chromapm.lock.json")).expect("the lock is away");
+    let host = Host::current();
+    let retirement = retire_with(
+        &without_a_lock(&rig, &host),
+        false,
+        Some(an_install_run_nobody_failed()),
+        &[],
+    )
+    .expect("a line, not a failure");
+    assert!(retirement.removed.is_empty(), "{retirement:?}");
+    assert!(
+        retirement.left.iter().any(|line| {
+            return line.contains(&other.join("chromapm.lock.json").display().to_string())
+                && line.contains("still names it");
+        }),
+        "the line names the lock that still asks for it: {:?}",
+        retirement.left
+    );
+    assert!(installs_on_disk(&rig).contains_key("npm:gone"));
 }

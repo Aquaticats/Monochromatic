@@ -1,0 +1,26 @@
+// KWin script that sends the current window list to the test's D-Bus report service.
+// Loaded and run through org.kde.kwin.Scripting; the test reads the geometry of every window,
+// including the input method's candidate panel when it is shown.
+function reportWindows() {
+    var list = workspace.windowList();
+    var lines = [];
+    for (var i = 0; i < list.length; i++) {
+        var w = list[i];
+        var g = w.frameGeometry;
+        lines.push([
+            "W",
+            g.x,
+            g.y,
+            g.width,
+            g.height,
+            w.inputMethod ? 1 : 0,
+            w.windowType,
+            w.pid,
+            w.resourceClass,
+            w.caption
+        ].join("\t"));
+    }
+    callDBus("dev.monochromatic.HiddenKwinWindows", "/HiddenKwinWindows",
+             "dev.monochromatic.HiddenKwinWindows", "Report", lines.join("\n"));
+}
+reportWindows();

@@ -378,44 +378,57 @@ pub fn named_installs(
                 continue;
             }
         };
-        for (manager, name) in in_lock.installs {
-            let map: &mut BTreeMap<String, PathBuf> = match manager {
-                Manager::Pnpm => &mut named.pnpm,
-                // What: a uv tool is stored under the name uv knows it by.
-                // Why: uv normalises the name it installs a tool under, so `pipx:Bar` in one lock and `bar` in the
-                //  record are one tool, and `naming` asks for that same text.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // Manager.Uv => &mut named.uv,  // keyed with theUvName(name) below
-                // ```
-                Manager::Uv => &mut named.uv,
-                Manager::Rustup => &mut named.rustup,
-                Manager::Bin => &mut named.bin,
-            };
-            // What: the key this name is stored under, which is uv's own name for a tool and the directory rustup
-            //  resolves a channel to for a rustup one.
-            // Why: the map is keyed by what `naming` asks with, and shadowing the loop's own binding would make the
-            //  line below read as if it stored the name the lock spelled.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const key = manager === Manager.Uv ? theUvName(name) : manager === Manager.Rustup ? theRustupKey(name, rustupHost) : name;
-            // ```
-            let key: String = match manager {
-                Manager::Uv => the_uv_name(&name),
-                Manager::Rustup => the_rustup_key(&name, rustup_host),
-                Manager::Pnpm | Manager::Bin => name,
-            };
-            // The first lock that names an install is the one a sentence about it names, so a person is sent to one
-            // file rather than to whichever of several was read last.
-            map.entry(key).or_insert_with(|| return file.clone());
-        }
-        for id in in_lock.rows {
-            named.ids.entry(id).or_insert_with(|| return file.clone());
-        }
+        add_names(&mut named, in_lock, file, rustup_host);
+    }
+    for recorded in &locks.recorded {
+        let in_lock: NamesInLock = match names_in_lock(&recorded.text, &recorded.file, family) {
+            Ok(parsed) => parsed,
+            Err(error) => {
+                named.unreadable.push(UnreadableLock {
+                    file: recorded.file.clone(),
+                    state: error.text(),
+                    remedy: the_remedy_for_a_lock_that_is_not_a_lock(&recorded.file),
+                });
+                continue;
+            }
+        };
+        add_names(&mut named, in_lock, &recorded.file, rustup_host);
     }
     return Ok(named);
+}
+
+/// What:
+/// Adds the install names and row ids one lock's text declares to `named`,
+/// each keeping the first file that named it.
+/// Why:
+/// A lock file and a recorded lock snapshot are read into the same maps.
+///
+fn add_names(
+    named: &mut NamedInstalls,
+    in_lock: NamesInLock,
+    file: &Path,
+    rustup_host: Option<&str>,
+) {
+    for (manager, name) in in_lock.installs {
+        let map: &mut BTreeMap<String, PathBuf> = match manager {
+            Manager::Pnpm => &mut named.pnpm,
+            Manager::Uv => &mut named.uv,
+            Manager::Rustup => &mut named.rustup,
+            Manager::Bin => &mut named.bin,
+        };
+        let key: String = match manager {
+            Manager::Uv => the_uv_name(&name),
+            Manager::Rustup => the_rustup_key(&name, rustup_host),
+            Manager::Pnpm | Manager::Bin => name,
+        };
+        map.entry(key).or_insert_with(|| return file.to_path_buf());
+    }
+    for id in in_lock.rows {
+        named
+            .ids
+            .entry(id)
+            .or_insert_with(|| return file.to_path_buf());
+    }
 }
 
 /// What:

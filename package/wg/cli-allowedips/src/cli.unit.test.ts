@@ -1,16 +1,25 @@
 import { writeFile, } from 'node:fs/promises';
+import { join, } from 'node:path';
 
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  pathToFileURL,
+} from 'node:url';
 
 import {
   makeTempDir,
   runCli,
   runCliWithClosedStdout,
 } from './test-fixtures.ts';
+
+/**
+ Preload file that makes the built command's name lookups return ENOTFOUND.
+ */
+const LOOKUP_FIXTURE = pathToFileURL(join(import.meta.dirname, 'lookup-finds-nothing-fixture.ts',),).href;
 
 await describe({
   name: 'built wg-allowedips CLI',
@@ -117,6 +126,10 @@ await describe({
             '--disallowed',
             disallowedPath,
           ],
+          env: {
+            ...process.env,
+            NODE_OPTIONS: `--import=${LOOKUP_FIXTURE}`,
+          },
         },);
         expect(result.exitCode,).toBe(0,);
         expect(result.stdout,).toBe('192.0.2.1/32\n',);
