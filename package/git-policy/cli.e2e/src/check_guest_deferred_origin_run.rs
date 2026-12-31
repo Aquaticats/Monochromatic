@@ -35,53 +35,22 @@ use std::path::{
     PathBuf,
 };
 
-/// Import the filesystem and permission calls the snapshot setup uses.
-/// What:
-///     `symlink_metadata` inspects without following links,
-/// `remove_dir_all` and `remove_file` remove the old entry,
-/// and `set_permissions` states the owner-only mode (sibling `metadata` follows links).
-/// Why:
-///     The old snapshot is replaced whoever wrote it and the new folder is `0700` regardless of this process's umask.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { mkdir, rm } from 'node:fs/promises';
-/// ```
-use std::fs::{
-    Permissions,
-    create_dir_all,
-    remove_dir_all,
-    remove_file,
-    set_permissions,
-    symlink_metadata,
-};
-/// Import the Unix extension trait that turns an integer into permission bits.
-/// What:
-///     `PermissionsExt` is the trait whose `from_mode` makes a `Permissions` value from an octal mode number;
-///     `Permissions` itself carries the mode only through this trait on Unix.
-/// Why:
-///     `make_snapshot_directory` calls `Permissions::from_mode(FOLDER_MODE)`,
-///     which does not compile unless this trait is in scope.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// await chmod(context, 0o700);
-/// ```
-use std::os::unix::fs::PermissionsExt;
-
 /// Import the guest runner seam and the shared host command operations.
 /// What:
 ///     `ProgramRunner` runs typed step requests;
-/// `host` runs one logged host command and `recipe` runs one ZFS guest recipe step.
+/// `host` runs one logged host command,
+/// `prepare_snapshot_folder` replaces the snapshot folder,
+/// and `recipe` runs one ZFS guest recipe step.
 /// Why:
 ///     Every command of this driver runs through the shared runner and logs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { host, recipe } from './mvm-guest-host-command.ts';
+/// import { host, prepareSnapshotFolder, recipe } from './mvm-guest-host-command.ts';
 /// ```
 use git_policy_cli_container_tests::guest_execution_host_command::{
     host,
+    prepare_snapshot_folder,
     recipe,
 };
 /// Import the injectable program boundary every command runs through.
@@ -115,22 +84,17 @@ use git_policy_cli_container_tests::guest_options_guest_facts::{
     GuestLogFolder,
 };
 
-/// Import the shared bounds and folder mode.
+/// Import the shared host command bound.
 /// What:
-///     `HOST_COMMAND_TIMEOUT_MS` bounds one host command and `FOLDER_MODE` is
-///     the owner-only mode a folder receives (siblings `RECIPE_STEP_TIMEOUT_MS`
-///     and `LOG_FILE_MODE` bound recipe steps and logs).
+///     `HOST_COMMAND_TIMEOUT_MS` bounds one host command.
 /// Why:
-///     The driver uses the same bounds and mode as the TypeScript driver.
+///     The driver uses the same bound as the TypeScript driver.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FOLDER_MODE, HOST_COMMAND_TIMEOUT_MS } from './mvm-guest-bounds.ts';
+/// import { HOST_COMMAND_TIMEOUT_MS } from './mvm-guest-bounds.ts';
 /// ```
-use git_policy_cli_container_tests::guest_options_bounds::{
-    FOLDER_MODE,
-    HOST_COMMAND_TIMEOUT_MS,
-};
+use git_policy_cli_container_tests::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
 
 /// Import the chosen guest record,
 /// refusal type and shared-folder state.
@@ -316,91 +280,6 @@ pub fn run_recipe_step<Runner: ProgramRunner>(
     return recipe(runner, &facts, step, extra_words.as_slice(), backend);
 }
 
-/// Remove an old snapshot path and make the owner-only snapshot folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// await rm(context, { recursive: true, force: true });
-/// await mkdir(context, { recursive: true, mode: FOLDER_MODE });
-/// ```
-fn make_empty_snapshot_folder(context: &Path) -> Result<(), GuestScriptRefusal> {
-    // What: Inspect the old path without following a link.
-    // Why:  Both a stale folder and a stale file are replaced by the `rm`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const found = lstatSync(context);
-    // ```
-    let found = match symlink_metadata(context) {
-        Ok(metadata) => metadata,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            // What: Create the fresh folder and stop before any removal.
-            // Why:  An absent path already needs nothing removed.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // // absent: nothing to remove
-            // ```
-            return make_snapshot_directory(context);
-        }
-        Err(error) => return Err(GuestScriptRefusal::plain(error.to_string())),
-    };
-    // What: Remove a folder tree or a file or link according to its type.
-    // Why:  `rm` removes either shape and ignores absence.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // found.isDirectory() ? await rm(context, { recursive: true }) : await rm(context);
-    // ```
-    let removed: std::io::Result<()> = if found.is_dir() {
-        remove_dir_all(context)
-    } else {
-        remove_file(context)
-    };
-    if let Err(error) = removed {
-        return Err(GuestScriptRefusal::plain(error.to_string()));
-    }
-    // What: Make the fresh snapshot folder after the old one is gone.
-    // Why:  The snapshot must start empty.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // await mkdir(context, { recursive: true, mode: FOLDER_MODE });
-    // ```
-    return make_snapshot_directory(context);
-}
-
-/// Create the snapshot folder and force its owner-only mode.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// await mkdir(context, { recursive: true, mode: FOLDER_MODE });
-/// ```
-fn make_snapshot_directory(context: &Path) -> Result<(), GuestScriptRefusal> {
-    // What: Create the folder and any missing parents.
-    // Why:  The log folder may not have held a snapshot before.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // await mkdir(context, { recursive: true });
-    // ```
-    if let Err(error) = create_dir_all(context) {
-        return Err(GuestScriptRefusal::plain(error.to_string()));
-    }
-    // What: Set the folder's mode to the shared `FOLDER_MODE` (`0700`).
-    // Why:  The snapshot is owner-only regardless of the process umask.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // await chmod(context, FOLDER_MODE);
-    // ```
-    let mode: u32 = FOLDER_MODE;
-    if let Err(error) = set_permissions(context, Permissions::from_mode(mode)) {
-        return Err(GuestScriptRefusal::plain(error.to_string()));
-    }
-    return Ok(());
-}
-
 /// Read the pulled arm log and keep Node's missing-file sentence.
 ///
 /// In TS you'd write (pseudocode):
@@ -523,10 +402,10 @@ pub fn run_deferred_origin_arm<Runner: ProgramRunner>(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // await makeEmptySnapshotFolder(context);
+    // await prepareSnapshotFolder(context);
     // await copyWrapperSnapshot({ context });
     // ```
-    make_empty_snapshot_folder(context.as_path())?;
+    prepare_snapshot_folder(context.as_path())?;
     if let Err(error) = copy_wrapper_snapshot(package_root, context.as_path(), &[]) {
         return Err(GuestScriptRefusal::plain(error.to_string()));
     }

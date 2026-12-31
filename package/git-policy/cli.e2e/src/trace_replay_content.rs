@@ -10,6 +10,8 @@
 //! // synthesizeLine, joinLines, splitLines, synthesizeText, editText, synthesizeBinary
 //! ```
 
+/// Import the larger of two numbers as `Math.max` answers it,
+/// and the smaller of two numbers as `Math.min` answers it.
 use monochromatic_javascript_text::{
     javascript_max,
     javascript_min,

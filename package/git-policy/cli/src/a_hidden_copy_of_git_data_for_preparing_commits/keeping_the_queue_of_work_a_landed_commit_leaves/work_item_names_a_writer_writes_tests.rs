@@ -109,6 +109,7 @@ fn a_relink_s_record_names_no_path_and_answers_nothing() {
             root: root.join("wt"),
             search_path: crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::SearchPathOfTheAdd::Unset,
             tools: vec![monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_relink_here::RelinkTool::Pnpm],
+            proof: crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::RelinkProof::LinkedWorktree,
         };
     let item: WorkItem = crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_work_item::item_of(
         repo.join(".git").as_path(),

@@ -10,6 +10,7 @@
 //! `${JSON.stringify(value, undefined, '\t')}`
 //! ```
 
+/// Import the writer of a string as `JSON.stringify` quotes it.
 use monochromatic_javascript_text::push_javascript_json_string;
 
 /// Import the ordered JSON value this writer walks.

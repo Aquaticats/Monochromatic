@@ -7,7 +7,9 @@ use crate::gate_checks_fixture_support::{
     string_list,
 };
 use crate::gate_checks_test_base_fixture_support::test_base_fixture;
+/// Import the trim of both ends as JavaScript does it.
 use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
+/// Import the trim of the end as JavaScript does it.
 use monochromatic_javascript_text::trim_javascript_end;
 
 fn pacman_instructions(text: &str) -> Vec<String> {

@@ -157,6 +157,7 @@ use crate::service_manager_proof_options::InstallProofOptions;
 /// await makeWorktrees({ machine });
 /// ```
 use crate::service_manager_proof_worktrees::make_worktrees;
+/// Import the trim of both ends as JavaScript does it.
 use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// What:

@@ -262,7 +262,10 @@ use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::ensure_gues
 /// ```ts
 /// await host({ chosen, command: 'tar', args: tarArguments, log: 'host-libtest-pack.log' });
 /// ```
-use git_policy_cli_container_tests::guest_execution_host_command::host;
+use git_policy_cli_container_tests::guest_execution_host_command::{
+    host,
+    prepare_snapshot_folder,
+};
 /// Import the injectable program boundary every command runs through.
 /// What:
 ///     `ProgramRunner` is the trait a runner implements to run steps and host queries.
@@ -302,22 +305,17 @@ use git_policy_cli_container_tests::guest_execution_step_commands::{
 /// import type { GuestBackend } from './mvm-guest-backend.ts';
 /// ```
 use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
-/// Import the shared folder mode and host command bound.
+/// Import the host command bound.
 /// What:
-///     `FOLDER_MODE` is the octal mode `0o700` a created folder receives;
 ///     `HOST_COMMAND_TIMEOUT_MS` is the milliseconds one host command may take.
 /// Why:
-///     `make_folder` creates the build context and staging folders with that mode,
-///     and every host command here runs under that bound.
+///     Every host command here runs under that bound.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FOLDER_MODE, HOST_COMMAND_TIMEOUT_MS } from './mvm-guest-bounds.ts';
+/// import { HOST_COMMAND_TIMEOUT_MS } from './mvm-guest-bounds.ts';
 /// ```
-use git_policy_cli_container_tests::guest_options_bounds::{
-    FOLDER_MODE,
-    HOST_COMMAND_TIMEOUT_MS,
-};
+use git_policy_cli_container_tests::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
 /// Import the log folder record the host command takes.
 /// What:
 ///     `GuestLogFolder` holds only the guest's log folder,
@@ -461,18 +459,6 @@ use std::fs::OpenOptions;
 /// appendFileSync(buildLogPath, appended);
 /// ```
 use std::io::Write;
-/// Import the Unix extension trait that states a directory builder's permission bits.
-/// What:
-///     `DirBuilderExt` is the trait whose `mode` sets the permission bits on a `DirBuilder` before it creates a folder.
-/// Why:
-///     `make_folder` calls `builder.mode(FOLDER_MODE)`,
-///     which does not compile unless this trait is in scope.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// await mkdir(path, { recursive: true, mode: 0o700 });
-/// ```
-use std::os::unix::fs::DirBuilderExt;
 /// Import the borrowed path type.
 /// What:
 ///     `Path` is a borrowed filesystem path,
@@ -487,43 +473,12 @@ use std::os::unix::fs::DirBuilderExt;
 /// ```
 use std::path::Path;
 
-/// Remove one path recursively or as a single file,
-/// ignoring absence.
-fn remove_path_force(path: &str) -> Result<(), CheckGuestForcedActError> {
-    // Inspect the path first so a file and a folder each take their own call.
-    let metadata = match std::fs::symlink_metadata(path) {
-        Ok(found) => found,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        Err(error) => return Err(CheckGuestForcedActError::plain(error.to_string())),
-    };
-    let removed: std::io::Result<()> = if metadata.is_dir() {
-        std::fs::remove_dir_all(path)
-    } else {
-        std::fs::remove_file(path)
-    };
-    return match removed {
-        Ok(()) => Ok(()),
-        Err(error) => Err(CheckGuestForcedActError::plain(error.to_string())),
-    };
-}
-
-/// Make one folder recursively with owner-only permissions.
-fn make_folder(path: &str) -> Result<(), CheckGuestForcedActError> {
-    let mut builder = std::fs::DirBuilder::new();
-    builder.recursive(true).mode(FOLDER_MODE);
-    return match builder.create(path) {
-        Ok(()) => Ok(()),
-        Err(error) => Err(CheckGuestForcedActError::plain(error.to_string())),
-    };
-}
-
 /// Copy the wrapper snapshot into the container build context.
 fn make_build_context(
     package_root: &Path,
     context: &str,
 ) -> Result<(), CheckGuestForcedActError> {
-    remove_path_force(context)?;
-    make_folder(context)?;
+    prepare_snapshot_folder(Path::new(context))?;
     return match copy_wrapper_snapshot(package_root, Path::new(context), &[]) {
         Ok(()) => Ok(()),
         Err(error) => Err(CheckGuestForcedActError::named(
@@ -587,8 +542,7 @@ fn pack_the_binary<Runner: ProgramRunner>(
         executable[CONTAINER_SOURCE_ROOT_PREFIX.len()..].to_owned(),
     ]);
     let staging: String = join_posix(&[options.log_dir.clone(), String::from("libtest")]);
-    remove_path_force(staging.as_str())?;
-    make_folder(staging.as_str())?;
+    prepare_snapshot_folder(Path::new(staging.as_str()))?;
     let name_in_the_guest: String = basename_posix(LIBTEST_BINARY_IN_THE_GUEST);
     let staged_binary: String = join_posix(&[staging.clone(), name_in_the_guest]);
     if let Err(error) = std::fs::copy(on_this_host.as_str(), staged_binary.as_str()) {

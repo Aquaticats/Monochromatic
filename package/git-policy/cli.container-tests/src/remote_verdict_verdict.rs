@@ -20,6 +20,7 @@ use crate::remote_verdict_script_constants::{
 use crate::rented_options_javascript_text::javascript_number_to_string;
 /// Import the timed line reader that keeps each log line's time beside its text.
 use crate::rented_options_log_lines::timed_lines_of;
+/// Import the trim of both ends as JavaScript does it.
 use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// One check's answer as its mark spells it.

@@ -1,7 +1,8 @@
 /**
- The logger and log-flush lifecycle both Workers share: a root logger writing
- to the console sink alone, built on the first request, and a scope guard that
- hands its flush to the platform's `waitUntil`.
+ The logger and log-flush lifecycle the Workers share: a root logger writing
+ to the console sink alone, built on the first request, a scope guard that
+ hands its flush to the platform's `waitUntil`, and the outer request handler
+ that runs both around a caller's handler.
 
  The console sink is chosen by hand because the default logger also probes
  IndexedDB, sessionStorage and localStorage, none of which exist in workerd, and
@@ -123,9 +124,11 @@ export type WorkerFetchHandler<TEnv> = (
  */
 export type CreateWorkerFetchParams<TEnv> = {
   /**
-   Tag naming the Worker in every log line.
+   Root logger for one request. The caller chooses its sink and when it is
+   built, so a Worker whose runtime forbids timers in global scope builds it
+   here rather than at module load.
    */
-  readonly tag: string;
+  readonly logger: () => Logger;
   /**
    Handler routing one request.
    */
@@ -136,7 +139,7 @@ export type CreateWorkerFetchParams<TEnv> = {
  Build the `fetch` entry wrangler invokes, logging and rethrowing any
  unexpected failure so the platform reports it as a 500 instead of hiding it.
 
- @param tag - tag naming the Worker in every log line
+ @param logger - function returning the root logger for one request
 
  @param handle - handler routing one request
 
@@ -144,12 +147,12 @@ export type CreateWorkerFetchParams<TEnv> = {
 
  @example
  ```ts
- const worker = createWorkerFetch({ tag: 'my-worker', handle });
+ const worker = createWorkerFetch({ logger: () => l, handle });
  export default worker;
  ```
  */
 export function createWorkerFetch<TEnv>({
-  tag,
+  logger,
   handle,
 }: CreateWorkerFetchParams<TEnv>,): {
   readonly fetch: (
@@ -158,10 +161,6 @@ export function createWorkerFetch<TEnv>({
     ctx: ExecutionContextLike,
   ) => Promise<Response>;
 } {
-  /**
-   Root logger, built by the first request of this isolate.
-   */
-  const rootLogger = consoleWorkerLogger({ tag, },);
   return {
     async fetch(
       request: Request,
@@ -171,7 +170,7 @@ export function createWorkerFetch<TEnv>({
       /**
        Root logger for this request.
        */
-      const l = rootLogger();
+      const l = logger();
       /**
        Flush scheduled when this scope exits.
        */

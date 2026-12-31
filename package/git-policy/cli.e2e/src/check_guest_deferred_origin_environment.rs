@@ -5,8 +5,7 @@
 //!  A `auto` guest answers the hostname of the concrete provider its record names,
 //!  and the shared `run_guest_script` helper builds its guest command line without that record.
 //!  This module resolves the record through the shared provider lookup and then runs the script through the shared
-//!  step,
-//!  script and log operations so every other word stays identical.
+//!  words helper so every other word stays identical.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -48,125 +47,44 @@ use git_policy_cli_container_tests::guest_options_backend::{
     recorded_provider_of,
 };
 
-/// Import the shared backend-words record and its provider-aware builder.
+/// Import the shared backend-words builder and the shared script-with-words run.
 /// What:
-///     `GuestScriptBackendWords` is the smaller record guest script helpers
-///     read (sibling `GuestBackend` adds create words and flags).
+///     `execution_backend_words_with_provider` rebuilds the words with a recorded virtual provider;
+///     `run_guest_script_with_words` runs one script with already-resolved words and reads its log.
 /// Why:
-///     Building the words with the recorded provider makes the guest command
-///     line check the hostname the concrete provider names.
+///     `run_guest_script_with_provider` resolves the provider and delegates the command line,
+///     step and log read to the shared helper.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { executionBackendWordsWithProvider } from './guest-execution-hooks.ts';
+/// import { executionBackendWordsWithProvider, runGuestScriptWithWords } from './guest-execution-hooks.ts';
 /// ```
-use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::execution_backend_words_with_provider;
-
-/// Import the guest script command builders and refusal helper.
-/// What:
-///     `guest_command_line` quotes one script under the hostname check;
-///     `guest_step_argument_words` places it after `exec <name> --`;
-///     `guest_command_exit_refusal` names a nonzero status.
-/// Why:
-///     These are the shared operations the single guest script helper uses.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { guestCommandLine } from './mvm-guest-command-line.ts';
-/// import { guestStepArgumentWords, guestCommandExitRefusal } from './mvm-guest-script.ts';
-/// ```
-use git_policy_cli_container_tests::guest_script_script_text::guest_command_line;
-/// Import the two shared command builders a guest script call needs.
-/// What:
-///     `guest_command_exit_refusal(status, log)` answers the `GuestDriverError` sentence for a nonzero `mvm exec`
-///     status;
-///     `guest_step_argument_words(words, name, line)` places the quoted command line after `exec <name> --`.
-/// Why:
-///     `run_guest_script_with_provider` builds the argument words with the first and refuses a failed call with the second,
-///     so its words and refusal stay identical to the shared single-script helper.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { guestStepArgumentWords, guestCommandExitRefusal } from './mvm-guest-script.ts';
-/// ```
-use git_policy_cli_container_tests::guest_script_single_command::{
-    guest_command_exit_refusal,
-    guest_step_argument_words,
+use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::{
+    execution_backend_words_with_provider,
+    run_guest_script_with_words,
 };
-
-/// Import the chosen guest record and step request model.
+/// Import the injectable runner the step runs through.
 /// What:
-///     `GuestChosen` holds the guest name and log folder (sibling `GuestStepCommandRequest` adds program,
-/// arguments,
-/// log and bound).
-/// Why:
-///     The runner seam takes one typed step request and returns its status.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { GuestChosen } from './mvm-guest-guest-facts.ts';
-/// import type { GuestStepCommandRequest } from './mvm-guest-step-command-the-step-ending.ts';
-/// ```
-use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
-/// Import the typed step request record.
-/// What:
-///     `GuestStepCommandRequest` holds the log folder,
-///     the program,
-///     its complete argument array,
-///     the log name and the bound,
-///     which the runner's step call takes as one value.
-/// Why:
-///     `run_guest_script_with_provider` packages one `mvm exec` call into this record before handing it to the shared step
-///     helper.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// interface GuestStepCommandRequest { logDirectory: string; program: string; argumentWords: string[]; log: string; timeoutMilliseconds: number }
-/// ```
-use git_policy_cli_container_tests::guest_script_step_ending::GuestStepCommandRequest;
-
-/// Import the injectable runner and the shared step and log reads.
-/// What:
-///     `ProgramRunner` is the runner trait;
-/// `run_step_command` runs one step request and `read_log` reads its named log.
+///     `ProgramRunner` is the trait a runner implements to run one step with both streams in its log.
 /// Why:
 ///     Tests and production use the same step path through the supervisor or a scripted runner.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { runStepCommand, readLog } from './mvm-guest-step-command.ts';
+/// import type { ProgramRunner } from './mvm-guest-step-command.ts';
 /// ```
 use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunner;
-/// Import the two shared step and log reads.
+/// Import the chosen guest record the script helpers take.
 /// What:
-///     `run_step_command(runner, request)` runs one typed step request and answers its status;
-///     `read_log(path)` reads a log file back as text.
+///     `GuestChosen` holds the guest name and log folder.
 /// Why:
-///     `run_guest_script_with_provider` runs its `mvm exec` request through the first and returns the pulled log through
-///     the second,
-///     so its process handling and missing-log error stay the shared ones.
+///     The shared helper names the guest and finds its log from one record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { readLog, runStepCommand } from './mvm-guest-step-command.ts';
+/// import type { GuestChosen } from './mvm-guest-guest-facts.ts';
 /// ```
-use git_policy_cli_container_tests::guest_execution_step_commands::{
-    read_log,
-    run_step_command,
-};
-/// Import the POSIX path joiner.
-/// What:
-///     `join_posix` joins path parts with `/` and collapses repeated slashes,
-///     the way Node's `path.join` does for guest paths.
-/// Why:
-///     `run_guest_script_with_provider` builds the pulled log's host path from the log folder and log name with it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { join } from 'node:path';
-/// join(chosen.logDir, log);
-/// ```
-use git_policy_cli_container_tests::guest_script_host_paths::join_posix;
+use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
 
 /// Import the guest refusal type every step reports.
 /// What:
@@ -417,73 +335,5 @@ pub fn run_guest_script_with_provider<Runner: ProgramRunner>(
     // const words = environment.backendWordsFor(backend, chosen.name);
     // ```
     let words = environment.backend_words_for(backend, chosen.name.as_str());
-    // What: Build the guest command line with hostname check, timeout and
-    // shell quotation.
-    // Why:  A run outside its guest stops before the script's first word.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const line = guestCommandLine({ name: chosen.name, timeoutMilliseconds, script, backend: words });
-    // ```
-    let line: String =
-        guest_command_line(chosen.name.as_str(), timeout_milliseconds, script, &words);
-    // What: Build the complete `mvm` argument array for `exec`.
-    // Why:  No argument is passed through a shell.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const argumentWords = guestStepArgumentWords(words, chosen.name, line);
-    // ```
-    let argument_words: Vec<String> =
-        guest_step_argument_words(&words, chosen.name.as_str(), line.as_str());
-    // What: Package the log folder, program, words, log name and bound into
-    // one typed step request.
-    // Why:  The shared runner opens the log and enforces the bound.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const request = { logDirectory: chosen.logDir, program: 'mvm', argumentWords, log, timeoutMilliseconds };
-    // ```
-    let request: GuestStepCommandRequest = GuestStepCommandRequest {
-        log_directory: chosen.log_dir.clone(),
-        program: String::from("mvm"),
-        argument_words,
-        log: log.to_owned(),
-        timeout_milliseconds,
-    };
-    // What: Run the step through the shared step command helper.
-    // Why:  The runner owns process groups, capture, bounds and signal holds.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const status = await runStepCommand(request);
-    // ```
-    let status: i32 = run_step_command(runner, &request)?;
-    // What: Refuse a nonzero `mvm exec` with the captured sentence and log
-    // name.
-    // Why:  The caller tells the person which log to read.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (status !== 0) throw new GuestDriverError(`mvm exec exited ${status}; see ${log}`);
-    // ```
-    if status != 0 {
-        return Err(guest_command_exit_refusal(status, log));
-    }
-    // What: Join the log folder and log name with Node's POSIX rules.
-    // Why:  The log may be named outside the folder and still lands in it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const path = join(chosen.logDir, log);
-    // ```
-    let path: String = join_posix(&[chosen.log_dir.clone(), log.to_owned()]);
-    // What: Read and return the whole log text.
-    // Why:  The log is the evidence a step judges.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return await readLog({ path });
-    // ```
-    return read_log(path.as_str());
+    return run_guest_script_with_words(runner, &words, chosen, script, log, timeout_milliseconds);
 }

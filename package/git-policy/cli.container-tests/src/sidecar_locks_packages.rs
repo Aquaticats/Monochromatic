@@ -11,6 +11,7 @@
 //! // import { lockedPackages, staleDependencies } from './native-sidecar-lock-check.ts';
 //! ```
 
+/// Import the trim of the end as JavaScript does it.
 use monochromatic_javascript_text::trim_javascript_end as trim_end_js;
 
 /// Import the locale comparator and the JavaScript code-unit order helpers.

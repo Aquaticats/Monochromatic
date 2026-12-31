@@ -124,3 +124,28 @@ fn safe_integer_predicates_match_number_checks() {
     assert_eq!(positive_safe_integer("\u{feff}7\u{feff}"), Some(7));
     assert_eq!(positive_safe_integer("\u{0085}7"), None);
 }
+
+/// A number with more digits than a double keeps is rounded once,
+/// to the nearer double,
+/// and to the even one from the middle.
+/// The answers are those of Node.js v26.15.1.
+#[test]
+fn radix_literals_are_rounded_once() {
+    assert_eq!(
+        parse_javascript_number("0x1000000000000080"),
+        1_152_921_504_606_846_976.0
+    );
+    assert_eq!(
+        parse_javascript_number("0x1000000000000081"),
+        1_152_921_504_606_847_232.0
+    );
+    assert_eq!(
+        parse_javascript_number("0x100000000000008000000000000001"),
+        83_076_749_736_557_260_503_232_014_977_073_152.0
+    );
+    assert_eq!(
+        parse_javascript_number("0b100000000000000000000000000000000000000000000000000001"),
+        9_007_199_254_740_992.0
+    );
+    assert_eq!(parse_javascript_number("0o777"), 511.0);
+}

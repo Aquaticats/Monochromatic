@@ -12,7 +12,9 @@ use crate::support;
 use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::{
     complete_detached_guest_script,
     ensure_guest_shared_folder,
+    execution_backend_words_of,
     run_guest_script,
+    run_guest_script_with_words,
     select_guest_cli,
 };
 
@@ -373,4 +375,45 @@ fn guest_cli_hook_cases_match_captured_records() {
         };
         assert_eq!(actual, *expected, "{name} record");
     }
+}
+
+/// The shared words helper runs one script with the words given and reads its log.
+#[test]
+fn run_guest_script_with_words_uses_the_words_and_reads_the_log() {
+    let scratch: tempfile::TempDir = support::fresh_case("shared-script");
+    let case_dir: &Path = scratch.path();
+    let answers: Value = support::materialize(
+        &serde_json::from_str::<Value>("[{\"status\":0,\"stdout\":\"GUEST OUTPUT\\n\"}]")
+            .expect("script answer is JSON"),
+        case_dir,
+    );
+    support::write_stand_in(case_dir, "mvm", &answers);
+    let backend = guest_backend_of(kind_of("libvirt").expect("known backend kind"));
+    let words = execution_backend_words_of(&backend);
+    let chosen: GuestChosen = GuestChosen {
+        name: String::from("guest-a"),
+        log_dir: case_dir.join("logs").to_string_lossy().into_owned(),
+    };
+    let runner: SupervisorProgramRunner =
+        SupervisorProgramRunner::with_environment(support::environment_for(case_dir));
+    let mut active_runner = runner;
+    let result: Result<String, GuestScriptRefusal> = run_guest_script_with_words(
+        &mut active_runner,
+        &words,
+        &chosen,
+        "zpool list",
+        "guest-pool.log",
+        1_800_000,
+    );
+    assert_eq!(result.expect("script log is read"), "GUEST OUTPUT\n");
+    let calls: Value = support::read_calls(case_dir);
+    let call_words = calls[0]["args"]
+        .as_array()
+        .expect("call arguments are a list");
+    assert!(
+        call_words
+            .iter()
+            .any(|word| return word.as_str() == Some("exec")),
+        "the script runs through mvm exec"
+    );
 }

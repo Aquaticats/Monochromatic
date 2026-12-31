@@ -38,8 +38,17 @@ use std::process::{
     Command,
     Stdio,
 };
-/// Import the signal constants used to name a terminating signal.
-use rustix::process::Signal;
+/// Import the shared signal name table.
+/// What:
+///     `signal_name_or_its_number` turns a terminating signal number into Node's `SIGKILL`-style name.
+/// Why:
+///     Podman failure messages and captured results print the same word Node reports.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { signalNameOrItsNumber } from '@monochromatic-dev/starting-and-watching-programs';
+/// ```
+use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name_or_its_number;
 
 /// What:
 ///  Exit status reported when a signal ended the program,
@@ -269,63 +278,6 @@ fn status_and_signal(status: &std::process::ExitStatus) -> (i32, String) {
     // Why: This keeps signal detection in one already-tested helper.
     return match outcome_of(*status) {
         ChildOutcome::Exited(code) => (code, String::new()),
-        ChildOutcome::Signaled(number) => (SIGNAL_EXIT_STATUS, node_signal_name(number)),
+        ChildOutcome::Signaled(number) => (SIGNAL_EXIT_STATUS, signal_name_or_its_number(number)),
     };
-}
-
-/// What:
-///  `node_signal_name` names a terminating signal the way Node's child process does.
-/// Why:
-///  Podman failure messages and captured results print `SIGKILL` and similar names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// signal // 'SIGKILL'
-/// ```
-fn node_signal_name(number: i32) -> String {
-    // What: List the known POSIX signals with their Node spelling.
-    // Why: Comparing raw numbers against named constants avoids bare magic numbers.
-    let known: [(&str, Signal); 31] = [
-        ("SIGHUP", Signal::HUP),
-        ("SIGINT", Signal::INT),
-        ("SIGQUIT", Signal::QUIT),
-        ("SIGILL", Signal::ILL),
-        ("SIGTRAP", Signal::TRAP),
-        ("SIGABRT", Signal::ABORT),
-        ("SIGBUS", Signal::BUS),
-        ("SIGFPE", Signal::FPE),
-        ("SIGKILL", Signal::KILL),
-        ("SIGUSR1", Signal::USR1),
-        ("SIGSEGV", Signal::SEGV),
-        ("SIGUSR2", Signal::USR2),
-        ("SIGPIPE", Signal::PIPE),
-        ("SIGALRM", Signal::ALARM),
-        ("SIGTERM", Signal::TERM),
-        ("SIGSTKFLT", Signal::STKFLT),
-        ("SIGCHLD", Signal::CHILD),
-        ("SIGCONT", Signal::CONT),
-        ("SIGSTOP", Signal::STOP),
-        ("SIGTSTP", Signal::TSTP),
-        ("SIGTTIN", Signal::TTIN),
-        ("SIGTTOU", Signal::TTOU),
-        ("SIGURG", Signal::URG),
-        ("SIGXCPU", Signal::XCPU),
-        ("SIGXFSZ", Signal::XFSZ),
-        ("SIGVTALRM", Signal::VTALARM),
-        ("SIGPROF", Signal::PROF),
-        ("SIGWINCH", Signal::WINCH),
-        ("SIGIO", Signal::IO),
-        ("SIGPWR", Signal::POWER),
-        ("SIGSYS", Signal::SYS),
-    ];
-    // What: Walk the known signals once to find the matching number.
-    // Why: The table keeps each spelling beside its typed rustix signal constant.
-    for (name, signal) in known {
-        if signal.as_raw() == number {
-            return String::from(name);
-        }
-    }
-    // What: Fall back to the numeric spelling for a signal outside the table.
-    // Why: The result still names the signal number when no Node spelling is known here.
-    return format!("SIG{number}");
 }

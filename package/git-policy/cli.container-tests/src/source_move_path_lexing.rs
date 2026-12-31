@@ -10,6 +10,7 @@
 //! // import { escapeForRegExp } from './native-source-folder-move-the-path-rewrites-of-a-move.ts';
 //! ```
 
+/// Import the test for a character JavaScript trims.
 use monochromatic_javascript_text::is_javascript_whitespace as is_js_whitespace;
 
 /// Import the name-character predicate the shared scanner defines.

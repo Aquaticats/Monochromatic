@@ -5,8 +5,7 @@
 //!  relinking its copied package state,
 //!  deleting what a removal handed over:
 //!  the subvolume it renamed out of the person's way,
-//!  or the whole worktree a handed-over record names,
-//!  and making a snapshot ahead of the next add.
+//!  or the whole worktree a handed-over record names.
 //! Why:
 //!   Every one of these starts a child or waits for the kernel,
 //!  so each is run from the service's own thread,
@@ -363,61 +362,6 @@ pub(crate) fn landed_sweep_awaiting_within<'a>(
                     item.repository.display()
                 ))
             }
-        };
-    });
-}
-
-/// What:
-///  Make one snapshot of a worktree ahead of the next add,
-/// where the caller has no runtime to hand a job to.
-/// Why:
-///   The call is one btrfs ioctl and starts no child,
-/// so a synchronous caller blocks here itself;
-/// the round awaits it on the blocking pool through `snapshot_ahead_awaiting`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// snapshotAhead(item) { return makeOneAhead(item); }
-/// ```
-#[cfg(target_os = "linux")]
-pub(super) fn snapshot_ahead(item: &WorkItem) -> Verdict {
-    return crate::extra_working_folders_for_one_project::taking_a_copy_the_service_made_ahead_and_making_one::worktree_snapshot_ahead_job::snapshot_ahead(item);
-}
-
-/// What:
-///  Make a snapshot of a worktree ahead of the next add,
-/// on a thread of the blocking pool.
-/// Why:
-///  The ioctl waits for a btrfs transaction commit of the whole filesystem,
-/// so a worker of the runtime must not hold it:
-/// the commits queued behind this one would wait on it too.
-/// The service's own thread is what takes the wait,
-/// and the add that asked for the snapshot waits for the answer instead of for the kernel
-/// (`worktree_snapshot_ahead.rs`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// snapshotAheadAwaiting(item) { return makeOneAhead(item); }
-/// ```
-#[cfg(target_os = "linux")]
-pub(super) fn snapshot_ahead_awaiting<'a>(
-    item: &'a WorkItem
-) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
-    return Box::pin(async move {
-        let held: WorkItem = item.clone();
-        return match monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_slow_job_within_the_budget(
-            move || {
-                return crate::extra_working_folders_for_one_project::taking_a_copy_the_service_made_ahead_and_making_one::worktree_snapshot_ahead_job::snapshot_ahead(&held);
-            },
-        )
-        .await
-        {
-            Ok(verdict) => verdict,
-            // Nothing was made and nothing is lost: the record keeps its lease and the next round finds it.
-            Err(reason) => Verdict::Retry(format!(
-                "the snapshot ahead of {} did not run ({reason})",
-                item.repository.display()
-            )),
         };
     });
 }

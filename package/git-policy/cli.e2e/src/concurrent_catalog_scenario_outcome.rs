@@ -14,6 +14,7 @@
 //! import { allSucceeded, isReportedConflict, isAlreadyCommitted, landedOrConflicted } from './scenario-expectation-fixture.ts';
 //! ```
 
+/// Import the order in which JavaScript sorts strings.
 use monochromatic_javascript_text::javascript_order;
 
 /// Import the expectation record the helpers return.
@@ -50,6 +51,7 @@ use crate::concurrent_report_ledger_model::AttemptRecord;
 /// text.trim(); String(exitCode);
 /// ```
 use crate::seeded_random_number_text::javascript_number_to_string;
+/// Import the trim of both ends as JavaScript does it.
 use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import serialization for the captured amend landing facts and verdict.
 /// What:

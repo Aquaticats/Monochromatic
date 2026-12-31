@@ -9,12 +9,16 @@
  @module
  */
 
-import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import {
+  createWorkerFetch,
+  type ExecutionContextLike,
+} from '@monochromatic-dev/config-r2-bucket-worker-support/ts';
+import {
+  type Logger,
+  tagged,
+} from '@monochromatic-dev/logger-core/ts';
 
-import type {
-  ExecutionContextLike,
-  WorkerEnv,
-} from './env.ts';
+import type { WorkerEnv, } from './env.ts';
 import { handleRequest, } from './index.ts';
 
 //region Root logger
@@ -26,74 +30,42 @@ import { handleRequest, } from './index.ts';
  */
 const l = tagged({ tag: 'cloudflare-worker-rand', },);
 
-//endregion Root logger
-
-//region Flush lifecycle
-
 /**
- Disposable that hands the root logger's flush to `waitUntil` when the
- handler scope ends, on success and failure alike.
+ Return the root logger for one request.
 
- @param ctx - execution context that outlives the response
-
- @returns disposable whose dispose schedules the flush
+ @returns root logger every request handler derives from
  */
-function flushOnExit(ctx: ExecutionContextLike,): Disposable {
-  return {
-    [Symbol.dispose](): void {
-      ctx.waitUntil(l.flush(),);
-    },
-  };
+function rootLogger(): Logger {
+  return l;
 }
 
-//endregion Flush lifecycle
+//endregion Root logger
 
 //region Worker entry
 
 /**
  Worker entry wrangler invokes for every request.
  */
-const worker = {
-  /**
-   Route the request, logging and rethrowing any unexpected failure so the
-   platform reports it as a 500 instead of hiding it.
-
-   @param request - inbound HTTP request
-
-   @param _env - bindings and secrets from `wrangler.toml`, unread because
-     this Worker declares none
-
-   @param ctx - execution context whose `waitUntil` keeps the log flush alive
-     past the response
-
-   @returns response for the matched route
-
-   @example
-   ```ts
-   export default worker;
-   ```
-   */
-  fetch(
+const worker: {
+  readonly fetch: (
     request: Request,
-    _env: WorkerEnv,
+    env: WorkerEnv,
     ctx: ExecutionContextLike,
-  ): Response {
-    /**
-     Flush scheduled when this scope exits.
-     */
-    using flushAtExit = flushOnExit(ctx,);
-    try {
-      return handleRequest({
-        request,
-        l,
-      },);
-    }
-    catch (error) {
-      l.error(`unhandled failure for ${request.method} ${request.url}: ${String(error,)}`,);
-      throw error;
-    }
+  ) => Promise<Response>;
+} = createWorkerFetch<WorkerEnv>({
+  logger: rootLogger,
+  handle(
+    request,
+    _env,
+    _ctx,
+    requestLogger,
+  ) {
+    return handleRequest({
+      request,
+      l: requestLogger,
+    },);
   },
-};
+},);
 
 export default worker;
 

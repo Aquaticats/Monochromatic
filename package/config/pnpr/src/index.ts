@@ -42,6 +42,7 @@ export {
 } from './packed-tarball.ts';
 export {
   PackedTarballSmokeError,
+  smokeParent,
   smokeTestPackedTarballs,
 } from './smoke-packed-tarball.ts';
 export {

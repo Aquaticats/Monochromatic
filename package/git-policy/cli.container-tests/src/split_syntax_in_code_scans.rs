@@ -17,6 +17,7 @@
 //! // import { declaresAType, reExportedPathOf, reExportsAName, textOutsideItsCommentsAndLiterals, writesField, writesParameter } from './the-crate-split-rounds-left-code-scans.ts';
 //! ```
 
+/// Import the trim of the start as JavaScript does it.
 use monochromatic_javascript_text::trim_javascript_start as trim_start_javascript;
 
 /// Import the shared UTF-16 length helper.

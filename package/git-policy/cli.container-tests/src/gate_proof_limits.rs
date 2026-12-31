@@ -13,16 +13,8 @@
 //! // package/git-policy/cli/bin/native-gate-proof.ts: containerLimitsOf, limitsAtLeast
 //! ```
 
-/// What:
-///  `parse_javascript_number` and `trim_javascript` read JavaScript number text and trim ECMAScript whitespace.
-/// Why:
-///  The recorded process limit follows JavaScript `Number` and `trim` rules.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// Number(text);
-/// text.trim();
-/// ```
+/// Import the reading of a number as `Number(text)` does it,
+/// and the trim of both ends as JavaScript does it.
 use monochromatic_javascript_text::{
     parse_javascript_number,
     trim_javascript,

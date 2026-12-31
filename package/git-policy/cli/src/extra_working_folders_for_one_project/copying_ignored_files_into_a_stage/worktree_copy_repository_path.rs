@@ -15,6 +15,7 @@
 //! // worktree-copy/repository-path.ts: the byte-level path rules of the copy.
 //! ```
 
+/// Import the order in which JavaScript sorts strings.
 use monochromatic_javascript_text::javascript_order;
 
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;

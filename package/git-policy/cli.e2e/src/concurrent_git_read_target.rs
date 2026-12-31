@@ -103,6 +103,28 @@ use std::time::Instant;
 /// const output = await outputOf(command);
 /// ```
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of;
+/// Import the shared signal name table.
+/// What:
+///     `signal_name` turns a signal number into the name Node reports.
+/// Why:
+///     A child ended by a signal carries `SIGKILL`-style text in the outcome.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { signalName } from '@monochromatic-dev/starting-and-watching-programs';
+/// ```
+use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name;
+/// Import the Unix exit-status signal reader.
+/// What:
+///     `ExitStatusExt::signal` returns the signal number that ended a child.
+/// Why:
+///     The outcome reads the signal number from the finished status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // status.signal
+/// ```
+use std::os::unix::process::ExitStatusExt;
 
 /// What:
 ///  The repository fields a real-Git read starts with.
@@ -257,74 +279,6 @@ impl RunningRealGit for WatchedRealGitRunner {
 }
 
 /// What:
-///  Turn one finished standard exit status into the JavaScript signal name of the process outcome.
-/// Why:
-///  A child ended by a signal carries `SIGKILL`-style text and an exit code of `-1`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// child.signalCode ?? undefined
-/// ```
-fn signal_name_of(status: &std::process::ExitStatus) -> Option<String> {
-    /// What:
-    ///  `ExitStatusExt` is the Unix-only trait that gives an exit status its `signal` method,
-    ///  which answers the number of the signal that ended the child.
-    ///  Its sibling on the standard type is `code`,
-    ///  which gives the exit code when the child exited on its own.
-    /// Why:
-    ///  this function only answers a signal name,
-    ///  so it reads the signal number from the status with this trait.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// child.signalCode
-    /// ```
-    use std::os::unix::process::ExitStatusExt;
-    let signal: i32 = status.signal()?;
-    let named: rustix::process::Signal = rustix::process::Signal::from_named_raw(signal)?;
-    if named == rustix::process::Signal::HUP {
-        return Some(String::from("SIGHUP"));
-    }
-    if named == rustix::process::Signal::INT {
-        return Some(String::from("SIGINT"));
-    }
-    if named == rustix::process::Signal::QUIT {
-        return Some(String::from("SIGQUIT"));
-    }
-    if named == rustix::process::Signal::ILL {
-        return Some(String::from("SIGILL"));
-    }
-    if named == rustix::process::Signal::TRAP {
-        return Some(String::from("SIGTRAP"));
-    }
-    if named == rustix::process::Signal::ABORT {
-        return Some(String::from("SIGABRT"));
-    }
-    if named == rustix::process::Signal::BUS {
-        return Some(String::from("SIGBUS"));
-    }
-    if named == rustix::process::Signal::FPE {
-        return Some(String::from("SIGFPE"));
-    }
-    if named == rustix::process::Signal::KILL {
-        return Some(String::from("SIGKILL"));
-    }
-    if named == rustix::process::Signal::SEGV {
-        return Some(String::from("SIGSEGV"));
-    }
-    if named == rustix::process::Signal::PIPE {
-        return Some(String::from("SIGPIPE"));
-    }
-    if named == rustix::process::Signal::ALARM {
-        return Some(String::from("SIGALRM"));
-    }
-    if named == rustix::process::Signal::TERM {
-        return Some(String::from("SIGTERM"));
-    }
-    return Some(format!("SIG{signal}"));
-}
-
-/// What:
 ///  Run real Git through the shared watched runner and build the captured result.
 /// Why:
 ///  The wrapper's process outcome and exact bytes both come from one start.
@@ -366,7 +320,11 @@ async fn run_watched_real_git(
         Some(code) => f64::from(code),
         None => -1.0,
     };
-    let signal: Option<String> = signal_name_of(&output.status);
+    let signal: Option<String> = output
+        .status
+        .signal()
+        .and_then(signal_name)
+        .map(String::from);
     let stdout: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
     let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     let stdout_bytes: CapturedBytes = CapturedBytes(output.stdout);

@@ -53,6 +53,7 @@ use crate::rented_options_javascript_text::{
     parse_javascript_number,
     safe_integer_of,
 };
+/// Import the trim of both ends as JavaScript does it.
 use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// What:

@@ -11,6 +11,7 @@
 //! // import { lineOf, readTargetBlocks, wordOf } from './native-source-folder-move-reading-the-target-blocks.ts';
 //! ```
 
+/// Import the test for a character JavaScript trims.
 use monochromatic_javascript_text::is_javascript_whitespace;
 
 /// Import the mover's refusal and shared error types.

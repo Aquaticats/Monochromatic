@@ -62,18 +62,17 @@ use crate::sidecar_locks_traversal::sidecar_directories;
 /// import { runCommand } from './native-verification-process.ts';
 /// ```
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-/// Import the standard signal numbers for Node-style signal names.
+/// Import the shared signal name table.
 /// What:
-///     `Signal` holds the platform's signal constants in rustix,
-///     beside `rustix::process::getpid` and `rustix::process::kill_process`.
+///     `signal_name_or_its_number` turns a terminating signal number into Node's `SIGTERM`-style name.
 /// Why:
 ///     A compile killed by a signal reports the same `SIGTERM` style name the TypeScript output uses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // process.kill / child.signalCode = 'SIGTERM'
+/// import { signalNameOrItsNumber } from '@monochromatic-dev/starting-and-watching-programs';
 /// ```
-use rustix::process::Signal;
+use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name_or_its_number;
 /// Import process command construction and exit-status reading.
 /// What:
 ///     `Command`,
@@ -197,59 +196,6 @@ const COMPILE_CHECK_BOUND: Duration = Duration::from_millis(COMPILE_CHECK_BOUND_
 pub const CARGO_CHECK_ARGUMENTS: [&str; 4] = ["check", "--all-targets", "--locked", "--offline"];
 
 /// What:
-///  The Node-style signal name of one received signal number.
-/// Why:
-///  A compile killed by a signal reports `SIGTERM` rather than a bare number in its refusal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function signalNameOf(signal: NodeJS.Signals): string { return signal; }
-/// ```
-fn signal_name_of(signal_number: i32) -> String {
-    let standard_signals: [(&str, Signal); 30] = [
-        ("SIGHUP", Signal::HUP),
-        ("SIGINT", Signal::INT),
-        ("SIGQUIT", Signal::QUIT),
-        ("SIGILL", Signal::ILL),
-        ("SIGTRAP", Signal::TRAP),
-        ("SIGABRT", Signal::ABORT),
-        ("SIGBUS", Signal::BUS),
-        ("SIGFPE", Signal::FPE),
-        ("SIGKILL", Signal::KILL),
-        ("SIGUSR1", Signal::USR1),
-        ("SIGSEGV", Signal::SEGV),
-        ("SIGUSR2", Signal::USR2),
-        ("SIGPIPE", Signal::PIPE),
-        ("SIGALRM", Signal::ALARM),
-        ("SIGTERM", Signal::TERM),
-        ("SIGSTKFLT", Signal::STKFLT),
-        ("SIGCHLD", Signal::CHILD),
-        ("SIGCONT", Signal::CONT),
-        ("SIGSTOP", Signal::STOP),
-        ("SIGTSTP", Signal::TSTP),
-        ("SIGTTIN", Signal::TTIN),
-        ("SIGTTOU", Signal::TTOU),
-        ("SIGURG", Signal::URG),
-        ("SIGXCPU", Signal::XCPU),
-        ("SIGXFSZ", Signal::XFSZ),
-        ("SIGVTALRM", Signal::VTALARM),
-        ("SIGPROF", Signal::PROF),
-        ("SIGWINCH", Signal::WINCH),
-        ("SIGIO", Signal::IO),
-        ("SIGPWR", Signal::POWER),
-    ];
-    for (name, standard_signal) in standard_signals {
-        if standard_signal.as_raw() == signal_number {
-            return name.to_string();
-        }
-    }
-    if Signal::SYS.as_raw() == signal_number {
-        return "SIGSYS".to_string();
-    }
-    return format!("SIG{signal_number}");
-}
-
-/// What:
 ///  The status text of a finished compile:
 ///  its exit code or `none` when a signal ended it.
 /// Why:
@@ -283,7 +229,7 @@ fn status_text_of(status: &ExitStatus) -> String {
 fn signal_text_of(status: &ExitStatus) -> String {
     match status.signal() {
         Some(signal_number) => {
-            return signal_name_of(signal_number);
+            return signal_name_or_its_number(signal_number);
         }
         None => {
             return "none".to_string();

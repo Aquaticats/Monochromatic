@@ -13,6 +13,7 @@
 //! // import { readResolution, refusalLine } from './native-sidecar-lock-check.ts';
 //! ```
 
+/// Import the trim of both ends as JavaScript does it.
 use monochromatic_javascript_text::trim_javascript as js_trim;
 
 /// Import Cargo label and metadata readers.

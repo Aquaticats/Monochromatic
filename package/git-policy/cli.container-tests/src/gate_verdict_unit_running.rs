@@ -33,7 +33,7 @@ use crate::gate_profile_constants::PODMAN_QUERY_DEADLINE_MILLISECONDS;
 /// Import the Linux signal name table.
 ///
 /// What:
-///     `signal_name` answers Node's word for a signal number,
+///     `signal_name_or_its_number` answers Node's word for a signal number,
 ///     such as `SIGTERM`.
 /// Why:
 ///     a signaled inspection reports its ending in the same shape other gate refusals use.
@@ -42,7 +42,7 @@ use crate::gate_profile_constants::PODMAN_QUERY_DEADLINE_MILLISECONDS;
 /// ```ts
 /// signal === 15 ? 'SIGTERM' : `SIG${signal}`;
 /// ```
-use crate::gate_profile_signal_name::signal_name;
+use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name_or_its_number;
 /// Import the gate verdict refusal type.
 ///
 /// What:
@@ -518,10 +518,7 @@ fn failed_inspection_error(
         None => String::from("none"),
     };
     let signal_text: String = match output.status.signal() {
-        Some(number) => match signal_name(number) {
-            Some(name) => String::from(name),
-            None => format!("SIG{number}"),
-        },
+        Some(number) => signal_name_or_its_number(number),
         None => String::from("none"),
     };
     let stderr_text: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();

@@ -149,7 +149,7 @@ The capture also fixes these doctor-specific terms:
 - missing and unknown backend refusals before any log folder is made;
 - recipe prepare and destroy success and failure;
 - build snapshot replacement,
-  `--exclude=target` and `--exclude=node_modules`,
+  `--exclude=target`,
   shared folder preparation for the remote backend,
   detached build script text,
   build and arm log paths and modes;

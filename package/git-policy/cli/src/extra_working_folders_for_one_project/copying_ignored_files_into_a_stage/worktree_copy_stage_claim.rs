@@ -25,6 +25,8 @@
 //! const notices = await reapAbandonedStages(commonDir);
 //! ```
 
+/// Import the order in which JavaScript sorts strings,
+/// for a sort over names.
 use monochromatic_javascript_text::by_javascript_order as by_js_order;
 
 use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::{
