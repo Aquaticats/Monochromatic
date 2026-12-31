@@ -1,6 +1,6 @@
 # Writing The Techie’s Dream
 
-## Writing handover at 2026-12-31T08:09:21-05:00
+## Writing handover at 2026-12-31T08:10:32-05:00
 
 **The author supplied the essay. Its body is unchanged by AI coaching.**
 OpenAI Codex wrote this handover,
@@ -37,10 +37,14 @@ The author set these limits.
 
 > We should always give people the most benefit of doubt. Everyone is reasonable where they stand.
 
+The author’s main reason for giving people the benefit of the doubt is practical.
+
+> having mercy (word used broadly) is the principle that would cause the least amount of grief.
+
 Start with what made a choice reasonable to the person facing it.
 Ask what they knew, what mattered to them and which alternatives they had.
 Where the record runs out, leave their private thoughts open.
-The same generosity applies to people whose choices the essay questions.
+Apply the same care to people whose choices the essay questions.
 
 Codex withdraws the suggested ending that put a judgment about migration in the reader’s mouth.
 Keep the author’s “we techies” for shared experience.
@@ -106,10 +110,13 @@ staying can be even less feasible than leaving.
 The author calls this “picking the least-worse poison”.
 When every available option hurts,
 even the best decision can leave someone suffering.
-
-The author also makes a separate point about sympathy.
-Someone who made a mistake still deserves it.
 Keep migration hypothetical and leave questions of legal entitlement outside this outline.
+
+Codex suggests making the turn to [mercy](#how-to-write-about-people) here.
+Suppose the person really did make a mistake.
+They still deserve sympathy.
+How we respond is a choice too.
+Which response would cause the least grief for everyone affected?
 
 ## Distinctions to preserve when cutting
 
