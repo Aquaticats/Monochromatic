@@ -6157,7 +6157,6 @@ pants --no-pantsd export-codegen //package/chromapm/cli:lint
 pants --no-pantsd export-codegen //package/chromapm/cli:lint.types
 pants --no-pantsd export-codegen //package/chromapm/cli:lint.clippy
 pants --no-pantsd export-codegen //package/chromapm/cli:test
-pants --no-pantsd export-codegen //package/chromapm/cli:test.debug
 ```
 
 `format:rust` lays the crate's Rust out as the root `rustfmt.toml` says,
@@ -6232,9 +6231,8 @@ and `downloaded_archives_a_readable_process_names_stay` expects both archive lay
 record names them.
 That variable is compiled out of a release build behind the crate's `test-seams` feature,
 the shape `doc/decision/cli-git-test-only-switches-compiled-out-of-release.md` chose for the git wrapper's switches.
-Each of this crate's three tasks that run a test binary passes it,
-which are `test`,
-`test.debug`
+Each of this crate's tasks that run a test binary passes it,
+which are `test`
 and `test.filter` in the package's `BUILD` file,
 and the clippy and type tasks pass it to the all-targets arm.
 A bare `cargo test` or `cargo nextest run` builds without the feature unless `--features test-seams` is given;
