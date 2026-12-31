@@ -18,18 +18,15 @@ use std::io::{
 /// Frames per channel in the standard full-length AAC core transform.
 pub const CORE_FRAMES: usize = 1024;
 
-/// Additional history before a seek,
-/// in milliseconds,
-/// beyond the player's 80 ms.
-/// At 0.75,
-/// 1,
-/// 1.25 and 1.5 seconds in tone.he-aac.m4a and ticks.he-aac-v2.m4a,
-/// 250 ms total reduced the largest sample difference from sequential playback
-/// from 0.0125171 to 0.0005337.
-/// Increasing the history to 500 ms gave no further
-/// improvement in the largest difference.
-/// Keep the requested output point unchanged.
-pub const EXTRA_SEEK_HISTORY_MS: u32 = 250 - 80;
+/// Both player HE-AAC fixtures repeat their SBR header every ten packets.
+/// Across 1,148 seek positions near packet boundaries and midpoints,
+/// nine
+/// packets of history left a 0.005956 error in ticks.he-aac-v2.m4a.
+/// Ten
+/// brought both recordings under the 0.001 maximum sample error.
+/// Other
+/// encoders can repeat their headers at different intervals.
+const HE_HISTORY_PACKETS: u64 = 10;
 
 /// Map an unsupported profile separately from damage to the selected track.
 fn packet_error(error: rusty_aac_decoder::Error) -> io::Error {
@@ -163,6 +160,19 @@ impl Decoder {
         return self.layout.sbr;
     }
 
+    /// AAC-LC requires one preceding overlap transform.
+    /// SBR and parametric
+    /// stereo also require an in-band header and synthesis filter history.
+    /// Count output frames so both 960 and 1024 frame cores retain whole packets.
+    pub fn seek_history_frames(&self) -> u64 {
+        let blocks = if self.high_efficiency() {
+            HE_HISTORY_PACKETS
+        } else {
+            1
+        };
+        return blocks * u64::from(self.packet_frames());
+    }
+
     /// What:
     /// Advance all synthesis state before applying packet trims in frames per channel.
     /// Why:
@@ -175,7 +185,9 @@ impl Decoder {
         trim_start: u64,
         trim_end: u64,
     ) -> io::Result<Vec<f32>> {
-        let history_only = !self.high_efficiency() && trim_start >= u64::from(self.packet_frames());
+        // Raw::advance runs full SBR/PS synthesis too. Only collect_output,
+        // the allocation of a discarded interleaved block, is omitted.
+        let history_only = trim_start >= u64::from(self.packet_frames());
         let raw = match &mut self.raw {
             Some(decoder) => decoder,
             None => {

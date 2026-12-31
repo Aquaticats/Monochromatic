@@ -208,7 +208,9 @@ impl<R: Read + Seek> Playback<R> {
                     Decoder::Aac(decoder) => {
                         // Preserve the same timing validation for an overlap-only block.
                         decoder.decode(packet.bytes, u64::MAX, 0)?;
-                        self.reader.clock().packet(number, decoder.packet_frames())?;
+                        self.reader
+                            .clock()
+                            .packet(number, decoder.packet_frames())?;
                         continue;
                     }
                     _ => {}
@@ -264,21 +266,16 @@ impl<R: Read + Seek> Playback<R> {
         }
         let info = self.reader.description();
         let target = (seconds * f64::from(info.rate)).round() as u64;
-        // Match the player's 80 ms history. The HE-AAC tests require 250 ms
-        // total to rebuild the synthesis and parametric stereo state.
-        let history_ms = match info.codec {
+        // PCM and lossless packets carry their own initial state. The shared
+        // AAC decoder selects the number of whole blocks needed by its profile.
+        let history_ms: u32 = match info.codec {
             Codec::Alac | Codec::Pcm(_) | Codec::Flac(_) => 0,
-            Codec::HeAac => 80 + aac::EXTRA_SEEK_HISTORY_MS,
             _ => 80,
         };
         let ordinary = (u64::from(info.rate) * u64::from(history_ms)).div_ceil(1000);
-        let history = if let Decoder::Aac(decoder) = &self.decoder
-            && !decoder.high_efficiency()
-        {
-            // Like ADTS, AAC-LC needs the preceding transform's overlap.
-            // Use its configured frame length, including 960-sample streams.
+        let history = if let Decoder::Aac(decoder) = &self.decoder {
             self.prime_until = self.reader.clock().packet_at(target).unwrap_or(0);
-            u64::from(decoder.packet_frames())
+            decoder.seek_history_frames()
         } else if let Decoder::MpegAudio(decoder) = &self.decoder {
             // Layer III uses two synthesis frames plus up to 511 bytes of
             // main data from earlier packets. At low bit rates that prefix

@@ -14,7 +14,6 @@ use super::{
 };
 /// The player owns the access policy and the fallback for unsupported input.
 use crate::{
-    aac,
     opus_playback::Probe,
     playback::{
         Access,
@@ -217,12 +216,7 @@ impl<R: Read + Seek> Playback<R> {
         }
         let target = (seconds * f64::from(self.rate())).round() as u64;
         let history = match &self.reader.track.codec {
-            Codec::Aac(decoder) if decoder.high_efficiency() => {
-                // HE-AAC needs the same extended synthesis history as MP4.
-                (u64::from(self.rate()) * u64::from(80 + aac::EXTRA_SEEK_HISTORY_MS)).div_ceil(1000)
-            }
-            // AAC-LC and Vorbis use one complete preceding packet to restore overlap.
-            Codec::Aac(decoder) => u64::from(decoder.packet_frames()),
+            Codec::Aac(decoder) => decoder.seek_history_frames(),
             Codec::Vorbis(decoder) => decoder.max_frames_per_packet() as u64,
             Codec::Flac(_) | Codec::Pcm(_) | Codec::Alac(_) => 0,
             // MPEG Layer III needs the reservoir and previous synthesis state.

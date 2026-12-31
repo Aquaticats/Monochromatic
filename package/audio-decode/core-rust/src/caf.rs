@@ -216,8 +216,8 @@ impl<R: Read + Seek> Playback<R> {
         let mut start = wanted;
         if wanted < self.header.total {
             start = self.header.anchor(start);
-            if matches!(self.header.decoder, format::Decoder::Aac(_)) {
-                start = start.saturating_sub(self.header.block);
+            if let format::Decoder::Aac(decoder) = &self.header.decoder {
+                start = start.saturating_sub(decoder.seek_history_frames());
             }
             let (offset, _, _) = self.header.packet(start)?;
             self.retry = true;
