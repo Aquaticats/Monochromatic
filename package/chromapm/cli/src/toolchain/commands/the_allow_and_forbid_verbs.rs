@@ -22,6 +22,8 @@ use clap::ArgMatches;
 /// Imports `ToolchainError` from `super::super::error`,
 /// the failure type the refusals answer with.
 use super::super::error::ToolchainError;
+/// Imports the folder record writer.
+use super::super::installed_folders::record_this_scope;
 /// Imports what this module uses from `super::super::scope`.
 use super::super::scope::{
     EnvMap,
@@ -195,6 +197,9 @@ pub(super) fn allow_verb(
     }
     return match allow_list(env, &scope.home, &scope.root, &list.bytes) {
         Ok(outcome) => {
+            if let Err(error) = record_this_scope(scope) {
+                return report(&error);
+            }
             if outcome.changed {
                 crate::notices::report_line(&format!(
                     "chromapm allow: allowed the folders list of {} on this computer",

@@ -13,6 +13,9 @@
  Measured on 2026-12-30 in run 52862258670 of `push-checks.yml`,
  the `expensive-unit-tests` step ran in 93 s.
 
+ Measured on 2026-12-31 in run 53041201515, the first whose cargo-shadow tests were not compiled for release: the steps of
+ the cargo-shadow suite took 143 s, where they took 333 s before.
+
  @module
  */
 
@@ -34,7 +37,7 @@ export const HEAVY_LINUX_CHECK_MILLISECONDS: Readonly<Record<string, number>> = 
   'build-logger-core': 2_000,
   'build-p-map': 2_000,
   'build-toml-edit-core': 2_000,
-  'cargo-shadow-suite': 333_000,
+  'cargo-shadow-suite': 143_000,
   'expensive-unit-tests': 93_000,
   'logger-fuzz': 44_000,
   'rust-frozen-lockfile': 45_000,

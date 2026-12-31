@@ -47,6 +47,9 @@ pub mod commands;
 /// re-exported by `commands`.
 mod verb_grammar;
 
+/// The declared grammar of the verbs that answer a question another program asks.
+mod verb_grammar_of_questions_other_programs_ask;
+
 /// The bundle of seams every provider,
 /// observer and resolver receives.
 pub mod context;
@@ -155,6 +158,11 @@ pub mod archive_staging;
 /// The per-tree launcher for repository-published tools.
 pub mod launcher;
 
+/// `use`:
+/// switch a tool's program link to a build of the checkout,
+/// or back to the released program.
+pub mod use_program;
+
 /// The check that a launcher's records never lead back to the launcher or in a circle,
 /// so a launcher never starts itself.
 pub mod launcher_chain;
@@ -260,6 +268,9 @@ pub mod old_copy_remove;
 
 /// The older managed copies of this repository's tools in the root that does not hold the newest copy.
 pub mod managed_losers;
+
+/// The record of the folders this tool installed for.
+pub mod installed_folders;
 
 /// The worktrees of the repository and the lock file of each.
 pub mod worktrees;

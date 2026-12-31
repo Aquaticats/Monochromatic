@@ -1297,18 +1297,14 @@ fn qmf_window(
     //           the scalar loop adds ten terms into `o[j]` one at a time, reloading and storing the
     //           column each time; the twins keep eight columns in registers across all ten terms,
     //           with the same products and the same add order per column, so the bits match.
-    //           `crate::prof::count(Kernel::QmfWindow, true, bands)` records that the vectorized
-    //           kernel handled `bands` columns, for the profiling feature.
     // Why:      The dispatch order picks the widest available kernel that can run on this CPU.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // // same per-column multiply/add order as the scalar loop, eight columns at once
-    // profCount(Kernel.QmfWindow, true, bands);
     // ```
     #[cfg(all(feature = "simd", target_arch = "x86_64"))]
     if bands % 8 == 0 && p.avx {
-        crate::prof::count(crate::prof::Kernel::QmfWindow, true, bands);
         // SAFETY: AVX detected in `plans()`; bounds as for the SSE twin below.
         unsafe { x86_64::qmf_window_avx(o, vb_slice, win_slice) };
         // What:     stop after the AVX kernel filled `o`.
@@ -1325,7 +1321,6 @@ fn qmf_window(
     // ```
     #[cfg(all(feature = "simd", target_arch = "x86_64"))]
     if bands % 8 == 0 {
-        crate::prof::count(crate::prof::Kernel::QmfWindow, true, bands);
         // SAFETY: SSE is baseline on x86-64; `vb_slice`/`win_slice` are
         // re-bounded above to the 20·bands / 10·bands that `qmf_window_sse`
         // reads.
@@ -1343,7 +1338,6 @@ fn qmf_window(
     // ```
     #[cfg(all(feature = "simd", target_arch = "aarch64"))]
     if bands % 8 == 0 {
-        crate::prof::count(crate::prof::Kernel::QmfWindow, true, bands);
         // SAFETY: NEON is baseline on aarch64; bounds as above.
         unsafe { aarch64::qmf_window_neon(o, vb_slice, win_slice) };
         // What:     stop after the NEON kernel filled `o`.
@@ -1358,14 +1352,6 @@ fn qmf_window(
     // void p;
     // ```
     let _ = p;
-    // What:     `prof::count(..., false, bands)` records the scalar fallback with `false`.
-    // Why:      The profiler can then show how much of the work ran vectorized.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // profCount(Kernel.QmfWindow, false, bands);
-    // ```
-    crate::prof::count(crate::prof::Kernel::QmfWindow, false, bands);
     // What:     the scalar oracle computes the window sum with plain loops.
     // Why:      It is the definition the SIMD twins are tested against.
     scalar::qmf_window_scalar(o, vb_slice, win_slice);

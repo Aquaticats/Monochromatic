@@ -98,6 +98,8 @@ fn only_the_shipped_decoders_contribute_to_the_identity() {
         "monochromatic-audio-decode-test",
         "monochromatic-audio-decode-aac-tools",
         "rusty-aac-decoder",
+        "monochromatic-audio-decode-mp3-tools",
+        "rusty-mp3-decoder",
         "rusty-mp3-decoder-tools",
         "rusty_vorbis_tools",
         "symphonia",
@@ -111,7 +113,7 @@ fn only_the_shipped_decoders_contribute_to_the_identity() {
     for codec in [
         "monochromatic-audio-decode-aac",
         "opus1",
-        "rusty-mp3-decoder",
+        "monochromatic-audio-decode-mp3",
     ] {
         let with_decoder = format!("{lock}\n[[package]]\nname = \"{codec}\"\nversion = \"1\"\n");
         assert_ne!(

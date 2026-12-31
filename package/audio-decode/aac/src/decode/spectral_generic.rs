@@ -122,16 +122,6 @@ pub(super) fn slow_tuple(
     out: &mut [i32],
 ) -> Result<()> {
     // What:
-    //     `crate::prof::bump(crate::prof::Counter::SlowTuples, 1)` increments the profiler's slow-tuple counter.
-    // Why:
-    //     The fused table is only worth its size if slow tuples are rare; the profile mode reads this count.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // prof.bump(Counter.SlowTuples, 1);
-    // ```
-    crate::prof::bump(crate::prof::Counter::SlowTuples, 1);
-    // What:
     //     `tab = tuple_table(cbn)` borrows the unpacked tuple table; `tab.get(sym)` looks up one digit tuple.
     // Why:
     //     One lookup replaces dividing the symbol index by the codebook modulus digit by digit.
@@ -144,7 +134,7 @@ pub(super) fn slow_tuple(
     // What:
     //     `let sym = if e & KIND_MASK == KIND_SYM { ... } else { ... };` picks how to find the symbol index:
     //     when the entry's kind is `KIND_SYM`, the codeword bits fit the window, so `r.skip(e & 31)?` consumes them
-    //     (the `?` returns an error if the stream is shorter), `SymTuples` is counted, and `(e >> 8) as usize`
+    //     (the `?` returns an error if the stream is shorter), and `(e >> 8) as usize`
     //     extracts the symbol index;
     //     otherwise `spectral_book(cbn).decode(r)? as usize` reads a full codeword from the bitstream.
     // Why:
@@ -154,11 +144,10 @@ pub(super) fn slow_tuple(
     // In TS you'd write (pseudocode):
     // ```ts
     // let sym: number;
-    // if ((e & KIND_MASK) === KIND_SYM) { prof.bump(Counter.SymTuples, 1); r.skip(e & 31); sym = e >>> 8; }
+    // if ((e & KIND_MASK) === KIND_SYM) { r.skip(e & 31); sym = e >>> 8; }
     // else { sym = spectralBook(codebook).decode(r); }
     // ```
     let sym = if e & KIND_MASK == KIND_SYM {
-        crate::prof::bump(crate::prof::Counter::SymTuples, 1);
         r.skip((e & 31) as usize)?;
         (e >> 8) as usize
     } else {
@@ -242,16 +231,6 @@ pub(super) fn escapes(
     r: &mut BitReader,
     out: &mut [i32],
 ) -> Result<()> {
-    // What:
-    //     `crate::prof::bump(crate::prof::Counter::EscTuples, 1)` counts this rare case for the profiler.
-    // Why:
-    //     The fraction of tuples taking escapes tells whether book 11 dominates decode time.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // prof.bump(Counter.EscTuples, 1);
-    // ```
-    crate::prof::bump(crate::prof::Counter::EscTuples, 1);
     // What:
     //     `let mut t = [0i32; 4]` is the scratch tuple and `t[..2].copy_from_slice(out)` copies the pair into its first half.
     // Why:
