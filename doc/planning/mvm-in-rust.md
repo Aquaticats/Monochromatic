@@ -1,0 +1,211 @@
+# mvm in Rust
+
+**Written by Claude** on 2026-12-31.
+The owner decided that `mvm` is rewritten and what it keeps;
+the way there is proposed here and was not yet read by the owner.
+
+## What this page is for
+
+It says how `mvm` moves from TypeScript to Rust,
+in which order,
+and what proves each step.
+A veto on any part of it is welcome at any time.
+
+## What the owner decided
+
+- `mvm` is rewritten in Rust,
+  because Bun has not proven its stability yet
+  ([decision](../decision/mvm-tests-start-their-helpers-under-bun-until-mvm-is-written-in-rust.md)).
+- The rewrite starts once nothing about `mvm` has to be wrong at a glance.
+  Little use and slowness do not count against that until the start,
+  and count again from then on
+  (the same page).
+- Every place `mvm` runs at today stays
+  ([decision](../decision/mvm-in-rust-keeps-every-place-mvm-runs-today.md)).
+
+## What there is today
+
+Counted on `main` on 2026-12-31,
+without blank lines and comments:
+
+- the program:
+  1,044 files with 130,276 code lines
+- its tests and stand-ins:
+  372 files with 144,773 code lines
+
+The parts by code lines of the program:
+
+- shared code and commands:
+  31,596
+- Google Cloud:
+  23,194
+- Amazon:
+  13,762
+- Hyper-V:
+  11,561
+- the Mac:
+  7,758
+- `auto`:
+  6,197
+- OVHcloud:
+  6,127
+- Beam:
+  5,784
+- `run-commit`:
+  4,993
+- reaching a host over SSH:
+  4,327
+- Hetzner:
+  2,944
+- run reports:
+  2,539
+- Windows Sandbox:
+  1,722
+- Beam containers:
+  1,604
+- Podman:
+  1,557
+- price lists:
+  1,234
+- libvirt:
+  1,198
+- Google Cloud Run:
+  1,073
+
+127 of the 286 test files start `mvm` as a program,
+the way a person does,
+with small programs standing in for `ssh`,
+Google and the others.
+Those files do not care what language `mvm` is written in.
+149 files only call functions of the TypeScript.
+
+## How it goes: one program that takes over part by part
+
+A Rust program becomes `mvm`.
+It carries out what has been carried over
+and hands every other command,
+unchanged,
+to the TypeScript program.
+When nothing is left to hand over,
+the TypeScript is deleted.
+
+A person types the same commands all the time and gets the same answers.
+Each part meets real jobs as soon as it is ready.
+
+Three ways were compared.
+
+### Part by part behind one command
+
+For it:
+faults show up a few at a time,
+in a part that was just changed,
+and the rest keeps working.
+Against it:
+for a while two languages read the same records,
+holds and notes on disk,
+so those formats stay as they are until the end.
+
+### The TypeScript calls Rust functions
+
+For it:
+small steps too.
+Against it:
+Node starts first until the very last day,
+so the start gets no faster,
+and a loader has to be built that is thrown away afterwards.
+
+### The whole program first, then one switch
+
+For it:
+no time with two languages.
+Against it:
+the first real job comes at the end,
+with every fault at once,
+and each repair of the TypeScript in the meantime has to be made twice.
+
+### Which one, and why
+
+Ranking:
+part by part > TypeScript calls Rust > one switch.
+The first beats the second,
+because it gives the quicker start with the first part and builds nothing to throw away.
+The second beats the last,
+because it meets real jobs early.
+
+## The order
+
+1.  The test files that start `mvm` can start any program named to them.
+    Shown by:
+    all of them green with today's program named that way,
+    and red with one that does nothing.
+2.  The Rust program reads every command line,
+    prints the help and every refusal,
+    and hands all work over.
+    Shown by:
+    the same test files green with it in front.
+3.  What several places share:
+    sizes and prices,
+    records of runs and machines,
+    holds,
+    the reading of this computer's load,
+    SSH connections.
+4.  Beam,
+    because most runs go there.
+5.  Google Cloud,
+    because the next most go there and it is the largest part.
+6.  `auto`,
+    with Podman,
+    libvirt and Beam's containers.
+7.  The Windows computer and the Mac.
+8.  Amazon,
+    OVHcloud,
+    Hetzner and Google Cloud Run.
+9.  The server in `package/mcp/mvm`,
+    which gives agents `mvm` as tools,
+    starts the Rust program instead of importing the TypeScript.
+10. The TypeScript,
+    its stand-ins that nothing uses any more and the need for Bun go.
+
+## What proves a part
+
+- The test files that start `mvm` are green with the Rust program,
+  and their number has not dropped.
+- For test files that only call functions,
+  the behavior they check is listed,
+  and each has a Rust test or a test that starts the program.
+- Each new Rust test is shown red without the code it checks.
+- A real job ran at that place through the Rust program and left nothing behind.
+- It is timed in turns with the TypeScript and is not slower.
+  On 2026-12-31 `mvm --help` took 0.27 to 1.8 seconds on a busy computer,
+  of which starting Node alone was 0.03 to 0.18.
+
+## What it is built from
+
+Every outside library the program needs stands in `rust-catalog.toml` already:
+`clap` for the command line,
+`tokio`,
+`hyper` with `rustls` for web requests,
+`hmac` and `sha2` for signing Amazon requests,
+`tungstenite` for the tunnel to Google's machines,
+`quick-xml`,
+`rusqlite`,
+`serde_json`,
+`tar` and `flate2`.
+What could be useful on its own becomes a package of its own.
+
+`mvm` goes on starting the same outside programs,
+such as `ssh`,
+`beam`,
+`podman` and `virsh`.
+
+## Not known yet
+
+- How a change to `mvm` reaches its users once it is a built program.
+  Today every checkout runs the source beside it,
+  so a repair works as soon as it is on `main`.
+  A built program needs a release,
+  and releases other than urgent alpha ones need the owner's yes.
+  To be asked before the first part takes over real work.
+- How long it takes.
+  No rate is measured;
+  the first parts will give one.
