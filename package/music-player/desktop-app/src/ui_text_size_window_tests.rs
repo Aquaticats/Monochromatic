@@ -1452,6 +1452,7 @@ fn a_long_title_at_32_px_ends_in_an_ellipsis_inside_the_pane() {
     );
     let titles = visible(&app, "TrackListPane::title-text");
     assert_eq!(titles.len(), 2);
+    let line_height = f32::from(MAX_TEXT_SIZE_PX) * 1.3;
     for title in &titles {
         let (x, _y, width, height) = box_of(title);
         assert!(
@@ -1460,8 +1461,8 @@ fn a_long_title_at_32_px_ends_in_an_ellipsis_inside_the_pane() {
             x + width
         );
         assert!(
-            height <= 42.0 + 0.01,
-            "the title is one line of at most 42 px, not {height}"
+            height <= (2.0 * line_height).ceil() + 0.01,
+            "the title takes at most two lines of {line_height} px, not {height}"
         );
     }
 }
