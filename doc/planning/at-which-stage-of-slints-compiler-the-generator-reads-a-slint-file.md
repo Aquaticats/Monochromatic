@@ -257,6 +257,232 @@ Way E takes more generator work,
 but every needed fact either lies in the early document or has a stated rule and a measured test below.
 Way H only helps if a later pass becomes the owner of a rule the generator does not want to write,
 and for a component emitted under its own name it cannot supply that pass's result without a per-component join.
+## The Kotlin of one component, read from the early document
+
+The early document keeps the component's written name,
+its written properties and callback,
+its written element ids,
+its conditions and its layout elements.
+The generator keeps those names in the Kotlin.
+The pill below is `OpenPill` from `package/music-player/desktop-app/ui/bars.slint`,
+shortened to the lines this example needs:
+its tooltip,
+focus ring,
+key badge and badge use are left out.
+The rule is one composable per written component and one state class under the written name.
+
+The `.slint` excerpt:
+
+```slint
+// package/music-player/desktop-app/ui/bars.slint
+
+component OpenPill inherits Rectangle {
+    in property <string> badge;
+    in property <bool> icon-only: false;
+    callback clicked();
+
+    m-label := Text {
+        opacity: 0;
+        accessible-role: none;
+        text: "Open folder";
+        font-size: Theme.label-large;
+        font-weight: 500;
+        wrap: no-wrap;
+    }
+    out property <length> labeled-width: 42px + m-label.preferred-width + 16px;
+    out property <length> icon-width: 48px;
+
+    height: max(48px, pill.height + 8px);
+    width: root.icon-only ? root.icon-width : root.labeled-width;
+    pill := Rectangle {
+        x: root.icon-only ? 4px : 0px;
+        y: (root.height - self.height) / 2;
+        height: max(40px, pill-row.preferred-height);
+        width: root.icon-only ? 40px : parent.width;
+        border-radius: self.height / 2;
+        background: Theme.secondary-container;
+        StateLayer {
+            radius: parent.height / 2;
+            tint: Theme.on-secondary-container;
+            hovered: open-touch.has-hover;
+            pressed: open-touch.pressed;
+        }
+        pill-row := HorizontalLayout {
+            width: parent.width;
+            padding-left: root.icon-only ? 11px : 16px;
+            padding-right: root.icon-only ? 11px : 16px;
+            spacing: root.icon-only ? 0px : 8px;
+            cross-axis-alignment: center;
+            open-glyph := FolderOpenGlyph { }
+            open-label := Text {
+                text: "Open folder";
+                accessible-role: none;
+                font-size: Theme.label-large;
+                font-weight: 500;
+                vertical-alignment: center;
+                color: Theme.on-secondary-container;
+                visible: !root.icon-only;
+            }
+        }
+    }
+    open-touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            Focus.ring-visible = false;
+            root.clicked();
+        }
+    }
+    open-stop := PlayerStop {
+        label: "open-pill";
+        spoken-name: "Open folder";
+        activated => { root.clicked(); }
+    }
+}
+```
+
+The Kotlin the generator should write:
+
+```kotlin
+// generated/OpenPill.kt
+
+@Stable
+class OpenPillState {
+    // Parameters under their written names.
+    var badge: String by mutableStateOf("")
+    var iconOnly: Boolean by mutableStateOf(false)
+    var clicked: () -> Unit = {}
+
+    // Out properties stay getters over the written expressions.
+    val labeledWidth: Float
+        get() = 42f + mLabel.h().preferred + 16f
+    val iconWidth: Float get() = 48f
+    val width: Float
+        get() = if (iconOnly) iconWidth else labeledWidth
+    val height: Float
+        get() = maxOf(48f, pill.height + 8f)
+
+    // One state object per written element, under its written id.
+    val mLabel = TextState()
+    val pill = RectangleState()
+    val layer = StateLayerState()
+    val pillRow = HorizontalLayoutState()
+    val openGlyph = FolderOpenGlyphState()
+    val openLabel = TextState()
+    val openTouch = TouchAreaState()
+    val openStop = PlayerStopState()
+
+    // Size Compose actually assigned to this call, where source reads parent.width or root.height.
+    var assignedWidth by mutableStateOf(0f)
+    var assignedHeight by mutableStateOf(0f)
+
+    init {
+        // A binding is a lambda over the written names, so a change re-evaluates what reads it.
+        mLabel.opacity = 0f
+        mLabel.accessibleRole = AccessibleRole.None
+        mLabel.text = "Open folder"
+        mLabel.fontSize = { Theme.labelLarge }
+        mLabel.fontWeight = 500
+        mLabel.wrap = TextWrap.NoWrap
+
+        pill.x = { if (iconOnly) 4f else 0f }
+        pill.y = { (assignedHeight - pill.height) / 2f }
+        pill.height = { maxOf(40f, pillRow.infoV(pill.width).preferred) }
+        pill.width = { if (iconOnly) 40f else assignedWidth }
+        pill.borderRadius = { pill.height / 2f }
+        pill.background = { Theme.secondaryContainer }
+
+        layer.radius = { pill.height / 2f }
+        layer.tint = { Theme.onSecondaryContainer }
+        layer.hovered = { openTouch.hasHover }
+        layer.pressed = { openTouch.pressed }
+
+        pillRow.width = { pill.width }
+        pillRow.paddingLeft = { if (iconOnly) 11f else 16f }
+        pillRow.paddingRight = { if (iconOnly) 11f else 16f }
+        pillRow.spacing = { if (iconOnly) 0f else 8f }
+        pillRow.crossAxisAlignment = CrossAxisAlignment.Center
+
+        openGlyph.fill = { Theme.onSecondaryContainer }
+        openLabel.text = "Open folder"
+        openLabel.accessibleRole = AccessibleRole.None
+        openLabel.fontSize = { Theme.labelLarge }
+        openLabel.fontWeight = 500
+        openLabel.verticalAlignment = VerticalAlignment.Center
+        openLabel.color = { Theme.onSecondaryContainer }
+        openLabel.visible = { !iconOnly }
+
+        openTouch.mouseCursor = MouseCursor.Pointer
+        openTouch.clicked = {
+            Focus.ringVisible = false
+            clicked()
+        }
+
+        openStop.label = "open-pill"
+        openStop.spokenName = "Open folder"
+        openStop.activated = { clicked() }
+    }
+
+    // The two pure info functions the size-flow rule calls; no Compose measure here.
+    fun infoH(): Info = ...
+    fun infoV(assignedWidth: Float): Info = ...
+}
+
+@Composable
+fun OpenPill(state: OpenPillState, modifier: Modifier = Modifier) {
+    SlintComponent(state = state, modifier = modifier) {
+        // Written children in declaration order; a written place or layout call holds each one.
+        Text(state.mLabel) // opacity 0; still measured for labeledWidth, no semantics
+        SlintPlace(state.pill.x, state.pill.y, state.pill.width, state.pill.height) {
+            Rectangle(state.pill) {
+                StateLayer(state.layer) // hovered and pressed come from openTouch state
+                SlintHorizontalLayout(state.pillRow) {
+                    Cell { FolderOpenGlyph(state.openGlyph) }
+                    // visible: false keeps the cell and its spacing, draws nothing, speaks nothing.
+                    Cell(visible = !state.iconOnly) { Text(state.openLabel) }
+                }
+            }
+        }
+        TouchArea(state.openTouch)
+        // FocusStop, which PlayerStop inherits, sets accessible-role button and label spoken-name:
+        // TalkBack gets one button named "Open folder", not the two text elements.
+        PlayerStop(
+            state.openStop,
+            modifier = Modifier.semantics {
+                role = Role.Button
+                contentDescription = state.openStop.spokenName
+                onClick(label = "Activate") {
+                    state.openStop.activated()
+                    true
+                }
+            },
+        )
+    }
+}
+
+// In the parent that writes `open-pill := OpenPill { ... }`:
+val openPill = remember { OpenPillState() }
+openPill.badge = Keys.badges.openFolder
+openPill.iconOnly = root.iconOnly
+openPill.clicked = { root.open() }
+OpenPill(openPill)
+```
+
+What this fixes from the last-form Kotlin:
+`Pill` is still `OpenPill` in its component file,
+`open-pill` is still the element id,
+`iconOnly` and `labeledWidth` can be found and checked against the source,
+the condition is an `if` expression,
+the layout is a `SlintHorizontalLayout` call,
+and the screen reader gets `openStop`'s button role and spoken name while `openLabel` and `mLabel` keep
+`accessible-role: none`.
+The only compiler-shaped names left are the ones the support API owns:
+`infoH`,
+`infoV`,
+`SlintComponent`,
+`SlintPlace`,
+`SlintHorizontalLayout` and
+`Cell`.
+
 ## What each Slint layout becomes in Compose
 
 ### How sizes flow: one rule
