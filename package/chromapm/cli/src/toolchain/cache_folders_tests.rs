@@ -23,11 +23,15 @@ use std::os::unix::ffi::OsStringExt;
 use std::path::PathBuf;
 
 /// One environment built from literal pairs.
-fn from_pairs<'a>(pairs: &'a [(&'a str, &'a str)]) -> impl Fn(&str) -> Option<OsString> + 'a {
+fn from_pairs(pairs: &[(&str, &str)]) -> impl Fn(&str) -> Option<OsString> + use<> {
+    let owned: Vec<(String, OsString)> = pairs
+        .iter()
+        .map(|(name, value)| return ((*name).to_string(), OsString::from(value)))
+        .collect();
     return move |name: &str| -> Option<OsString> {
-        for (key, value) in pairs {
-            if *key == name {
-                return Some(OsString::from(value));
+        for (key, value) in &owned {
+            if key == name {
+                return Some(value.clone());
             }
         }
         return None;
