@@ -687,6 +687,38 @@ and the entry can put any file on the machine
   so the size limit of the cache removes others first,
   and `cache-prune.yml` keeps only the newest copy.
 
+## What the slowest lint rule worked out
+
+The Oxlint job of `push-checks.yml` restores and stores `node_modules/.cache/prefer-readonly-parameter-type`,
+the results of our rule `prefer-readonly-parameter-types`,
+as the family `readonly-parameter-evidence-v1`.
+The entry is about 12 MB.
+
+- The rule took between 88% and 99.8% of the lint time in eight packages measured on 2026-12-31.
+  All other rules together took under a second in most of them.
+- Every package on one machine,
+  four at once:
+  635 seconds of linting without the results and 274 with them (run 53010415521),
+  and 192 in a second run with them (run 53015007846).
+  Without and with them each package got the same verdict.
+- An outdated result is never used.
+  The rule ties each one to the exact text of every file it rests on,
+  to the lock file and to its own code
+  ([its README](../../package/oxlint-plugin/prefer-readonly-parameter-type/README.md#demand-and-cache-boundaries)),
+  and works it out again when one of them changed.
+  So a change of `pnpm-lock.yaml`,
+  of which `main` had one to seven a day in the last week of 2026,
+  makes one run slow and no run wrong.
+- The nightly run restores nothing.
+  It lints every package from nothing,
+  so a wrong result could stay unnoticed for one day at most,
+  and what it stores holds no leftovers.
+- The key ends with the digest of all results,
+  so a run that worked out nothing new stores nothing.
+- Only a run on a single machine stores.
+  Each of several would store its own part,
+  and the newest part would stand for the whole.
+
 ## Rules for the music player workflows
 
 These apply to `music-player-release.yml`,

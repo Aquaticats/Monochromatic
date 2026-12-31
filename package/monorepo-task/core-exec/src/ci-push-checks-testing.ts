@@ -72,6 +72,7 @@ export {
   TYPESCRIPT_PATHSPECS,
   type OxlintFindings,
 } from './ci-push-checks-oxlint-packages.ts';
+export { buildInOneCall, } from './ci-push-checks-oxlint-builds.ts';
 export {
   buildDependencyFolders,
   buildTaskNameOf,
