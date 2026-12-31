@@ -892,7 +892,7 @@ await describe({
           fn: async () => {
             const list = excusing({ [FOLDER]: { 'rust-tests-for-release': { 'test.window': 'starts the release build', }, }, },);
             const release = ['nextest', 'run', '--release',];
-            const linesFor = async function linesFor(windowArguments: readonly string[],): Promise<readonly string[]> {
+            async function linesFor(windowArguments: readonly string[],): Promise<readonly string[]> {
               const { findings, } = await checkPackageTestKinds({
                 tree: plantedTreeOf({
                   files: {
@@ -910,7 +910,7 @@ await describe({
                 .filter(function isAboutRelease(line,): boolean {
                   return line.includes('rust-tests-for-release',);
                 },);
-            };
+            }
             expect(await linesFor(release,),).toEqual([`rust-tests-for-release ${FOLDER} test`,],);
             expect(await linesFor(['nextest', 'run',],),).toEqual([
               `rust-tests-for-release ${FOLDER} test`,
