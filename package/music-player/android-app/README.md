@@ -152,15 +152,21 @@ and keeps track URIs in a snapshot tagged with the library number.
 Search reads the published index while a scan appends tracks.
 Replacing the library requires a newer number,
 so a delayed writer cannot roll the index back to a discarded URI table.
-The folder picker requests the same ICU4X sort keys in one batch per group.
+The folder picker builds its rail from the shared [`folder-rail`](../folder-rail/README.md) crate through its
+UniFFI-generated `dev.monochromatic.musicplayer.rail` bindings in one call for the whole list,
+with each cell naming its folder names by their position in the list Android already holds.
+The folder index requests the same ICU4X sort keys in one batch per group.
 Ties keep the rail's first-seen order and the folder index's code point order.
 
 `:app:generateUniffiKotlin` generates Kotlin from Rust.
-The [search loader setting](../search-core/uniffi.toml) and [theme loader setting](../theme-roles/uniffi.toml)
+The [search loader setting](../search-core/uniffi.toml),
+[theme loader setting](../theme-roles/uniffi.toml) and
+[folder rail loader setting](../folder-rail/uniffi.toml)
 select the application loader for every build.
 [The R8 rules](app/proguard-rules.pro) keep the generated runtime,
 search,
-file-facts and theme bindings in release APKs.
+file-facts,
+theme and folder rail bindings in release APKs.
 `:app:generateUniffiKotlin` and `:app:buildHeadingHost` are cacheable Gradle tasks.
 Gradle keys them by the checkout-relative files of every local crate `cargo metadata` names,
 `.cargo/config.toml`,
@@ -723,7 +729,8 @@ pants --no-pantsd export-codegen //:prepare.android
 
 `prepare:android` accepts Android licenses and installs platform `android-37.2`,
 build tools `37.0.0`,
-NDK `29.0.13846066`,
+the highest NDK GitHub's machines carry
+([why no version stands here](../../../doc/decision/the-android-ndk-is-the-highest-one-on-githubs-machines.md)),
 platform tools,
 and the `aarch64-linux-android` and `x86_64-linux-android` Rust targets.
 The root `prepare` task also runs `prepare:android`,
@@ -824,6 +831,8 @@ pants --no-pantsd run //package/music-player/android-app:test.instrumented.devic
   The host checks run no test on a device;
   the separate `music-player-android-device-tests` check boots a disposable headless emulator
   and runs `test:instrumented` and `test:instrumented:device`
+  once a night when something it reads changed since its last green night,
+  never on a push or a request
   ([what the check does](../../monorepo-task/core-exec/README.md#the-android-device-tests-check)).
 - `test:instrumented:build` builds the app and instrumented-test APKs without running them.
 - `test:instrumented` rebuilds the native libraries and runs the full instrumented suite on a connected device
@@ -1356,6 +1365,16 @@ Turn it on to use the light palette while the system is dark and the dark palett
 The player remembers the switch in its settings preferences and follows subsequent system changes.
 Text stays at the system size.
 
+The app draws its Compose text in the bundled Roboto Flex (D218),
+with each style's text size also setting its optical size.
+A chosen folder,
+a chosen Settings row and the playing song's title in the list or Search take the font's grade 150,
+which reads as bold and changes no letter's width or line break,
+and every digit has one width so the clocks keep their width as they run.
+Text outside Compose (notifications and media controls) keeps the phone's font,
+as do glyphs of scripts Roboto Flex lacks,
+which fall back to the phone's fonts.
+
 ## Volume in Settings
 
 The Playback group holds a **Volume** row below **Auto-play on select**.
@@ -1462,7 +1481,8 @@ and [`PermissionsPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/Per
 Settings ends with an About group whose last row,
 Licenses,
 opens the license notices of the app.
-The text is the APK asset `THIRD-PARTY-LICENSES.txt`.
+The text is the APK asset `THIRD-PARTY-LICENSES.txt`;
+the release notices carry Roboto Flex's SIL Open Font License 1.1 with the bundled font.
 `ThirdPartyLicensesAssetTask` in [`app/build.gradle.kts`](app/build.gradle.kts) packs it into every variant:
 the file from `pants --no-pantsd export-codegen //package/music-player/android-app:notices` when
 `app/build/third-party-licenses/THIRD-PARTY-LICENSES.txt` exists,
@@ -2067,6 +2087,28 @@ R8 keep rules name the new generated package:
 `-keepclasseswithmembers` with `native <methods>` for its scaffolding,
 `-keep class <package>.uniffi.UniffiKt { public static *; }` for its lift functions,
 and `-keep class <package>.** { *; }` for its generated classes.
+
+## Shared row templates
+
+The template parser,
+evaluator,
+mistake sentences,
+typing help and parsed-template cache live in the shared
+[`row-templates`](../row-templates/README.md) crate.
+Android reaches it through JNI entries in
+[`rust/src/template_jni.rs`](rust/src/template_jni.rs)
+and a thin Kotlin binding in
+[`core/TemplateBridge.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/TemplateBridge.kt);
+the Kotlin template engine copy is gone.
+A block of thirty-two neighboring rows evaluates as one batch call when its first row is composed,
+so a row that scrolls into view and every row of a list that opens in its middle have their line
+and final height in their first frame,
+and blocks far from the view are let go;
+one template edit reads its validation,
+mistakes,
+preview rows,
+fields,
+help and Settings lines from one snapshot call.
 
 ## The feedback overlay
 

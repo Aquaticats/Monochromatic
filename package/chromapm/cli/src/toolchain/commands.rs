@@ -20,6 +20,7 @@ use super::offering_to_every_shell::{
 /// Imports what this module uses from `super::scope`.
 use super::scope::{
     EnvMap,
+    PLAN_FILE_NAME,
     Scope,
     home_dir,
     repo_scope,
@@ -36,12 +37,18 @@ pub use super::verb_grammar::build_command;
 mod the_allow_and_forbid_verbs;
 /// The `bin` verb.
 mod the_bin_verb;
+/// The `catalog-specifiers` verb.
+mod the_catalog_specifiers_verb;
 /// The `doctor` verb.
 mod the_doctor_verb;
+/// The `forget` verb.
+mod the_forget_verb;
 /// The `init` verb.
 mod the_init_verb;
 /// The `install` verb.
 mod the_install_verb;
+/// The `leaves-out` verb.
+mod the_leaves_out_verb;
 /// The `list` verb.
 mod the_list_verb;
 /// The `setup` verb,
@@ -50,6 +57,8 @@ mod the_list_verb;
 mod the_service_install_verb;
 /// The `update` and `outdated` verbs.
 mod the_update_and_outdated_verbs;
+/// The `use` verb.
+mod the_use_verb;
 /// The `store status` verb.
 mod the_verify_archive_verb;
 /// The words every verb prints,
@@ -64,18 +73,26 @@ use self::the_allow_and_forbid_verbs::{
 };
 /// Imports the `bin` verb.
 use self::the_bin_verb::bin_verb;
+/// Imports the `catalog-specifiers` verb.
+use self::the_catalog_specifiers_verb::catalog_specifiers_verb;
 /// Imports the `doctor` verb.
 use self::the_doctor_verb::doctor_verb;
+/// Imports the `forget` verb.
+use self::the_forget_verb::forget_verb;
 /// Imports the `init` verb.
 use self::the_init_verb::init_verb;
 /// Imports the `install` verb.
 use self::the_install_verb::install_verb;
+/// Imports the `leaves-out` verb.
+use self::the_leaves_out_verb::leaves_out_verb;
 /// Imports the `list` verb.
 use self::the_list_verb::list_verb;
 /// Imports the `setup` verb.
 use self::the_service_install_verb::service_install_verb;
 /// Imports the `update` and `outdated` verbs.
 use self::the_update_and_outdated_verbs::update_verbs;
+/// Imports the `use` verb.
+use self::the_use_verb::use_verb;
 /// Imports the `store status` verb.
 use self::the_verify_archive_verb::verify_archive_verb;
 /// Re-exports the warning lines a command prints on standard error.
@@ -127,6 +144,12 @@ pub fn dispatch(
     if name == "init" {
         return Some(init_verb(matches, &env));
     }
+    if name == "catalog-specifiers" {
+        return Some(catalog_specifiers_verb(matches));
+    }
+    if name == "leaves-out" {
+        return Some(leaves_out_verb(matches));
+    }
     let home: PathBuf = match home_dir(&env) {
         Ok(found) => found,
         Err(error) => return Some(report(&error)),
@@ -136,8 +159,39 @@ pub fn dispatch(
     if name == "doctor" {
         return Some(doctor_verb(&home, &env));
     }
+    if name == "forget" {
+        return Some(forget_verb(matches, &home, &env));
+    }
     let global: bool = matches.get_flag("global");
-    let scope: Scope = match resolve_scope_for_verb(name, global, &start_directory(), &env) {
+    let folder_word: Option<&String> = if name == "install" || name == "add" {
+        matches.get_one::<String>("folder")
+    } else {
+        None
+    };
+    // What: `fs::canonicalize` answers the folder's absolute path with every link and `..` resolved,
+    //  and fails when there is no such folder;
+    //  `join` with an absolute word keeps that word.
+    // Why: the links and launchers carry this path,
+    //  so a relative word gives the same ones as an install started inside the folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const found = fs.realpathSync(path.resolve(startDirectory(), folder))
+    // ```
+    let resolved: Result<Scope, ToolchainError> = if let Some(folder) = folder_word {
+        match std::fs::canonicalize(start_directory().join(folder)) {
+            Err(_) => Err(ToolchainError::config(format!(
+                "chromapm {name}: the folder {folder} does not exist"
+            ))),
+            Ok(path) if !path.join(PLAN_FILE_NAME).is_file() => Err(ToolchainError::config(
+                format!("chromapm {name}: the folder {folder} has no {PLAN_FILE_NAME}"),
+            )),
+            Ok(path) => repo_scope(&path, &env),
+        }
+    } else {
+        resolve_scope_for_verb(name, global, &start_directory(), &env)
+    };
+    let scope: Scope = match resolved {
         Ok(found) => found,
         Err(error) => return Some(report(&error)),
     };
@@ -146,6 +200,7 @@ pub fn dispatch(
         "update" | "outdated" => Some(update_verbs(name, matches, &scope, &env)),
         "status" => Some(verify_archive_verb(matches, &scope)),
         "list" => Some(list_verb(&scope, &env)),
+        "use" => Some(use_verb(matches, &scope, &env)),
         "bin" => Some(bin_verb(matches, &scope, &env)),
         "allow" => Some(allow_verb(
             matches,

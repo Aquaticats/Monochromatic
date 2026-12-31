@@ -27,7 +27,8 @@ The still picture uses the chosen second with `asg --at` and hides the cursor.
 
 The printed `<picture>` snippet selects the still light or dark picture under `prefers-reduced-motion: reduce`,
 the animated dark or light picture otherwise,
-pins the SVG width and height,
+gives the SVG width and no height,
+because GitHub narrows a picture to its column and a fixed height would leave empty bands,
 escapes the description for the `alt` attribute,
 and links the whole picture to the repository's terminal recording player at
 `https://aquaticats.github.io/Monochromatic/?recording=<repository path of the .cast>`.
@@ -50,7 +51,24 @@ Run the command on a cast already at `package/.../asset/readme/<stem>.cast`:
 pants --no-pantsd run //:node -- package/terminal-recording/readme-images/bin/readme-images.ts package/example/cli/asset/readme/demo.cast 'Running the example command' 2.5
 ```
 
-The command writes the four pictures beside the cast and prints the snippet to standard output.
+In place of the second,
+`end` takes the last screen before the shell closes.
+
+To draw every recording of a package and put the snippets into its README:
+
+```sh
+# Repository root
+pants --no-pantsd run //:node -- package/terminal-recording/readme-images/bin/readme-images.ts --package package/example/cli
+```
+
+A scenario recorded in every shell shows zsh directly,
+and bash,
+fish and PowerShell in a collapsed section below it.
+The descriptions come from the README,
+so a new recording is first put there by hand with the snippet of one picture;
+running the command again changes nothing.
+
+The first command writes the four pictures beside the cast and prints the snippet to standard output.
 The cast path may be repository-relative or absolute,
 and a cast outside `package/.../asset/readme/` or malformed input is refused before the container starts.
 The same cast,
@@ -66,7 +84,7 @@ for example:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/demo-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/demo-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/demo-still-light.svg">
-<img src="asset/readme/demo-animated-light.svg" width="400" height="88" alt="Running the example command">
+<img src="asset/readme/demo-animated-light.svg" width="400" alt="Running the example command">
 </picture>
 </a>
 ```

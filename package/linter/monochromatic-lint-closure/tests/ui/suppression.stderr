@@ -12,7 +12,7 @@ warning: this closure captures `v`, but the callee parameter it is passed to is 
 LL |     let _ = v.iter().map(|x| x + v.len()).count();
    |                          ^^^^^^^^^^^^^^^
    |
-   = help: replace the closure with a named function that takes the state as parameters, or with a loop; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+   = help: replace the closure with a named function that takes the state as parameters, or with the same operation written without a closure; the replacement must do no more work than the closure did; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
    = note: `#[warn(avoidable_closure)]` on by default
 
 warning: this closure captures `v`, but it is the initializer of a `let` statement, not a direct call argument
@@ -21,7 +21,7 @@ warning: this closure captures `v`, but it is the initializer of a `let` stateme
 LL |     let g = |x: usize| x + v.len();
    |             ^^^^^^^^^^^^^^^^^^^^^^
    |
-   = help: pass the closure directly to the call that needs it, or restructure with a named function or a loop; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the `let` statement or to an enclosing item (rustc rejects an attribute on a closure in a `let` initializer with E0658)
+   = help: pass the closure directly to the call that needs it, or restructure with a named function, doing no more work than the closure did; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the `let` statement or to an enclosing item (rustc rejects an attribute on a closure in a `let` initializer with E0658)
 
 warning: this closure captures `v`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
   --> $DIR/suppression.rs:64:24
@@ -29,7 +29,7 @@ warning: this closure captures `v`, but the callee parameter it is passed to is 
 LL |     let _ = (1..3).map(|x| x + v.len()).count();
    |                        ^^^^^^^^^^^^^^^
    |
-   = help: replace the closure with a named function that takes the state as parameters, or with a loop; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+   = help: replace the closure with a named function that takes the state as parameters, or with the same operation written without a closure; the replacement must do no more work than the closure did; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
 
 warning: this closure captures `v`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
   --> $DIR/suppression.rs:73:9
@@ -37,7 +37,7 @@ warning: this closure captures `v`, but the callee parameter it is passed to is 
 LL |         |x| x + v.len(),
    |         ^^^^^^^^^^^^^^^
    |
-   = help: replace the closure with a named function that takes the state as parameters, or with a loop; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+   = help: replace the closure with a named function that takes the state as parameters, or with the same operation written without a closure; the replacement must do no more work than the closure did; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
 
 warning: this lint expectation is unfulfilled
   --> $DIR/suppression.rs:45:62

@@ -47,9 +47,10 @@ The second row holds `shell` and `character`.
   the work the earlier prompt started ends,
   and nothing of it is painted afterwards.
 
-The bash recordings use the bash hook loaded from `~/.bashrc`,
-and the fish,
-zsh and PowerShell recordings use each shell's hook loaded from its own start file,
+Each recording is shown in zsh,
+and the section below it shows the same in Bash,
+fish and PowerShell.
+Every shell loads its own hook from its start file,
 the way [Install](#install) says.
 They run in a container,
 which the prompt marks with `⬢ [podman]`;
@@ -60,72 +61,153 @@ seek and copy the text.
 The prompt appears at once with the folder and clock,
 and a slow `checks` segment fills in later from its configuration:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/async-prompt/cli/asset/readme/slow-segment-fills-in.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/async-prompt/cli/asset/readme/slow-segment-arrives-later-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-fills-in-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-fills-in-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/slow-segment-fills-in-still-light.svg">
-<img src="asset/readme/slow-segment-fills-in-animated-light.svg" width="824" height="200" alt="Terminal recording: async-prompt draws the prompt and clock at once, then the slow checks segment shows deploy: ready and later replaces its dimmed old value with deploy: live after the state file changes.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-arrives-later-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-arrives-later-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/slow-segment-arrives-later-in-zsh-still-light.svg">
+<img src="asset/readme/slow-segment-arrives-later-in-zsh-animated-light.svg" width="824" alt="Terminal recording: async-prompt draws the prompt and clock at once, then the slow checks segment shows deploy: ready and later replaces its dimmed old value with deploy: live after the state file changes.">
 </picture>
 </a>
 
-The same scene in fish:
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/async-prompt/cli/asset/readme/slow-segment-fills-in-fish.cast">
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/async-prompt/cli/asset/readme/slow-segment-arrives-later-in-bash.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-fills-in-fish-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-fills-in-fish-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/slow-segment-fills-in-fish-still-light.svg">
-<img src="asset/readme/slow-segment-fills-in-fish-animated-light.svg" width="824" height="200" alt="Terminal recording in fish: async-prompt draws the prompt and clock at once, then the slow checks segment shows deploy: ready and later replaces its dimmed old value with deploy: live after the state file changes.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-arrives-later-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-arrives-later-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/slow-segment-arrives-later-in-bash-still-light.svg">
+<img src="asset/readme/slow-segment-arrives-later-in-bash-animated-light.svg" width="824" alt="Terminal recording in bash: async-prompt draws the prompt and clock at once, then the slow checks segment shows deploy: ready and later replaces its dimmed old value with deploy: live after the state file changes.">
 </picture>
 </a>
 
-The same scene in zsh:
+In fish:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/async-prompt/cli/asset/readme/slow-segment-fills-in-zsh.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/async-prompt/cli/asset/readme/slow-segment-arrives-later-in-fish.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-fills-in-zsh-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-fills-in-zsh-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/slow-segment-fills-in-zsh-still-light.svg">
-<img src="asset/readme/slow-segment-fills-in-zsh-animated-light.svg" width="824" height="200" alt="Terminal recording in zsh: async-prompt draws the prompt and clock at once, then the slow checks segment shows deploy: ready and later replaces its dimmed old value with deploy: live after the state file changes.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-arrives-later-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-arrives-later-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/slow-segment-arrives-later-in-fish-still-light.svg">
+<img src="asset/readme/slow-segment-arrives-later-in-fish-animated-light.svg" width="824" alt="Terminal recording in fish: async-prompt draws the prompt and clock at once, then the slow checks segment shows deploy: ready and later replaces its dimmed old value with deploy: live after the state file changes.">
 </picture>
 </a>
 
-The same scene in PowerShell 7:
+In PowerShell:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/async-prompt/cli/asset/readme/slow-segment-fills-in-pwsh.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/async-prompt/cli/asset/readme/slow-segment-arrives-later-in-pwsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-fills-in-pwsh-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-fills-in-pwsh-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/slow-segment-fills-in-pwsh-still-light.svg">
-<img src="asset/readme/slow-segment-fills-in-pwsh-animated-light.svg" width="824" height="200" alt="Terminal recording in PowerShell: async-prompt draws the prompt and clock at once, then the slow checks segment shows deploy: ready and later replaces its dimmed old value with deploy: live after the state file changes.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-arrives-later-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-arrives-later-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/slow-segment-arrives-later-in-pwsh-still-light.svg">
+<img src="asset/readme/slow-segment-arrives-later-in-pwsh-animated-light.svg" width="824" alt="Terminal recording in PowerShell: async-prompt draws the prompt and clock at once, then the slow checks segment shows deploy: ready and later replaces its dimmed old value with deploy: live after the state file changes.">
 </picture>
 </a>
+
+</details>
 
 Moving into a Git repository under `~/Projects` with a merge in progress shows its folder,
 branch `main`,
 the unfinished merge and real Git's `[=?]` status marks for the conflicted and untracked files:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/async-prompt/cli/asset/readme/git-repository-with-merge.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/async-prompt/cli/asset/readme/git-repository-with-merge-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/git-repository-with-merge-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/git-repository-with-merge-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/git-repository-with-merge-still-light.svg">
-<img src="asset/readme/git-repository-with-merge-animated-light.svg" width="824" height="376" alt="Terminal recording: moving into a Git repository under ~/Projects with a merge in progress shows its folder, branch main, MERGING and the late [=?] status marks for the conflicted and untracked files.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/git-repository-with-merge-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/git-repository-with-merge-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/git-repository-with-merge-in-zsh-still-light.svg">
+<img src="asset/readme/git-repository-with-merge-in-zsh-animated-light.svg" width="824" alt="Terminal recording: moving into a Git repository under ~/Projects with a merge in progress shows its folder, branch main, MERGING and the late [=?] status marks for the conflicted and untracked files.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/async-prompt/cli/asset/readme/git-repository-with-merge-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/git-repository-with-merge-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/git-repository-with-merge-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/git-repository-with-merge-in-bash-still-light.svg">
+<img src="asset/readme/git-repository-with-merge-in-bash-animated-light.svg" width="824" alt="Terminal recording in bash: moving into a Git repository under ~/Projects with a merge in progress shows its folder, branch main, MERGING and the late [=?] status marks for the conflicted and untracked files.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/async-prompt/cli/asset/readme/git-repository-with-merge-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/git-repository-with-merge-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/git-repository-with-merge-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/git-repository-with-merge-in-fish-still-light.svg">
+<img src="asset/readme/git-repository-with-merge-in-fish-animated-light.svg" width="824" alt="Terminal recording in fish: moving into a Git repository under ~/Projects with a merge in progress shows its folder, branch main, MERGING and the late [=?] status marks for the conflicted and untracked files.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/async-prompt/cli/asset/readme/git-repository-with-merge-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/git-repository-with-merge-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/git-repository-with-merge-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/git-repository-with-merge-in-pwsh-still-light.svg">
+<img src="asset/readme/git-repository-with-merge-in-pwsh-animated-light.svg" width="824" alt="Terminal recording in PowerShell: moving into a Git repository under ~/Projects with a merge in progress shows its folder, branch main, MERGING and the late [=?] status marks for the conflicted and untracked files.">
+</picture>
+</a>
+
+</details>
 
 A failed command shows the red prompt character;
 the Up and Backspace keys recall the command and correct it to a successful one:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/async-prompt/cli/asset/readme/failed-command.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/async-prompt/cli/asset/readme/failed-command-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/failed-command-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/failed-command-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/failed-command-still-light.svg">
-<img src="asset/readme/failed-command-animated-light.svg" width="824" height="244" alt="Terminal recording: a missing file makes async-prompt show a red prompt character, then the Up and Backspace keys recall and correct the command to a successful one.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/failed-command-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/failed-command-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/failed-command-in-zsh-still-light.svg">
+<img src="asset/readme/failed-command-in-zsh-animated-light.svg" width="824" alt="Terminal recording: a missing file makes async-prompt show a red prompt character, then the Up and Backspace keys recall and correct the command to a successful one.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/async-prompt/cli/asset/readme/failed-command-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/failed-command-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/failed-command-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/failed-command-in-bash-still-light.svg">
+<img src="asset/readme/failed-command-in-bash-animated-light.svg" width="824" alt="Terminal recording in bash: a missing file makes async-prompt show a red prompt character, then the Up and Backspace keys recall and correct the command to a successful one.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/async-prompt/cli/asset/readme/failed-command-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/failed-command-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/failed-command-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/failed-command-in-fish-still-light.svg">
+<img src="asset/readme/failed-command-in-fish-animated-light.svg" width="824" alt="Terminal recording in fish: a missing file makes async-prompt show a red prompt character, then the Up and Backspace keys recall and correct the command to a successful one.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/async-prompt/cli/asset/readme/failed-command-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/failed-command-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/failed-command-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/failed-command-in-pwsh-still-light.svg">
+<img src="asset/readme/failed-command-in-pwsh-animated-light.svg" width="824" alt="Terminal recording in PowerShell: a missing file makes async-prompt show a red prompt character, then the Up and Backspace keys recall and correct the command to a successful one.">
+</picture>
+</a>
+
+</details>
 
 Known issues:
 the bash limits listed under [What stays wrong](#what-stays-wrong) can still appear in ordinary use,

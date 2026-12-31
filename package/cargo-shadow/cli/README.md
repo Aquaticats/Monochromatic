@@ -106,14 +106,52 @@ it does nothing.
 
 A stale lockfile is repaired offline before cargo builds and runs the program:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cargo-shadow/cli/asset/readme/shadow-fixes-lockfile-before-cargo.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cargo-shadow/cli/asset/readme/shadow-fixes-lockfile-before-cargo-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/shadow-fixes-lockfile-before-cargo-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/shadow-fixes-lockfile-before-cargo-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/shadow-fixes-lockfile-before-cargo-still-light.svg">
-<img src="asset/readme/shadow-fixes-lockfile-before-cargo-animated-light.svg" width="1024" height="332" alt="Terminal recording: cargo run --offline --quiet through the cargo-shadow link repairs the stale Cargo.lock and runs the app.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/shadow-fixes-lockfile-before-cargo-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/shadow-fixes-lockfile-before-cargo-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/shadow-fixes-lockfile-before-cargo-in-zsh-still-light.svg">
+<img src="asset/readme/shadow-fixes-lockfile-before-cargo-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: cargo run --offline --quiet through the cargo-shadow link repairs the stale Cargo.lock and runs the app.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cargo-shadow/cli/asset/readme/shadow-fixes-lockfile-before-cargo-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/shadow-fixes-lockfile-before-cargo-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/shadow-fixes-lockfile-before-cargo-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/shadow-fixes-lockfile-before-cargo-in-bash-still-light.svg">
+<img src="asset/readme/shadow-fixes-lockfile-before-cargo-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: cargo run --offline --quiet through the cargo-shadow link repairs the stale Cargo.lock and runs the app.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cargo-shadow/cli/asset/readme/shadow-fixes-lockfile-before-cargo-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/shadow-fixes-lockfile-before-cargo-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/shadow-fixes-lockfile-before-cargo-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/shadow-fixes-lockfile-before-cargo-in-fish-still-light.svg">
+<img src="asset/readme/shadow-fixes-lockfile-before-cargo-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: cargo run --offline --quiet through the cargo-shadow link repairs the stale Cargo.lock and runs the app.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cargo-shadow/cli/asset/readme/shadow-fixes-lockfile-before-cargo-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/shadow-fixes-lockfile-before-cargo-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/shadow-fixes-lockfile-before-cargo-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/shadow-fixes-lockfile-before-cargo-in-pwsh-still-light.svg">
+<img src="asset/readme/shadow-fixes-lockfile-before-cargo-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: cargo run --offline --quiet through the cargo-shadow link repairs the stale Cargo.lock and runs the app.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
@@ -950,25 +988,101 @@ cargo-shadow update --dry-run              # report what would change, then rest
 `cargo-shadow install --frozen-lockfile` refuses a stale lockfile,
 and the plain `cargo-shadow install` then repairs it offline:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cargo-shadow/cli/asset/readme/install-repairs-stale-lockfile.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cargo-shadow/cli/asset/readme/install-repairs-stale-lockfile-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/install-repairs-stale-lockfile-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/install-repairs-stale-lockfile-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/install-repairs-stale-lockfile-still-light.svg">
-<img src="asset/readme/install-repairs-stale-lockfile-animated-light.svg" width="1024" height="508" alt="Terminal recording: cargo-shadow install --frozen-lockfile refuses a stale lockfile, then cargo-shadow install repairs it offline and prints the repaired Cargo.lock.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/install-repairs-stale-lockfile-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/install-repairs-stale-lockfile-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/install-repairs-stale-lockfile-in-zsh-still-light.svg">
+<img src="asset/readme/install-repairs-stale-lockfile-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: cargo-shadow install --frozen-lockfile refuses a stale lockfile, then cargo-shadow install repairs it offline and prints the repaired Cargo.lock.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cargo-shadow/cli/asset/readme/install-repairs-stale-lockfile-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/install-repairs-stale-lockfile-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/install-repairs-stale-lockfile-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/install-repairs-stale-lockfile-in-bash-still-light.svg">
+<img src="asset/readme/install-repairs-stale-lockfile-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: cargo-shadow install --frozen-lockfile refuses a stale lockfile, then cargo-shadow install repairs it offline and prints the repaired Cargo.lock.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cargo-shadow/cli/asset/readme/install-repairs-stale-lockfile-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/install-repairs-stale-lockfile-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/install-repairs-stale-lockfile-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/install-repairs-stale-lockfile-in-fish-still-light.svg">
+<img src="asset/readme/install-repairs-stale-lockfile-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: cargo-shadow install --frozen-lockfile refuses a stale lockfile, then cargo-shadow install repairs it offline and prints the repaired Cargo.lock.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cargo-shadow/cli/asset/readme/install-repairs-stale-lockfile-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/install-repairs-stale-lockfile-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/install-repairs-stale-lockfile-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/install-repairs-stale-lockfile-in-pwsh-still-light.svg">
+<img src="asset/readme/install-repairs-stale-lockfile-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: cargo-shadow install --frozen-lockfile refuses a stale lockfile, then cargo-shadow install repairs it offline and prints the repaired Cargo.lock.">
+</picture>
+</a>
+
+</details>
 
 A full update re-resolves a stale workspace offline and keeps the new lockfile:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cargo-shadow/cli/asset/readme/update-rewrites-the-lockfile.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cargo-shadow/cli/asset/readme/update-rewrites-the-lockfile-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/update-rewrites-the-lockfile-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/update-rewrites-the-lockfile-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/update-rewrites-the-lockfile-still-light.svg">
-<img src="asset/readme/update-rewrites-the-lockfile-animated-light.svg" width="1024" height="354" alt="Terminal recording: cargo-shadow update resolves a stale Cargo.lock offline, keeps the new lockfile, and prints the updated Cargo.lock.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/update-rewrites-the-lockfile-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/update-rewrites-the-lockfile-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/update-rewrites-the-lockfile-in-zsh-still-light.svg">
+<img src="asset/readme/update-rewrites-the-lockfile-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: cargo-shadow update resolves a stale Cargo.lock offline, keeps the new lockfile, and prints the updated Cargo.lock.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cargo-shadow/cli/asset/readme/update-rewrites-the-lockfile-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/update-rewrites-the-lockfile-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/update-rewrites-the-lockfile-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/update-rewrites-the-lockfile-in-bash-still-light.svg">
+<img src="asset/readme/update-rewrites-the-lockfile-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: cargo-shadow update resolves a stale Cargo.lock offline, keeps the new lockfile, and prints the updated Cargo.lock.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cargo-shadow/cli/asset/readme/update-rewrites-the-lockfile-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/update-rewrites-the-lockfile-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/update-rewrites-the-lockfile-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/update-rewrites-the-lockfile-in-fish-still-light.svg">
+<img src="asset/readme/update-rewrites-the-lockfile-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: cargo-shadow update resolves a stale Cargo.lock offline, keeps the new lockfile, and prints the updated Cargo.lock.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cargo-shadow/cli/asset/readme/update-rewrites-the-lockfile-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/update-rewrites-the-lockfile-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/update-rewrites-the-lockfile-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/update-rewrites-the-lockfile-in-pwsh-still-light.svg">
+<img src="asset/readme/update-rewrites-the-lockfile-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: cargo-shadow update resolves a stale Cargo.lock offline, keeps the new lockfile, and prints the updated Cargo.lock.">
+</picture>
+</a>
+
+</details>
 
 The commands that were the old `rust:install`,
 `rust:update` and `rust:verify` tasks are `install` and `update`;
@@ -2770,14 +2884,52 @@ and the next run finishes a stopped run's leftover trash.
 
 A dry run previews one kind of cleanup in a checkout without removing anything:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cargo-shadow/cli/asset/readme/preview-lean-run-records.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cargo-shadow/cli/asset/readme/preview-lean-run-records-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/preview-lean-run-records-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/preview-lean-run-records-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/preview-lean-run-records-still-light.svg">
-<img src="asset/readme/preview-lean-run-records-animated-light.svg" width="1024" height="134" alt="Terminal recording: cargo-shadow lean run --dry-run --only records, piped through head --lines=2, lists one old verification record it would remove.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/preview-lean-run-records-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/preview-lean-run-records-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/preview-lean-run-records-in-zsh-still-light.svg">
+<img src="asset/readme/preview-lean-run-records-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: cargo-shadow lean run --dry-run --only records, piped through head --lines=2, lists one old verification record it would remove.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cargo-shadow/cli/asset/readme/preview-lean-run-records-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/preview-lean-run-records-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/preview-lean-run-records-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/preview-lean-run-records-in-bash-still-light.svg">
+<img src="asset/readme/preview-lean-run-records-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: cargo-shadow lean run --dry-run --only records, piped through head --lines=2, lists one old verification record it would remove.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cargo-shadow/cli/asset/readme/preview-lean-run-records-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/preview-lean-run-records-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/preview-lean-run-records-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/preview-lean-run-records-in-fish-still-light.svg">
+<img src="asset/readme/preview-lean-run-records-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: cargo-shadow lean run --dry-run --only records, piped through head --lines=2, lists one old verification record it would remove.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cargo-shadow/cli/asset/readme/preview-lean-run-records-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/preview-lean-run-records-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/preview-lean-run-records-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/preview-lean-run-records-in-pwsh-still-light.svg">
+<img src="asset/readme/preview-lean-run-records-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: cargo-shadow lean run --dry-run --only records, piped through head --lines=2, lists one old verification record it would remove.">
+</picture>
+</a>
+
+</details>
 
 `cargo-shadow lean run --dry-run --only records` also reports free space on `/` and the home folder before and after;
 the recording pipes the output through `head --lines=2`,
@@ -4674,7 +4826,10 @@ a few seconds past the window.
 The task runs the whole suite (`--no-fail-fast`),
 so one such window does not hide the other 800 results,
 and it takes no arguments:
-`cargo nextest run --release <filter>` runs a subset.
+`cargo nextest run <filter>` runs a subset.
+Both compile the tests with Cargo's quick profile,
+not for release:
+`bin/test-suite.ts` says why.
 
 A script a test starts that waits at a gate file counts the looks it takes and gives up after `gate_patience`
 (`gate_looks` and `gate_patience` in `src/cgroup_test_support.rs`),
@@ -5216,7 +5371,7 @@ and the `69` ending rests on the controls above.
 
 ### Replay a test archive on another host
 
-A build worker can compile the release tests once,
+A build worker can compile the tests once,
 even if only the replay host can run the delegated control group checks.
 Use a checkout of the same revision on both machines with the same operating system,
 architecture and compatible runtime libraries.

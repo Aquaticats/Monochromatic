@@ -6,6 +6,11 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+SUF:
+A test that passes alone but fails in its suite has a contention or ordering defect until measured otherwise;
+report the measured cause,
+never host load.
+
 NHP:
 Expect processes to die at any instruction,
 terminals to close and pipes to break.
@@ -76,6 +81,12 @@ CM7:
 Install tools only with `pants --no-pantsd run //:chromapm.install` (CI uses locked archive and sha256).
 Never compile a locked tool;
 chromapm builds a third-party tool without an archive.
+
+IFM:
+Our own programs reach the owner's computer from `main`,
+as soon as a repair is tested there.
+Releases are for people without a checkout.
+[How](doc/decision/our-own-programs-are-installed-from-main-on-the-owners-computer.md).
 
 ## Before editing code
 
@@ -759,6 +770,13 @@ HFM:
 Everything we build has automatic tests of how fast it is,
 beside the tests that it works.
 
+SPB:
+A test that measures a program's speed runs on every optimized build handed out:
+a release,
+or a build from `main` for the owner.
+Tests of growth run in the ordinary suite.
+[Why](doc/decision/speed-tests-run-on-every-build-that-is-handed-out.md).
+
 FBW:
 When code sometimes waits on purpose,
 such as before trying again,
@@ -974,31 +992,3 @@ quirk or workaround diagnosed in an external tool,
 gets its own `doc/troubleshooting/<topic>.md` that turn,
 through the `troubleshooting-doc` skill;
 others link there.
-
-DL4:
-Delete a doc only when its work landed and each durable fact in it (root causes,
-workarounds,
-tradeoffs) has a new home other than Git history;
-read it first.
-
-DL5:
-Reference source files by repo-relative path.
-
-H0P:
-A handover holds only open work and current state.
-When an item lands or is superseded,
-move its durable facts to their canonical doc,
-then delete it from the handover.
-
-### Handling external changes
-
-EC1:
-Treat worktree changes you did not make as concurrent work:
-never restore,
-stash,
-or revert them;
-touch only task files.
-An unrelated change blocks your edit:
-say so and ask.
-
-### Git commit guidelines

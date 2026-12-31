@@ -43,13 +43,8 @@ use slint::{
 use crate::AppWindow;
 /// Imports the track row type so the height test can read what the window shows.
 use crate::ui_screen_rows::ListRow;
-/// Imports the row geometry rules the window and the markup share.
-use crate::ui_screen_scroll::{
-    row_at_px,
-    row_height_px,
-    row_offset_px,
-    row_tops_px,
-};
+/// Imports the offset lookup the tests read rows with.
+use crate::ui_screen_scroll::row_at_px;
 /// Imports the window builder and timer helpers shared by window tests.
 use crate::ui_test_support::{
     advance,
@@ -100,8 +95,8 @@ fn words_of(item: &ItemRc) -> Option<String> {
     if let Some(text) = ItemRef::downcast_pin::<ComplexText>(borrowed) {
         return Some(text.text().to_string());
     }
-    let borrowed = item.borrow();
-    if let Some(text) = ItemRef::downcast_pin::<SimpleText>(borrowed) {
+    let simple_borrowed = item.borrow();
+    if let Some(text) = ItemRef::downcast_pin::<SimpleText>(simple_borrowed) {
         return Some(text.text().to_string());
     }
     return None;
@@ -160,29 +155,27 @@ fn collect_texts(
     app: &AppWindow,
     texts: &mut Vec<DrawnText>,
 ) {
-    if item.is_visible() {
-        if let Some(words) = words_of(item)
-            && !words.is_empty()
-        {
-            let geometry = item.geometry();
-            let position = item_absolute_position(item.clone());
-            let width = geometry.size.width;
-            let height = geometry.size.height;
-            let adapter = WindowInner::from_pub(app.window()).window_adapter();
-            let borrowed = item.borrow();
-            let natural =
-                borrowed
-                    .as_ref()
-                    .layout_info(Orientation::Vertical, width, &adapter, item);
-            texts.push(DrawnText {
-                words,
-                x: position.x,
-                y: position.y,
-                width,
-                height,
-                needed_height: natural.preferred,
-            });
-        }
+    if item.is_visible()
+        && let Some(words) = words_of(item)
+        && !words.is_empty()
+    {
+        let geometry = item.geometry();
+        let position = item_absolute_position(item.clone());
+        let width = geometry.size.width;
+        let height = geometry.size.height;
+        let adapter = WindowInner::from_pub(app.window()).window_adapter();
+        let borrowed = item.borrow();
+        let natural = borrowed
+            .as_ref()
+            .layout_info(Orientation::Vertical, width, &adapter, item);
+        texts.push(DrawnText {
+            words,
+            x: position.x,
+            y: position.y,
+            width,
+            height,
+            needed_height: natural.preferred,
+        });
     }
     let mut child = item.first_child();
     while let Some(next) = child {
@@ -341,11 +334,17 @@ fn search_rows() -> Vec<crate::SearchRow> {
     let row = |kind: i32, title: &str, parent: Option<&str>, index: i32| {
         return crate::SearchRow {
             kind,
-            title_segments: ModelRc::new(VecModel::from(vec![segment(title)])),
-            parent_segments: match parent {
+            title_first: ModelRc::new(VecModel::from(vec![segment(title)])),
+            title_second: ModelRc::new(VecModel::from(Vec::new())),
+            title_cut: false,
+            title_full: title.into(),
+            parent_first: match parent {
                 Some(text) => ModelRc::new(VecModel::from(vec![segment(text)])),
                 None => ModelRc::new(VecModel::from(Vec::new())),
             },
+            parent_second: ModelRc::new(VecModel::from(Vec::new())),
+            parent_cut: false,
+            parent_full: parent.unwrap_or("").into(),
             has_parent: parent.is_some(),
             current: false,
             playing: false,
@@ -448,7 +447,8 @@ fn rust_track_row_heights_match_the_drawn_rows_at_each_scale() {
         advance(64);
         let rows: Vec<ListRow> =
             crate::ui_screen::read_state(|state| return state.shown_rows.clone());
-        let tops: Vec<f32> = row_tops_px(&rows);
+        let tops: Vec<f32> = crate::ui_lists::published_tops();
+        let heights: Vec<f32> = crate::ui_lists::published_heights();
         let scroll: f32 = (-app.global::<crate::TrackLayout>().get_scroll_y()).max(0.0);
         let first: usize = row_at_px(&tops, scroll);
         let mut drawn: Vec<(f32, f32)> =
@@ -468,7 +468,7 @@ fn rust_track_row_heights_match_the_drawn_rows_at_each_scale() {
                 Some(row) => row,
                 None => break,
             };
-            let expected: f32 = row_height_px(row);
+            let expected: f32 = heights.get(first + slot).copied().unwrap_or(0.0);
             if (height - expected).abs() > 0.6 {
                 faults.push(format!(
                     "factor {factor}, row {} (kind {}, supporting {:?}): drawn {height:.2} px, Rust says {expected:.2} px",
@@ -505,7 +505,10 @@ fn the_top_track_row_stays_at_the_top_when_the_scale_changes() {
     });
     crate::ui_screen::project(&app);
     advance(64);
-    let offset: f32 = row_offset_px(&rows, wanted);
+    let offset: f32 = crate::ui_lists::published_tops()
+        .get(wanted)
+        .copied()
+        .unwrap_or(-1.0);
     assert!(
         (-app.global::<crate::TrackLayout>().get_scroll_y() - offset).abs() < 0.6,
         "the list starts at row {wanted} before the scale changes"
@@ -514,14 +517,14 @@ fn the_top_track_row_stays_at_the_top_when_the_scale_changes() {
     advance(64);
     crate::ui_screen::project(&app);
     advance(64);
-    let tops: Vec<f32> = row_tops_px(&rows);
+    let tops: Vec<f32> = crate::ui_lists::published_tops();
     let scroll: f32 = (-app.global::<crate::TrackLayout>().get_scroll_y()).max(0.0);
     assert_eq!(
         row_at_px(&tops, scroll),
         wanted,
         "the row at the top changed when the text scale grew; scroll {scroll}"
     );
-    let expected: f32 = row_offset_px(&rows, wanted);
+    let expected: f32 = tops.get(wanted).copied().unwrap_or(-1.0);
     assert!(
         (scroll - expected).abs() < 0.6,
         "the top row starts at {scroll}, not at its new top {expected}"
@@ -557,15 +560,19 @@ fn write_pictures_at_width(
     let Some(folder) = std::env::var_os("MP_GROWTH_PICTURE_DIR") else {
         return;
     };
-    let folder = std::path::PathBuf::from(folder);
+    let picture_folder = std::path::PathBuf::from(folder);
     let names = invented_names();
     let rendered = crate::ui_render_support::Rendered::new(width as usize, WINDOW_HEIGHT as usize);
     load_names(&rendered.app, &names);
     set_text_scale(&rendered.app, 2.0);
     crate::ui_screen::project(&rendered.app);
     rendered.wait(64);
-    let frame = rendered.frame();
-    write_ppm(&folder, &format!("song-list-{width_name}-200.ppm"), &frame);
+    let song_frame = rendered.frame();
+    write_ppm(
+        &picture_folder,
+        &format!("song-list-{width_name}-200.ppm"),
+        &song_frame,
+    );
     if width < WIDE_WIDTH {
         crate::ui_screen::update_state(|state| {
             state.picker_open = true;
@@ -573,11 +580,11 @@ fn write_pictures_at_width(
     }
     crate::ui_screen::project(&rendered.app);
     rendered.wait(64);
-    let frame = rendered.frame();
+    let folder_frame = rendered.frame();
     write_ppm(
-        &folder,
+        &picture_folder,
         &format!("folder-picker-{width_name}-200.ppm"),
-        &frame,
+        &folder_frame,
     );
     crate::ui_screen::update_state(|state| {
         state.route = crate::ui_screen_view::Route::Search;
@@ -591,17 +598,21 @@ fn write_pictures_at_width(
         .set_search_status_detail("Try a shorter word.".into());
     crate::ui_screen::project(&rendered.app);
     rendered.wait(64);
-    let frame = rendered.frame();
-    write_ppm(&folder, &format!("search-{width_name}-200.ppm"), &frame);
+    let search_frame = rendered.frame();
+    write_ppm(
+        &picture_folder,
+        &format!("search-{width_name}-200.ppm"),
+        &search_frame,
+    );
     rendered
         .app
         .set_search_rows(ModelRc::new(VecModel::from(Vec::new())));
     rendered.wait(64);
-    let frame = rendered.frame();
+    let empty_search_frame = rendered.frame();
     write_ppm(
-        &folder,
+        &picture_folder,
         &format!("search-empty-{width_name}-200.ppm"),
-        &frame,
+        &empty_search_frame,
     );
 }
 

@@ -4,23 +4,15 @@
 // `plain_lines`, so a note the engine words differently later cannot slip past as a developer fragment.
 
 use super::*;
-use crate::template_eval::{
-    evaluate_template,
-    template_mistakes,
-};
+use crate::template_eval::template_mistakes;
 use crate::template_fixtures::analysed;
-use crate::template_model::{
-    TemplateResult,
-    track_template_fields,
-};
+use crate::template_model::track_template_fields;
 
-// What: `fn lines(text: &str) -> Vec<String>` evaluates a template on the analysed track and gives the plain lines of its mistakes.
+// What: `fn lines(text: &str) -> Vec<String>` lists every mistake of a template on the analysed track as plain lines.
 // Why: the editor passes the mistakes of the typed text, and a template that applies has none.
 fn lines(text: &str) -> Vec<String> {
-    return match evaluate_template(text, &analysed(), &track_template_fields()) {
-        TemplateResult::Refused(errors) => plain_lines(text, &errors),
-        TemplateResult::Shown(_) => Vec::new(),
-    };
+    let errors = template_mistakes(text, &analysed(), &track_template_fields());
+    return plain_lines(text, &errors);
 }
 
 // What: `fn a_half_written_call_is_one_problem(...)` types `$mi(`, which the parser records as three mistakes.
@@ -180,49 +172,33 @@ fn an_unmapped_note_still_reads_as_a_plain_sentence() {
     );
 }
 
-// What: `fn one_per_formula_keeps_only_the_first_mistake_of_a_parsed_call(...)` groups a parsed call's two mistakes.
-// Why: Android's current `errorSentences` shows one sentence for each formula that has a mistake.
+// What: `fn parsed_formula_mistakes_are_kept_beside_a_broken_formula(...)` combines a parsed formula with two mistakes and an unfinished one.
+// Why: every mistake of every formula that parsed is told, while a broken formula's parser cascade stays one sentence.
 #[test]
-fn one_per_formula_keeps_only_the_first_mistake_of_a_parsed_call() {
-    let track = analysed();
-    let fields = track_template_fields();
-    let errors = template_mistakes("$tf(mi(title), mi(nope))$", &track, &fields);
+fn parsed_formula_mistakes_are_kept_beside_a_broken_formula() {
+    let text = "$tf(1, q:q) + mi(nope)$ $mi(";
+    let found = lines(text);
     assert_eq!(
-        plain_lines_one_per_formula("$tf(mi(title), mi(nope))$", &errors),
-        vec!["tf needs a number of seconds, not Another Xronixle. Use mi(len) for the duration."]
-    );
-    assert_eq!(
-        plain_lines("$tf(mi(title), mi(nope))$", &errors).len(),
-        2,
-        "the desktop grouping keeps both parsed-call mistakes"
+        found,
+        vec![
+            "tf does not know the format letter q. Use h, m or s, and put any other words between apostrophes.",
+            "mi has no field called nope. Pick a name from the Fields list.",
+            "The $ at character 25 has no closing $. Add a $ where the formula ends.",
+        ]
     );
 }
 
-// What: `fn one_per_formula_groups_parse_errors_and_keeps_errors_outside_formulas(...)` combines both kinds.
-// Why: parse mistakes and evaluated formulas can appear together, and a mistake outside a formula keeps its sentence.
+// What: `fn mistakes_outside_every_formula_keep_their_sentence(...)` passes a synthetic mistake at no formula span.
+// Why: a mistake outside a formula is not part of any formula's cascade and stays listed.
 #[test]
-fn one_per_formula_groups_parse_errors_and_keeps_errors_outside_formulas() {
-    let track = analysed();
-    let fields = track_template_fields();
-    let text = "$mi($ and $tf(mi(title), mi(nope))$";
-    let errors = template_mistakes(text, &track, &fields);
-    let found = plain_lines_one_per_formula(text, &errors);
-    assert_eq!(found.len(), 2, "{found:?}");
-    assert!(
-        found[0].starts_with("mi is missing its closing bracket"),
-        "{found:?}"
-    );
-    assert!(
-        found[1].starts_with("tf needs a number of seconds"),
-        "{found:?}"
-    );
+fn mistakes_outside_every_formula_keep_their_sentence() {
     let synthetic = TemplateError {
         subject: "mi".to_string(),
         message: "unknown field nope".to_string(),
         at: 999,
     };
     assert_eq!(
-        plain_lines_one_per_formula("plain text", &[synthetic]),
+        plain_lines("plain text", &[synthetic]),
         vec!["mi has no field called nope. Pick a name from the Fields list."]
     );
 }

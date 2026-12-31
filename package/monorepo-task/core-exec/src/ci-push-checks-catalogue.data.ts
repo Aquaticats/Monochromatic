@@ -134,12 +134,6 @@ export const SHARED_INPUT_PATTERNS: readonly string[] = [
 export const HEAVY_LINUX_JOB = 'heavy-linux';
 
 /**
- The job of the linter's release build, which no Rust check builds and which takes too long beside the other checks of
- `heavy-linux` to end within ten minutes.
- */
-export const LINTER_RELEASE_BUILD_JOB = 'build-monochromatic-lint';
-
-/**
  The job of the cargo-shadow suite, which alone needs a lingering user manager and the systemd and namespace setup that
  goes with it.
  */
@@ -151,7 +145,6 @@ export const CARGO_SHADOW_SUITE_JOB = 'cargo-shadow-suite';
  */
 export const HEAVY_LINUX_JOBS: readonly string[] = [
   HEAVY_LINUX_JOB,
-  LINTER_RELEASE_BUILD_JOB,
   CARGO_SHADOW_SUITE_JOB,
 ];
 
@@ -250,19 +243,6 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     task: '//package/toml-edit/core:build',
     alwaysRun: false,
     reads: TOML_EDIT_CORE_READS,
-  },
-  {
-    id: 'build-monochromatic-lint',
-    title: 'build the repository linter',
-    folder: 'package/linter/monochromatic-lint/',
-    task: '//package/linter/monochromatic-lint:build',
-    alwaysRun: false,
-    job: LINTER_RELEASE_BUILD_JOB,
-    reads: [
-      'package/linter/monochromatic-lint/',
-      // Its growth test compiles the timing of this crate into itself, and every task of the package declares it.
-      'package/time-growth-with-input-size/core-rust/',
-    ],
   },
   {
     id: 'unit-logger-core',
@@ -1088,6 +1068,7 @@ const ANDROID_APP_SHARED_INPUTS: readonly string[] = [
   '.github/actions/pants-setup/',
   '.github/actions/repo-tools-setup/',
   'package/monorepo-task/core-exec/src/ci-push-checks-android-app*',
+  'package/monorepo-task/core-exec/src/android-ndk-highest-on-github.ts',
   'package/monorepo-task/core-exec/src/chromapm-*',
   'package/monorepo-task/core-exec/src/cache-folder-paths.ts',
   'package/monorepo-task/core-exec/src/github-actions-step-support*',
@@ -1158,6 +1139,9 @@ const ANDROID_DEVICE_TESTS_SHARED_INPUTS: readonly string[] = [
  The Android music player's checks: its host checks in one job, and its instrumented tests on an emulator in another,
  because the emulator takes a rented machine minute for itself.
 
+ The host checks start on a push or a request; the device tests run only at night and in a manual run that names them, when
+ something they read changed since their last green night. The daily run writes and reads their record.
+
  The dependency graph adds the crates the app's native library is built from. Beside them it reads the desktop player's
  manifest, whose version the app's Gradle build takes, and detekt's rules.
  */
@@ -1189,12 +1173,14 @@ const ANDROID_APP_CHECKS: readonly PushCheck[] = [
     task: '//package/music-player/android-app:test:instrumented',
     reads: [
       'package/music-player/android-app/',
+      'package/font/roboto-flex/',
       'package/music-player/desktop-app/Cargo.toml',
       'package/linter/kotlin/',
       'package/gradle/switch-library-sites/switch-library-sites.gradle.kts',
     ],
     wholeTree: false,
     alwaysRun: false,
+    nightly: true,
     sharedInputs: ANDROID_DEVICE_TESTS_SHARED_INPUTS,
   },
 ];
@@ -1287,6 +1273,7 @@ const MUSIC_PLAYER_DESKTOP_E2E_SHARED_INPUTS: readonly string[] = [
   '.github/workflows/push-checks.yml',
   '.github/actions/pants-setup/',
   '.github/actions/rust-toolchain-setup/',
+  '.github/actions/repo-tools-setup/',
   'package/monorepo-task/core-exec/src/music-player-desktop-e2e-*',
   'package/monorepo-task/core-exec/src/music-player-desktop-action-system-libraries.ts',
   'package/monorepo-task/core-exec/src/apt-get-update-arguments-for-ubuntu-package-lists.ts',
@@ -1297,6 +1284,11 @@ const MUSIC_PLAYER_DESKTOP_E2E_SHARED_INPUTS: readonly string[] = [
   'package/monorepo-task/core-exec/src/rust-toolchain-setup.ts',
   'package/monorepo-task/core-exec/src/rustup-default-toolchain-of-a-runner.ts',
   'package/monorepo-task/core-exec/src/pants-setup*.ts',
+  'package/monorepo-task/core-exec/src/repo-tools-setup*',
+  'package/monorepo-task/core-exec/src/cargo-binstall-run.ts',
+  'package/monorepo-task/core-exec/src/locked-tool-archive-download.ts',
+  'package/monorepo-task/core-exec/src/zig-community-mirror-download.ts',
+  'package/monorepo-task/core-exec/src/load-download-retry.ts',
   'package/caught-value/core/',
   'package/download-retry/core/',
   'chromapm.lock.json',
@@ -1320,6 +1312,9 @@ const MUSIC_PLAYER_DESKTOP_SOUND_SHARED_INPUTS: readonly string[] = [
  The desktop player's keyboard end-to-end and sound-output checks, in one job: both install the same desktop player
  packages and build the same program, while the keyboard suite runs in a nested compositor with software rendering and
  the sound tests start their own private sound servers.
+
+ They run only at night and in a manual run that names them, never for a push or a request. A night starts one only when
+ something it reads changed since its last green night; a red night writes no record, so the next night runs it again.
  */
 const MUSIC_PLAYER_DESKTOP_E2E_CHECKS: readonly PushCheck[] = [
   {
@@ -1328,10 +1323,11 @@ const MUSIC_PLAYER_DESKTOP_E2E_CHECKS: readonly PushCheck[] = [
     tier: 'heavy',
     platform: 'linux',
     job: 'music-player-desktop-e2e',
-    marker: `${MARKER_MASTHEAD}-music-player-desktop-e2e-v1`,
+    marker: `${MARKER_MASTHEAD}-music-player-desktop-e2e-v2`,
     reads: MUSIC_PLAYER_DESKTOP_E2E_READS,
     wholeTree: false,
     alwaysRun: false,
+    nightly: true,
     task: '//package/music-player/desktop-app:test:e2e',
     sharedInputs: MUSIC_PLAYER_DESKTOP_E2E_SHARED_INPUTS,
   },
@@ -1341,10 +1337,11 @@ const MUSIC_PLAYER_DESKTOP_E2E_CHECKS: readonly PushCheck[] = [
     tier: 'heavy',
     platform: 'linux',
     job: 'music-player-desktop-e2e',
-    marker: `${MARKER_MASTHEAD}-music-player-desktop-sound-v1`,
+    marker: `${MARKER_MASTHEAD}-music-player-desktop-sound-v2`,
     reads: MUSIC_PLAYER_DESKTOP_E2E_READS,
     wholeTree: false,
     alwaysRun: false,
+    nightly: true,
     task: '//package/music-player/desktop-app:test:sound',
     sharedInputs: MUSIC_PLAYER_DESKTOP_SOUND_SHARED_INPUTS,
   },

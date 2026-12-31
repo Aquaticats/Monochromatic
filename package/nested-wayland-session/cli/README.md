@@ -47,14 +47,52 @@ Host a client with no display,
 take a screenshot,
 type `r` into it and take a second screenshot:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/nested-wayland-session/cli/asset/readme/headless-screenshot-and-input.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/nested-wayland-session/cli/asset/readme/headless-screenshot-and-input-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/headless-screenshot-and-input-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/headless-screenshot-and-input-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/headless-screenshot-and-input-still-light.svg">
-<img src="asset/readme/headless-screenshot-and-input-animated-light.svg" width="1024" height="596" alt="Terminal recording: a headless nested Wayland session starts a small client, cat shows the session log, screenshot before.png writes a PNG, type r recolours the client, screenshot after.png writes a second PNG, and file reports both as 320 x 200 PNGs.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/headless-screenshot-and-input-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/headless-screenshot-and-input-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/headless-screenshot-and-input-in-zsh-still-light.svg">
+<img src="asset/readme/headless-screenshot-and-input-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: a headless nested Wayland session starts a small client, cat shows the session log, screenshot before.png writes a PNG, type r recolours the client, screenshot after.png writes a second PNG, and file reports both as 320 x 200 PNGs.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/nested-wayland-session/cli/asset/readme/headless-screenshot-and-input-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/headless-screenshot-and-input-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/headless-screenshot-and-input-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/headless-screenshot-and-input-in-bash-still-light.svg">
+<img src="asset/readme/headless-screenshot-and-input-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: a headless nested Wayland session starts a small client, cat shows the session log, screenshot before.png writes a PNG, type r recolours the client, screenshot after.png writes a second PNG, and file reports both as 320 x 200 PNGs.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/nested-wayland-session/cli/asset/readme/headless-screenshot-and-input-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/headless-screenshot-and-input-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/headless-screenshot-and-input-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/headless-screenshot-and-input-in-fish-still-light.svg">
+<img src="asset/readme/headless-screenshot-and-input-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: a headless nested Wayland session starts a small client, cat shows the session log, screenshot before.png writes a PNG, type r recolours the client, screenshot after.png writes a second PNG, and file reports both as 320 x 200 PNGs.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/nested-wayland-session/cli/asset/readme/headless-screenshot-and-input-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/headless-screenshot-and-input-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/headless-screenshot-and-input-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/headless-screenshot-and-input-in-pwsh-still-light.svg">
+<img src="asset/readme/headless-screenshot-and-input-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: a headless nested Wayland session starts a small client, cat shows the session log, screenshot before.png writes a PNG, type r recolours the client, screenshot after.png writes a second PNG, and file reports both as 320 x 200 PNGs.">
+</picture>
+</a>
+
+</details>
 
 The session wrote `before.png` and `after.png` itself:
 before typing `r` the window is yellow with a blue square,
@@ -64,14 +102,52 @@ and after typing `r` it is green with a magenta square.
 
 Resize the screen and change the output scale while a client runs:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/nested-wayland-session/cli/asset/readme/resize-and-scale.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/nested-wayland-session/cli/asset/readme/resize-and-scale-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/resize-and-scale-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/resize-and-scale-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/resize-and-scale-still-light.svg">
-<img src="asset/readme/resize-and-scale-animated-light.svg" width="1024" height="530" alt="Terminal recording: a headless nested Wayland session takes a 320 x 200 screenshot, resize 480 240 makes the client repaint larger, scale 2 doubles the physical size, and file reports the three PNG sizes as 320 x 200, 480 x 240 and 960 x 480.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/resize-and-scale-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/resize-and-scale-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/resize-and-scale-in-zsh-still-light.svg">
+<img src="asset/readme/resize-and-scale-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: a headless nested Wayland session takes a 320 x 200 screenshot, resize 480 240 makes the client repaint larger, scale 2 doubles the physical size, and file reports the three PNG sizes as 320 x 200, 480 x 240 and 960 x 480.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/nested-wayland-session/cli/asset/readme/resize-and-scale-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/resize-and-scale-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/resize-and-scale-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/resize-and-scale-in-bash-still-light.svg">
+<img src="asset/readme/resize-and-scale-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: a headless nested Wayland session takes a 320 x 200 screenshot, resize 480 240 makes the client repaint larger, scale 2 doubles the physical size, and file reports the three PNG sizes as 320 x 200, 480 x 240 and 960 x 480.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/nested-wayland-session/cli/asset/readme/resize-and-scale-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/resize-and-scale-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/resize-and-scale-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/resize-and-scale-in-fish-still-light.svg">
+<img src="asset/readme/resize-and-scale-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: a headless nested Wayland session takes a 320 x 200 screenshot, resize 480 240 makes the client repaint larger, scale 2 doubles the physical size, and file reports the three PNG sizes as 320 x 200, 480 x 240 and 960 x 480.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/nested-wayland-session/cli/asset/readme/resize-and-scale-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/resize-and-scale-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/resize-and-scale-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/resize-and-scale-in-pwsh-still-light.svg">
+<img src="asset/readme/resize-and-scale-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: a headless nested Wayland session takes a 320 x 200 screenshot, resize 480 240 makes the client repaint larger, scale 2 doubles the physical size, and file reports the three PNG sizes as 320 x 200, 480 x 240 and 960 x 480.">
+</picture>
+</a>
+
+</details>
 
 With the software renderer there is no render node,
 so `nws.log` also warns that dmabuf falls back to version 3,
@@ -164,6 +240,13 @@ and do not name the call that produced them;
   reads what Orca says without sound,
   and can pass each utterance to the user's own speech service with `--screen-reader-audible-voice`;
   see [Screen reader (Orca)](#screen-reader-orca).
+- Starts fcitx in a private session bus and HOME with `--input-method`,
+  serves `text-input-v3` and `input-method-v2`,
+  draws the candidate window into screenshots at the caret,
+  and answers the unfinished text,
+  committed text,
+  caret and candidate place as numbers with `ime`;
+  see [Input method (fcitx)](#input-method-fcitx).
 
 ## Requirements
 
@@ -189,8 +272,10 @@ At run time (present on virtually every Linux desktop):
 `--accent-color`,
 `--notifications`,
 `--launcher-log`,
+`--input-method`,
 `--accessibility`,
 or `--screen-reader` is used,
+`fcitx5` with `fcitx5-chinese-addons` when `--input-method` names Pinyin or Shuangpin is used,
 `at-spi2-registryd` (from `at-spi2-core`) and `speech-dispatcher` when `--accessibility` or `--screen-reader` is used,
 and `orca`,
 `bubblewrap`,
@@ -1566,11 +1651,78 @@ any other control character fails the whole command before a key is sent:
 `err type cannot send the control character U+0001 at position 1`.
 
 This delivers key events with text.
-An input method that composes a candidate and commits it through `text-input-v3` reaches a toolkit as `Ime::Commit`,
-which Slint turns into the same text.
-That protocol is not emulated:
-the compositor would have to serve `zwp_text_input_v3` and play the input method itself,
-and the client receives the same string either way.
+With `--input-method`,
+the same `type` and `key` events reach fcitx first through its keyboard grab,
+and text reaches the client through `text-input-v3` after composition;
+without that option the session still sends only key events with text.
+See [Input method (fcitx)](#input-method-fcitx).
+
+### Input method (fcitx)
+
+`--input-method [NAME]` starts fcitx beside the hosted program in a private `dbus-daemon`,
+with its own `HOME`,
+`XDG_CONFIG_HOME`,
+`XDG_DATA_HOME`,
+`XDG_CACHE_HOME` and `XDG_RUNTIME_DIR`,
+and serves `zwp_text_input_manager_v3`,
+`zwp_input_method_manager_v2` and `zwp_virtual_keyboard_manager_v1` on the nested display.
+Smithay provides the server side of all three;
+the compositor adds the globals only for this option,
+tracks the candidate surface and routes the popup into rendering and screenshots.
+A session without the option exposes none of these globals and behaves as before.
+The hosted program also has `GTK_IM_MODULE`,
+`QT_IM_MODULE`,
+`QT_IM_MODULES`
+and `SDL_IM_MODULE` removed,
+so toolkits speak `text-input-v3`.
+
+`NAME` chooses one launch method and optionally a profile for the private `fcitx5/profile`:
+
+- `fcitx`,
+  `fcitx5` or `org.fcitx.Fcitx5.desktop` starts fcitx directly from the `Fcitx 5` desktop entry.
+  `--input-method` with no name means this.
+- `launcher` or `fcitx5-wayland-launcher.desktop` starts
+  `/usr/lib/fcitx5-wayland-launcher --reopen`,
+  gives it a private Wayland connection in `WAYLAND_SOCKET`,
+  and lets it ask the session bus to start `org.fcitx.Fcitx5` when none is running,
+  wait a second,
+  hand that connection to fcitx,
+  and end when fcitx ends.
+- `pinyin` or `fcitx-pinyin` writes a private profile with `keyboard-us` and `pinyin`,
+  makes Pinyin the default input method,
+  and writes a private `fcitx5/config` with `ActiveByDefault=True` so the input method
+  composes keys as soon as the program is focused;
+  `shuangpin` or `fcitx-shuangpin` does the same for Shuangpin.
+- `launcher-pinyin` and `launcher-shuangpin` combine the launcher with that profile.
+
+When fcitx or the requested Chinese input method file is not installed,
+startup fails before any backend with one sentence naming what is missing.
+The desktop entry's `org_kde_plasma_window_management` interface is not advertised:
+one fullscreen program has no window list to manage.
+
+Keys from `key` and `type` reach fcitx's keyboard grab first,
+as in a real session.
+Fcitx commits text through `input-method-v2` to the client's `text-input-v3`
+and forwards unconsumed keys through the virtual keyboard.
+The `ime` control command reports what the compositor observed:
+
+```text
+ok ready=yes enabled=yes preedit=ni%20hao committed= last-committed= caret=100,104,2,24 candidate=100,104,339,33
+```
+
+Every field is `name=value`:
+`ready` is `yes` once fcitx created its input method object,
+`enabled` is the focused program's text-input state,
+`preedit` is the unfinished text,
+`committed` is all committed text in order,
+`last-committed` is the newest committed text,
+text is percent-encoded,
+and `caret` and `candidate` are logical `x,y,w,h` rectangles on the nested screen or `none`.
+The candidate window is drawn into the screenshot at the caret the program reported.
+Without `--input-method`,
+`ime` answers `err no input method (start with --input-method; ...)`.
+The session works with `--headless --gpu software` at scale 1,
+1.5 and 2.
 
 ### Pointer input
 
@@ -2019,6 +2171,10 @@ It also checks that `title` and `app-id` follow the client's own title change.
   see [Cursor shape](#cursor-shape).
 - `a11y` reads the accessibility tree started by `--accessibility` or `--screen-reader orca`;
   see [Read the accessibility tree](#read-the-accessibility-tree).
+- `ime` reports the input method's preedit,
+  committed text,
+  caret rectangle and candidate window place;
+  see [Input method (fcitx)](#input-method-fcitx).
 - `speech --since N --quiet-ms M [--timeout-ms T] [--unregistered-app=status]`
   returns the recorded utterances after sequence number `N`,
   once no utterance is active and no new speech has arrived for `M` milliseconds,
@@ -2296,10 +2452,6 @@ and why.
   it has no window to restore.
   Use `screenshot` or `record`,
   or run without `--headless` to get the nested window.
-- An input method's `text-input-v3` commit:
-  typing arrives as key events with text,
-  which clients read the same way;
-   see [Typing text](#typing-text).
 - Keyboard layouts other than the compositor's default:
   `type` places US-layout characters on US-layout keys,
   so a different layout would type different characters for plain ASCII.

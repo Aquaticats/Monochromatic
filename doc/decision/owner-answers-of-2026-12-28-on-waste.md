@@ -407,6 +407,75 @@ and these jobs download everything fresh.
 How it works stands in [CI caching policy](ci-caching.md),
 under "The stored copy of the repository".
 
+## The sample that tries the test programs leaves out slow packages
+
+A changed program of the package tests at GitHub is tried on a sample,
+one package for each kind of machine setup.
+Two kinds of setup exist in one package each,
+`package/mvm/cli` and `package/pi-shared/subagent-driver`,
+and those are the two slowest:
+all their test files ran to try one setup,
+about 16 machine minutes each time.
+On 2026-12-31 the owner was shown this in the question tool with two other answers
+(run only the test files that need the setup;
+leave it as it is)
+and chose:
+
+> 1. Leave them out (Recommended)
+
+The option named what this gives up:
+a mistake that breaks only such a setup shows at the next change to that package,
+or in the daily run,
+and not at once.
+Both packages had changed on each of the 15 days before.
+The limit is five minutes.
+How the sample is chosen stands in the [README of core-exec](../../package/monorepo-task/core-exec/README.md).
+
+## No job that only compiles the linter for release
+
+A job of `push-checks.yml` compiled our linter the way a release does,
+six to seven minutes each time,
+and gave no other answer than that it can be compiled.
+It ran in 45 of the last 100 failed runs,
+which covered 35 hours,
+took 303 machine minutes and was never red.
+On 2026-12-31 the owner was shown this in the question tool with two other answers
+(start it only when the linter's Rust code or its compiler changed;
+leave it as it is)
+and chose:
+
+> 1. Remove the job (Recommended)
+
+The option named what this gives up:
+a mistake that only the release way of compiling shows,
+for example in linking,
+comes up when a version is published,
+and not before.
+The linter's tests and Clippy compile the same source,
+the linter has no code that exists only in a release build,
+and `cargo-publish.yml` compiles it for every system before it publishes.
+
+## Rust tests are not compiled for release
+
+Over forty packages compiled their tests with `--release`.
+It had come over package by package in the move to Pants in December,
+and no reason was recorded anywhere.
+On 2026-12-31 the tests of `package/cargo-shadow/cli` were the first to lose it.
+Told that the same pattern stood in about fifty packages,
+the owner said:
+
+> And this one needs a more permanent fix.
+
+So every package changed at once,
+and the check `package-test-kinds` refuses `--release` in a task that runs or packs Rust tests.
+A task that measures speed keeps it,
+and so does a task named with its reason in `unit_test_exempt_packages.json`.
+A test that is too slow without optimisation gets a longer time limit
+or `opt-level = 1` for its crate's tests.
+The rule and its measurements stand in the
+[README of core-exec](../../package/monorepo-task/core-exec/README.md),
+under "Rust tests compiled for release".
+
 ## Small easy wins count
 
 On 2026-12-31 the owner was told that one repair saves only about 6 seconds in each job,

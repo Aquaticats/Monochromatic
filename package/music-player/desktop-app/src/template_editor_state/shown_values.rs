@@ -36,6 +36,18 @@ use crate::template_editor::{
     track_source,
 };
 /// What:
+///  imports the evaluator that keeps parse mistakes while evaluating every formula that parsed.
+/// Why:
+///  The editor tells every mistake of every formula that parsed,
+/// also when another formula cannot be parsed.
+use row_templates::template_eval::template_mistakes;
+/// What:
+///  imports the duration formatter for the field list.
+/// Why:
+///  The field list shows `len` as minutes and seconds,
+/// not as raw seconds.
+use row_templates::template_format::format_seconds;
+/// What:
 ///  imports the typing help and its lookup.
 /// Why:
 ///  The help is shown only while the field has focus.
@@ -50,7 +62,6 @@ use row_templates::template_help::{
 use row_templates::template_model::{
     TemplateError,
     TemplateKind,
-    TemplateResult,
 };
 /// What:
 ///  imports the plain mistake sentences.
@@ -77,13 +88,13 @@ impl TemplateEditorState {
     /// get errors(): TemplateError[] { return unique(previewTracks.flatMap(t => refusals(evaluate(text, t)))); }
     /// ```
     pub fn errors(&self) -> Vec<TemplateError> {
+        let fields = self.kind.fields();
         let mut found: Vec<TemplateError> = Vec::new();
-        for result in self.results_for(self.kind, self.text()) {
-            if let TemplateResult::Refused(errors) = result {
-                for error in errors {
-                    if !found.contains(&error) {
-                        found.push(error);
-                    }
+        for track in &self.preview_tracks {
+            let errors = template_mistakes(self.text(), track_source(self.kind, track), &fields);
+            for error in errors {
+                if !found.contains(&error) {
+                    found.push(error);
                 }
             }
         }
@@ -221,13 +232,22 @@ impl TemplateEditorState {
     /// ```
     pub fn fields(&self) -> Vec<TemplateEditorFieldEntry> {
         let source = track_source(self.kind, self.first_track());
+        let len_text = match self.first_track().track.len {
+            Some(seconds) => format_seconds(seconds, "m:ss"),
+            None => String::new(),
+        };
         let mut entries: Vec<TemplateEditorFieldEntry> = Vec::new();
         for field in self.kind.fields() {
+            let value = if field.mode == "len" {
+                len_text.clone()
+            } else {
+                source.field_text(field.mode).unwrap_or_default()
+            };
             entries.push(TemplateEditorFieldEntry {
                 label: field.label,
                 mode: field.mode,
                 insert: format!("mi({})", field.mode),
-                value: source.field_text(field.mode).unwrap_or_default(),
+                value,
             });
         }
         return entries;

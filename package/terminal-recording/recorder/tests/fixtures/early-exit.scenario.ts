@@ -7,10 +7,10 @@ import type { Scenario, } from '../../src/index.ts';
 const scenario: Scenario = {
   name: 'early-exit',
   title: 'Early exit fixture',
+  shell: 'bash',
   steps: [
     {
-      kind: 'waitFor',
-      text: 'recorder@recording:~$ ',
+      kind: 'waitForPrompt',
       label: 'invented shell prompt',
       timeoutMs: 5000,
     },

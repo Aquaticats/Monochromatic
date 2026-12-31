@@ -148,6 +148,12 @@ because it meets real jobs early.
     and hands all work over.
     Shown by:
     the same test files green with it in front.
+    On 2026-12-31 at 15:46 (-05:00) the owner was asked whether the new Rust help keeps today's layout byte for byte or takes `clap`'s layout with today's words,
+    and chose "New layout,
+    same words (Recommended)" over "Keep the old layout exactly":
+    each command is described once,
+    and the help follows from that description.
+    **Written by Claude** on 2026-12-31 from that answer.
 3.  What several places share:
     sizes and prices,
     records of runs and machines,
@@ -227,6 +233,52 @@ when there is a program to build and its build time can be measured:
   and the command fetches the build that fits the source beside it
 
 Releases stay for people who have no checkout.
+
+### Answer on 2026-12-31, unapproved and non-final
+
+**Written by Claude** on 2026-12-31 from the first part of step 2,
+the crate `package/mvm/cli-rust` with its binary `mvm` and its speed test.
+
+Measured on a rented Beam machine with 8 vCPUs and 16 GiB of memory,
+in a fresh run-commit template of that crate:
+
+- a build from nothing compiled all dev dependencies and the crate in 1.31 s,
+  and its Pants test task took 1.7 s in total;
+- a build after a one-line change in `src/main.rs` compiled the crate in 0.48 s
+  (its Pants test task took 8.7 s,
+  of which 8.1 s was the tests);
+- the hand-over added no measurable time:
+  `mvm --help` against `node package/mvm/cli/src/cli.ts --help` over 20 pairs
+  had median pair ratio 1.003,
+  range 0.866 to 1.619,
+  and the near-fastest ratio was 1.000 with control spread 1.027.
+
+The same build times on this computer were not measured:
+this round's brief forbids compiling Rust on this computer,
+only on a rented machine.
+
+Ranking:
+**the command builds itself when the source beside it changed >
+a task builds and installs it from the checkout >
+GitHub builds each change and the command fetches it**.
+
+The command building itself comes first because the measured incremental build is half a second,
+so every checkout can keep running the source beside it without a release or a network fetch,
+which is the property `mvm` has today.
+A task that builds and installs from the checkout comes second:
+it is predictable and already used by the Browser Selector,
+but someone must run it after every change,
+and one installed copy cannot make each worktree run its own source.
+GitHub building each change and the command fetching that build comes last:
+it adds a fetch that must match the source's digest,
+fails offline,
+and covers only commits on `main`,
+while the build itself is already short.
+
+Open:
+the build from nothing was measured with this crate's small dependency set,
+not with the dependencies `mvm` will gain later,
+and this computer's build time stays unknown until Rust may be compiled there.
 
 ## Small things to do right on the way
 

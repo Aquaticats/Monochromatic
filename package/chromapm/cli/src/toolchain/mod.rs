@@ -35,6 +35,9 @@ pub mod agree;
 /// the program directories as JSON.
 pub mod bin_paths;
 
+/// Judging manifest bytes against the workspace catalog for the Git wrapper.
+mod catalog_specifiers;
+
 /// The command-line grammar and dispatch of the toolchain verbs.
 pub mod commands;
 
@@ -43,6 +46,9 @@ pub mod commands;
 /// visible aliases and argument builder,
 /// re-exported by `commands`.
 mod verb_grammar;
+
+/// The declared grammar of the verbs that answer a question another program asks.
+mod verb_grammar_of_questions_other_programs_ask;
 
 /// The bundle of seams every provider,
 /// observer and resolver receives.
@@ -152,6 +158,11 @@ pub mod archive_staging;
 /// The per-tree launcher for repository-published tools.
 pub mod launcher;
 
+/// `use`:
+/// switch a tool's program link to a build of the checkout,
+/// or back to the released program.
+pub mod use_program;
+
 /// The check that a launcher's records never lead back to the launcher or in a circle,
 /// so a launcher never starts itself.
 pub mod launcher_chain;
@@ -258,6 +269,9 @@ pub mod old_copy_remove;
 /// The older managed copies of this repository's tools in the root that does not hold the newest copy.
 pub mod managed_losers;
 
+/// The record of the folders this tool installed for.
+pub mod installed_folders;
+
 /// The worktrees of the repository and the lock file of each.
 pub mod worktrees;
 
@@ -303,6 +317,17 @@ pub mod runner;
 /// The repository and global scopes and their paths.
 pub mod scope;
 
+/// The tools the account already has in its default toolchain store,
+/// which an install into another data folder reuses read-only.
+mod the_accounts_installed_tools;
+
+/// The launchers and links the reused account tools get.
+mod making_the_reused_links;
+
+/// The controls of reusing tools the account already has.
+#[cfg(all(test, unix))]
+mod the_accounts_installed_tools_tests;
+
 /// The `list` command.
 pub mod status_cmd;
 
@@ -341,31 +366,25 @@ pub mod the_folders_a_checkout_adds_to_path;
 pub mod the_lists_a_person_allowed;
 
 /// What:
-/// The mark that `chromapm forbid` leaves for a linked worktree.
+/// The private record that lets one folder borrow another folder's allowance,
+/// and the per-folder marker that forbids borrowing.
 /// Why:
-/// A worktree may use its main checkout's folders,
-/// and the mark is what ends that.
-pub mod the_worktrees_a_person_forbade;
+/// The shell hooks and `doctor` read these records from the person's state folder,
+/// so no `.git` file decides who may borrow.
+pub mod the_borrowed_allowance_of_a_folder;
 
 /// What:
-/// Where the allowed copies and the marks of forbidden worktrees stand.
+/// Where the allowed copies and the records of forbidding stand.
 /// Why:
 /// Both are written below one private folder in the person's state folder.
 pub mod where_a_persons_allowances_stand;
 
 /// What:
-/// Finds the main checkout of a linked Git worktree from its `.git` file and back pointer.
-/// Why:
-/// The folder-list rules let a worktree use its own allowed list or fall back to an allowed main checkout,
-/// and only a proven linked worktree may borrow an allowed checkout's folders.
-pub mod the_linked_worktree_of_a_checkout;
-
-/// What:
 /// Says which folder-list rule holds at the folder a person stands in.
 /// Why:
 /// `doctor` reports whether the folders on PATH come from the checkout's own allowed list,
-/// a worktree's matching list,
-/// or the main checkout's allowed list.
+/// a borrowed record's matching list,
+/// or the donor's allowed list.
 pub mod the_rule_that_holds_where_a_person_stands;
 
 /// The tool environment (`ANDROID_HOME` and the like) as a generated JSON declaration.
@@ -373,6 +392,12 @@ pub mod tool_env;
 
 /// The `current` link beside the versions of a tool whose variable names its folder.
 pub mod the_current_link_beside_versions;
+
+/// What:
+/// The package and build state a copy of a checkout may leave out.
+/// Why:
+/// The Git wrapper calls `chromapm leaves-out` on the add's waiting path.
+pub mod leaves_out;
 
 /// The `install` command.
 pub mod sync;

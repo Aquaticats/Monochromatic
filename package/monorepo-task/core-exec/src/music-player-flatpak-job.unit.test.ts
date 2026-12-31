@@ -594,10 +594,10 @@ await describe({
         const checksum = 'a'.repeat(64,);
         const lock = [
           '[[package]]',
-          'name = "rusty-aac-decoder"',
+          'name = "monochromatic-audio-decode-aac"',
           'version = "1.0.0"',
           '[[package]]',
-          'name = "rusty-mp3-decoder"',
+          'name = "monochromatic-audio-decode-mp3"',
           'version = "1.0.0"',
           '[[package]]',
           'name = "opus1"',

@@ -216,12 +216,20 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 name = "monochromatic-audio-decode"
 version = "0.1.0"
 dependencies = [
+ "monochromatic-audio-decode-aac",
+ "monochromatic-audio-decode-mp3",
  "opus1",
  "oxideav-opus",
- "rusty-aac-decoder",
- "rusty-mp3-decoder",
  "rusty_vorbis",
 ]
+
+[[package]]
+name = "monochromatic-audio-decode-aac"
+version = "0.1.0"
+
+[[package]]
+name = "monochromatic-audio-decode-mp3"
+version = "0.1.0"
 
 [[package]]
 name = "monochromatic-file-read-ahead"
@@ -346,14 +354,6 @@ name = "rustversion"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
-
-[[package]]
-name = "rusty-aac-decoder"
-version = "2.3.1"
-
-[[package]]
-name = "rusty-mp3-decoder"
-version = "1.9.0"
 
 [[package]]
 name = "rusty_vorbis"

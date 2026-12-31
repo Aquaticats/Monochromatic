@@ -22,6 +22,8 @@ use slint::ComponentHandle;
 /// ```
 use slint::PhysicalSize;
 
+use crate::ui_screen_view::Route;
+
 /// The closed button shows as a disc:
 /// the corner of its box is the window's own background,
 /// not the button's color and not the deck's,
@@ -107,6 +109,72 @@ fn draws_no_frame_while_closed_and_one_for_each_step_of_an_opening() {
         frames(&rendered, SETTLED_MS),
         0,
         "an open deck at rest draws nothing"
+    );
+}
+
+/// A Settings page that is closed leaves nothing behind that draws:
+/// with the deck folded into the button,
+/// changing the playing time draws no frame.
+#[test]
+fn a_hidden_settings_page_draws_no_frame_when_the_position_changes() {
+    let rendered = crate::ui_render_support::Rendered::new(370, 427);
+    let app = &rendered.app;
+    app.set_playing(true);
+    let _ = frames(&rendered, SETTLED_MS);
+    app.set_route(Route::Settings.to_int());
+    let _ = frames(&rendered, SETTLED_MS);
+    app.set_route(Route::Player.to_int());
+    let _ = frames(&rendered, SETTLED_MS);
+    app.set_position(150.0);
+    app.set_position_text("2:30".into());
+    assert_eq!(
+        frames(&rendered, SETTLED_MS),
+        0,
+        "a hidden Settings page draws nothing when the position changes"
+    );
+}
+
+/// A Search page that is closed leaves nothing behind that draws:
+/// with the deck folded into the button,
+/// changing the playing time draws no frame.
+#[test]
+fn a_closed_search_draws_no_frame_when_the_position_changes() {
+    let rendered = crate::ui_render_support::Rendered::new(370, 427);
+    let app = &rendered.app;
+    app.set_playing(true);
+    let _ = frames(&rendered, SETTLED_MS);
+    app.set_route(Route::Search.to_int());
+    let _ = frames(&rendered, SETTLED_MS);
+    app.set_route(Route::Player.to_int());
+    let _ = frames(&rendered, SETTLED_MS);
+    app.set_position(150.0);
+    app.set_position_text("2:30".into());
+    assert_eq!(
+        frames(&rendered, SETTLED_MS),
+        0,
+        "a closed Search draws nothing when the position changes"
+    );
+}
+
+/// The folder list of a narrow window that is closed leaves nothing behind that draws:
+/// with the deck folded into the button,
+/// changing the playing time draws no frame.
+#[test]
+fn the_closed_folder_list_of_a_narrow_window_draws_no_frame_when_the_position_changes() {
+    let rendered = crate::ui_render_support::Rendered::new(370, 427);
+    let app = &rendered.app;
+    app.set_playing(true);
+    let _ = frames(&rendered, SETTLED_MS);
+    app.set_picker_open(true);
+    let _ = frames(&rendered, SETTLED_MS);
+    app.set_picker_open(false);
+    let _ = frames(&rendered, SETTLED_MS);
+    app.set_position(150.0);
+    app.set_position_text("2:30".into());
+    assert_eq!(
+        frames(&rendered, SETTLED_MS),
+        0,
+        "the closed folder list of a narrow window draws nothing when the position changes"
     );
 }
 

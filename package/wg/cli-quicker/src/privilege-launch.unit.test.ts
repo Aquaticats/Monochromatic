@@ -2,7 +2,9 @@ import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
 import {
   chmod,
+  mkdir,
   mkdtemp,
+  mkdtempDisposable,
   readFile,
   rm,
   writeFile,
@@ -22,6 +24,11 @@ const CLI_BUNDLE_PATH = new URL(
   '../dist/final/node/index.mjs',
   import.meta.url,
 ).pathname;
+
+/**
+ Starts that run at the same time to catch a race.
+ */
+const PARALLEL_STARTS = 8;
 
 await describe({
   name: 'privilege launch',
@@ -142,6 +149,46 @@ await describe({
           uid: process.getuid?.(),
           version: 1,
         },);
+      },
+    },),
+    it({
+      name: 'makes its own log folder before sudo starts, so that root does not make it first',
+      skip: process.geteuid?.() === 0 ? 'a root process does not relaunch through sudo' : false,
+      fn: async () => {
+        await using directory = await mkdtempDisposable(join(
+          scratchRoot(),
+          'wg-quicker-log-folder-',
+        ),);
+        await writeFile(
+          join(directory.path, 'sudo',),
+          // A shell starts faster than Node, as the real sudo does, so the log has no time to catch up.
+          '#!/bin/sh\nls "$XDG_STATE_HOME/monochromatic/log" > "$HOME/log-folders.txt" 2> /dev/null\nexit 0\n',
+          { mode: 0o700, },
+        );
+        // Without the wait about half of the starts lost the race, so several of them show it.
+        const homes = Array.from({ length: PARALLEL_STARTS, }, (_, index,) => join(directory.path, `home-${String(index,)}`,),);
+        const logFolders = await Promise.all(homes.map(async (home,) => {
+          await mkdir(home,);
+          const child = spawn(
+            process.execPath,
+            [CLI_BUNDLE_PATH, 'up', '/does-not-exist/restricted.conf',],
+            {
+              // Below a folder with node_modules the log would go there, and not into the person's state folder.
+              cwd: home,
+              // Nothing else of this process: the test harness names a log folder of its own.
+              env: {
+                HOME: home,
+                PATH: `${directory.path}:${process.env.PATH ?? ''}`,
+                XDG_STATE_HOME: join(home, 'state',),
+              },
+              stdio: 'ignore',
+            },
+          );
+          await once(child, 'close',);
+          expect(child.exitCode,).toBe(0,);
+          return await readFile(join(home, 'log-folders.txt',), 'utf8',);
+        },),);
+        expect(logFolders,).not.toContain('',);
       },
     },),
   ],

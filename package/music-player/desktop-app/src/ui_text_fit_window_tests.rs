@@ -77,6 +77,10 @@ const TALL_PX: usize = 900;
 /// 100,
 /// 130 and 200 percent.
 const SCALES: [f32; 3] = [1.0, 1.3, 2.0];
+/// Twice the largest audited scale:
+/// there a 12 px clock is 48 px and its line is taller than the 48 px target,
+/// so the seek row has to grow with the clocks.
+const TALL_CLOCK_SCALE: f32 = SCALES[2] * 2.0;
 /// The longest name of an invented Japanese folder,
 /// so a fallback font's taller line and wider name show.
 const JAPANESE_FOLDER: &str = "夜明けのランタン コレクション 1999–2026 完全版";
@@ -659,7 +663,7 @@ fn audit_every_scale(
     let mut failures: Vec<String> = Vec::new();
     for &(width, height) in windows {
         for scale in SCALES {
-            let page = page.to_owned();
+            let page_name = page.to_owned();
             let case_failures = std::thread::spawn(move || {
                 let rendered = Rendered::new(width, height);
                 set_text_scale(&rendered.app, scale);
@@ -667,19 +671,26 @@ fn audit_every_scale(
                 rendered.wait(200);
                 let scopes = prepare(&rendered, &rendered.app, scale);
                 let frame = rendered.frame();
-                let case = format!("{page} at {:.0}% in {width}x{height}", scale * 100.0);
+                let case = format!("{page_name} at {:.0}% in {width}x{height}", scale * 100.0);
                 save_picture(
                     &frame,
-                    &format!("{}_{}x{}_{:.0}", page, width, height, scale * 100.0),
+                    &format!("{}_{}x{}_{:.0}", page_name, width, height, scale * 100.0),
                 );
-                let mut failures: Vec<String> = Vec::new();
+                let mut page_failures: Vec<String> = Vec::new();
                 let mut pending: Vec<Pending> = Vec::new();
                 for (scope, expected, origin) in scopes {
-                    collect_scope(&scope, origin, expected, &case, &mut pending, &mut failures);
+                    collect_scope(
+                        &scope,
+                        origin,
+                        expected,
+                        &case,
+                        &mut pending,
+                        &mut page_failures,
+                    );
                 }
-                audit_collected(&pending, &mut failures);
-                failures.extend(extra(&rendered.app, &case));
-                failures
+                audit_collected(&pending, &mut page_failures);
+                page_failures.extend(extra(&rendered.app, &case));
+                return page_failures;
             })
             .join()
             .expect("the page draws");
@@ -882,6 +893,50 @@ fn bar_scopes(
 }
 
 #[test]
+fn the_clocks_keep_their_line_at_twice_the_largest_audited_text_scale() {
+    let failures = std::thread::spawn(move || {
+        // Twice the tall window keeps the deck in its place at this scale instead of the round button.
+        let rendered = Rendered::new(NARROW_PX, TALL_PX * 2);
+        set_text_scale(&rendered.app, TALL_CLOCK_SCALE);
+        settle();
+        rendered.wait(200);
+        load_short_library(&rendered.app);
+        settle();
+        let case = format!("playback controls at {:.0}%", TALL_CLOCK_SCALE * 100.0);
+        let sizes = theme_sizes(&rendered.app);
+        let clocks = [
+            (
+                "TransportDeck::elapsed-text",
+                clock_label(rendered.app.get_position()),
+            ),
+            (
+                "TransportDeck::total-text",
+                clock_label(rendered.app.get_duration()),
+            ),
+        ];
+        let mut pending: Vec<Pending> = Vec::new();
+        let mut clock_failures: Vec<String> = Vec::new();
+        for (id, text) in clocks {
+            let clock = ElementHandle::find_by_element_id(&rendered.app, id)
+                .next()
+                .expect("the clock label is drawn");
+            let position = clock.absolute_position();
+            let size = clock.size();
+            pending.push(Pending {
+                name: format!("{case}: {id} ({text:?})"),
+                bounds: (position.x, position.y, size.width, size.height),
+                expected: expected_text(id, text, sizes.body_small, 400, Flow::Plain),
+            });
+        }
+        audit_collected(&pending, &mut clock_failures);
+        return clock_failures;
+    })
+    .join()
+    .expect("the playback controls draw");
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
 fn no_text_is_cut_or_overlaps_in_the_playback_controls() {
     let failures = audit_every_scale(
         "playback_controls",
@@ -889,7 +944,7 @@ fn no_text_is_cut_or_overlaps_in_the_playback_controls() {
         |_rendered, app, scale| {
             load_japanese_library(app);
             settle();
-            deck_scopes(app, scale)
+            return deck_scopes(app, scale);
         },
         deck_failures,
     );
@@ -907,7 +962,7 @@ fn no_text_is_cut_or_overlaps_in_the_header_bars_and_badges() {
             app.set_folder_title(JAPANESE_FOLDER.into());
             app.set_library_name(JAPANESE_FOLDER.into());
             settle();
-            bar_scopes(app, JAPANESE_FOLDER, JAPANESE_FOLDER)
+            return bar_scopes(app, JAPANESE_FOLDER, JAPANESE_FOLDER);
         },
         no_extra_failures,
     );
@@ -959,21 +1014,23 @@ fn no_text_is_cut_or_overlaps_in_the_song_menu() {
                         Flow::Plain,
                     ));
                 }
-                expected.push(expected_text(
-                    "TrackMenu::row-shortcut",
-                    item.shortcut.to_string(),
-                    sizes.body_small,
-                    400,
-                    Flow::Plain,
-                ));
+                if !item.shortcut.is_empty() {
+                    expected.push(expected_text(
+                        "TrackMenu::row-shortcut",
+                        item.shortcut.to_string(),
+                        sizes.body_small,
+                        400,
+                        Flow::Plain,
+                    ));
+                }
             }
             // Menu rows report their boxes relative to the popup, so the card's own origin is added
             // to each text box before the overlap comparison.
-            vec![(
+            return vec![(
                 menu,
                 expected,
                 (app.get_menu_card_x(), app.get_menu_card_y()),
-            )]
+            )];
         },
         no_extra_failures,
     );
@@ -1029,7 +1086,7 @@ fn no_text_is_cut_or_overlaps_in_the_messages() {
                     ));
                 }
             }
-            vec![(overlay, expected, (0.0, 0.0))]
+            return vec![(overlay, expected, (0.0, 0.0))];
         },
         no_extra_failures,
     );
@@ -1085,32 +1142,7 @@ fn no_text_is_cut_or_overlaps_on_the_page_without_music() {
                     (0.0, 0.0),
                 ));
             }
-            for root in ElementHandle::find_by_element_type_name(app, "FirstRunInControls") {
-                if root.size().width < 1.0 {
-                    continue;
-                }
-                scopes.push((
-                    root,
-                    vec![
-                        expected_text(
-                            "FirstRunInControls::headline-text",
-                            title,
-                            sizes.body_medium,
-                            500,
-                            Flow::Wrap,
-                        ),
-                        expected_text(
-                            "FirstRunInControls::body-line",
-                            body,
-                            sizes.body_small,
-                            400,
-                            Flow::Wrap,
-                        ),
-                    ],
-                    (0.0, 0.0),
-                ));
-            }
-            scopes
+            return scopes;
         },
         no_extra_failures,
     );
@@ -1151,7 +1183,7 @@ fn no_text_is_cut_or_overlaps_in_the_tips_and_badges() {
                 title_large: theme.get_title_large(),
                 pane_title: 0.0,
             };
-            let mut failures: Vec<String> = Vec::new();
+            let mut tip_failures: Vec<String> = Vec::new();
             let mut pending: Vec<Pending> = Vec::new();
             let tip = ElementHandle::find_by_element_type_name(&tip_window, "Tip")
                 .find(|found| return found.size().width > 1.0)
@@ -1168,7 +1200,7 @@ fn no_text_is_cut_or_overlaps_in_the_tips_and_badges() {
                 )],
                 &case,
                 &mut pending,
-                &mut failures,
+                &mut tip_failures,
             );
             let badge = ElementHandle::find_by_element_type_name(&tip_window, "KeyBadge")
                 .find(|found| return found.size().width > 1.0)
@@ -1185,10 +1217,10 @@ fn no_text_is_cut_or_overlaps_in_the_tips_and_badges() {
                 )],
                 &case,
                 &mut pending,
-                &mut failures,
+                &mut tip_failures,
             );
-            audit_collected(&pending, &mut failures);
-            failures
+            audit_collected(&pending, &mut tip_failures);
+            return tip_failures;
         })
         .join()
         .expect("the tip window draws");
@@ -1224,16 +1256,23 @@ fn short_names_also_fit_in_the_playback_controls_and_headers() {
                     &frame,
                     &format!("short_names_{width}x{height}_{:.0}", scale * 100.0),
                 );
-                let mut failures: Vec<String> = Vec::new();
+                let mut short_failures: Vec<String> = Vec::new();
                 let mut pending: Vec<Pending> = Vec::new();
                 let mut scopes = deck_scopes(&rendered.app, scale);
                 scopes.extend(bar_scopes(&rendered.app, SHORT_FOLDER, SHORT_FOLDER));
                 for (scope, expected, origin) in scopes {
-                    collect_scope(&scope, origin, expected, &case, &mut pending, &mut failures);
+                    collect_scope(
+                        &scope,
+                        origin,
+                        expected,
+                        &case,
+                        &mut pending,
+                        &mut short_failures,
+                    );
                 }
-                audit_collected(&pending, &mut failures);
-                failures.extend(deck_failures(&rendered.app, &case));
-                failures
+                audit_collected(&pending, &mut short_failures);
+                short_failures.extend(deck_failures(&rendered.app, &case));
+                return short_failures;
             })
             .join()
             .expect("the short names draw");

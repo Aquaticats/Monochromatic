@@ -19,23 +19,34 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
 - `install` (alias `i`) and `add` bring the lock's tools to this machine:
   `add` is the spelling that requires at least one request on its command line,
   and `install` given tools does the same work.
+  `install --folder <folder>` works on that checkout instead of the one the command was started in.
 - `update` (aliases `up` and `upgrade`),
   `outdated`,
   `list` (alias `ls`) and `bin` move,
   compare and print the versions and the directory the executables are linked into.
+- `use` switches one program of a tool of the lock to a program built from the checkout,
+  or switches it back to the released program
+  (`chromapm use <tool> --program <file>` and `chromapm use <tool> --released`).
 - `store status` checks a downloaded archive against the lock,
   `store prune` deletes what a store keeps no more,
   and `cache delete` cleans cargo's registry cache.
 - `allow` shows the folders a checkout's list adds to `PATH`,
   asks,
   and records that this computer allows the list,
-  while `forbid` takes that allowance back.
+  or with `--same-allowance-as <folder>` records that this folder may do what that folder may,
+  while `forbid` takes those allowances back and writes its no-borrow marker.
+- `forget` drops a folder from the record of folders chromapm installed for.
 - `init` puts the hook that follows a checkout's folders on `PATH` into the shells' start files,
   or prints it for one shell,
   and `doctor` reports a shell without that line,
   a line whose `chromapm` a new terminal cannot find,
   or a start-file block that loads an old `.cache/path` file.
 - `setup` writes the two user units that start one store's cleanup pass.
+- `catalog-specifiers --folder <folder> [<manifest>...]` judges the manifest bytes a caller sends on standard
+  input against the `pnpm-workspace.yaml` bytes it sends there too,
+  and prints one JSON object per finding.
+- `leaves-out` prints the NUL-terminated relative paths of package and build state a copy may leave out,
+  with no network and no Git command.
 
 Every command that reads a plan,
 a lock or a store takes `--global` to act on the machine-wide pair instead of a checkout's,
@@ -55,28 +66,104 @@ trusts that certificate and adds the exposure folder to `PATH`.
 Install the tools a lock names,
 link their programs and run one:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/install-a-locked-tool.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/install-a-locked-tool-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/install-a-locked-tool-still-light.svg">
-<img src="asset/readme/install-a-locked-tool-animated-light.svg" width="1024" height="376" alt="Terminal recording: chromapm shows an invented plan and lock, installs the locked tool from a local stand-in server, runs trimly, and chromapm list reports it in sync.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/install-a-locked-tool-in-zsh-still-light.svg">
+<img src="asset/readme/install-a-locked-tool-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: chromapm shows an invented plan and lock, installs the locked tool from a local stand-in server, runs trimly, and chromapm list reports it in sync.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/install-a-locked-tool-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/install-a-locked-tool-in-bash-still-light.svg">
+<img src="asset/readme/install-a-locked-tool-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: chromapm shows an invented plan and lock, installs the locked tool from a local stand-in server, runs trimly, and chromapm list reports it in sync.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/install-a-locked-tool-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/install-a-locked-tool-in-fish-still-light.svg">
+<img src="asset/readme/install-a-locked-tool-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: chromapm shows an invented plan and lock, installs the locked tool from a local stand-in server, runs trimly, and chromapm list reports it in sync.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/install-a-locked-tool-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/install-a-locked-tool-in-pwsh-still-light.svg">
+<img src="asset/readme/install-a-locked-tool-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: chromapm shows an invented plan and lock, installs the locked tool from a local stand-in server, runs trimly, and chromapm list reports it in sync.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
 Keep a plan and its lock in agreement and update declaration fields without the network:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/check-and-update-the-lock.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/check-and-update-the-lock-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-and-update-the-lock-still-light.svg">
-<img src="asset/readme/check-and-update-the-lock-animated-light.svg" width="1024" height="310" alt="Terminal recording: chromapm refuses a plan whose bins changed and names the offline command, rewrites the lock offline, and then verifies the digest.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-and-update-the-lock-in-zsh-still-light.svg">
+<img src="asset/readme/check-and-update-the-lock-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: chromapm refuses a plan whose bins changed and names the offline command, rewrites the lock offline, and then verifies the digest.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/check-and-update-the-lock-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-and-update-the-lock-in-bash-still-light.svg">
+<img src="asset/readme/check-and-update-the-lock-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: chromapm refuses a plan whose bins changed and names the offline command, rewrites the lock offline, and then verifies the digest.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/check-and-update-the-lock-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-and-update-the-lock-in-fish-still-light.svg">
+<img src="asset/readme/check-and-update-the-lock-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: chromapm refuses a plan whose bins changed and names the offline command, rewrites the lock offline, and then verifies the digest.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/check-and-update-the-lock-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-and-update-the-lock-in-pwsh-still-light.svg">
+<img src="asset/readme/check-and-update-the-lock-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: chromapm refuses a plan whose bins changed and names the offline command, rewrites the lock offline, and then verifies the digest.">
+</picture>
+</a>
+
+</details>
 
 A plan whose `bins` changed fails the frozen check,
 which names `chromapm install --lockfile-only --offline`;
@@ -84,14 +171,52 @@ that command rewrites the lock and keeps every resolved version.
 
 Check a downloaded file against the lock before running it:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/verify-a-downloaded-archive.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/verify-a-downloaded-archive-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/verify-a-downloaded-archive-still-light.svg">
-<img src="asset/readme/verify-a-downloaded-archive-animated-light.svg" width="1024" height="266" alt="Terminal recording: chromapm store status hashes a downloaded stand-in file and reports that its SHA-256 matches the lock for trimly 1.4.0 on linux-x64.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/verify-a-downloaded-archive-in-zsh-still-light.svg">
+<img src="asset/readme/verify-a-downloaded-archive-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: chromapm store status hashes a downloaded stand-in file and reports that its SHA-256 matches the lock for trimly 1.4.0 on linux-x64.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/verify-a-downloaded-archive-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/verify-a-downloaded-archive-in-bash-still-light.svg">
+<img src="asset/readme/verify-a-downloaded-archive-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: chromapm store status hashes a downloaded stand-in file and reports that its SHA-256 matches the lock for trimly 1.4.0 on linux-x64.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/verify-a-downloaded-archive-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/verify-a-downloaded-archive-in-fish-still-light.svg">
+<img src="asset/readme/verify-a-downloaded-archive-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: chromapm store status hashes a downloaded stand-in file and reports that its SHA-256 matches the lock for trimly 1.4.0 on linux-x64.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/verify-a-downloaded-archive-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/verify-a-downloaded-archive-in-pwsh-still-light.svg">
+<img src="asset/readme/verify-a-downloaded-archive-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: chromapm store status hashes a downloaded stand-in file and reports that its SHA-256 matches the lock for trimly 1.4.0 on linux-x64.">
+</picture>
+</a>
+
+</details>
 
 ## Project and account configuration
 
@@ -246,8 +371,9 @@ so a list counts only when the two files are the same.
 The hook needs no hash,
 no program and no search in a common record file.
 The folders from `monochromatic-dev` down to the copy are mode `0700`,
-the `list` file is mode `0600`,
-and the copy is written in one step,
+the `list` file,
+the `same-allowance-as` record and the `forbidden` marker are mode `0600`,
+and each is written in one step,
 through a temporary beside it and a rename.
 Two installs at the same time in different checkouts write different files,
 so each copy stays and no lock is needed.
@@ -264,9 +390,35 @@ It shows every folder in the list in plain words,
 asks for a yes or no answer,
 and copies the list bytes to the checkout's allowed path on a yes;
 `chromapm allow --yes` answers for a script without asking.
+`chromapm allow --same-allowance-as <folder>` records that this folder may do what `<folder>` may.
+The record is the file `same-allowance-as` beside this folder's allowed copy,
+holding the donor folder's physical path.
+The command writes it only when the donor's own folders list has a matching allowed copy,
+so a donor that only borrows lends nothing,
+and `chromapm install --same-allowance-as <folder>` writes the same record after an install.
+A downloaded folder cannot write that record because it stands in the person's private state folder;
+neither a `.git` file nor a record inside the folder grants anything.
 `chromapm forbid` finds the checkout the same way,
-removes its allowed `list` file,
-and removes the folders below `allowed-lists` that are empty then.
+removes its allowed `list` file and any `same-allowance-as` record,
+and writes a `forbidden` marker beside them.
+The marker stops borrowing there until `chromapm allow` or `chromapm install` clears it.
+Worktrees that exist before this record have their own allowed copy from the `chromapm install` the old wrapper ran there,
+so their own list keeps their tools;
+a folder with no allowed copy of its own borrows with one `chromapm allow --same-allowance-as <main folder>`.
+`chromapm install` and `chromapm allow` record each folder installed for in
+`<data home>/monochromatic-dev/chromapm/installed-folders`,
+one file per folder holding its physical path,
+its parent folder's device number and inode,
+and the tool rows its lock named.
+`chromapm forget <folder>` drops that folder's entry.
+A missing folder whose parent folder exists,
+is readable,
+and has the recorded device number and inode is taken as deleted and its entry goes;
+a missing folder whose parent is missing or on another file system keeps the tool versions its entry recorded.
+The first run that finds no record makes it from the folders on this computer's allowed list.
+A folder that is on no list and had no install since is not known then:
+a tool version only it names can go,
+and its next `chromapm install` fetches it again.
 pnpm has no verb for allowing or forbidding a folder list,
 so these two names stand outside the pnpm-named verbs.
 This does not protect against a program that already runs as the person,
@@ -332,31 +484,27 @@ and why.
 
 The hook walks up from the current folder to the nearest folder that holds `.chromapm/environment.list`
 or `.git`.
-A folder whose `.git` is a file counts as a linked Git worktree only when that file names
-`<main checkout>/.git/worktrees/<name>` and the back pointer `<gitdir>/gitdir` names this worktree's own `.git`.
-A submodule,
-a relative gitdir,
-and a downloaded folder that claims another checkout's worktree are not linked worktrees.
-What applies in a linked worktree:
+It reads no `.git` file to borrow;
+what counts in a folder is:
 
-- When the worktree's own folders list is allowed on its own path,
-  the hook uses the worktree's own folders.
+- When the folder's own folders list is allowed on its own path,
+  the hook uses the folder's own folders.
 - Otherwise,
-  when the main checkout's list is allowed
-  and the worktree's own list has the same bytes as that allowed copy,
-  the hook uses the worktree's own folders.
+  when no `forbidden` marker stands there and its private `same-allowance-as` record names a donor whose own list is allowed,
+  and the folder's own list has the same bytes as the donor's allowed copy,
+  the hook uses the folder's own folders.
 - Otherwise,
-  when the main checkout's list is allowed,
-  the hook uses the main checkout's allowed folders.
-  If the worktree has a list of its own that differs,
+  when that record names an allowed donor,
+  the hook uses the donor's allowed folders.
+  If the folder has a list of its own that differs,
   a person's shell gets the `chromapm allow` hint once on entering,
   and an agent's shell gets no hint for this case.
-- When the main checkout's list is not allowed,
-  nothing is added and the hint behaves as before.
+- Otherwise nothing is added and the hint behaves as before;
+  a plain Git worktree with no record and no list gets the `chromapm allow` hint once on entering.
 
-`chromapm forbid` in a worktree leaves a marker beside that worktree's allowed copy,
-so neither the worktree's list nor the main checkout's counts there;
-`chromapm allow` or `chromapm install` there takes the marker away again.
+`chromapm forbid` writes a `forbidden` marker beside the folder's allowed copy,
+so neither its own list nor a borrowed record counts there;
+`chromapm allow` or `chromapm install` there clears the marker again.
 
 The hook compares the checkout's list with the allowed copy byte for byte,
 using the shell's own builtins and no hash,
@@ -389,7 +537,7 @@ keeps PowerShell's own location handlers and key bindings,
 and leaves the exit status of the last command unchanged.
 
 A list that is not allowed adds no folder of its own,
-and when no main checkout's folders count there either,
+and when no donor's allowed folders count there either,
 the hook says what to type each time you enter the project,
 and again when its list changed,
 but not at every prompt and not while you move around inside of it:
@@ -405,7 +553,7 @@ In an agent shell the folders `.cache/search-shadow-bin`,
 `.cache/pnpm-shadow-bin` and `.cache/cargo-shadow-bin` of an allowed checkout stand first on `PATH`,
 in that order,
 instead of behind the person's folders.
-That holds in a linked worktree too,
+That holds in a borrowed folder too,
 with the folders that count there.
 The hook counts in shells without a prompt too.
 fish reads `~/.config/fish/config.fish` in a shell that is not interactive.
@@ -561,8 +709,10 @@ and the registry cleanup plain `prune` did is `cache delete`.
   which deletes what a store keeps no more,
   `cache delete`,
   which cleans cargo's registry cache,
-  and `setup`,
-  which writes the two user units that start a store's cleanup pass and enables the one that watches the marker
+  `setup`,
+  which writes the two user units that start a store's cleanup pass and enables the one that watches the marker,
+  and `use`,
+  which switches a tool's program link to a program built from the checkout or back to the released program
   (see "Commands").
   `prune` keeps pnpm's verb and its meaning:
   it removes what a package manager installed for a row no known lock asks for any more.
@@ -588,6 +738,8 @@ The machine-global toolchain has the same two files in `${XDG_CONFIG_HOME:-$HOME
 every command takes `--global` to act on them.
 The repository scope is found from the working directory by the nearest `chromapm.plan.jsonc`,
 or from `MONOCHROMATIC_WORKTREE_ROOT`.
+`install --folder <folder>` uses that folder instead;
+a folder that is missing or holds no plan is refused in one line.
 
 A row taken out of the plan leaves on the next full `install`:
 the exposure link it declared,
@@ -1490,7 +1642,7 @@ llama-cpu-cli \
   writes nothing,
   installs nothing,
   and exits 1 when something would move.
-- `chromapm install [<tool>...] [--frozen-lockfile | --no-frozen-lockfile] [--compile-on-this-computer]`:
+- `chromapm install [<tool>...] [--frozen-lockfile | --no-frozen-lockfile] [--compile-on-this-computer] [--folder <folder>]`:
   with a tool,
   first adds the ones the plan does not hold yet and then installs,
   as `pnpm i -g <package>` does
@@ -1507,15 +1659,69 @@ llama-cpu-cli \
   (see "Old copies of this repository's tools").
   It starts no compiler on this computer without `--compile-on-this-computer`
   (see "No compiler starts unless the command asks").
+  On Linux,
+  when the data folder is another one than the account's default one,
+  as in a test with a home of its own,
+  a run for all tools first looks into the account's default folder.
+  A tool that stands there complete at the locked version is used from there:
+  nothing is downloaded or copied for it,
+  the links and launchers lead to the account's copy,
+  and one line names these tools.
+  Only what is missing there is installed into the run's own data folder.
+  chromapm itself only reads the account's folder.
+  With `--folder <folder>`,
+  the run acts on `<folder>` as if it had been started inside it.
 - `chromapm add <tool>... [--frozen-lockfile | --no-frozen-lockfile] [--compile-on-this-computer] [--global]`:
   the same run as `install` with tools,
   with at least one tool required on its command line,
   so a bare `add` is a usage error (status 2) (see "Adding a tool with install").
+- `chromapm leaves-out --folder <folder> --tracked-paths <file>`:
+  prints NUL-terminated paths relative to `<folder>` on standard output,
+  one for each file or folder a copy may leave out,
+  and nothing when there is none.
+  It reads only and uses no network.
+  It names package-manager and build-tool state:
+  the stores and caches `.pnpm-store`,
+  `.gradle`,
+  `.kotlin`,
+  `.zig-cache` and every nested `.cache`,
+  `incremental` and `zig-global-cache` below a `target` folder,
+  and the Cargo profile `incremental` folders,
+  local package build folders and lock-dropped package and unit folders.
+  A Cargo `target` folder stays in the copy and only the parts named inside it are left out.
+  It leaves the root `.cache`,
+  other checkouts and every tracked path and its folders alone;
+  a cache inside a run record still matches the cache rule,
+  while run records themselves stay the wrapper's own leave-out;
+  the wrapper leaves its own stage and trash out itself,
+  whatever this command answers;
+  the tracked paths come from the caller's file
+  (`git ls-files -z --full-name`),
+  because chromapm asks Git nothing.
+  A tracked `Cargo.toml` that cannot be read or parsed leaves nothing out for its package,
+  and a tracked `Cargo.lock` that cannot be read or parsed counts as no lock;
+  the rest of the answer stands.
+  Three differences from the wrapper's own rules stand:
+  a new worktree keeps its Cargo `target` folder filled and only filters it,
+  so the command never names a whole `target` folder,
+  while the wrapper's file-by-file copy still skips a Cargo `target` folder beside `Cargo.toml`
+  because that route cannot use copied build state;
+  the wrapper's snapshot rule keeps local package and lock-dropped build folders
+  because its Cargo repair cleans them after the add,
+  while this command names them with the clone leave-outs;
+  and the stale unit folders of two fingerprints of one key are left in here
+  because the prewarm worker keeps that comparison.
+  Leaving one in only costs space.
+  It exits 0,
+  or exits 1 with one `chromapm leaves-out: <reason>` line on standard error
+  when a folder or tracked-paths file it needs cannot be read.
 - `chromapm list`:
   compares the installed tools with the lock.
   Exits 1 on drift.
   Also names the old copies of this repository's tools that `install` would retire,
   which are not drift.
+  A tool whose program link runs a build that `chromapm use --program` switched carries
+  `(runs a build switched at <date>: <what the build printed for --version>)` on its line.
   It starts `rustup` twice for each `rustup-toolchain` row whose toolchain is at its version
   (see "The plan" for those two questions),
   and once more,
@@ -1635,6 +1841,35 @@ llama-cpu-cli \
   A cut-off for those other programs is not shipped:
   a crate that compiles for minutes would be ended,
   and an ended `cargo install` leaves a partial build.
+- `chromapm use <tool> --program <file> [--global]` and `chromapm use <tool> --released [--global]`:
+  switches the program link of a tool this repository publishes as a release archive
+  between the released program and a copy of a program built from the checkout.
+  `--program` copies the file into `<version folder>/<program>-<version>-built-<seconds>-<process id>/<program>`
+  and starts the copy with `--version`:
+  when the system refuses to start it,
+  the copy folder is removed and the command answers one line with the system's own words,
+  while a copy that starts and ends with a status other than 0 is a program that starts.
+  The released program is `<archive file name without .tar.gz or .zip>/<program>` in the version folder,
+  taking the archive file name from the lock's row for this platform,
+  so an earlier install without any extra record works and a link a person pointed at a build by hand is never taken for the released program.
+  The command writes a record of the UTC moment and the build's own lines,
+  and then replaces the version folder's program link with one atomic rename to a relative path into that folder.
+  `--released` replaces the link with that released target in the same atomic rename,
+  and answers one line and changes nothing when the tool already runs the released program.
+  The lock file is never written,
+  the released program file is neither changed nor deleted,
+  a `chromapm install --frozen-lockfile` leaves the complete version folder and its switched link as they are,
+  earlier copies of the same version stay until the version goes,
+  because running programs may still start themselves from them,
+  removing an old version removes its build copies with the version folder,
+  and a kill at any moment leaves either the released program or the build program.
+  The program a person runs reaches the build through the same `current/<program>` link and launcher record as the
+  released program,
+  so a start adds no file access.
+  A tool with several programs,
+  a tool the lock does not name,
+  and a file that is no program for this machine,
+  each answers one line and changes nothing.
 - `chromapm store prune [--global] [--dry-run] [--lockfile <file>]...`:
   deletes the cargo tool versions and the version directories the `archive`,
   `cargo-git`,
@@ -1666,7 +1901,12 @@ llama-cpu-cli \
   and names the programs a manager placed that no record of this tool names
   (see "What a manager installed and the lock no longer declares").
   `--dry-run` prints the same lines and removes nothing,
-  and `--lockfile` protects a clone git does not list.
+  and `--lockfile` protects a folder no record names.
+- `chromapm forget <folder>`:
+  drops the folder's entry from the record of folders chromapm installed for,
+  uses no network and deletes no file outside the record,
+  and prints whether an entry was there.
+  It exits 1 when the record entry cannot be removed.
 - `chromapm store status <tool> <file> [--platform <id>]`:
   hashes a downloaded file and compares it with the lock's SHA-256 for that tool and platform.
 - `chromapm bin [--json]`:
@@ -1676,6 +1916,45 @@ llama-cpu-cli \
   `pathDirs`
   and `bins` as JSON for the IDE launcher.
   It reads only the plan and the file system.
+- `chromapm catalog-specifiers --folder <folder> [<manifest>...]`:
+  judges each manifest path against the catalog-specifier rule with the workspace bytes the caller supplies,
+  and prints one JSON object on each line for every finding.
+  It exits 0 also when it finds some,
+  and exits 1 with one `chromapm catalog-specifiers: <reason>` line on standard error when the workspace bytes
+  or the input frames cannot be read,
+  or when the report did not reach standard output whole.
+  It starts no program,
+  uses no network and writes no file.
+  It reads no file under `<folder>`:
+  the folder is the workspace root relative manifest paths are named from,
+  and an absolute path under it is named by its relative part in the finding.
+  The bytes come on standard input because the Git wrapper judges a commit snapshot,
+  which can differ from the files in the folder.
+  The standard input is a sequence of frames:
+  first one presence byte,
+  `0` when the snapshot has no `pnpm-workspace.yaml` and `1` when a big-endian 64-bit byte count and that
+  many bytes follow it;
+  then for each manifest path on the command line,
+  in the same order,
+  one big-endian 64-bit byte count and that many bytes.
+  Each finding is a JSON object with `kind`,
+  `path` (with undecodable path bytes shown as the replacement character),
+  `pathBytes` (the exact path bytes as an array of numbers),
+  the optional `section`,
+  `name`,
+  `specifier`,
+  `detail` and `catalog` fields where the rule carries them,
+  `overridden` and `message` (the rule's sentence and the same text the wrapper's policy shows).
+  A file whose last path segment is not `package.json` is judged by its name alone,
+  so `package.json5`,
+  `package.yaml` and `package.yml` are reported and any other file is ignored,
+  as in the wrapper's policy.
+  A caller that judges a push passes `0` for the workspace presence byte,
+  which checks specifiers by spelling only.
+  Deleted candidates and submodule entries are not sent,
+  as the wrapper's policy does not look at them,
+  and a caller whose workspace file changed sends every tracked manifest,
+  as that policy does.
 - `chromapm setup [--global] [--no-enable] [--unit-directory <folder>]`:
   writes the two systemd user units that start one store's cleanup pass when an install leaves the marker in that
   store,
@@ -3590,14 +3869,13 @@ every `install` removes the older managed copies of this repository's tools:
 - The older copy is never the only working one:
   it is kept when the tool's own install failed in this run,
   or when the newest copy's program for a bin is missing or not executable.
-- In the other scope's root it is kept while a place could not be searched (git could not list the worktrees,
-  a listed worktree is missing,
+- In the other scope's root it is kept while a place could not be searched (a folder record entry could not be read,
   a directory could not be read),
   because that scope's links are not this run's own.
 - An `install --global` searches no checkout,
   so it keeps the repository root's older copies and a later `install` inside a checkout removes them.
 - The scope's own older copies go whatever the search found.
-- A clone that git does not list for the repository is unseen:
+- A folder no record names is unseen:
   its launchers keep working through the forward,
   and a link that names a version directory itself dangles until that tree's next `install`.
 
@@ -4367,12 +4645,13 @@ from one list in the code.
   and two picks the session made itself").
 
 - Known locks are this scope's lock,
-  the `chromapm.lock.json` of every worktree `git worktree list --porcelain` reports,
+  the `chromapm.lock.json` of every recorded folder that exists,
+  the recorded tool rows of every recorded folder whose lock cannot be read,
   the machine-wide scope's lock when the run is a repository scope,
-  and each file given with `--lockfile` (a clone that git does not list).
+  and each file given with `--lockfile` (a folder no record names).
   The machine-wide scope knows no checkout of this repository,
   so it reads its own lock and the ones `--lockfile` names.
-- The machine-wide lock is the one known lock no `git worktree list` reports on,
+- The machine-wide lock is the one known lock no recorded folder holds,
   so its absence is the one absence this tool has to ask about before it reads it as a lock that names nothing:
   a folder a person removed,
   a mount point whose file system is not mounted,
@@ -4685,15 +4964,16 @@ from one list in the code.
   and a folder can earn both.
 - It refuses,
   deleting nothing,
-  when git cannot list the worktrees,
-  when a worktree git lists holds no `chromapm.lock.json` this run can read,
+  when a folder record entry cannot be read,
+  when a recorded folder holds a lock this run cannot read,
   or when a known lock exists but cannot be read,
   or when this scope's own lock is not there at all,
   or when a known lock names a release archive of this repository under an id,
   version or first bin that is not one plain directory name.
-  A worktree git lists whose directory is gone is that state whether git marks the entry prunable or not,
-  a registration git marks prunable while its directory is still there is another,
-  and a locked registration whose slot holds no lock file is a third whose words depend on what the slot holds.
+  A recorded folder whose lock cannot be found keeps what its entry recorded.
+  When the entry recorded nothing,
+  a folder that is there names nothing,
+  and one that is gone with its parent is a lock that could not be read.
   "What a manager installed and the lock no longer declares" names every one of them,
   with each state's own words and the command that ends it,
   because `prune` meets the same list and keeps what it cannot read instead of refusing.
@@ -4725,9 +5005,9 @@ from one list in the code.
 - When two known locks name the same release archive with different first bins,
   the lock read last decides which program shows an install finished
   (this scope's lock first,
-  then the worktrees',
+  then the recorded folders',
   then each `--lockfile` file).
-- A `--lockfile` is the only way to protect a tree that git does not list.
+- A `--lockfile` is the only way to protect a folder no record names.
   The toolchain root is one per account,
   so a repository whose lock is none of the locks this run reads installs into the same root this checkout prunes,
   and its finished copies go with the versions that are no longer named.
@@ -5080,7 +5360,8 @@ beside `.postinstall-links.json`.
 - The known locks are the ones `store prune` reads,
   from one place:
   this scope's lock,
-  the `chromapm.lock.json` of every worktree `git worktree list --porcelain` reports,
+  the `chromapm.lock.json` of every recorded folder that exists,
+  the recorded tool rows of every recorded folder whose lock cannot be read,
   the machine-wide scope's lock when this scope is a repository one,
   and each file given with `--lockfile`.
   An install a manager shares is one for the whole account,
@@ -5099,7 +5380,7 @@ beside `.postinstall-links.json`.
   including a machine-wide plan this checkout cannot see any other way,
   and the line names the lock that still asks for it:
   `left the pnpm package wrangler 1.2.3 alone: the lock /x/chromapm.lock.json still names it (it was installed for the row npm:wrangler)`.
-  A clone git does not list is not a known lock unless it is named with `--lockfile`,
+  The lock of a folder no record names is not a known lock unless it is named with `--lockfile`,
   which `prune` takes as `store prune` does.
 - A known lock that cannot be read keeps every install a stale entry would have removed,
   because a lock read as naming nothing is a lock that protects nothing,
@@ -5117,54 +5398,16 @@ beside `.postinstall-links.json`.
   No verb of this tool rewrites a lock it cannot read,
   and `chromapm update` refuses on the same text,
   so putting the committed copy back is what a person does.
-  A registered worktree whose directory is gone is the same kind of state until a person settles it:
-  a locked entry names `git worktree unlock <path>` and then `git worktree remove <path>`,
-  which a checkout on an unmounted disk does not need;
-  an entry git marks prunable names `git worktree prune` and mounting the disk.
-  A registered worktree git marks prunable while its directory is still there is that same kind of state:
-  git marks an entry prunable when the `.git` file the registration points at is gone,
-  which is what an unmounted disk and a worktree a person removed the files of both leave,
-  and that says nothing about what else the directory holds,
-  so the line names git's own mark rather than calling the directory empty:
-  ``left the pnpm package foo 1.0.0 alone: the lock /x/chromapm.lock.json is behind the worktree /x/wt, which git lists and marks prunable while its directory is still there (the `.git` file the registration points at is gone, which is what a disk that is not mounted and a worktree a person removed the files of both leave), so it cannot be read, so nothing it might still ask for is removed; mount that disk if the worktree is on one, or run `git worktree prune` if it is gone``.
-  A registered worktree git lists as locked and whose `chromapm.lock.json` is not in its directory is that same kind
-  of state,
-  and the three shapes its slot can have are told apart by what the slot holds,
-  because the command that ends each one is not the same command:
-  a slot holding only the `.git` file is the one a managed clone that is not mounted leaves
-  (the wrapper registers such a clone locked from its first moment,
-  and the clone's own lock file lives inside the clone),
-  an empty directory is the mount point whose disk is not there,
-  and a slot holding the worktree's own files is a worktree a person locked on a commit whose `chromapm.lock.json` is
-  not in it.
-  git marks no locked entry prunable at all,
-  so the lock flag is what tells all three from a worktree a person emptied and left unlocked.
-  A slot this run may not list is a fourth state and not an empty folder:
-  its line says the folder is there and cannot be listed,
-  the remedy is to check the account's rights on that folder,
-  and neither `git worktree prune` nor `git worktree remove` is named,
-  because both drop the registration of a worktree whose files may all still be there.
-  The line says which of the three it met and what ends the keep:
-  ``left the pnpm package foo 1.0.0 alone: the lock /x/wt/chromapm.lock.json is behind the worktree /x/wt, which git lists as locked and whose chromapm.lock.json is not there (the slot holds only the `.git` file git wrote in it, which is what a managed clone that is not mounted keeps), so it cannot be read, so nothing it might still ask for is removed; mount that disk if the worktree is on one, or run `git worktree unlock /x/wt` and then `git worktree remove --force /x/wt` if the clone is not coming back``.
-  A slot holding only the `.git` file needs `--force`,
-  because git refuses `git worktree remove` there with `contains modified or untracked files, use --force to delete it`;
-  an emptied mount point needs `git worktree prune` after the unlock instead,
-  because `git worktree remove` refuses it even with `--force`
-  (`validation failed, cannot remove working tree: '/x/wt/.git' does not exist`)
-  while `prune` drops the registration and leaves the directory;
-  and a worktree whose files are there needs the unlock alone,
-  which ends the keep,
-  because a checkout whose commit holds no lock file declares nothing and that worktree's next `install` puts back what
-  it wants.
-  Those three commands were run as the line prints them,
-  with plain `git`,
-  which on this repository's own machines is the Git policy wrapper,
-  and with `/usr/bin/git`,
-  in one fixture of each shape;
-  `git worktree unlock` alone leaves a slot holding the `.git` file registered and unlocked,
-  and the next run reads that as a worktree that declares nothing,
-  which is why the line names both commands.
-  A lock file that is there is read whatever state git marks its entry in,
+  A recorded folder whose lock is not there is judged by what its entry recorded at its last install:
+  the tools and packages named there stay,
+  and the line names the lock that still asks for them.
+  That holds for a folder that is gone with its parent (a disk that is not mounted)
+  and for a folder that is there without its lock (a managed clone that is not mounted leaves its slot so).
+  An entry that recorded nothing names nothing while its folder is there.
+  When the folder is gone with its parent it is a lock that cannot be read,
+  and its line says what ends the keep:
+  ``left the pnpm package foo 1.0.0 alone: the lock /x/wt/chromapm.lock.json is behind the folder /x/wt, which is missing and whose lock was not recorded when the record was made, so what it might name cannot be read, so nothing it might still ask for is removed; mount that disk if the folder is on one, or run `chromapm forget /x/wt` if it is gone``.
+  A lock file that is there is read,
   and a lock file that is there and cannot be read through is a lock this run could not read too:
   that is what a `chromapm.lock.json` which is a symbolic link into a folder that is no longer reachable leaves,
   the link resolves to nothing,
@@ -5207,19 +5450,13 @@ beside `.postinstall-links.json`.
   The one refusal is a `--lockfile` file a person named that is not there,
   which ends the command non-zero,
   because only the person who typed that path can say which file they meant.
-  A worktree whose directory is there,
-  whose `.git` entry is there,
-  whose lock file is not and whose registration git does not list as locked is a lock that declares nothing,
+  A recorded folder whose lock file is not there and whose entry has no recorded rows is a lock that declares nothing,
   which is what its own lock says,
-  and that worktree's next `install` puts back what it made look unwanted;
-  a directory that is there with no `.git` entry in it is the mount-point state above and keeps what the lock may name,
-  and a registration git lists as locked is the locked state above and keeps what its lock may name too.
+  and that folder's next `install` puts back what it made look unwanted.
   The locks are read only when a recorded install is one no row of this scope's lock asks for.
   The records are not:
-  a full `install` and a `list` read the record of every worktree `git worktree list` reports,
-  because a worktree may hold the only entry that says this tool made the install a checkout wants to remove,
-  so both ask `git` once even when nothing is stale.
-  A `git` that cannot answer costs those removals and never makes one.
+  a full `install` and a `list` read the record of every recorded folder that exists,
+  because a folder may hold the only entry that says this tool made the install a checkout wants to remove.
 - A dated nightly toolchain is never uninstalled by this tool.
   Its retirement belongs to `cargo-shadow lean`,
   which also asks rustup's settings,
@@ -5365,10 +5602,10 @@ beside `.postinstall-links.json`.
   the tool writes every name it records from a lock,
   so such a name can only come from an edited file,
   and it would reach a manager's command line as an option.
-- A run reads the record of every worktree `git worktree list` reports,
+- A run reads the record of every recorded folder that exists,
   not only its own,
   and acts on an entry of any of them.
-  A worktree whose record exists and cannot be read is left out of that list with no line,
+  A folder whose record exists and cannot be read is left out of that list with no line,
   which stays open (F10 of the second-pass read of `0.2.7-alpha.29`):
   leaving it out keeps every install it names,
   so nothing is removed on a record nobody read,
@@ -5528,7 +5765,7 @@ and the launchers it made were made before the removal.
   rustup's proxies and links to other programs there are never touched.
 - Every directory under `.cache` whose name ends in `-bin` (`monochromatic-git-policy-cli-bin`,
   `search-shadow-bin`,
-  `chromapm-bin`) in the scope's own worktree and in every worktree that `git worktree list --porcelain` reports.
+  `chromapm-bin`) in the scope's own folder and in every recorded folder that exists.
 - Only symbolic links directly in those directories are looked at.
 - A link is judged by the file it finally resolves to,
   never by its text:
@@ -5571,8 +5808,7 @@ when:
   it is kept with one warning line naming the copy and how many processes hold it,
   and a later install removes it once no process uses it.
 - some place could not be searched:
-  git could not list the worktrees,
-  a listed worktree's directory is missing and not marked `prunable`,
+  a folder record entry could not be read,
   a directory could not be read,
   or the run is `install --global`,
   which has no repository and searches no checkout (run `chromapm install` inside a checkout to finish).
@@ -5831,6 +6067,7 @@ so a full disk or a pipeline that stopped reading changes what a caller reads an
   see "No compiler starts unless the command asks"),
   `list` found drift,
   `outdated` found a tool that would move,
+  `leaves-out` could not read a folder or tracked-paths file it needs,
   or the only product a verb had,
   the report on standard output,
   did not reach that stream whole.
@@ -5900,7 +6137,6 @@ pants --no-pantsd export-codegen //package/chromapm/cli:lint
 pants --no-pantsd export-codegen //package/chromapm/cli:lint.types
 pants --no-pantsd export-codegen //package/chromapm/cli:lint.clippy
 pants --no-pantsd export-codegen //package/chromapm/cli:test
-pants --no-pantsd export-codegen //package/chromapm/cli:test.debug
 ```
 
 `format:rust` lays the crate's Rust out as the root `rustfmt.toml` says,
@@ -5975,9 +6211,8 @@ and `downloaded_archives_a_readable_process_names_stay` expects both archive lay
 record names them.
 That variable is compiled out of a release build behind the crate's `test-seams` feature,
 the shape `doc/decision/cli-git-test-only-switches-compiled-out-of-release.md` chose for the git wrapper's switches.
-Each of this crate's three tasks that run a test binary passes it,
-which are `test`,
-`test.debug`
+Each of this crate's tasks that run a test binary passes it,
+which are `test`
 and `test.filter` in the package's `BUILD` file,
 and the clippy and type tasks pass it to the all-targets arm.
 A bare `cargo test` or `cargo nextest run` builds without the feature unless `--features test-seams` is given;

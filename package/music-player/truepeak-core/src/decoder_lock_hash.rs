@@ -115,10 +115,10 @@ fn is_a_decoder(package: &DecoderPackage) -> bool {
     return matches!(
         package.name.as_str(),
         "monochromatic-audio-decode"
+            | "monochromatic-audio-decode-aac"
             | "oxideav-opus"
             | "opus1"
-            | "rusty-aac-decoder"
-            | "rusty-mp3-decoder"
+            | "monochromatic-audio-decode-mp3"
             | "rusty_vorbis"
     );
 }

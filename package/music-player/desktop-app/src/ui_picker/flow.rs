@@ -25,16 +25,16 @@ const PADDING: f32 = 8.0;
 /// which is the touch target.
 const MIN_WIDTH: f32 = 48.0;
 /// Least height of a name row at 100 percent.
-/// Mirrors the 48 px touch target in `name-height` of `ui/folders.slint`.
+/// Mirrors the 48 px touch target in `ui/folders.slint`.
 pub(crate) const NAME_HEIGHT: f32 = 48.0;
 
 /// What:
-/// `name_height_for_scaled_px` gives the height of a folder name row from the scaled name size.
+/// `name_line_height_for_scaled_px` gives the height of one line of a folder name from the scaled name size.
 /// Why:
-/// `name-height` in `ui/folders.slint` is `max(48px, Sp.of(TextSize.folder-name / 1px) * 1.5)`,
-/// and the flow must leave the same row height the pane draws.
-pub(crate) fn name_height_for_scaled_px(scaled_px: f32) -> f32 {
-    return NAME_HEIGHT.max(scaled_px * 1.5);
+/// `name-line-height` in `ui/folders.slint` is `TextSize.line-height(TextSize.folder-name)`,
+/// and the flow must leave the same one-line and two-line row heights the pane draws.
+pub(crate) fn name_line_height_for_scaled_px(scaled_px: f32) -> f32 {
+    return 24.0_f32.max(scaled_px * 1.3);
 }
 /// The gap above every heading but the first.
 pub(crate) const SECTION_GAP: f32 = 16.0;
@@ -75,8 +75,12 @@ pub(crate) struct Flow {
     pub(crate) line_width: f32,
     /// The height of a heading line without its gap.
     pub(crate) heading_height: f32,
-    /// The height of a name row.
-    pub(crate) name_height: f32,
+    /// The height of one line of a folder name.
+    pub(crate) name_line_height: f32,
+    /// The height of a one-line folder name row.
+    pub(crate) one_line_height: f32,
+    /// The height of a two-line folder name row.
+    pub(crate) two_line_height: f32,
 }
 
 /// Width of a name row whose text is `text_width` wide,
@@ -86,6 +90,20 @@ fn row_width(
     line_width: f32,
 ) -> f32 {
     return line_width.min(MIN_WIDTH.max(text_width + PADDING));
+}
+
+/// Height of a name row whose text is `text_width` wide:
+/// a name wider than the text room of a line takes two lines and its taller row.
+fn name_row_height(
+    text_width: f32,
+    line_width: f32,
+    one_line_height: f32,
+    two_line_height: f32,
+) -> f32 {
+    if text_width + PADDING > line_width {
+        return two_line_height;
+    }
+    return one_line_height;
 }
 
 /// How many of the rising `values` are below `bound`,
@@ -116,8 +134,10 @@ impl Flow {
         rows: Rows<'_>,
         line_width: f32,
         heading_height: f32,
-        name_height: f32,
+        name_line_height: f32,
     ) -> Self {
+        let one_line_height: f32 = NAME_HEIGHT.max(name_line_height);
+        let two_line_height: f32 = NAME_HEIGHT.max(name_line_height * 2.0);
         let mut line_rows: Vec<u32> = Vec::new();
         let mut line_tops: Vec<f32> = Vec::new();
         let mut top: f32 = 0.0;
@@ -129,22 +149,28 @@ impl Flow {
             let position: u32 = u32::try_from(at).unwrap_or(u32::MAX);
             if !row.section_start {
                 let width: f32 = row_width(rows.widths[at], line_width);
-                if let Some((used, height)) = open
+                let height: f32 = name_row_height(
+                    rows.widths[at],
+                    line_width,
+                    one_line_height,
+                    two_line_height,
+                );
+                if let Some((used, line_height)) = open
                     && used + SPACING + width <= line_width
                 {
-                    open = Some((used + SPACING + width, height));
+                    open = Some((used + SPACING + width, line_height.max(height)));
                     continue;
                 }
-                if let Some((_used, height)) = open {
-                    top += height;
+                if let Some((_used, line_height)) = open {
+                    top += line_height;
                 }
                 line_rows.push(position);
                 line_tops.push(top);
-                open = Some((width, name_height));
+                open = Some((width, height));
                 continue;
             }
-            if let Some((_used, height)) = open {
-                top += height;
+            if let Some((_used, line_height)) = open {
+                top += line_height;
             }
             line_rows.push(position);
             line_tops.push(top);
@@ -153,8 +179,8 @@ impl Flow {
             top += gap + heading_height;
             open = None;
         }
-        if let Some((_used, height)) = open {
-            top += height;
+        if let Some((_used, line_height)) = open {
+            top += line_height;
         }
         line_tops.push(top);
         return Self {
@@ -162,7 +188,9 @@ impl Flow {
             line_tops,
             line_width,
             heading_height,
-            name_height,
+            name_line_height,
+            one_line_height,
+            two_line_height,
         };
     }
 
@@ -250,7 +278,12 @@ impl Flow {
             x,
             y,
             width: row_width(rows.widths[row], self.line_width),
-            height: self.name_height,
+            height: name_row_height(
+                rows.widths[row],
+                self.line_width,
+                self.one_line_height,
+                self.two_line_height,
+            ),
         };
     }
 }

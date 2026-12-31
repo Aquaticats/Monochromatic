@@ -1,12 +1,6 @@
 # Pants task definitions for this package.
 
 files(name="sources", sources=["**/*", "!dist/**", "!target/**"])
-files(name="build_outputs", sources=["dist/**"])
-files(
-    name="build_outputs_without_dist_final_node",
-    sources=["dist/**", "!dist/final/node/**"],
-)
-
 # task //package/kv-store/memoize:build
 # Workspace: writes build outputs into the checkout where people and later tasks read them
 adhoc_tool(
@@ -1289,12 +1283,11 @@ adhoc_tool(
         "//:gitignore",
         ":lint.oxlint",
         ":lint.types",
-        ":build_outputs",
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",
-        "//:sandbox_tools_without_built_config_oxlint",
-        "//:workspace_sources_package_kv-store_memoize_without_built_kv-store_core_neutral",
+        "//:sandbox_tools",
+        "//:workspace_sources_package_kv-store_memoize",
     ],
     workdir=".",
     cache_scope="success",
@@ -1317,13 +1310,12 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//package/kv-store/core:build.js.browser",
-        "//:workspace_sources_package_kv-store_memoize_without_built_kv-store_core_neutral",
+        "//:workspace_sources_package_kv-store_memoize",
     ],
     workdir=".",
     environment="workspace",
-    cache_scope="success",
+    cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
         "LICENSES/**",
@@ -1504,13 +1496,12 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//package/kv-store/core:build.js.browser",
-        "//:workspace_sources_package_kv-store_memoize_without_built_kv-store_core_neutral",
+        "//:workspace_sources_package_kv-store_memoize",
     ],
     workdir=".",
     environment="workspace",
-    cache_scope="success",
+    cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
         "LICENSES/**",
@@ -1683,7 +1674,7 @@ adhoc_tool(
         "//:gitignore",
         ":_buildAndLint.types_step_0",
         "//package/kv-store/core:build.js.browser",
-        "//:workspace_sources_package_kv-store_memoize_without_built_kv-store_core_neutral",
+        "//:workspace_sources_package_kv-store_memoize",
     ],
     workdir=".",
     environment="workspace",
@@ -1706,7 +1697,7 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":_buildAndLint.types_step_1",
-        "//:workspace_sources_package_kv-store_memoize_without_built_kv-store_core_neutral",
+        "//:workspace_sources_package_kv-store_memoize",
     ],
     workdir=".",
     environment="workspace",
@@ -1866,7 +1857,7 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":_buildAndLint.types_step_2",
-        "//:workspace_sources_package_kv-store_memoize_without_built_kv-store_core_neutral",
+        "//:workspace_sources_package_kv-store_memoize",
     ],
     workdir=".",
     environment="workspace",
@@ -2031,10 +2022,10 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
+        "//package/kv-store/core:build",
         ":build.js.node",
         "//package/kv-store/core:build.js.node",
-        ":build_outputs_without_dist_final_node",
-        "//:workspace_sources_package_kv-store_memoize_without_built_kv-store_core_node",
+        "//:workspace_sources_package_kv-store_memoize",
     ],
     workdir=".",
     environment="workspace",

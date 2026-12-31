@@ -647,13 +647,63 @@ class TemplateEditorStateTest {
         )
     }
 
-    /** One formula with several slips gets one sentence, so a single typo is not listed three times. */
+    /** A formula with two slips tells both mistakes, because each needs its own fix. */
     @Test
-    fun aFormulaWithSeveralSlipsGetsOneSentence() {
+    fun aFormulaWithSeveralSlipsTellsBothMistakes() {
         /** The editor state after one formula with an unknown field and an unknown mode. */
         val state: TemplateEditorState = TemplateEditorState.initial(library)
             .typed("\$tc(zap, mi(bogus))\$")
-        assertEquals(1, state.mistakeLines.size)
+        assertEquals(
+            listOf(
+                "tc has no mode called zap. Use low, up, cap or cut.",
+                "mi has no field called bogus. Pick a name from the Fields list.",
+            ),
+            state.mistakeLines,
+        )
+    }
+
+    /** A parsed formula keeps its mistakes while another formula cannot be parsed. */
+    @Test
+    fun parsedFormulaMistakesAreToldBesideAnUnfinishedFormula() {
+        /** The editor state after a formula with two mistakes and an unfinished formula. */
+        val state: TemplateEditorState = TemplateEditorState.initial(library)
+            .typed("\$tf(1, q:q) + mi(nope)\$ \$mi(")
+        assertEquals(
+            listOf(
+                "tf does not know the format letter q. Use h, m or s, and put any other words between apostrophes.",
+                "mi has no field called nope. Pick a name from the Fields list.",
+                "The \$ at character 25 has no closing \$. Add a \$ where the formula ends.",
+            ),
+            state.mistakeLines,
+        )
+    }
+
+    /** A combining mark outside apostrophes is an unknown format letter, as on the desktop. */
+    @Test
+    fun aCombiningMarkInADurationFormatIsAnUnknownLetter() {
+        /** The editor state after a duration format holding a combining mark. */
+        val state: TemplateEditorState = TemplateEditorState.initial(library).typed("\$tf(1, \"ा\")\$")
+        assertFalse(state.isValid)
+        assertEquals(
+            listOf(
+                "tf does not know the format letter ा. Use h, m or s, and put any other words between apostrophes.",
+            ),
+            state.mistakeLines,
+        )
+    }
+
+    /** The duration format help says any other letter outside apostrophes is a mistake. */
+    @Test
+    fun theDurationFormatHelpNamesTheMistakeOfAnotherLetter() {
+        /** The editor state with focus in the duration format argument. */
+        val state: TemplateEditorState = TemplateEditorState.initial(library)
+            .withEdit(TemplateEditorEdit(text = DEFAULT_TRACK_TEMPLATE, selectionStart = 15, selectionEnd = 15))
+            .withFocus(true)
+        assertEquals(
+            "Format: h, m and s for hours, minutes and seconds; a doubled letter pads with a zero; text between " +
+                "apostrophes is kept, and any other letter is a mistake. Without it, m:ss.",
+            state.help?.description,
+        )
     }
 
     /** A format letter the desktop rejects is rejected here too, with a sentence that says what to use. */

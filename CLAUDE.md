@@ -374,6 +374,16 @@ As using,
 count only what relies on it
 and would crash and burn money or time already spent if it were removed.
 
+XQS:
+AIs and humans love adding excuses (exemption entries,
+suppressions,
+ignored tests,
+"not yet" notes).
+Remove them as you go,
+as you see fit.
+Really justified ones stay,
+such as those reducing waste.
+
 TSK:
 For broad requests spanning several areas,
 make one independently verifiable task per major area.
@@ -1183,6 +1193,12 @@ Install tools only with `pants --no-pantsd run //:chromapm.install` (CI uses loc
 Never compile a locked tool;
 chromapm builds a third-party tool without an archive.
 
+IFM:
+Our own programs reach the owner's computer from `main`,
+as soon as a repair is tested there.
+Releases are for people without a checkout.
+[How](doc/decision/our-own-programs-are-installed-from-main-on-the-owners-computer.md).
+
 ## Before editing code
 
 ### Match action scope to the request verb
@@ -1864,6 +1880,13 @@ keeping other uncommitted edits in that file.
 HFM:
 Everything we build has automatic tests of how fast it is,
 beside the tests that it works.
+
+SPB:
+A test that measures a program's speed runs on every optimized build handed out:
+a release,
+or a build from `main` for the owner.
+Tests of growth run in the ordinary suite.
+[Why](doc/decision/speed-tests-run-on-every-build-that-is-handed-out.md).
 
 FBW:
 When code sometimes waits on purpose,

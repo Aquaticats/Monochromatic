@@ -84,6 +84,7 @@ fn child_environment_isolates_wayland_and_private_bus() {
         Some("unix:path=/tmp/private-bus"),
         Some("unix:path=/tmp/private-accessibility-bus"),
         &[],
+        false,
     );
     assert_eq!(
         environment_change(&command, "WAYLAND_DISPLAY"),
@@ -135,7 +136,14 @@ fn child_environment_removes_host_x11_fallback() {
     let mut command = Command::new("app");
     command.env("DISPLAY", ":host");
     command.env("XAUTHORITY", "/fixture/host-authority");
-    configure_child_environment(&mut command, OsStr::new("wayland-nested"), None, None, &[]);
+    configure_child_environment(
+        &mut command,
+        OsStr::new("wayland-nested"),
+        None,
+        None,
+        &[],
+        false,
+    );
     // Some(None) means explicitly removed, not merely absent from the override map.
     assert_eq!(environment_change(&command, "DISPLAY"), Some(None));
     assert_eq!(environment_change(&command, "XAUTHORITY"), Some(None));
@@ -145,7 +153,14 @@ fn child_environment_removes_host_x11_fallback() {
 #[test]
 fn child_environment_without_override_keeps_session_bus_inherited() {
     let mut command = Command::new("app");
-    configure_child_environment(&mut command, OsStr::new("wayland-nested"), None, None, &[]);
+    configure_child_environment(
+        &mut command,
+        OsStr::new("wayland-nested"),
+        None,
+        None,
+        &[],
+        false,
+    );
     assert_eq!(
         environment_change(&command, "DBUS_SESSION_BUS_ADDRESS"),
         None
@@ -172,6 +187,7 @@ fn child_environment_applies_gpu_variables() {
         None,
         None,
         &[("LIBGL_ALWAYS_SOFTWARE", Some("1")), ("DRI_PRIME", None)],
+        false,
     );
     assert_eq!(
         environment_change(&command, "LIBGL_ALWAYS_SOFTWARE"),
@@ -186,6 +202,7 @@ fn child_environment_applies_gpu_variables() {
         None,
         None,
         &[],
+        false,
     );
     assert_eq!(
         environment_change(&untouched, "LIBGL_ALWAYS_SOFTWARE"),

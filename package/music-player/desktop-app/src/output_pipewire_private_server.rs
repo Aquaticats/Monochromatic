@@ -107,12 +107,12 @@ impl Servers {
             return self.root.join("pipewire-0").exists();
         });
         let manager_arguments = session_manager_arguments(&self.root);
-        let manager_arguments: Vec<&str> = manager_arguments
+        let manager_argument_slices: Vec<&str> = manager_arguments
             .iter()
             .map(|argument| return argument.as_str())
             .collect();
         self.children
-            .push(start(&self.root, "wireplumber", &manager_arguments));
+            .push(start(&self.root, "wireplumber", &manager_argument_slices));
         self.children.push(start(&self.root, "pipewire-pulse", &[]));
         wait_until("the PulseAudio socket", || {
             return self.root.join("pulse/native").exists();

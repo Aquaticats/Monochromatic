@@ -1,0 +1,104 @@
+# monochromatic-mvm
+
+EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
+
+## Status
+
+Unapproved and non-final.
+**Written by Claude** on 2026-12-31.
+This is part of step 2 of [`doc/planning/mvm-in-rust.md`](../../../doc/planning/mvm-in-rust.md):
+the program defines every command of `mvm` with `clap`
+and answers `mvm --help` and `mvm <command> --help` from those declarations without starting Node.
+Its help takes `clap`'s layout with today's words,
+as the owner chose on 2026-12-31.
+Every other call is handed over to today's TypeScript program unchanged,
+also a call `clap` would refuse;
+printing the refusals is left to the next person.
+
+Checked by its own Rust tests in `package/mvm/cli-rust` on a rented machine,
+including a test that compares every command name,
+option,
+value name,
+allowed value,
+default and sentence with today's parser,
+and by `//package/mvm/cli:test.unit` with `MVM_PROGRAM_UNDER_TEST` naming the built program.
+Open:
+the fallback that takes Node from `/proc/<parent>/exe` is Linux only,
+and every system other than Unix is refused.
+
+## What it does
+
+`mvm --help` and `mvm <command> --help` print clap's help pages from the declarations in `src/`,
+without looking for Node or the checkout's script.
+Every other call replaces itself with Node running `package/mvm/cli/src/cli.ts` in the checkout that holds it,
+including a call that names no command,
+`-h`,
+`help`,
+and a call whose words after `--` belong to the machine's command.
+
+On Unix the hand-over is `execve`:
+the process number stays the same,
+so arguments pass unchanged,
+including ones that are not UTF-8,
+empty ones,
+and very long ones,
+standard input,
+output and error,
+the working folder,
+the environment,
+the exit status,
+and signals such as Ctrl-C,
+all pass through unchanged,
+and one Ctrl-C reaches today's program once.
+
+On a system that is not Unix,
+it refuses with one message that names the reason and what to run instead.
+
+## How it finds the two pieces
+
+Today's program is found from the checkout that built this executable:
+`mvm` walks up from its own executable path,
+and takes the first folder holding `package/mvm/cli/src/cli.ts`.
+It does not depend on the caller's working folder.
+
+Node is found the way `mvm` finds it today:
+the word `node` on `PATH`,
+as the pnpm shim and the `#!/usr/bin/env node` line of `src/cli.ts` look it up.
+When `PATH` holds no `node`,
+it uses the executable of the process that started this wrapper when that executable is named `node`,
+without changing `PATH` for today's program;
+a Node test runner that strips `PATH` starts this way.
+
+Each failure is one message on standard error,
+with status `1` and nothing on standard output:
+
+- no checkout program:
+  the message names `package/mvm/cli/src/cli.ts`,
+  the executable searched from,
+  and the build command `pants --no-pantsd export-codegen //package/mvm/cli-rust:build`.
+- no Node:
+  the message names `node` on `PATH`,
+  the `PATH` value searched,
+  the parent check,
+  and either putting Node on `PATH` or running `node <program>` directly.
+
+## Use
+
+```sh
+# package/mvm/cli-rust/README.md
+# from the repository root
+pants --no-pantsd export-codegen //package/mvm/cli-rust:build
+./package/mvm/cli-rust/target/release/mvm --help
+```
+
+Run the mvm suite through it:
+
+```sh
+# package/mvm/cli-rust/README.md
+MVM_PROGRAM_UNDER_TEST="$PWD/package/mvm/cli-rust/target/release/mvm" pants --no-pantsd export-codegen //package/mvm/cli:test.unit
+```
+
+Its speed test compares a call it hands over (`mvm --version`,
+which today's program refuses) with the same call to `node package/mvm/cli/src/cli.ts` directly,
+in turns,
+and holds the program to at most `1.25` times the direct program's time.

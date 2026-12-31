@@ -10,11 +10,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Built package entry staged in the invented home by the recorder manifest.
  */
 const BACKUP_PATH =
@@ -32,7 +27,7 @@ const scenario: Scenario = {
   name: 'backup-directory',
   title: 'backup-path copies a directory tree into ./bak/<timestamp>/',
   columns: 112,
-  rows: 11,
+  rows: 12,
   sampleFiles: [
     {
       path: 'notes/retro.md',
@@ -45,8 +40,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -62,8 +56,7 @@ const scenario: Scenario = {
       text: 'ls bak',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after listing the timestamped backup folder',
     },
     {
@@ -77,7 +70,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: 'cat bak/*/notes/private/todo.md',
+      text: 'bat bak/*/notes/private/todo.md',
     },
     {
       kind: 'waitFor',

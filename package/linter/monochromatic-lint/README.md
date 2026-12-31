@@ -30,14 +30,52 @@ and the comparison with both earlier linters:
 Write a `monochromatic-lint.config.jsonc` naming the rules to run,
 then point `monochromatic-lint` at a file:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/linter/monochromatic-lint/asset/readme/report-findings.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/linter/monochromatic-lint/asset/readme/report-findings-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/report-findings-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/report-findings-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/report-findings-still-light.svg">
-<img src="asset/readme/report-findings-animated-light.svg" width="1274" height="332" alt="Terminal recording: monochromatic-lint prints two JSON Lines findings for notes.md, a bare URL and a missing line break.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/report-findings-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/report-findings-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/report-findings-in-zsh-still-light.svg">
+<img src="asset/readme/report-findings-in-zsh-animated-light.svg" width="1274" alt="Terminal recording: monochromatic-lint prints two JSON Lines findings for notes.md, a bare URL and a missing line break.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/linter/monochromatic-lint/asset/readme/report-findings-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/report-findings-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/report-findings-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/report-findings-in-bash-still-light.svg">
+<img src="asset/readme/report-findings-in-bash-animated-light.svg" width="1274" alt="Terminal recording in bash: monochromatic-lint prints two JSON Lines findings for notes.md, a bare URL and a missing line break.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/linter/monochromatic-lint/asset/readme/report-findings-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/report-findings-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/report-findings-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/report-findings-in-fish-still-light.svg">
+<img src="asset/readme/report-findings-in-fish-animated-light.svg" width="1274" alt="Terminal recording in fish: monochromatic-lint prints two JSON Lines findings for notes.md, a bare URL and a missing line break.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/linter/monochromatic-lint/asset/readme/report-findings-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/report-findings-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/report-findings-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/report-findings-in-pwsh-still-light.svg">
+<img src="asset/readme/report-findings-in-pwsh-animated-light.svg" width="1274" alt="Terminal recording in PowerShell: monochromatic-lint prints two JSON Lines findings for notes.md, a bare URL and a missing line break.">
+</picture>
+</a>
+
+</details>
 
 Each finding is one JSON Lines record on standard output,
 and a clean run prints nothing.
@@ -46,14 +84,52 @@ and a clean run prints nothing.
 and `--fix-content` repairs content findings as well;
 this recording ends with a clean run that prints nothing:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/linter/monochromatic-lint/asset/readme/fix-and-clean.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/linter/monochromatic-lint/asset/readme/fix-and-clean-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/fix-and-clean-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/fix-and-clean-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/fix-and-clean-still-light.svg">
-<img src="asset/readme/fix-and-clean-animated-light.svg" width="1274" height="486" alt="Terminal recording: monochromatic-lint --fix adds the missing line break, --fix-content wraps the bare URL, and a final run prints nothing.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/fix-and-clean-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/fix-and-clean-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/fix-and-clean-in-zsh-still-light.svg">
+<img src="asset/readme/fix-and-clean-in-zsh-animated-light.svg" width="1274" alt="Terminal recording: monochromatic-lint --fix adds the missing line break, --fix-content wraps the bare URL, and a final run prints nothing.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/linter/monochromatic-lint/asset/readme/fix-and-clean-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/fix-and-clean-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/fix-and-clean-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/fix-and-clean-in-bash-still-light.svg">
+<img src="asset/readme/fix-and-clean-in-bash-animated-light.svg" width="1274" alt="Terminal recording in bash: monochromatic-lint --fix adds the missing line break, --fix-content wraps the bare URL, and a final run prints nothing.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/linter/monochromatic-lint/asset/readme/fix-and-clean-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/fix-and-clean-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/fix-and-clean-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/fix-and-clean-in-fish-still-light.svg">
+<img src="asset/readme/fix-and-clean-in-fish-animated-light.svg" width="1274" alt="Terminal recording in fish: monochromatic-lint --fix adds the missing line break, --fix-content wraps the bare URL, and a final run prints nothing.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/linter/monochromatic-lint/asset/readme/fix-and-clean-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/fix-and-clean-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/fix-and-clean-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/fix-and-clean-in-pwsh-still-light.svg">
+<img src="asset/readme/fix-and-clean-in-pwsh-animated-light.svg" width="1274" alt="Terminal recording in PowerShell: monochromatic-lint --fix adds the missing line break, --fix-content wraps the bare URL, and a final run prints nothing.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
@@ -953,52 +1029,17 @@ so a missing artifact names the task that makes it.
 
 ### Suppression record
 
-A closure that its callee requires carries the `expect` attribute,
-and every such attribute is listed here with the file,
+The rule leaves a captured closure alone when its callee accepts only a closure,
+which covers `catch_unwind`,
+`thread::scope` and `spawn_scoped` in this crate,
+so those carry no attribute.
+The remaining suppression is listed here with the file,
 the closure it covers,
 and the true sentence its reason states.
-Configuration cannot replace these attributes:
-the callee's own parameter list rules out a named function,
+Configuration cannot replace it:
+the attribute names code clap's derive generated,
 and the rule refuses comment directives.
 
-- `src/markdown_source.rs`:
-  the `catch_unwind` closure that runs the parser.
-  The attribute sits on the closure argument and reads "catch_unwind accepts only a callable without parameters,
-  so the borrowed source and the parser options must be captured by a closure".
-- `src/run_process.rs`:
-  the `catch_unwind` closure in `contained_run`.
-  "catch_unwind accepts only a callable without parameters,
-  so the borrowed options and the runner must be moved into a closure".
-- `src/run_process.rs`:
-  the `spawn_scoped` closure in `run_in_scope`.
-  "spawn_scoped runs the closure on the spawned thread after this call returns,
-  so the borrowed options and the runner must travel inside it".
-- `src/run_process.rs`:
-  the `std::thread::scope` closure in `run_process_with`.
-  "std::thread::scope hands its callback only the scope reference,
-  so the borrowed options and the runner can reach run_in_scope only through a closure".
-- `src/run_workers.rs`:
-  the `catch_unwind` closure in `contained_with`.
-  "catch_unwind accepts only a callable without parameters,
-  so the plan,
-  the fix flag,
-  the LFS map,
-  the engine and the writer must be moved into a closure".
-- `src/run_workers.rs`:
-  the `catch_unwind` closure in `contained_source`.
-  "catch_unwind accepts only a callable without parameters,
-  so the plan,
-  the source,
-  the fix flag,
-  the LFS map and the engine must be moved into a closure".
-- `src/run_workers.rs`:
-  the `spawn_scoped` closure in `spawn_and_join`.
-  "spawn_scoped runs the worker closure on the spawned thread after this call returns,
-  so the shared run state must travel inside it".
-- `src/run_workers.rs`:
-  the `std::thread::scope` closure in `run_workers`.
-  "std::thread::scope hands its callback only the scope reference,
-  so the shared run state and the worker count can reach spawn_and_join only through a closure".
 - `src/cli_options.rs`:
   every closure clap's derive generates for `CliOptions`,
   reported at the field type spans.

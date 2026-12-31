@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  What the recorder types and waits for.
  */
 const scenario: Scenario = {
@@ -35,8 +30,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -44,28 +38,31 @@ const scenario: Scenario = {
       text: 'search-shadow link .cache/search-shadow-bin',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the link report',
       readingPauseMs: 2_000,
     },
     {
       kind: 'type',
       text: 'grep --version > /dev/null',
+      inShell: {
+        // fish calls grep through a function of its own that adds an option.
+        fish: 'command grep --version > /dev/null',
+        // zsh remembers where it found grep before the link was there.
+        zsh: 'rehash; grep --version > /dev/null',
+      },
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the shadow version line',
       readingPauseMs: 1_500,
     },
     {
       kind: 'type',
-      text: 'cat project/app/notes.txt',
+      text: 'bat project/app/notes.txt',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the input file',
       readingPauseMs: 1_200,
     },
@@ -74,8 +71,7 @@ const scenario: Scenario = {
       text: 'grep -rn needle project/app',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the search',
       readingPauseMs: 1_500,
     },
