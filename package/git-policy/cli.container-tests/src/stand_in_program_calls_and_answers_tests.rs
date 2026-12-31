@@ -103,12 +103,14 @@ fn read_counters(path: &Path) -> std::collections::BTreeMap<String, usize> {
     return serde_json::from_str(text.as_str()).expect("counters file is JSON");
 }
 
+/// Parse one JSON value in a test.
+fn parse_json(text: &str) -> serde_json::Value {
+    return serde_json::from_str(text).expect("test JSON is valid");
+}
+
 #[test]
 fn text_field_and_text_at_read_only_string_members() {
-    let answer: serde_json::Value = serde_json::json!({
-        "stdout": "hello",
-        "status": 3,
-    });
+    let answer: serde_json::Value = parse_json("{\"stdout\":\"hello\",\"status\":3}");
     assert_eq!(text_field(&answer, "stdout"), Some("hello"));
     assert_eq!(text_field(&answer, "status"), None);
     assert_eq!(text_at(Some(&answer), "stdout"), Some("hello"));
@@ -120,7 +122,8 @@ fn answers_of_missing_file_is_empty_and_reads_existing_answers() {
     let scratch: tempfile::TempDir = scratch_case();
     let case_dir: &Path = scratch.path();
     assert!(answers_of(case_dir, PROGRAM).is_empty());
-    let answers: serde_json::Value = serde_json::json!([{"stdout": FIRST_WORD}]);
+    let answers: serde_json::Value =
+        parse_json(format!("[{{\"stdout\":\"{FIRST_WORD}\"}}]").as_str());
     write_answers(case_dir, &answers);
     let read: Vec<serde_json::Value> = answers_of(case_dir, PROGRAM);
     assert_eq!(read.len(), 1);
@@ -131,10 +134,9 @@ fn answers_of_missing_file_is_empty_and_reads_existing_answers() {
 fn next_answer_repeats_the_last_answer_and_advances_the_counter() {
     let scratch: tempfile::TempDir = scratch_case();
     let case_dir: &Path = scratch.path();
-    let answers: serde_json::Value = serde_json::json!([
-        {"stdout": FIRST_WORD},
-        {"stdout": SECOND_WORD},
-    ]);
+    let answers: serde_json::Value = parse_json(
+        format!("[{{\"stdout\":\"{FIRST_WORD}\"}},{{\"stdout\":\"{SECOND_WORD}\"}}]").as_str(),
+    );
     write_answers(case_dir, &answers);
     assert_eq!(
         text_field(&next_answer_of(case_dir, PROGRAM), "stdout"),

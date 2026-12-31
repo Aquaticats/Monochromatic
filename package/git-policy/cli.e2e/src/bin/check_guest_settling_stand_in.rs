@@ -15,6 +15,8 @@
 
 /// Import the serde derive that reads the fixture answers.
 use serde::Deserialize;
+/// Import the sorted map that keeps the `mvm` answers in a fixed order.
+use std::collections::BTreeMap;
 
 /// Import the shared stand-in call recorder,
 /// counter and stream writer.
