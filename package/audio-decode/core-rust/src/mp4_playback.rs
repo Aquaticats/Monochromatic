@@ -112,9 +112,9 @@ pub struct Playback<R> {
 /// produced a 12,284,068-byte movie.
 /// Round up for retained playback tables.
 /// Artwork and padding can exceed this allowance because the reader skips them.
-const METADATA_LIMIT: usize = 12_284_068_usize.next_power_of_two();
+pub(crate) const METADATA_LIMIT: usize = 12_284_068_usize.next_power_of_two();
 /// Keep the previous per-packet limit derived from the one-hour copy.
-const PACKET_LIMIT: usize = 6_142_392_usize.next_power_of_two();
+pub(crate) const PACKET_LIMIT: usize = 6_142_392_usize.next_power_of_two();
 
 fn fallback<R: Seek>(
     mut input: R,
