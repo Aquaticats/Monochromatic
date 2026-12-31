@@ -327,6 +327,8 @@ function isFindingCountLine(line: string,): boolean {
   if (line.startsWith('package test kinds: ',)
     && (line.includes(' finding(s) in ',) || line.includes(' foreign file read(s) no declaration names',))) return true;
   if (line.startsWith('test tasks: ',) && line.includes(' finding(s) over ',)) return true;
+  // What that check says when it found nothing: a branch that adds a package adds tasks, and only the counts change.
+  if (line.startsWith('test tasks: of ',) && line.includes(' tasks a job runs ',)) return true;
   return line.endsWith(' plugin bundle(s) are not what their source builds.',);
 }
 

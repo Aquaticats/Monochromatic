@@ -1,11 +1,14 @@
 /**
- Ember is the last member both virtual pools ask, after every other member has refused, whatever the
- refusal was, and stays last under every allowance-expiry order.
+ Ember is the last model both virtual pools ask, through OpenRouter and then through Vercel AI Gateway, after
+ every other member has refused, whatever the refusal was, and stays last under every allowance-expiry order.
  @module
  */
 
 import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
-import { VERCEL_AI_GATEWAY_EMBER_MODEL, } from '@monochromatic-dev/pi-shared-model-pool/ts';
+import {
+  OPENROUTER_EMBER_MODEL,
+  VERCEL_AI_GATEWAY_EMBER_MODEL,
+} from '@monochromatic-dev/pi-shared-model-pool/ts';
 import extension from '../dist/final/node/index.mjs';
 import {
   DOCUMENTED_COVERED_MODEL_LABEL,
@@ -14,7 +17,7 @@ import {
   neuralwattQuotaWithoutDailyFreeEnergy,
   openCodeGoUsageResponse,
 } from './allowance-quota-fixture.ts';
-import { emberModelFromPiCatalog, } from './ember-model-fixture.ts';
+import { emberModelsFromPiCatalog, } from './ember-model-fixture.ts';
 import { labelOf, WRITER_TARGETS, } from './member-order-fixture.ts';
 import {
   collect,
@@ -28,16 +31,25 @@ import {
 import { syntheticWeeklyWindow, } from './synthetic-quota-fixture.ts';
 
 /**
- Pi's catalog record for Ember, read at run time so no window or price is typed here.
+ Pi's catalog records for Ember by each route, read at run time so no window or price is typed here.
  */
-const EMBER = emberModelFromPiCatalog();
+const [OPENROUTER_EMBER, VERCEL_EMBER,] = emberModelsFromPiCatalog();
+
+/**
+ Ember's routes in the order the pool asks them, as labels.
+ */
+const EMBER_LABELS = [
+  labelOf(OPENROUTER_EMBER_MODEL,),
+  labelOf(VERCEL_AI_GATEWAY_EMBER_MODEL,),
+];
 
 /**
  Every stand-in member including Ember, which old suites leave unregistered so they keep their own order.
  */
 const MODELS_WITH_EMBER = [
   ...PHYSICAL_MODELS,
-  EMBER,
+  OPENROUTER_EMBER,
+  VERCEL_EMBER,
 ];
 
 /**
@@ -139,14 +151,14 @@ await describe({
   name: 'Ember is the last member',
   children: [
     it({
-      name: 'answers after every other member has refused',
+      name: 'answers through OpenRouter after every plan member has refused',
       fn: async function emberAnswers() {
         const { provider, calls, options, } = await fixture({
           extension,
           models: MODELS_WITH_EMBER,
           fetchQuota: fetchQuotaNoLoss(),
           play({ model, }) {
-            return (model.provider === EMBER.provider) && (model.id === EMBER.id)
+            return labelOf(model,) === labelOf(OPENROUTER_EMBER,)
               ? immediate({ model, },)
               : immediate({ model, errorMessage: rateLimitRefusal({ model, },), },);
           },
@@ -155,10 +167,34 @@ await describe({
         const { result, } = await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
         expect(calls.map(call => labelOf(call.model,),),).toEqual([
           ...PLAN_LABELS,
-          labelOf(VERCEL_AI_GATEWAY_EMBER_MODEL,),
+          labelOf(OPENROUTER_EMBER_MODEL,),
         ],);
-        expect(result.provider,).toBe(EMBER.provider,);
-        expect(result.model,).toBe(EMBER.id,);
+        expect(result.provider,).toBe(OPENROUTER_EMBER.provider,);
+        expect(result.model,).toBe(OPENROUTER_EMBER.id,);
+        expect(result.stopReason,).toBe('stop',);
+      },
+    },),
+    it({
+      name: 'answers through Vercel when OpenRouter has refused too',
+      fn: async function vercelAnswers() {
+        const { provider, calls, options, } = await fixture({
+          extension,
+          models: MODELS_WITH_EMBER,
+          fetchQuota: fetchQuotaNoLoss(),
+          play({ model, }) {
+            return labelOf(model,) === labelOf(VERCEL_EMBER,)
+              ? immediate({ model, },)
+              : immediate({ model, errorMessage: rateLimitRefusal({ model, },), },);
+          },
+        },);
+        const model = poolModel({ provider, id: 'writer-pool', },);
+        const { result, } = await collect(provider.streamSimple(model, TRANSCRIPT, options,),);
+        expect(calls.map(call => labelOf(call.model,),),).toEqual([
+          ...PLAN_LABELS,
+          ...EMBER_LABELS,
+        ],);
+        expect(result.provider,).toBe(VERCEL_EMBER.provider,);
+        expect(result.model,).toBe(VERCEL_EMBER.id,);
         expect(result.stopReason,).toBe('stop',);
       },
     },),
@@ -205,7 +241,7 @@ await describe({
           labelOf(WRITER_TARGETS[0],),
           labelOf(WRITER_TARGETS[2],),
           labelOf(WRITER_TARGETS[3],),
-          labelOf(VERCEL_AI_GATEWAY_EMBER_MODEL,),
+          ...EMBER_LABELS,
         ],);
       },
     },),
@@ -241,7 +277,7 @@ await describe({
           labelOf(WRITER_TARGETS[0],),
           labelOf(WRITER_TARGETS[1],),
           labelOf(WRITER_TARGETS[2],),
-          labelOf(VERCEL_AI_GATEWAY_EMBER_MODEL,),
+          ...EMBER_LABELS,
         ],);
       },
     },),

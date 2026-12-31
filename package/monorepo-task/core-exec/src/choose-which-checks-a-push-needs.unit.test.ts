@@ -1522,7 +1522,6 @@ await describe({
               return check.id;
             },),).toStrictEqual([
               'build-logger-core',
-              'build-monochromatic-lint',
               'build-p-map',
               'build-toml-edit-core',
               'unit-container-limit-core',

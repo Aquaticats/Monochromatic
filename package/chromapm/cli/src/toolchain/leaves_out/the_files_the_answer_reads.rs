@@ -1,0 +1,269 @@
+//! What:
+//! The files `chromapm leaves-out` reads before it walks:
+//! the caller's NUL-separated tracked paths,
+//! every tracked `Cargo.toml` with its package name,
+//! and every tracked or sibling `Cargo.lock`.
+//! Why:
+//! The tracked list protects every tracked path,
+//! the manifests name local packages,
+//! and the locks name the packages and versions a build may keep.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! state.tracked = readTrackedPaths(file);
+//! readCargoFiles(state); // skips an unreadable manifest or lock
+//! ```
+
+/// Imports `BTreeSet` for the package and version sets one lock names.
+use std::collections::BTreeSet;
+/// Imports `Path` and `PathBuf` for the files read.
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// Imports the shared state the reads fill.
+use super::LeavesOut;
+/// Imports the lock record built by the parser and the path helpers.
+use super::shared::{
+    PackageLock,
+    file_name_bytes,
+    parent_bytes,
+    path_of,
+};
+/// Imports the rule a path inside a printed sentence obeys.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+
+/// What:
+/// Reads the NUL-separated tracked paths file.
+/// Why:
+/// The tracked list keeps every tracked path and its ancestors out of the answer.
+pub(super) fn read_tracked_paths(path: &Path) -> Result<Vec<Vec<u8>>, String> {
+    let bytes: Vec<u8> = std::fs::read(path).map_err(|error| {
+        return format!(
+            "cannot read the tracked paths file {}: {error}",
+            shown_in_a_sentence(path)
+        );
+    })?;
+    let mut paths: Vec<Vec<u8>> = Vec::new();
+    for part in bytes.split(|byte| return *byte == 0) {
+        if !part.is_empty() {
+            paths.push(part.to_vec());
+        }
+    }
+    paths.sort();
+    paths.dedup();
+    return Ok(paths);
+}
+
+/// What:
+/// One manifest's package name and the path-dependency folders it declares.
+/// Why:
+/// Cargo names a local package's build folder by the package name,
+/// and a path dependency is a local package too.
+struct ParsedManifest {
+    /// The `[package] name`,
+    /// when the manifest declares a package.
+    name: Option<String>,
+    /// The dependency folders the manifest names by path.
+    path_dependencies: Vec<Vec<u8>>,
+}
+
+/// What:
+/// Resolves one path-dependency folder against its manifest's folder.
+/// Why:
+/// A path dependency is written relative to the manifest that names it.
+fn resolve_relative_folder(
+    manifest_folder: &[u8],
+    declared: &str,
+) -> Option<Vec<u8>> {
+    if declared.starts_with('/') {
+        return None;
+    }
+    let mut parts: Vec<&[u8]> = Vec::new();
+    for part in manifest_folder.split(|byte| return *byte == b'/') {
+        if !part.is_empty() {
+            parts.push(part);
+        }
+    }
+    for part in declared.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                parts.pop()?;
+            }
+            other => parts.push(other.as_bytes()),
+        }
+    }
+    let mut folder: Vec<u8> = Vec::new();
+    for part in parts {
+        if !folder.is_empty() {
+            folder.push(b'/');
+        }
+        folder.extend_from_slice(part);
+    }
+    return Some(folder);
+}
+
+/// What:
+/// Collects the `path` values of every dependency table in one TOML value.
+/// Why:
+/// Dependencies may stand in several tables,
+/// and one work stack finds all of them.
+fn collect_path_dependencies(
+    document: &toml::Value,
+    folder: &[u8],
+    found: &mut Vec<Vec<u8>>,
+) {
+    let mut pending: Vec<&toml::Value> = vec![document];
+    while let Some(value) = pending.pop() {
+        let Some(table) = value.as_table() else {
+            continue;
+        };
+        for (key, child) in table {
+            if key == "dependencies" || key == "dev-dependencies" || key == "build-dependencies" {
+                let Some(dependencies) = child.as_table() else {
+                    continue;
+                };
+                for dependency in dependencies.values() {
+                    let Some(path) = dependency
+                        .as_table()
+                        .and_then(|entry| return entry.get("path"))
+                        .and_then(toml::Value::as_str)
+                    else {
+                        continue;
+                    };
+                    if let Some(resolved) = resolve_relative_folder(folder, path) {
+                        found.push(resolved);
+                    }
+                }
+            }
+            pending.push(child);
+        }
+    }
+}
+
+/// What:
+/// Parses one `Cargo.toml` text for its package name and path dependencies.
+/// Why:
+/// Cargo names local package build folders from both,
+/// and a half-written manifest answers nothing rather than ending the command.
+fn parse_manifest(
+    text: &str,
+    folder: &[u8],
+) -> Option<ParsedManifest> {
+    let Ok(document) = text.parse::<toml::Table>() else {
+        return None;
+    };
+    let name: Option<String> = document
+        .get("package")
+        .and_then(toml::Value::as_table)
+        .and_then(|table| return table.get("name"))
+        .and_then(toml::Value::as_str)
+        .map(String::from);
+    let mut path_dependencies: Vec<Vec<u8>> = Vec::new();
+    collect_path_dependencies(
+        &toml::Value::Table(document),
+        folder,
+        &mut path_dependencies,
+    );
+    return Some(ParsedManifest {
+        name,
+        path_dependencies,
+    });
+}
+
+/// What:
+/// Parses the package names and name-version pairs of one `Cargo.lock` text.
+/// Why:
+/// A package or version the lock does not name is left out of a copy,
+/// and a lock this release cannot parse counts as no lock rather than ending the command.
+fn parse_lock(text: &str) -> Option<PackageLock> {
+    let Ok(document) = text.parse::<toml::Table>() else {
+        return None;
+    };
+    let mut lock: PackageLock = PackageLock {
+        names: BTreeSet::new(),
+        versions: BTreeSet::new(),
+    };
+    let Some(packages) = document.get("package").and_then(toml::Value::as_array) else {
+        return Some(lock);
+    };
+    for package in packages {
+        let Some(table) = package.as_table() else {
+            continue;
+        };
+        let Some(name) = table.get("name").and_then(toml::Value::as_str) else {
+            continue;
+        };
+        lock.names.insert(String::from(name));
+        if let Some(version) = table.get("version").and_then(toml::Value::as_str) {
+            lock.versions.insert(format!("{name}\0{version}"));
+        }
+    }
+    return Some(lock);
+}
+
+/// What:
+/// Reads each tracked `Cargo.toml` and `Cargo.lock`,
+/// and records every lock beside a manifest.
+/// Why:
+/// An unreadable manifest leaves its package alone,
+/// and an unreadable or unparsable lock counts as no lock.
+pub(super) fn read_cargo_files(state: &mut LeavesOut) {
+    let tracked: Vec<Vec<u8>> = state.tracked.clone();
+    for relative in &tracked {
+        let name: &[u8] = file_name_bytes(relative.as_slice());
+        if name == b"Cargo.toml" {
+            let full: PathBuf = path_of(state.root.as_path(), relative.as_slice());
+            let folder: Vec<u8> = parent_bytes(relative.as_slice()).to_vec();
+            let Ok(text) = std::fs::read_to_string(full.as_path()) else {
+                state.unreadable_manifests.insert(folder);
+                continue;
+            };
+            let Some(parsed): Option<ParsedManifest> =
+                parse_manifest(text.as_str(), folder.as_slice())
+            else {
+                state.unreadable_manifests.insert(folder);
+                continue;
+            };
+            state
+                .manifests
+                .insert(folder.clone(), parsed.name.unwrap_or_default());
+            state
+                .path_dependencies
+                .insert(folder, parsed.path_dependencies);
+        } else if name == b"Cargo.lock" {
+            let full: PathBuf = path_of(state.root.as_path(), relative.as_slice());
+            let Ok(text) = std::fs::read_to_string(full.as_path()) else {
+                continue;
+            };
+            let Some(lock): Option<PackageLock> = parse_lock(text.as_str()) else {
+                continue;
+            };
+            state.locks.insert(relative.clone(), lock);
+        }
+    }
+    let manifest_folders: Vec<Vec<u8>> = state.manifests.keys().cloned().collect();
+    for folder in manifest_folders {
+        let mut lock_relative: Vec<u8> = folder.clone();
+        if !lock_relative.is_empty() {
+            lock_relative.push(b'/');
+        }
+        lock_relative.extend_from_slice(b"Cargo.lock");
+        if state.locks.contains_key(&lock_relative) {
+            continue;
+        }
+        let full: PathBuf = path_of(state.root.as_path(), lock_relative.as_slice());
+        if !full.is_file() {
+            continue;
+        }
+        let Ok(text) = std::fs::read_to_string(full.as_path()) else {
+            continue;
+        };
+        let Some(lock): Option<PackageLock> = parse_lock(text.as_str()) else {
+            continue;
+        };
+        state.locks.insert(lock_relative, lock);
+    }
+}
