@@ -79,8 +79,6 @@ use super::the_programs_a_finished_install_recorded::{
     the_programs_the_fresh_copy_holds,
     write_the_programs_the_install_placed,
 };
-/// Imports the record of the released program target the install placed.
-use super::use_program::record_the_released_program;
 /// Imports the suffix check.
 use super::util::ends_with_any;
 
@@ -218,9 +216,7 @@ pub fn link_stable_programs(
         if program == link {
             continue;
         }
-        let target: PathBuf = stable_link_target(version_dir, &program);
-        record_the_released_program(version_dir, &name, &target)?;
-        atomic_symlink(&link, &target)?;
+        atomic_symlink(&link, &stable_link_target(version_dir, &program))?;
     }
     return Ok(());
 }

@@ -12,8 +12,7 @@
 //! because a cleared scratch folder must not take the running program away,
 //! a later `chromapm install` of the same version leaves the complete version folder as it is,
 //! and removing an old version removes the build copy with its version folder.
-//! The record holds the released link target that `--released` restores,
-//! the build folder's name,
+//! The record holds the build folder's name,
 //! the moment of the switch and the build's own version line,
 //! and `list` reads the same record after it has checked the link still points at that copy.
 //! The copy is written under a temporary name inside its own folder and renamed to the program's name,
@@ -23,10 +22,9 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // the-build-copy.ts
-//! export type BuildUseRecord = { tool: string; version: string; program: string; releasedTarget: string; buildFolder: string; switchedAt: string; selfDescription: string };
+//! export type BuildUseRecord = { tool: string; version: string; program: string; buildFolder: string; switchedAt: string; selfDescription: string };
 //! export function formatUtcTimestamp(seconds: number): string
 //! export function recordPath(versionDir: string, program: string): string
-//! export function releasedRecordPath(versionDir: string, program: string): string
 //! export function copyTheProgram(versionDir: string, program: string, version: string, source: string, seconds: number): [string, string]
 //! export function whatTheBuildSaysAboutItself(runner: Runner, build: string): string | undefined
 //! export function renderRecord(record: BuildUseRecord): string
@@ -52,16 +50,12 @@ use serde_json::{
 use super::super::error::ToolchainError;
 /// Imports the marking of a program executable.
 use super::super::install_support::make_executable;
-/// Imports the layout check of an executable regular file.
-use super::super::layout::is_executable;
 /// Imports what this module uses from `super::super::runner`.
 use super::super::runner::{
     RunOutcome,
     RunRequest,
     Runner,
 };
-/// Imports the atomic write the released record uses.
-use super::super::util::write_atomically;
 
 /// Imports the rule a path inside a printed sentence obeys.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
@@ -72,8 +66,6 @@ const RECORD_FILE_PREFIX: &str = ".chromapm-use-";
 const RECORD_SUFFIX: &str = ".json";
 /// The words in a build folder's name between the version and the seconds.
 const BUILT_MARKER: &str = "built";
-/// The prefix of the install's record of the released program target.
-const RELEASED_RECORD_PREFIX: &str = ".chromapm-released-";
 /// The format the switch moment writes:
 /// the date and time to the second in UTC with `Z`.
 const UTC_SECOND_FORMAT: &str = "%Y-%m-%dT%H:%M:%SZ";
@@ -82,12 +74,12 @@ const UTC_SECOND_FORMAT: &str = "%Y-%m-%dT%H:%M:%SZ";
 /// The record of one switch,
 /// written inside the version folder beside its program link.
 /// Why:
-/// `--released` restores the exact link target the version folder had,
-/// and `list` names the moment of the switch and the build's own version line without starting the program.
+/// `list` names the moment of the switch and the build's own version line without starting the program,
+/// and `--released` finds the released target from the lock's archive name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type BuildUseRecord = { tool: string; version: string; program: string; releasedTarget: string; buildFolder: string; switchedAt: string; selfDescription: string };
+/// type BuildUseRecord = { tool: string; version: string; program: string; buildFolder: string; switchedAt: string; selfDescription: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(super) struct BuildUseRecord {
@@ -97,9 +89,6 @@ pub(super) struct BuildUseRecord {
     pub(super) version: String,
     /// The program the link is named.
     pub(super) program: String,
-    /// The target the released link named before the switch,
-    /// which `--released` writes back.
-    pub(super) released_target: String,
     /// The build folder's name inside the version directory.
     pub(super) build_folder: String,
     /// The UTC moment the switch happened,
@@ -127,78 +116,6 @@ pub(super) fn record_path(
 }
 
 /// What:
-/// The install's record of the released program target for `program` in `version_dir`.
-/// Why:
-/// The install writes the target it placed before any switch can happen,
-/// so a link a person placed by hand is never mistaken for the released program.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function releasedRecordPath(versionDir: string, program: string): string
-/// ```
-pub(super) fn released_record_path(
-    version_dir: &Path,
-    program: &str,
-) -> PathBuf {
-    return version_dir.join(format!("{RELEASED_RECORD_PREFIX}{program}"));
-}
-
-/// What:
-/// Writes the relative target `target` that the install placed for `program`.
-/// Why:
-/// `chromapm use` and `--released` read the released program from this record,
-/// not from a link a hand may have moved.
-///
-pub(super) fn write_released_program_record(
-    version_dir: &Path,
-    program: &str,
-    target: &Path,
-) -> Result<(), ToolchainError> {
-    let Some(text) = target.to_str() else {
-        return Err(ToolchainError::failure(format!(
-            "cannot record the released program of {program} in {}: its target is not text",
-            shown_in_a_sentence(version_dir)
-        )));
-    };
-    if text.contains('\n') || text.is_empty() {
-        return Err(ToolchainError::failure(format!(
-            "cannot record the released program of {program} in {}: its target is empty or holds a line end",
-            shown_in_a_sentence(version_dir)
-        )));
-    }
-    let path: PathBuf = released_record_path(version_dir, program);
-    return write_atomically(&path, format!("{text}\n").as_bytes());
-}
-
-/// What:
-/// The relative target the install recorded for `program`,
-/// when the file it names is still executable.
-/// Why:
-/// A record without that file cannot name the released program,
-/// so `use` refuses with one line instead of pointing a link nowhere.
-///
-pub(super) fn the_recorded_released_target(
-    version_dir: &Path,
-    program: &str,
-) -> Option<PathBuf> {
-    let text: String = fs::read_to_string(released_record_path(version_dir, program)).ok()?;
-    let written: &str = text.trim_end_matches(['\r', '\n']);
-    if written.is_empty() || written.contains(['\r', '\n']) {
-        return None;
-    }
-    let recorded: PathBuf = PathBuf::from(written);
-    let full_path: PathBuf = if recorded.is_absolute() {
-        recorded.clone()
-    } else {
-        version_dir.join(&recorded)
-    };
-    if !is_executable(&full_path) {
-        return None;
-    }
-    return Some(recorded);
-}
-
-/// What:
 /// The record as JSON text.
 /// Why:
 /// The fields are the whole state of a switch,
@@ -213,10 +130,6 @@ pub(super) fn render_record(record: &BuildUseRecord) -> String {
     fields.insert("tool".to_string(), Value::String(record.tool.clone()));
     fields.insert("version".to_string(), Value::String(record.version.clone()));
     fields.insert("program".to_string(), Value::String(record.program.clone()));
-    fields.insert(
-        "releasedTarget".to_string(),
-        Value::String(record.released_target.clone()),
-    );
     fields.insert(
         "buildFolder".to_string(),
         Value::String(record.build_folder.clone()),
@@ -249,7 +162,6 @@ pub(super) fn parse_record(text: &str) -> Option<BuildUseRecord> {
         tool: value.get("tool")?.as_str()?.to_string(),
         version: value.get("version")?.as_str()?.to_string(),
         program: value.get("program")?.as_str()?.to_string(),
-        released_target: value.get("releasedTarget")?.as_str()?.to_string(),
         build_folder: value.get("buildFolder")?.as_str()?.to_string(),
         switched_at: value.get("switchedAt")?.as_str()?.to_string(),
         self_description: value.get("selfDescription")?.as_str()?.to_string(),
@@ -348,8 +260,12 @@ pub(super) fn copy_the_program(
     let build_path: PathBuf = folder.join(program);
     let temporary: PathBuf = folder.join(format!(".{program}.copy"));
     let _ = fs::remove_file(&temporary);
-    if let Err(error) = fs::copy(source, &temporary) {
+    let cleanup = || {
         let _ = fs::remove_file(&temporary);
+        let _ = fs::remove_dir_all(&folder);
+    };
+    if let Err(error) = fs::copy(source, &temporary) {
+        cleanup();
         return Err(ToolchainError::failure(format!(
             "cannot copy {} to {}: {error}",
             shown_in_a_sentence(source),
@@ -357,11 +273,11 @@ pub(super) fn copy_the_program(
         )));
     }
     if let Err(error) = make_executable(&temporary) {
-        let _ = fs::remove_file(&temporary);
+        cleanup();
         return Err(error);
     }
     if let Err(error) = fs::rename(&temporary, &build_path) {
-        let _ = fs::remove_file(&temporary);
+        cleanup();
         return Err(ToolchainError::failure(format!(
             "cannot place {}: {error}",
             shown_in_a_sentence(&build_path)

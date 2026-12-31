@@ -135,7 +135,6 @@ pub fn use_a_build_program(
 ) -> Result<String, ToolchainError> {
     let target = an_installed_program(scope, tool_id)?;
     let record: PathBuf = record_path(&target.version_dir, &target.program);
-    let released_target: PathBuf = target.released_target.clone();
     let seconds: u64 = match SystemTime::now().duration_since(UNIX_EPOCH) {
         Ok(duration) => duration.as_secs(),
         Err(_) => 0,
@@ -162,7 +161,6 @@ pub fn use_a_build_program(
         tool: tool_id.to_string(),
         version: target.version.clone(),
         program: target.program.clone(),
-        released_target: released_target.to_string_lossy().to_string(),
         build_folder: build_folder.clone(),
         switched_at: switched_at.clone(),
         self_description: self_description.clone(),
@@ -185,7 +183,7 @@ pub fn use_a_build_program(
 /// What:
 /// Points the program link of `tool_id` back at the released program and answers the one line the command prints.
 /// Why:
-/// The released program file never moved and the record names the link target it had,
+/// The released program file never moved and its target comes from the lock's archive name,
 /// so the undo is the same atomic rename the switch made in the other direction;
 /// a tool that already runs the released program is left unchanged and answered in one line.
 ///
@@ -199,35 +197,14 @@ pub fn use_the_released_program(
 ) -> Result<String, ToolchainError> {
     let target = an_installed_program(scope, tool_id)?;
     let record: PathBuf = record_path(&target.version_dir, &target.program);
-    let active: Option<BuildUseRecord> = match read_record(&record) {
-        Some(found) => {
-            let build_path: PathBuf = target
-                .version_dir
-                .join(&found.build_folder)
-                .join(&target.program);
-            if link_points_at_build(&target.program_link, &build_path) {
-                Some(found)
-            } else {
-                None
-            }
-        }
-        None => None,
-    };
-    let Some(_found) = active else {
+    let released_path: PathBuf = target.version_dir.join(&target.released_target);
+    if link_points_at_build(&target.program_link, &released_path) {
         let _ = fs::remove_file(&record);
-        let released_path: PathBuf = target.version_dir.join(&target.released_target);
-        if link_points_at_build(&target.program_link, &released_path) {
-            return Ok(format!(
-                "use: {tool_id} {} already runs the released {}",
-                target.version, target.program
-            ));
-        }
-        atomic_symlink(&target.program_link, &target.released_target)?;
         return Ok(format!(
-            "use: {tool_id} {} runs the released {}",
+            "use: {tool_id} {} already runs the released {}",
             target.version, target.program
         ));
-    };
+    }
     atomic_symlink(&target.program_link, &target.released_target)?;
     let _ = fs::remove_file(&record);
     return Ok(format!(

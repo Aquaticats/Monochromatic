@@ -25,6 +25,7 @@ use super::the_build_copy::{
     render_record,
     what_the_build_says_about_itself,
 };
+use super::the_installed_program::released_target_from_archive;
 use super::the_program_switch::BuildRun;
 
 /// A runner that answers every request with the version lines this test sets.
@@ -70,6 +71,36 @@ fn the_epoch_and_one_billion_seconds_name_the_utc_moment_to_the_second() {
 }
 
 #[test]
+fn an_archive_url_names_the_folder_the_released_program_is_in() {
+    let program = "demo-tool";
+    assert_eq!(
+        released_target_from_archive(
+            "https://github.com/Aquaticats/Monochromatic/releases/download/tag/demo-tool-1.0.0-x86_64-unknown-linux-gnu.tar.gz",
+            program,
+        ),
+        Some(PathBuf::from(
+            "demo-tool-1.0.0-x86_64-unknown-linux-gnu/demo-tool"
+        ))
+    );
+    assert_eq!(
+        released_target_from_archive(
+            "https://github.com/Aquaticats/Monochromatic/releases/download/tag/demo-tool-1.0.0-x86_64-pc-windows-msvc.zip",
+            program,
+        ),
+        Some(PathBuf::from(
+            "demo-tool-1.0.0-x86_64-pc-windows-msvc/demo-tool"
+        ))
+    );
+    assert_eq!(
+        released_target_from_archive(
+            "https://example.invalid/demo-tool-1.0.0-linux-x64.AppImage",
+            program,
+        ),
+        None
+    );
+}
+
+#[test]
 fn a_failed_copy_leaves_no_build_folder_behind() {
     let directory = crate::test_scratch::scratch();
     let version_dir: PathBuf = directory.path().join("version");
@@ -103,7 +134,6 @@ fn a_record_round_trips_through_its_json() {
         tool: String::from("cargo:monochromatic-demo-tool"),
         version: String::from("1.0.0"),
         program: String::from("demo-tool"),
-        released_target: String::from("inner/demo-tool"),
         build_folder: String::from("demo-tool-1.0.0-built-1798746312-7"),
         switched_at: String::from("2026-12-31T19:45:12Z"),
         self_description: String::from("demo-tool 9.9.9 build"),

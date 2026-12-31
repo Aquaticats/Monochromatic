@@ -21,15 +21,24 @@
 
 /// Imports the file-system module that checks the program link is a symbolic link.
 use std::fs;
-/// Imports the owned path types.
-use std::path::PathBuf;
+/// Imports what this module uses from `std::path`.
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Imports the winning copy across both toolchain roots.
 use super::super::across_roots::winning_copy;
 /// Imports the toolchain error type.
 use super::super::error::ToolchainError;
-/// Imports the layout builder of one version's install directory.
-use super::super::layout::tool_install_dir;
+/// Imports the artifact row this host installs the tool from.
+use super::super::install_support::artifact_for_host;
+/// Imports the layout builders and checks of one version's install directory.
+use super::super::layout::{
+    current_platform_id,
+    is_executable,
+    tool_install_dir,
+};
 /// Imports the plan and lock reader that refuses a disagreement.
 use super::super::load::load_agreeing;
 /// Imports the locked tool type.
@@ -40,8 +49,6 @@ use super::super::published_archive::is_published_archive;
 use super::super::scope::Scope;
 /// Imports the builder of the command a remedy prints.
 use super::super::the_command_a_remedy_prints::the_command;
-/// Imports the read of the install's released program record.
-use super::the_build_copy::the_recorded_released_target;
 
 /// Imports the rule a path inside a printed sentence obeys.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
@@ -65,7 +72,7 @@ pub(super) struct InstalledProgram {
     pub(super) version_dir: PathBuf,
     /// The program link inside the version directory.
     pub(super) program_link: PathBuf,
-    /// The relative target the install recorded for the released program.
+    /// The relative target of the released program the lock's archive names.
     pub(super) released_target: PathBuf,
 }
 
@@ -122,12 +129,19 @@ pub(super) fn an_installed_program(
             shown_in_a_sentence(&version_dir)
         )));
     }
-    let Some(released_target) = the_recorded_released_target(&version_dir, program) else {
-        return Err(ToolchainError::failure(format!(
-            "use: {tool_id} {} has no install record of the released {program} to return to; restore the \
-             released {program} link first, or reinstall that version",
-            winner.version
-        )));
+    let platform: String = current_platform_id();
+    let released_target: PathBuf = match artifact_for_host(scope, &lock.tools, tool, &platform)
+        .ok()
+        .and_then(|artifact| return released_target_from_archive(&artifact.url, program))
+    {
+        Some(found) if is_executable(&version_dir.join(&found)) => found,
+        _ => {
+            return Err(ToolchainError::failure(format!(
+                "use: {tool_id} {} has no released {program} where the lock's archive names it, so chromapm \
+                 cannot tell the released program from a build placed by hand",
+                winner.version
+            )));
+        }
     };
     return Ok(InstalledProgram {
         version: winner.version,
@@ -136,6 +150,27 @@ pub(super) fn an_installed_program(
         program_link,
         released_target,
     });
+}
+
+/// What:
+/// The relative target of `program` inside the folder the archive at `url` unpacks into:
+/// the archive file's name without `.tar.gz` or `.zip`,
+/// then the program's name.
+/// Why:
+/// Every release archive this repository publishes unpacks to one folder named as the archive file,
+/// so the released program lies at that path without any record written at install time.
+pub(super) fn released_target_from_archive(
+    url: &str,
+    program: &str,
+) -> Option<PathBuf> {
+    let name: &str = url.split(['?', '#']).next()?.rsplit('/').next()?;
+    let folder: &str = name
+        .strip_suffix(".tar.gz")
+        .or_else(|| return name.strip_suffix(".zip"))?;
+    if folder.is_empty() || folder == "." || folder == ".." {
+        return None;
+    }
+    return Some(Path::new(folder).join(program));
 }
 
 /// What:

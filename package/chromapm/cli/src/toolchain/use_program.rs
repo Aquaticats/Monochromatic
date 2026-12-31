@@ -39,15 +39,6 @@ pub use self::the_program_switch::{
     what_a_tool_runs_from,
 };
 
-/// Records the released program target the install placed for a tool's program.
-pub(crate) fn record_the_released_program(
-    version_dir: &std::path::Path,
-    program: &str,
-    target: &std::path::Path,
-) -> Result<(), super::error::ToolchainError> {
-    return self::the_build_copy::write_released_program_record(version_dir, program, target);
-}
-
 /// The unit tests of the switch's parts.
 #[cfg(test)]
 #[path = "use_program_tests.rs"]

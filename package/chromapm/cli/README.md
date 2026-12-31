@@ -1774,18 +1774,19 @@ llama-cpu-cli \
   when the system refuses to start it,
   the copy folder is removed and the command answers one line with the system's own words,
   while a copy that starts and ends with a status other than 0 is a program that starts.
-  The install records the relative target it placed in `<version folder>/.chromapm-released-<program>`;
-  the command takes the released program from that record and refuses in one line when it is absent,
-  so a link a person pointed at a build by hand is never recorded as the released program.
-  The command writes a record of the released target,
-  the UTC moment and the build's own lines,
+  The released program is `<archive file name without .tar.gz or .zip>/<program>` in the version folder,
+  taking the archive file name from the lock's row for this platform,
+  so an earlier install without any extra record works and a link a person pointed at a build by hand is never taken for the released program.
+  The command writes a record of the UTC moment and the build's own lines,
   and then replaces the version folder's program link with one atomic rename to a relative path into that folder.
-  `--released` replaces the link with the released target the install record names in the same atomic rename,
+  `--released` replaces the link with that released target in the same atomic rename,
   and answers one line and changes nothing when the tool already runs the released program.
   The lock file is never written,
   the released program file is neither changed nor deleted,
   a `chromapm install --frozen-lockfile` leaves the complete version folder and its switched link as they are,
-  removing an old version removes its build copy with the version folder,
+  earlier copies of the same version stay until the version goes,
+  because running programs may still start themselves from them,
+  removing an old version removes its build copies with the version folder,
   and a kill at any moment leaves either the released program or the build program.
   The program a person runs reaches the build through the same `current/<program>` link and launcher record as the
   released program,
