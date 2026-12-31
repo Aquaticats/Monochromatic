@@ -80,6 +80,14 @@ fn check_playback(
         remaining.extend(chunk);
     }
     assert_eq!(remaining.len(), samples.len() - first_second);
+    // Use the same maximum sample error as AAC-LC in decode_seek_tests.rs.
+    // The stereo tick differed by 0.0125171 under the old 80 ms seek pre-roll.
+    let worst = remaining
+        .iter()
+        .zip(&samples[first_second..])
+        .map(|(actual, expected)| return (actual - expected).abs())
+        .fold(0.0_f32, f32::max);
+    assert!(worst <= 0.001, "HE-AAC seek changed a sample by {worst}");
     assert!(peak(&remaining) > quiet);
     source.seek(0.0).expect("seek back after EOF");
     let replay = source.next_chunk().expect("read the beginning");

@@ -1369,7 +1369,27 @@ impl Source for SymphoniaSource {
         // ```ts
         // seekFormat(this.format, this.trackId, place); this.place = place;
         // ```
-        seek_format(&mut self.format, self.track_id, place)?;
+        // What: read additional HE-AAC history before the normal seek pre-roll.
+        // Why: the replicated frequencies and stereo filters need earlier packets to settle.
+        // The shared constant records the measured improvement on both HE-AAC fixtures.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const extra = heAac ? Math.floor(rate * EXTRA_SEEK_HISTORY_MS / 1000) : 0;
+        // seekFormat(format, trackId, place - extra);
+        // ```
+        let before = if self.he_aac.is_some() {
+            // Convert milliseconds to whole frames in the reader's clock.
+            let extra = i64::from(rate)
+                * i64::from(monochromatic_audio_decode::aac::EXTRA_SEEK_HISTORY_MS)
+                / 1000;
+            // The seek helper clamps the earlier position to the actual track start.
+            place.saturating_sub(extra)
+        } else {
+            place
+        };
+        seek_format(&mut self.format, self.track_id, before)?;
+        // Retain the requested sample as the first audible one.
         self.place = Some(place);
         // The actual reader moved. Discard pending compressed bytes from its old position.
         self.joined_flac = Default::default();
