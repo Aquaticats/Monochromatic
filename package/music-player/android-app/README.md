@@ -814,10 +814,14 @@ pants --no-pantsd run //package/music-player/android-app:test.instrumented.devic
   a crate it is built from or its toolchain changed,
   and once a day
   ([what the check does](../../monorepo-task/core-exec/README.md#the-android-app-check)).
-  They run no test on a device.
+  The host checks run no test on a device;
+  the separate `music-player-android-device-tests` check boots a disposable headless emulator
+  and runs `test:instrumented` and `test:instrumented:device`
+  ([what the check does](../../monorepo-task/core-exec/README.md#the-android-device-tests-check)).
 - `test:instrumented:build` builds the app and instrumented-test APKs without running them.
 - `test:instrumented` rebuilds the native libraries and runs the full instrumented suite on a connected device
   through `bin/instrumented-runner.ts`.
+  The push check runs it on an emulator of the app's target API.
   Set `ANDROID_SERIAL` when more than one device is attached.
   The runner installs both APKs with `adb install -r` (keeping app data and grants),
   generates disposable synthetic 440 Hz ten-second `.flac`,

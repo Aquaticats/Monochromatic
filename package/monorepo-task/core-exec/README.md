@@ -5481,9 +5481,8 @@ each through its own task of that package's `BUILD`:
   detekt and Android Lint.
 - `test:instrumented:build`,
   the app's debug APK and the APK of the device tests.
-  They are built and not run:
-  no job here has a device or an emulator,
-  and every line that names an APK says so.
+  They are built here and run by the separate `music-player-android-device-tests` check
+  (see "The Android device tests check").
 
 The job runs the app check as a matrix job of three legs when the app check runs.
 `src/ci-push-checks-android-app-shards.ts` sizes and fills the legs from the measured task times
@@ -7052,6 +7051,8 @@ and the id in the step's name is what tells their records apart:
   the two `env-local-json` jobs.
 - `ci-push-checks-music-player-android-app-v1`:
   `music-player-android-app`.
+- `ci-push-checks-music-player-android-device-tests-v1`:
+  `music-player-android-device-tests`.
 - `ci-push-checks-linter-kotlin-v1`:
   `linter-kotlin`.
 - `ci-push-checks-windows-firewall-tests-v1`:
@@ -7275,10 +7276,12 @@ What it reads is the union of three things:
   A check whose job costs too much to start on every one of those names its own patterns in their place
   (`sharedInputs`),
   which the two checks of the job `music-player-android-app`,
+  `music-player-android-device-tests`,
   `closure-rust`,
   `rust-lint`,
   `windows-firewall-tests` and `windows-crate-tests` do
   (see "The Android app check",
+  "The Android device tests check",
   "The Kotlin linter's tests",
   "The closure rule check",
   "The Rust lint check",

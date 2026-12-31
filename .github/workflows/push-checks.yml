@@ -2706,6 +2706,7 @@ jobs:
         uses: ./.github/actions/pants-setup
         with:
           install-dependencies: 'false'
+          install-filter: '@monochromatic-dev/monorepo-task-core-exec...'
       - name: Install the pinned chromapm
         uses: ./.github/actions/repo-tools-setup
         with:
