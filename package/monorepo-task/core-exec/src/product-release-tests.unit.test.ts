@@ -426,9 +426,9 @@ await describe({
                 .map(function entryOf(entry: Readonly<Record<string, unknown>>,): unknown {
                   return [entry.arch, entry.runner,];
                 },),).toEqual([
-                ['x64', 'ubuntu-24.04',],
-                ['arm64', 'ubuntu-24.04-arm',],
-              ],);
+                  ['x64', 'ubuntu-24.04',],
+                  ['arm64', 'ubuntu-24.04-arm',],
+                ],);
             }
             const checksums = jobs.checksums ?? {};
             const release = jobs.release ?? {};

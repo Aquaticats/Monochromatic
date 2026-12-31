@@ -53,7 +53,9 @@ export type ReleaseNoteValues = {
 /**
  Puts each value where its placeholder stands, in the order given, taking the value as it is.
 
- @param options - The notes text before filling and each placeholder with its value, in order
+ @param text - The notes text before filling
+
+ @param values - Each placeholder and its value, in order
 
  @returns The notes
 
@@ -89,7 +91,7 @@ export function productReleaseNotes({
 /**
  The placeholders of a product's notes filled with the values of a run, besides the IDE's compiler line.
 
- @param product - The text of the product's notes
+ @param text - The text of the product's notes
 
  @param values - The values of the run
 

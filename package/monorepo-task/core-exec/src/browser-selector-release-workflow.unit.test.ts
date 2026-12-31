@@ -43,7 +43,7 @@ type Step = {
 type Job = {
   readonly needs?: string | readonly string[];
   readonly if?: string;
-  readonly permissions?: Readonly<Record<string, string>> | string;
+  readonly permissions?: Permissions;
   readonly 'runs-on'?: unknown;
   readonly 'timeout-minutes'?: number;
   readonly env?: Readonly<Record<string, string>>;
@@ -57,29 +57,55 @@ type Job = {
 };
 
 /**
+ The rights of a workflow or job.
+ */
+type Permissions = Readonly<Record<string, string>> | string;
+
+/**
+ The `push:` trigger of the workflow.
+ */
+type PushTrigger = {
+  readonly branches?: readonly string[];
+  readonly paths?: readonly string[];
+};
+
+/**
+ The `workflow_dispatch:` trigger of the workflow.
+ */
+type DispatchTrigger = {
+  readonly inputs?: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+};
+
+/**
+ The triggers of the workflow.
+ */
+type On = {
+  readonly push?: PushTrigger;
+  readonly workflow_dispatch?: DispatchTrigger;
+};
+
+/**
  One workflow file.
  */
 type Workflow = {
-  readonly on?: Readonly<Record<string, unknown>>;
-  readonly permissions?: Readonly<Record<string, string>> | string;
+  readonly on?: On;
+  readonly permissions?: Permissions;
   readonly jobs?: Readonly<Record<string, Job>>;
 };
 
 /**
  Reads the Browser Selector release workflow.
 
- @returns Its text and parsed jobs
+ @returns Its text and parsed workflow
 
  @example
  ```ts
- const { jobs, } = await readReleaseWorkflow();
+ const { workflow, } = await readReleaseWorkflow();
  ```
  */
 async function readReleaseWorkflow(): Promise<{
   readonly text: string;
-  readonly on: Readonly<Record<string, unknown>>;
-  readonly permissions: Readonly<Record<string, string>> | string | undefined;
-  readonly jobs: Readonly<Record<string, Job>>;
+  readonly workflow: Workflow;
 }> {
   /**
    The workflow's text.
@@ -99,9 +125,7 @@ async function readReleaseWorkflow(): Promise<{
   const workflow = parse(text,) as Workflow;
   return {
     text,
-    on: workflow.on ?? {},
-    permissions: workflow.permissions,
-    jobs: workflow.jobs ?? {},
+    workflow,
   };
 }
 
@@ -127,22 +151,23 @@ await describe({
     it({
       name: 'starts on a version bump of its manifest on main or a dry-run dispatch that defaults to true',
       fn: async function trigger() {
-        const { on, } = await readReleaseWorkflow();
-        const push = on.push as { readonly branches?: readonly string[]; readonly paths?: readonly string[]; } | undefined;
-        expect(push?.branches,).toEqual(['main',],);
-        expect(push?.paths,).toEqual(['package/browser-selector/desktop-app/Cargo.toml',],);
-        const dispatch = on.workflow_dispatch as {
-          readonly inputs?: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
-        } | undefined;
-        expect(dispatch?.inputs?.['dry-run']?.['type'],).toBe('boolean',);
-        expect(dispatch?.inputs?.['dry-run']?.['default'],).toBe(true,);
+        const { workflow, } = await readReleaseWorkflow();
+        const on = workflow.on ?? {};
+        const push = on.push ?? {};
+        expect(push.branches,).toEqual(['main',],);
+        expect(push.paths,).toEqual(['package/browser-selector/desktop-app/Cargo.toml',],);
+        const dispatch = on.workflow_dispatch ?? {};
+        const dryRun = dispatch.inputs?.['dry-run'] ?? {};
+        expect(dryRun.type,).toBe('boolean',);
+        expect(dryRun.default,).toBe(true,);
       },
     },),
     it({
       name: 'gives only release the right to write contents and attests nothing in a dry run',
-      fn: async function permissions() {
-        const { jobs, permissions, } = await readReleaseWorkflow();
-        expect(permissions,).toEqual({},);
+      fn: async function rights() {
+        const { workflow, } = await readReleaseWorkflow();
+        const jobs = workflow.jobs ?? {};
+        expect(workflow.permissions,).toEqual({},);
         for (const id of ['detect', 'tests', 'build',]) {
           expect(jobs[id]?.permissions,).toEqual({ contents: 'read', },);
         }
@@ -157,31 +182,31 @@ await describe({
     },),
     it({
       name: 'detects the browser-selector-v tag from its manifest',
-      fn: async function detect() {
-        const { jobs, } = await readReleaseWorkflow();
-        const detect = jobs.detect ?? {};
-        const step = detect.steps?.find(function runsDetect(candidate: Step,): boolean {
+      fn: async function detectTag() {
+        const { workflow, } = await readReleaseWorkflow();
+        const detectJob = workflow.jobs?.detect ?? {};
+        const step = detectJob.steps?.find(function runsDetect(candidate: Step,): boolean {
           return (candidate.run ?? '').includes('detect-release-from-cargo-version.ts',);
         },);
-        expect(detect.needs,).toBeUndefined();
+        expect(detectJob.needs,).toBeUndefined();
         expect(step?.env?.MANIFEST,).toBe('package/browser-selector/desktop-app/Cargo.toml',);
         expect(step?.env?.TAG_PREFIX,).toBe('browser-selector-v',);
-        expect(detect.steps?.some(function takesCopy(candidate: Step,): boolean {
+        expect(detectJob.steps?.some(function takesCopy(candidate: Step,): boolean {
           return (candidate.uses ?? '').startsWith('actions/cache/restore@',);
         },),).toBe(true,);
       },
     },),
     it({
       name: 'runs the product\'s Rust tests through the shared action on both architectures',
-      fn: async function tests() {
-        const { jobs, } = await readReleaseWorkflow();
-        const tests = jobs.tests ?? {};
-        const action = tests.steps?.find(function usesTests(candidate: Step,): boolean {
+      fn: async function ownTests() {
+        const { workflow, } = await readReleaseWorkflow();
+        const testsJob = workflow.jobs?.tests ?? {};
+        const action = testsJob.steps?.find(function usesTests(candidate: Step,): boolean {
           return candidate.uses === './.github/actions/release-rust-tests';
         },);
         expect(action?.with?.product,).toBe('browser-selector',);
         expect(releasedProductNamed('browser-selector',).crateRoots,).toEqual(['package/browser-selector/desktop-app',],);
-        expect((tests.strategy?.matrix?.include ?? [])
+        expect((testsJob.strategy?.matrix?.include ?? [])
           .map(function archOf(entry: Readonly<Record<string, unknown>>,): unknown {
             return entry.arch;
           },),).toEqual(['x64', 'arm64',],);
@@ -189,35 +214,36 @@ await describe({
     },),
     it({
       name: 'builds each architecture on Ubuntu 24.04 and checks every released program and the archive',
-      fn: async function build() {
-        const { jobs, } = await readReleaseWorkflow();
-        const build = jobs.build ?? {};
-        expect((build.strategy?.matrix?.include ?? [])
+      fn: async function builds() {
+        const { workflow, } = await readReleaseWorkflow();
+        const buildJob = workflow.jobs?.build ?? {};
+        expect((buildJob.strategy?.matrix?.include ?? [])
           .map(function runnerOf(entry: Readonly<Record<string, unknown>>,): unknown {
             return [entry.arch, entry.runner, entry.machine,];
           },),).toEqual([
-          ['x64', 'ubuntu-24.04', 'x86_64',],
-          ['arm64', 'ubuntu-24.04-arm', 'aarch64',],
-        ],);
-        const steps = build.steps ?? [];
+            ['x64', 'ubuntu-24.04', 'x86_64',],
+            ['arm64', 'ubuntu-24.04-arm', 'aarch64',],
+          ],);
+        const steps = buildJob.steps ?? [];
         const runs = steps.map(function runOf(step: Step,): string {
           return step.run ?? '';
         },);
-        const notices = steps.find(function writesNotices(step: Step,): boolean {
+        const noticesAt = steps.findIndex(function writesNotices(step: Step,): boolean {
           return (step.run ?? '').includes('//package/browser-selector/desktop-app:notices');
         },);
-        const packages = steps.find(function packagesArchive(step: Step,): boolean {
+        const packagesAt = steps.findIndex(function packagesArchive(step: Step,): boolean {
           return (step.run ?? '').includes('browser-selector-release-archive.ts package');
         },);
-        const checks = steps.find(function checksArchive(step: Step,): boolean {
+        const checksAt = steps.findIndex(function checksArchive(step: Step,): boolean {
           return (step.run ?? '').includes('browser-selector-release-archive.ts check');
         },);
-        expect(notices,).toBeDefined();
-        expect(packages,).toBeDefined();
-        expect(checks,).toBeDefined();
-        expect(build.env?.PROGRAM_DIR,).toBe('package/browser-selector/desktop-app/target/release',);
+        expect(noticesAt,).toBeGreaterThanOrEqual(0,);
+        expect(packagesAt,).toBeGreaterThan(noticesAt,);
+        expect(checksAt,).toBeGreaterThan(packagesAt,);
+        expect(buildJob.env?.PROGRAM_DIR,).toBe('package/browser-selector/desktop-app/target/release',);
         expect(runs.some(function unchanged(text: string,): boolean {
-          return text.includes('check-tracked-files-unchanged.ts') && text.includes('package/browser-selector/desktop-app/Cargo.lock');
+          return text.includes('check-tracked-files-unchanged.ts')
+            && text.includes('package/browser-selector/desktop-app/Cargo.lock');
         },),).toBe(true,);
         const versionSteps = steps.filter(function checksVersion(step: Step,): boolean {
           return (step.run ?? '').includes('check-program-version-line.ts');
@@ -225,31 +251,33 @@ await describe({
         expect(versionSteps.map(function expectedOf(step: Step,): string {
           return step.env?.EXPECTED_VERSION_LINE ?? '';
         },),).toEqual([
-          'monochromatic-browser-selector ${{ needs.detect.outputs.version }}',
-          'monochromatic-browser-selector-server ${{ needs.detect.outputs.version }}',
-          'monochromatic-browser-selector-file-pages-holder ${{ needs.detect.outputs.version }}',
+          `monochromatic-browser-selector \${{ needs.detect.outputs.version }}`,
+          `monochromatic-browser-selector-server \${{ needs.detect.outputs.version }}`,
+          `monochromatic-browser-selector-file-pages-holder \${{ needs.detect.outputs.version }}`,
         ],);
-        expect(steps.indexOf(notices),).toBeLessThan(steps.indexOf(packages),);
-        expect(steps.indexOf(packages),).toBeLessThan(steps.indexOf(checks),);
-        expect(build.steps?.some(function uploadsNotices(step: Step,): boolean {
-          return step.uses?.startsWith('actions/upload-artifact@',) === true
-            && step.with?.name === 'asset-third-party-licenses'
-            && step.with?.path === '${{ runner.temp }}/browser-selector-assets/browser-selector-${{ needs.detect.outputs.version }}-third-party-licenses.txt';
+        expect(steps.some(function uploadsNotices(step: Step,): boolean {
+          return (step.uses?.startsWith('actions/upload-artifact@',) === true)
+            && (step.with?.name === 'asset-third-party-licenses')
+            && (step.with?.path
+              === `\${{ runner.temp }}/browser-selector-assets/browser-selector-\${{ needs.detect.outputs.version }}-third-party-licenses.txt`);
         },),).toBe(true,);
       },
     },),
     it({
       name: 'writes the checksums of the three assets, compares both notices files, attests only a real release and publishes one pre-release',
-      fn: async function publish() {
-        const { jobs, } = await readReleaseWorkflow();
+      fn: async function publishes() {
+        const { workflow, } = await readReleaseWorkflow();
+        const jobs = workflow.jobs ?? {};
         const checksums = jobs.checksums ?? {};
         const sums = checksums.steps?.find(function writesSums(step: Step,): boolean {
           return (step.run ?? '').includes('write-release-checksums.ts');
         },);
-        expect(sums?.run,).toContain('"browser-selector-${VERSION}-linux-arm64.tar.gz"',);
-        expect(sums?.run,).toContain('"browser-selector-${VERSION}-linux-x64.tar.gz"',);
-        expect(sums?.run,).toContain('"browser-selector-${VERSION}-third-party-licenses.txt"',);
-        expect(sums?.env?.IDENTICAL_COPY,).toBe('notices-arm64/browser-selector-${{ needs.detect.outputs.version }}-third-party-licenses.txt',);
+        expect(sums?.run,).toContain(`"browser-selector-\${VERSION}-linux-arm64.tar.gz"`,);
+        expect(sums?.run,).toContain(`"browser-selector-\${VERSION}-linux-x64.tar.gz"`,);
+        expect(sums?.run,).toContain(`"browser-selector-\${VERSION}-third-party-licenses.txt"`,);
+        expect(sums?.env?.IDENTICAL_COPY,).toBe(
+          `notices-arm64/browser-selector-\${{ needs.detect.outputs.version }}-third-party-licenses.txt`,
+        );
         const attest = checksums.steps?.find(function attests(step: Step,): boolean {
           return (step.uses ?? '').startsWith('actions/attest-build-provenance@',);
         },);
@@ -262,23 +290,20 @@ await describe({
           return (step.run ?? '').includes('create-github-pre-release.ts');
         },);
         expect(notes,).toBeDefined();
-        expect(create?.env?.TITLE,).toBe('Browser Selector ${{ needs.detect.outputs.version }} (pre-release)',);
+        expect(create?.env?.TITLE,).toBe(
+          `Browser Selector \${{ needs.detect.outputs.version }} (pre-release)`,
+        );
       },
     },),
     it({
       name: 'gives each job the model\'s time limit and says no run of this workflow exists yet',
       fn: async function limits() {
-        const { jobs, text, } = await readReleaseWorkflow();
-        expect(Object.fromEntries(Object.entries(jobs,)
-          .map(function limitOf([id, job,]: readonly [
-            string,
-            Job
-          ],): readonly [
-            string,
-            unknown
-          ] {
-            return [id, job['timeout-minutes'],];
-          },),),).toStrictEqual({
+        const { workflow, text, } = await readReleaseWorkflow();
+        const jobLimits: Record<string, unknown> = {};
+        for (const [id, job] of Object.entries(workflow.jobs ?? {},)) {
+          jobLimits[id] = job['timeout-minutes'];
+        }
+        expect(jobLimits,).toStrictEqual({
           detect: 10,
           tests: 120,
           build: 120,

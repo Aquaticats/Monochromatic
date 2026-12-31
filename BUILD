@@ -6608,6 +6608,8 @@ files(
         "package/audio-file-facts/core-rust/Cargo.toml",
         "package/audio-file-facts/core-rust/src/*",
         "package/before-enter/cli/BUILD",
+        "package/browser-selector/desktop-app/Cargo.lock",
+        "package/browser-selector/desktop-app/Cargo.toml",
         "package/browserslist/core-rust/BUILD",
         "package/cargo-shadow/cli/BUILD",
         "package/catalog-specifier/core-rust/BUILD",
