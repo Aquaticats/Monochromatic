@@ -17,6 +17,8 @@ fn basename_text_matches_the_captured_directory_spellings() {
         ("/repo/package/", "package"),
         ("/repo/package", "package"),
         ("/", ""),
+        ("//", ""),
+        (".", "."),
         ("", ""),
     ] {
         assert_eq!(basename_text(directory), expected, "{directory:?}");

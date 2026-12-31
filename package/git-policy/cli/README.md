@@ -12932,10 +12932,10 @@ with no `podman tag` by hand.
 The gate image is the one the last `native.test.container` built,
 `localhost/git-policy-native-test:<tag>` with the tag from `GIT_POLICY_NATIVE_IMAGE_TAG`,
 or `development` when that variable is not set in the launcher's shell
-(`gate_image_tag_of` in
-`package/git-policy/cli.container-tests/src/gate_manifest_image_tag.rs` and `remote_verdict_program_bounds.rs`,
-and `gate_image_tag_of` in `package/git-policy/cli.mutation/src/git_campaign_inputs_gate_image_tag.rs`,
-which the mutation tasks and their launcher use,
+(`gate_image_tag_of` and `gate_image_tag_of_value` in
+`package/git-policy/cli.container-tests/src/gate_manifest_image_tag.rs`,
+which the rented gate program,
+the mutation tasks and their launcher import,
 so they name one image).
 To make the tags from another gate image,
 pass `--from-tag <tag>` after the `--`:

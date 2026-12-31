@@ -22,6 +22,17 @@
 /// ```
 use monochromatic_fs_path::join;
 
+/// What:
+///  `basename` takes the last component of a path as Node's `path.posix.basename` does.
+/// Why:
+///  The guest script host paths take a host file's last component as Node spells it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { basename } from 'monochromatic-fs-path';
+/// ```
+use monochromatic_fs_path::basename;
+
 /// Join parts with POSIX `node:path` rules.
 ///
 /// Empty parts are ignored,
@@ -73,12 +84,5 @@ pub fn join_posix(parts: &[String]) -> String {
 /// posix.basename(value);
 /// ```
 pub fn basename_posix(value: &str) -> String {
-    let trimmed: &str = value.trim_end_matches('/');
-    if trimmed.is_empty() {
-        return String::new();
-    }
-    match trimmed.rsplit_once('/') {
-        Some((_, name)) => return name.to_owned(),
-        None => return trimmed.to_owned(),
-    }
+    return basename(value).to_owned();
 }

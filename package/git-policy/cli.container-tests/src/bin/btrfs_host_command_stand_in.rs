@@ -16,6 +16,8 @@
 //! process.exitCode = scenario.exitCode ?? 0;
 //! ```
 
+/// Import the shared stand-in call recorder.
+use git_policy_cli_container_tests::stand_in_program_calls_and_answers::append_record_line;
 /// Import rustix process calls for a fixture that ends by signal.
 ///
 /// What:
@@ -62,7 +64,6 @@ use serde::Deserialize;
 /// import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 /// ```
 use std::fs::{
-    OpenOptions,
     read_to_string,
     write,
 };
@@ -94,7 +95,11 @@ use std::io::{
 /// ```ts
 /// const scenarioPath = process.env.BTRFS_HOST_COMMAND_STAND_IN_SCENARIO;
 /// ```
-use std::path::PathBuf;
+/// Import both path types for the scenario and call files.
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Import `ExitCode` for the stand-in status.
 ///
 /// What:
@@ -352,76 +357,17 @@ fn signal_of_name(name: &str) -> Option<Signal> {
 
 /// Append one JSON array of the argument words when the call file is named.
 ///
-/// What:
-///  returns `Result<(), String>` so a failed record can end the helper;
-///  the sibling ignoring the error would let a fixture pass without its call record.
-/// Why:
-///  the captured corpus checks the exact argument words the wrapper passed.
-///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// appendFileSync(callsPath, JSON.stringify(process.argv.slice(2)) + '\n');
+/// if (process.env.BTRFS_HOST_COMMAND_STAND_IN_CALLS) appendFileSync(callsPath, JSON.stringify(process.argv.slice(2)) + '\n');
 /// ```
 fn record_call() -> Result<(), String> {
-    // What: read the optional call file path.
-    // Why:  a test that does not compare calls leaves the variable unset.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const callsPath = process.env.BTRFS_HOST_COMMAND_STAND_IN_CALLS;
-    // ```
     let calls_path: String = match std::env::var("BTRFS_HOST_COMMAND_STAND_IN_CALLS") {
         Ok(text) => text,
-        Err(_) => return Ok(()),
+        Err(_error) => return Ok(()),
     };
-    // What: collect every word after this program's own path.
-    // Why:  Node's process.argv.slice(2) excludes the runtime and script names.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const args = process.argv.slice(2);
-    // ```
     let argument_words: Vec<String> = std::env::args().skip(1).collect();
-    // What: serialize the array as one JSON line.
-    // Why:  the test parses one call per line.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const line = JSON.stringify(args) + '\n';
-    // ```
-    let line: String = match serde_json::to_string(&argument_words) {
-        Ok(text) => text,
-        Err(error) => return Err(error.to_string()),
-    };
-    // What: open the call file for append, creating it when absent.
-    // Why:  several stand-in runs can append to the same case record.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // appendFileSync(callsPath, line);
-    // ```
-    let mut file = match OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(calls_path)
-    {
-        Ok(file) => file,
-        Err(error) => return Err(error.to_string()),
-    };
-    // What: write the JSON line and its newline.
-    // Why:  each line is one complete JSON document.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // file.writeSync(line); file.writeSync('\n');
-    // ```
-    if let Err(error) = file
-        .write_all(line.as_bytes())
-        .and_then(|_| return file.write_all(b"\n"))
-    {
-        return Err(error.to_string());
-    }
-    return Ok(());
+    return append_record_line(Path::new(calls_path.as_str()), &argument_words);
 }
 
 /// Write one scenario step to its chosen stream.

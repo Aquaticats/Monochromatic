@@ -1,5 +1,10 @@
 //! Inert native stand-in for the ZFS doctor reference cases and CLI tests.
 
+/// Import the shared stand-in call recorder and invoked name reader.
+use git_policy_cli_container_tests::stand_in_program_calls_and_answers::{
+    append_record_line,
+    invoked_program_name,
+};
 /// Import the serde derives that read the answers file and write call records.
 ///
 /// What:
@@ -32,22 +37,19 @@ use std::collections::BTreeMap;
 /// Import the filesystem calls the stand-in makes for its state and answers.
 ///
 /// What:
-///     `OpenOptions` opens the call log with create and append flags,
 ///     `create_dir_all` makes a folder and its parents,
 ///     `read_to_string` reads a whole text file,
 ///     `set_permissions` sets permission bits,
 ///     and `write` writes a whole new file;
 ///     their sibling `fs::write` would overwrite the call log on every call.
 /// Why:
-///     the stand-in appends its call log,
-///     reads its answers and writes owner-only files.
+///     the stand-in reads its answers and writes owner-only files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { appendFileSync, chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+/// import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 /// ```
 use std::fs::{
-    OpenOptions,
     create_dir_all,
     read_to_string,
     set_permissions,
@@ -342,16 +344,8 @@ fn record_call(
         args: arguments,
         env: selected_environment(),
     };
-    let serialized: String =
-        serde_json::to_string(&record).map_err(|error| return error.to_string())?;
-    let mut file = OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(calls_path)
-        .map_err(|error| return format!("calls file cannot be opened: {error}"))?;
-    return file
-        .write_all(format!("{serialized}\n").as_bytes())
-        .map_err(|error| return format!("calls file cannot be written: {error}"));
+    return append_record_line(calls_path, &record)
+        .map_err(|error| return format!("calls file cannot be opened or written: {error}"));
 }
 
 /// Write one file with owner-only permissions,
@@ -493,21 +487,11 @@ fn give_answer(answer: &StandInAnswer) -> Result<ExitCode, String> {
 /// function invokedProgramAndArguments(): [string, string[]]
 /// ```
 fn invoked_program_and_arguments() -> (String, Vec<String>) {
-    let words: Vec<String> = std::env::args_os()
+    let program: String = invoked_program_name();
+    let arguments: Vec<String> = std::env::args_os()
+        .skip(1)
         .map(|word| return word.to_string_lossy().into_owned())
         .collect();
-    let program: String = match words.first() {
-        Some(first) => match PathBuf::from(first).file_name() {
-            Some(name) => name.to_string_lossy().into_owned(),
-            None => first.clone(),
-        },
-        None => String::new(),
-    };
-    let arguments: Vec<String> = if words.len() > 1 {
-        words[1..].to_vec()
-    } else {
-        Vec::new()
-    };
     return (program, arguments);
 }
 

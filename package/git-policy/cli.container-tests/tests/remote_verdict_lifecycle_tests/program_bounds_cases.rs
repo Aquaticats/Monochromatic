@@ -5,6 +5,8 @@ use std::path::PathBuf;
 
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight::DiskWeightOptions;
 
+/// Import the shared gate image tag reader.
+use git_policy_cli_container_tests::gate_manifest_image_tag::gate_image_tag_of_value as gate_image_tag_of;
 use git_policy_cli_container_tests::remote_prepare_machine_constants::RENTED_BTRFS_ROOT;
 use git_policy_cli_container_tests::remote_verdict_program_bounds::{
     clippy_toolchain_arguments,
@@ -12,7 +14,6 @@ use git_policy_cli_container_tests::remote_verdict_program_bounds::{
     container_bounds_of,
     fixture_root_arguments,
     gate_container_arguments_of,
-    gate_image_tag_of,
     rented_machine_processor_count,
 };
 use git_policy_cli_container_tests::remote_verdict_program_operations::{

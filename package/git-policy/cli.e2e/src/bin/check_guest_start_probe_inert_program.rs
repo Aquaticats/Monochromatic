@@ -3,6 +3,16 @@
 //! Why:
 //! tests exercise real command construction and logs without a guest.
 
+/// What:
+///  `basename` takes the last component of a path as Node's `path.posix.basename` does.
+/// Why:
+///  The stand-in decides its role and control file from the invocation word's last component.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { posix } from 'node:path'; posix.basename(value);
+/// ```
+use monochromatic_fs_path::basename;
 /// Import the filesystem calls the stand-in makes for its controls and traces.
 ///
 /// What:
@@ -46,10 +56,9 @@ use std::io::Write;
 /// chmodSync(path, 0o644);
 /// ```
 use std::os::unix::fs::PermissionsExt;
-/// Import the borrowed and owned path types.
+/// Import the owned path type.
 ///
 /// What:
-///     `Path` is a borrowed filesystem path and `PathBuf` its owned sibling;
 ///     `PathBuf` holds the joined control file paths the stand-in returns.
 /// Why:
 ///     the stand-in joins a controls folder with a file name and reads it back.
@@ -58,10 +67,7 @@ use std::os::unix::fs::PermissionsExt;
 /// ```ts
 /// import { join } from 'node:path';
 /// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 /// Import the function that ends the process with a status code.
 ///
 /// What:
@@ -75,26 +81,6 @@ use std::path::{
 /// process.exit(code);
 /// ```
 use std::process::exit;
-
-/// The file name of one invocation word.
-///
-/// What:
-///     takes the last path segment of the word,
-///     or the whole word when it has none;
-///     its sibling the standard library's file name would return nothing for a trailing slash.
-/// Why:
-///     the stand-in decides its role from the program name it was invoked under.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function basename(value: string): string { return path.basename(value); }
-/// ```
-fn basename(value: &str) -> String {
-    return Path::new(value)
-        .file_name()
-        .map(|name| return name.to_string_lossy().into_owned())
-        .unwrap_or_else(|| return value.to_owned());
-}
 
 /// Escape one word for the hand-built JSON trace line.
 ///
@@ -394,7 +380,7 @@ fn handle_mvm(args: &[String]) {
     if subcommand == "pull" {
         let source: String = args.get(at + 2).cloned().unwrap_or_default();
         let destination: String = args.get(at + 3).cloned().unwrap_or_default();
-        let base: String = basename(source.as_str());
+        let base: String = basename(source.as_str()).to_owned();
         let status: i32 = control_status(
             format!("pull-{base}.status").as_str(),
             control_status("pull.status", 0),
@@ -427,14 +413,14 @@ fn handle_mvm(args: &[String]) {
     }
     let last: String = after.last().cloned().unwrap_or_default();
     if last.ends_with(".launch.sh") {
-        let base: String = basename(last.as_str());
+        let base: String = basename(last.as_str()).to_owned();
         let log: &str = base.strip_suffix(".launch.sh").unwrap_or(&base);
         exit(control_status(format!("{log}.launcher-status").as_str(), 0));
     }
     if after.iter().any(|word| return word == "tail")
         && after.iter().any(|word| return word == "--lines=1")
     {
-        let base: String = basename(last.as_str());
+        let base: String = basename(last.as_str()).to_owned();
         if let Some(text) = control_text(base.as_str()) {
             println!("{}", last_line(text.as_str()));
             exit(0);
@@ -444,7 +430,7 @@ fn handle_mvm(args: &[String]) {
     if after.iter().any(|word| return word == "test")
         && after.iter().any(|word| return word == "-e")
     {
-        let base: String = basename(last.as_str());
+        let base: String = basename(last.as_str()).to_owned();
         exit(control_status(format!("{base}.test").as_str(), 1));
     }
     if after.iter().any(|word| return word == "install")
@@ -541,7 +527,8 @@ fn main() {
         args.first()
             .map(|value| return value.as_str())
             .unwrap_or(""),
-    );
+    )
+    .to_owned();
     let rest: &[String] = if args.is_empty() {
         &args[..]
     } else {

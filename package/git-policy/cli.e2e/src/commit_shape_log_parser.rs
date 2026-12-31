@@ -12,17 +12,6 @@
 //! ```
 
 /// What:
-///  `fmt` supplies the `Display` trait implementations for this module's error and count types.
-/// Why:
-///  Errors and values can be printed in test diagnostics without a separate helper.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // No import needed: toString is built in.
-/// ```
-use std::fmt;
-
-/// What:
 ///  `Serialize` and `Serializer` from serde write the parsed records in the fixture JSON shape.
 /// Why:
 ///  The TypeScript captured `JSON.stringify` outputs are the durable oracle,
@@ -230,102 +219,23 @@ pub struct ParsedCommit {
     pub changes: Vec<ParsedChange>,
 }
 
-/// What:
-///  Git log text did not match the expected `--raw --numstat -z` layout.
-/// Why:
-///  Malformed,
-///  truncated or unpaired records must be refused rather than silently dropped.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class CommitShapeLogError extends Error {}
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct CommitShapeLogError {
-    /// The reason and offending token text.
-    message: String,
-}
-
-/// What:
-///  Build and describe a parser rejection.
-/// Why:
-///  Fixtures pin the error name and message,
-///  so construction and access stay in one type.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// new CommitShapeLogError(message);
-/// ```
-impl CommitShapeLogError {
+git_policy_cli_container_tests::message_only_error!(
+    /// Git log text did not match the expected `--raw --numstat -z` layout.
+    ///
     /// What:
-    ///  Create a rejection carrying its message.
+    ///  Malformed,
+    ///  truncated or unpaired records are refused rather than silently dropped.
     /// Why:
-    ///  The parser's internal helpers return this error with token context.
+    ///  Every rejection names the offending token the parser read.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// function error(message: string): CommitShapeLogError { return new CommitShapeLogError(message); }
+    /// class CommitShapeLogError extends Error {}
     /// ```
-    fn new(message: String) -> CommitShapeLogError {
-        return CommitShapeLogError {
-            message,
-        };
-    }
-
-    /// What:
-    ///  The error name captured by the TypeScript fixtures.
-    /// Why:
-    ///  Comparison tests and the CLI print the same name as Node raised.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// return error.name;
-    /// ```
-    pub fn name(&self) -> &'static str {
-        return "CommitShapeLogError";
-    }
-
-    /// What:
-    ///  The error message captured by the TypeScript fixtures.
-    /// Why:
-    ///  The parser tests compare it byte for byte with each rejection fixture.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// return error.message;
-    /// ```
-    pub fn message(&self) -> &str {
-        return &self.message;
-    }
-}
-
-/// What:
-///  Print only the rejection message.
-/// Why:
-///  The CLI adds the error name beside it,
-///  matching the fixture split into `name` and `message`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// String(error);
-/// ```
-impl fmt::Display for CommitShapeLogError {
-    /// What:
-    ///  Write the stored reason.
-    /// Why:
-    ///  `Error` displays use the message field.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// write(this.message);
-    /// ```
-    fn fmt(
-        &self,
-        formatter: &mut fmt::Formatter<'_>,
-    ) -> fmt::Result {
-        return formatter.write_str(&self.message);
-    }
-}
+    CommitShapeLogError,
+    "CommitShapeLogError",
+    private constructor
+);
 
 /// What:
 ///  The five fields of one raw record header before paths are read.

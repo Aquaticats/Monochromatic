@@ -22,18 +22,6 @@
 /// ```
 use std::collections::BTreeMap;
 
-/// Import the standard formatting traits used to render the command error.
-/// What:
-///     `Display` writes the message and `Error` marks the type as a thrown error.
-/// Why:
-///     The TypeScript class extends `Error` and prints its message through `String(error)`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class FixtureCommandError extends Error {}
-/// ```
-use std::fmt;
-
 /// Import the path types used for the program and working directory.
 /// What:
 ///     `Path` borrows a filesystem path and `PathBuf` owns one.
@@ -81,113 +69,28 @@ pub struct CommandSpec {
     pub input: Option<String>,
 }
 
-/// What:
-///  The failure of a fixture command,
-///  carrying the exact message the TypeScript class prints.
-/// Why:
-///  Captured failure cases compare the message byte for byte,
-///  including the command text and captured streams.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export class FixtureCommandError extends Error {
-///   constructor(message: string) {
-///     super(message);
-///     this.name = 'FixtureCommandError';
-///   }
-/// }
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct FixtureCommandError {
-    /// The message text the TypeScript error carries.
-    message: String,
-}
-
-/// Methods for building and reading a fixture command error.
-impl FixtureCommandError {
+git_policy_cli_container_tests::message_only_error!(
+    /// The failure of a fixture command,
+    /// carrying the exact message the TypeScript class prints.
+    ///
     /// What:
-    ///  Create a fixture command error with one message.
+    ///  Captured failure cases compare the message byte for byte,
+    ///  including the command text and captured streams.
     /// Why:
-    ///  The boundary functions build the captured message and then return it as text.
+    ///  The boundary functions report every refused start or exit as this class.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// new FixtureCommandError(message);
+    /// export class FixtureCommandError extends Error {
+    ///   constructor(message: string) {
+    ///     super(message);
+    ///     this.name = 'FixtureCommandError';
+    ///   }
+    /// }
     /// ```
-    pub fn new(message: String) -> FixtureCommandError {
-        return FixtureCommandError {
-            message,
-        };
-    }
-
-    /// What:
-    ///  Return the TypeScript error class name.
-    /// Why:
-    ///  Captured rejected cases name `FixtureCommandError` beside the message.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// error.name // 'FixtureCommandError'
-    /// ```
-    pub fn name(&self) -> &'static str {
-        return "FixtureCommandError";
-    }
-
-    /// What:
-    ///  Borrow the error message.
-    /// Why:
-    ///  Tests and callers compare the text without copying it first.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// error.message
-    /// ```
-    pub fn message(&self) -> &str {
-        return self.message.as_str();
-    }
-}
-
-/// Render a fixture command error as its message.
-/// What:
-///  Write only the stored message,
-///  as `Error` display does.
-/// Why:
-///  The boundary error type is `String`,
-/// so conversion through `to_string()` yields the captured text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// String(error);
-/// ```
-impl fmt::Display for FixtureCommandError {
-    /// What:
-    ///  Write the stored message into the formatter.
-    /// Why:
-    ///   `Display` is what `toString()` and `String(error)` use.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// formatter.write(this.message);
-    /// ```
-    fn fmt(
-        &self,
-        formatter: &mut fmt::Formatter<'_>,
-    ) -> fmt::Result {
-        return formatter.write_str(self.message.as_str());
-    }
-}
-
-/// Mark the fixture command error as a standard error value.
-/// What:
-///  Implement `std::error::Error` for the message holder.
-/// Why:
-///  Rust callers can carry the error through error traits while the boundary still returns `String`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// error instanceof Error
-/// ```
-impl std::error::Error for FixtureCommandError {}
+    FixtureCommandError,
+    "FixtureCommandError"
+);
 
 /// What:
 ///  Build the error text for a child that could not be started.

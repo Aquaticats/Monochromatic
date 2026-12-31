@@ -52,19 +52,6 @@ use serde::{
     Deserialize,
     Serialize,
 };
-/// Import the formatting trait for the custom edit rejection.
-/// What:
-///     `std::fmt::Display` lets the error print its message through formatting,
-///     a sibling of `Debug` which prints the struct fields.
-/// Why:
-///     Callers and tests compare the displayed rejection text with the Node `RangeError` message.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Error.message is printed by String(error).
-/// ```
-use std::fmt;
-
 /// What:
 ///  Repository path of the shared file.
 /// Why:
@@ -252,23 +239,28 @@ pub struct AdjacentEditContent {
     pub second: String,
 }
 
-/// What:
-///  Rejection raised when a line edit names an index outside the line list.
-/// Why:
-///  JavaScript `Array.prototype.with` throws a `RangeError` for an invalid index,
-///  and the port keeps that refusal as a value instead of panicking.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class RangeError extends Error {}
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct AdjacentEditError {
-    /// Exact rejection message the TypeScript operation throws.
-    message: String,
-}
+git_policy_cli_container_tests::message_only_error!(
+    /// Rejection raised when a line edit names an index outside the line list.
+    ///
+    /// What:
+    ///  JavaScript `Array.prototype.with` throws a `RangeError` for an invalid index,
+    ///  and the port keeps that refusal as a value instead of panicking.
+    /// Why:
+    ///  The edit functions return the refusal so the scenario reports the invalid index.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// class RangeError extends Error {}
+    /// ```
+    AdjacentEditError,
+    "RangeError",
+    private constructor
+);
 
-/// Methods for building and describing an edit rejection.
+/// What:
+///  Build the captured `RangeError` for one invalid line index.
+/// Why:
+///  The message prints the original index through JavaScript number spelling.
 impl AdjacentEditError {
     /// What:
     ///  Build the captured `RangeError` for one invalid line index.
@@ -295,97 +287,9 @@ impl AdjacentEditError {
         // ```ts
         // return new RangeError(`Invalid index : ${indexText}`);
         // ```
-        return Self {
-            message: format!("Invalid index : {index_text}"),
-        };
-    }
-
-    /// What:
-    ///  Return the error name captured from Node.
-    /// Why:
-    ///  Test comparisons pin both the `RangeError` name and the message.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// error.name // 'RangeError'
-    /// ```
-    pub fn name(&self) -> &'static str {
-        // What: Return the captured error class name.
-        // Why: The fixture records `RangeError` for every invalid index.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return 'RangeError';
-        // ```
-        return "RangeError";
-    }
-
-    /// What:
-    ///  Borrow the rejection message.
-    /// Why:
-    ///  Fixture checks compare the exact text without moving the error.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// error.message
-    /// ```
-    pub fn message(&self) -> &str {
-        // What: Borrow the stored message text.
-        // Why: The caller only reads it for comparison.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return this.message;
-        // ```
-        return self.message.as_str();
+        return Self::new(format!("Invalid index : {index_text}"));
     }
 }
-
-/// What:
-///  Print the rejection message alone.
-/// Why:
-///  `Display` matches how JavaScript prints an Error's message,
-///  while the name stays available through `name`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// String(error)
-/// ```
-impl fmt::Display for AdjacentEditError {
-    /// What:
-    ///  Write the stored rejection message.
-    /// Why:
-    ///  Formatting an error uses its message field.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// write(error.message);
-    /// ```
-    fn fmt(
-        &self,
-        formatter: &mut fmt::Formatter<'_>,
-    ) -> fmt::Result {
-        // What: Delegate text writing to the formatter.
-        // Why: The message is already owned text.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return formatter.write_str(this.message);
-        // ```
-        return formatter.write_str(self.message.as_str());
-    }
-}
-
-/// What:
-///  Mark the edit rejection as a standard error type.
-/// Why:
-///  Callers can propagate it through `Box<dyn Error>` and `?` like other crate errors.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// RangeError extends Error
-/// ```
-impl std::error::Error for AdjacentEditError {}
 
 /// What:
 ///  Resolve one `Array.prototype.with` index against the line count.

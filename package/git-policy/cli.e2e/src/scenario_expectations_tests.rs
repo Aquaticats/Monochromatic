@@ -51,7 +51,7 @@ use self::test_repository::materialize_scenario;
 /// import { ScenarioExpectationRealGitReads } from './scenario-expectations-reads.ts';
 /// ```
 use self::test_reads::ScenarioExpectationRealGitReads;
-use crate::git_not_a_repository_sentence::normalize_git_not_a_repository_sentence;
+use git_policy_cli_container_tests::git_not_a_repository_sentence::normalize_git_not_a_repository_sentence;
 
 /// Import the expectation entry under test.
 /// What:

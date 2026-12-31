@@ -266,7 +266,7 @@ pub fn run_gate_live_build(
     print: &mut dyn FnMut(&str),
     observe_context: &mut dyn FnMut(&Path),
 ) -> Result<GateLiveBuildOutcome, GateLiveBuildError> {
-    let image_tag: String = gate_image_tag_of(input.tag_environment);
+    let image_tag: String = gate_image_tag_of(input.tag_environment).to_owned();
     let test_image: String = format!("{NATIVE_TEST_IMAGE_REPOSITORY}:{image_tag}");
     let names_before_build: Vec<ImageName> =
         local_gate_live_image_names(input.podman_program, input.environment)?;

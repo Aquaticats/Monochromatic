@@ -47,27 +47,15 @@ use serde_json::Value;
 /// ```
 use std::collections::BTreeMap;
 
-/// Import filesystem and standard I/O operations.
-/// What:
-///     `OpenOptions` appends call records,
-///     `read_to_string` reads the answers file,
-///     and `Write` writes calls and streams.
-/// Why:
-///     The stand-ins answer and record without spawning any real tool.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { appendFileSync, readFileSync } from 'node:fs';
-/// ```
-use std::fs::{
-    OpenOptions,
-    read_to_string,
-};
+/// Import the file reader that loads the answers file.
+use std::fs::read_to_string;
 use std::io::{
     self,
     Write,
 };
 
+/// Import the shared stand-in call recorder.
+use git_policy_cli_container_tests::stand_in_program_calls_and_answers::append_record_line;
 /// Import the borrowed path type.
 /// What:
 ///     `Path` begins the optional answer-file path.
@@ -253,25 +241,8 @@ pub(crate) fn read_answers() -> Result<Value, String> {
 /// ```
 pub(crate) fn record_call(call: &RecordedCall) -> Result<(), String> {
     let calls_path: PathBuf = PathBuf::from(required_environment("CAPTURE_CALLS")?);
-    let serialized: String = match serde_json::to_string(call) {
-        Ok(text) => text,
-        Err(error) => return Err(format!("the call record could not be written: {error}")),
-    };
-    let mut file = match OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(calls_path.as_path())
-    {
-        Ok(opened) => opened,
-        Err(error) => return Err(format!("the calls file could not be opened: {error}")),
-    };
-    if let Err(error) = file.write_all(serialized.as_bytes()) {
-        return Err(format!("the calls file could not be written: {error}"));
-    }
-    if let Err(error) = file.write_all(b"\n") {
-        return Err(format!("the calls file could not be written: {error}"));
-    }
-    return Ok(());
+    return append_record_line(calls_path.as_path(), call)
+        .map_err(|error| return format!("the calls file could not be written: {error}"));
 }
 
 /// What:

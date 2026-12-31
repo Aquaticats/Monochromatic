@@ -122,8 +122,16 @@ fn run_container(
         let _written: std::io::Result<()> = fs::write(cid_path, format!("{id}\n"));
         write_marker("suite-run");
         if let Some(live) = scenario.get("suiteLive") {
-            write_live(std::io::stdout(), text_of(live.get("stdout")).as_str());
-            write_live(std::io::stderr(), text_of(live.get("stderr")).as_str());
+            write_live(
+                std::io::stdout(),
+                text_of(live.get("stdout")).as_str(),
+                false,
+            );
+            write_live(
+                std::io::stderr(),
+                text_of(live.get("stderr")).as_str(),
+                false,
+            );
         }
         if let Some(release) = scenario
             .get("suiteLiveReleaseFile")

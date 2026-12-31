@@ -12,8 +12,17 @@
 //! processLabelOf({ argv }); // 'node -e' or 'mod::tests::name'
 //! ```
 
-/// Import path types for taking the program's basename.
-use std::path::Path;
+/// What:
+///  `basename` takes the last component of a path as Node's `path.posix.basename` does.
+/// Why:
+///  A program path's label is its last component with Node's trailing-slash and dot rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { posix } from 'node:path';
+/// posix.basename(program);
+/// ```
+use monochromatic_fs_path::basename;
 
 /// The exact-filter flag nextest starts one test with.
 ///
@@ -22,28 +31,6 @@ use std::path::Path;
 /// const exactFilterFlag = '--exact';
 /// ```
 const EXACT_FILTER_FLAG: &str = "--exact";
-
-/// The basename of a program path,
-/// answering empty text when no last component exists.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// path.basename(program)
-/// ```
-fn basename(program: &str) -> String {
-    let path: &Path = Path::new(program);
-    let last: Option<&std::ffi::OsStr> = path.file_name();
-    let named: &std::ffi::OsStr = match last {
-        Some(found) => found,
-        None => {
-            if program == "/" || program.is_empty() {
-                return String::new();
-            }
-            return program.to_string();
-        }
-    };
-    return named.to_string_lossy().into_owned();
-}
 
 /// The label of one process from its own argument array.
 ///
@@ -64,7 +51,7 @@ pub fn process_label_of(argv: &[String]) -> Option<String> {
         return next_argument.map(|found| return found.clone());
     }
     let program: &String = argv.first()?;
-    let program_name: String = basename(program);
+    let program_name: String = basename(program.as_str()).to_owned();
     let first: &String = match argv.get(1) {
         Some(found) => found,
         None => return Some(program_name),

@@ -54,10 +54,14 @@ pub const GATE_IMAGE_TAG_VARIABLE: &str = "GIT_POLICY_NATIVE_IMAGE_TAG";
 pub const DEFAULT_GATE_IMAGE_TAG: &str = "development";
 
 /// What:
-///  `gate_image_tag_of(environment)` returns the tag the last gate built.
+///  `gate_image_tag_of(environment)` returns the tag the last gate built,
+///  borrowed from the environment map or the default tag constant.
+///  `environment` borrows the ordered map (sibling `HashMap` has no stable order),
+///  and `&str` borrows the answer (sibling `String` would copy it on every call).
 /// Why:
 ///  The gate,
-///  the campaign task and the launcher all name the same image tag.
+///  the campaign task and the launcher all name the same image tag,
+///  and the campaign's image record borrows it from the environment it was given.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -65,21 +69,44 @@ pub const DEFAULT_GATE_IMAGE_TAG: &str = "development";
 ///   return environment[gateImageTagVariable] ?? defaultGateImageTag;
 /// }
 /// ```
-pub fn gate_image_tag_of(environment: &BTreeMap<String, String>) -> String {
-    // What: `value` is the environment's tag text when the variable is present.
+pub fn gate_image_tag_of(environment: &BTreeMap<String, String>) -> &str {
+    // What: `environment.get(GATE_IMAGE_TAG_VARIABLE)` reads the optional tag text and `.map(String::as_str)` borrows it.
     // Why:
-    //  `??` treats only an unset variable as absent,
+    //  `??` treats only an absent value as absent,
     //  so an explicitly empty value stays empty.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const value = environment[gateImageTagVariable];
+    // return gateImageTagOfValue(environment[gateImageTagVariable]);
     // ```
-    let value: Option<&String> = environment.get(GATE_IMAGE_TAG_VARIABLE);
-    return match value {
-        Some(tag) => tag.clone(),
-        None => DEFAULT_GATE_IMAGE_TAG.to_string(),
-    };
+    return gate_image_tag_of_value(environment.get(GATE_IMAGE_TAG_VARIABLE).map(String::as_str));
+}
+
+/// What:
+///  `gate_image_tag_of_value(environment_value)` returns an optional tag value or the default tag.
+///  `environment_value` borrows the optional tag text (sibling `String` would own a copy),
+///  and `&str` borrows the answer (sibling `String` would copy it on every call).
+/// Why:
+///  The rented gate program receives its tag as an optional environment value rather than a map,
+///  and still names the same tag as the launcher and the campaign.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gateImageTagOfValue(environmentValue: string | undefined): string {
+///   return environmentValue ?? defaultGateImageTag;
+/// }
+/// ```
+pub fn gate_image_tag_of_value(environment_value: Option<&str>) -> &str {
+    // What: `environment_value.unwrap_or(DEFAULT_GATE_IMAGE_TAG)` borrows the tag text when present and the default otherwise.
+    // Why:
+    //  `??` treats only an absent value as absent,
+    //  so an explicitly empty value stays empty.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return environmentValue ?? defaultGateImageTag;
+    // ```
+    return environment_value.unwrap_or(DEFAULT_GATE_IMAGE_TAG);
 }
 
 /// What:
@@ -100,7 +127,7 @@ pub fn gate_image_tag_of(environment: &BTreeMap<String, String>) -> String {
 /// }
 /// ```
 pub fn launcher_image_arguments(environment: &BTreeMap<String, String>) -> Vec<String> {
-    // What: `tag` is the selected gate image tag.
+    // What: `tag` is the selected gate image tag, copied out because the returned list owns its words.
     // Why:
     //  The `--from-tag` option carries this value.
     //
@@ -108,7 +135,7 @@ pub fn launcher_image_arguments(environment: &BTreeMap<String, String>) -> Vec<S
     // ```ts
     // const tag = gateImageTagOf(environment);
     // ```
-    let tag: String = gate_image_tag_of(environment);
+    let tag: String = gate_image_tag_of(environment).to_owned();
     // What: `vec![...]` builds the ordered launcher option list.
     // Why:
     //  The launcher reads the repository option before the tag option.

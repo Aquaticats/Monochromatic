@@ -14,6 +14,8 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `basename.rs`:
+//!   the last component of one path after trailing slashes drop.
 //! - `normalize.rs`:
 //!   one path with `.` and `..` folded and repeated separators collapsed.
 //! - `join.rs`:
@@ -26,11 +28,25 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // index.ts
+//! export * from './basename.ts';
 //! export * from './normalize.ts';
 //! export * from './join.ts';
 //! export * from './resolve.ts';
 //! export * from './relative.ts';
 //! ```
+
+/// What:
+///  `basename` takes the last component of a path as Node's `path.posix.basename` does.
+/// Why:
+///  A trailing slash drops,
+///  a root or empty path answers empty text,
+///  and `.` and `..` stay a name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import * as basename from './basename.ts';
+/// ```
+pub mod basename;
 
 /// What:
 ///  `normalize` and `normalize_bytes` fold repeated separators and dot segments.
@@ -75,6 +91,17 @@ pub mod resolve;
 /// // import * as relative from './relative.ts';
 /// ```
 pub mod relative;
+
+/// What:
+///  `basename` takes the last component of one path as `path.posix.basename` does.
+/// Why:
+///  Callers naming a file inside its folder get Node's trailing-slash and `..` answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { basename } from './basename.ts';
+/// ```
+pub use basename::basename;
 
 /// What:
 ///  `normalize` folds one text path the way `path.posix.normalize` does.

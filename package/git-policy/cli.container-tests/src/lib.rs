@@ -82,6 +82,19 @@ pub(crate) mod gate_proof_evidence;
 mod gate_profile_ordered_json_reading;
 
 /// What:
+///  The one definition of the error types that hold only a sentence.
+/// Why:
+///  The gate,
+///  rented-machine and source-move readers of this package and of `cli.e2e`
+///  report a class name beside one refusal sentence in the same shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // class Refusal extends Error { override name = 'Refusal'; }
+/// ```
+mod message_only_error;
+
+/// What:
 ///  ECMAScript whitespace,
 ///  number parsing and number text helpers used by the gate readers.
 /// Why:
@@ -91,7 +104,7 @@ mod gate_profile_ordered_json_reading;
 /// ```ts
 /// // text.trim(); Number(word); Number.isSafeInteger(value); String(number);
 /// ```
-pub(crate) mod rented_options_javascript_text;
+pub mod rented_options_javascript_text;
 
 /// What:
 ///  Unit controls for JavaScript text rules,
