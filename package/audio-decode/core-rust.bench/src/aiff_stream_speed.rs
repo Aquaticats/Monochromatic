@@ -358,7 +358,15 @@ enum ResultOfRead {
     /// ```ts
     /// { kind: "First"; samples: number[] }
     /// ```
-    First(Vec<f32>),
+    First(
+        /// What:
+        ///      owns the first decoded interleaved sample block.
+        ///     Its sibling  would borrow a decoder buffer that no longer exists after the call.
+        /// Why:
+        ///     The value is compared after both arms return,
+        ///      so it must own its samples.
+        Vec<f32>,
+    ),
     /// What:
     ///     `Peak(f32)` holds the true-peak meter's result from the complete streaming scan.
     /// Why:
@@ -368,7 +376,14 @@ enum ResultOfRead {
     /// ```ts
     /// { kind: "Peak"; peak: number }
     /// ```
-    Peak(f32),
+    Peak(
+        /// What:
+        ///      is the single true-peak value the meter reported.
+        ///     Its sibling  would widen the meter's own precision without adding information.
+        /// Why:
+        ///     The test compares one measured peak between the two players.
+        f32,
+    ),
 }
 
 /// What:
