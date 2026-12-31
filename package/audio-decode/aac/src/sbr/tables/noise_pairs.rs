@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: LGPL-3.0-or-later
 //! What:
 //!     The standard's fixed noise table:
 //!     512 complex noise values stored as 1024 `f32` numbers,

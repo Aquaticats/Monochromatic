@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: LGPL-3.0-or-later
 //! What:
 //!     x86-64 SSE and AVX versions of the five SBR QMF steps,
 //!     each working on four or eight lanes of 32-bit floats at once with the processor's vector instructions.

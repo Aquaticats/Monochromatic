@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: LGPL-3.0-or-later
 //! What:
 //!     The scalar versions of the five SBR QMF filterbank steps:
 //!     the analysis post-twiddle,

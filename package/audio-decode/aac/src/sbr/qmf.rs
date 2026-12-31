@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: LGPL-3.0-or-later
 //! What:
 //!     The two complex Quadrature Mirror Filter (QMF) banks of SBR:
 //!     the 32-band analysis bank that splits the core's time samples into 32 subbands,

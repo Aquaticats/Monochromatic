@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: LGPL-3.0-or-later
 //! What:
 //!     The AArch64 NEON twin of the SBR QMF synthesis window,
 //!     processing eight output columns at a time with the processor's 128-bit vector instructions.

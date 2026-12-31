@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: LGPL-3.0-or-later
 //! What:
 //!     The standard's 640-entry prototype low-pass window for the SBR quadrature mirror filter bank,
 //!     the 640-tap QMF prototype named in the table module of this folder.

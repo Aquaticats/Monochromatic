@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: LGPL-3.0-or-later
 //! What:
 //!     The SBR envelope and noise Huffman codebooks,
 //!     each a list of `(symbol, length)` pairs in

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: LGPL-3.0-or-later
 //! What:
 //!     One table of offsets added to the lowest start frequency of an SBR stream.
 //!     This is the standard's start-frequency offset table of ISO/IEC 14496-3 section 4.6.18.3,

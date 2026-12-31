@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: LGPL-3.0-or-later
 //! What:
 //!     The number tables of SBR under one module,
 //!     re-exported under their standard names.
