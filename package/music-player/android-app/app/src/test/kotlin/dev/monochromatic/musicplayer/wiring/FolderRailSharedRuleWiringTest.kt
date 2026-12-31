@@ -103,7 +103,7 @@ class FolderRailSharedRuleWiringTest {
 
     /** Counts nodes that carry [text] and satisfy [matcher]. */
     private fun countOf(text: String, matcher: SemanticsMatcher): Int = composeTestRule
-        .onAllNodes(hasText(text) and matcher, useUnmergedTree = true)
+        .onAllNodes(hasText(text) and matcher)
         .fetchSemanticsNodes()
         .size
 
@@ -116,7 +116,7 @@ class FolderRailSharedRuleWiringTest {
         val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
         assertEquals(message, 1, countOf(letterCase.label, radio))
         assertEquals(message, 1, countOf(letterCase.label, heading))
-        composeTestRule.onNodeWithText(letterCase.name, useUnmergedTree = true).assertIsDisplayed()
+        composeTestRule.onNodeWithText(letterCase.name).assertIsDisplayed()
     }
 
     /** Names in every script and accented-letter case stand under the shared rule's rail cell and heading. */
@@ -165,7 +165,7 @@ class FolderRailSharedRuleWiringTest {
         }
         assertEquals("no catch-all cell", 0, countOf("#", radio))
         for (name in listOf("Echo", "Ếmilie", "Émilie Simon", "Ộm", "Oscar", "Øystein", "Zebra")) {
-            composeTestRule.onNodeWithText(name, useUnmergedTree = true).assertIsDisplayed()
+            composeTestRule.onNodeWithText(name).assertIsDisplayed()
         }
     }
 }
