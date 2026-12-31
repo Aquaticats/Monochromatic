@@ -104,14 +104,22 @@ impl Pcm {
         return match self {
             Self::I16Be => Ok(pcm::signed16(input, -1, i16::from_be_bytes)),
             Self::I16Le => Ok(pcm::signed16(input, -1, i16::from_le_bytes)),
-            Self::I24Be => Ok(pcm::integers(input, -1, |[a, b, c]| {
-                return i64::from(i32::from_be_bytes([a, b, c, 0]) >> 8);
-            })),
-            Self::I24Le => Ok(pcm::integers(input, -1, |[a, b, c]| {
-                return i64::from(i32::from_le_bytes([0, a, b, c]) >> 8);
-            })),
+            Self::I24Be => Ok(pcm::integers(input, -1, signed24_big)),
+            Self::I24Le => Ok(pcm::integers(input, -1, signed24_little)),
             Self::F32Be => pcm::floats(input, f32::from_be_bytes),
             Self::F32Le => pcm::floats(input, f32::from_le_bytes),
         };
     }
+}
+
+/// Decode one big-endian packed 24-bit signed sample.
+fn signed24_big(bytes: [u8; 3]) -> i64 {
+    let [high, middle, low] = bytes;
+    return i64::from(i32::from_be_bytes([high, middle, low, 0]) >> 8);
+}
+
+/// Decode one little-endian packed 24-bit signed sample.
+fn signed24_little(bytes: [u8; 3]) -> i64 {
+    let [low, middle, high] = bytes;
+    return i64::from(i32::from_le_bytes([0, low, middle, high]) >> 8);
 }

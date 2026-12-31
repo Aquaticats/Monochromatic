@@ -172,9 +172,14 @@ impl Index {
     ) -> bool {
         return match &self.sizes {
             Sizes::Fixed(fixed) => *fixed == width,
-            Sizes::Variable(offsets) => offsets
-                .array_windows::<2>()
-                .all(|&[a, b]| return b - a == u64::from(width)),
+            Sizes::Variable(offsets) => {
+                for pair in offsets.array_windows::<2>() {
+                    if pair[1] - pair[0] != u64::from(width) {
+                        return false;
+                    }
+                }
+                true
+            }
         };
     }
 
@@ -186,13 +191,11 @@ impl Index {
         total: u32,
         limit: u32,
     ) -> u32 {
-        let next = self
-            .chunks
-            .partition_point(|chunk| return chunk.first <= number);
-        let after = self
-            .chunks
-            .get(next)
-            .map_or(total, |chunk| return chunk.first);
+        let next = chunks_starting_at_or_before(&self.chunks, number);
+        let after = match self.chunks.get(next) {
+            Some(chunk) => chunk.first,
+            None => total,
+        };
         return limit.min(after - number);
     }
     /// What:
@@ -273,9 +276,7 @@ impl Index {
         &self,
         number: u32,
     ) -> (u64, usize) {
-        let index = self
-            .chunks
-            .partition_point(|entry| return entry.first <= number);
+        let index = chunks_starting_at_or_before(&self.chunks, number);
         let chunk = &self.chunks[index - 1];
         let first = self.sizes.before(number);
         let end = self.sizes.before(number + 1);
@@ -284,4 +285,22 @@ impl Index {
             (end - first) as usize,
         );
     }
+}
+
+/// Count chunks whose first packet number is at or before `number`.
+fn chunks_starting_at_or_before(
+    chunks: &[Chunk],
+    number: u32,
+) -> usize {
+    let mut low = 0;
+    let mut high = chunks.len();
+    while low < high {
+        let middle = low + (high - low) / 2;
+        if chunks[middle].first <= number {
+            low = middle + 1;
+        } else {
+            high = middle;
+        }
+    }
+    return low;
 }

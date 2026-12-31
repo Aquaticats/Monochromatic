@@ -123,8 +123,10 @@ impl Pcm {
         if bytes == 0 || !bytes.is_multiple_of(self.width) {
             return Err(invalid("partial or empty Matroska PCM frame"));
         }
-        return u32::try_from(bytes / self.width)
-            .map_err(|_| return invalid("oversized Matroska PCM packet"));
+        let Ok(frames) = u32::try_from(bytes / self.width) else {
+            return Err(invalid("oversized Matroska PCM packet"));
+        };
+        return Ok(frames);
     }
 
     /// Trim in sample frames before expanding.
@@ -139,25 +141,42 @@ impl Pcm {
         let result = match self.encoding {
             Encoding::Little16 => pcm::signed16(bytes, -1, i16::from_le_bytes),
             Encoding::Big16 => pcm::signed16(bytes, -1, i16::from_be_bytes),
-            Encoding::Little24 => pcm::integers(bytes, -1, |[low, middle, high]| {
-                return i64::from(i32::from_le_bytes([0, low, middle, high]) >> u8::BITS);
-            }),
-            Encoding::Big24 => pcm::integers(bytes, -1, |[high, middle, low]| {
-                return i64::from(i32::from_be_bytes([high, middle, low, 0]) >> u8::BITS);
-            }),
-            Encoding::Little32 => {
-                pcm::integers(bytes, -1, |word| return i64::from(i32::from_le_bytes(word)))
-            }
-            Encoding::Big32 => {
-                pcm::integers(bytes, -1, |word| return i64::from(i32::from_be_bytes(word)))
-            }
+            Encoding::Little24 => pcm::integers(bytes, -1, signed24_little),
+            Encoding::Big24 => pcm::integers(bytes, -1, signed24_big),
+            Encoding::Little32 => pcm::integers(bytes, -1, signed32_little),
+            Encoding::Big32 => pcm::integers(bytes, -1, signed32_big),
             Encoding::Float32 => return pcm::floats(bytes, f32::from_le_bytes),
-            Encoding::Float64 => {
-                return pcm::floats(bytes, |word| return f64::from_le_bytes(word) as f32);
-            }
+            Encoding::Float64 => return pcm::floats(bytes, float64_little),
         };
         return Ok(result);
     }
+}
+
+/// Decode one little-endian packed 24-bit signed sample.
+fn signed24_little(bytes: [u8; 3]) -> i64 {
+    let [low, middle, high] = bytes;
+    return i64::from(i32::from_le_bytes([0, low, middle, high]) >> u8::BITS);
+}
+
+/// Decode one big-endian packed 24-bit signed sample.
+fn signed24_big(bytes: [u8; 3]) -> i64 {
+    let [high, middle, low] = bytes;
+    return i64::from(i32::from_be_bytes([high, middle, low, 0]) >> u8::BITS);
+}
+
+/// Decode one little-endian 32-bit signed sample.
+fn signed32_little(bytes: [u8; 4]) -> i64 {
+    return i64::from(i32::from_le_bytes(bytes));
+}
+
+/// Decode one big-endian 32-bit signed sample.
+fn signed32_big(bytes: [u8; 4]) -> i64 {
+    return i64::from(i32::from_be_bytes(bytes));
+}
+
+/// Widen one little-endian 64-bit float to the player float type.
+fn float64_little(bytes: [u8; 8]) -> f32 {
+    return f64::from_le_bytes(bytes) as f32;
 }
 
 /// The PCM layout tests live in a sidecar file beside this module.

@@ -47,10 +47,10 @@ fn select(movie: &[u8]) -> io::Result<(&[u8], bool)> {
             _ => {}
         }
     }
-    return Ok((
-        audio.ok_or_else(|| return unsupported("no MP4 audio track"))?,
-        video,
-    ));
+    let Some(track) = audio else {
+        return Err(unsupported("no MP4 audio track"));
+    };
+    return Ok((track, video));
 }
 
 /// Movie and media headers both store creation and modification times
@@ -109,10 +109,9 @@ impl Track {
         let index = if clock.packet_count() == 0 {
             None
         } else {
-            let data = located
-                .data
-                .as_ref()
-                .ok_or_else(|| return invalid("missing MP4 media"))?;
+            let Some(data) = located.data.as_ref() else {
+                return Err(invalid("missing MP4 media"));
+            };
             let range = data.start - located.origin..data.end - located.origin;
             Some(Index::build(
                 table,
@@ -123,12 +122,9 @@ impl Track {
         };
         let group = if let super::Codec::Pcm(layout) = description.codec {
             let width = layout.frame_bytes(description.channels);
-            if !clock.frame_clock()
-                || extensions.is_some()
-                || !index
-                    .as_ref()
-                    .is_some_and(|locations| return locations.matches_width(width))
-            {
+            let matching_width =
+                matches!(&index, Some(locations) if locations.matches_width(width));
+            if !clock.frame_clock() || extensions.is_some() || !matching_width {
                 return Err(unsupported("unsupported MP4 PCM sample layout"));
             }
             // FFmpeg PCM_DEMUX_TARGET_FPS and the shared WAVE reader target

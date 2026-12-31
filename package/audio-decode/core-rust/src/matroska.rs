@@ -203,9 +203,10 @@ impl<R: Read + Seek> Reader<R> {
     ) -> io::Result<()> {
         let result = self.read_blocks(mode);
         if self.end.is_none()
-            && result
-                .as_ref()
-                .is_err_and(|error| return error.kind() == io::ErrorKind::UnexpectedEof)
+            && matches!(
+                &result,
+                Err(error) if error.kind() == io::ErrorKind::UnexpectedEof
+            )
             && self.clock.finish().is_ok()
         {
             // An unfinished recording can end midway through its final Cluster.
@@ -229,15 +230,15 @@ impl<R: Read + Seek> Reader<R> {
             if mode == Reading::Duration {
                 self.measure_buffered_blocks()?;
             }
-            let cluster_end = self.cluster.as_ref().and_then(|current| return current.end);
+            let mut cluster_end = match self.cluster {
+                Some(current) => current.end,
+                None => None,
+            };
             if cluster_end == Some(self.input.at) {
                 self.cluster = None;
+                cluster_end = None;
             }
-            let limit = self
-                .cluster
-                .as_ref()
-                .and_then(|current| return current.end)
-                .or(self.end);
+            let limit = cluster_end.or(self.end);
             let at = self.input.at;
             let Some(child) = self.input.next(limit)? else {
                 self.clock.finish()?;

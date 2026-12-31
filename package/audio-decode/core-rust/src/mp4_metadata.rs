@@ -114,8 +114,9 @@ fn select<R: Read + Seek>(
         } else {
             append(input, output, item.body.end - item.body.start, allowance)?;
         }
-        let size = u32::try_from(output.len() - at_size)
-            .map_err(|_| return unsupported("oversized MP4 playback table"))?;
+        let Ok(size) = u32::try_from(output.len() - at_size) else {
+            return Err(unsupported("oversized MP4 playback table"));
+        };
         output[at_size..at_size + 4].copy_from_slice(&size.to_be_bytes());
     }
     return Ok(());

@@ -146,15 +146,15 @@ fn read_block(
         }
         let decoded_frames = pcm.frames(sample_bytes / count)?;
         input.skip(end)?;
-        packets.extend((0..count).map(|_| {
-            return Packet {
+        for _ in 0..count {
+            packets.push_back(Packet {
                 data: Vec::new(),
                 decoded_frames,
                 start_frame: 0,
                 trim_start: 0,
                 trim_end: 0,
-            };
-        }));
+            });
+        }
         return Ok(Some(Audio {
             relative: i16::from_be_bytes([prefix[offset], prefix[offset + 1]]),
             padding: 0,

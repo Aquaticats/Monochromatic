@@ -108,9 +108,10 @@ impl Clock {
             }
         }
         let start = measured - i128::from(self.delay) + i128::from(self.skip);
-        self.audible = u64::try_from(start.max(0)).map_err(|_| {
-            return invalid("Matroska timestamp exceeds the frame counter");
-        })?;
+        let Ok(audible) = u64::try_from(start.max(0)) else {
+            return Err(invalid("Matroska timestamp exceeds the frame counter"));
+        };
+        self.audible = audible;
         return Ok(measured);
     }
 }

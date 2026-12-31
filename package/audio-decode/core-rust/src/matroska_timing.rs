@@ -43,9 +43,10 @@ pub(super) fn frames(
     rate: u32,
 ) -> io::Result<u32> {
     let samples = (u128::from(nanos) * u128::from(rate) + NANOS / 2) / NANOS;
-    return u32::try_from(samples).map_err(|_| {
-        return invalid("Matroska audio trim exceeds the frame counter");
-    });
+    let Ok(frames) = u32::try_from(samples) else {
+        return Err(invalid("Matroska audio trim exceeds the frame counter"));
+    };
+    return Ok(frames);
 }
 
 /// Convert signed ticks to a frame position without a floating-point intermediate.
@@ -58,9 +59,10 @@ pub(super) fn position(
     const TICKS_PER_SECOND: u128 = 1_000;
     if u128::from(scale) == NANOS / TICKS_PER_SECOND && rate.is_multiple_of(TICKS_PER_SECOND as u32)
     {
-        return ticks
-            .checked_mul(i128::from(rate) / TICKS_PER_SECOND as i128)
-            .ok_or_else(|| return invalid("Matroska timestamp exceeds the sample clock"));
+        let Some(step) = ticks.checked_mul(i128::from(rate) / TICKS_PER_SECOND as i128) else {
+            return Err(invalid("Matroska timestamp exceeds the sample clock"));
+        };
+        return Ok(step);
     }
     let scaled_rate = u128::from(scale) * u128::from(rate);
     let Some(numerator) = ticks.unsigned_abs().checked_mul(scaled_rate) else {
@@ -243,9 +245,10 @@ impl Clock {
         for packet in packets {
             packet.start_frame = self.audible;
             let kept = packet.decoded_frames - packet.trim_start - packet.trim_end;
-            self.audible = self.audible.checked_add(u64::from(kept)).ok_or_else(|| {
-                return invalid("Matroska audio frame position overflow");
-            })?;
+            let Some(audible) = self.audible.checked_add(u64::from(kept)) else {
+                return Err(invalid("Matroska audio frame position overflow"));
+            };
+            self.audible = audible;
         }
         self.expected = Some(raw);
         return Ok(());

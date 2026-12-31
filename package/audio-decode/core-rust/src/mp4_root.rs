@@ -192,7 +192,9 @@ pub(super) fn locate<R: Read + Seek>(
             break;
         }
     }
-    let metadata = movie.ok_or_else(|| return invalid("missing MP4 movie"))?;
+    let Some(metadata) = movie else {
+        return Err(invalid("missing MP4 movie"));
+    };
     return Ok(Movie {
         metadata,
         data: media,

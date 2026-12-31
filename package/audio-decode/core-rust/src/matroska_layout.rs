@@ -161,9 +161,13 @@ pub fn moving_picture_duration(source: &mut (impl Read + Seek)) -> io::Result<Op
         match element.id {
             INFO => {
                 let (scale, duration) = read_scale(&mut input, element.limit()?)?;
-                seconds = duration
-                    .map(|ticks| return ticks.round() * scale as f64 / 1_000_000_000.0)
-                    .filter(|value| return value.is_finite() && *value > 0.0);
+                seconds = match duration {
+                    Some(ticks) => {
+                        let value = ticks.round() * scale as f64 / 1_000_000_000.0;
+                        (value.is_finite() && value > 0.0).then_some(value)
+                    }
+                    None => None,
+                };
             }
             TRACKS => {
                 video = super::tracks::has_sound_and_video(&mut input, element.limit()?)?;
@@ -215,12 +219,14 @@ pub(super) fn layout(input: &mut Input<impl Read + Seek>) -> io::Result<Layout> 
                     ));
                 };
                 // Tracks and Info may arrive in either order. Convert only once both are known.
-                let declared_frames = duration_ticks.and_then(|ticks| {
-                    let count =
-                        ticks * scale as f64 * f64::from(track.codec.rate()) / 1_000_000_000.0;
-                    return (count > 0.0 && count < u64::MAX as f64)
-                        .then_some(count.round() as u64);
-                });
+                let declared_frames = match duration_ticks {
+                    Some(ticks) => {
+                        let count =
+                            ticks * scale as f64 * f64::from(track.codec.rate()) / 1_000_000_000.0;
+                        (count > 0.0 && count < u64::MAX as f64).then_some(count.round() as u64)
+                    }
+                    None => None,
+                };
                 return Ok(Layout {
                     segment: base,
                     cues,

@@ -39,9 +39,10 @@ impl Clock {
             if length == 0 || delta == 0 {
                 return Err(invalid("empty MP4 fragment timing run"));
             }
-            count = count
-                .checked_add(length)
-                .ok_or_else(|| return invalid("MP4 fragment sample count overflow"))?;
+            let Some(added) = count.checked_add(length) else {
+                return Err(invalid("MP4 fragment sample count overflow"));
+            };
+            count = added;
             tick += u64::from(length) * u64::from(delta);
         }
         let total = rescale(tick, self.media_rate, self.output_rate)?;
@@ -50,11 +51,11 @@ impl Clock {
             .map_err(io::Error::other)?;
         let mut from = self.ticks();
         for &(length, delta) in times {
-            if self
-                .runs
-                .last()
-                .is_none_or(|last| return last.delta != delta)
-            {
+            let starts_run = match self.runs.last() {
+                Some(last) => last.delta != delta,
+                None => true,
+            };
+            if starts_run {
                 self.runs.push(Run {
                     packet: self.count,
                     tick: from,
@@ -80,8 +81,12 @@ impl Clock {
             return Ok(None);
         }
         let end = rescale(ticks, rate, self.output_rate)?.min(self.limit);
-        return Ok(end
-            .checked_sub(self.audible.start)
-            .filter(|&frames| return frames > 0));
+        let Some(frames) = end.checked_sub(self.audible.start) else {
+            return Ok(None);
+        };
+        if frames == 0 {
+            return Ok(None);
+        }
+        return Ok(Some(frames));
     }
 }

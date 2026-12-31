@@ -63,9 +63,10 @@ fn descriptor(
     for (i, &digit) in body.iter().take(size_of::<u32>()).enumerate() {
         size = (size << 7) | usize::from(digit & 0x7f);
         if digit & 0x80 == 0 {
-            return body[i + 1..]
-                .get(..size)
-                .ok_or_else(|| return invalid("short MP4 descriptor"));
+            let Some(payload) = body[i + 1..].get(..size) else {
+                return Err(invalid("short MP4 descriptor"));
+            };
+            return Ok(payload);
         }
     }
     return Err(invalid("unterminated MP4 descriptor length"));
@@ -74,9 +75,9 @@ fn descriptor(
 /// The ES descriptor starts with an identifier and optional stream properties.
 /// Only accept an audio decoder configuration with a local elementary stream.
 fn aac_bytes(bytes: &[u8]) -> io::Result<Option<&[u8]>> {
-    let body = bytes
-        .strip_prefix(&[0; 4])
-        .ok_or_else(|| return unsupported("unknown MP4 ES version"))?;
+    let Some(body) = bytes.strip_prefix(&[0; 4]) else {
+        return Err(unsupported("unknown MP4 ES version"));
+    };
     return aac_descriptor(body);
 }
 
@@ -134,9 +135,12 @@ impl Description {
         }
         let (extension, properties) = match u16::from_be_bytes(field(header, 8)?) {
             0 => (&[][..], children),
-            1 => children
-                .split_at_checked(size_of::<[u32; 4]>())
-                .ok_or_else(|| return invalid("short QuickTime sound extension"))?,
+            1 => {
+                let Some(pair) = children.split_at_checked(size_of::<[u32; 4]>()) else {
+                    return Err(invalid("short QuickTime sound extension"));
+                };
+                pair
+            }
             _ => return Err(unsupported("unsupported QuickTime sound description")),
         };
         // QuickTime embeds codec-specific atoms inside wave. Version-zero
@@ -164,9 +168,9 @@ impl Description {
             }
             b"alac" => {
                 let atom = required(atoms, b"alac")?;
-                let cookie = atom
-                    .strip_prefix(&[0; 4])
-                    .ok_or_else(|| return unsupported("unknown ALAC version"))?;
+                let Some(cookie) = atom.strip_prefix(&[0; 4]) else {
+                    return Err(unsupported("unknown ALAC version"));
+                };
                 // ALACSpecificConfig, optionally followed by ALACChannelLayout.
                 if !matches!(cookie.len(), 24 | 48) {
                     return Err(invalid("invalid ALAC config size"));
@@ -212,9 +216,9 @@ impl Description {
                 if word(atom, 0)? != 0 || block & 0x7fff_ffff != 34 {
                     return Err(invalid("invalid FLAC configuration in MP4"));
                 }
-                let metadata = atom[8..]
-                    .get(..34)
-                    .ok_or_else(|| return invalid("short MP4 STREAMINFO"))?;
+                let Some(metadata) = atom[8..].get(..34) else {
+                    return Err(invalid("short MP4 STREAMINFO"));
+                };
                 let info = flac::StreamInfo::read(metadata)?;
                 (
                     Codec::Flac(info),

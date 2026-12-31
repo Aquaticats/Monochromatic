@@ -56,9 +56,9 @@ fn from_index(
         0x0100_0000 => (u64::from_be_bytes(field(bytes, 20)?), 32),
         _ => return Ok(None),
     };
-    let mut end = at
-        .checked_add(offset)
-        .ok_or_else(|| return invalid("MP4 index offset overflow"))?;
+    let Some(mut end) = at.checked_add(offset) else {
+        return Err(invalid("MP4 index offset overflow"));
+    };
     let count = u16::from_be_bytes(field(bytes, start - size_of::<u16>())?);
     let rows = &bytes[start..];
     let width = size_of::<[u32; 3]>();
@@ -71,9 +71,10 @@ fn from_index(
         if size >> 31 != 0 {
             return Ok(None);
         }
-        end = end
-            .checked_add(u64::from(size))
-            .ok_or_else(|| return invalid("MP4 segment index range overflow"))?;
+        let Some(next) = end.checked_add(u64::from(size)) else {
+            return Err(invalid("MP4 segment index range overflow"));
+        };
+        end = next;
         ticks += u64::from(word(row, 4)?);
     }
     if end != limit {

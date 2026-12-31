@@ -202,8 +202,13 @@ impl Codec {
             Self::Opus(_) => Packet::frames(data),
             Self::Pcm(pcm) => pcm.frames(data.len()),
             Self::Alac(decoder) => decoder.packet_frames(data),
-            Self::Mpeg(decoder, _) => u32::try_from(decoder.frames(data)?)
-                .map_err(|_| return invalid("Matroska MPEG packet exceeds frame counter")),
+            Self::Mpeg(decoder, _) => {
+                let frames = decoder.frames(data)?;
+                match u32::try_from(frames) {
+                    Ok(count) => Ok(count),
+                    Err(_) => Err(invalid("Matroska MPEG packet exceeds frame counter")),
+                }
+            }
             Self::Aac(..) if data.is_empty() => Err(invalid("Empty Matroska AAC access unit")),
             Self::Aac(decoder) => Ok(decoder.packet_frames()),
             Self::Vorbis(decoder) => decoder.block_size(data),

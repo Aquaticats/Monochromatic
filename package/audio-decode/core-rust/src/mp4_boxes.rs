@@ -15,11 +15,13 @@ pub fn field<const N: usize>(
     bytes: &[u8],
     at: usize,
 ) -> io::Result<[u8; N]> {
-    return bytes
-        .get(at..)
-        .and_then(|rest| return rest.first_chunk())
-        .copied()
-        .ok_or_else(|| return invalid("short MP4 field"));
+    let Some(rest) = bytes.get(at..) else {
+        return Err(invalid("short MP4 field"));
+    };
+    let Some(value) = rest.first_chunk::<N>() else {
+        return Err(invalid("short MP4 field"));
+    };
+    return Ok(*value);
 }
 
 /// A big-endian word from a bounded MP4 box.
@@ -40,16 +42,18 @@ pub fn next<'a>(bytes: &mut &'a [u8]) -> io::Result<Option<([u8; 4], &'a [u8])>>
     let kind = field(bytes, size_of::<u32>())?;
     let (header, size) = match word(bytes, 0)? {
         0 => (HEADER, bytes.len()),
-        1 => (
-            HEADER + size_of::<u64>(),
-            usize::try_from(u64::from_be_bytes(field(bytes, HEADER)?))
-                .map_err(|_| return invalid("extended MP4 size overflow"))?,
-        ),
+        1 => {
+            let extended = u64::from_be_bytes(field(bytes, HEADER)?);
+            let Ok(size) = usize::try_from(extended) else {
+                return Err(invalid("extended MP4 size overflow"));
+            };
+            (HEADER + size_of::<u64>(), size)
+        }
         n => (HEADER, n as usize),
     };
-    let body = bytes
-        .get(header..size)
-        .ok_or_else(|| return invalid("MP4 box exceeds its parent"))?;
+    let Some(body) = bytes.get(header..size) else {
+        return Err(invalid("MP4 box exceeds its parent"));
+    };
     *bytes = &bytes[size..];
     return Ok(Some((kind, body)));
 }
@@ -72,7 +76,10 @@ pub(super) fn required<'a>(
     bytes: &'a [u8],
     id: &[u8; 4],
 ) -> io::Result<&'a [u8]> {
-    return child(bytes, id)?.ok_or_else(|| return invalid("missing MP4 table"));
+    let Some(found) = child(bytes, id)? else {
+        return Err(invalid("missing MP4 table"));
+    };
+    return Ok(found);
 }
 
 /// iTunes stores the name and data as siblings of a freeform metadata item.
@@ -99,9 +106,10 @@ pub(super) fn gapless(movie: &[u8]) -> io::Result<Option<&str>> {
         {
             let data = required(body, b"data")?;
             // Type and locale precede the UTF-8 tag value.
-            return Ok(data
-                .get(8..)
-                .and_then(|value| return std::str::from_utf8(value).ok()));
+            let Some(value) = data.get(8..) else {
+                return Ok(None);
+            };
+            return Ok(std::str::from_utf8(value).ok());
         }
     }
     return Ok(None);
