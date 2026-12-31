@@ -33,15 +33,15 @@ use crate::fixture_values::{
 use monochromatic_mutation_test_cli_cargo_mutants::bounded_tool_fixture_actions::signal_named;
 /// Import the shared signal name table.
 /// What:
-///     `signal_name` turns a terminating signal number into Node's `SIGTERM`-style name.
+///     `signal_name_or_its_number` turns a terminating signal number into Node's `SIGTERM`-style name.
 /// Why:
 ///     The captured interruption row records `SIGTERM`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { signalName } from '@monochromatic-dev/starting-and-watching-programs';
+/// import { signalNameOrItsNumber } from '@monochromatic-dev/starting-and-watching-programs';
 /// ```
-use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name;
+use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name_or_its_number;
 /// Import process id and signal types for the launcher interruption row.
 use rustix::process::{
     Pid,
@@ -73,25 +73,6 @@ use std::time::{
     Duration,
     Instant,
 };
-
-/// What:
-///  Spells one signal number for the observed record,
-///  falling back to `SIG<number>` for a number the shared table does not name.
-/// Why:
-///  The captured row compares the signal word against Node's.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const signalWordOf = (number: number) => signalName(number) ?? `SIG${number}`;
-/// ```
-fn signal_word_of(number: i32) -> String {
-    // What: `match` lifts the shared optional name to a printable word.
-    // Why:  An unknown number still prints as itself.
-    return match signal_name(number) {
-        Some(name) => String::from(name),
-        None => format!("SIG{number}"),
-    };
-}
 
 /// What:
 ///  `Observed` is everything one launcher fixture run left behind.
@@ -473,7 +454,7 @@ pub fn run_fixture_case(
     // Why: Every field owns its text or parsed JSON after cleanup.
     // What: Reads the terminating signal number, if one ended the launcher.
     // Why:  The captured row compares the signal word against Node's.
-    let signal_word: Option<String> = status.signal().map(signal_word_of);
+    let signal_word: Option<String> = status.signal().map(signal_name_or_its_number);
     return Observed {
         exit_code: status.code(),
         signal: signal_word,

@@ -22,15 +22,15 @@
 /// ```
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of;
 /// What:
-///  `signal_name` names one signal number from the shared table.
+///  `signal_name_or_its_number` names one signal number from the shared table.
 /// Why:
 ///  Every package spells the signal Node reports the same way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { signalName } from '@monochromatic-dev/starting-and-watching-programs';
+/// import { signalNameOrItsNumber } from '@monochromatic-dev/starting-and-watching-programs';
 /// ```
-use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name;
+use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name_or_its_number;
 /// What:
 ///  `ExitStatusExt` reads the signal number when a command ended by signal.
 /// Why:
@@ -250,13 +250,10 @@ pub async fn run_command(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const signalText = outcome.signal === undefined ? 'none' : signalName(outcome.signal) ?? `SIG${outcome.signal}`;
+        // const signalText = outcome.signal === undefined ? 'none' : signalNameOrItsNumber(outcome.signal) ?? `SIG${outcome.signal}`;
         // ```
         let signal_text: String = match outcome.signal {
-            Some(number) => match signal_name(number) {
-                Some(name) => String::from(name),
-                None => format!("SIG{number}"),
-            },
+            Some(number) => signal_name_or_its_number(number),
             None => String::from("none"),
         };
         // What: Build the reference failed-step sentence with the captured stderr.

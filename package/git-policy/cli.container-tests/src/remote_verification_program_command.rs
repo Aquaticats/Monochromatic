@@ -149,16 +149,16 @@ use crate::remote_verdict_error::RemoteVerdictError;
 /// ```
 use crate::remote_verdict_program_operations::ProgramCommandRequest;
 /// What:
-///  `signal_name` maps a Unix signal number to the Node signal name such as `SIGTERM`.
+///  `signal_name_or_its_number` maps a Unix signal number to the Node signal name such as `SIGTERM`.
 ///  Its sibling formatting the bare number would disagree with the TypeScript refusal text.
 /// Why:
 ///  a failed command's refusal quotes the same signal word the gate's TypeScript runner printed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { signalName } from '@monochromatic-dev/starting-and-watching-programs';
+/// import { signalNameOrItsNumber } from '@monochromatic-dev/starting-and-watching-programs';
 /// ```
-use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name;
+use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name_or_its_number;
 
 /// What:
 ///  `ProgramCommandOutcome` holds the Node-compatible exit code or signal and captured streams.
@@ -305,10 +305,7 @@ fn step_name_of(request: &ProgramCommandRequest) -> String {
 /// ```
 fn signal_word(signal: Option<i32>) -> String {
     match signal {
-        Some(number) => match signal_name(number) {
-            Some(name) => return String::from(name),
-            None => return format!("SIG{number}"),
-        },
+        Some(number) => return signal_name_or_its_number(number),
         None => return String::from("none"),
     }
 }

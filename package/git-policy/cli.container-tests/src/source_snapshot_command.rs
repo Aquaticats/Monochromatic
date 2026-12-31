@@ -42,34 +42,16 @@ use crate::sidecar_locks_cargo::CARGO_QUERY_BOUND;
 /// ```
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 /// What:
-///  `signal_name` turns a terminating signal number into Node's `SIGTERM`-style name.
+///  `signal_name_or_its_number` turns a terminating signal number into Node's `SIGTERM`-style name.
 /// Why:
 ///  The refusal sentence names a signal as Node does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { signalName } from '@monochromatic-dev/starting-and-watching-programs';
+/// import { signalNameOrItsNumber } from '@monochromatic-dev/starting-and-watching-programs';
 /// ```
-use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name;
+use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name_or_its_number;
 
-/// What:
-///  Spells one signal number for a refusal,
-///  falling back to `SIG<number>` for a number the shared table does not name.
-/// Why:
-///  The captured refusal sentence always names the signal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const signalWordOf = (number: number) => signalName(number) ?? `SIG${number}`;
-/// ```
-fn signal_word_of(number: i32) -> String {
-    // What: `match` lifts the shared optional name to a printable word.
-    // Why:  An unknown number still prints as itself.
-    return match signal_name(number) {
-        Some(name) => String::from(name),
-        None => format!("SIG{number}"),
-    };
-}
 /// Import ordered maps for an explicit child environment.
 use std::collections::BTreeMap;
 /// What:
@@ -211,7 +193,7 @@ pub fn run_command_in_environment(
     // Report a nonzero status or signal with the captured standard error.
     if !output.status.success() {
         let status: Option<i32> = output.status.code();
-        let signal: Option<String> = output.status.signal().map(signal_word_of);
+        let signal: Option<String> = output.status.signal().map(signal_name_or_its_number);
         return Err(SourceSnapshotError::CommandFailed {
             step,
             status,

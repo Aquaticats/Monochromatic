@@ -203,34 +203,16 @@ pub const PODMAN_BUILD_TEMP_DIRECTORY: &str =
 mod records;
 /// Import the shared signal name table.
 /// What:
-///     `signal_name` turns a signal number into the name Node reports.
+///     `signal_name_or_its_number` turns a signal number into the name Node reports.
 /// Why:
 ///     The outcome's signal word is the same word the TypeScript reports.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { signalName } from '@monochromatic-dev/starting-and-watching-programs';
+/// import { signalNameOrItsNumber } from '@monochromatic-dev/starting-and-watching-programs';
 /// ```
-use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name;
+use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name_or_its_number;
 
-/// What:
-///  Spells one signal number for an outcome record,
-///  falling back to `SIG<number>` for a number the shared table does not name.
-/// Why:
-///  The outcome's signal word always prints something for a signalled child.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const signalWordOf = (number: number) => signalName(number) ?? `SIG${number}`;
-/// ```
-fn signal_word_of(number: i32) -> String {
-    // What: `match` lifts the shared optional name to a printable word.
-    // Why:  An unknown number still prints as itself.
-    return match signal_name(number) {
-        Some(name) => String::from(name),
-        None => format!("SIG{number}"),
-    };
-}
 /// Re-export the outcome record callers read from one base-image command.
 pub use records::CommandOutcome;
 /// Re-export the command request record callers build to run one base-image command.
@@ -375,7 +357,7 @@ async fn run_captured_command(
             Ok(outcome) => {
                 // What: `map` names the signal, falling back to its number when the table has none.
                 // Why:  The outcome's signal word always prints something for a signalled child.
-                let signal_word: Option<String> = outcome.signal.map(signal_word_of);
+                let signal_word: Option<String> = outcome.signal.map(signal_name_or_its_number);
                 let converted = CommandOutcome {
                     status: outcome.status,
                     signal: signal_word,
@@ -801,10 +783,7 @@ async fn run_command_awaiting(
         },
         ChildOutcome::Signaled(signal) => CommandOutcome {
             status: None,
-            signal: Some(match signal_name(signal) {
-                Some(name) => String::from(name),
-                None => format!("SIG{signal}"),
-            }),
+            signal: Some(signal_name_or_its_number(signal)),
             stdout: String::from_utf8_lossy(output.stdout.as_slice()).into_owned(),
             stderr: String::from_utf8_lossy(output.stderr.as_slice()).into_owned(),
         },

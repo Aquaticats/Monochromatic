@@ -42,7 +42,7 @@ use crate::gate_profile_constants::{
 /// Import the signal name lookup for a signal-ended podman query.
 ///
 /// What:
-///     `signal_name` maps a Unix signal number to Node's `SIG...` word.
+///     `signal_name_or_its_number` maps a Unix signal number to Node's `SIG...` word.
 ///     Its sibling formatting the number alone would not match the TypeScript message.
 /// Why:
 ///     a podman query ended by a signal names that signal as the TypeScript did.
@@ -51,7 +51,7 @@ use crate::gate_profile_constants::{
 /// ```ts
 /// String(outcome.signal ?? 'none')
 /// ```
-use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name;
+use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name_or_its_number;
 
 /// One refused syscall profile operation,
 /// with the inputs its sentence names.
@@ -265,10 +265,7 @@ impl fmt::Display for GateProfileError {
                     None => "none".to_string(),
                 };
                 let signal_text: String = match signal_number {
-                    Some(number) => match signal_name(*number) {
-                        Some(name) => name.to_string(),
-                        None => format!("SIG{}", number),
-                    },
+                    Some(number) => signal_name_or_its_number(*number),
                     None => "none".to_string(),
                 };
                 return write!(

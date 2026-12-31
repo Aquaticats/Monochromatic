@@ -101,6 +101,25 @@ pub fn signal_name(signal_number: i32) -> Option<&'static str> {
     }
 }
 
+/// What:
+///  Names one signal number for a report,
+///  and spells a number that names no signal as `SIG<number>`,
+///  for example `SIG47`.
+/// Why:
+///  A report of how a program ended needs a word in every case,
+///  and the reports of all packages spell an unknown signal alike.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const signalNameOrItsNumber = (signalNumber: number) => signalName(signalNumber) ?? `SIG${signalNumber}`;
+/// ```
+pub fn signal_name_or_its_number(signal_number: i32) -> String {
+    return match signal_name(signal_number) {
+        Some(name) => String::from(name),
+        None => format!("SIG{signal_number}"),
+    };
+}
+
 /// The controls of naming a signal number live beside this file.
 #[cfg(test)]
 #[path = "signal_name_tests.rs"]

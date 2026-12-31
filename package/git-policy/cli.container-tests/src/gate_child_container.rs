@@ -40,15 +40,15 @@ use crate::gate_child_types::GateChildContainerIdentity;
 use crate::gate_child_types::GateChildProcessOutcome;
 /// Import the shared signal name table.
 /// What:
-///     `signal_name` turns a terminating signal number into Node's `SIGTERM`-style name.
+///     `signal_name_or_its_number` turns a terminating signal number into Node's `SIGTERM`-style name.
 /// Why:
 ///     The container failure sentence names the signal as `SIGKILL` rather than its number.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { signalName } from '@monochromatic-dev/starting-and-watching-programs';
+/// import { signalNameOrItsNumber } from '@monochromatic-dev/starting-and-watching-programs';
 /// ```
-use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name;
+use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name_or_its_number;
 /// Import the ordered environment map.
 use std::collections::BTreeMap;
 /// Import the client-settlement watch channel and its sender.
@@ -163,10 +163,7 @@ fn settle_client_outcome(
         None => "none".to_owned(),
     };
     let signal: String = match outcome.signal {
-        Some(number) => match signal_name(number) {
-            Some(name) => String::from(name),
-            None => format!("SIG{number}"),
-        },
+        Some(number) => signal_name_or_its_number(number),
         None => "none".to_owned(),
     };
     return Err(NativeVerificationError::new(format!(

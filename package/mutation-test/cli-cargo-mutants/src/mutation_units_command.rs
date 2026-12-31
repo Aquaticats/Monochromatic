@@ -40,15 +40,15 @@ use std::process::{
 };
 /// Import the shared signal name table.
 /// What:
-///     `signal_name` turns a terminating signal number into Node's `SIGKILL`-style name.
+///     `signal_name_or_its_number` turns a terminating signal number into Node's `SIGKILL`-style name.
 /// Why:
 ///     Podman failure messages and captured results print the same word Node reports.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { signalName } from '@monochromatic-dev/starting-and-watching-programs';
+/// import { signalNameOrItsNumber } from '@monochromatic-dev/starting-and-watching-programs';
 /// ```
-use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name;
+use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name_or_its_number;
 
 /// What:
 ///  Exit status reported when a signal ended the program,
@@ -278,12 +278,6 @@ fn status_and_signal(status: &std::process::ExitStatus) -> (i32, String) {
     // Why: This keeps signal detection in one already-tested helper.
     return match outcome_of(*status) {
         ChildOutcome::Exited(code) => (code, String::new()),
-        ChildOutcome::Signaled(number) => (
-            SIGNAL_EXIT_STATUS,
-            match signal_name(number) {
-                Some(name) => String::from(name),
-                None => format!("SIG{number}"),
-            },
-        ),
+        ChildOutcome::Signaled(number) => (SIGNAL_EXIT_STATUS, signal_name_or_its_number(number)),
     };
 }

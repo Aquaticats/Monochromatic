@@ -38,15 +38,15 @@ pub const SIGNAL_EXIT_STATUS: i32 = 1;
 pub use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::output_capture::STEP_OUTPUT_LIMIT as CAPTURED_OUTPUT_LIMIT;
 
 /// What:
-///  `signal_name` names one Linux signal number the way Node reports it.
+///  `signal_name_or_its_number` names one Linux signal number the way Node reports it.
 /// Why:
 ///  `runCaptured` captures the signal name and the portable status report needs the same spelling.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { signalName } from '@monochromatic-dev/starting-and-watching-programs';
+/// import { signalNameOrItsNumber } from '@monochromatic-dev/starting-and-watching-programs';
 /// ```
-use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name;
+use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name_or_its_number;
 
 /// What:
 ///  The typed result of one supervised program.
@@ -151,13 +151,7 @@ pub fn status_and_signal_of(status: std::process::ExitStatus) -> (i32, Option<St
         return (code, None);
     }
     if let Some(number) = status.signal() {
-        return (
-            SIGNAL_EXIT_STATUS,
-            Some(match signal_name(number) {
-                Some(name) => String::from(name),
-                None => format!("SIG{number}"),
-            }),
-        );
+        return (SIGNAL_EXIT_STATUS, Some(signal_name_or_its_number(number)));
     }
     return (SIGNAL_EXIT_STATUS, None);
 }

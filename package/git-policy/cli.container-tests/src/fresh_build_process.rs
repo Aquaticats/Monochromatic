@@ -71,34 +71,15 @@ use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it
 /// Import the shared signal name table.
 ///
 /// What:
-///     `signal_name` turns a signal number into Node's `SIG...` spelling.
+///     `signal_name_or_its_number` turns a signal number into Node's `SIG...` spelling.
 /// Why:
 ///     the TypeScript refusal names `signal SIGTERM` rather than its number.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { signalName } from '@monochromatic-dev/starting-and-watching-programs';
+/// import { signalNameOrItsNumber } from '@monochromatic-dev/starting-and-watching-programs';
 /// ```
-use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name;
-
-/// What:
-///  Spells one signal number for a finished command,
-///  falling back to `SIG<number>` for a number the shared table does not name.
-/// Why:
-///  The command failure sentence always names the signal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const signalWordOf = (number: number) => signalName(number) ?? `SIG${number}`;
-/// ```
-fn signal_word_of(number: i32) -> String {
-    // What: `match` lifts the shared optional name to a printable word.
-    // Why:  An unknown number still prints as itself.
-    return match signal_name(number) {
-        Some(name) => String::from(name),
-        None => format!("SIG{number}"),
-    };
-}
+use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name_or_its_number;
 
 /// Import `BTreeMap` for the explicit environment the request may hand in.
 ///
@@ -252,7 +233,7 @@ fn exit_fields(status: ExitStatus) -> (Option<i32>, Option<String>) {
     // `code` is the exit code when the command exited by itself.
     let code: Option<i32> = status.code();
     // `signal` names the terminating signal when one ended it, falling back to its number.
-    let signal: Option<String> = status.signal().map(signal_word_of);
+    let signal: Option<String> = status.signal().map(signal_name_or_its_number);
     return (code, signal);
 }
 

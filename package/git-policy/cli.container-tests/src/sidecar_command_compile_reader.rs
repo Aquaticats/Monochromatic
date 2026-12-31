@@ -64,15 +64,15 @@ use crate::sidecar_locks_traversal::sidecar_directories;
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 /// Import the shared signal name table.
 /// What:
-///     `signal_name` turns a terminating signal number into Node's `SIGTERM`-style name.
+///     `signal_name_or_its_number` turns a terminating signal number into Node's `SIGTERM`-style name.
 /// Why:
 ///     A compile killed by a signal reports the same `SIGTERM` style name the TypeScript output uses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { signalName } from '@monochromatic-dev/starting-and-watching-programs';
+/// import { signalNameOrItsNumber } from '@monochromatic-dev/starting-and-watching-programs';
 /// ```
-use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name;
+use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name_or_its_number;
 /// Import process command construction and exit-status reading.
 /// What:
 ///     `Command`,
@@ -229,10 +229,7 @@ fn status_text_of(status: &ExitStatus) -> String {
 fn signal_text_of(status: &ExitStatus) -> String {
     match status.signal() {
         Some(signal_number) => {
-            return match signal_name(signal_number) {
-                Some(name) => String::from(name),
-                None => format!("SIG{signal_number}"),
-            };
+            return signal_name_or_its_number(signal_number);
         }
         None => {
             return "none".to_string();

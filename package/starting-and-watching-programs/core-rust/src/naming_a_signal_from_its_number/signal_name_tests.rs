@@ -5,8 +5,11 @@
 
 #![cfg(target_os = "linux")]
 
-/// Import the function under test.
-use super::signal_name;
+/// Import the functions under test.
+use super::{
+    signal_name,
+    signal_name_or_its_number,
+};
 
 /// What:
 ///  Names every Linux signal from 1 to 31 against the operating system's constants,
@@ -70,4 +73,12 @@ fn every_linux_signal_from_one_to_thirty_one_has_its_name_and_another_number_has
         "a number that names no signal has no name"
     );
     assert_eq!(signal_name(0), None, "zero names no signal");
+}
+
+/// A number that names a signal gives the name,
+/// and any other number is spelled behind `SIG`.
+#[test]
+fn a_report_has_a_word_for_every_signal_number() {
+    assert_eq!(signal_name_or_its_number(libc::SIGSEGV), "SIGSEGV");
+    assert_eq!(signal_name_or_its_number(0), "SIG0");
 }
