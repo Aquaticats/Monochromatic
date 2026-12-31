@@ -1889,6 +1889,9 @@ importers:
       '@monochromatic-dev/env-local-json-core':
         specifier: workspace:*
         version: link:../../env-local-json/core
+      '@monochromatic-dev/fs-path-tool-folders':
+        specifier: workspace:*
+        version: link:../../fs-path/tool-folders
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
@@ -6217,6 +6220,9 @@ importers:
       '@monochromatic-dev/config-typescript':
         specifier: workspace:*
         version: link:../../config/typescript
+      '@monochromatic-dev/fs-path-tool-folders':
+        specifier: workspace:*
+        version: link:../../fs-path/tool-folders
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.66.1

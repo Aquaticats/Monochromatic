@@ -4,9 +4,9 @@ import {
   rm,
   writeFile,
 } from 'node:fs/promises';
-import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 
+import { toolFolders, } from '@monochromatic-dev/fs-path-tool-folders/ts';
 import spawn from 'nano-spawn';
 
 import {
@@ -126,9 +126,15 @@ function outputOfError(error: unknown,): string {
 /**
  Directory under which one disposable consumer directory is created.
 
- Uses `RUNNER_TEMP` inside Actions or the user cache outside it, both outside the checkout so workspace links cannot satisfy imports.
+ Uses `RUNNER_TEMP` inside Actions or the user cache folder `toolFolders` gives for the tool,
+ both outside the checkout so workspace links cannot satisfy imports.
 
  @returns Existing or creatable parent directory outside any workspace.
+
+ @example
+ ```ts
+ smokeParent(); // '/home/owner/.cache/monochromatic-dev/pnpr-smoke'
+ ```
  */
 export function smokeParent(): string {
   /**
@@ -142,24 +148,10 @@ export function smokeParent(): string {
       'monochromatic-pnpr-smoke',
     );
   /**
-   User cache root, or the home cache when XDG_CACHE_HOME is unset.
+   Folders of the packed-tarball smoke tool.
    */
-  const cacheHome = process.env
-    .XDG_CACHE_HOME;
-  /**
-   Base directory that holds the tool's disposable consumer parent.
-   */
-  const base = ((cacheHome === undefined) || (cacheHome === ''))
-    ? join(
-      homedir(),
-      '.cache',
-    )
-    : cacheHome;
-  return join(
-    base,
-    'monochromatic-dev',
-    'pnpr-smoke',
-  );
+  const folders = toolFolders({ tool: 'pnpr-smoke', },);
+  return folders.cache;
 }
 
 /**
