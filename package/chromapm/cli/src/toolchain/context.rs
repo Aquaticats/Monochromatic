@@ -287,6 +287,14 @@ impl Context<'_> {
         extra_dirs: &[PathBuf],
         the_toolchains_bin: Option<&Path>,
     ) -> Option<PathBuf> {
+        if let Some(program) = self
+            .scope
+            .reused_programs
+            .get(&tool.declaration.id)
+            .and_then(|bins| return bins.get(name))
+        {
+            return Some(program.clone());
+        }
         if let Some(directory) = self.scope.system_tools.get(&tool.declaration.id)
             && tool
                 .declaration

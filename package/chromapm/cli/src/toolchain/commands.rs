@@ -20,6 +20,7 @@ use super::offering_to_every_shell::{
 /// Imports what this module uses from `super::scope`.
 use super::scope::{
     EnvMap,
+    PLAN_FILE_NAME,
     Scope,
     home_dir,
     repo_scope,
@@ -144,7 +145,28 @@ pub fn dispatch(
         return Some(doctor_verb(&home, &env));
     }
     let global: bool = matches.get_flag("global");
-    let scope: Scope = match resolve_scope_for_verb(name, global, &start_directory(), &env) {
+    let folder: Option<&String> = if name == "install" || name == "add" {
+        matches.get_one::<String>("folder")
+    } else {
+        None
+    };
+    let resolved: Result<Scope, ToolchainError> = if !global && let Some(folder) = folder {
+        let path: PathBuf = PathBuf::from(folder);
+        if !path.is_dir() {
+            Err(ToolchainError::config(format!(
+                "chromapm {name}: the folder {folder} does not exist"
+            )))
+        } else if !path.join(PLAN_FILE_NAME).is_file() {
+            Err(ToolchainError::config(format!(
+                "chromapm {name}: the folder {folder} has no {PLAN_FILE_NAME}"
+            )))
+        } else {
+            repo_scope(&path, &env)
+        }
+    } else {
+        resolve_scope_for_verb(name, global, &start_directory(), &env)
+    };
+    let scope: Scope = match resolved {
         Ok(found) => found,
         Err(error) => return Some(report(&error)),
     };

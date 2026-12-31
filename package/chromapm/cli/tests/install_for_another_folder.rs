@@ -26,6 +26,16 @@ use monochromatic_empty_home as _;
 /// home and store.
 use std::fs;
 /// What:
+/// The permission bits the fixture uses to make a stand-in program executable.
+/// Why:
+/// A link or launcher record only counts when its program can be found as an executable file.
+use std::os::unix::fs::PermissionsExt;
+/// What:
+/// The symbolic-link call the fixtures use for the store's `current` link and the exposure links.
+/// Why:
+/// A source folder's records are links beside launcher records.
+use std::os::unix::fs::symlink;
+/// What:
 /// Borrowed and owned filesystem paths.
 /// Why:
 /// The controls join the fixture's folders into the paths they read and write.
@@ -42,29 +52,19 @@ use std::process::{
     Command,
     Output,
 };
-/// What:
-/// The symbolic-link call the fixtures use for the store's `current` link and the exposure links.
-/// Why:
-/// A source folder's records are links beside launcher records.
-use std::os::unix::fs::symlink;
-/// What:
-/// The permission bits the fixture uses to make a stand-in program executable.
-/// Why:
-/// A link or launcher record only counts when its program can be found as an executable file.
-use std::os::unix::fs::PermissionsExt;
 
-/// The plan and lock readers and writers,
-/// so a fixture signs its lock the way the program signs one.
-use chromapm::toolchain::lock::{
-    parse_lock,
-    render_lock,
-};
 /// The launcher record type and its rendering,
 /// so a source fixture writes the record the installer reads.
 use chromapm::toolchain::launcher::{
     LaunchRecord,
     record_path,
     render_record,
+};
+/// The plan and lock readers and writers,
+/// so a fixture signs its lock the way the program signs one.
+use chromapm::toolchain::lock::{
+    parse_lock,
+    render_lock,
 };
 /// The scope kind the lock and launcher records use.
 use chromapm::toolchain::scope::ScopeKind;
@@ -244,16 +244,11 @@ fn plant_published_archive(home: &Path) {
     .expect("write the programs record");
     fs::write(
         version_dir.join(".chromapm-installed"),
-        format!(
-            "{PUBLISHED_ID} {PUBLISHED_VERSION} sha256:{A_TEST_SHA256}\n"
-        ),
+        format!("{PUBLISHED_ID} {PUBLISHED_VERSION} sha256:{A_TEST_SHA256}\n"),
     )
     .expect("write the completion marker");
-    symlink(
-        PUBLISHED_VERSION,
-        root.join(PUBLISHED_ID).join("current"),
-    )
-    .expect("point current at the planted version");
+    symlink(PUBLISHED_VERSION, root.join(PUBLISHED_ID).join("current"))
+        .expect("point current at the planted version");
 }
 
 /// What:
@@ -277,12 +272,17 @@ fn plant_source_records(
         ),
     )
     .expect("write the source lock");
-    let crate_dir: PathBuf = toolchain_root(source_home)
-        .join("cargo")
-        .join(CARGO_CRATE);
+    let crate_dir: PathBuf = toolchain_root(source_home).join("cargo").join(CARGO_CRATE);
     let version_dir: PathBuf = crate_dir.join(version);
     let program_in_version: PathBuf = version_dir.join("bin").join(CARGO_BIN);
     write_executable(&program_in_version);
+    fs::write(
+        version_dir.join(".crates.toml"),
+        format!(
+            "[v1]\n\"{CARGO_CRATE} {version} (registry+https://example.invalid/index)\" = [\"{CARGO_BIN}\"]\n"
+        ),
+    )
+    .expect("write cargo's install record");
     let current: PathBuf = crate_dir.join("current");
     symlink(version, &current).expect("point the source current link at the version");
     let real: PathBuf = current.join("bin").join(CARGO_BIN);
@@ -307,7 +307,10 @@ fn plant_source_records(
 /// A stand-in `cargo` that records its start in `marker` and fails.
 /// Why:
 /// Its marker shows whether an install that should reuse a source tool tried to install it instead.
-fn plant_poison_cargo(programs: &Path, marker: &Path) {
+fn plant_poison_cargo(
+    programs: &Path,
+    marker: &Path,
+) {
     fs::create_dir_all(programs).expect("make the programs folder");
     let path: PathBuf = programs.join("cargo");
     write_executable(&path);
@@ -439,7 +442,11 @@ fn a_folder_install_started_from_another_folder_matches_one_started_inside() {
     fs::create_dir_all(&programs).expect("make programs");
     fs::create_dir_all(&elsewhere).expect("make elsewhere");
     plant_published_archive(&home);
-    write_plan_and_lock(&folder, &published_plan(), &published_lock(PUBLISHED_VERSION));
+    write_plan_and_lock(
+        &folder,
+        &published_plan(),
+        &published_lock(PUBLISHED_VERSION),
+    );
 
     let inside = run_chromapm(&home, &programs, &folder, &["install", "--frozen-lockfile"]);
     assert!(
@@ -517,7 +524,10 @@ fn a_tool_only_the_source_folders_records_know_is_reused_without_a_download() {
         !marker.exists(),
         "the source folder's record was reused, so cargo was never started"
     );
-    let link: PathBuf = destination.join(".cache").join("chromapm-bin").join(CARGO_BIN);
+    let link: PathBuf = destination
+        .join(".cache")
+        .join("chromapm-bin")
+        .join(CARGO_BIN);
     assert!(link.exists(), "the destination exposure link exists");
     let destination_launcher: PathBuf = destination
         .join(".cache")
@@ -647,7 +657,11 @@ fn a_source_folder_holding_nothing_usable_is_not_an_error() {
     fs::create_dir_all(&source).expect("make the empty source folder");
     fs::create_dir_all(&programs).expect("make programs");
     plant_published_archive(&home);
-    write_plan_and_lock(&destination, &published_plan(), &published_lock(PUBLISHED_VERSION));
+    write_plan_and_lock(
+        &destination,
+        &published_plan(),
+        &published_lock(PUBLISHED_VERSION),
+    );
 
     let source_word: &str = source.to_str().expect("utf-8 source path");
     let folder_word: &str = destination.to_str().expect("utf-8 folder path");
@@ -688,7 +702,10 @@ fn a_folder_without_a_plan_is_refused_in_one_line() {
         directory.path(),
         &["install", "--frozen-lockfile", "--folder", folder_word],
     );
-    assert!(!output.status.success(), "a folder without a plan is refused");
+    assert!(
+        !output.status.success(),
+        "a folder without a plan is refused"
+    );
     assert!(is_one_line(&output), "the refusal is one line");
 }
 
@@ -720,7 +737,11 @@ fn a_source_folder_that_does_not_exist_is_refused_in_one_line() {
     let programs: PathBuf = directory.path().join("programs");
     fs::create_dir_all(&home).expect("make home");
     fs::create_dir_all(&programs).expect("make programs");
-    write_plan_and_lock(&folder, &published_plan(), &published_lock(PUBLISHED_VERSION));
+    write_plan_and_lock(
+        &folder,
+        &published_plan(),
+        &published_lock(PUBLISHED_VERSION),
+    );
     let folder_word: &str = folder.to_str().expect("utf-8 folder path");
     let source_word: &str = source.to_str().expect("utf-8 source path");
     let output = run_chromapm(

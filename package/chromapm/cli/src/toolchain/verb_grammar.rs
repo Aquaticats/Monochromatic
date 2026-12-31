@@ -155,6 +155,18 @@ fn install_command(
                 .value_name("FOLDER")
                 .help("Record that this folder may do what FOLDER may; FOLDER's folders list must be allowed on this computer"),
         )
+        .arg(
+            Arg::new("folder")
+                .long("folder")
+                .value_name("FOLDER")
+                .help("Install for FOLDER instead of the checkout the command was started in"),
+        )
+        .arg(
+            Arg::new("reuse-from")
+                .long("reuse-from")
+                .value_name("FOLDER")
+                .help("Reuse FOLDER's launcher and link records before installing a locked tool"),
+        )
         .arg(global_flag());
 }
 

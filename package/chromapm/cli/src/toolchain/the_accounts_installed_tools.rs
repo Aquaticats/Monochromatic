@@ -330,7 +330,7 @@ fn every_declared_bin_found(
 ///   return true;
 /// }
 /// ```
-fn a_finished_copy_holds_the_lock(
+pub(super) fn a_finished_copy_holds_the_lock(
     ctx: &Context,
     tool: &LockedTool,
 ) -> bool {

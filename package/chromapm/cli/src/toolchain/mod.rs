@@ -303,12 +303,18 @@ pub mod runner;
 /// The repository and global scopes and their paths.
 pub mod scope;
 
+/// Which of the two scopes a command works in.
+mod scope_kind;
+
 /// The tools the account already has in its default toolchain store,
 /// which an install into another data folder reuses read-only.
 mod the_accounts_installed_tools;
 
 /// The launchers and links the reused account tools get.
 mod making_the_reused_links;
+
+/// The tools a source folder's launcher and link records prove at the locked version.
+mod the_source_folders_reused_tools;
 
 /// The controls of reusing tools the account already has.
 #[cfg(all(test, unix))]

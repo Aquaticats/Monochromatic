@@ -173,6 +173,15 @@ pub(super) fn install_verb(
     // ```
     let mut scope_of_this_run: Scope = scope_of_the_command.clone();
     scope_of_this_run.compile_on_this_computer = matches.get_flag(THE_OPTION_THAT_ALLOWS_COMPILING);
+    if let Some(source) = matches.get_one::<String>("reuse-from") {
+        let path: std::path::PathBuf = std::path::PathBuf::from(source);
+        if !path.is_dir() {
+            return report(&crate::toolchain::error::ToolchainError::config(format!(
+                "chromapm install: the reuse-from folder {source} does not exist"
+            )));
+        }
+        scope_of_this_run.reuse_from = Some(path);
+    }
     let scope: &Scope = &scope_of_this_run;
     // pnpm: frozen when asked, or by default in CI; `--no-frozen-lockfile` turns it off.
     let policy: LockPolicy = if frozen_flag {

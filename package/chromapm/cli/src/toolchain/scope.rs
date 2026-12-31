@@ -32,6 +32,8 @@ use std::path::{
 
 /// Imports `ToolchainError` from `super::error`.
 use super::error::ToolchainError;
+/// Imports the kind from its own file and re-exports it to every caller that reads a scope.
+pub use super::scope_kind::ScopeKind;
 /// Imports the one place that says what the `.cache` folders are called.
 use super::the_folder_names::{
     CACHE_DIRECTORY_NAME,
@@ -307,69 +309,6 @@ impl EnvMap {
     }
 }
 
-/// Which of the two scopes a command works in.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum ScopeKind {
-    /// This repository's worktree:
-    /// `chromapm.plan.jsonc` and `chromapm.lock.json` at the root.
-    Repo,
-    /// The machine:
-    /// the same two files in `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain`.
-    Global,
-}
-
-/// The methods of `ScopeKind`.
-impl ScopeKind {
-    /// What:
-    /// `pub fn store_word(self) -> &'static str` answers the word this scope's store takes in a name a person reads:
-    /// `repo` for a checkout's store and `global` for the machine-wide one.
-    /// Why:
-    /// One pair of cleanup units belongs to each store,
-    /// and a unit's name carries its store's word so that one store's pair stands beside the other's rather than
-    /// replacing it
-    /// (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-    /// the section "`chromapm`'s cleanup unit is one pair per store").
-    /// The word is read from the scope's own kind rather than from the store folder's name,
-    /// because the folder is a path the account's data home decides
-    /// and the kind is the one thing a name has to tell apart.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// storeWord(): 'repo' | 'global' { return this === 'repo' ? 'repo' : 'global' }
-    /// ```
-    pub fn store_word(self) -> &'static str {
-        // What: `match self { ... }` picks the word of the one kind this scope is,
-        //  and `&'static str` is a text literal inside the binary;
-        //  its owning sibling `String` would allocate for a word that never changes.
-        // Why: every name and every sentence about a store's pair asks this one place, so the two words cannot drift.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (this === 'repo') return 'repo'
-        // return 'global'
-        // ```
-        return match self {
-            // What: a checkout's store, `<data home>/monochromatic-dev/toolchain`.
-            // Why: it is the scope every command started inside a worktree works in.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // case 'repo': return 'repo'
-            // ```
-            ScopeKind::Repo => "repo",
-            // What: the machine-wide store, `<data home>/monochromatic-dev/toolchain-global`.
-            // Why: it is the scope `--global` names, and `global` is the word that option and the printed commands
-            //  already carry.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // case 'global': return 'global'
-            // ```
-            ScopeKind::Global => "global",
-        };
-    }
-}
-
 /// What:
 /// Every path one scope reads or writes.
 /// Why:
@@ -406,6 +345,12 @@ pub struct Scope {
     /// a repository scope reads the machine-wide scope's lock,
     /// and the machine-wide scope has no list of the checkouts to read back.
     pub other_scope_lock: Option<PathBuf>,
+    /// The folder whose launcher and link records this run may reuse,
+    /// when `--reuse-from` named one.
+    pub reuse_from: Option<PathBuf>,
+    /// Programs found in that source folder,
+    /// by tool id and declared bin name.
+    pub reused_programs: BTreeMap<String, BTreeMap<String, PathBuf>>,
     /// The toolchain root of the other scope:
     /// `toolchain-global` for the repository scope,
     /// `toolchain` for the global scope.
@@ -555,6 +500,8 @@ pub fn repo_scope(
         system_tools: BTreeMap::new(),
         compile_on_this_computer: false,
         kind: ScopeKind::Repo,
+        reuse_from: None,
+        reused_programs: BTreeMap::new(),
         root: root.to_path_buf(),
         other_scope_lock: Some(other_scope_lock),
         state_dir,
@@ -606,6 +553,8 @@ pub fn global_scope(env: &EnvMap) -> Result<Scope, ToolchainError> {
         system_tools: BTreeMap::new(),
         compile_on_this_computer: false,
         kind: ScopeKind::Global,
+        reuse_from: None,
+        reused_programs: BTreeMap::new(),
         root: config_dir.clone(),
         // What: nothing to read back.
         // Why: a machine-wide scope knows no checkout,

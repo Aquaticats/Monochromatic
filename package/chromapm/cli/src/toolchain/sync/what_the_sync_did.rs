@@ -47,6 +47,8 @@ pub struct SyncReport {
     pub unchanged: Vec<String>,
     /// Tool ids reused from the account's default toolchain store instead of being installed into this scope's store.
     pub reused_account: Vec<String>,
+    /// Tool ids reused from the folder `--reuse-from` named.
+    pub reused_source: Vec<String>,
     /// Selected tools supplied by installed distribution packages.
     pub system_packages: Vec<String>,
     /// Tool ids installed by this run.
