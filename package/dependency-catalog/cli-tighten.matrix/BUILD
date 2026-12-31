@@ -170,7 +170,7 @@ adhoc_tool(
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",
-        "//:sandbox_tools_without_built_config_oxlint",
+        "//:sandbox_tools",
         "//:workspace_sources_package_dependency-catalog_cli-tighten.matrix",
         "//:external_inputs_package_dependency-catalog_cli-tighten.matrix",
     ],
