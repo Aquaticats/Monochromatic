@@ -161,7 +161,7 @@ component SettingsSwitchRow inherits Rectangle {
         flex-direction: row;
         flex-wrap: no-wrap;
         alignment: stretch;
-        cross-axis-alignment: center;
+        cross-axis-alignment: stretch;
         padding-left: root.icon-x;
         padding-right: 16px;
         padding-top: 12px;
@@ -169,20 +169,23 @@ component SettingsSwitchRow inherits Rectangle {
         spacing-horizontal: 12px;
 
         // Fixed group colors for the icon circle and glyph (D109), centered on the row.
-        switch-icon := Rectangle {
-            width: root.icon-circle;
-            height: root.icon-circle;
-            border-radius: root.icon-circle / 2;
-            background: root.icon-background;
-            Path {
-                x: (parent.width - 24px) / 2;
-                y: (parent.height - 24px) / 2;
-                width: 24px;
-                height: 24px;
-                viewbox-width: 24;
-                viewbox-height: 24;
-                commands: root.icon-path;
-                fill: root.icon-color;
+        VerticalLayout {
+            alignment: center;
+            switch-icon := Rectangle {
+                width: root.icon-circle;
+                height: root.icon-circle;
+                border-radius: root.icon-circle / 2;
+                background: root.icon-background;
+                Path {
+                    x: (parent.width - 24px) / 2;
+                    y: (parent.height - 24px) / 2;
+                    width: 24px;
+                    height: 24px;
+                    viewbox-width: 24;
+                    viewbox-height: 24;
+                    commands: root.icon-path;
+                    fill: root.icon-color;
+                }
             }
         }
         // Title and the line that states what the current choice does, then the switch; the flexbox wraps the switch
