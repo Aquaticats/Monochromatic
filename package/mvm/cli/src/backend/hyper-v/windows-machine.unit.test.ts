@@ -1498,6 +1498,39 @@ second ü\nno final newline`;
       },
       timeout: 180_000,
     },),
+    it({
+      name: 'runs a script longer than the Windows command line over standard input and keeps its exit status',
+      fn: async () => {
+        /**
+         A comment long enough that the UTF-16LE base64 command line exceeds the
+         8,191 characters cmd.exe holds: 3,500 characters encode to 9,336.
+         */
+        const LONG_SCRIPT_COMMENT_CHARACTERS = 3_500;
+        const world = await worldOf({},);
+        await withEnv(
+          envOf({
+            root: world.root,
+            state: world.state,
+          },),
+          async () => {
+            /**
+             Long script whose own status is 7.
+             */
+            const longScript = [
+              '# mvm-stand-in-exit 7',
+              `# ${'x'.repeat(LONG_SCRIPT_COMMENT_CHARACTERS,)}`,
+            ].join('\n',);
+            const answer = await runHostPowerShell({
+              alias: 'x13-win',
+              deadlineMs: 5_000,
+              script: longScript,
+            },);
+            expect(answer.status,).toBe(7,);
+          },
+        );
+      },
+      timeout: 60_000,
+    },),
   ],
 });
 

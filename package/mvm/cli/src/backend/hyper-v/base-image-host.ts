@@ -10,7 +10,10 @@ import { HOURS_PER_DAY, } from '@monochromatic-dev/const-core/ts';
 
 import { hostCommandFailureDetail, } from '../hosts/host-command-failure-detail.ts';
 import { listHostFolder, } from '../hosts/host-files.ts';
-import { runOnHost, } from '../hosts/ssh-command-run.ts';
+import {
+  runHostPowerShell,
+} from '../hosts/host-powershell.ts';
+import { hostCommandTimeoutMs, } from '../hosts/ssh-command.ts';
 import {
   BASE_ABSENT_WORD,
   BASE_LENGTH_PREFIX,
@@ -38,7 +41,7 @@ import {
 //region Host commands
 
 /**
- Runs one PowerShell script as an encoded command on a Windows host.
+ Runs one PowerShell script on a Windows host, its text on standard input.
 
  @param alias - SSH alias of the host
 
@@ -68,20 +71,10 @@ export async function runPowerShell({
   readonly status: number;
   readonly stdout: string;
 }> {
-  return await runOnHost({
+  return await runHostPowerShell({
     alias,
-    ...(deadlineMs === undefined ? {} : { deadlineMs, }),
-    words: [
-      'powershell',
-      '-NoProfile',
-      '-NonInteractive',
-      '-EncodedCommand',
-      Buffer.from(
-        script,
-        'utf16le',
-      )
-        .toString('base64',),
-    ],
+    deadlineMs: deadlineMs ?? hostCommandTimeoutMs(),
+    script,
   },);
 }
 
