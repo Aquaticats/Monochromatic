@@ -638,3 +638,63 @@ fn public_api_wrappers_match_the_ported_contract() {
         "CargoMutantsToolingError: 0 is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
     );
 }
+
+/// What:
+///  `overflowing_memory_size_is_refused_when_comparing_limits` checks that a memory size whose
+///  byte product does not fit `u64` is refused when comparing campaign limits with recorded limits.
+/// Why:
+///  The kept memory-size reader refuses what does not fit,
+///  so a caller must not compare an overflowing size as a floating-point number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const overflowing = `${BigInt(2 ** 64 - 1)}g`;
+/// expect(() => limitsAtLeast({ memory: overflowing, pidsLimit: 1024 }, recorded)).toThrow();
+/// ```
+#[test]
+fn overflowing_memory_size_is_refused_when_comparing_limits() {
+    let overflowing_memory_size: String = format!("{}g", u64::MAX);
+    let campaign = ExecutionLimits {
+        memory: overflowing_memory_size.clone(),
+        pids_limit: 1024,
+    };
+    let recorded = campaign_limits();
+    let outcome = limits_at_least(&campaign, &recorded);
+    let error = outcome.expect_err("a size whose unit product overflows u64 is refused");
+    assert_eq!(error.name(), "CargoMutantsToolingError");
+    assert_eq!(
+        error.to_string(),
+        format!(
+            "CargoMutantsToolingError: {overflowing_memory_size} is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
+        )
+    );
+}
+
+/// What:
+///  `overflowing_recorded_memory_is_refused` checks that a manifest whose recorded memory size
+///  overflows `u64` is refused with a diagnostic naming the reader's error.
+/// Why:
+///  A recorded limit that cannot be turned into bytes cannot establish the bounds the gate ran under.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const args = [`--memory=${2 ** 64 - 1}g`, '--pids-limit=1024'];
+/// expect(containerLimitsOf(args)).toBeUndefined();
+/// ```
+#[test]
+fn overflowing_recorded_memory_is_refused() {
+    let overflowing_memory_size: String = format!("{}g", u64::MAX);
+    let limits = Value::Array(vec![
+        Value::String(format!("--memory={overflowing_memory_size}")),
+        Value::String("--pids-limit=1024".to_string()),
+    ]);
+    let mut stderr: Vec<u8> = Vec::new();
+    let got = container_limits_of_into(&limits, &mut stderr);
+    assert!(
+        got.is_none(),
+        "an overflowing recorded memory size must be refused"
+    );
+    let diagnostic: String = String::from_utf8(stderr).expect("diagnostic is UTF-8");
+    assert!(diagnostic.contains("CargoMutantsToolingError"));
+    assert!(diagnostic.contains(overflowing_memory_size.as_str()));
+}
