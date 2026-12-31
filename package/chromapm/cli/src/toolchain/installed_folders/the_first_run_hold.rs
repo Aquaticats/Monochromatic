@@ -51,6 +51,8 @@ use std::time::{
 
 /// The hold file's name under this tool's state directory.
 const HOLD_FILE_NAME: &str = "first-run-hold.json";
+/// The marker a person asking  leaves so a first cleanup never makes the hold.
+const RELEASED_FILE_NAME: &str = "first-run-released";
 
 /// The keys of the hold document.
 const MADE_AT_KEY: &str = "madeAt";
@@ -187,7 +189,10 @@ fn add_old_copy_paths(
 /// function writeIfRecordAbsent(scope: Scope): void
 /// ```
 pub fn write_if_record_absent(scope: &Scope) -> Result<(), ToolchainError> {
-    if !record_absent(scope) || hold_file(scope).exists() {
+    if !record_absent(scope)
+        || hold_file(scope).exists()
+        || scope.state_dir.join(RELEASED_FILE_NAME).exists()
+    {
         return Ok(());
     }
     let mut versions: BTreeSet<String> = BTreeSet::new();
@@ -411,4 +416,6 @@ pub fn clear(scope: &Scope) {
             shown_in_a_sentence(&file)
         ));
     }
+    let _ = fs::create_dir_all(&scope.state_dir);
+    let _ = fs::write(scope.state_dir.join(RELEASED_FILE_NAME), "");
 }
