@@ -13,6 +13,16 @@
 //! // package/git-policy/cli/bin/native-gate-proof.ts: containerLimitsOf, limitsAtLeast
 //! ```
 
+/// What:
+///  `parse_javascript_number` and `trim_javascript` read JavaScript number text and trim ECMAScript whitespace.
+/// Why:
+///  The recorded process limit follows JavaScript `Number` and `trim` rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// Number(text);
+/// text.trim();
+/// ```
 use monochromatic_javascript_text::{
     parse_javascript_number,
     trim_javascript,
@@ -42,8 +52,8 @@ use std::io::Write;
 use serde_json::Value;
 
 /// What:
-///  `use crate::gate_proof_memory_size::{memory_bytes, CargoMutantsToolingError}` imports the
-///  memory size conversion and its error type.
+///  `use monochromatic_mutation_test_cli_cargo_mutants::container_options_errors::CargoMutantsToolingError`
+///  and the shared `memory_bytes` import the memory size conversion and its error type.
 /// Why:
 ///  Both the recorded bound and the campaign bound are compared in bytes and refuse bad text the same way.
 ///
@@ -51,10 +61,17 @@ use serde_json::Value;
 /// ```ts
 /// import { memoryBytes, CargoMutantsToolingError } from './container-limits.ts';
 /// ```
-use crate::gate_proof_memory_size::{
-    CargoMutantsToolingError,
-    memory_bytes,
-};
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_errors::CargoMutantsToolingError;
+/// What:
+///  `memory_bytes` converts a Podman memory size to bytes or refuses it.
+/// Why:
+///  The gate proof compares memory bounds with the one reader the container runners use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// memoryBytes(size);
+/// ```
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::memory_bytes;
 
 /// What:
 ///  `struct ExecutionLimits` holds the memory text and process bound a container ran under.
@@ -321,7 +338,7 @@ pub(crate) fn container_limits_of_into(
     let pids_limit: u64 = pids_number_to_u64(pids_number)?;
     match memory_bytes(memory) {
         Ok(bytes) => {
-            if bytes < 1.0 {
+            if bytes == 0 {
                 write_diagnostic(
                     stderr,
                     &format!(
@@ -364,7 +381,7 @@ pub fn limits_at_least(
     campaign: &ExecutionLimits,
     recorded: &ExecutionLimits,
 ) -> Result<bool, CargoMutantsToolingError> {
-    let campaign_bytes: f64 = memory_bytes(campaign.memory.as_str())?;
-    let recorded_bytes: f64 = memory_bytes(recorded.memory.as_str())?;
+    let campaign_bytes: u64 = memory_bytes(campaign.memory.as_str())?;
+    let recorded_bytes: u64 = memory_bytes(recorded.memory.as_str())?;
     return Ok(campaign_bytes >= recorded_bytes && campaign.pids_limit >= recorded.pids_limit);
 }

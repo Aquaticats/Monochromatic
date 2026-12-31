@@ -78,7 +78,8 @@ use crate::gate_proof_limits::{
 };
 
 /// What:
-///  `use crate::gate_proof_memory_size::CargoMutantsToolingError` imports the limit error type.
+///  `use monochromatic_mutation_test_cli_cargo_mutants::container_options_errors::CargoMutantsToolingError`
+///  imports the shared limit error type.
 /// Why:
 ///  An unparseable campaign memory bound rejects the evidence query with that error.
 ///
@@ -86,7 +87,7 @@ use crate::gate_proof_limits::{
 /// ```ts
 /// // limitsAtLeast throws CargoMutantsToolingError on invalid campaign memory
 /// ```
-use crate::gate_proof_memory_size::CargoMutantsToolingError;
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_errors::CargoMutantsToolingError;
 
 /// What:
 ///  `use crate::gate_proof_records::read_gate_record_into` imports the record reader.

@@ -237,7 +237,7 @@ fn constants_and_limits_match_captured_values() {
         default_container_limits(),
         ContainerLimits {
             memory: String::from("2g"),
-            cpus: 2,
+            cpus: 2.0,
             pids_limit: 512,
         }
     );

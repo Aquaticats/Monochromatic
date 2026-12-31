@@ -34,8 +34,8 @@ use crate::gate_proof::{
 };
 use crate::gate_proof_evidence::passing_gate_evidence_into;
 use crate::gate_proof_limits::container_limits_of_into;
-use crate::gate_proof_memory_size::memory_bytes;
 use crate::gate_proof_records::read_gate_record_into;
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::memory_bytes;
 
 /// Scratch under the package build directory,
 /// never under `/tmp`.
@@ -288,9 +288,14 @@ fn limits_fixture_matches_limit_reading_comparison_and_passed_record() {
                                 expected["errorName"].as_str(),
                                 "case {name}: error name"
                             );
+                            let expected_error_name: &str = expected["errorName"]
+                                .as_str()
+                                .expect("errorName is a string");
+                            let expected_message: &str =
+                                expected["message"].as_str().expect("message is a string");
                             assert_eq!(
-                                Some(error.message()),
-                                expected["message"].as_str(),
+                                error.to_string(),
+                                format!("{expected_error_name}: {expected_message}"),
                                 "case {name}: error message"
                             );
                         }
@@ -473,8 +478,8 @@ fn unparseable_campaign_memory_rejects_the_evidence_query() {
         }) => {
             assert_eq!(error.name(), "CargoMutantsToolingError");
             assert_eq!(
-                error.message(),
-                "lots is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
+                error.to_string(),
+                "CargoMutantsToolingError: lots is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
             );
         }
         other => panic!("expected a container limits refusal, got {other:?}"),
@@ -550,11 +555,11 @@ fn process_limit_parsing_follows_javascript_number_conversion() {
 
 #[test]
 fn memory_size_units_and_leading_zero_rules_match_the_reference() {
-    assert_eq!(memory_bytes("1b").expect("1b bytes"), 1.0);
-    assert_eq!(memory_bytes("2k").expect("2k bytes"), 2_048.0);
-    assert_eq!(memory_bytes("3m").expect("3m bytes"), 3.0 * 1_048_576.0);
-    assert_eq!(memory_bytes("4g").expect("4g bytes"), 4.0 * 1_073_741_824.0);
-    assert_eq!(memory_bytes("512").expect("512 bytes"), 512.0);
+    assert_eq!(memory_bytes("1b").expect("1b bytes"), 1u64);
+    assert_eq!(memory_bytes("2k").expect("2k bytes"), 2_048u64);
+    assert_eq!(memory_bytes("3m").expect("3m bytes"), 3u64 * 1_048_576);
+    assert_eq!(memory_bytes("4g").expect("4g bytes"), 4u64 * 1_073_741_824);
+    assert_eq!(memory_bytes("512").expect("512 bytes"), 512u64);
     let bad_sizes: [&str; 5] = ["0", "01g", "1.5g", "lots", ""];
     for bad in bad_sizes {
         match memory_bytes(bad) {
@@ -562,9 +567,9 @@ fn memory_size_units_and_leading_zero_rules_match_the_reference() {
             Err(error) => {
                 assert_eq!(error.name(), "CargoMutantsToolingError");
                 assert_eq!(
-                    error.message(),
+                    error.to_string(),
                     format!(
-                        "{bad} is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
+                        "CargoMutantsToolingError: {bad} is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
                     )
                 );
             }
