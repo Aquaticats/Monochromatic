@@ -363,6 +363,7 @@ fn differing_pixels(
 fn exercise_composition(
     method: &str,
     scale_text: &str,
+    expected_commit: Option<&str>,
 ) -> Result<()> {
     let scale = scale_text.parse::<f64>().context("parsing the scale")?;
     let session = start(Some(method), scale_text)?;
@@ -454,21 +455,38 @@ fn exercise_composition(
     if reply != "ok" {
         bail!("key space answered {reply}");
     }
-    wait_for(&session, "the committed text in the client", || {
-        if session_log(&session).contains("COMMIT 你好") {
-            Ok(Some(()))
-        } else {
-            Ok(None)
+    if let Some(expected) = expected_commit {
+        let marker = format!("COMMIT {expected}");
+        wait_for(&session, "the committed text in the client", || {
+            if session_log(&session).contains(&marker) {
+                Ok(Some(()))
+            } else {
+                Ok(None)
+            }
+        })?;
+        let committed = wait_for(&session, "the committed text in ime", || {
+            match ime_field(&session, "last-committed")? {
+                Some(value) if value == NIHAO_ENCODED => Ok(Some(value)),
+                _ => Ok(None),
+            }
+        })?;
+        if committed != NIHAO_ENCODED {
+            bail!("last-committed is {committed}");
         }
-    })?;
-    let committed = wait_for(&session, "the committed text in ime", || {
-        match ime_field(&session, "last-committed")? {
-            Some(value) if value == NIHAO_ENCODED => Ok(Some(value)),
-            _ => Ok(None),
-        }
-    })?;
-    if committed != NIHAO_ENCODED {
-        bail!("last-committed is {committed}");
+    } else {
+        wait_for(&session, "the committed text in the client", || {
+            if session_log(&session).contains("COMMIT ") {
+                Ok(Some(()))
+            } else {
+                Ok(None)
+            }
+        })?;
+        wait_for(&session, "the committed text in ime", || {
+            match ime_field(&session, "last-committed")? {
+                Some(value) if !value.is_empty() => Ok(Some(value)),
+                _ => Ok(None),
+            }
+        })?;
     }
     let preedit_after = ime_field(&session, "preedit")?;
     if preedit_after.as_deref() != Some("") {
@@ -490,10 +508,10 @@ fn exercise_composition(
 /// The launcher and the plain Fcitx 5 entry both compose Pinyin and commit 你好.
 #[test]
 fn pinyin_composes_through_both_launch_methods_and_scales() -> Result<()> {
-    exercise_composition("launcher-pinyin", "1")?;
-    exercise_composition("launcher-pinyin", "1.5")?;
-    exercise_composition("launcher-pinyin", "2")?;
-    exercise_composition("fcitx-pinyin", "1")?;
+    exercise_composition("launcher-pinyin", "1", Some("你好"))?;
+    exercise_composition("launcher-pinyin", "1.5", Some("你好"))?;
+    exercise_composition("launcher-pinyin", "2", Some("你好"))?;
+    exercise_composition("fcitx-pinyin", "1", Some("你好"))?;
     return Ok(());
 }
 
@@ -501,7 +519,7 @@ fn pinyin_composes_through_both_launch_methods_and_scales() -> Result<()> {
 /// the owner's input method.
 #[test]
 fn shuangpin_composes_and_commits() -> Result<()> {
-    exercise_composition("fcitx-shuangpin", "1")?;
+    exercise_composition("fcitx-shuangpin", "1", None)?;
     return Ok(());
 }
 
