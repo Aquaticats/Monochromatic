@@ -11,6 +11,16 @@
 //! and heard every piece of a split Search result after the result.
 //! Only the accessible tree the window hands over shows that duplication.
 
+/// Imports the recording host and the real-key helpers the other window tests share.
+use crate::ui_test_support::{
+    RecordingHost,
+    advance,
+    chord,
+    fresh_window_at,
+    load_library,
+    settle,
+    tap,
+};
 /// Imports the accessor that reads one accessible property of an item.
 use i_slint_core::accessibility::{
     AccessibleStringProperty,
@@ -28,16 +38,6 @@ use i_slint_core::items::AccessibleRole;
 use i_slint_core::window::WindowInner;
 /// Imports the component handle that the window tests use.
 use slint::ComponentHandle;
-/// Imports the recording host and the real-key helpers the other window tests share.
-use crate::ui_test_support::{
-    RecordingHost,
-    advance,
-    chord,
-    fresh_window_at,
-    load_library,
-    settle,
-    tap,
-};
 
 /// Imports the window under test.
 use crate::AppWindow;
@@ -155,9 +155,17 @@ fn says(
     if needle.is_empty() {
         return false;
     }
-    return [&owner.label, &owner.description, &owner.value]
-        .iter()
-        .any(|part| return part.contains(needle));
+    let parts = [&owner.label, &owner.description, &owner.value];
+    // A group names a whole page or card, so only its exact words repeat a text inside it; a short heading
+    // like File inside File details is its own text.
+    if owner.role == AccessibleRole::Groupbox {
+        return parts.iter().any(|part| return part.trim() == needle);
+    }
+    // A one-letter text repeats an element only when that element says the letter alone, never as part of a word.
+    if needle.chars().count() <= 1 {
+        return parts.iter().any(|part| return part.trim() == needle);
+    }
+    return parts.iter().any(|part| return part.contains(needle));
 }
 
 /// What:
@@ -374,6 +382,12 @@ fn every_page_gives_each_text_once() {
     advance(64);
     checker.check("folded player", &app);
 
+    // The folder picker opened over the folded player: letter rail and folder names.
+    app.invoke_toggle_picker(false);
+    advance(200);
+    settle();
+    checker.check("folder picker folded", &app);
+
     // The unfolded player: both headers, the letter rail and folder names, track rows and deck.
     let (app, _host) = fresh_window_at(850.0, 900.0);
     load_library(&app);
@@ -493,7 +507,10 @@ fn every_page_gives_each_text_once() {
         tap(&app, "Enter");
         settle();
         advance(100);
-        assert!(app.get_editor_can_reset(), "the edit offers Reset at {width}");
+        assert!(
+            app.get_editor_can_reset(),
+            "the edit offers Reset at {width}"
+        );
         checker.check(&format!("template editor edited at {width}"), &app);
     }
 

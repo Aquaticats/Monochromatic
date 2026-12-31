@@ -127,8 +127,10 @@ component FactLine inherits Rectangle {
                 accessible-label: "";
             }
         }
+        // The card's group description already names the file, so the drawn file name adds no second accessible text.
         if root.fact.kind == 3 : file-name := Text {
             text: root.fact.value;
+            accessible-role: none;
             color: Theme.on-surface;
             font-size: Theme.title-medium;
             font-weight: 700;

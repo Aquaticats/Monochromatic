@@ -218,7 +218,11 @@ fn volume_text(app: &AppWindow) -> String {
         Some(AccessibleRole::None),
         "the drawn percentage adds no accessible text"
     );
-    assert_eq!(shown.accessible_label(), None, "the slider speaks the percentage");
+    assert_eq!(
+        shown.accessible_label(),
+        None,
+        "the slider speaks the percentage"
+    );
     return app.get_app_volume_text().to_string();
 }
 
