@@ -192,17 +192,18 @@ fn session_manager_arguments(root: &Path) -> Vec<String> {
     if help.contains("--profile") {
         return vec!["--profile".to_string(), "policy".to_string()];
     }
+    // 0.4 enables its monitors in 90-enable-all.lua, so this file sorts before that one.
     let main = root.join("config/wireplumber/main.lua.d");
     std::fs::create_dir_all(&main).expect("the session manager's main settings folder");
     std::fs::write(
-        main.join("99-private-server.lua"),
-        "alsa_monitor.enabled = false\n",
+        main.join("60-private-server.lua"),
+        "alsa_monitor.enabled = false\ndefault_access.properties[\"enable-flatpak-portal\"] = false\n",
     )
     .expect("the session manager's main settings");
     let bluetooth = root.join("config/wireplumber/bluetooth.lua.d");
     std::fs::create_dir_all(&bluetooth).expect("the session manager's bluetooth settings folder");
     std::fs::write(
-        bluetooth.join("99-private-server.lua"),
+        bluetooth.join("60-private-server.lua"),
         "bluez_monitor.enabled = false\n",
     )
     .expect("the session manager's bluetooth settings");
