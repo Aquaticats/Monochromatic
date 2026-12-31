@@ -26,6 +26,7 @@ import {
   expect,
   it,
   type NeedProbe,
+  realHomePath,
   realRuntimeDirectory,
   testWithItsNeeds,
 } from '@monochromatic-dev/test-harness-core/ts';
@@ -44,8 +45,10 @@ import {
   howToGoOnWithoutAnAbsentNeed,
 } from './fail-or-skip-a-test-whose-need-is-absent-fixture.ts';
 
-// These tests ask the real user manager, whose socket stands in the real runtime folder.
+// This test asks the real user manager, whose socket stands in the real runtime folder,
+// and starts a container from an image of this account's Podman store, which stands in the real home.
 process.env.XDG_RUNTIME_DIR = realRuntimeDirectory();
+process.env.HOME = dirname(realHomePath('.local',),);
 
 /**
  The image the test container runs, which was present in this machine's Podman image store on 2026-12-18. A machine that lacks it
