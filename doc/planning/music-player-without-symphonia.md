@@ -49,6 +49,20 @@ This excludes the player adapters,
 File details and external crates such as `opus1`.
 The original estimate included writing codec implementations that the project now reuses.
 
+### Production dependencies, 2026-12-31T08:29:45-05:00
+
+Codex checked the resolved Cargo graphs at `64376ee5d7e`.
+The audit used `cargo tree --locked --offline --edges normal,no-proc-macro --prefix none`
+through the repository Cargo target with no depth limit.
+The Linux desktop with `alsa-fallback` on `x86_64-unknown-linux-gnu`
+and Android on `aarch64-linux-android` each resolved 16 distinct Symphonia package names.
+The standalone decoder on Linux resolved only `aac-decoder`,
+`opus1` and `oxideav-opus` beyond the library itself.
+The graphs exclude test dependencies.
+They measure package reachability.
+Linkers can remove unused code.
+No owner edits were recorded.
+
 ## Progressive MP4, 2026-12-31T08:19:55-05:00
 
 The [MP4 reader](../../package/audio-decode/core-rust/src/mp4.rs) now supplies packets for complete supported files.
