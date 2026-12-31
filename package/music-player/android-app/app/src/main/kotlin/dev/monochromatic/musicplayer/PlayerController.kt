@@ -2832,6 +2832,30 @@ class PlayerController(
      */
     fun positionSec(): Double = heldForVolume?.positionSec ?: engine.positionSec()
 
+    /**
+     * What:     `fun chosenPositionSec(uri: String): Double?` answers the second where [uri] stands when it is the
+     *           loaded track, and zero when it is only the chosen or opening track; any other track answers null.
+     * Why:      A trash records that second only for a song that was playing or chosen, so Undo brings that song back.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * chosenPositionSec(uri: string): number | null {
+     *   if (uri === this.loadedUri) return this.positionSec();
+     *   if (uri === this.openingUri || uri === this.currentUri()) return 0;
+     *   return null;
+     * }
+     * ```
+     */
+    fun chosenPositionSec(uri: String): Double? {
+        if (uri == loadedUri) {
+            return positionSec()
+        }
+        if (uri == openingUri || uri == currentUri()) {
+            return 0.0
+        }
+        return null
+    }
+
     // What:     `fun durationSec(): Double = engine.durationSec()` declares a public method
     //           returning a `Double`, expression body, returning the engine's track
     //           duration (0.0 when unknown).

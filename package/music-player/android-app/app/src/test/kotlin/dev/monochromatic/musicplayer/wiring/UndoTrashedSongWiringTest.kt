@@ -78,8 +78,9 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -133,6 +134,12 @@ private const val TRASHED_TITLE: String = "Track 03"
 
 /** File name of the trashed song. */
 private const val TRASHED_NAME: String = "$TRASHED_TITLE.mp3"
+
+/** Title the restored document carries when the provider chooses another name. */
+private const val RENAMED_TITLE: String = "Track 03 (1)"
+
+/** File name the provider gives the restored document when it chooses another name. */
+private const val RENAMED_NAME: String = "$RENAMED_TITLE.mp3"
 
 /** Display path of the other invented song that stays in the library. */
 private const val OTHER_PATH: String = "Album/Track 01.mp3"
@@ -369,6 +376,25 @@ class UndoTrashedSongWiringTest {
         composeTestRule.waitForIdle()
     }
 
+    /** State description spoken for the position slider now, or null when the slider is not drawn. */
+    private fun sliderState(): String? {
+        /** Configuration of the drawn position slider, or null when it is absent. */
+        val config = composeTestRule.onAllNodes(
+            hasContentDescription(POSITION_SLIDER_LABEL),
+            useUnmergedTree = true,
+        ).fetchSemanticsNodes().firstOrNull()?.config ?: return null
+        if (!config.contains(SemanticsProperties.StateDescription)) {
+            return null
+        }
+        return config[SemanticsProperties.StateDescription]
+    }
+
+    /** Waits until the seek bar's spoken state is [state]. */
+    private fun awaitSliderState(state: String) {
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { sliderState() == state }
+        composeTestRule.waitForIdle()
+    }
+
     /** Plays the trashed song at [STOPPED_AT_SEC] before the host is shown. */
     private fun startTrashedSongAtStoppedSecond() {
         controller.openLibrary(library())
@@ -382,13 +408,14 @@ class UndoTrashedSongWiringTest {
         awaitChosenRow(title)
         assertTrue("the deck names $title", deckHas(title))
         assertTrue("the deck line names its place", deckHas("2 of 2"))
+        awaitSliderState(state)
         composeTestRule.onNode(
             hasContentDescription(POSITION_SLIDER_LABEL),
             useUnmergedTree = true,
         ).assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, state))
         assertFalse("Undo leaves the song paused", engine.playing)
         assertEquals(expectedUri, engine.loadedUri)
-        composeTestRule.onNodeWithContentDescription(PLAY_LABEL).performClick()
+        composeTestRule.onAllNodesWithContentDescription(PLAY_LABEL).onFirst().performClick()
         composeTestRule.waitForIdle()
         assertTrue("Play goes on after Undo", engine.playing)
         assertEquals(expectedSeek, engine.positionSec(), 0.0)
@@ -432,6 +459,53 @@ class UndoTrashedSongWiringTest {
             expectedUri = uriOf("$ALBUM_ID/$TRASHED_NAME"),
             expectedSeek = CHOSEN_AT_SEC,
         )
+    }
+
+    /** Undo of the chosen song stops another song that plays now and chooses the restored one paused. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun undoOfTheChosenSongStopsTheSongPlayingNow() {
+        startTrashedSongAtStoppedSecond()
+        showHost()
+        openMenuFor(TRASHED_TITLE)
+        trashFromOpenMenu()
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            composeTestRule.onAllNodesWithText(TRASHED_TITLE).fetchSemanticsNodes().isEmpty()
+        }
+        composeTestRule.runOnIdle { controller.playIndex(0) }
+        composeTestRule.waitForIdle()
+        awaitChosenRow(OTHER_TITLE)
+        assertTrue("the other song plays before Undo", engine.playing)
+        pressUndo()
+        awaitTwoSongs()
+        assertRestoredPausedAt(
+            title = TRASHED_TITLE,
+            state = STOPPED_STATE,
+            expectedUri = uriOf("$ALBUM_ID/$TRASHED_NAME"),
+            expectedSeek = STOPPED_AT_SEC,
+        )
+    }
+
+    /** Undo chooses the restored song under the new name and identity the provider gave it. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun undoChoosesTheRestoredSongUnderItsNewIdentity() {
+        startTrashedSongAtStoppedSecond()
+        showHost()
+        openMenuFor(TRASHED_TITLE)
+        trashFromOpenMenu()
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            composeTestRule.onAllNodesWithText(TRASHED_TITLE).fetchSemanticsNodes().isEmpty()
+        }
+        provider.renamedOnCreate = RENAMED_NAME
+        pressUndo()
+        awaitTwoSongs()
+        assertRestoredPausedAt(
+            title = RENAMED_TITLE,
+            state = STOPPED_STATE,
+            expectedUri = uriOf("$ALBUM_ID/$RENAMED_NAME"),
+            expectedSeek = STOPPED_AT_SEC,
+        )
+        assertTrue("the provider created the renamed document", provider.documents.containsKey("$ALBUM_ID/$RENAMED_NAME"))
+        assertFalse("the old document is still gone", provider.documents.containsKey("$ALBUM_ID/$TRASHED_NAME"))
     }
 
     /** Undo of another song while one plays puts the file back and leaves the playing song alone. */

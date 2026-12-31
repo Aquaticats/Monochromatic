@@ -1441,11 +1441,14 @@ fun playerHost(
     suspend fun trashWithCopy(target: TrackMenuTarget, treeUri: Uri) {
         // The person asked, so the file's leaving the library is not news.
         controller.expectRemoval(target.track.uri)
+        /** Second where the song stood when it was chosen or playing, or null when it was neither. */
+        val chosenPositionSecs: Double? = controller.chosenPositionSec(target.track.uri)
         /** Unique key for this trash, which names its cache folder and its Undo message. */
         val id: String = UUID.randomUUID().toString()
         try {
             /** Trash record of the picked-folder trash, which the Undo message needs. */
             val record: TrashRecord = trashSaf(context = context, track = target.track, treeUri = treeUri, id = id)
+                .copy(chosenPositionSecs = chosenPositionSecs)
             commitTrash(record)
             reconcile()
         } catch (expectedFailure: TrackActionException) {
@@ -1650,11 +1653,17 @@ fun playerHost(
     /** Restores one picked-folder file, reconciles the library on success, and shows the failure otherwise. */
     suspend fun restoreFromCopy(original: TrashRecord, restoring: TrashRecord) {
         try {
-            restoreSaf(context = context, record = restoring)
+            /** Address of the document the provider created, which may have a new identity or name. */
+            val restored: Uri = restoreSaf(context = context, record = restoring)
             /** Restoring record, whose outcome is recorded once the restore finishes. */
             val finished: TrashRecord = restoring.finishRestore(restored = true)
             Log.i(LOG_TAG, "player host undo finished state=${finished.state.name} id=${original.id}")
             reconcile()
+            /** Second where the trashed song stood when it was chosen or playing, or null when it was neither. */
+            val chosenPositionSecs: Double? = original.chosenPositionSecs
+            if (chosenPositionSecs != null) {
+                controller.resumeTrack(uri = restored.toString(), positionSecs = chosenPositionSecs)
+            }
         } catch (expectedFailure: TrackActionException) {
             restoring.finishRestore(restored = false)
             Log.w(LOG_TAG, "player host undo failed failure=${expectedFailure.failure}", expectedFailure)
