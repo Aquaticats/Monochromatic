@@ -32,6 +32,10 @@ import {
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import type { ContainerLimits, } from '@monochromatic-dev/container-limit-core/ts';
 
+import type { BashCommandPartsReader, } from './bash-command-coloring.ts';
+import {
+  createBashCommandPartsReader,
+} from './bash-command-parts-program.ts';
 import {
   RecordingPathError,
   ScenarioError,
@@ -42,6 +46,7 @@ import {
   INVENTED_IDENTITY,
   type RecordingEnvironment,
 } from './environment.ts';
+import { finishedCastText, } from './finished-cast-text.ts';
 import {
   assertNoPrivateData,
   type PrivateDataScanOptions,
@@ -87,6 +92,7 @@ export type RecordScenarioOptions = {
   readonly stagingRoot?: string;
   readonly installInHome?: boolean;
   readonly stagePackageSource?: boolean;
+  readonly readBashCommandParts?: BashCommandPartsReader;
 };
 
 /**
@@ -438,12 +444,17 @@ export async function recordScenarioToReadme(
       ...options.stagePackageSource === undefined ? {} : { stagePackageSource: options.stagePackageSource, },
     },);
     /**
-     Raw cast text written by asciinema in the staging folder.
+     Cast text written by asciinema in the staging folder, then finished.
      */
-    const castText = await readFile(
-      result.castPath,
-      'utf8',
-    );
+    const castText = await finishedCastText({
+      castText: await readFile(
+        result.castPath,
+        'utf8',
+      ),
+      scenario,
+      readBashCommandParts: options.readBashCommandParts
+        ?? createBashCommandPartsReader({ checkoutFilePath: recorderBundlePath, },),
+    },);
     /**
      Scan options applied before the cast reaches its destination.
      */

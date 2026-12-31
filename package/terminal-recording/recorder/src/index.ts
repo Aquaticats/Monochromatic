@@ -4,7 +4,19 @@
  private data and compared with declared masks.
  */
 
+export {
+  BASH_COMMAND_COLORS,
+  colorTypedBashCommands,
+  type BashCommandPart,
+  type BashCommandPartKind,
+  type BashCommandPartsReader,
+} from './bash-command-coloring.ts';
+export {
+  bashCommandPartsOf,
+  createBashCommandPartsReader,
+} from './bash-command-parts-program.ts';
 export { createColorChangeRemover, } from './color-change-remover.ts';
+export { finishedCastText, } from './finished-cast-text.ts';
 export {
   containerFieldOf,
   containerRequirementArguments,
