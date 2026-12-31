@@ -75,7 +75,7 @@ use std::f64::consts::PI;
 
 /// What:
 ///     `SEQS` lists all four window sequences in one fixed array of length 4,
-///     so the nested loops below can try every pair without spelling 16 cases.
+///     so the nested loops can try every pair without spelling 16 cases.
 ///     `[T; N]` is a fixed-size array whose length is known at compile time,
 ///     the sibling of `Vec<T>` (growable heap array) and `&[T]` (borrowed slice);
 ///     a plain array keeps the constant iteration order and lets `for prev in SEQS` copy its four values.

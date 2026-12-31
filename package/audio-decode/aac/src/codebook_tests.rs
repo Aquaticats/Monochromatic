@@ -138,7 +138,7 @@ fn signed_pair_offsets_by_lav() {
     //     `apply_index(&CODEBOOKS[5], 56, &mut r, &mut out).expect(...)` runs the unpacker,
     //     and `assert_eq!(&out[..2], &[2, -2])` checks the pair.
     // Why:
-    //     The `//` comment above restates the hand calculation: index 56 = digits (6, 2) = (2, -2) after -4.
+    //     The next comment line restates the hand calculation: index 56 = digits (6, 2) = (2, -2) after -4.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -178,7 +178,7 @@ fn unsigned_pair_reads_sign_bits() {
     //     `BitReader::new(&[0x80])` supplies one leading 1 bit as the sign; `apply_index` on book 7 index 24 unpacks
     //     magnitudes `(3, 0)`, reads the sign for 3, and writes `[-3, 0]`.
     // Why:
-    //     The `//` comment above restates the hand calculation (index 24 = digits (3, 0), sign bit 1 = negative).
+    //     The next comment line restates the hand calculation (index 24 = digits (3, 0), sign bit 1 = negative).
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -220,7 +220,7 @@ fn book11_applies_escape_to_max_magnitude() {
     //     `apply_index` on book 11 index 277 unpacks `(16, 5)`, reads signs, replaces 16 by the escape 19
     //     and writes `[19, 5]`.
     // Why:
-    //     The `//` comment above restates the bit layout: `0 0 0 0011` = `0000_0110` = `0x06`.
+    //     The next comment line restates the bit layout: `0 0 0 0011` = `0000_0110` = `0x06`.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -259,7 +259,7 @@ fn escape_with_leading_ones() {
     //     `BitReader::new(&[0x61, 0x40])` supplies the bits; `apply_index` on book 11 index 272 reads the escape
     //     prefix `110`, word `00101`, and writes `[69, 0]`.
     // Why:
-    //     The `//` comment above restates the bit layout for `N = 2`: `0 110 000101` packs to `0x61 0x40`.
+    //     The next comment line restates the bit layout for `N = 2`: `0 110 000101` packs to `0x61 0x40`.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -342,7 +342,7 @@ fn real_codebook1_decodes_codewords() {
     //     `BitReader::new(&[0x00])` starts with a zero bit (codeword 0); `decode_tuple` decodes book 1 to all zeros.
     //     `BitReader::new(&[0x88])` starts with `1000_1000`; `decode_tuple` reads codeword `10001` and writes `[-1, 0, 0, 0]`.
     // Why:
-    //     The `//` comments above restate each codeword's bit pattern and index so a reader can follow the bytes by hand.
+    //     The next comment lines restate each codeword's bit pattern and index so a reader can follow the bytes by hand.
     //
     // In TS you'd write (pseudocode):
     // ```ts

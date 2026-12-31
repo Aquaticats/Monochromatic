@@ -64,7 +64,7 @@ pub fn fmul_window(
     //     and `&T` is a shared read-only borrow;
     //     TypeScript has no borrows because the garbage collector keeps objects alive.
     // Why:
-    //     Re-slicing once proves to the compiler and to the unsafe twins that every indexed access below is in bounds.
+    //     Re-slicing once proves to the compiler and to the unsafe twins that every indexed access in this function is in bounds.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -76,13 +76,13 @@ pub fn fmul_window(
     let src1_slice = &src1[..len];
     let win_slice = &win[..2 * len];
     // What:
-    //     The comment block above `unsafe` explains the safety contract:
+    //     This comment block explains the safety contract of the `unsafe` keyword on this block:
     //     Rust's `unsafe` keyword says the following block does something the compiler cannot check,
     //     here pointer arithmetic for CPU vector registers.
     //     The two `cfg` twins are compiled only when the target CPU is x86-64 (SSE) or aarch64 (NEON)
     //     and the `simd` feature is on.
     // Why:
-    //     The mirrored writes defeat the auto-vectoriser in the scalar loop below,
+    //     The mirrored writes defeat the auto-vectoriser in the scalar loop,
     //     so an explicit four-lane twin runs the same products in the same order.
     // Gotcha:
     //     The twins are bit-identical to the scalar loop because they use separate multiply and add instructions
@@ -95,18 +95,18 @@ pub fn fmul_window(
         // Why:
         //     The caller has already proved the exact lengths the twin's contract demands.
         // Gotcha:
-        //     If the re-slicing above were changed to different lengths,
+        //     If the re-slicing at the top of `fmul_window` were changed to different lengths,
         //     the unsafe twin could read or write past the buffers.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // fmulWindowSse(dstSlice, src0Slice, src1Slice, winSlice, len);
         // ```
-        // SAFETY: SSE2 is baseline on x86-64; the slices are re-bounded above to
+        // SAFETY: SSE2 is baseline on x86-64; the slices were re-bounded by `fmul_window` to
         // exactly the lengths `fmul_window_sse` reads and writes.
         unsafe { fmul_window_sse(dst_slice, src0_slice, src1_slice, win_slice, len) };
         // What:
-        //     `return;` ends this branch early so the scalar fallback below is not also compiled into the x86-64 path.
+        //     `return;` ends this branch early so the scalar fallback is not also compiled into the x86-64 path.
         // Why:
         //     Both the SIMD twin and the scalar fallback would otherwise run,
         //     writing the output twice.
@@ -123,13 +123,13 @@ pub fn fmul_window(
         // What:
         //     `unsafe { fmul_window_neon(...) }` calls the unsafe aarch64 twin with the same four views.
         // Why:
-        //     NEON is baseline on aarch64, and the lengths are the same ones proved above.
+        //     NEON is baseline on aarch64, and the lengths are the same ones `fmul_window` proved.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // fmulWindowNeon(dstSlice, src0Slice, src1Slice, winSlice, len);
         // ```
-        // SAFETY: NEON is baseline on aarch64; bounds as above.
+        // SAFETY: NEON is baseline on aarch64; bounds as for `fmul_window_sse`.
         unsafe { fmul_window_neon(dst_slice, src0_slice, src1_slice, win_slice, len) };
         // What:
         //     Early return as in the x86-64 branch.
@@ -144,7 +144,7 @@ pub fn fmul_window(
     }
     // What:
     //     The `#[allow(unreachable_code)]` attribute stops Clippy from warning that on SIMD targets
-    //     the block above always returns before this code is reached.
+    //     the SIMD branch always returns before this code is reached.
     //     `crate::prof::count(..., false, len)` records that the scalar path ran,
     //     and `fmul_window_scalar(..., 0)` does the whole overlap from index zero.
     // Why:
@@ -259,11 +259,11 @@ fn fmul_window_scalar(
 /// Why:
 ///     Four samples per loop iteration cut the instruction count of the window,
 ///     and the shuffle performs the mirror without an indexed load per lane.
-///     The scalar tail above runs for lengths that are not a multiple of four.
+///     The scalar tail in `fmul_window_scalar` runs for lengths that are not a multiple of four.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // No direct TS equivalent; the scalar loop above is the meaning, executed four lanes per x86 instruction.
+/// // No direct TS equivalent; the scalar loop is the meaning, executed four lanes per x86 instruction.
 /// function fmulWindowSse(dst: Float32Array, src0: Float32Array, src1: Float32Array, win: Float32Array, len: number): void;
 /// ```
 ///
@@ -285,7 +285,7 @@ unsafe fn fmul_window_sse(
     //     Edition 2024 requires an explicit `unsafe` block inside an `unsafe fn`.
     //     The four `_mm_loadu_ps` calls load four unaligned `f32` values into x86 registers.
     // Why:
-    //     Every pointer offset below is a function of the loop counter and the slice lengths the caller checked,
+    //     Every pointer offset is a function of the loop counter and the slice lengths the caller checked,
     //     so this block meets the function's safety comment.
     //
     // In TS you'd write (pseudocode):
@@ -336,7 +336,7 @@ unsafe fn fmul_window_sse(
         // What:
         //     `let mut t = 0;` starts the four-sample loop counter at zero bytes of offset.
         // Why:
-        //     The loop below consumes rising-half samples from the start;
+        //     The loop consumes rising-half samples from the start;
         //     the scalar tail receives `t` where the vector loop stops.
         //
         // In TS you'd write (pseudocode):
@@ -437,7 +437,7 @@ unsafe fn fmul_window_sse(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // No direct TS equivalent; the scalar loop above executed four lanes per aarch64 instruction.
+/// // No direct TS equivalent; the scalar loop is the meaning, executed four lanes per aarch64 instruction.
 /// function fmulWindowNeon(dst: Float32Array, src0: Float32Array, src1: Float32Array, win: Float32Array, len: number): void;
 /// ```
 ///
@@ -454,7 +454,7 @@ unsafe fn fmul_window_neon(
 ) {
     // What:
     //     The inner `unsafe` block enables the NEON intrinsics in edition 2024.
-    //     `#[target_feature(enable = "neon")]` above the function tells LLVM it may emit NEON instructions.
+    //     The `#[target_feature(enable = "neon")]` attribute on the function tells LLVM it may emit NEON instructions.
     // Why:
     //     NEON is baseline on aarch64, and the lengths match the same safety contract as the SSE twin.
     //

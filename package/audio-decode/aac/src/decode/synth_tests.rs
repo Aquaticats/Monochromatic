@@ -43,8 +43,8 @@ use super::synth_window_overlap::fmul_window_reference;
 ///     and `win` holds a rising sine curve of length `2 * len`.
 ///     The test asserts every `f32` value's bit pattern equals between the two outputs.
 /// Why:
-///     Lengths below four exercise the scalar tail of the SIMD twins alone,
-///     lengths above four exercise the vector loop plus a remainder,
+///     Lengths under four exercise the scalar tail of the SIMD twins alone,
+///     lengths over four exercise the vector loop plus a remainder,
 ///     and the real filterbank lengths match what every AAC frame actually calls.
 ///
 /// In TS you'd write (pseudocode):
@@ -109,7 +109,7 @@ fn fmul_window_matches_reference() {
         //     `fmul_window(&mut got, &src0, &src1, &win, len)` runs the production overlap;
         //     `fmul_window_reference(&mut want, ...)` runs the oracle on the same inputs.
         // Why:
-        //     Calling them in the same test case with separate output buffers lets the assertion below
+        //     Calling them in the same test case with separate output buffers lets the following assertion
         //     find which sample diverged.
         //
         // In TS you'd write (pseudocode):

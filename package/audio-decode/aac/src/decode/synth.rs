@@ -259,7 +259,7 @@ impl Windows {
         // What:
         //     `let short = frame_len / 8;` is the short transform length (128 when the frame is 1024, 120 when 960).
         // Why:
-        //     Every short table and the `[..short]` slices below depend on this number.
+        //     Every short table and the `[..short]` slices in this function depend on this number.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -493,7 +493,7 @@ fn short_left(
     //     `hs = sh / 2` its half-window length (64, or 60);
     //     `ov = l / 2 - hs` the flat part before the short overlap begins (448, or 420).
     // Why:
-    //     These three lengths place every slice below;
+    //     These three lengths place every slice in this function;
     //     they are the geometry that the ISO standard fixes for an eight-short frame.
     //
     // In TS you'd write (pseudocode):
@@ -531,7 +531,7 @@ fn short_left(
     // ```
     if seq == WindowSequence::EightShort {
         // What:
-        //     The `//` comment above the loop narrates that the sources are read straight from `buf`:
+        //     The next comment line narrates that the sources are read straight from `buf`:
         //     `buf` is the full inverse-transform output, and the destinations (`out`, `temp`, `saved`) never alias it.
         //     `for k in 1..4` runs `k = 1, 2, 3`;
         //     each pair `(a, b) = ((k - 1) * sh + hs, k * sh)` gives the start of the previous short window's
@@ -610,7 +610,7 @@ fn short_left(
 ///     Both slopes take the previous frame's window shape,
 ///     as the standard requires.
 /// Why:
-///     The one-pass `fmul_window` shortcut above assumes both slopes have the same length.
+///     The one-pass `fmul_window` shortcut assumes both slopes have the same length.
 ///     ISO/IEC 14496-3 section 4.6.11.3 (and the reference decoder and FAAD2) window each frame separately
 ///     in this case;
 ///     folding them into one slope as FFmpeg does would be audibly wrong (issue #208).
@@ -778,7 +778,7 @@ pub fn imdct_and_window(
     //     `swin` and `swin_prev` are the short windows for this and the previous shape,
     //     `lwin_prev` is the previous frame's long window.
     // Why:
-    //     Every slice in the windowing below is placed by these lengths,
+    //     Every slice in the windowing is placed by these lengths,
     //     and the previous shape is needed on the rising side.
     //
     // In TS you'd write (pseudocode):
@@ -849,7 +849,7 @@ pub fn imdct_and_window(
     // What:
     //     `prev_long = is_long_end(s.prev_seq)` says whether the previous frame's right slope was long,
     //     and `cur_long = matches!(s.seq, OnlyLong | LongStart)` says whether this frame's left slope is long.
-    //     The overlap slope type on each side of the frame boundary decides the branch below:
+    //     The overlap slope type on each side of the frame boundary decides the following branch:
     //     the previous frame's right slope is long for ONLY_LONG / LONG_STOP and short for LONG_START / EIGHT_SHORT;
     //     this frame's left slope is long for ONLY_LONG / LONG_START and short for LONG_STOP / EIGHT_SHORT.
     // Why:

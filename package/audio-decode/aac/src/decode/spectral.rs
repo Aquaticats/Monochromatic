@@ -54,7 +54,7 @@ mod spectral_bit_cache;
 mod spectral_dequant;
 /// What:
 ///     The private `spectral_fast_table` module contains the flat 2048-entry table builder and its layout constants;
-///     this file re-exports the public pieces below.
+///     this file re-exports the public pieces of those files.
 /// Why:
 ///     Splitting the table builder into a file of its own keeps each file within the line budget;
 ///     the module stays private because callers reach it through the re-exports.

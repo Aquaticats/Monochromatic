@@ -27,21 +27,6 @@
 )]
 
 /// What:
-///     `Result` is the package's `Result<T, Error>` alias;
-///     `BitReader` is the MSB-first bit reader over the compressed frame;
-///     `Codebook` is one codebook's metadata row and `finish_tuple` applies sign bits and escapes;
-///     `tuple_table` returns the unpacked digits for each codebook index.
-/// Why:
-///     The generic path needs the same codebook metadata and finishing rule as the fast table,
-///     plus the bit reader to fetch bits the table did not cover.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Result } from '../error.ts';
-/// import { BitReader } from '../bits.ts';
-/// import { Codebook, finishTuple, tupleTable } from '../codebook.ts';
-/// ```
-/// What:
 ///     `KIND_MASK` and `KIND_SYM` are bits 5 and 6 of a flat-table entry and its symbol-known kind marker
 ///     from `spectral_fast_table.rs`.
 /// Why:

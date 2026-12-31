@@ -26,27 +26,6 @@
 )]
 
 /// What:
-///     `Result` is the package's result alias and `BitReader` is the reader over the frame bytes;
-///     `Codebook` is one codebook's metadata;
-///     `FAST_BITS`,
-///     `FastBook`,
-///     `KIND_MASK`,
-///     `KIND_FULL`,
-///     `ESC` are the flat-table layout from `spectral_fast_table.rs`;
-///     `slow_tuple` and `escapes` are the generic fallbacks from `spectral_generic.rs`.
-/// Why:
-///     The cache reads the flat table's entry bits,
-///     then either consumes a FULL tuple or calls the matching fallback.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Result } from '../error.ts';
-/// import { BitReader } from '../bits.ts';
-/// import { Codebook } from '../codebook.ts';
-/// import { FAST_BITS, FastBook, KIND_FULL, KIND_MASK, ESC } from './spectral_fast_table.ts';
-/// import { slowTuple, escapes } from './spectral_generic.ts';
-/// ```
-/// What:
 ///     `spectral_fast_table` is the sibling module that builds and describes the flat 2048-entry tables.
 ///     `ESC`,
 ///     `FAST_BITS`,
@@ -394,7 +373,7 @@ pub(super) fn tuple<const DIM: usize>(
     //     `if e & KIND_MASK == KIND_FULL` tests whether the entry holds a final tuple.
     //     `c.consume(e & 31)?` advances past codeword and sign bits, propagating an overrun error.
     // Why:
-    //     The common path is one test, one consume and the lane unpacking; everything else goes to the fallback below.
+    //     The common path is one test, one consume and the lane unpacking; everything else goes to the fallback branch.
     //
     // In TS you'd write (pseudocode):
     // ```ts
