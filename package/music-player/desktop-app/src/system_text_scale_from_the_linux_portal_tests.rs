@@ -30,6 +30,7 @@ use super::{
     SETTINGS,
     SMALLEST_FONT_SCALE,
     listen,
+    tell_no_answer,
 };
 
 /// The KDE font string the portal answered on the owner's desktop on 2026-12-31,
@@ -74,6 +75,10 @@ mod portal {
         /// KDE's General font string,
         /// or nothing when the key is absent.
         pub(super) kde_font: Option<String>,
+        /// Whether GNOME answers text instead of a double.
+        pub(super) gnome_as_text: bool,
+        /// Whether KDE answers a double instead of a font string.
+        pub(super) kde_as_number: bool,
     }
 
     /// A portal whose two settings answer with what `answers` holds.
@@ -101,7 +106,11 @@ mod portal {
                         "Unknown property '{namespace} {key}'"
                     )));
                 };
-                let value: Variant<'static> = Variant::from(scale);
+                let value: Variant<'static> = if stored.gnome_as_text {
+                    Variant::from("1.5")
+                } else {
+                    Variant::from(scale)
+                };
                 return OwnedVariant::try_from(value)
                     .map_err(|error| return zbus::fdo::Error::Failed(error.to_string()));
             }
@@ -111,7 +120,11 @@ mod portal {
                         "Unknown property '{namespace} {key}'"
                     )));
                 };
-                let value: Variant<'static> = Variant::from(font.to_owned());
+                let value: Variant<'static> = if stored.kde_as_number {
+                    Variant::from(15.0_f64)
+                } else {
+                    Variant::from(font.to_owned())
+                };
                 return OwnedVariant::try_from(value)
                     .map_err(|error| return zbus::fdo::Error::Failed(error.to_string()));
             }
@@ -154,6 +167,8 @@ impl Session {
             kde_font: kde_font.map(|font: &str| -> String {
                 return font.to_owned();
             }),
+            gnome_as_text: false,
+            kde_as_number: false,
         }));
         let (near, far) = UnixStream::pair().expect("a socket pair");
         let served_answers = Arc::clone(&answers);
@@ -214,10 +229,13 @@ impl Session {
         &self,
         scale: f64,
     ) {
-        self.answers
+        let mut answers = self
+            .answers
             .lock()
-            .expect("the stand-in portal answers are writable")
-            .gnome = Some(scale);
+            .expect("the stand-in portal answers are writable");
+        answers.gnome = Some(scale);
+        answers.gnome_as_text = false;
+        drop(answers);
         self.emit(GNOME_NAMESPACE, GNOME_KEY, Variant::from(scale));
     }
 
@@ -226,10 +244,13 @@ impl Session {
         &self,
         font: &str,
     ) {
-        self.answers
+        let mut answers = self
+            .answers
             .lock()
-            .expect("the stand-in portal answers are writable")
-            .kde_font = Some(font.to_owned());
+            .expect("the stand-in portal answers are writable");
+        answers.kde_font = Some(font.to_owned());
+        answers.kde_as_number = false;
+        drop(answers);
         self.emit(KDE_NAMESPACE, KDE_KEY, Variant::from(font.to_owned()));
     }
 
@@ -360,5 +381,102 @@ fn the_log_line_names_the_factor_and_where_it_came_from() {
     assert!(
         silent_records.contains("no answer from the settings portal"),
         "the source is logged: {silent_records:?}"
+    );
+}
+
+#[test]
+fn a_missing_gnome_setting_leaves_only_kde_s_font() {
+    let fifteen_points: String = kde_font("15");
+    let session = Session::start(None, Some(&fifteen_points));
+    assert_eq!(session.heard(), 1.5_f32, "only the KDE font counts");
+    let records: String = session.finish();
+    assert!(
+        records.contains("org.kde.kdeglobals.General font")
+            && !records.contains("org.gnome.desktop.interface"),
+        "the source names only KDE: {records:?}"
+    );
+}
+
+#[test]
+fn a_gnome_factor_outside_google_s_table_stays_inside_it() {
+    let ten_points: String = kde_font("10");
+    let session = Session::start(Some(0.1), Some(&ten_points));
+    assert_eq!(
+        session.heard(),
+        SMALLEST_FONT_SCALE as f32,
+        "a tiny GNOME factor clamps to the smallest"
+    );
+    session.change_gnome(100.0);
+    assert_eq!(
+        session.heard(),
+        LARGEST_FONT_SCALE as f32,
+        "a huge GNOME factor clamps to the largest"
+    );
+    session.change_gnome(0.0);
+    assert_eq!(
+        session.heard(),
+        1.0_f32,
+        "a zero GNOME factor counts as 100%"
+    );
+    drop(session.finish());
+}
+
+#[test]
+fn a_setting_of_the_wrong_type_counts_as_no_answer() {
+    let fifteen_points: String = kde_font("15");
+    let session = Session::start(Some(2.0), None);
+    assert_eq!(session.heard(), 2.0_f32, "GNOME's factor alone");
+    {
+        let mut answers = session
+            .answers
+            .lock()
+            .expect("the stand-in portal answers are writable");
+        answers.gnome_as_text = true;
+        drop(answers);
+    }
+    session.emit(GNOME_NAMESPACE, GNOME_KEY, Variant::from("1.5"));
+    assert_eq!(
+        session.heard(),
+        1.0_f32,
+        "a wrongly typed GNOME answer is ignored"
+    );
+    session.change_kde_font(&fifteen_points);
+    assert_eq!(session.heard(), 1.5_f32, "KDE's font still answers");
+    {
+        let mut answers = session
+            .answers
+            .lock()
+            .expect("the stand-in portal answers are writable");
+        answers.kde_as_number = true;
+        drop(answers);
+    }
+    session.emit(KDE_NAMESPACE, KDE_KEY, Variant::from(15.0_f64));
+    assert_eq!(
+        session.heard(),
+        1.0_f32,
+        "a wrongly typed KDE answer is ignored"
+    );
+    drop(session.finish());
+}
+
+#[test]
+fn no_portal_connection_tells_100_percent_and_logs_it() {
+    let (told, heard) = mpsc::channel::<f32>();
+    let records: String = capture_records(None, || {
+        tell_no_answer(&|factor: f32| {
+            let _ = told.send(factor);
+        });
+    });
+    assert_eq!(
+        heard.recv_timeout(monochromatic_waiting_in_tests::A_HANG),
+        Ok(1.0_f32)
+    );
+    assert!(
+        records.contains("factor=1.0"),
+        "the factor is logged: {records:?}"
+    );
+    assert!(
+        records.contains("no answer from the settings portal"),
+        "the source is logged: {records:?}"
     );
 }
