@@ -34,7 +34,7 @@ the music player's bold title sets `GRAD` on this 3.200 file
 
 Roboto Flex's `opsz` axis defaults to 14,
 so text that sets no axis draws every size at optical size 14.
-A program that wants optical sizing sets `opsz` to the drawn text size:
+A program that wants optical sizing sets `opsz` from the text's size:
 Android's player does in its `FontVariation.opticalSizing(fontSize)`,
 and desktop Slint texts need the same value through `font-variations`
 once the copy of Slint in D218 has that property.

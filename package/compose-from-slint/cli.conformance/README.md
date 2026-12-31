@@ -143,9 +143,9 @@ and each cause was removed in turn:
 - optical size (`opsz`):
   both sides in this bench draw Roboto Flex at its default axis value 14,
   so 0 px.
-  If Compose instead sets `opsz` from the text size,
-  as the Android player's
-  `RobotoFlexFont.kt` does,
+  If Compose instead sets `opsz` from the text size
+  (the Android player sets one in `RobotoFlexFont.kt`,
+  though its sp conversion multiplies by the linear font scale rather than Android's large-text table),
   the widths differ from Slint's default by
   3,
   6 and 17 px on "Hello world",
