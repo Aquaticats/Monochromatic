@@ -211,7 +211,7 @@ function withoutRunner(platform: Readonly<Record<string, string>>,): Readonly<Re
 
 /**
  The runner label each job takes on GitHub's machines: windows-2025 for Windows and macos-15, GitHub's arm64 Mac, for
- macOS. The Mac label is GitHub's standard arm64 macOS runner (3 M1 cores, 7 GB, free for public repositories; GitHub's
+ macOS. The Mac label is GitHub's standard arm64 macOS runner (3 M1 cores, 7 GB, free for public repositories; the
  GitHub-hosted runners reference read 2026-12-31).
  */
 const GITHUB_RUNNER_OF_JOB = new Map<string, string>([
@@ -381,6 +381,7 @@ await describe({
               expect(GITHUB_RUNNER_OF_JOB.get(job.id,),).toBeDefined();
               expect(NAMESPACE_RUNNER_OF_JOB.get(job.id,),).toBeDefined();
               expect(job.lines,).toContain(`    runs-on: ${writtenRunnerOf(job.id,)}`,);
+              expect(text,).toContain(`    name: Desktop ${job.id === 'windows-x64' ? 'Windows' : 'macOS'} tests (${writtenRunnerOf(job.id,)})`,);
               expect(text,).toContain(writtenRunnerOf(job.id,),);
               expect(text,).toContain('timeout-minutes: 45',);
               expect(platformTemplateOf(job,),).toContain(writtenRunnerOf(job.id,),);
