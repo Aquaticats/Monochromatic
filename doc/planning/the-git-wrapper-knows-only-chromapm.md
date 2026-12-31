@@ -263,8 +263,9 @@ then remove the dependency and the crate.
   the trace recorded in `doc/planning/cli-git-worktree-add-package-repair.md` put 111 s in one workspace's clone;
   today the add hands it over (`cargoPrewarmHandOver` median 2.4 ms).
   Decision:
-  moves to chromapm's background worker;
-  its leave-out answer reports the folders a copy may leave out.
+  goes to `cargo-shadow`,
+  which copies one package's build folder at its first build
+  ([the owner's decision](../decision/a-build-folder-is-copied-at-the-first-build-of-its-package.md)).
 - `package_repair.rs:380` is the repair's entry point,
   called by the wrapper at `package/git-policy/cli/src/the_background_commit_helper/`
   `running_the_steps_of_one_zfs_add_one_after_another/add_route_run_end.rs:350`
@@ -1056,12 +1057,13 @@ chromapm.
 
 Result:
 the pnpm relink,
-Cargo look,
-Cargo prewarm and Cargo clean move from `fix-packages-after-copying-a-folder`
+Cargo look and Cargo clean move from `fix-packages-after-copying-a-folder`
 into chromapm's background worker under `install --background`;
+the copying of Cargo's build folders goes to `cargo-shadow` instead
+([the owner's decision](../decision/a-build-folder-is-copied-at-the-first-build-of-its-package.md));
 the old `install --frozen-lockfile` stays as it is.
 Proof:
-a copied fixture worktree relinks its pnpm links and fills its Cargo build directory;
+a copied fixture worktree relinks its pnpm links;
 an old wrapper `0.6.1-alpha.154` with new chromapm still installs and relinks a fixture.
 Depends:
 parts 3 and 5.
