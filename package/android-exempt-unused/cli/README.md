@@ -53,17 +53,9 @@ seek and copy the text.
 Known issue:
 tagged `[info]` log lines go to standard output,
 and in an interactive run they print after the prompt frame;
-in the device picker recording the line and the logger file sink notice of issue 7174 both land after the picker frame,
+in the device picker recording the line lands after the picker frame,
 and the next redraw leaves a second copy of the picker options and footer
 ([issue 7234](https://github.com/Aquaticats/Monochromatic/issues/7234)).
-
-Known issue:
-a run in a folder with no `node_modules` in it or above it prints a `logger file sink:` notice,
-the same internal notice other commands built on the shared logger show,
-and nothing is wrong when you see it;
-in an interactive run it can land inside a prompt while that prompt redraws,
-and the recordings run in the invented home folder and show the notice
-([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
 
 ## What it replaces
 
