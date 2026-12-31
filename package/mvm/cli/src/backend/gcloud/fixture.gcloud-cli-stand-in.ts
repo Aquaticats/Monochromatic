@@ -22,21 +22,25 @@ import {
 import { join, } from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
 
-import {
-  answerStandInGuestCommand,
-  answerStandInGuestCopy,
-  answerStandInGuestPush,
-} from './fixture.gcloud-guest-files.ts';
-import {
-  serveStandInTunnel,
-  STAND_IN_INSTANCE_ID,
-} from './fixture.stand-in-guest.ts';
+import { STAND_IN_INSTANCE_ID, } from './fixture.stand-in-values.ts';
 import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
 import {
   LAST_RESORT_MS,
 } from '../../fixture.test-limits-values.ts';
-import { heldUntilReleased, } from '../../fixture.stand-in-hold.ts';
-import { changeJsonStateFile, } from '../../fixture.json-state-file.ts';
+
+/**
+ Waits in the stand-in until the case releases its holds, loading the hold
+ helper only when a hold is reached.
+
+ @param stateDirectory - stand-in's state folder
+ */
+async function heldUntilReleased(stateDirectory: string,): Promise<void> {
+  /**
+   Hold helper shared by the stand-ins.
+   */
+  const { heldUntilReleased: held, } = await import('../../fixture.stand-in-hold.ts');
+  await held(stateDirectory,);
+}
 
 /**
  Exit status OpenSSH ends with when the connection itself failed, as `man ssh` says.
@@ -431,6 +435,10 @@ async function changeWorld<Result>(
     Result
   ],
 ): Promise<Result> {
+  /**
+   Locked JSON state file helper, loaded only by invocations that change the world.
+   */
+  const { changeJsonStateFile, } = await import('../../fixture.json-state-file.ts');
   return await changeJsonStateFile({
     change,
     path: worldPath,
@@ -3147,6 +3155,10 @@ async function computeSsh({
       return;
     }
     if (world.guestFolder !== undefined) {
+      /**
+       Guest file stand-in, loaded only when a guest folder stands.
+       */
+      const { answerStandInGuestCommand, } = await import('./fixture.gcloud-guest-files.ts');
       if (world.guestVanishesWithTheCommand === true) {
         await editWorld(function vanishWithCommand(current,) {
           return {
@@ -3196,6 +3208,10 @@ async function computeSsh({
         }
         throw new Error('standard input carried a value that is no bytes and no text',);
       }
+      /**
+       Guest file stand-in, loaded only when a guest folder stands.
+       */
+      const { answerStandInGuestCommand, } = await import('./fixture.gcloud-guest-files.ts');
       await answerStandInGuestCommand({
         command,
         folder: world.guestFolder,
@@ -3268,6 +3284,13 @@ async function computeScp({
    */
   const destination = paths.at(-1,) ?? '';
   if (world.guestFolder !== undefined) {
+    /**
+     Guest file stand-in, loaded only when a guest folder stands.
+     */
+    const {
+      answerStandInGuestCopy,
+      answerStandInGuestPush,
+    } = await import('./fixture.gcloud-guest-files.ts');
     if (destination.includes(':',)) {
       await answerStandInGuestPush({
         destination,
@@ -3523,6 +3546,10 @@ else if ((argv[0] === 'compute')
 }
 else if ((argv[0] === 'compute')
   && (argv[1] === 'start-iap-tunnel')) {
+  /**
+   Tunnel guest stand-in, loaded only by a tunnel command.
+   */
+  const { serveStandInTunnel, } = await import('./fixture.stand-in-guest.ts');
   await serveStandInTunnel({
     name: argv[2] ?? '',
     state: stateDirectory,

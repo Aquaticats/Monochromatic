@@ -14,6 +14,33 @@ The effort estimates that excluded Opus and retained the metadata fallback descr
 - Keep FFmpeg for reference comparisons.
   Remove the player runtime dependency when the replacement covers HE-AAC and HE-AAC v2.
 
+## Shared readers and performance, 2026-12-31T07:40:34-05:00
+
+The owner required the new code to match or beat the existing player in
+[D203](../../package/music-player/design/decisions.md).
+Codex moved native FLAC and Opus in Ogg,
+Matroska and WebM onto [the shared reader](../../package/audio-decode/core-rust/src/playback.rs).
+The [test comparisons](../../package/audio-decode/core-rust.bench/README.md) include the existing C Opus decoder,
+the previous Symphonia readers and the former desktop FFmpeg process for high-efficiency AAC.
+The owner's review of the results is not recorded.
+The [remaining formats](../handover/music-player-current-state-and-open-work.md) still use Symphonia.
+
+## Implementation evidence, 2026-12-31T06:47:05-05:00
+
+The [decoder package](../../package/audio-decode/core-rust/README.md) now supplies WAVE,
+FLAC frame decoding,
+Opus and high-efficiency AAC.
+The installed playback and File details programs left the player in `f56f5d27da6` and `b88aebc1f9d`.
+The Ogg and Matroska readers have sequential packet tests.
+[Open work](../handover/music-player-current-state-and-open-work.md) includes seek parity and replacing Symphonia.
+
+Codex measured the source with `tokei --types Rust --output json package/audio-decode/core-rust/src`.
+At that check,
+production files contained 2,766 Rust code lines and files ending in `_tests.rs` contained 1,949.
+This excludes app integration,
+file metadata and external decoder implementations.
+The earlier estimates included writing those implementations ourselves.
+
 ## Maintenance and replacement work, 2026-12-31T04:42:37-05:00
 
 The owner asked “What if we want to replace Symphonia too?

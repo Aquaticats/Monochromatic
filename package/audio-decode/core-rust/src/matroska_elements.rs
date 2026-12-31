@@ -18,6 +18,7 @@
 /// ```
 use std::io::{
     self,
+    BufReader,
     ErrorKind,
     Read,
     Seek,
@@ -70,13 +71,15 @@ impl Element {
 pub(super) struct Input<R> {
     /// A held reader,
     /// file or in-memory source supplied by the player.
-    pub(super) source: R,
+    pub(super) source: BufReader<R>,
     /// Current absolute offset,
     /// updated without querying the underlying file for each field.
     pub(super) at: u64,
     /// Bytes delivered by reads,
     /// excluding seeks.
     pub(super) read: u64,
+    /// Bounded header work during duration and seek queries only.
+    pub(super) budget: Option<u64>,
 }
 
 /// EBML variable integers use one through eight bytes,
@@ -87,6 +90,49 @@ const PAYLOAD_BITS: u32 = u8::BITS - 1;
 
 /// Read elements without letting any child escape its parent.
 impl<R: Read + Seek> Input<R> {
+    /// Reposition within the buffer when possible,
+    /// including jumps back to a recent packet.
+    pub(super) fn jump(
+        &mut self,
+        offset: u64,
+    ) -> io::Result<()> {
+        let delta = i128::from(offset) - i128::from(self.at);
+        if let Ok(distance) = i64::try_from(delta) {
+            self.source.seek_relative(distance)?;
+        } else {
+            self.source.seek(SeekFrom::Start(offset))?;
+        }
+        self.at = offset;
+        return Ok(());
+    }
+
+    /// A failed underlying seek may have moved the source without returning a position.
+    pub(super) fn restore(
+        &mut self,
+        offset: u64,
+    ) -> io::Result<()> {
+        self.source.seek(SeekFrom::Start(offset))?;
+        self.at = offset;
+        return Ok(());
+    }
+
+    /// Bound lookup work even in open-ended clusters where the first ID byte is optional.
+    pub(super) fn charge(
+        &mut self,
+        length: u64,
+    ) -> io::Result<()> {
+        if let Some(allowance) = &mut self.budget {
+            let Some(left) = allowance.checked_sub(length) else {
+                *allowance = 0;
+                return Err(unsupported(
+                    "Matroska search exceeds the bounded read window",
+                ));
+            };
+            *allowance = left;
+        }
+        return Ok(());
+    }
+
     /// Check the absolute end before performing a read,
     /// even if the caller supplies the buffer.
     pub(super) fn fill(
@@ -95,6 +141,7 @@ impl<R: Read + Seek> Input<R> {
         limit: Option<u64>,
     ) -> io::Result<()> {
         let length = bytes.len() as u64;
+        self.charge(length)?;
         let Some(after) = self.at.checked_add(length) else {
             return Err(invalid("Matroska byte position overflow"));
         };
@@ -104,7 +151,7 @@ impl<R: Read + Seek> Input<R> {
             return Err(invalid("Matroska field exceeds its parent"));
         }
         self.source.read_exact(bytes)?;
-        self.read += length;
+        self.read = self.read.saturating_add(length);
         self.at = after;
         return Ok(());
     }
@@ -119,8 +166,7 @@ impl<R: Read + Seek> Input<R> {
             return Err(invalid("Matroska element was overread"));
         }
         if self.at != end {
-            self.source.seek(SeekFrom::Start(end))?;
-            self.at = end;
+            self.jump(end)?;
         }
         return Ok(());
     }
@@ -140,6 +186,11 @@ impl<R: Read + Seek> Input<R> {
         first: u8,
         limit: Option<u64>,
     ) -> io::Result<(u64, u32)> {
+        // A single-byte VINT needs no more input. The ID reader restores
+        // the marker, whereas a size or track number keeps just the payload.
+        if first & 0x80 != 0 {
+            return Ok((u64::from(first & 0x7f), 1));
+        }
         if first == 0 {
             return Err(invalid("Missing Matroska integer width marker"));
         }
@@ -162,6 +213,7 @@ impl<R: Read + Seek> Input<R> {
         let mut head = [0];
         // With an unknown end, a zero-byte read before a new ID means normal EOF.
         if limit.is_none() {
+            self.charge(1)?;
             loop {
                 match self.source.read(&mut head) {
                     Ok(0) => return Ok(None),
@@ -173,7 +225,7 @@ impl<R: Read + Seek> Input<R> {
             self.at = self.at.checked_add(1).ok_or_else(|| {
                 return invalid("Matroska byte position overflow");
             })?;
-            self.read += 1;
+            self.read = self.read.saturating_add(1);
         } else {
             self.fill(&mut head, limit)?;
         }

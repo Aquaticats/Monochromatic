@@ -27,3 +27,38 @@ pub mod opus;
 // Why: Check the container clock and the codec independently on identical packets.
 // In TypeScript, `export * as ogg from "./ogg"`.
 pub mod ogg;
+
+// What: Expose the Matroska and WebM reader after its block and packet types.
+// Why: A complete block can hold more than one packet, each with its own trims.
+// In TypeScript, `export * as matroska from "./matroska"`.
+pub mod matroska;
+
+// What: Export the two high-efficiency AAC profiles.
+// Why: Both players can now consume MP4 packets without launching an external process.
+// In TypeScript, `export * as aac from "./aac"`.
+pub mod aac;
+
+// What: Share priming, gain, packet trims and seeking between both Opus readers.
+// Why: The caller keeps its file access and cancellation policy.
+// In TypeScript, `export * as opus_playback from "./opus_playback"`.
+pub mod opus_playback;
+
+// What: Provide one reversible file probe and playback cursor.
+// Why: A missing filename on Android must not change how a file plays.
+// In TypeScript, `export * as playback from "./playback"`.
+pub mod playback;
+
+// What: Keep MP4 presentation timing independent of codec and storage.
+// Why: An edit can cut across more than one AAC or Opus access unit.
+// In TypeScript, `export * as mp4Clock from "./mp4_clock"`.
+pub mod mp4_clock;
+
+// What: Locate progressive MP4 audio packets in a complete seekable file.
+// Why: The timing table describes positions in time, not byte addresses.
+// In TypeScript, `export * as mp4 from "./mp4"`.
+pub mod mp4;
+
+// What: Prime and seek MP4 audio on the shared packet timeline.
+// Why: The decoder backend must never apply the stream's edit a second time.
+// In TypeScript, `export * as mp4Playback from "./mp4_playback"`.
+pub mod mp4_playback;

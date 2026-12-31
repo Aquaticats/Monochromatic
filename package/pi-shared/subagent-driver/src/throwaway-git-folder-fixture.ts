@@ -19,8 +19,8 @@ import {
   realpath,
   rm,
 } from 'node:fs/promises';
-import { homedir, } from 'node:os';
 import { join, } from 'node:path';
+import { realHomePath, } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { fixtureGitEnvironment, } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import {
@@ -322,20 +322,14 @@ export async function makeThrowawayGitFolder({
     'home',
   );
   /**
-   The home folder and the search path this process's environment names.
+   The search path this process's environment names.
    */
-  const {
-    HOME: homeOfThisProcess,
-    PATH: pathOfThisProcess,
-  } = process.env;
+  const { PATH: pathOfThisProcess, } = process.env;
   /**
-   The folder every short runtime directory is made in, which is where rule `ATH` keeps scratch.
+   The folder every short runtime directory is made in, in the real home so its path stays short enough for a socket when the
+   empty home's own path is longer.
    */
-  const agentScratch = join(
-    homeOfThisProcess ?? homedir(),
-    'temp',
-    'agent',
-  );
+  const agentScratch = realHomePath('temp/agent',);
   await mkdir(
     agentScratch,
     {
@@ -369,6 +363,12 @@ export async function makeThrowawayGitFolder({
     ...fixtureGitEnvironment({ runtimeDirectory, },),
     ...GIT_ENVIRONMENT,
     HOME: home,
+    // The empty home gives this process a state folder outside the fixture's home, where the commit service's journal goes.
+    XDG_STATE_HOME: join(
+      home,
+      '.local',
+      'state',
+    ),
   };
   /**
    The shared environment with every undefined variable left out, ready to pass to `fixtureGit`.

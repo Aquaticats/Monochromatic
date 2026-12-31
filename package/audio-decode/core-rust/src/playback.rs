@@ -1,0 +1,209 @@
+//! Dispatch files by their first four bytes.
+//! The caller supplies one already-open,
+//! interruptible handle.
+//! A format probe either primes a playable stream or returns
+//! that same handle at its original position for the remaining formats.
+
+// What: Import the native audio paths behind one set of playback operations.
+// Why: Both players must claim the same files, including files without a name.
+// In TypeScript, `import { flac, wave, opusPlayback } from "audio-decode"`.
+use crate::flac::{
+    FlacPlayback,
+    FlacProbe,
+};
+use crate::mp4_playback;
+use crate::opus::RATE;
+use crate::opus_playback::{
+    Container,
+    Playback,
+    Probe,
+};
+use crate::wave::{
+    WavePlayback,
+    WaveProbe,
+};
+use std::io::{
+    self,
+    ErrorKind,
+    Read,
+    Seek,
+    SeekFrom,
+};
+
+/// The caller knows whether the end of the file can be read without waiting for
+/// another piece of the download or another trip to a removable drive.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Access {
+    ForwardOnly,
+    Held,
+    Complete,
+}
+
+/// Return a playable,
+/// primed track or the file itself.
+/// Errors from the device propagate.
+pub enum Opened<R> {
+    Ready(Box<Track<R>>),
+    Other(R),
+}
+
+/// Each variant owns the only handle and its previously decoded first chunk.
+pub enum Track<R> {
+    Wave(WavePlayback<R>),
+    Flac(FlacPlayback<R>),
+    Opus(Box<Playback<R>>),
+    Mp4(Box<mp4_playback::Playback<R>>),
+}
+
+impl<R: Read + Seek> Opened<R> {
+    /// What:
+    /// Identify RIFF,
+    /// FLAC,
+    /// Ogg and EBML by the signature at this position.
+    /// Why:
+    /// Opening the wrong reader may walk metadata or seek to the end.
+    /// In
+    /// particular,
+    /// forward-only sources cannot be put back after reading a prefix.
+    /// In TypeScript,
+    /// `return selectReader(input.peek(4), input, access)`.
+    pub fn open(
+        input: R,
+        access: Access,
+    ) -> io::Result<Self> {
+        return Self::with_mp4(input, access, |_| {
+            return Err(io::Error::new(
+                ErrorKind::Unsupported,
+                "MP4 codec needs a player adapter",
+            ));
+        });
+    }
+
+    /// Include an external decoder for AAC-LC and ALAC packets.
+    /// A partially
+    /// available file never reaches an MP4 probe that could seek to its end.
+    pub fn with_mp4(
+        mut input: R,
+        access: Access,
+        legacy: mp4_playback::Factory,
+    ) -> io::Result<Self> {
+        if access == Access::ForwardOnly {
+            return Ok(Self::Other(input));
+        }
+        let mut magic = [0; 8];
+        let start = input.stream_position()?;
+        let read = input.read_exact(&mut magic);
+        input.seek(SeekFrom::Start(start))?;
+        if let Err(error) = read {
+            if error.kind() == ErrorKind::UnexpectedEof {
+                return Ok(Self::Other(input));
+            }
+            return Err(error);
+        }
+        if &magic[4..] == b"ftyp" && access == Access::Complete {
+            return mp4_playback::Playback::probe(input, start, legacy);
+        }
+        let container = match &magic[..4] {
+            b"RIFF" => {
+                return match WaveProbe::open(input, true)? {
+                    WaveProbe::Ready(wave) => Ok(Self::Ready(Box::new(Track::Wave(wave)))),
+                    WaveProbe::Other(original) => Ok(Self::Other(original)),
+                };
+            }
+            b"fLaC" => {
+                return match FlacProbe::open(input, true)? {
+                    FlacProbe::Ready(flac) => Ok(Self::Ready(Box::new(Track::Flac(flac)))),
+                    FlacProbe::Other(original) => Ok(Self::Other(original)),
+                };
+            }
+            b"OggS" => Container::Ogg,
+            // Matroska and WebM begin with the EBML header ID from RFC 8794 section 11.2.
+            &[0x1a, 0x45, 0xdf, 0xa3] => Container::Matroska,
+            _ => return Ok(Self::Other(input)),
+        };
+        return match Probe::open(input, container, access == Access::Complete)? {
+            Probe::Ready(player) => Ok(Self::Ready(Box::new(Track::Opus(player)))),
+            Probe::Other(original) => Ok(Self::Other(original)),
+        };
+    }
+}
+
+impl<R: Read + Seek> Track<R> {
+    /// The sample rate of the output frames.
+    pub fn rate(&self) -> u32 {
+        return match self {
+            Self::Wave(source) => source.reader().rate(),
+            Self::Flac(source) => source.rate(),
+            Self::Opus(_) => RATE,
+            Self::Mp4(source) => source.reader().description().rate,
+        };
+    }
+
+    /// The number of samples per output frame.
+    pub fn channels(&self) -> u16 {
+        return match self {
+            Self::Wave(source) => source.reader().channels(),
+            Self::Flac(source) => source.channels(),
+            Self::Opus(source) => source.channels(),
+            Self::Mp4(source) => source.reader().description().channels,
+        };
+    }
+
+    /// Known duration,
+    /// or zero while the file's end remains unknown.
+    pub fn duration_secs(&self) -> f64 {
+        return match self {
+            Self::Wave(source) => source.duration_secs(),
+            Self::Flac(source) => source.duration_secs(),
+            Self::Opus(source) => source.duration_secs(),
+            Self::Mp4(source) => source.duration_secs(),
+        };
+    }
+
+    /// Read-ahead policy treats videos separately from static cover art.
+    pub fn has_video(&self) -> bool {
+        return match self {
+            Self::Opus(source) => source.has_video(),
+            Self::Mp4(source) => source.reader().has_video(),
+            Self::Wave(_) | Self::Flac(_) => false,
+        };
+    }
+
+    /// The read-ahead margin is chosen from the compressed packet size.
+    pub fn largest_packet_bytes(&self) -> u64 {
+        return match self {
+            Self::Wave(source) => source.largest_packet_bytes(),
+            Self::Flac(source) => source.largest_packet_bytes(),
+            Self::Opus(source) => source.largest_packet_bytes(),
+            Self::Mp4(source) => source.reader().largest_packet_bytes() as u64,
+        };
+    }
+
+    /// Return interleaved sound up to a packet boundary or an empty vector at EOF.
+    pub fn next_chunk(&mut self) -> io::Result<Vec<f32>> {
+        return match self {
+            Self::Wave(source) => source.next_chunk(),
+            Self::Flac(source) => source.next_chunk(),
+            Self::Opus(source) => source.next_chunk(),
+            Self::Mp4(source) => source.next_chunk(),
+        };
+    }
+
+    /// Seek from the first audible frame.
+    /// Each codec reconstructs its own history.
+    pub fn seek_seconds(
+        &mut self,
+        seconds: f64,
+    ) -> io::Result<()> {
+        return match self {
+            Self::Wave(source) => source.seek_seconds(seconds),
+            Self::Flac(source) => source.seek_seconds(seconds),
+            Self::Opus(source) => source.seek_seconds(seconds),
+            Self::Mp4(source) => source.seek_seconds(seconds),
+        };
+    }
+}
+
+#[cfg(test)]
+#[path = "playback_tests.rs"]
+mod tests;

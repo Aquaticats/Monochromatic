@@ -7,6 +7,7 @@
 use super::OpusReader;
 use crate::opus::RATE;
 use ::opus as reference;
+use std::io::Cursor;
 use std::io::ErrorKind;
 use std::time::Instant;
 
@@ -69,6 +70,44 @@ fn packet_counts_and_audible_ranges_match_the_player_fixtures() {
     let final_position = 38_712;
     let first = final_position - packet_count as u64 * u64::from(RATE / 50);
     check(OFFSET, packet_count, first, final_position);
+}
+
+/// The linear packet lengths are checked against the reference C decoder in
+/// packet_counts_and_audible_ranges_match_the_player_fixtures.
+/// Seeking must retain every encoded byte and both trims to the end of the track.
+#[test]
+fn seeking_returns_the_reference_packet_suffix_for_each_player_fixture() {
+    for source in [TONE, SHORT, SEEK, OFFSET] {
+        let mut linear = OpusReader::open(source).expect("linear headers");
+        let mut packets = Vec::new();
+        while let Some(next) = linear.next_packet().expect("linear read") {
+            packets.push(next);
+        }
+        let duration = linear.known_duration_frames().expect("saw EOS");
+        let mut reader = OpusReader::open(Cursor::new(source)).expect("seekable headers");
+        assert_eq!(reader.known_duration_frames(), None);
+        assert_eq!(reader.duration_frames().expect("metadata"), Some(duration));
+        assert_eq!(
+            reader.next_packet().expect("first").as_ref(),
+            packets.first()
+        );
+        for target in [duration / 2, duration - 1, 0, 1] {
+            reader.seek_to_frame(target).expect("accurate packet");
+            let goal = packets[0].start_frame + target;
+            let index = if target == 0 {
+                0
+            } else {
+                packets.partition_point(|packet| return packet.start_frame <= goal) - 1
+            };
+            for expected in &packets[index..] {
+                assert_eq!(
+                    reader.next_packet().expect("seek read").as_ref(),
+                    Some(expected)
+                );
+            }
+            assert!(reader.next_packet().expect("end").is_none());
+        }
+    }
 }
 
 #[test]

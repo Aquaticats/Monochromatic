@@ -31,6 +31,7 @@ import {
   expect,
   it,
   type NeedProbe,
+  realRuntimeDirectory,
   testWithItsNeeds,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
@@ -48,6 +49,9 @@ import {
   howToGoOnWithoutAnAbsentNeed,
 } from './fail-or-skip-a-test-whose-need-is-absent-fixture.ts';
 import { fixtureGit, } from './git-of-a-throwaway-repository-fixture.ts';
+
+// These tests ask the real user manager, whose socket stands in the real runtime folder.
+process.env.XDG_RUNTIME_DIR = realRuntimeDirectory();
 
 /**
  `execFile` with a promise result, typed through Node's own adapter contract.
@@ -384,7 +388,7 @@ await describe({
             // manager's own environment having it. `UnsetEnvironment=` cannot model the other side of that, because it removes a
             // unit's own `Environment=` entry together with the inherited one (measured on systemd 262), so the word is asserted
             // here and its effect on the run is measured by the scope the probe starts.
-            expect(unit.words,).toContain(`--setenv=XDG_RUNTIME_DIR=${String(THE_MANAGERS_RUNTIME_DIRECTORY,)}`,);
+            expect(unit.words,).toContain(`--setenv=XDG_RUNTIME_DIR=${THE_MANAGERS_RUNTIME_DIRECTORY}`,);
             /**
              What the unit itself answered.
              */

@@ -1,7 +1,7 @@
 //! Decoder-stack identity read from a Cargo.lock file at build time.
 //!
 //! Measured levels depend on Symphonia,
-//! the shared audio decoder and its Opus implementation.
+//! the shared audio decoder and its AAC and Opus implementations.
 //! Their exact versions and source lines,
 //! which include each git repository and its revision,
 //! come from the app's own Cargo.lock,
@@ -130,7 +130,7 @@ fn is_a_decoder(package: &DecoderPackage) -> bool {
     // The vertical bars list alternative complete names.
     if matches!(
         package.name.as_str(),
-        "symphonia" | "monochromatic-audio-decode" | "oxideav-opus"
+        "symphonia" | "monochromatic-audio-decode" | "oxideav-opus" | "opus1" | "aac-decoder"
     ) {
         return true;
     }

@@ -34,6 +34,7 @@ await describe({
         'it',
         'readAssertionSites',
         'realHomePath',
+        'realRuntimeDirectory',
         'testWithItsNeeds',
       ],);
       harness.expect('forwarded',).toBe('forwarded',);

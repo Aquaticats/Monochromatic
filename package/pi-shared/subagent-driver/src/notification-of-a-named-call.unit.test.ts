@@ -12,15 +12,15 @@
 
 import { setImmediate as nextTurn, } from 'node:timers/promises';
 import {
-  type DesktopNotification,
-  DesktopNotificationError,
-} from '@monochromatic-dev/desktop-notification-core/ts';
-import { NO_BUS, } from '@monochromatic-dev/desktop-notification-core/ts/recording-service-fixture.ts';
-import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  type DesktopNotification,
+  DesktopNotificationError,
+} from '@monochromatic-dev/desktop-notification-core/ts';
+import { NO_BUS, } from '@monochromatic-dev/desktop-notification-core/ts/recording-service-fixture.ts';
 import {
   type NamedCallNotification,
   type NotificationPoster,

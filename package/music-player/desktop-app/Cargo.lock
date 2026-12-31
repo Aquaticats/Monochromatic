@@ -3,6 +3,10 @@
 version = 4
 
 [[package]]
+name = "aac-decoder"
+version = "0.0.3"
+
+[[package]]
 name = "ab_glyph"
 version = "0.2.33"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3217,6 +3221,8 @@ dependencies = [
 name = "monochromatic-audio-decode"
 version = "0.1.0"
 dependencies = [
+ "aac-decoder",
+ "opus1",
  "oxideav-opus",
 ]
 
@@ -3224,7 +3230,7 @@ dependencies = [
 name = "monochromatic-audio-file-facts"
 version = "0.1.0"
 dependencies = [
- "serde_json",
+ "monochromatic-audio-decode",
  "symphonia",
 ]
 
@@ -4238,6 +4244,12 @@ name = "option-ext"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d"
+
+[[package]]
+name = "opus1"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8371789de09e00d6805166461224f024848c1fd155c6df28da8c19eebcc3650d"
 
 [[package]]
 name = "orbclient"
@@ -6274,6 +6286,7 @@ dependencies = [
  "aes-gcm",
  "arc-swap",
  "getrandom",
+ "monochromatic-audio-decode",
  "monochromatic-file-read-ahead",
  "sha2",
  "symphonia",

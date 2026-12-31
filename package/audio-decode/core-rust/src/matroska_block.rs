@@ -113,6 +113,12 @@ pub(crate) fn read_vint(bytes: &mut &[u8]) -> io::Result<(u64, u32)> {
         // Return the error to the reader before it advances its cursor.
         return Err(invalid("Matroska integer is missing"));
     };
+    // Most track numbers and short Opus block sizes occupy one byte.
+    // The leading bit is the entire width marker in this case.
+    if first & 0x80 != 0 {
+        *bytes = after_first;
+        return Ok((u64::from(first & 0x7f), 1));
+    }
     // A zero byte has no marker and would make the shift larger than a byte.
     if *first == 0 {
         return Err(invalid("Matroska integer has no width marker"));

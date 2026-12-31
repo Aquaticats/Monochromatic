@@ -29,7 +29,7 @@ import type { Box, } from './image-pixels.ts';
 
  @example
  ```ts
- await wordsDrawnIn({ shot: '/work/shots/ffprobe.png', box: DETAILS_READING_BOX, },);
+ await wordsDrawnIn({ shot: '/work/shots/details.png', box: detailsCard, },);
  ```
  */
 export async function wordsDrawnIn(

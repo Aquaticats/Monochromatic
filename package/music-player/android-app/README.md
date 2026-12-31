@@ -71,18 +71,19 @@ An Ogg file joined from several streams (`cat a.ogg b.ogg > c.ogg`) plays only i
 The phone's own library (MediaStore) lists no films:
 that would need the permission to see videos and would put every camera video among the songs,
 so films are listed only from a chosen folder (D193).
-Seeking in a WebM or Matroska file retries from further back when a reader lands late or refuses,
-as the shared seek step does for every format;
-our fork's Symphonia handles Matroska cues and seeks without reopening the reader
-(see [Matroska cue seek](../../../doc/troubleshooting/symphonia-matroska-cue-seek-lands-at-zero-timestamp.md)).
-The [shared Rust decoder](../../audio-decode/core-rust/README.md) handles Opus,
-FLAC packets and PCM or floating-point WAVE files.
-Symphonia still reads Opus containers and provides the fallback for WAVE and FLAC.
-Opus and M4A songs end where the file says:
-the encoder pre-skip and each Opus packet's start and end trims are applied,
-and the lead-in and padding an M4A file cuts are not played.
-Opus ends to the sample in Ogg and MP4,
-and to the millisecond in WebM and Matroska.
+The [shared reader](../../audio-decode/core-rust/src/playback.rs) recognizes seekable files by their contents.
+For Opus in WebM and Matroska it follows cues and cluster boundaries,
+and it uses each block's discard padding to trim the final samples.
+Other tracks use
+[the fork's cue handling](../../../doc/troubleshooting/symphonia-matroska-cue-seek-lands-at-zero-timestamp.md).
+The [shared Rust decoder](../../audio-decode/core-rust/README.md) handles PCM and floating-point WAVE,
+native FLAC and Opus in Ogg,
+WebM and Matroska.
+It applies Opus gain,
+pre-skip and end trims.
+Symphonia supplies MP4 and fallback packets.
+The shared HE-AAC and HE-AAC v2 decoders use the output rate and channel layout after reconstruction.
+Playback excludes the lead-in and padding cut by the M4A file.
 
 A file manager or another app can hand one song or several to the player
 ([D171](../design/decisions.md),

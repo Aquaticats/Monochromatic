@@ -22,6 +22,7 @@ import {
   expect,
   it,
   type NeedProbe,
+  realRuntimeDirectory,
   testWithItsNeeds,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
@@ -43,6 +44,9 @@ import {
   USER_MANAGER_ABSENT_VARIABLE,
   howToGoOnWithoutAnAbsentNeed,
 } from './fail-or-skip-a-test-whose-need-is-absent-fixture.ts';
+
+// These tests ask the real user manager, whose socket stands in the real runtime folder.
+process.env.XDG_RUNTIME_DIR = realRuntimeDirectory();
 
 /**
  `execFile` with a promise result, typed through Node's own adapter contract.

@@ -26,6 +26,8 @@ The port uses the version 3 or later option.
   copyright (c) 2003 Fabrice Bellard.
 - `libavcodec/pcm.c`,
   copyright (c) 2001 Fabrice Bellard.
+- `libavformat/flacdec.c`,
+  copyright (c) 2001 Fabrice Bellard.
 - `libavcodec/flac.c`,
   copyright (c) 2009 Justin Ruggles.
 - `libavcodec/flacdec.c` and `libavcodec/flacdata.c`,
@@ -39,7 +41,19 @@ including any implied warranty of merchantability or fitness for a particular pu
 
 ## Opus
 
-The packet decoder uses the standalone Rust implementation from `oxideav-opus`.
+The packet decoder uses the Rust port `opus1`.
+The [BSD licence and original copyright notices](LICENSES/opus1-BSD-3-Clause.txt) accompany the library.
+The identification header and packet parser use `oxideav-opus`.
 Copyright (c) 2026 Karpelès Lab Inc.
 The [MIT licence and copyright notice](LICENSES/oxideav-opus-MIT.txt) accompany the library.
 The test suite uses the `opus` bindings to Xiph's C decoder as a reference.
+
+## High-efficiency AAC
+
+The HE-AAC packet decoder uses the [local copy](src/vendor/aac-decoder/README.md)
+of the Rust implementation in `aac-decoder` 0.0.3.
+The [synthesis bank](src/vendor/aac-decoder/src/sbr/qmf.rs) computes adjacent outputs in groups of eight.
+The original arithmetic order is preserved for each sample.
+The unmodified registry release is the comparison decoder in the benchmark.
+Copyright (c) 2026 StayBlue.
+The [MIT licence and copyright notice](LICENSES/aac-decoder-MIT.txt) accompany the library.

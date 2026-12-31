@@ -21,12 +21,12 @@ import {
   basename,
   join,
 } from 'node:path';
-import { NO_BUS, } from '@monochromatic-dev/desktop-notification-core/ts/recording-service-fixture.ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { NO_BUS, } from '@monochromatic-dev/desktop-notification-core/ts/recording-service-fixture.ts';
 import {
   type FinishedRunEvidence,
   LOOK_INTERVAL_MILLISECONDS,

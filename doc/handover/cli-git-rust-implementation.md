@@ -31,7 +31,7 @@ in `doc/troubleshooting/` and in the lane evidence files `doc/handover/cli-git-*
 The append-only log that preceded this page ends at commit `e10b8186bc`;
 `git show e10b8186bc:doc/handover/cli-git-rust-implementation.md` prints it.
 
-## Current state at 2026-12-31T05:21:00-05:00
+## Current state at 2026-12-31T06:46:00-05:00
 
 - Git wrapper.
   Release `0.6.1-alpha.154` is installed for the account;
@@ -60,6 +60,9 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   ([the owner's answer](../decision/mvm-tests-start-their-helpers-under-bun-until-mvm-is-written-in-rust.md)).
   Before that work starts,
   the owner is asked what "more stable" has to mean.
+- Scripts for a Windows host go over standard input as one line,
+  because its SSH server sometimes never says that the input ended
+  ([what was measured](../troubleshooting/openssh-for-windows-sometimes-never-ends-the-standard-input-of-a-command.md)).
 - Programs outside the VPN reach the house over IPv6 since 2026-12-31 05:13
   ([the decision and what was measured](../decision/programs-outside-the-vpn-reach-the-home-network-over-ipv6.md)).
 - Pi.
@@ -93,32 +96,36 @@ and goes to `main` without a whole GitHub run first
 the run of `main` is the whole test.
 A change of ZFS code gets one run of the ZFS suite before.
 
-- Every test file gets an empty home
+- Every test gets an empty home
   ([decision](../decision/every-test-gets-an-empty-home-by-default.md),
   [issue 7374](https://github.com/Aquaticats/Monochromatic/issues/7374),
   task 470).
-  `mvm` has it on `main`:
-  281 test files are green with it,
-  and a test names each file that loads something of the package before the harness.
-  The Rust tests of `chromapm` are next,
-  on the branch `feat/chromapm-cli-every-rust-test-starts-with-an-empty-home`;
-  then `cargo-shadow`,
+  `mvm` has it on `main`,
+  and so has the crate that gives it to a Rust test process,
+  `package/test-harness/empty-home-rust`.
+  With authors are the tests of the checks package,
+  on the branch `test/monorepo-task-core-exec-every-test-starts-with-an-empty-home`,
+  and the Rust tests of `chromapm`,
+  on the branch `test/chromapm-cli-every-rust-test-starts-with-an-empty-home`.
+  After them come `cargo-shadow`,
   `pnpm-shadow`,
-  `search-shadow` and the Git wrapper.
-- The tests of `mvm` run once a night with their helpers under Node too (task 542),
-  on the branch `feat/monorepo-task-core-exec-the-mvm-suite-under-node-every-night`.
-  Before it lands it takes over the new names of the program that chooses the push checks.
-- A command in a Windows Sandbox runs to its end however long it takes (task 537),
-  on the branch `fix/mvm-cli-a-long-command-in-a-windows-sandbox-runs-to-its-end`.
-  On the real computer a command of 200 seconds ended with its own exit code on 2026-12-31.
-  Quicker commands in a running sandbox come after it (task 539).
-- PowerShell scripts for Hyper-V go over standard input,
-  because a command line there holds 8,191 characters,
-  on the branch `fix/mvm-cli-hyper-v-scripts-go-over-standard-input`.
-- The slowest test file of `mvm`,
-  `run-commit.unit.test.ts`,
-  gets shorter,
-  on the branch `test/mvm-cli-the-run-commit-tests-end-in-half-their-time`.
+  `search-shadow` and the Git wrapper,
+  and in TypeScript the Pi driver,
+  `wg/cli-quicker` and the small packages.
+- A finding that stands on `main` already blocks no landing of a branch that did not make it,
+  on the branch `fix/monorepo-task-core-exec-a-red-spot-of-main-blocks-no-landing`.
+- The checks at GitHub learn that both music players are built from `package/audio-decode/core-rust`,
+  on the branch `fix/monorepo-task-core-exec-the-checks-at-github-know-the-new-decoder`.
+  Another session writes that crate,
+  and `main` is red until both have landed.
+- Three small faults of `mvm` on the Windows computer,
+  on the branch `fix/mvm-cli-a-line-that-starts-with-cmd-is-a-powershell-line`:
+  a line that starts with `cmd` is a PowerShell line like any other,
+  a file longer than a command line can be written,
+  and a dead deadline task goes by itself after a week.
+- The tests of `mvm` run once a night with their helpers under Node too (task 542).
+  It is on `main`;
+  the nightly run of 2026-12-31 is the first one with it.
 - A new worktree is made faster (task 114,
   [the steps of real adds][add-seconds]).
   65 real adds with `0.6.1-alpha.153` until 2026-12-30 12:47 took a median of 3.9 seconds,
@@ -133,7 +140,6 @@ A change of ZFS code gets one run of the ZFS suite before.
   ([52743770875](https://github.com/Aquaticats/Monochromatic/actions/runs/52743770875)),
   and its repairs are on `main`;
   the next nightly run shows whether they hold.
-  The same goes for the longer limit of the nightly `CodeQL` run.
 - `package/agent-wall` calls `podman build` itself and stops when one mirror lacks a file
   ([issue 7375](https://github.com/Aquaticats/Monochromatic/issues/7375)).
 - [Issue 7372](https://github.com/Aquaticats/Monochromatic/issues/7372):

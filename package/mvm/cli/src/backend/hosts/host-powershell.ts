@@ -14,8 +14,12 @@ import { runOnHostLines, } from './ssh-command-run-lines.ts';
 //region Running host PowerShell
 
 /**
- Short PowerShell the command line carries: it reads the real script as base64
- UTF-8 from standard input and runs it.
+ Short PowerShell the command line carries: it reads the real script as one line
+ of base64 UTF-8 from standard input and runs it.
+
+ It stops at the end of the line and waits for no end of the input: OpenSSH for
+ Windows 10.4 sometimes hands over every byte and never says that the input
+ ended, so a script read to the end waited for ever on 2026-12-31.
 
  The line put behind the script ends it as PowerShell ends a script handed over
  with `-EncodedCommand`: with 1 when its last command failed, with 0 when that
@@ -26,7 +30,7 @@ import { runOnHostLines, } from './ssh-command-run-lines.ts';
  */
 const STDIN_SCRIPT_BOOTSTRAP = [
   '# mvm-stdin-script',
-  '$mvmScript = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadToEnd()))',
+  '$mvmScript = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadLine()))',
   "& ([scriptblock]::Create($mvmScript + [char]10 + 'exit [int](-not $?)'))",
 ].join('\n',);
 
@@ -36,9 +40,11 @@ const STDIN_SCRIPT_BOOTSTRAP = [
 
  @param script - PowerShell script text
 
- @param input - text the caller hands to the script, which keeps the script on the command line
+ @param input - one line the caller hands to the script, which keeps the script on the command line
 
  @returns the words and the text for standard input
+
+ @throws Error when the input holds more than one line, because a script reads one line of it
 
  @example
  ```ts
@@ -56,6 +62,17 @@ export function hostPowerShellCall({
   readonly words: readonly string[]
 } {
   /**
+   Input without the line ending the caller may have put behind it.
+   */
+  const inputLine = (input?.endsWith('\n',) === true)
+    ? input.slice(
+      0,
+      -1,
+    )
+    : input;
+  if (inputLine?.includes('\n',) === true)
+    throw new Error('a PowerShell script on a Windows host reads one line of standard input, and this input holds more',);
+  /**
    Script the command line carries, as base64 UTF-16LE, so no remote shell parses its quotes.
    */
   const encoded = Buffer.from(
@@ -72,7 +89,8 @@ export function hostPowerShellCall({
   )
     .toString('base64',);
   return {
-    stdinText: input ?? scriptText,
+    // The empty second line answers a script that asks for input it was not given.
+    stdinText: (inputLine === undefined) ? `${scriptText}\n\n` : `${inputLine}\n`,
     words: [
       'powershell',
       '-NoProfile',

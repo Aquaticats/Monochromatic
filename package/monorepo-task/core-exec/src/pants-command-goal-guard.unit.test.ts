@@ -35,14 +35,14 @@ import { setTimeout as wait, } from 'node:timers/promises';
 import { fileURLToPath, } from 'node:url';
 
 import {
-  scratchRoot,
-} from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-
-import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  scratchRoot,
+} from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   GUARD_STARTS_VARIABLE,

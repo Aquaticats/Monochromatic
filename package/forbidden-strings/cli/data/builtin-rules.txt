@@ -848,9 +848,10 @@
 # with two top-level set operators that pure-PCRE engines lack:
 #   - A&B   intersection: matches strings matched by both A and B
 #   - ~(A)  complement:   matches strings that do NOT match A
-# Combined, these express "match X but not Y" without lookaround. PCRE
-# engines (gitleaks, trufflehog, secretlint, plain RE2) cannot do this;
-# the workaround is per-rule allowlists, which scale badly.
+# Combined, these express "match X but not Y" without lookaround.
+# gitleaks and trufflehog match with RE2 or Go's regexp, which have
+# neither these operators nor lookaround. secretlint matches with
+# JavaScript's RegExp, which lacks the operators but has lookahead.
 #
 # Reads as: "match any 6-digit BUILD_ tag, EXCEPT the all-zeros placeholder."
 /(?:BUILD_[0-9]{6})&~(BUILD_000000)/

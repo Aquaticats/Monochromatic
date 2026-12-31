@@ -14,12 +14,12 @@ import {
   rm,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   START_WITHOUT_A_RUN_FILE_NAME,
   type StartThatEndedWithoutARun,

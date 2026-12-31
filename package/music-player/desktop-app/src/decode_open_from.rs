@@ -1,7 +1,5 @@
 //! Probing a stream and picking its decoder.
 
-/// Import the HE-AAC fallback.
-use super::he_aac;
 /// Import the Symphonia decoder source and the decoder trait.
 use super::{
     Source,
@@ -20,8 +18,6 @@ use crate::opus::OpusSource;
 use std::path::Path;
 /// Import the Opus codec identifier.
 use symphonia::core::codecs::audio::well_known::CODEC_ID_OPUS;
-/// Import Symphonia's error enum.
-use symphonia::core::errors::Error;
 /// Import the probe hint and format options.
 use symphonia::core::formats::{
     FormatOptions,
@@ -35,11 +31,14 @@ use symphonia::core::io::{
 };
 /// Import the metadata options.
 use symphonia::core::meta::MetadataOptions;
-/// Connect WAVE playback to the same Source trait as the fallback decoders.
-#[path = "decode_wave.rs"]
-mod wave;
-/// Select the shared PCM route by signature before the general format probe.
-use monochromatic_audio_decode::wave::WaveProbe;
+/// Connect the shared readers to the same Source trait as the fallback decoders.
+#[path = "decode_from_bytes.rs"]
+mod from_bytes;
+/// Select the shared playback route by signature before the general format probe.
+use monochromatic_audio_decode::playback::{
+    Access,
+    Opened,
+};
 
 /// Reads only the header of a held file,
 /// and gives it the stretch room when it has a moving picture.
@@ -65,17 +64,28 @@ pub(super) fn open_from(
 ) -> Result<Box<dyn Source>, PlayerError> {
     // Held readers support seeking. Their first is_seekable response belongs to
     // Symphonia's no-look-at-the-end wrapper, so leave it intact on fallback.
-    let seekable = held.is_some() || media.is_seekable();
-    let remaining = match WaveProbe::open(media, seekable)? {
-        WaveProbe::Ready(wave) => {
-            // PCM has no moving picture, so it can use the full audio read-ahead room.
-            if let Some(file) = held {
-                file.set_room_bytes(file.full_room_bytes());
-            }
-            return Ok(Box::new(wave));
-        }
-        WaveProbe::Other(input) => input,
+    // Only complete inputs may answer duration queries from the tail.
+    let file = held;
+    let access = match file {
+        Some(held_file) if !held_file.is_whole() => Access::Held,
+        None if !media.is_seekable() => Access::ForwardOnly,
+        _ => Access::Complete,
     };
+    let remaining =
+        match Opened::with_mp4(media, access, truepeak_core::mp4_packet_decoder::create)? {
+            Opened::Ready(track) => {
+                if let Some(held_file) = file {
+                    let seconds = track.duration_secs();
+                    truepeak_core::held_container::set_picture_room(
+                        held_file,
+                        track.has_video(),
+                        (seconds > 0.0).then_some(seconds),
+                    );
+                }
+                return Ok(track);
+            }
+            Opened::Other(input) => input,
+        };
     // What:     `MediaSourceStream::new(Box::new(file), Default::default())`. `Box::new(file)`
     //           heap-allocates the file and erases it to the `MediaSource` trait object the
     //           stream wants. `Default::default()` builds the default options struct (type
@@ -209,12 +219,5 @@ pub(super) fn open_from(
     if is_opus {
         return Ok(Box::new(OpusSource::new(format, track, track_id)?));
     }
-    let fallback = he_aac::Candidate::from_track(format.format_info().format, &track);
-    return match (SymphoniaSource::new(format, track, track_id), fallback) {
-        (Ok(source), _) => Ok(Box::new(source)),
-        (Err(error @ PlayerError::Decode(Error::Unsupported(_))), Some(candidate)) => {
-            candidate.open(path, error)
-        }
-        (Err(error), _) => Err(error),
-    };
+    return Ok(Box::new(SymphoniaSource::new(format, track, track_id)?));
 }

@@ -6,8 +6,6 @@
 //! LGPL 2.1 or later.
 //! RFC 9559 sections 10.3.5 and 11 define contiguous laces and the block clock.
 
-/// Packets stay in decoding order even when a block has no audible samples.
-use std::collections::VecDeque;
 /// A timestamp overflow is an input error,
 /// just like a malformed element.
 use std::io;
@@ -43,10 +41,18 @@ pub(super) fn frames(nanos: u64) -> io::Result<u32> {
 }
 
 /// Convert signed ticks to a frame position without a floating-point intermediate.
-fn position(
+pub(super) fn position(
     ticks: i128,
     scale: u64,
 ) -> io::Result<i128> {
+    // RFC 9559's default millisecond tick maps to an exact number of
+    // frames. Ticks here are a u64 plus a signed i16, so the product fits.
+    const TICKS_PER_SECOND: u128 = 1_000;
+    if u128::from(scale) == NANOS / TICKS_PER_SECOND {
+        return ticks
+            .checked_mul(i128::from(RATE) / TICKS_PER_SECOND as i128)
+            .ok_or_else(|| return invalid("Matroska timestamp exceeds the Opus clock"));
+    }
     let scaled_rate = u128::from(scale) * u128::from(RATE);
     let Some(numerator) = ticks.unsigned_abs().checked_mul(scaled_rate) else {
         return Err(invalid("Matroska timestamp exceeds the Opus clock"));
@@ -60,7 +66,7 @@ fn position(
 /// DiscardPadding belongs to the block,
 /// including when a trim spans multiple laced packets.
 fn trim(
-    packets: &mut VecDeque<Packet>,
+    packets: &mut [Packet],
     padding_ns: i64,
 ) -> io::Result<()> {
     let mut left = frames(padding_ns.unsigned_abs())?;
@@ -95,6 +101,7 @@ fn trim(
 /// ```ts
 /// type Clock = { scale: bigint, delay: number, skip: number, expected?: bigint, audible: bigint };
 /// ```
+#[derive(Clone, Copy)]
 pub(super) struct Clock {
     /// Duration of one timestamp unit in nanoseconds.
     scale: u64,
@@ -106,6 +113,8 @@ pub(super) struct Clock {
     expected: Option<i128>,
     /// Absolute position of the next retained frame.
     audible: u64,
+    /// Initial absolute frame when starting from a later cluster without its previous packet.
+    origin: Option<u64>,
 }
 
 /// Keep the clock independent of the number of packets in a block.
@@ -121,7 +130,27 @@ impl Clock {
             skip: delay,
             expected: None,
             audible: 0,
+            origin: None,
         };
+    }
+
+    /// CodecDelay still shifts presentation times,
+    /// but a later cluster has no pre-skip.
+    pub(super) fn at_cluster(
+        scale: u64,
+        delay: u32,
+        origin: u64,
+    ) -> Self {
+        return Self {
+            skip: 0,
+            origin: Some(origin),
+            ..Self::new(scale, delay)
+        };
+    }
+
+    /// Absolute frame after all packets of the most recently parsed block.
+    pub(super) fn end(&self) -> u64 {
+        return self.audible;
     }
 
     /// Resolve a block's signed timestamp,
@@ -130,11 +159,22 @@ impl Clock {
         &mut self,
         ticks: i128,
     ) -> io::Result<i128> {
-        let measured = position(ticks, self.scale)?;
+        let mut measured = position(ticks, self.scale)?;
+        let tick = (u128::from(self.scale) * u128::from(RATE)).div_ceil(NANOS);
+        if let Some(start) = self.origin.take() {
+            // Each Opus packet contains a multiple of 2.5 ms (RFC 6716 section 3.1).
+            // Restore the sample grid only when a single tick can explain the rounding
+            // and that tick is small enough to identify one unique grid point.
+            const QUANTUM: i128 = RATE as i128 / 400;
+            let delta = measured - i128::from(start);
+            let rounded = (delta + QUANTUM / 2).div_euclid(QUANTUM) * QUANTUM;
+            if tick < QUANTUM as u128 / 2 && delta.abs_diff(rounded) <= tick {
+                measured = i128::from(start) + rounded;
+            }
+        }
         if let Some(predicted) = self.expected {
             // Neighboring rounded timestamps can disagree by one whole tick.
             // Keep the exact decoded clock in that case, avoiding cumulative rounding drift.
-            let tick = (u128::from(self.scale) * u128::from(RATE)).div_ceil(NANOS);
             if predicted.abs_diff(measured) <= tick {
                 return Ok(predicted);
             }
@@ -156,7 +196,7 @@ impl Clock {
         cluster: u64,
         relative: i16,
         padding_ns: i64,
-        packets: &mut VecDeque<Packet>,
+        packets: &mut [Packet],
     ) -> io::Result<()> {
         let mut raw = self.anchor(i128::from(cluster) + i128::from(relative))?;
         for packet in packets.iter_mut() {
