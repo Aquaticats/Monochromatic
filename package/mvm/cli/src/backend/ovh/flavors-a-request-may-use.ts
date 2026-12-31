@@ -27,6 +27,8 @@ import {
   planHourOf,
   type OvhPlanHour,
 } from './catalog-prices.ts';
+import { compareBy, } from '@monochromatic-dev/compare-by-core/ts';
+
 import { isKeptFlavor, } from './flavor-families.ts';
 import {
   FLEX_SUFFIX,
@@ -243,6 +245,41 @@ export function sizeTaken({
 //region Ordering and choosing
 
 /**
+ Orders flavors by virtual CPUs, memory, disk, plain before flex and identifier.
+ */
+const flavorComparator = compareBy<OvhFlavor>({
+  keys: [
+    {
+      select: function vcpusOf(flavor: OvhFlavor,): number {
+        return flavor.vcpus;
+      },
+    },
+    {
+      select: function memoryOf(flavor: OvhFlavor,): number {
+        return flavor.ram;
+      },
+    },
+    {
+      select: function diskOf(flavor: OvhFlavor,): number {
+        return flavor.disk;
+      },
+    },
+    {
+      select: function flexOrderOf(flavor: OvhFlavor,): number {
+        return Number(isFlexFlavor(flavor,),);
+      },
+    },
+    {
+      select: function idOf(flavor: OvhFlavor,): string {
+        return flavor.id;
+      },
+      strings: 'locale',
+    },
+  ],
+  label: orderFlavors.name,
+},);
+
+/**
  Sorts flavors smallest first: virtual CPUs, then memory, then disk, then the
  plain size before its flex twin, then the identifier. Pure, and used by both the
  default choice and the error text.
@@ -265,29 +302,7 @@ export function orderFlavors({
 }: {
   readonly flavors: readonly OvhFlavor[];
 },): readonly OvhFlavor[] {
-  return flavors.toSorted(function bySize(
-    left,
-    right,
-  ) {
-    if (left.vcpus !== right.vcpus) {
-      return left.vcpus - right.vcpus;
-    }
-    if (left.ram !== right.ram) {
-      return left.ram - right.ram;
-    }
-    if (left.disk !== right.disk) {
-      return left.disk - right.disk;
-    }
-    /**
-     Whether each side is the flex variation; the plain one sorts first.
-     */
-    const flexOrder = Number(isFlexFlavor(left,),) - Number(isFlexFlavor(right,),);
-    if (flexOrder !== 0) {
-      return flexOrder;
-    }
-    return left.id
-      .localeCompare(right.id,);
-  },);
+  return flavors.toSorted(flavorComparator,);
 }
 
 /**

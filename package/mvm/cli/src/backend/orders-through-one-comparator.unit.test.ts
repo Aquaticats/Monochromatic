@@ -149,6 +149,41 @@ function nearestSlugs(nearest: readonly { readonly described: string; }[],): rea
   },);
 }
 
+/**
+ Compares two named sizes with {@link compareBySize}.
+
+ @param left - first size
+
+ @param right - second size
+
+ @returns their size order
+ */
+function namedSizeOrder(left: NamedSize, right: NamedSize,): number {
+  return compareBySize({
+    left,
+    namesOf: function namesOfSize(size: NamedSize,): readonly string[] {
+      return size.names;
+    },
+    right,
+  },);
+}
+
+/**
+ Compares two Google Cloud attempts with {@link compareGcloudAttemptsBySize}.
+
+ @param left - first attempt
+
+ @param right - second attempt
+
+ @returns their size order
+ */
+function attemptOrder(left: GcloudCreateAttempt, right: GcloudCreateAttempt,): number {
+  return compareGcloudAttemptsBySize({
+    left,
+    right,
+  },);
+}
+
 //endregion Fixtures
 
 await describe({
@@ -198,15 +233,6 @@ await describe({
               names: ['alpha', 'zone-b',],
               vcpus: 1,
             } satisfies NamedSize;
-            const compare = function namedSizeOrder(left: NamedSize, right: NamedSize,): number {
-              return compareBySize({
-                left,
-                namesOf: function namesOfSize(size,) {
-                  return size.names;
-                },
-                right,
-              },);
-            };
             expect([
               taller,
               sameSizeLaterSecondWord,
@@ -214,7 +240,7 @@ await describe({
               sameSizeLaterFirstWord,
               smaller,
               sameSize,
-            ].toSorted(compare,).map(function idOf(size,) {
+            ].toSorted(namedSizeOrder,).map(function idOf(size,) {
               return size.id;
             },),).toEqual([
               smaller.id,
@@ -224,7 +250,7 @@ await describe({
               sameVcpusMoreMemory.id,
               taller.id,
             ],);
-            expect(compare(smaller, sameSize,),).toBe(0,);
+            expect(namedSizeOrder(smaller, sameSize,),).toBe(0,);
           },
         },),
       ],
@@ -272,15 +298,6 @@ await describe({
               vcpus: 2,
               zone: 'us-central1-z',
             },);
-            const compare = function attemptOrder(
-              left: GcloudCreateAttempt,
-              right: GcloudCreateAttempt,
-            ): number {
-              return compareGcloudAttemptsBySize({
-                left,
-                right,
-              },);
-            };
             const ordered = [
               allDiffer,
               laterZone,
@@ -288,7 +305,7 @@ await describe({
               moreMemory,
               base,
               same,
-            ].toSorted(compare,);
+            ].toSorted(attemptOrder,);
             expect(ordered,).toEqual([
               base,
               same,
@@ -297,7 +314,7 @@ await describe({
               moreMemory,
               allDiffer,
             ],);
-            expect(compare(base, same,),).toBe(0,);
+            expect(attemptOrder(base, same,),).toBe(0,);
           },
         },),
       ],
@@ -505,15 +522,16 @@ await describe({
               memoryGiB: 8,
               vcpus: 4,
             };
-            expect(nearestSlugs(nearestSizes({
+            const pair = nearestSizes({
               flavors: [bothOff, exact,],
               priceChoice: { kind: 'unpriced', },
               request,
-            },),),).toEqual([
+            },);
+            expect(nearestSlugs(pair,),).toEqual([
               exact.id,
               bothOff.id,
             ],);
-            expect(nearestSlugs(nearestSizes({
+            const distances = nearestSizes({
               flavors: [
                 bothOff,
                 onlyVcpusOff,
@@ -522,16 +540,18 @@ await describe({
               ],
               priceChoice: { kind: 'unpriced', },
               request,
-            },),),).toEqual([
+            },);
+            expect(nearestSlugs(distances,),).toEqual([
               exact.id,
               onlyMemoryOff.id,
               onlyVcpusOff.id,
             ],);
-            expect(nearestSlugs(nearestSizes({
+            const tie = nearestSizes({
               flavors: [nearTieLater, nearTieEarlier,],
               priceChoice: { kind: 'unpriced', },
               request,
-            },),),).toEqual([
+            },);
+            expect(nearestSlugs(tie,),).toEqual([
               nearTieEarlier.id,
               nearTieLater.id,
             ],);
@@ -630,7 +650,7 @@ await describe({
     //region Date order
 
     describe({
-      name: 'podmanDevToolsImagesOf',
+      name: podmanDevToolsImagesOf.name,
       children: [
         it({
           name: 'orders by creation time descending then reference descending',

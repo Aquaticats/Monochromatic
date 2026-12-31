@@ -9,6 +9,8 @@
  @module
  */
 
+import { compareBy, } from '@monochromatic-dev/compare-by-core/ts';
+
 import type { HetznerServerType, } from './types.ts';
 import {
   hourlyPriceOfType,
@@ -16,6 +18,50 @@ import {
 } from './server-type-price.ts';
 
 //region Describing a type
+
+/**
+ Reads one server type's cores.
+
+ @param type - server type to read
+
+ @returns its cores
+ */
+function typeCores(type: HetznerServerType,): number {
+  return type.cores;
+}
+
+/**
+ Reads one server type's memory.
+
+ @param type - server type to read
+
+ @returns its memory in gigabytes
+ */
+function typeMemory(type: HetznerServerType,): number {
+  return type.memory;
+}
+
+/**
+ Reads one server type's disk.
+
+ @param type - server type to read
+
+ @returns its disk in gigabytes
+ */
+function typeDisk(type: HetznerServerType,): number {
+  return type.disk;
+}
+
+/**
+ Reads one server type's name.
+
+ @param type - server type to read
+
+ @returns its name
+ */
+function typeName(type: HetznerServerType,): string {
+  return type.name;
+}
 
 /**
  Orders server types smallest first: cores, then memory, then disk, then name.
@@ -35,22 +81,24 @@ export function orderServerTypes({
 }: {
   readonly types: readonly HetznerServerType[];
 },): readonly HetznerServerType[] {
-  return types.toSorted(function bySize(
-    left,
-    right,
-  ) {
-    if (left.cores !== right.cores) {
-      return left.cores - right.cores;
-    }
-    if (left.memory !== right.memory) {
-      return left.memory - right.memory;
-    }
-    if (left.disk !== right.disk) {
-      return left.disk - right.disk;
-    }
-    return left.name
-      .localeCompare(right.name,);
-  },);
+  return types.toSorted(compareBy<HetznerServerType>({
+    keys: [
+      {
+        select: typeCores,
+      },
+      {
+        select: typeMemory,
+      },
+      {
+        select: typeDisk,
+      },
+      {
+        select: typeName,
+        strings: 'locale',
+      },
+    ],
+    label: orderServerTypes.name,
+  },),);
 }
 
 /**

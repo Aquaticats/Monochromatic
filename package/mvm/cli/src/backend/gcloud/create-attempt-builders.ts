@@ -6,6 +6,8 @@
  @module
  */
 
+import { compareBy, } from '@monochromatic-dev/compare-by-core/ts';
+
 import type { GcloudPriceListRead, } from '../price-lists/gcloud-price-list.ts';
 import {
   memoryGiBForProcessors,
@@ -34,6 +36,50 @@ import type { GcloudMachineType, } from './types.ts';
 //region Building attempts
 
 /**
+ Reads one attempt's virtual CPUs.
+
+ @param attempt - attempt to read
+
+ @returns the attempt's vCPUs
+ */
+function attemptVcpus(attempt: GcloudCreateAttempt,): number {
+  return attempt.vcpus;
+}
+
+/**
+ Reads one attempt's memory.
+
+ @param attempt - attempt to read
+
+ @returns the attempt's memory in gibibytes
+ */
+function attemptMemory(attempt: GcloudCreateAttempt,): number {
+  return attempt.memoryGiB;
+}
+
+/**
+ Reads one attempt's machine type name.
+
+ @param attempt - attempt to read
+
+ @returns the machine type name
+ */
+function attemptMachineType(attempt: GcloudCreateAttempt,): string {
+  return attempt.machineType;
+}
+
+/**
+ Reads one attempt's zone.
+
+ @param attempt - attempt to read
+
+ @returns the zone name
+ */
+function attemptZone(attempt: GcloudCreateAttempt,): string {
+  return attempt.zone;
+}
+
+/**
  Orders two attempts by size: vCPUs, then memory, then machine type, then zone.
 
  @param left - first attempt
@@ -54,15 +100,32 @@ export function compareGcloudAttemptsBySize({
   readonly left: GcloudCreateAttempt;
   readonly right: GcloudCreateAttempt;
 },): number {
-  if (left.vcpus !== right.vcpus)
-    return left.vcpus - right.vcpus;
-  if (left.memoryGiB !== right.memoryGiB)
-    return left.memoryGiB - right.memoryGiB;
-  if (left.machineType !== right.machineType)
-    return left.machineType
-      .localeCompare(right.machineType,);
-  return left.zone
-    .localeCompare(right.zone,);
+  /**
+   Comparator applying the attempt keys in order.
+   */
+  const comparator = compareBy<GcloudCreateAttempt>({
+    keys: [
+      {
+        select: attemptVcpus,
+      },
+      {
+        select: attemptMemory,
+      },
+      {
+        select: attemptMachineType,
+        strings: 'locale',
+      },
+      {
+        select: attemptZone,
+        strings: 'locale',
+      },
+    ],
+    label: compareGcloudAttemptsBySize.name,
+  },);
+  return comparator(
+    left,
+    right,
+  );
 }
 
 /**

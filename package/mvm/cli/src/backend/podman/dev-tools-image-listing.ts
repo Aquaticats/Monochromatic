@@ -5,6 +5,8 @@
  @module
  */
 
+import { compareBy, } from '@monochromatic-dev/compare-by-core/ts';
+
 import type { DevToolsSystem, } from '../../dev-tools-recipe-systems.ts';
 import { isRecord, } from '../plain-record.ts';
 import { podmanDevToolsImageNameOf, } from './dev-tools-image.ts';
@@ -37,6 +39,28 @@ export type PodmanDevToolsImageEntry = {
    */
   readonly reference: string;
 };
+
+/**
+ Reads one listed image's creation time.
+
+ @param image - image entry to read
+
+ @returns seconds since the epoch it was created
+ */
+function imageCreatedAt(image: PodmanDevToolsImageEntry,): number {
+  return image.created;
+}
+
+/**
+ Reads one listed image's reference.
+
+ @param image - image entry to read
+
+ @returns its full repository:tag reference
+ */
+function imageReference(image: PodmanDevToolsImageEntry,): string {
+  return image.reference;
+}
 
 /**
  Reads one system's dev-tools image references out of a `podman images --format
@@ -112,15 +136,20 @@ export function podmanDevToolsImagesOf({
         );
     }
   }
-  return [...rows.values()].toSorted(function newestFirst(
-    a,
-    b,
-  ) {
-    if (a.created !== b.created)
-      return b.created - a.created;
-    return b.reference
-      .localeCompare(a.reference,);
-  },);
+  return [...rows.values()].toSorted(compareBy<PodmanDevToolsImageEntry>({
+    keys: [
+      {
+        select: imageCreatedAt,
+        direction: 'descending',
+      },
+      {
+        select: imageReference,
+        direction: 'descending',
+        strings: 'locale',
+      },
+    ],
+    label: 'newestFirst',
+  },),);
 }
 
 /**

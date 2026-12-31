@@ -19,6 +19,8 @@ import {
   type NearestSize,
   type SizeRequest,
 } from '../size-request.ts';
+import { compareBy, } from '@monochromatic-dev/compare-by-core/ts';
+
 import { SERVER_TYPE_ENV, } from './config.ts';
 import type { HetznerServerType, } from './types.ts';
 import {
@@ -192,6 +194,28 @@ type SizedDistance = {
 };
 
 /**
+ Reads one sized type's distance from the ask in cores.
+
+ @param distance - sized type to read
+
+ @returns how far its cores stand from the ask
+ */
+function distanceCoresOff(distance: SizedDistance,): number {
+  return distance.coresOff;
+}
+
+/**
+ Reads one sized type's distance from the ask in memory.
+
+ @param distance - sized type to read
+
+ @returns how far its memory stands from the ask
+ */
+function distanceMemoryOff(distance: SizedDistance,): number {
+  return distance.memoryOff;
+}
+
+/**
  The server types that meet a size request, in the order a create tries them,
  which is the smallest first.
  
@@ -326,20 +350,23 @@ function noTypeFits({
         memoryOff: Math.abs(type.memory - (request.memoryGiB ?? type.memory)),
       };
     },)
-    .toSorted(function nearestFirst(
-      left: SizedDistance,
-      right: SizedDistance,
-    ) {
-      if (left.coresOff !== right.coresOff) {
-        return left.coresOff - right.coresOff;
-      }
-      if (left.memoryOff !== right.memoryOff) {
-        return left.memoryOff - right.memoryOff;
-      }
-      return (rankOf.get(left.type
-        .name,) ?? 0) - (rankOf.get(right.type
-          .name,) ?? 0);
-    },)
+    .toSorted(compareBy<SizedDistance>({
+      keys: [
+        {
+          select: distanceCoresOff,
+        },
+        {
+          select: distanceMemoryOff,
+        },
+        {
+          select: function rankOfType(distance: SizedDistance,): number {
+            return rankOf.get(distance.type
+              .name,) ?? 0;
+          },
+        },
+      ],
+      label: 'nearestFirst',
+    },),)
     .slice(
     0,
     NEAREST_SIZES_NAMED,

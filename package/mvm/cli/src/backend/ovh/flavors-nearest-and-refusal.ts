@@ -9,6 +9,8 @@
  @module
  */
 
+import { compareBy, } from '@monochromatic-dev/compare-by-core/ts';
+
 import {
   describeSizeRequest,
   NEAREST_SIZES_NAMED,
@@ -64,6 +66,28 @@ type SizedDistance = {
    */
   readonly vcpusOff: number;
 };
+
+/**
+ Reads one sized flavor's distance from the ask in virtual CPUs.
+
+ @param distance - sized flavor to read
+
+ @returns how far its vCPUs stand from the ask
+ */
+function distanceVcpusOff(distance: SizedDistance,): number {
+  return distance.vcpusOff;
+}
+
+/**
+ Reads one sized flavor's distance from the ask in memory.
+
+ @param distance - sized flavor to read
+
+ @returns how far its memory stands from the ask
+ */
+function distanceMemoryOff(distance: SizedDistance,): number {
+  return distance.memoryOff;
+}
 
 /**
  The sizes closest to an ask, with which way each stands off it and what an hour
@@ -165,20 +189,23 @@ export function nearestSizes({
         memoryOff: Math.abs(flavor.ram - (request.memoryGiB ?? flavor.ram)),
       };
     },)
-    .toSorted(function nearestFirst(
-      left: SizedDistance,
-      right: SizedDistance,
-    ) {
-      if (left.vcpusOff !== right.vcpusOff) {
-        return left.vcpusOff - right.vcpusOff;
-      }
-      if (left.memoryOff !== right.memoryOff) {
-        return left.memoryOff - right.memoryOff;
-      }
-      return (rankOf.get(left.flavor
-        .id,) ?? 0) - (rankOf.get(right.flavor
-          .id,) ?? 0);
-    },)
+    .toSorted(compareBy<SizedDistance>({
+      keys: [
+        {
+          select: distanceVcpusOff,
+        },
+        {
+          select: distanceMemoryOff,
+        },
+        {
+          select: function rankOfFlavor(distance: SizedDistance,): number {
+            return rankOf.get(distance.flavor
+              .id,) ?? 0;
+          },
+        },
+      ],
+      label: 'nearestFirst',
+    },),)
     .slice(
     0,
     NEAREST_SIZES_NAMED,

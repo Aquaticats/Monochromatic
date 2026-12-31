@@ -5,6 +5,8 @@
  @module
  */
 
+import { compareBy, } from '@monochromatic-dev/compare-by-core/ts';
+
 import { NO_PRICE_RATE, } from './price-lists/price-list-types.ts';
 import type { SizeRequest, } from './size-request.ts';
 
@@ -56,6 +58,28 @@ export function meetsFloors({
 }
 
 /**
+ Reads one offer's virtual CPUs.
+
+ @param offer - offer to read
+
+ @returns the offer's vCPUs
+ */
+function offerVcpus(offer: MachineSize,): number {
+  return offer.vcpus;
+}
+
+/**
+ Reads one offer's memory.
+
+ @param offer - offer to read
+
+ @returns the offer's memory in gibibytes
+ */
+function offerMemory(offer: MachineSize,): number {
+  return offer.memoryGiB;
+}
+
+/**
  Orders two offers by size: vCPUs, then memory, then each name in turn.
 
  @param left - first offer
@@ -80,28 +104,37 @@ export function compareBySize<const Offer extends MachineSize,>({
   readonly namesOf: (offer: Offer,) => readonly string[];
   readonly right: Offer;
 },): number {
-  if (left.vcpus !== right.vcpus)
-    return left.vcpus - right.vcpus;
-  if (left.memoryGiB !== right.memoryGiB)
-    return left.memoryGiB - right.memoryGiB;
   /**
-   Words of the second offer, read beside the first's.
+   Comparator applying the size keys in order.
    */
-  const rightNames = namesOf(right,);
-  for (const [
-    index,
-    name,
-  ] of namesOf(left,)
-    .entries()) {
-    /**
-     How these two words stand to each other.
-     */
-    const order = name.localeCompare(rightNames[index]
-      ?? '',);
-    if (order !== 0)
-      return order;
-  }
-  return 0;
+  const comparator = compareBy<Offer>({
+    keys: [
+      {
+        select: offerVcpus,
+      },
+      {
+        select: offerMemory,
+      },
+      ...namesOf(left,)
+        .map(function nameKey(
+          _word,
+          index,
+        ) {
+          return {
+            select: function nameAt(offer: Offer,): string {
+              return namesOf(offer,)[index]
+                ?? '';
+            },
+            strings: 'locale' as const,
+          };
+        },),
+    ],
+    label: compareBySize.name,
+  },);
+  return comparator(
+    left,
+    right,
+  );
 }
 
 /**

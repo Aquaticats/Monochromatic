@@ -16,6 +16,7 @@
  @module
  */
 
+import { compareBy, } from '@monochromatic-dev/compare-by-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
@@ -268,29 +269,24 @@ export async function hetznerSizes({
   /**
    The fitting types, cheapest first, as the project asked of a listing.
    */
-  const byPrice = [...fitting,].toSorted(function cheaperFirst(
-    left,
-    right,
-  ) {
-    /**
-     Hourly price of the left type in the requested locations.
-     */
-    const leftPrice = hourlyPriceOfType({
-      locations,
-      type: left,
-    },);
-    /**
-     Hourly price of the right type in the requested locations.
-     */
-    const rightPrice = hourlyPriceOfType({
-      locations,
-      type: right,
-    },);
-    if (leftPrice !== rightPrice) {
-      return leftPrice - rightPrice;
-    }
-    return (rankOf.get(left.name,) ?? 0) - (rankOf.get(right.name,) ?? 0);
-  },);
+  const byPrice = [...fitting,].toSorted(compareBy<HetznerServerType>({
+    keys: [
+      {
+        select: function priceOf(type: HetznerServerType,): number {
+          return hourlyPriceOfType({
+            locations,
+            type,
+          },);
+        },
+      },
+      {
+        select: function rankOfType(type: HetznerServerType,): number {
+          return rankOf.get(type.name,) ?? 0;
+        },
+      },
+    ],
+    label: 'cheaperFirst',
+  },),);
   /**
    The rows this listing prints, the marked one among them wherever its price puts it.
    */

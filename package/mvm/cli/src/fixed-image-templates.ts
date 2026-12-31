@@ -11,6 +11,7 @@
 
 import { readdir, } from 'node:fs/promises';
 import { join, } from 'node:path';
+import { compareBy, } from '@monochromatic-dev/compare-by-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
 
@@ -342,6 +343,28 @@ async function namesInImagesFolder(): Promise<readonly string[]> {
 }
 
 /**
+ Reads whether one installed template is dated.
+
+ @param template - template to read
+
+ @returns one for a dated template and zero for an undated one
+ */
+function templateDatedRank(template: InstalledFixedImageTemplate,): number {
+  return Number(template.dated,);
+}
+
+/**
+ Reads one installed template's file name.
+
+ @param template - template to read
+
+ @returns its file name
+ */
+function templateName(template: InstalledFixedImageTemplate,): string {
+  return template.name;
+}
+
+/**
  The templates of one image that are in the images folder, newest first, with
  any undated template last.
 
@@ -377,16 +400,20 @@ export async function installedFixedImageTemplates(spec: FixedImageSpec,): Promi
         ),
       };
     },);
-  return templates.toSorted(function newestFirst(
-    a,
-    b,
-  ) {
-    if (a.dated !== b.dated)
-      return a.dated ? -1 : 1;
-    if (a.name === b.name)
-      return 0;
-    return (a.name > b.name) ? -1 : 1;
-  },);
+  return templates.toSorted(compareBy<InstalledFixedImageTemplate>({
+    keys: [
+      {
+        select: templateDatedRank,
+        direction: 'descending',
+      },
+      {
+        select: templateName,
+        direction: 'descending',
+        strings: 'code-unit',
+      },
+    ],
+    label: 'newestFirst',
+  },),);
 }
 
 /**

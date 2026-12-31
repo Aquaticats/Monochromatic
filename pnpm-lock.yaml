@@ -3998,6 +3998,9 @@ importers:
       '@monochromatic-dev/caught-value-core':
         specifier: workspace:*
         version: link:../../caught-value/core
+      '@monochromatic-dev/compare-by-core':
+        specifier: workspace:*
+        version: link:../../compare-by/core
       '@monochromatic-dev/computer-load-core':
         specifier: workspace:*
         version: link:../../computer-load/core
