@@ -31,26 +31,34 @@ use std::sync::{
 use tokio::sync::OwnedSemaphorePermit;
 
 /// What:
-///  The place one blocking job holds of the process's bound.
+///  The place or places one blocking job holds of the process's bound.
 /// Why:
 ///  See the module description.
+///  A slow job holds its slow place beside its place of the bound,
+///  so both go back together when the job ends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class ThePlaceOfOneJob { private place: Permit | undefined; }
+/// class ThePlaceOfOneJob { private places: Permit[] | undefined; }
 /// ```
 pub(crate) struct ThePlaceOfOneJob {
-    /// The place,
-    /// until one of the two holders gives it back.
-    place: Mutex<Option<OwnedSemaphorePermit>>,
+    /// The places,
+    /// until one of the two holders gives them back.
+    places: Mutex<Option<Vec<OwnedSemaphorePermit>>>,
 }
 
 impl ThePlaceOfOneJob {
     /// The place of one job,
     /// shared by the frame that waits for it and the job itself.
     pub(crate) fn holding(place: OwnedSemaphorePermit) -> Arc<ThePlaceOfOneJob> {
+        return ThePlaceOfOneJob::holding_all(vec![place]);
+    }
+
+    /// The places of one job,
+    /// given back together when it ends or is given up on.
+    pub(crate) fn holding_all(places: Vec<OwnedSemaphorePermit>) -> Arc<ThePlaceOfOneJob> {
         return Arc::new(ThePlaceOfOneJob {
-            place: Mutex::new(Some(place)),
+            places: Mutex::new(Some(places)),
         });
     }
 
@@ -67,7 +75,7 @@ impl ThePlaceOfOneJob {
     /// place.giveItBack();
     /// ```
     pub(crate) fn give_it_back(&self) {
-        let given = self.place.lock().expect("lock").take();
+        let given = self.places.lock().expect("lock").take();
         drop(given);
     }
 }

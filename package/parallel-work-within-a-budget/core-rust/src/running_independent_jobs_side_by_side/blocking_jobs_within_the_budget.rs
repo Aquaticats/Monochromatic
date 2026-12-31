@@ -224,6 +224,19 @@ where
     T: Send + 'static,
     J: FnOnce() -> T + Send + 'static,
 {
+    if is_slow_work() {
+        return run_a_slow_job_within_the_budget(job).await;
+    }
+    return run_a_job_on_a_place_of_the_bound(job).await;
+}
+
+/// A job of the ordinary bound with its place taken,
+/// counting its wait for that place for a control.
+async fn run_a_job_on_a_place_of_the_bound<T, J>(job: J) -> Result<T, BlockingJobError>
+where
+    T: Send + 'static,
+    J: FnOnce() -> T + Send + 'static,
+{
     // A control can wait on this ask instead of on a clock, so work that bypasses the bound cannot pass it.
     #[cfg(any(test, feature = "test-only-switches"))]
     let _asking: jobs_waiting_for_a_place::AJobWaits =
@@ -237,7 +250,7 @@ where
     // The place is this job's, so it is no longer one of the jobs waiting for one.
     #[cfg(any(test, feature = "test-only-switches"))]
     drop(_asking);
-    return run_a_job_holding_the_place(place, job).await;
+    return run_a_job_holding_the_places(vec![place], job).await;
 }
 
 /// What:
@@ -254,18 +267,18 @@ where
 /// ```ts
 /// const value = await runTheJobHoldingThePlace(place, job);
 /// ```
-async fn run_a_job_holding_the_place<T, J>(
-    place: tokio::sync::OwnedSemaphorePermit,
+async fn run_a_job_holding_the_places<T, J>(
+    places: Vec<tokio::sync::OwnedSemaphorePermit>,
     job: J,
 ) -> Result<T, BlockingJobError>
 where
     T: Send + 'static,
     J: FnOnce() -> T + Send + 'static,
 {
-    // The place and the claim travel together: a job the pool queued can run after this frame stops waiting, and then
-    //  it must still hold a place, while a job this frame gives up on must do nothing at all.
+    // The places and the claim travel together: a job the pool queued can run after this frame stops waiting, and then
+    //  it must still hold its places, while a job this frame gives up on must do nothing at all.
     let claimed: Arc<TheClaimOnAJobsWork> = TheClaimOnAJobsWork::new();
-    let held: Arc<ThePlaceOfOneJob> = ThePlaceOfOneJob::holding(place);
+    let held: Arc<ThePlaceOfOneJob> = ThePlaceOfOneJob::holding_all(places);
     // A caller that stops waiting drops this, and the job the pool still holds queued must then do nothing.
     let mut call: TheCallOnAJob = TheCallOnAJob {
         claimed: Arc::clone(&claimed),
@@ -300,6 +313,31 @@ where
             Err(answered)
         }
     };
+}
+
+tokio::task_local! {
+    // Whether this task is slow work, so every blocking job it asks for takes a slow place.
+    static SLOW_WORK: ();
+}
+
+/// What:
+///  Runs `future` as slow work:
+///  every blocking job it asks for takes a place slow work may take.
+/// Why:
+///   The lane's storage looks and its handlers ask through the same blocking pool,
+///   so one place kept free of them must hold for every job the lane starts and not only the ones that name the gate.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await slowWork.run(() => future);
+/// ```
+pub async fn run_as_slow_work<F: std::future::Future>(future: F) -> F::Output {
+    return SLOW_WORK.scope((), future).await;
+}
+
+/// Whether the current task is slow work.
+fn is_slow_work() -> bool {
+    return SLOW_WORK.try_with(|_| ()).is_ok();
 }
 
 /// The places slow work may take of the process's bound,
@@ -381,15 +419,23 @@ where
     T: Send + 'static,
     J: FnOnce() -> T + Send + 'static,
 {
-    let slow: tokio::sync::OwnedSemaphorePermit =
-        match Arc::clone(slow_places()).acquire_owned().await {
-            Ok(taken) => taken,
-            // The semaphore lives as long as the process, so a closed one is a defect rather than a state: nothing is run.
-            Err(_closed) => return Err(BlockingJobError::Cancelled),
-        };
-    let answer: Result<T, BlockingJobError> = run_blocking_job_within_the_budget(job).await;
+    let slow: tokio::sync::OwnedSemaphorePermit = match take_a_slow_place().await {
+        Ok(taken) => taken,
+        Err(refused) => return Err(refused),
+    };
+    let answer: Result<T, BlockingJobError> = run_a_job_on_a_place_of_the_bound(job).await;
     drop(slow);
     return answer;
+}
+
+/// One place slow work may take,
+/// or the error a closed semaphore answers.
+async fn take_a_slow_place() -> Result<tokio::sync::OwnedSemaphorePermit, BlockingJobError> {
+    return match Arc::clone(slow_places()).acquire_owned().await {
+        Ok(taken) => Ok(taken),
+        // The semaphore lives as long as the process, so a closed one is a defect rather than a state: nothing is run.
+        Err(_closed) => Err(BlockingJobError::Cancelled),
+    };
 }
 
 /// What:
@@ -409,13 +455,13 @@ pub async fn run_a_slow_job_or_in_turn<S: Clone + Send + 'static, T: Send + 'sta
     state: S,
     work: fn(S) -> T,
 ) -> Result<T, BlockingJobError> {
-    let slow: tokio::sync::OwnedSemaphorePermit =
-        match Arc::clone(slow_places()).acquire_owned().await {
-            Ok(taken) => taken,
-            Err(_closed) => return Err(BlockingJobError::Cancelled),
-        };
+    let slow: tokio::sync::OwnedSemaphorePermit = match take_a_slow_place().await {
+        Ok(taken) => taken,
+        Err(refused) => return Err(refused),
+    };
     // The place for slow work is held on this frame, so the work done in turn below it is covered too.
-    let answer: Result<T, BlockingJobError> = run_a_job_or_in_turn(state, work).await;
+    let answer: Result<T, BlockingJobError> =
+        run_a_job_or_in_turn_on_a_place_of_the_bound(state, work).await;
     drop(slow);
     return answer;
 }
@@ -447,8 +493,24 @@ pub async fn run_a_job_or_in_turn<S: Clone + Send + 'static, T: Send + 'static>(
     state: S,
     work: fn(S) -> T,
 ) -> Result<T, BlockingJobError> {
+    if is_slow_work() {
+        return run_a_slow_job_or_in_turn(state, work).await;
+    }
+    return run_a_job_or_in_turn_on_a_place_of_the_bound(state, work).await;
+}
+
+/// `run_a_job_or_in_turn` once its slow place,
+/// when there is one,
+/// is held.
+async fn run_a_job_or_in_turn_on_a_place_of_the_bound<
+    S: Clone + Send + 'static,
+    T: Send + 'static,
+>(
+    state: S,
+    work: fn(S) -> T,
+) -> Result<T, BlockingJobError> {
     let theirs: S = state.clone();
-    let outcome: Result<T, BlockingJobError> = run_blocking_job_within_the_budget(move || {
+    let outcome: Result<T, BlockingJobError> = run_a_job_on_a_place_of_the_bound(move || {
         return work(theirs);
     })
     .await;
@@ -604,6 +666,15 @@ pub async fn run_a_job_once_awaited_no_longer_than<
     ceiling: Duration,
     job: J,
 ) -> TheAnswerOfAJobAwaited<T> {
+    let slow: Option<tokio::sync::OwnedSemaphorePermit> = if is_slow_work() {
+        match tokio::time::timeout(ceiling, Arc::clone(slow_places()).acquire_owned()).await {
+            Ok(Ok(taken)) => Some(taken),
+            // No slow place came within the ceiling, so the job never started and changed nothing.
+            Ok(Err(_)) | Err(_) => return TheAnswerOfAJobAwaited::NotRun,
+        }
+    } else {
+        None
+    };
     // A control can wait on this ask instead of on a clock, so work that bypasses the bound cannot pass it.
     #[cfg(any(test, feature = "test-only-switches"))]
     let _asking: jobs_waiting_for_a_place::AJobWaits =
@@ -616,7 +687,12 @@ pub async fn run_a_job_once_awaited_no_longer_than<
         };
     #[cfg(any(test, feature = "test-only-switches"))]
     drop(_asking);
-    return match tokio::time::timeout(ceiling, run_a_job_holding_the_place(place, job)).await {
+    let mut places: Vec<tokio::sync::OwnedSemaphorePermit> = Vec::with_capacity(2);
+    if let Some(slow_place) = slow {
+        places.push(slow_place);
+    }
+    places.push(place);
+    return match tokio::time::timeout(ceiling, run_a_job_holding_the_places(places, job)).await {
         Ok(Ok(value)) => TheAnswerOfAJobAwaited::Ran(value),
         // Only a refusal that promised the job will not run leaves the state as it was.
         Ok(Err(BlockingJobError::NoThreadToStart)) => TheAnswerOfAJobAwaited::NotRun,
