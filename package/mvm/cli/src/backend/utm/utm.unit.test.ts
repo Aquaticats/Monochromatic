@@ -1293,13 +1293,8 @@ await describe({
             // oxlint-disable-next-line no-await-in-loop -- wait between looks at the pause gate
             await delay(20,);
           }
-          const paused = await pathStands(reached,);
-          if (!paused) {
-            await writeFile(
-              join(world.state, 'mac-host.json',),
-              JSON.stringify({ mode: 'ok', },),
-            );
-          }
+          // Without the pause the create would not fall into the listing, and the case would prove nothing.
+          expect(await pathStands(reached,),).toBe(true,);
           const created = await writeHostNoteBeforeMachine({
             alias: world.alias,
             backend: 'utm',
@@ -1307,8 +1302,7 @@ await describe({
             name: 'new-machine',
             os: 'macos',
           },);
-          if (paused)
-            await writeFile(release, 'go',);
+          await writeFile(release, 'go',);
           const listed = await listing;
           expect(listed.failed,).toBe(false,);
           const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);

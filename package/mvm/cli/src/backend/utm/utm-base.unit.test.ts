@@ -683,17 +683,24 @@ await describe({
           }
           expect(linesSeen(),).toContain(waitingLine,);
           expect(linesSeen(),).toContain('about four minutes');
-          // Wait for the build's next look at the living note, so a build that
-          // would touch the other machine has had its chance to.
-          const settledDeadline = Date.now() + 20_000;
-          while (Date.now() < settledDeadline) {
+          /**
+           Looks at the notes that show the build waits: a build that takes the
+           living one for dead looks once and then touches the other machine.
+           */
+          const looksOfAWaitingBuild = (await noteReads(world.state,)) + 2;
+          /**
+           When the wait for those looks ends; reaching it is a failure, not a pass.
+           */
+          const looksDeadline = Date.now() + 40_000;
+          while (Date.now() < looksDeadline) {
             // oxlint-disable-next-line no-await-in-loop -- one look for the build's next note read per wait step
-            if ((!await pathStands(marker,)) || ((await noteReads(world.state,)) >= 3))
+            if ((!await pathStands(marker,)) || ((await noteReads(world.state,)) >= looksOfAWaitingBuild))
               break;
             // oxlint-disable-next-line no-await-in-loop -- wait between looks for the build's next note read
             await delay(20,);
           }
           expect(await pathStands(marker,),).toBe(true,);
+          expect(await noteReads(world.state,),).toBeGreaterThanOrEqual(looksOfAWaitingBuild,);
           const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
           expect(notes,).toHaveLength(1,);
           const beforeCalls = await utmctlCalls(world.state,);
@@ -708,7 +715,7 @@ await describe({
           expect(await readHostNotes({ alias: world.alias, os: 'macos', },),).toEqual([],);
         },);
       },
-      timeout: 60_000,
+      timeout: 120_000,
     },),
     it({
       name: "refuses another computer's build, naming whose it is, and touches nothing",
