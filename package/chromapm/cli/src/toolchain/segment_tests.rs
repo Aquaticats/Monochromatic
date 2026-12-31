@@ -315,7 +315,7 @@ fn a_crafted_lock_cannot_make_the_cleanup_delete_the_toolchain_root() {
         archive_lock("..", "1.0.0", "marker"),
     )
     .expect("write the lock");
-    rig.runner.answer(
+    rig.record_folder_listing(
         "git -C",
         &format!("worktree {}\nHEAD a\n\n", rig.scope.root.display()),
         0,
