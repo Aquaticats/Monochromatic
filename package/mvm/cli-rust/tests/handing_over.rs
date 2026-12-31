@@ -9,6 +9,15 @@
 //! // handing-over.test.ts: spawn the built mvm in a fake checkout and check its child.
 //! ```
 
+// What:     `#![cfg(unix)]` builds this test binary only for Unix systems.
+// Why:      the wrapper and these tests use Unix-only process calls and `/proc`.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// if (process.platform === 'win32') process.exit(0);
+// ```
+#![cfg(unix)]
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 

@@ -10,6 +10,15 @@
 //! // how-fast-handing-over-is.test.ts: alternate the built wrapper and node cli.ts --help.
 //! ```
 
+// What:     `#![cfg(unix)]` builds this test binary only for Unix systems.
+// Why:      the wrapper it times exists on Unix alone.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// if (process.platform === 'win32') process.exit(0);
+// ```
+#![cfg(unix)]
+
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
