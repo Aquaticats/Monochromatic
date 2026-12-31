@@ -4,7 +4,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core';
 
-import { environmentOfAnImageBuild, } from './image-build-temporary-folder.ts';
+import { environmentOfAnImageBuild, } from '../dist/final/node/index.mjs';
 
 /**
  A machine on which only the given folder stands on an overlay file system.
