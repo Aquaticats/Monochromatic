@@ -263,7 +263,8 @@ export component FileDetailsDialog inherits Rectangle {
             text: "File details";
             color: Theme.on-surface;
             font-size: Theme.title-large;
-            accessible-role: text;
+            // The card is a group already named File details, so the drawn title adds no second accessible text.
+            accessible-role: none;
         }
         long-body := ListView {
             visible: root.long-list;

@@ -194,8 +194,10 @@ export component FeedbackOverlay inherits Rectangle {
                             hovered: action-touch.has-hover;
                             pressed: action-touch.pressed;
                         }
+                        // The action button speaks its own name, so the drawn label adds no accessible text.
                         action-text := Text {
                             text: item.action-label;
+                            accessible-role: none;
                             font-size: Theme.label-large;
                             font-weight: 700;
                             color: card.action;

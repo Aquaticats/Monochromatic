@@ -153,20 +153,24 @@ export component PermissionsPage inherits Rectangle {
             padding-top: 12px;
             padding-bottom: 12px;
             spacing: 4px;
+            // The notification row's button already speaks its title, explanation and status.
             Text {
                 text: "Notifications";
+                accessible-role: none;
                 font-size: Theme.body-large;
                 color: Theme.on-surface;
                 wrap: word-wrap;
             }
             Text {
                 text: root.notifications-explanation;
+                accessible-role: none;
                 font-size: Theme.body-medium;
                 color: Theme.on-surface-variant;
                 wrap: word-wrap;
             }
             Text {
                 text: root.notifications-status;
+                accessible-role: none;
                 font-size: Theme.body-medium;
                 font-weight: 700;
                 color: Theme.on-surface;

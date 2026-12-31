@@ -210,12 +210,16 @@ fn release_at(
     settle();
 }
 
-/// Checks the text in the Volume row's percentage element.
+/// Checks the text the Volume row shows and that the drawn percentage adds no accessible text of its own.
 fn volume_text(app: &AppWindow) -> String {
-    return only(app, "SettingsPage::volume-percent-text")
-        .accessible_label()
-        .unwrap_or_default()
-        .to_string();
+    let shown = only(app, "SettingsPage::volume-percent-text");
+    assert_eq!(
+        shown.accessible_role(),
+        Some(AccessibleRole::None),
+        "the drawn percentage adds no accessible text"
+    );
+    assert_eq!(shown.accessible_label(), None, "the slider speaks the percentage");
+    return app.get_app_volume_text().to_string();
 }
 
 #[test]

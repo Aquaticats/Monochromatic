@@ -129,6 +129,7 @@ export component TemplateEditor inherits Rectangle {
     // Width probe for the Reset to default label, never shown.
     reset-measure := Text {
         visible: false;
+        accessible-role: none;
         text: "Reset to default";
         font-size: Theme.label-large;
         font-weight: 500;
@@ -240,11 +241,13 @@ export component TemplateEditor inherits Rectangle {
             hovered: reset-touch.has-hover;
             pressed: reset-touch.pressed;
         }
+        // The Reset button speaks its own name, so the drawn label adds no accessible text.
         Text {
             x: 12px;
             width: parent.width - 24px;
             height: parent.height;
             text: "Reset to default";
+            accessible-role: none;
             font-size: Theme.label-large;
             font-weight: 500;
             color: Theme.primary;
@@ -591,11 +594,13 @@ export component TemplateEditor inherits Rectangle {
                     color: Theme.on-surface-variant;
                     overflow: elide;
                 }
+                // The field row's button is named Insert plus this call, so the drawn call adds no accessible text.
                 insert-text := Text {
                     x: parent.width - 16px - self.preferred-width;
                     y: 0px;
                     height: 64px;
                     text: field.insert;
+                    accessible-role: none;
                     font-size: Theme.label-large;
                     color: Theme.on-surface-variant;
                     vertical-alignment: center;

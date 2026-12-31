@@ -26,11 +26,8 @@ use i_slint_core::items::AccessibleRole;
 /// Imports the window's inner state,
 /// where the component and open popups live.
 use i_slint_core::window::WindowInner;
-/// Imports the component handle and model trait that the window tests use.
-use slint::{
-    ComponentHandle,
-    Model,
-};
+/// Imports the component handle that the window tests use.
+use slint::ComponentHandle;
 /// Imports the recording host and the real-key helpers the other window tests share.
 use crate::ui_test_support::{
     RecordingHost,
@@ -65,6 +62,7 @@ struct WalkedItem {
     description: String,
     value: String,
     height: f32,
+    visible: bool,
 }
 
 /// What:
@@ -96,6 +94,7 @@ fn walk(
             description,
             value,
             height,
+            visible: root.is_visible(),
         });
     }
     for child in accessible_descendents(&root) {
@@ -173,16 +172,19 @@ fn repeating_texts(
 ) -> Vec<String> {
     let items = all_accessible_items(app);
     let mut found: Vec<String> = Vec::new();
-    for text in items.iter().filter(|item| return item.role == AccessibleRole::Text) {
+    for text in items
+        .iter()
+        .filter(|item| return item.role == AccessibleRole::Text && item.visible)
+    {
         if text.label.trim().is_empty() {
             continue;
         }
         for owner in items.iter() {
             if owner.item == text.item
+                || !owner.visible
                 || owner.role == AccessibleRole::Text
                 || owner.role == AccessibleRole::None
                 || owner.role == AccessibleRole::List
-                || owner.role == AccessibleRole::Groupbox
                 || owner.role == AccessibleRole::RadioGroup
             {
                 continue;

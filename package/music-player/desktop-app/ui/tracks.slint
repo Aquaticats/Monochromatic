@@ -418,8 +418,10 @@ export component TrackListPane inherits Rectangle {
 
                         // One line that ends in an ellipsis when the title is wider than the pane (OV1); the full title is the tooltip
                         // and the row's accessible label. The tooltip exists only while the title is cut.
+                        // A track row already says its title and second line, so the drawn lines add no accessible text.
                         title-text := Text {
                             text: entry.title;
+                            accessible-role: none;
                             // 24 px at the default size, and a line that grows with a larger title size (Text size setting).
                             height: TextSize.line-height(TextSize.track-title);
                             // 14 px by default (2 px under Android's 16 px).
@@ -437,6 +439,7 @@ export component TrackListPane inherits Rectangle {
                         }
                         if entry.supporting != "" : supporting-text := Text {
                             text: entry.supporting;
+                            accessible-role: none;
                             height: 16px;
                             font-size: Theme.body-small;
                             color: Theme.on-surface-variant;
@@ -453,8 +456,10 @@ export component TrackListPane inherits Rectangle {
                         padding-top: 16px;
                         spacing: 2px;
 
+                        // A subfolder header labels the list and has no accessible role of its own.
                         header-text := Text {
                             text: entry.title;
+                            accessible-role: none;
                             height: 20px;
                             font-size: Theme.label-large;
                             font-weight: 500;
@@ -470,6 +475,7 @@ export component TrackListPane inherits Rectangle {
                         }
                         Text {
                             text: entry.supporting;
+                            accessible-role: none;
                             height: 16px;
                             font-size: Theme.body-small;
                             color: Theme.on-surface-variant;

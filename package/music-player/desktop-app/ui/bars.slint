@@ -164,11 +164,13 @@ component OpenPill inherits Rectangle {
             x: root.icon-only ? 11px : 16px;
             y: 11px;
         }
+        // The Open folder button speaks its own name, so the drawn label adds no accessible text.
         open-label := Text {
             x: 42px;
             y: 0px;
             height: 40px;
             text: "Open folder";
+            accessible-role: none;
             font-size: Theme.label-large;
             font-weight: 500;
             vertical-alignment: center;
@@ -263,12 +265,14 @@ export component CoverTopRow inherits Rectangle {
             hovered: trigger-touch.has-hover;
             pressed: trigger-touch.pressed;
         }
+        // The trigger button speaks the folder name, so the drawn title adds no accessible text.
         title := Text {
             x: 0px;
             y: 0px;
             height: 48px;
             width: min(self.preferred-width, parent.width - 24px);
             text: root.folder-title;
+            accessible-role: none;
             font-size: Theme.title-medium;
             font-weight: 500;
             color: Theme.on-surface;
@@ -398,6 +402,7 @@ export component UnfoldedFoldersHeader inherits Rectangle {
     property <bool> icon-only: m-title.preferred-width > root.title-room-labeled && root.title-room-icon > root.title-room-labeled;
 
     height: 56px;
+    // The folder list row speaks the opened folder's name, so the drawn header adds no accessible text.
     title-text := Text {
         x: 16px;
         y: 0px;
@@ -411,7 +416,7 @@ export component UnfoldedFoldersHeader inherits Rectangle {
         vertical-alignment: center;
         wrap: no-wrap;
         overflow: elide;
-        accessible-role: text;
+        accessible-role: none;
     }
     open-pill := OpenPill {
         x: root.width - 8px - self.width;
@@ -432,12 +437,14 @@ export component UnfoldedTrackHeader inherits Rectangle {
     in property <bool> show-search;
 
     height: 56px;
+    // The folder list row speaks the opened folder's name, so the drawn header adds no accessible text.
     Text {
         x: 16px;
         y: 0px;
         height: parent.height;
         width: max(0px, root.width - 16px - 8px - 48px - (root.show-search ? 56px : 0px));
         text: root.folder-title;
+        accessible-role: none;
         // The same size as the left pane header: the pane titles of the Text size setting.
         font-size: TextSize.pane-title;
         color: Theme.on-surface;
