@@ -95,8 +95,8 @@ fn words_of(item: &ItemRc) -> Option<String> {
     if let Some(text) = ItemRef::downcast_pin::<ComplexText>(borrowed) {
         return Some(text.text().to_string());
     }
-    let borrowed = item.borrow();
-    if let Some(text) = ItemRef::downcast_pin::<SimpleText>(borrowed) {
+    let simple_borrowed = item.borrow();
+    if let Some(text) = ItemRef::downcast_pin::<SimpleText>(simple_borrowed) {
         return Some(text.text().to_string());
     }
     return None;
@@ -155,29 +155,27 @@ fn collect_texts(
     app: &AppWindow,
     texts: &mut Vec<DrawnText>,
 ) {
-    if item.is_visible() {
-        if let Some(words) = words_of(item)
-            && !words.is_empty()
-        {
-            let geometry = item.geometry();
-            let position = item_absolute_position(item.clone());
-            let width = geometry.size.width;
-            let height = geometry.size.height;
-            let adapter = WindowInner::from_pub(app.window()).window_adapter();
-            let borrowed = item.borrow();
-            let natural =
-                borrowed
-                    .as_ref()
-                    .layout_info(Orientation::Vertical, width, &adapter, item);
-            texts.push(DrawnText {
-                words,
-                x: position.x,
-                y: position.y,
-                width,
-                height,
-                needed_height: natural.preferred,
-            });
-        }
+    if item.is_visible()
+        && let Some(words) = words_of(item)
+        && !words.is_empty()
+    {
+        let geometry = item.geometry();
+        let position = item_absolute_position(item.clone());
+        let width = geometry.size.width;
+        let height = geometry.size.height;
+        let adapter = WindowInner::from_pub(app.window()).window_adapter();
+        let borrowed = item.borrow();
+        let natural = borrowed
+            .as_ref()
+            .layout_info(Orientation::Vertical, width, &adapter, item);
+        texts.push(DrawnText {
+            words,
+            x: position.x,
+            y: position.y,
+            width,
+            height,
+            needed_height: natural.preferred,
+        });
     }
     let mut child = item.first_child();
     while let Some(next) = child {
@@ -562,15 +560,19 @@ fn write_pictures_at_width(
     let Some(folder) = std::env::var_os("MP_GROWTH_PICTURE_DIR") else {
         return;
     };
-    let folder = std::path::PathBuf::from(folder);
+    let picture_folder = std::path::PathBuf::from(folder);
     let names = invented_names();
     let rendered = crate::ui_render_support::Rendered::new(width as usize, WINDOW_HEIGHT as usize);
     load_names(&rendered.app, &names);
     set_text_scale(&rendered.app, 2.0);
     crate::ui_screen::project(&rendered.app);
     rendered.wait(64);
-    let frame = rendered.frame();
-    write_ppm(&folder, &format!("song-list-{width_name}-200.ppm"), &frame);
+    let song_frame = rendered.frame();
+    write_ppm(
+        &picture_folder,
+        &format!("song-list-{width_name}-200.ppm"),
+        &song_frame,
+    );
     if width < WIDE_WIDTH {
         crate::ui_screen::update_state(|state| {
             state.picker_open = true;
@@ -578,11 +580,11 @@ fn write_pictures_at_width(
     }
     crate::ui_screen::project(&rendered.app);
     rendered.wait(64);
-    let frame = rendered.frame();
+    let folder_frame = rendered.frame();
     write_ppm(
-        &folder,
+        &picture_folder,
         &format!("folder-picker-{width_name}-200.ppm"),
-        &frame,
+        &folder_frame,
     );
     crate::ui_screen::update_state(|state| {
         state.route = crate::ui_screen_view::Route::Search;
@@ -596,17 +598,21 @@ fn write_pictures_at_width(
         .set_search_status_detail("Try a shorter word.".into());
     crate::ui_screen::project(&rendered.app);
     rendered.wait(64);
-    let frame = rendered.frame();
-    write_ppm(&folder, &format!("search-{width_name}-200.ppm"), &frame);
+    let search_frame = rendered.frame();
+    write_ppm(
+        &picture_folder,
+        &format!("search-{width_name}-200.ppm"),
+        &search_frame,
+    );
     rendered
         .app
         .set_search_rows(ModelRc::new(VecModel::from(Vec::new())));
     rendered.wait(64);
-    let frame = rendered.frame();
+    let empty_search_frame = rendered.frame();
     write_ppm(
-        &folder,
+        &picture_folder,
         &format!("search-empty-{width_name}-200.ppm"),
-        &frame,
+        &empty_search_frame,
     );
 }
 
