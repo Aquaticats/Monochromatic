@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.musicplayer.FOLDER_PICKER_TAG
@@ -35,8 +37,8 @@ private const val CELL_DP: Int = 48
 /** Width of the pane under test in dp. */
 private const val PANE_WIDTH_DP: Int = 360
 
-/** A short window that shows only two rail cells. */
-private const val SHORT_HEIGHT_DP: Int = 96
+/** A short window that shows three rail cells, the least height where three letters in view all fit. */
+private const val SHORT_HEIGHT_DP: Int = 144
 
 /** A tall window whose rail shows much of the alphabet. */
 private const val TALL_HEIGHT_DP: Int = 900
@@ -67,20 +69,20 @@ private data class DrawnState(
 
 /** Drives the folder picker over a 26-letter library and measures what the person sees. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w360dp-h640dp-xhdpi")
+@Config(qualifiers = "w360dp-h1200dp-xhdpi")
 class FolderRailFollowsNamesWiringTest {
     /** Compose test rule that hosts each case's content in an empty activity. */
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    /** Draws the folder picker in a window of [heightDp]. */
+    /** Draws the folder picker in a window of [heightDp] with [current] selected. */
     @Composable
-    private fun pane(heightDp: Int) {
+    private fun pane(heightDp: Int, current: String? = null) {
         MaterialTheme {
             Box(modifier = Modifier.size(PANE_WIDTH_DP.dp, heightDp.dp)) {
                 folderPickerPane(
                     sections = railFor(LETTERS.map { letter -> "$letter folder" }),
-                    currentFolder = null,
+                    currentFolder = current,
                     onSelectFolder = { },
                 )
             }
@@ -161,7 +163,8 @@ class FolderRailFollowsNamesWiringTest {
             /** Drawn cell of the letter. */
             val rect: Rect = state.cells[letter] ?: error("rail cell $letter is not drawn")
             assertTrue(
-                "letter $letter is cut on the rail: $rect in ${state.picker}",
+                "letter $letter is cut on the rail: $rect in ${state.picker}; " +
+                    "visible=${state.lettersInView} offset=${state.railOffsetPx}",
                 rect.height >= cellPx - TOLERANCE_PX &&
                     rect.top >= state.picker.top - TOLERANCE_PX &&
                     rect.bottom <= state.picker.bottom + TOLERANCE_PX,
@@ -225,14 +228,20 @@ class FolderRailFollowsNamesWiringTest {
         }
     }
 
-    /** Moves the names list by [deltaPx] and returns whether the list took the scroll. */
+    /** Current scroll value of the names list, in pixels. */
+    private fun scrollValue(): Float = composeTestRule.onNode(hasScrollToIndexAction())
+        .fetchSemanticsNode()
+        .config[SemanticsProperties.VerticalScrollAxisRange]
+        .value()
+
+    /** Moves the names list by [deltaPx] and returns whether its scroll value changed. */
     private fun scrollBy(deltaPx: Float): Boolean {
-        /** Whether the list consumed this scroll. */
-        var consumed: Boolean = false
+        /** Scroll value before the step. */
+        val before: Float = scrollValue()
         composeTestRule.onNode(hasScrollToIndexAction())
-            .performSemanticsAction(SemanticsActions.ScrollBy) { scroll -> consumed = scroll(0f, deltaPx) }
+            .performSemanticsAction(SemanticsActions.ScrollBy) { scroll -> scroll(0f, deltaPx) }
         composeTestRule.waitForIdle()
-        return consumed
+        return scrollValue() != before
     }
 
     /** Scrolls the names all the way down and back up, checking the rail at every step. */
@@ -284,4 +293,30 @@ class FolderRailFollowsNamesWiringTest {
     /** In a tall window the rail follows the names down and up, every visible letter whole. */
     @Test
     fun aTallWindowFollowsTheNamesDownAndUp() = checkFullScroll(TALL_HEIGHT_DP)
+
+    /** Opening on a folder far down the alphabet puts its letter on the rail at once. */
+    @Test
+    fun opensWithTheCurrentFoldersLetterOnTheRail() {
+        composeTestRule.setContent { pane(heightDp = SHORT_HEIGHT_DP, current = "M folder") }
+        composeTestRule.waitForIdle()
+        /** Rail and names as drawn at opening. */
+        val state: DrawnState = drawnState()
+        assertTrue("folders under M are in view: ${state.lettersInView}", 'M' in state.lettersInView)
+        assertTrue("the rail moved from the top: ${state.railOffsetPx}", state.railOffsetPx > 0)
+        assertLettersWhole(state)
+    }
+
+    /** A tap on a rail letter scrolls the names there and the rail follows once they arrive. */
+    @Test
+    fun aRailTapMovesTheRailToTheTappedLetter() {
+        composeTestRule.setContent { pane(heightDp = SHORT_HEIGHT_DP) }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNode(hasText("C") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+            .performClick()
+        composeTestRule.waitForIdle()
+        /** Rail and names as drawn after the tap arrived. */
+        val state: DrawnState = drawnState()
+        assertTrue("folders under C are in view: ${state.lettersInView}", 'C' in state.lettersInView)
+        assertLettersWhole(state)
+    }
 }
