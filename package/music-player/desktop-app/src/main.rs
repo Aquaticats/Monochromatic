@@ -1108,6 +1108,11 @@ fn main() -> Result<()> {
     });
     // Held until the event loop ends: it follows the system's "less motion" setting (D172).
     let _system_motion = system_motion::follow(&app);
+    // Held until the event loop ends: it follows the system's text scale factor and logs each answer
+    // with the setting it came from. The table that turns the factor into text sizes is built next.
+    let _system_text_scale = music_player::system_text_scale::follow(|factor: f32| {
+        tracing::debug!(factor, "the system's text scale factor reached the window");
+    });
     // What:     `Rc::clone(&engine) as Rc<dyn ui_host::Host>` is one more owner of the engine, seen as "what the
     //           buttons send to".
     // Why:      The system's media controls and media keys press the same buttons (D160). Started once the buttons are

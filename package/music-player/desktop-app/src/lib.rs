@@ -1312,6 +1312,14 @@ pub mod sweep_report;
 pub mod color_scheme;
 
 /// What:
+/// `pub mod system_text_scale;` reads the system's text size as one factor and tells of its changes
+/// (`src/system_text_scale.rs`).
+/// Why:
+/// the `Sp` table is filled from this factor,
+/// and a change while the player runs rebuilds it.
+pub mod system_text_scale;
+
+/// What:
 /// `pub mod oklch;` OKLCH color math,
 /// gamut mapping and WCAG contrast (D108).
 /// Why:
