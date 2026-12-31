@@ -31,6 +31,7 @@ const DEMO_TOOL_DIR: &str = "cargo-monochromatic-demo-tool";
 const DEMO_PROGRAM: &str = "demo-tool";
 const VERSION: &str = "1.0.0";
 const INNER_DIR: &str = "monochromatic-demo-tool-1.0.0-x86_64-unknown-linux-gnu";
+const PAIR_INNER_DIR: &str = "monochromatic-pair-1.0.0-x86_64-unknown-linux-gnu";
 const SHA: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 const RELEASED_SAYS: &str = "demo-tool 1.0.0 released";
 const BUILD_SAYS: &str = "demo-tool 9.9.9 build";
@@ -60,8 +61,13 @@ fn a_lock() -> String {
     ]
     .iter()
     .map(|(id, bins, tag)| {
+        let folder: &str = if *id == DEMO_TOOL_ID {
+            INNER_DIR
+        } else {
+            PAIR_INNER_DIR
+        };
         return format!(
-            "    \"{id}\": {{ \"request\": \"github:Aquaticats/Monochromatic@latest\", \"version\": \"{VERSION}\", \"route\": \"archive\", \"bins\": {bins}, \"env\": {{}}, \"options\": {{ \"tagPrefix\": \"{tag}\" }}, \"artifacts\": {{ \"linux-x64\": {{ \"url\": \"https://example.invalid/demo.tar.gz\", \"sha256\": \"{SHA}\" }} }} }}"
+            "    \"{id}\": {{ \"request\": \"github:Aquaticats/Monochromatic@latest\", \"version\": \"{VERSION}\", \"route\": \"archive\", \"bins\": {bins}, \"env\": {{}}, \"options\": {{ \"tagPrefix\": \"{tag}\" }}, \"artifacts\": {{ \"linux-x64\": {{ \"url\": \"https://example.invalid/{folder}.tar.gz\", \"sha256\": \"{SHA}\" }} }} }}"
         );
     })
     .collect();
@@ -146,14 +152,13 @@ impl Fixture {
             .join("toolchain")
             .join("cargo-monochromatic-pair")
             .join(VERSION);
-        let inner_dir = "monochromatic-pair-1.0.0-x86_64-unknown-linux-gnu";
         for program in ["pair-a", "pair-b"] {
             write_program(
-                &version_dir.join(inner_dir).join(program),
+                &version_dir.join(PAIR_INNER_DIR).join(program),
                 a_program("pair 1.0.0", program).as_bytes(),
             );
             symlink(
-                Path::new(inner_dir).join(program),
+                Path::new(PAIR_INNER_DIR).join(program),
                 version_dir.join(program),
             )
             .expect("link the pair program");
