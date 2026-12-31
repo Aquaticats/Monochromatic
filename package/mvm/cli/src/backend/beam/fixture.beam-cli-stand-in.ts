@@ -36,6 +36,15 @@ import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
 import { LAST_RESORT_MS, } from '../../fixture.test-limits-values.ts';
 
 /**
+ Sentinel the streaming wrapper prints on standard error after its guest script
+ has ended, copied from
+ `package/mvm/cli/src/backend/beam/beam-client-end.ts` (line beside the
+ definition). Kept here rather than importing the built package entry, which
+ takes about 95 ms of CPU to load under bun on every stand-in call.
+ */
+const BEAM_STREAM_END_MARKER = '__MVM_BEAM_STREAM_END_5c2f0a__';
+
+/**
  Waits in the stand-in until the case releases its holds, loading the hold
  helper only when a hold is reached.
 
@@ -48,9 +57,6 @@ async function heldUntilReleased(stateDirectory: string,): Promise<void> {
   const { heldUntilReleased: held, } = await import('../../fixture.stand-in-hold.ts');
   await held(stateDirectory,);
 }
-// Source import, not the built package entry: the entry takes about 95 ms of
-// CPU to load under bun, paid on every stand-in call.
-import { BEAM_STREAM_END_MARKER, } from './beam-client-end.ts';
 
 //region State
 
