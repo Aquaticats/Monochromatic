@@ -235,6 +235,45 @@ pub struct MissingProgram<'facts> {
 }
 
 /// What:
+/// Whether `path` lies below one of the account's default toolchain folders,
+/// `<home>/.local/share/monochromatic-dev/toolchain` or `toolchain-global`.
+/// Why:
+/// A launcher that named a copy there has to say in words that the account's own cleanup can remove that copy,
+/// because chromapm never changes that folder and cannot promise the copy stays.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isInAnAccountDefaultToolchainFolder(path: string): boolean {
+///   const parts = path.split('/');
+///   for (let i = 0; i + 3 < parts.length; i++) {
+///     if (parts[i] === '.local' && parts[i + 1] === 'share' && parts[i + 2] === 'monochromatic-dev'
+///       && (parts[i + 3] === 'toolchain' || parts[i + 3] === 'toolchain-global')) return true;
+///   }
+///   return false;
+/// }
+/// ```
+fn is_in_an_account_default_toolchain_folder(path: &Path) -> bool {
+    let mut parts: Vec<String> = Vec::new();
+    for component in path.components() {
+        if let std::path::Component::Normal(name) = component {
+            parts.push(name.to_string_lossy().to_string());
+        }
+    }
+    let mut index: usize = 0;
+    while index + 3 < parts.len() {
+        let is_default_folder: bool = parts[index] == ".local"
+            && parts[index + 1] == "share"
+            && parts[index + 2] == "monochromatic-dev"
+            && (parts[index + 3] == "toolchain" || parts[index + 3] == "toolchain-global");
+        if is_default_folder {
+            return true;
+        }
+        index += 1;
+    }
+    return false;
+}
+
+/// What:
 /// One sentence for a launcher that found no program:
 /// the tool,
 /// the version the lock pins,
@@ -274,8 +313,13 @@ pub fn missing_program_advice(facts: MissingProgram<'_>) -> String {
         (None, None) => format!("{} has no readable `current` link, so", facts.tool_id),
     };
     let command: String = repair_command(facts.scope, facts.lock_file);
+    let account_note: &str = if is_in_an_account_default_toolchain_folder(facts.real) {
+        " The recorded path lies in the account's default toolchain folder, which chromapm never changes; if that folder's cleanup removed the version, that is why the program is gone."
+    } else {
+        ""
+    };
     return format!(
-        "{versions} no program named {name} was found under `current` or at the recorded path; {command}"
+        "{versions} no program named {name} was found under `current` or at the recorded path;{account_note} {command}"
     );
 }
 

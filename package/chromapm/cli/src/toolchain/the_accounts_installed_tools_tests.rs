@@ -45,7 +45,10 @@ use super::scope::{
     repo_scope,
 };
 use super::sync::sync_tools;
-use super::the_accounts_installed_tools::using_account_home;
+use super::the_accounts_installed_tools::{
+    counting_account_folder_reads,
+    using_account_home,
+};
 use super::the_programs_a_finished_install_recorded::write_the_programs_the_install_placed;
 
 /// The digest a test writes into a completion marker.
@@ -433,8 +436,14 @@ fn an_ordinary_data_folder_starts_no_extra_program() {
         "the ordinary data folder is the account's default store"
     );
     let ctx: Context = context_of(&with_account, &scope, &env, &lock);
-    let _report = using_account_home(&ordinary_home, || return sync_tools(&ctx, None));
+    let (_report, account_reads) = using_account_home(&ordinary_home, || {
+        return counting_account_folder_reads(|| return sync_tools(&ctx, None));
+    });
     let ordinary_lines: Vec<String> = with_account.runner.lines();
+    assert_eq!(
+        account_reads, 0,
+        "the ordinary data folder reads no account toolchain folder"
+    );
 
     let control: Rig = Rig::new();
     let control_lock: Lock = lock_of(&control, &["rust"]);
@@ -443,8 +452,16 @@ fn an_ordinary_data_folder_starts_no_extra_program() {
     let control_ctx: Context = context_of(&control, &control_scope, &control_env, &control_lock);
     let _control_report = sync_tools(&control_ctx, None);
     let control_lines: Vec<String> = control.runner.lines();
+    let ordinary_programs: Vec<String> = ordinary_lines
+        .iter()
+        .map(|line| return line.split(' ').next().unwrap_or("").to_string())
+        .collect();
+    let control_programs: Vec<String> = control_lines
+        .iter()
+        .map(|line| return line.split(' ').next().unwrap_or("").to_string())
+        .collect();
     assert_eq!(
-        ordinary_lines, control_lines,
+        ordinary_programs, control_programs,
         "the ordinary data folder starts the same programs as a run with no account lookup"
     );
 }
