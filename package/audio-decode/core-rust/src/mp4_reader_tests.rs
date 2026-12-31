@@ -268,7 +268,8 @@ fn artwork_and_padding_do_not_consume_the_table_budget() {
             .windows(tag.len())
             .position(|part| return part == tag)
             .expect("cover ancestor")
-            + payload - size_of::<u32>();
+            + payload
+            - size_of::<u32>();
         let size = super::word(&expanded, offset).expect("size") + allowance as u32;
         expanded[offset..offset + size_of::<u32>()].copy_from_slice(&size.to_be_bytes());
         payload = offset + size_of::<[u32; 2]>();
@@ -288,7 +289,14 @@ fn artwork_and_padding_do_not_consume_the_table_budget() {
             .unwrap_or_else(|(_, error)| panic!("{error}"));
         assert_eq!(actual.clock().frames(), reference.clock().frames());
         while let Some(packet) = reference.next_packet().expect("original") {
-            assert_eq!(actual.next_packet().expect("expanded").expect("packet").bytes, packet.bytes);
+            assert_eq!(
+                actual
+                    .next_packet()
+                    .expect("expanded")
+                    .expect("packet")
+                    .bytes,
+                packet.bytes
+            );
         }
         assert!(actual.next_packet().expect("complete").is_none());
     }

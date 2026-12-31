@@ -2,8 +2,20 @@
 //! A held reader knows which byte
 //! it wants next without a speculative seek to EOF or a buffered read.
 
-use super::{boxes::{field, word}, invalid, unsupported};
-use std::io::{self, Read, Seek, SeekFrom};
+use super::{
+    boxes::{
+        field,
+        word,
+    },
+    invalid,
+    unsupported,
+};
+use std::io::{
+    self,
+    Read,
+    Seek,
+    SeekFrom,
+};
 use std::ops::Range;
 
 #[path = "mp4_metadata.rs"]
@@ -63,7 +75,10 @@ pub(super) fn header<R: Read + Seek>(
     if size < length as u64 || size > limit - at {
         return Err(invalid("MP4 box outside the enclosing range"));
     }
-    return Ok(Some(Header {kind, body: at + length as u64..at + size}));
+    return Ok(Some(Header {
+        kind,
+        body: at + length as u64..at + size,
+    }));
 }
 
 /// Read a metadata payload only after bounding its physical and retained size.

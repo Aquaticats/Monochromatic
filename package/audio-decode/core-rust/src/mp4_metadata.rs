@@ -2,9 +2,20 @@
 //! Rebuild the same box hierarchy so duplicate checks and iTunSMPB handling
 //! are identical for both small and large headers.
 
-use super::{HEADER, append, header};
-use crate::mp4::{invalid, unsupported};
-use std::io::{self, Read, Seek};
+use super::{
+    HEADER,
+    append,
+    header,
+};
+use crate::mp4::{
+    invalid,
+    unsupported,
+};
+use std::io::{
+    self,
+    Read,
+    Seek,
+};
 use std::ops::Range;
 
 /// The largest fixture movie is 1,232 bytes (tone-short-2.5.mp4).
@@ -31,7 +42,10 @@ pub(super) fn read<R: Read + Seek>(
 
 /// Locate the handler before visiting the potentially much larger media index.
 /// Only the audio track needs its media information for packet addressing.
-fn audio<R: Read + Seek>(input: &mut R, range: Range<u64>) -> io::Result<bool> {
+fn audio<R: Read + Seek>(
+    input: &mut R,
+    range: Range<u64>,
+) -> io::Result<bool> {
     let mut at = range.start;
     while let Some(item) = header(input, at, range.end)? {
         at = item.body.end;
@@ -74,8 +88,14 @@ fn select<R: Read + Seek>(
     while let Some(item) = header(input, at, body.end)? {
         at = item.body.end;
         let nested = match (parent, &item.kind) {
-            (b"moov", b"trak" | b"udta") | (b"trak", b"mdia") | (b"udta", b"meta") | (b"meta", b"ilst") => true,
-            (b"moov", b"mvhd" | b"mvex") | (b"trak", b"tkhd" | b"edts") | (b"mdia", b"hdlr") | (b"ilst", b"----") => false,
+            (b"moov", b"trak" | b"udta")
+            | (b"trak", b"mdia")
+            | (b"udta", b"meta")
+            | (b"meta", b"ilst") => true,
+            (b"moov", b"mvhd" | b"mvex")
+            | (b"trak", b"tkhd" | b"edts")
+            | (b"mdia", b"hdlr" | b"mdhd")
+            | (b"ilst", b"----") => false,
             (b"mdia", b"minf") if keep_media => false,
             _ => continue,
         };
