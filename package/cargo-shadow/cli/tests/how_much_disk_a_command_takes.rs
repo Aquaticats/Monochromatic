@@ -28,6 +28,8 @@
 // ```
 #![cfg(target_os = "linux")]
 
+use monochromatic_empty_home as _;
+
 use std::ffi::OsString;
 use std::fs;
 use std::io;

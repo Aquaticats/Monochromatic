@@ -14,6 +14,8 @@
 //! it('checks the shared database before entering the private namespace', async () => { ... });
 //! ```
 
+use monochromatic_empty_home as _;
+
 mod paths_of_a_replayed_build;
 
 /// What:

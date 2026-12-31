@@ -194,6 +194,15 @@ fn the_notices_script_finds_its_files_under_a_path_with_a_space() {
             fixture_repository.join("package/audio-decode/core-rust/LICENSES/oggdec-MIT.txt"),
         ),
         (
+            package.join("../../audio-decode/core-rust/LICENSES/opus1-BSD-3-Clause.txt"),
+            fixture_repository
+                .join("package/audio-decode/core-rust/LICENSES/opus1-BSD-3-Clause.txt"),
+        ),
+        (
+            package.join("../../audio-decode/core-rust/LICENSES/aac-decoder-MIT.txt"),
+            fixture_repository.join("package/audio-decode/core-rust/LICENSES/aac-decoder-MIT.txt"),
+        ),
+        (
             package.join("bin/third-party-notices.ts"),
             fixture_desktop.join("bin/third-party-notices.ts"),
         ),
@@ -351,6 +360,16 @@ fn the_notices_script_finds_its_files_under_a_path_with_a_space() {
     let generated = notice_result.expect("the notices are written");
     assert!(generated.contains("libavformat/flacdec.c"));
     assert!(generated.contains("libavformat/oggdec.c"));
+    let aac = include_str!("../../../audio-decode/core-rust/LICENSES/aac-decoder-MIT.txt");
+    assert!(
+        generated.contains(aac.trim()),
+        "the AAC grant is included in full"
+    );
+    let opus = include_str!("../../../audio-decode/core-rust/LICENSES/opus1-BSD-3-Clause.txt");
+    assert!(
+        generated.contains(opus.trim()),
+        "all Opus authors and conditions are included"
+    );
     let permission = include_str!("../../../audio-decode/core-rust/LICENSES/oggdec-MIT.txt");
     assert!(
         generated.contains(permission.trim()),

@@ -6,6 +6,8 @@
 //! the only registry Cargo is told of is this one,
 //! and a proxy that nothing listens on answers any other request the shadow would make (issue 7213).
 
+use monochromatic_empty_home as _;
+
 /// What:
 /// `mod paths_of_a_replayed_build;` compiles the folder of that name into this test program.
 /// Why:

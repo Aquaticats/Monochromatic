@@ -104,6 +104,7 @@ fn original_rate_layout_video_and_first_chunk_survive_the_shared_route() {
                 panic!("unexpected fallback for {name}");
             };
             let claimed = match track.as_ref() {
+                Track::Mp4(_) => name.ends_with(".mp4"),
                 Track::Wave(_) => name.ends_with(".wav"),
                 Track::Flac(_) => name.ends_with(".flac"),
                 Track::Opus(_) => {
@@ -124,5 +125,65 @@ fn original_rate_layout_video_and_first_chunk_survive_the_shared_route() {
             track.seek_seconds(0.0).expect("rewind");
             assert_eq!(track.next_chunk().expect("first again"), first, "{name}");
         }
+    }
+}
+
+/// The native MP4 decoders must be usable without any external codec adapter.
+/// An incomplete file must keep its original bytes for a forward-only probe.
+#[test]
+fn mp4_needs_complete_input_and_preserves_codec_history_on_restart() {
+    let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../music-player/desktop-app/fixture");
+    for name in [
+        "tone-opus.mp4",
+        "tone-short-2.5.mp4",
+        "tone.he-aac.m4a",
+        "ticks.he-aac-v2.m4a",
+    ] {
+        let bytes = std::fs::read(base.join(name)).expect("MP4");
+        let Opened::Other(held) = Opened::open(Cursor::new(&bytes), Access::Held).expect("held")
+        else {
+            panic!("MP4 fetched metadata from a partial source");
+        };
+        assert_eq!(held.position(), 0);
+        let Opened::Ready(mut track) = Opened::open(held, Access::Complete).expect("complete")
+        else {
+            panic!("unclaimed MP4 {name}");
+        };
+        assert!(matches!(*track, Track::Mp4(_)));
+        assert!(track.largest_packet_bytes() > 0);
+        assert!(track.duration_secs() > 0.0);
+        assert!(!track.has_video());
+        assert_eq!(track.channels(), 2);
+        let initial = track.next_chunk().expect("first sound");
+        assert!(!initial.is_empty());
+        assert!(track.seek_seconds(f64::NAN).is_err());
+        track
+            .seek_seconds(track.duration_secs())
+            .expect("seek to end");
+        assert!(track.next_chunk().expect("end").is_empty());
+        track.seek_seconds(-1.0).expect("rewind");
+        assert_eq!(track.next_chunk().expect("again"), initial);
+    }
+}
+
+/// The standalone probe cannot claim AAC-LC or ALAC on its own.
+/// Host errors,
+/// including cancellation,
+/// still reach the caller directly.
+#[test]
+fn mp4_external_codec_errors_do_not_consume_the_fallback_source() {
+    let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../music-player/desktop-app/fixture");
+    for file in ["tone.aac.m4a", "tone.alac.m4a"] {
+        let bytes = std::fs::read(base.join(file)).expect("MP4");
+        let Opened::Other(source) =
+            Opened::open(Cursor::new(&bytes), Access::Complete).expect("probe")
+        else {
+            panic!("claimed {file} without a decoder");
+        };
+        assert_eq!(source.position(), 0);
+        let cancelled = Opened::with_mp4(source, Access::Complete, |_| {
+            return Err(ErrorKind::WouldBlock.into());
+        });
+        assert!(matches!(cancelled, Err(error) if error.kind() == ErrorKind::WouldBlock));
     }
 }

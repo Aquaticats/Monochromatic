@@ -1801,6 +1801,7 @@ dependencies = [
  "aes-gcm",
  "arc-swap",
  "getrandom",
+ "monochromatic-audio-decode",
  "monochromatic-file-read-ahead",
  "sha2",
  "symphonia",

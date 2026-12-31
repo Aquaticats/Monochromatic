@@ -17,6 +17,8 @@
 //! ```
 #![cfg(unix)]
 
+use monochromatic_empty_home as _;
+
 /// The public interface under control,
 ///  imported the way another crate would.
 use forbidden_strings::{

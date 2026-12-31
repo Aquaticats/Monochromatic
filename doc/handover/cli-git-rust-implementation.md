@@ -140,7 +140,6 @@ A change of ZFS code gets one run of the ZFS suite before.
   ([52743770875](https://github.com/Aquaticats/Monochromatic/actions/runs/52743770875)),
   and its repairs are on `main`;
   the next nightly run shows whether they hold.
-  The same goes for the longer limit of the nightly `CodeQL` run.
 - `package/agent-wall` calls `podman build` itself and stops when one mirror lacks a file
   ([issue 7375](https://github.com/Aquaticats/Monochromatic/issues/7375)).
 - [Issue 7372](https://github.com/Aquaticats/Monochromatic/issues/7372):

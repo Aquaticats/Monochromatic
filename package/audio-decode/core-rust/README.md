@@ -7,6 +7,27 @@ Its Opus decoder calls the safe interface of `opus1`.
 That dependency uses unsafe Rust internally for initialization and CPU-specific vector instructions.
 [The migration decision](../../music-player/design/decisions.md) sets the scope.
 
+## Embed in a Rust process
+
+Link `monochromatic-audio-decode` as a library.
+The calling process supplies a byte source implementing `Read + Seek`.
+Call [`Opened::open`](src/playback.rs) for the standalone codecs or
+`Opened::with_mp4` with an AAC-LC and ALAC decoder factory.
+The players supply [their own factory](../../music-player/truepeak-core/src/mp4_packet_decoder.rs).
+
+A ready track exposes sample rate,
+channel count,
+duration,
+`next_chunk` and `seek_seconds`.
+Each chunk contains interleaved `f32` samples.
+An empty chunk marks the end.
+An unsupported file returns the original source for an in-process fallback.
+The host owns scheduling and sound output.
+Opening a file,
+seeking and decoding require no child process,
+service or installed media program.
+[The embedding check](../core-rust.bench/README.md) records the observed process behavior.
+
 ## What the players use
 
 - [Opus](src/opus.rs) takes a packet from the container reader and returns unclipped samples.
@@ -62,9 +83,33 @@ codec-state changes and non-unit track scales remain outside this reader.
 The [playback cursor](src/opus_playback.rs) decodes through pre-skip and retains the last packet for nearby seeks.
 Longer jumps request up to 80 ms of decoder history.
 For WebM and Matroska the bounded duration lookup can use a declared estimate until the end is known.
-Symphonia still supplies MP4 packets and handles fallback formats.
+Unsupported layouts return the original handle for Symphonia's general format probe.
 
-## MP4 presentation clock
+## MP4 playback
+
+[The reader](src/mp4.rs) handles complete,
+seekable progressive MP4 and M4A files.
+It selects the first audio track and checks the decoder configuration,
+local data reference and chunk boundaries.
+Its [packet index](src/mp4_packet_locations.rs) uses 32-bit or 64-bit file offsets and supports changes
+in packet count between chunks.
+It skips the media data when looking for metadata and reuses the packet buffer during playback.
+A failed read leaves the same packet pending.
+
+Use [the shared probe](src/playback.rs) with
+[the AAC-LC and ALAC adapter](../../music-player/truepeak-core/src/mp4_packet_decoder.rs)
+to include those codecs.
+The standalone probe decodes MP4 Opus and explicit HE-AAC without the adapter.
+Partially available files,
+fragments,
+multiple media boxes,
+encrypted tracks,
+external references and unsupported edits retain the fallback.
+The [playback layer](src/mp4_playback.rs) limits both the movie header and any one packet to 8 MiB.
+A one-hour stream copied from `tone-short-2.5.mp4` with FFmpeg had a 6,142,392-byte movie header.
+The next power of two covers that case.
+
+### MP4 presentation clock
 
 The [clock](src/mp4_clock.rs) takes the time-to-sample table,
 an optional edit list and the movie,
@@ -78,10 +123,24 @@ an open end and a continuous unit-rate audio segment.
 It checks iTunes gapless metadata against the entire track before using it.
 The module rejects discontinuous edits and does not index fragmented tracks.
 
-[The comparison](../core-rust.bench/src/mp4_clock_tests.rs) checks presentation positions and trims
-with the packet reader used in production.
-The apps still open MP4 files with Symphonia.
-The test's extraction of timing boxes is limited to its known fixtures.
+[The comparison](../core-rust.bench/src/mp4_clock_tests.rs) checks the new reader's codec configuration,
+compressed bytes,
+presentation positions and trims against the previous reader.
+It compares packets in order and again after reverse seeks.
+
+## AAC source and verification
+
+The [MIT decoder](src/vendor/aac-decoder/README.md) is based on `aac-decoder` 0.0.3.
+The local [synthesis filter](src/vendor/aac-decoder/src/sbr/qmf.rs)
+computes adjacent outputs together in groups of eight.
+Every output still accumulates products in the original order.
+To compare with upstream,
+look at the dependency selected from the registry in
+[the benchmark lockfile](../core-rust.bench/Cargo.lock).
+The source change is in `sbr/qmf.rs`.
+The repository formatter also adjusts comments across the imported source.
+The [original license](src/vendor/aac-decoder/LICENSE) applies to the local adaptation.
+Run `pants --no-pantsd export-codegen //package/audio-decode/core-rust:test.aac` for its tests.
 
 ## Verification
 
