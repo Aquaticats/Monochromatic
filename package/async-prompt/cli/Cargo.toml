@@ -121,6 +121,8 @@ windows = { workspace = true, features = ["Win32_Foundation", "Win32_Security", 
 [dev-dependencies]
 # Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
 monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
+# The hang limit every wait in these tests gives up at (package/waiting-in-tests/core-rust).
+monochromatic-waiting-in-tests = { path = "../../waiting-in-tests/core-rust", version = "=0.1.0-alpha.1" }
 # Takes turns of the speed test's shells and judges the ratios (tests/how_fast_a_prompt_is.rs).
 monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
 
