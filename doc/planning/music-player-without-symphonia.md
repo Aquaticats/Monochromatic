@@ -171,10 +171,70 @@ found wrong times after seeking in five of six files.
 The fork brought all twelve jumps within one millisecond.
 A diff of Rust files between the checked revisions added 110 `#[test]` lines,
 including 67 in Matroska and 23 in MP4.
-These are test declarations,
-not evidence of a fresh run.
-Port their expectations to the player boundary where practical.
-If the first comparison passes,
-repeat for MP4 with HE-AAC to cover the separate decoder and trimming risks.
+The [reader comparison](#reader-comparison-2026-12-31t044800-0500) checked those declarations against the tests run.
 
 [audit]: ../audit/music-player-songs-of-a-real-library-decoded-like-ffmpeg-2026-12-28.md#two-faults-this-found
+
+## Reader comparison, 2026-12-31T04:48:00-05:00
+
+Codex ran the fork's added Matroska and MP4 checks as an external Rust consumer on Linux.
+No owner review or implementation decision was recorded.
+The consumer called the public readers directly and used the same inputs and assertions in each run.
+
+- The player's fork at `bf59f2eeb47f` passed 66 of 66 Matroska checks and 23 of 23 MP4 checks.
+- Upstream `main` at `a0fded45fa47` passed 6 of 66 and 4 of 23 respectively.
+- Release `v0.6.1` at `ee35874b571a` passed the same 10 tests as upstream `main`.
+  I compared outcomes by test name and checked that none were missing or skipped.
+
+**These cases deliberately target what the fork changed.**
+The 79 failures on each upstream revision show which checks distinguish the readers.
+Several can fail because of the same behaviour.
+They do not measure the failure rate of files in a library.
+
+### Examples of what changed
+
+- In the [Matroska seek case][seek],
+  both upstream revisions reported “asked for 2500,
+  landed at 3000” in millisecond units.
+  The fork landed at or before the request within 10 milliseconds and kept the subsequent timestamps in order.
+- In the [Opus delay case][delay],
+  upstream returned `None` where the fork reported the 312 samples of delay specified by the file.
+- In the [MP4 edit list case][edit],
+  upstream returned `None` for the leading delay.
+  The fork reported 2,000 and exposed 6,000 frames after trimming.
+
+[seek]: https://github.com/Aquaticat/Symphonia/blob/bf59f2e/symphonia-format-mkv/src/demuxer_tests.rs#L414-L434
+[delay]: https://github.com/Aquaticat/Symphonia/blob/bf59f2e/symphonia-format-mkv/tests/opus_trimming.rs#L98-L103
+[edit]: https://github.com/Aquaticat/Symphonia/blob/bf59f2e/symphonia-format-isomp4/src/demuxer.rs#L1739-L1759
+
+### How to repeat the comparison
+
+1.  Extract each revision with `git archive` in a separate disposable directory.
+    Limit the workspace members to `symphonia-core`,
+    `symphonia-common`,
+    `symphonia-metadata`,
+    `symphonia-format-mkv` and `symphonia-format-isomp4`.
+    Leave the implementation sources unchanged.
+2.  In the fork run `cargo nextest run --offline --package symphonia-format-mkv --package symphonia-format-isomp4`.
+    All 93 passed,
+    including the 90 added test names and the existing tests of element IDs and variable-length integers.
+3.  Create a separate Rust 2024 consumer for each revision.
+    Use path dependencies on that revision's core and both readers.
+    In `tests/public.rs` put the following fork tests in separate modules.
+    Replace imports from `super` with `symphonia_format_mkv::MkvReader` and `symphonia_format_isomp4::IsoMp4Reader`.
+    - Take the contents of `mod tests` in each reader's `src/demuxer.rs`.
+    - Take the files in `symphonia-format-mkv/tests/`.
+    - Take `symphonia-format-mkv/src/demuxer_tests.rs` except
+      `a_seek_near_the_end_holds_only_frames_between_sound_frames`.
+      It reads the private test counter `held_frames_peak()` and passed in the fork's own run.
+4.  Run `cargo nextest run --offline --status-level pass --no-fail-fast` in each consumer.
+    The test sources were byte-identical.
+    The release lockfile had one extra dependency edge to `symphonia-metadata` and the same package versions.
+
+These are reader checks.
+Another library would need its packet,
+time and error types mapped to equivalent expectations.
+They do not exercise the player UI,
+decoding to samples,
+peak measurement or Android.
+The private queue check would need a separate measurement of memory held during a seek.
