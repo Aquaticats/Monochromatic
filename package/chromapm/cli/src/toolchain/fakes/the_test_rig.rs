@@ -162,6 +162,34 @@ impl Rig {
         write_executable(&path);
         return path;
     }
+
+    /// Records a recorded folder for every `worktree <folder>` line of `listing`.
+    /// Why:
+    /// Tests written when the locks came from Git still write that listing;
+    /// the folder record now carries the same other checkouts.
+    pub(crate) fn record_folder_listing(
+        &self,
+        _prefix: &str,
+        listing: &str,
+        _code: i32,
+    ) {
+        for line in listing.lines() {
+            let Some(text) = line.strip_prefix("worktree ") else {
+                continue;
+            };
+            let folder = std::path::PathBuf::from(text);
+            if folder == self.scope.root || !folder.is_dir() {
+                continue;
+            }
+            let lock_text: Option<String> =
+                std::fs::read_to_string(folder.join("chromapm.lock.json")).ok();
+            let _ = super::super::installed_folders::record_folder(
+                &self.scope.state_dir,
+                &folder,
+                lock_text.as_deref(),
+            );
+        }
+    }
 }
 
 /// Writes a small executable file,

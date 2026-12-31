@@ -238,7 +238,7 @@ impl Scene {
         for directory in directories {
             text.push_str(&format!("worktree {}\nHEAD 0000\n\n", directory.display()));
         }
-        self.rig.runner.answer("git -C", &text, 0);
+        self.rig.record_folder_listing("git -C", &text, 0);
     }
 
     /// How many times cargo was asked to uninstall.
@@ -801,8 +801,7 @@ fn the_old_copy_of_a_release_archive_tool_is_retired_the_same_way_with_or_withou
             .join("bin")
             .join("unrelated-tool");
         make_link(&link, &old_copy);
-        rig.runner.answer(
-            "git -C",
+        rig.record_folder_listing("git -C",
             &format!("worktree {}\nHEAD 0000\n\n", rig.scope.root.display()),
             0,
         );
