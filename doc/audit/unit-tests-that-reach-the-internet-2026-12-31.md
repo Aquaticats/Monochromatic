@@ -232,7 +232,7 @@ and a non-root login together with `SUDO_UID` (`package/wg/cli-quicker`).
   - Shortest mend:
     point the CLI at a resolver that answers NXDOMAIN for `.invalid`,
     or let this case call the exported `generateAllowedIpsWithLookup` seam with a stand-in resolver.
-  - Mended by commit `e6eaf76e431`,
+  - Mended by commits `e6eaf76e431` and `100d7a1fe2f`,
     which gives the started command a preload whose lookup answers `ENOTFOUND`.
 - `package/config/sudo-request-notice/src/how-long-the-login-step-holds-sudo-up.unit.test.ts`:
   - program `cargo`,
