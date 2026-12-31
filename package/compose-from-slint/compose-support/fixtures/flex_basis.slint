@@ -1,0 +1,41 @@
+// Numeric case: a flex item's basis is its preferred size clamped to min and max, and grow adds spare room by stretch weight.
+export component FlexBasis inherits Window {
+    width: 240px;
+    height: 160px;
+    background: white;
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+        spacing: 0px;
+        alignment: start;
+        hypothetical := FlexboxLayout {
+            width: 100px;
+            height: 50px;
+            flex-direction: row;
+            flex-wrap: wrap;
+            alignment: start;
+            cross-axis-alignment: start;
+            a := Rectangle { preferred-width: 120px; max-width: 80px; height: 20px; background: #FF0000; }
+            b := Rectangle { preferred-width: 20px; max-width: 100px; height: 20px; background: #00FF00; }
+        }
+        weighted := FlexboxLayout {
+            width: 100%;
+            height: 50px;
+            flex-direction: row;
+            flex-wrap: no-wrap;
+            alignment: stretch;
+            cross-axis-alignment: start;
+            c := Rectangle { preferred-width: 30px; horizontal-stretch: 1; height: 20px; background: #FF0000; }
+            d := Rectangle { preferred-width: 70px; horizontal-stretch: 2; height: 20px; background: #00FF00; }
+        }
+        minimum := FlexboxLayout {
+            width: 200px;
+            height: 50px;
+            flex-direction: row;
+            flex-wrap: no-wrap;
+            alignment: start;
+            cross-axis-alignment: start;
+            e := Rectangle { preferred-width: 10px; min-width: 40px; height: 20px; background: #FF0000; }
+        }
+    }
+}
