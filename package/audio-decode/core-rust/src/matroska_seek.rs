@@ -203,6 +203,24 @@ impl<R: Read + Seek> Reader<R> {
         &mut self,
         relative: u64,
     ) -> io::Result<()> {
+        // A previously visited AAC packet has both an exact start and a fixed length.
+        // Reusing its mark directly leaves the existing packet queue allocation intact
+        // and defers the packet read to the normal playback path.
+        if relative != 0
+            && let super::codec::Codec::Aac(decoder) = &self.track.codec
+            && let Some(origin) = self.index.origin
+            && let Some(target) = origin.checked_add(relative)
+            && let Some((&frame, &mark)) = self.index.marks.range(..=target).next_back()
+            && target - frame < u64::from(decoder.packet_frames())
+        {
+            let saved = self.input.at;
+            if let Err(error) = self.resume(mark) {
+                self.input.restore(saved)?;
+                return Err(error);
+            }
+            self.index.next_mark = frame.saturating_add(self.index.stride);
+            return Ok(());
+        }
         return self.reposition(Some(relative));
     }
 

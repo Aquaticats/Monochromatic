@@ -222,3 +222,31 @@ fn partial_files_start_before_the_tail_arrives_and_finish_at_the_same_sample() {
         assert_eq!(held.duration_secs(), complete.duration_secs());
     }
 }
+
+#[test]
+fn rejected_indexed_aac_seek_keeps_the_decoder_and_primed_audio() {
+    let file = bytes("seek.mka");
+    let visible = Arc::new(AtomicUsize::new(file.len()));
+    let source = Held {
+        bytes: Cursor::new(file.as_slice()),
+        available: visible.clone(),
+    };
+    // The duration query visits every block in this file's only cluster.
+    let Opened::Ready(mut held) = Opened::open(source, Access::Complete).expect("indexed AAC")
+    else {
+        panic!("AAC was not claimed");
+    };
+    let Opened::Ready(mut reference) =
+        Opened::open(Cursor::new(&file), Access::Complete).expect("sequential AAC")
+    else {
+        panic!("AAC reference was not claimed");
+    };
+    // The underlying seek moves the handle before reporting that the tail is unavailable.
+    visible.store(file.len() / 2, Ordering::Relaxed);
+    let error = held
+        .seek_seconds(held.duration_secs() * 3.0 / 4.0)
+        .expect_err("unavailable tail");
+    assert_eq!(error.kind(), ErrorKind::WouldBlock);
+    visible.store(file.len(), Ordering::Relaxed);
+    assert_eq!(rest(&mut held), rest(&mut reference));
+}
