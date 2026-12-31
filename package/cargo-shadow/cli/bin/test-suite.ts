@@ -56,8 +56,12 @@ let hostEnvironment = process.env
 let disposableRuntime = undefined
 const QUESTION = 'cgroup_probe_tests::probe_0_the_host_can_give_the_tests_a_delegated_scope'
 
-// Trial B: the quick profile.
-const PROFILE_ARGUMENTS = []
+// The profile the tests are compiled with: Cargo's quick one, for which it takes no option. Until 2026-12-31 it was `--release`,
+// carried over from before and never chosen: `lto = true` and `codegen-units = 1` then optimised across every library for each
+// of the eleven test programs. On a GitHub machine the suite took 304 s that way, 198 s with neither, and takes 125 s with this
+// one, of which the tests themselves are about 70 s either way (runs 53024264411, 53041133106 and 53041201515). It also checks
+// arithmetic for overflow, which a release build does not.
+const PROFILE_ARGUMENTS: readonly string[] = []
 // The folder of Cargo's target folder that this profile's programs are in.
 const PROFILE_FOLDER = 'debug'
 
