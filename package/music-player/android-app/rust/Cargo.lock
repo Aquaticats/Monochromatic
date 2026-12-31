@@ -749,7 +749,7 @@ dependencies = [
 name = "monochromatic-audio-file-facts"
 version = "0.1.0"
 dependencies = [
- "serde_json",
+ "monochromatic-audio-decode",
  "symphonia",
  "uniffi",
 ]
