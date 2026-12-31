@@ -401,10 +401,10 @@ fn a_frozen_install_leaves_the_switched_program_and_the_copied_build_is_chromapm
         "the build lies inside the tool's own version folder: {}",
         copy.display()
     );
-    let folder_name = copy
-        .parent()
-        .and_then(Path::file_name)
-        .and_then(|name| name.to_str())
+    let folder = copy.parent().expect("the build folder");
+    let folder_name = folder
+        .file_name()
+        .and_then(std::ffi::OsStr::to_str)
         .unwrap_or("")
         .to_string();
     assert!(
