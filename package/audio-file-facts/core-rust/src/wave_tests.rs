@@ -49,14 +49,19 @@ fn integer_wave_metadata_keeps_the_title_and_full_sample_width() {
     assert!(!facts.float_bits);
     assert_eq!(facts.sample_rate, Some(rate));
     assert_eq!(facts.channels, Some(channels));
-    assert_eq!(facts.duration_secs, Some(f64::from(frames) / f64::from(rate)));
+    assert_eq!(
+        facts.duration_secs,
+        Some(f64::from(frames) / f64::from(rate))
+    );
     assert_eq!(
         facts.sound_bit_rate_bps,
         Some(u64::from(rate) * channels as u64 * u64::from(i64::BITS))
     );
     let groups = ordered_groups(Some(&facts), &app_for_tests());
     let values = |label: &str| {
-        return groups.iter().flat_map(|group| return &group.rows)
+        return groups
+            .iter()
+            .flat_map(|group| return &group.rows)
             .filter(|row| return row.label == label)
             .map(|row| return row.value.as_str())
             .collect::<Vec<_>>();
