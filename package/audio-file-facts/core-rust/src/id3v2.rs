@@ -539,7 +539,14 @@ fn unpack(
         bytes = rest;
     }
     // Walk the frames and hand each payload to the field interpreter with the shared budget.
-    frames(version, bytes, unsync, remaining, &mut (version, facts), collect_field);
+    frames(
+        version,
+        bytes,
+        unsync,
+        remaining,
+        &mut (version, facts),
+        collect_field,
+    );
 }
 
 /// What:

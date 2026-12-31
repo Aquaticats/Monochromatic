@@ -460,7 +460,14 @@ fn chapter(
     // `title` starts absent and takes the first non-empty TIT2 subframe value.
     let mut title = None;
     // Walk the nested frames looking only for a title; an empty unsync flag matches the parent's handling.
-    frames(version, subframes, false, remaining, &mut title, collect_title);
+    frames(
+        version,
+        subframes,
+        false,
+        remaining,
+        &mut title,
+        collect_title,
+    );
     // Convert the millisecond start to seconds and push the chapter record.
     facts.chapters.push(ChapterFacts {
         start_secs: f64::from(start) / 1000.0,
