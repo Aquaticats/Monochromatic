@@ -36,10 +36,14 @@ pub use super::verb_grammar::build_command;
 mod the_allow_and_forbid_verbs;
 /// The `bin` verb.
 mod the_bin_verb;
+/// The `catalog-specifiers` verb.
+mod the_catalog_specifiers_verb;
 /// The `doctor` verb.
 mod the_doctor_verb;
 /// The `fetch` verb.
 mod the_fetch_verb;
+/// The `forget` verb.
+mod the_forget_verb;
 /// The `init` verb.
 mod the_init_verb;
 /// The `install` verb.
@@ -54,6 +58,8 @@ mod the_list_verb;
 mod the_service_install_verb;
 /// The `update` and `outdated` verbs.
 mod the_update_and_outdated_verbs;
+/// The `use` verb.
+mod the_use_verb;
 /// The `store status` verb.
 mod the_verify_archive_verb;
 /// The words every verb prints,
@@ -68,10 +74,14 @@ use self::the_allow_and_forbid_verbs::{
 };
 /// Imports the `bin` verb.
 use self::the_bin_verb::bin_verb;
+/// Imports the `catalog-specifiers` verb.
+use self::the_catalog_specifiers_verb::catalog_specifiers_verb;
 /// Imports the `doctor` verb.
 use self::the_doctor_verb::doctor_verb;
 /// Imports the `fetch` verb.
 use self::the_fetch_verb::fetch_verb;
+/// Imports the `forget` verb.
+use self::the_forget_verb::forget_verb;
 /// Imports the `init` verb.
 use self::the_init_verb::init_verb;
 /// Imports the `install` verb.
@@ -84,6 +94,8 @@ use self::the_list_verb::list_verb;
 use self::the_service_install_verb::service_install_verb;
 /// Imports the `update` and `outdated` verbs.
 use self::the_update_and_outdated_verbs::update_verbs;
+/// Imports the `use` verb.
+use self::the_use_verb::use_verb;
 /// Imports the `store status` verb.
 use self::the_verify_archive_verb::verify_archive_verb;
 /// Re-exports the warning lines a command prints on standard error.
@@ -135,6 +147,9 @@ pub fn dispatch(
     if name == "init" {
         return Some(init_verb(matches, &env));
     }
+    if name == "catalog-specifiers" {
+        return Some(catalog_specifiers_verb(matches));
+    }
     if name == "leaves-out" {
         return Some(leaves_out_verb(matches));
     }
@@ -150,6 +165,9 @@ pub fn dispatch(
     if name == "doctor" {
         return Some(doctor_verb(&home, &env));
     }
+    if name == "forget" {
+        return Some(forget_verb(matches, &home, &env));
+    }
     let global: bool = matches.get_flag("global");
     let scope: Scope = match resolve_scope_for_verb(name, global, &start_directory(), &env) {
         Ok(found) => found,
@@ -160,6 +178,7 @@ pub fn dispatch(
         "update" | "outdated" => Some(update_verbs(name, matches, &scope, &env)),
         "status" => Some(verify_archive_verb(matches, &scope)),
         "list" => Some(list_verb(&scope, &env)),
+        "use" => Some(use_verb(matches, &scope, &env)),
         "bin" => Some(bin_verb(matches, &scope, &env)),
         "allow" => Some(allow_verb(
             matches,

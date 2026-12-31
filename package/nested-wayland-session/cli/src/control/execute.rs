@@ -108,6 +108,7 @@ pub fn execute(
         Command::Cursor => return crate::control_session::cursor(state),
         Command::Gpu => return crate::control_session::gpu(state),
         Command::Accessibility => return crate::a11y_tree::response(state),
+        Command::Ime => return crate::control_ime::response(state),
         Command::Speech(_request) => {
             return Response::Err(
                 "speech reads are queued through the control loop timer".to_string(),

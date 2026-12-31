@@ -15,7 +15,6 @@ path = "src/lib.rs"
 [features]
 default = ["simd"]
 simd = []
-profile = []
 
 [dev-dependencies]
 # Keep the original fixture encoders in the upstream crate, outside the shipped decoder.

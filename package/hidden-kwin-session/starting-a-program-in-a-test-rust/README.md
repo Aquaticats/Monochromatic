@@ -26,14 +26,64 @@ Each session has:
   so nothing of the user's is read or rebuilt
   (a shared cache folder makes KDE rebuild its application database during a run:
   [the record](../../../doc/troubleshooting/kservice-rebuilds-its-database-again-and-again-when-programs-read-different-mimeapps-lists.md));
-- a D-Bus session bus of its own that starts no service on demand,
+- a D-Bus session bus of its own,
   in a folder beside the runtime folder,
-  so no program takes the session for one with a service manager;
+  whose service folder holds only fcitx's installed `org.fcitx.Fcitx5.service` when the host has one,
+  so no other program starts a service on demand
+  and KWin's Wayland input method launcher can ask the bus to start fcitx
+  (the bus starts with the session's `HOME`,
+  XDG folders,
+  desktop names and `WAYLAND_DISPLAY`);
 - a font cache filled before anything is timed,
   and KDE's database of applications where `kbuildsycoca6` is installed;
 - `kwin_wayland --virtual` with one screen of 1280 by 800 at 60 frames a second,
   no lock screen and no global shortcuts,
   and the `kwinrc` the test writes.
+
+`HiddenKwin::start_with_fcitx` asks for fcitx as the input method
+(`FcitxOptions::default()` is the recommended `org.fcitx.Fcitx5.desktop`,
+`pinyin` and scale 1;
+`FcitxStart::WaylandLauncher` is the newest `fcitx5-wayland-launcher.desktop`,
+`input_method` may be `shuangpin`,
+and `scale` is passed to KWin's `--scale` as 1,
+1.5 or 2):
+it writes the session's fcitx profile and `ActiveByDefault=True` before KWin starts.
+The launcher needs the bus to activate fcitx:
+without the service file the launcher exits with
+`The name org.fcitx.Fcitx5 was not provided by any .service files`,
+and KWin's `/VirtualKeyboard` still reports `available=true` while `active=false`.
+With fcitx up,
+`/VirtualKeyboard` on the session bus reports `active=true`,
+`activeClientSupportsTextInput=true`,
+`available=true`,
+and `mode=1` by default.
+
+`HiddenKwin::type_text` and `HiddenKwin::press_keysym` send keys through
+`org_kde_kwin_fake_input` version 6 (`kwin_fake_input.rs`):
+KWin 6.8.4's fake input backend accepts `authenticate` from any unsandboxed client on the session display
+with no permission dialog,
+and the keys pass KWin's input method keyboard grab.
+
+`ime_probe::build` compiles a small Qt 6 program that speaks `text-input-v3`.
+It writes its preedit and committed text and `QInputMethod::cursorRectangle()` to a file;
+`ime_probe::write_window_report_script` writes a KWin script that reports every window's
+`frameGeometry`,
+`inputMethod` flag and `pid` over D-Bus.
+The input method's candidate panel is the window with `inputMethod=true`,
+and the caret in screen coordinates is the field window's `frameGeometry` origin plus the program's cursor rectangle.
+The probe's `screenshot` command calls `org.kde.KWin.ScreenShot2.CaptureWorkspace` through a pipe and saves a PNG
+(1280 by 800 at scale 1,
+1920 by 1200 at 1.5,
+2560 by 1600 at 2 with `native-resolution`).
+The input method test is `tests/input_method.rs`,
+run by `pants --no-pantsd export-codegen //package/hidden-kwin-session/starting-a-program-in-a-test-rust:test.kwin.input-method`.
+It needs `kwin_wayland`,
+`fcitx5`,
+`fcitx5-chinese-addons`,
+`gdbus`,
+`g++`,
+`pkg-config` and Qt 6 `Qt6Widgets`/`Qt6DBus`;
+where any is missing it stops and names it.
 
 `HiddenKwin::command` describes a program in the session with those folders,
 `PATH`,
@@ -62,6 +112,8 @@ as the program that opens a link does.
 - `files_and_programs_opened`:
   the files opened and programs run,
   from a record of `strace --daemonize`.
+- `type_text` and `press_keysym`:
+  keys sent into the session through KWin's fake input protocol.
 
 KWin answers a frame callback after it drew the frame into its output,
 before the screen's next refresh
@@ -78,6 +130,7 @@ so that a test which times a program can keep the refresh out of its times.
 `kwin` on Arch),
 `dbus-daemon`,
 `fc-cache`,
+`fcitx5` with `fcitx5-chinese-addons` and Qt 6 for the input method test,
 `strace` for the records of files,
 and `/proc/<process>/task/<thread>/schedstat`.
 A session stops the test naming what is missing;

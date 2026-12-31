@@ -177,6 +177,21 @@ await describe({
           },
         }),
         it({
+          name: 'passes the build-and-test-only input only when asked, on a dry run',
+          fn: async () => {
+            const input = {
+              crate: 'c',
+              from: '0.1.0',
+              to: '0.1.1',
+              note: 'n',
+              dryRun: true,
+              commit: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+            };
+            expect(buildReleaseDispatchArguments({ ...input, buildAndTestOnly: true })).toContain(`--raw-field=${releaseWorkflowInputs.buildAndTestOnly}=true`);
+            expect(buildReleaseDispatchArguments(input).join(' ')).not.toContain('build-and-test-only');
+          },
+        }),
+        it({
           name: 'adds the repository when one is named',
           fn: async () => {
             const args = buildReleaseDispatchArguments({ crate: 'c', from: '0.1.0', to: '0.1.1', note: 'n', dryRun: false, commit: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', repo: 'o/r' });
