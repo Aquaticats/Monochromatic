@@ -17,21 +17,21 @@
 //! so the drawn picture and the boxes are checked together,
 //! and every page is looked at in both window forms and with Japanese names.
 
-/// Imports the text scale table setter that makes every text as large as the system asks.
-use crate::ui_text_scale::set_text_scale;
+/// Imports the software-rendered window and its picture helper.
+use crate::ui_render_support::Rendered;
 /// Imports the window builder,
 /// the library loader and the key helper.
 use crate::ui_test_support::{
-    RecordingHost,
     load_library,
+    RecordingHost,
 };
-/// Imports the software-rendered window and its picture helper.
-use crate::ui_render_support::Rendered;
 /// Imports the text walker that refuses a cut or overlapping text.
 use crate::ui_text_fit::{
     assert_texts_fit,
     save_picture,
 };
+/// Imports the text scale table setter that makes every text as large as the system asks.
+use crate::ui_text_scale::set_text_scale;
 
 /// The narrow window width,
 /// below the two-pane breakpoint.
@@ -84,10 +84,7 @@ fn open_file_details(
     crate::ui_file_details::show_details(&rendered.app, host, "ひかりの庭.mka", &path);
     let end = std::time::Instant::now() + std::time::Duration::from_secs(30);
     while !rendered.app.get_details_open() || rendered.app.get_file_details().reading {
-        assert!(
-            std::time::Instant::now() < end,
-            "File details never opened"
-        );
+        assert!(std::time::Instant::now() < end, "File details never opened");
         crate::ui_file_details::deliver(&rendered.app);
         std::thread::yield_now();
     }
@@ -107,7 +104,11 @@ fn check_page(
     page: &str,
 ) {
     let context = format!("{page} in {width} px at {scale} scale");
-    let within = if page == "file-details" { Some("FileDetailsDialog") } else { None };
+    let within = if page == "file-details" {
+        Some("FileDetailsDialog")
+    } else {
+        None
+    };
     assert_texts_fit(
         rendered,
         width as f32,
@@ -147,13 +148,17 @@ fn sweep_one_window(
         "This folder cannot be written. Track levels and your place stay in this app, on this computer."
             .into(),
     );
-    rendered.app.set_folder_write_notice_help_url("https://example.invalid/help".into());
+    rendered
+        .app
+        .set_folder_write_notice_help_url("https://example.invalid/help".into());
     rendered.app.set_keystore_notice(
         "The system keystore is unavailable, so the session cannot be saved yet.".into(),
     );
     rendered.wait(300);
     check_page(&rendered, width, scale, "settings");
-    rendered.app.set_folder_write_notice_settings_line("".into());
+    rendered
+        .app
+        .set_folder_write_notice_settings_line("".into());
     rendered.app.set_keystore_notice("".into());
 
     crate::ui_settings::open_settings(&rendered.app);

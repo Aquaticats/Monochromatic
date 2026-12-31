@@ -13,13 +13,13 @@
 //! element's own geometry,
 //! so only the drawn picture and the boxes together tell a whole text from a cut one.
 
-/// Imports the element handle that reads positions and sizes from the window tree.
-use i_slint_backend_testing::ElementHandle;
 /// Imports the frame type of the software-rendered picture.
 use crate::ui_render_support::{
     Frame,
     Rendered,
 };
+/// Imports the element handle that reads positions and sizes from the window tree.
+use i_slint_backend_testing::ElementHandle;
 
 /// What:
 /// `background_beside` samples the surface just left or just right of the box at its middle row.
@@ -99,8 +99,16 @@ fn visible_text_boxes(
         let name = element
             .id()
             .map(|id| return id.to_string())
-            .unwrap_or_else(|| element.type_name().map(|name| return name.to_string()).unwrap_or_default());
-        let label = element.accessible_label().map(|label| return label.to_string()).unwrap_or_default();
+            .unwrap_or_else(|| {
+                element
+                    .type_name()
+                    .map(|name| return name.to_string())
+                    .unwrap_or_default()
+            });
+        let label = element
+            .accessible_label()
+            .map(|label| return label.to_string())
+            .unwrap_or_default();
         boxes.push(TextBox {
             x: position.x,
             y: position.y,
@@ -226,10 +234,7 @@ pub(crate) fn assert_texts_fit(
 ) {
     let frame = rendered.frame();
     let boxes = visible_text_boxes(rendered, width, height, within);
-    assert!(
-        !boxes.is_empty(),
-        "no visible text was found ({context})"
-    );
+    assert!(!boxes.is_empty(), "no visible text was found ({context})");
     let mut faults: Vec<String> = Vec::new();
     for (index, a) in boxes.iter().enumerate() {
         for b in boxes.iter().skip(index + 1) {

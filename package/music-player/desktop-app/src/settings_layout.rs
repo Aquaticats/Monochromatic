@@ -24,7 +24,6 @@ pub const WIDE_FROM_WIDTH: f32 = 600.0;
 /// so no other split applies.
 pub const LIST_SPLIT_RATIO: f32 = 0.3636;
 
-
 /// Gap between two rows of one group (D109).
 pub const ROW_GAP: f32 = 2.0;
 
@@ -43,7 +42,6 @@ pub const ICON_X_FROM_EDGE: f32 = 32.0;
 
 /// Distance from the window (or pane) edge to the left edge of the title (D109).
 pub const TITLE_X_FROM_EDGE: f32 = 84.0;
-
 
 /// Corner radius of the selected row's pill in whole pixels:
 /// 21,
@@ -121,7 +119,10 @@ pub fn header_height(text_scale_factor: f32) -> f32 {
 /// Why:
 /// rows are `row_height` tall with `ROW_GAP` between them,
 /// so each row starts one row plus one gap below the last.
-pub fn row_top(index: usize, text_scale_factor: f32) -> f32 {
+pub fn row_top(
+    index: usize,
+    text_scale_factor: f32,
+) -> f32 {
     return index as f32 * (row_height(text_scale_factor) + ROW_GAP);
 }
 

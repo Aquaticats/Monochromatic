@@ -169,7 +169,7 @@ export component NumberStepper inherits Rectangle {
     // Width of the number and its unit together, so the pair sits centred in the cell with even side space.
     property <length> pair-width: root.number-text-width + root.unit-gap + unit-text.preferred-width;
     // Width of the number cell: the caller's width, or the pair plus its side space when the text outgrows it.
-    property <length> cell-width: max(root.number-width, root.pair-width + 8px);
+    property <length> cell-width: max(root.number-width, root.pair-width + 4px);
     // Height one line of the number needs, never under the 48 px touch target.
     property <length> control-height: max(Theme.touch-target, Theme.body-large-line);
     // Left edge of the pair inside the number cell; never negative when the caller gives too little width.

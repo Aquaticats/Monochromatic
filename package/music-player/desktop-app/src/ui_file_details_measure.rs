@@ -9,8 +9,8 @@ use slint::ComponentHandle;
 
 /// Imports the dialog row builder.
 use super::cells::{
-    FactMeasure,
     dialog_rows,
+    FactMeasure,
 };
 /// Imports the window and Slint row type.
 use crate::{

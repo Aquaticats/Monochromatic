@@ -17,7 +17,6 @@ use i_slint_backend_testing::{
 };
 use music_player::keymap::ShortcutAction;
 
-use crate::AppWindow;
 use crate::ui_test_shortcuts::press;
 use crate::ui_test_support::{
     advance,
@@ -28,6 +27,7 @@ use crate::ui_test_support::{
     settle,
     tap,
 };
+use crate::AppWindow;
 
 /// What:
 /// `assert_every_control_named` walks every focus stop and text field under the window.

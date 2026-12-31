@@ -197,7 +197,7 @@ component SettingsSwitchRow inherits Rectangle {
             spacing-vertical: 8px;
             VerticalLayout {
                 horizontal-stretch: 1;
-                min-width: max(0px, root.switch-stack-below - 148px);
+                min-width: max(0px, min(root.switch-stack-below - 148px, root.width - 84px));
                 padding-right: root.stacked ? 0px : root.switch-gap - 12px;
                 alignment: start;
                 spacing: 0px;
@@ -990,6 +990,13 @@ export component SettingsPage inherits Rectangle {
                             radius-bl: parent.radius-bottom;
                             radius-br: parent.radius-bottom;
                         }
+                        title-measure := Text {
+                            visible: false;
+                            accessible-role: none;
+                            text: row.label;
+                            font-size: Theme.body-large;
+                            font-weight: root.bold-weight;
+                        }
                         template-row-content := HorizontalLayout {
                             x: 0px;
                             y: 0px;
@@ -1024,13 +1031,6 @@ export component SettingsPage inherits Rectangle {
                                 horizontal-stretch: 1;
                                 alignment: center;
                                 spacing: 0px;
-                        title-measure := Text {
-                            visible: false;
-                            accessible-role: none;
-                            text: row.label;
-                            font-size: Theme.body-large;
-                            font-weight: root.bold-weight;
-                        }
 row-title := Text {
                                 max-width: title-measure.preferred-width;
                                 min-height: Theme.body-large-line;
@@ -1286,6 +1286,13 @@ row-title := Text {
                             radius-bl: size-toggle.radius-bottom;
                             radius-br: size-toggle.radius-bottom;
                         }
+                        size-title-measure := Text {
+                            visible: false;
+                            accessible-role: none;
+                            text: "Text size";
+                            font-size: Theme.body-large;
+                            font-weight: root.bold-weight;
+                        }
                         size-row-content := HorizontalLayout {
                             x: 0px;
                             y: 0px;
@@ -1317,13 +1324,6 @@ row-title := Text {
                                 horizontal-stretch: 1;
                                 alignment: center;
                                 spacing: 0px;
-                        size-title-measure := Text {
-                            visible: false;
-                            accessible-role: none;
-                            text: "Text size";
-                            font-size: Theme.body-large;
-                            font-weight: root.bold-weight;
-                        }
 size-title := Text {
                                 max-width: size-title-measure.preferred-width;
                                 min-height: Theme.body-large-line;
@@ -1418,6 +1418,13 @@ size-title := Text {
                             radius-bl: memory-row.radius;
                             radius-br: memory-row.radius;
                         }
+                        memory-title-measure := Text {
+                            visible: false;
+                            accessible-role: none;
+                            text: "Memory for track levels";
+                            font-size: Theme.body-large;
+                            font-weight: root.bold-weight;
+                        }
                         memory-row-content := HorizontalLayout {
                             x: 0px;
                             y: 0px;
@@ -1453,13 +1460,6 @@ size-title := Text {
                                 horizontal-stretch: 1;
                                 alignment: center;
                                 spacing: 0px;
-                        memory-title-measure := Text {
-                            visible: false;
-                            accessible-role: none;
-                            text: "Memory for track levels";
-                            font-size: Theme.body-large;
-                            font-weight: root.bold-weight;
-                        }
 memory-title := Text {
                                 max-width: memory-title-measure.preferred-width;
                                 min-height: Theme.body-large-line;
@@ -1556,6 +1556,13 @@ memory-title := Text {
                             radius-bl: permissions-row.radius-bottom;
                             radius-br: permissions-row.radius-bottom;
                         }
+                        permissions-title-measure := Text {
+                            visible: false;
+                            accessible-role: none;
+                            text: "Permissions";
+                            font-size: Theme.body-large;
+                            font-weight: root.bold-weight;
+                        }
                         permissions-row-content := HorizontalLayout {
                             x: 0px;
                             y: 0px;
@@ -1589,13 +1596,6 @@ memory-title := Text {
                                 horizontal-stretch: 1;
                                 alignment: center;
                                 spacing: 0px;
-                        permissions-title-measure := Text {
-                            visible: false;
-                            accessible-role: none;
-                            text: "Permissions";
-                            font-size: Theme.body-large;
-                            font-weight: root.bold-weight;
-                        }
 permissions-title := Text {
                                 max-width: permissions-title-measure.preferred-width;
                                 min-height: Theme.body-large-line;
