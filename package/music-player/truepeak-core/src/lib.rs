@@ -55,7 +55,7 @@ mod measuring_code;
 
 /// Decoder-stack identity read from an app's Cargo.lock at build time.
 /// What:
-///     `decoder_lock_hash` parses and hashes the symphonia and opus packages of a lock file.
+///     `decoder_lock_hash` parses and hashes the reader and decoder packages of an app lockfile.
 /// Why:
 ///     Both apps and the build scripts use one identical rule for their decoder identity part.
 ///

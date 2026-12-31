@@ -878,7 +878,7 @@ sh -c 'export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/runtime-$(id -u)}"; mkdir
 ### Build from source on Alpine
 
 ```sh
-apk add rust cargo build-base cmake samurai pkgconf linux-headers clang21-libclang pipewire-dev alsa-lib-dev fontconfig-dev freetype-dev
+apk add rust cargo build-base pkgconf linux-headers clang21-libclang pipewire-dev alsa-lib-dev fontconfig-dev freetype-dev
 cd package/music-player/desktop-app
 env SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo build --release --locked --features alsa-fallback
 ```
@@ -939,10 +939,10 @@ as the shared seek step does for every format;
 our fork's Symphonia handles Matroska cues and seeks without reopening the reader
 (see [Matroska cue seek](../../../doc/troubleshooting/symphonia-matroska-cue-seek-lands-at-zero-timestamp.md)).
 
-- symphonia decoders:
-   FLAC,
-   WAV/PCM,
-   MP3,
+- The [shared Rust WAVE reader](../../audio-decode/core-rust/src/wave.rs) handles ordinary PCM and float files.
+  The [FLAC decoder](../../audio-decode/core-rust/src/flac.rs) receives compressed data from Symphonia.
+  Files outside these paths retain the previous reader or decoder.
+- Symphonia decoders for MP3,
    Vorbis (Ogg),
    AAC-LC and ALAC (MP4),
    ADPCM,
@@ -950,12 +950,10 @@ our fork's Symphonia handles Matroska cues and seeks without reopening the reade
    Gapless decoding is on,
    so the lead-in and padding an M4A file cuts (its edit list or `iTunSMPB` comment)
    and a short last sample of a fixed-block track are not played.
-- libopus (the `opus` crate) for Opus,
-   fed raw packets from symphonia's Ogg,
-   Matroska and MP4 demuxers.
-   The symphonia meta-crate exposes no Opus decoder
-  (`symphonia-codec-opus` exists but is not in its `all` feature set),
-   so the dedicated library handles it.
+- The [shared Rust decoder](../../audio-decode/core-rust/README.md) uses `oxideav-opus` for Opus,
+   fed raw packets from Symphonia's Ogg,
+   Matroska and MP4 readers.
+   It produces floating-point samples at 48 kHz for mono and stereo tracks.
    The encoder pre-skip and each packet's start and end trims are applied,
    so an Opus song ends where the file says:
    to the sample in Ogg and MP4,
@@ -1235,7 +1233,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    probing and decoding to interleaved `f32` PCM behind a `Source` trait (`AudioSpec`,
    `open`).
 - `src/opus.rs`:
-   the libopus `Source` for Opus.
+   the `Source` connecting packet timing to the shared Opus decoder.
 - `src/output_pipewire.rs` and `src/output_cpal.rs`:
    the audio-output boundary,
    selected by target in `lib.rs` (PipeWire on Linux;
@@ -1685,7 +1683,7 @@ Windows has two builds of the same program,
 selected by the Rust target.
 Both use WASAPI through cpal,
 the same winit window,
-and libopus 1.6.1 built from source with CMake.
+and the shared Rust Opus decoder.
 The linker is never lld:
 `.cargo/config.toml` sets no linker for the MSVC targets,
 and pins GNU ld for the GNU target.
@@ -1778,9 +1776,8 @@ rustc finds the Visual Studio installation through vswhere.
   (the MSVC compiler,
   `link.exe` and a Windows SDK).
   On Windows on Arm also install "MSVC ARM64 build tools" and build natively on that machine.
-- Install `rustup` with the MSVC host,
-  the nightly pinned in the repository `chromapm.lock.json`,
-  and `cmake` (4.x is fine).
+- Install `rustup` with the MSVC host
+  and the nightly pinned in the repository `chromapm.lock.json`.
 - No LLVM and no PATH change are needed;
   [the linker decision](../../../doc/decision/music-player-windows-linkers.md)
   records the earlier `lld-link.exe` pin and what was measured.
@@ -1806,8 +1803,6 @@ it needs no MinGW runtime DLL next to it.
   so that build scripts are not linked by Visual Studio either:
   `rustup toolchain install nightly-YYYY-MM-DD-x86_64-pc-windows-gnu` with the date from `chromapm.lock.json`,
   and make it the default or set `RUSTUP_TOOLCHAIN` to it.
-- Install `cmake` and `ninja` (the Windows builds of both work with the MSYS2 gcc);
-  `opusic-sys` uses the Ninja generator whenever `ninja` runs.
 - Run `pants --no-pantsd export-codegen //package/music-player/desktop-app:build.windows-gnu` or `:test:windows-gnu`.
   The output is `target\x86_64-pc-windows-gnu\release\music-player.exe`.
 

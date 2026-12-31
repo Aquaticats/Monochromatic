@@ -722,7 +722,6 @@ impl OpusSource {
             duration_secs,
         };
 
-
         // What:     `let mut source = OpusSource { ... };` builds the record first (each name is a field and a local),
         //           and `mut` lets the next lines change it. `None` is "no value yet".
         // Why:      One packet is decoded before the source is handed out.

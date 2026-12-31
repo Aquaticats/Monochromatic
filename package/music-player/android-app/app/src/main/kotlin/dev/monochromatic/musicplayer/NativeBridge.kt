@@ -217,7 +217,7 @@ object NativeBridge {
 
     // What:     `external fun nativeOpusSelfTest(): Int` is a JNI native function (no Kotlin body)
     //           taking no args and returning an `Int` result/status code.
-    // Why:      Smoke test: exercise the bundled Opus decoder inside the native library and report
+    // Why:      Smoke test: decode a complete Opus silence packet through Rust and report
     //           a pass/fail code.
     //
     // In TS you'd write (pseudocode):
