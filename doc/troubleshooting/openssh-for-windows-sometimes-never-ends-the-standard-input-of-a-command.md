@@ -507,9 +507,7 @@ and programs left that way days earlier were still present.
 ## Verified workarounds
 
 Read one line and stop at its line ending instead of waiting for end of input.
-The branch `perf/mvm-cli-a-sandbox-command-needs-one-host-call`
-(`package/mvm/cli/src/backend/hosts/host-powershell.ts`,
-commit `241e4543fa7b458a8d0188664d7be89c8e9abb06`) does this for mvm:
+`package/mvm/cli/src/backend/hosts/host-powershell.ts` does this for mvm:
 
 ```ts
 // package/mvm/cli/src/backend/hosts/host-powershell.ts:31
