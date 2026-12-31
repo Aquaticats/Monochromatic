@@ -257,3 +257,13 @@ fn flac_depth_can_come_from_codec_private_and_nested_tags_keep_scope() {
     assert!(tags_found.contains(&("TSOT", "Sort title")));
     assert!(tags_found.contains(&("ALBUM", "Album name")));
 }
+
+#[test]
+fn an_open_segment_recovers_its_info_after_a_damaged_prefix() {
+    let title = "Recovered title";
+    let info = ebml(&INFO.to_be_bytes(), &ebml_string(&[0x7b, 0xa9], title));
+    // Reproduce the interrupted Segment prefix in the desktop player's repair test.
+    let segment = [vec![0x0a; 134], info, track(7)].concat();
+    let facts = read(&mut Cursor::new(document(&segment)), None).expect("recovered metadata");
+    assert_eq!(facts.tag_records[0].raw_text, title);
+}
