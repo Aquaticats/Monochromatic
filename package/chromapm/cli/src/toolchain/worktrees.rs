@@ -231,7 +231,7 @@ pub fn known_locks(
     let evidence = evidence_of(scope, false)?;
     let mut seen: std::collections::BTreeSet<PathBuf> = std::collections::BTreeSet::new();
     let own_physical: PathBuf = fs::canonicalize(&scope.lock_file)
-        .or_else(|_| fs::canonicalize(&scope.root).map(|root| return root.join(LOCK_FILE_NAME)))
+        .or_else(|_| return fs::canonicalize(&scope.root).map(|root| return root.join(LOCK_FILE_NAME)))
         .unwrap_or_else(|_| return scope.lock_file.clone());
     seen.insert(own_physical);
     for entry in evidence.existing {
