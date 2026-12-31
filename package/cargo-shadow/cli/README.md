@@ -4826,7 +4826,10 @@ a few seconds past the window.
 The task runs the whole suite (`--no-fail-fast`),
 so one such window does not hide the other 800 results,
 and it takes no arguments:
-`cargo nextest run --release <filter>` runs a subset.
+`cargo nextest run <filter>` runs a subset.
+Both compile the tests with Cargo's quick profile,
+not for release:
+`bin/test-suite.ts` says why.
 
 A script a test starts that waits at a gate file counts the looks it takes and gives up after `gate_patience`
 (`gate_looks` and `gate_patience` in `src/cgroup_test_support.rs`),
