@@ -72,16 +72,16 @@ use super::sync::sync_order;
 /// Imports the question whether a finished copy lost a recorded program.
 use super::the_programs_a_finished_install_recorded::a_recorded_program_is_missing;
 
-/// What:
-/// The account home this test thread hands to the reuse decision.
-/// Why:
-/// A fixture's account lives in a disposable folder,
-/// and no test reads the real account's password record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const theTestAccountHome = { value: undefined as string | undefined };
-/// ```
+// What:
+// The account home this test thread hands to the reuse decision.
+// Why:
+// A fixture's account lives in a disposable folder,
+// and no test reads the real account's password record.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const theTestAccountHome = { value: undefined as string | undefined };
+// ```
 #[cfg(test)]
 thread_local! {
     /// The account home for this test thread,
@@ -89,18 +89,18 @@ thread_local! {
     static THE_TEST_ACCOUNT_HOME: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
 }
 
-/// What:
-/// How many times one test thread read the account's toolchain folders.
-/// Why:
-/// The ordinary case,
-/// where the data folder already is the account's default store,
-/// must add no file access there,
-/// and a control counts that rather than guessing from the tree's unchanged bytes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const accountFolderReads = { count: 0 };
-/// ```
+// What:
+// How many times one test thread read the account's toolchain folders.
+// Why:
+// The ordinary case,
+// where the data folder already is the account's default store,
+// must add no file access there,
+// and a control counts that rather than guessing from the tree's unchanged bytes.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const accountFolderReads = { count: 0 };
+// ```
 #[cfg(test)]
 thread_local! {
     /// The account-folder reads on this thread.
