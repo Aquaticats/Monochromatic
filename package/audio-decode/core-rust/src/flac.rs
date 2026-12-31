@@ -36,6 +36,9 @@ pub mod joined;
 #[path = "flac_prediction.rs"]
 mod prediction;
 
+/// Recover missing totals from the final physical frame of complete files.
+#[path = "flac_duration.rs"]
+mod duration;
 /// Native metadata,
 /// including seek tables stored relative to the audio start.
 #[path = "flac_metadata.rs"]

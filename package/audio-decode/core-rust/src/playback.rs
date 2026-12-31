@@ -133,7 +133,12 @@ impl<R: Read + Seek> Opened<R> {
             }
             b"fLaC" => {
                 return match FlacProbe::open(input, true)? {
-                    FlacProbe::Ready(flac) => Ok(Self::Ready(Box::new(Track::Flac(flac)))),
+                    FlacProbe::Ready(mut flac) => {
+                        if access == Access::Complete {
+                            flac.recover_duration()?;
+                        }
+                        Ok(Self::Ready(Box::new(Track::Flac(flac))))
+                    }
                     FlacProbe::Other(original) => Ok(Self::Other(original)),
                 };
             }

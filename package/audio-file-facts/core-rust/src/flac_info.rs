@@ -75,6 +75,7 @@ pub(crate) fn read(
 ) -> io::Result<()> {
     // Skip the signature already checked by the common dispatch.
     input.seek(SeekFrom::Current(4))?;
+    let mut pending = None;
     let mut first = true;
     loop {
         let mut header = [0; 4];
@@ -96,6 +97,9 @@ pub(crate) fn read(
             facts.channels = Some(usize::from(info.channels));
             facts.bits_per_sample = Some(u32::from(info.bits_per_sample));
             facts.duration_secs = info.duration_secs();
+            if facts.duration_secs.is_none() {
+                pending = Some(info);
+            }
             first = false;
         } else if matches!(kind, 4..=6) && size <= VISUAL_BYTES_LIMIT {
             let mut body = vec![0; size];
@@ -112,6 +116,12 @@ pub(crate) fn read(
             input.seek(SeekFrom::Current(size as i64))?;
         }
         if header[0] & 0x80 != 0 {
+            if let Some(info) = pending {
+                let start = input.stream_position()?;
+                facts.duration_secs = info
+                    .frames_in_file(input, start)?
+                    .map(|frames| return frames as f64 / f64::from(info.sample_rate));
+            }
             return Ok(());
         }
     }
