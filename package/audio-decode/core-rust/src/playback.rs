@@ -93,8 +93,8 @@ impl<R: Read + Seek> Opened<R> {
                 mp3::Probe::Other(original) => Ok(Self::Other(original)),
             };
         }
-        if &magic[4..] == b"ftyp" && access == Access::Complete {
-            return mp4_playback::Playback::probe(input, start);
+        if &magic[4..] == b"ftyp" {
+            return mp4_playback::Playback::probe(input, start, access == Access::Complete);
         }
         match &magic[..4] {
             b"RIFF" => {

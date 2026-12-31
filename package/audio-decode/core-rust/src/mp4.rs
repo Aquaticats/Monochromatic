@@ -1,4 +1,4 @@
-//! A progressive MP4 audio reader for complete seekable sources.
+//! MP4 audio from a complete or partially available seekable source.
 //! Follows ISO/IEC 14496-12 sample tables and QuickTime File Format sample descriptions.
 //! The caller supplies a byte allowance for the movie metadata and a single packet.
 //! An unsupported source can be rewound and offered to the player's general reader.
@@ -168,14 +168,45 @@ impl<R: Read + Seek> Reader<R> {
     /// remain visible to the caller,
     /// including cancellation.
     pub fn try_open(
+        source: R,
+        allowance: usize,
+    ) -> Result<Self, (R, io::Error)> {
+        return Self::open(source, allowance, true);
+    }
+
+    /// What:
+    /// Open a partial track using only the file type,
+    /// movie and media header.
+    /// Why:
+    /// An end seek moves the leading download window.
+    /// Speculatively
+    /// filling a buffer can request bytes beyond the packet the listener needs.
+    /// A movie stored after the media still requires that specific range.
+    ///
+    /// # Errors
+    /// On failure the input is returned with its original position restored
+    /// unless repositioning itself failed.
+    /// A cancelled read remains an error.
+    ///
+    /// In TypeScript,
+    /// `open(source, {readAhead: false})`.
+    pub fn try_open_held(
+        source: R,
+        allowance: usize,
+    ) -> Result<Self, (R, io::Error)> {
+        return Self::open(source, allowance, false);
+    }
+
+    fn open(
         mut source: R,
         allowance: usize,
+        tail_available: bool,
     ) -> Result<Self, (R, io::Error)> {
         let start = match source.stream_position() {
             Ok(value) => value,
             Err(error) => return Err((source, error)),
         };
-        let parsed = boxes::locate(&mut source, start, allowance)
+        let parsed = boxes::locate(&mut source, start, allowance, tail_available)
             .and_then(|(movie, data)| return Track::parse(&movie, data, allowance));
         let track = match parsed {
             Ok(value) => value,
@@ -185,7 +216,12 @@ impl<R: Read + Seek> Reader<R> {
             }
         };
         return Ok(Self {
-            source: BufReader::new(source),
+            source: if tail_available {
+                BufReader::new(source)
+            } else {
+                // Direct reads from the held source have their own cancellation boundary.
+                BufReader::with_capacity(0, source)
+            },
             track,
             next: 0,
             position: None,

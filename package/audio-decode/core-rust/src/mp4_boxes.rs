@@ -122,8 +122,16 @@ pub(super) fn locate<R: Read + Seek>(
     input: &mut R,
     start: u64,
     allowance: usize,
+    tail_available: bool,
 ) -> io::Result<(Vec<u8>, Range<u64>)> {
-    let limit = input.seek(SeekFrom::End(0))?;
+    // A held source can provide a head movie without making the tail available.
+    // Declared sizes are still checked against the address space, and each
+    // actual read must succeed before the reader advances.
+    let limit = if tail_available {
+        input.seek(SeekFrom::End(0))?
+    } else {
+        u64::MAX
+    };
     let mut at = start;
     let mut movie = None;
     let mut media = None;
@@ -169,6 +177,9 @@ pub(super) fn locate<R: Read + Seek>(
             }
             b"moof" => return Err(unsupported("fragmented MP4 media")),
             _ => {}
+        }
+        if !tail_available && movie.is_some() && media.is_some() {
+            break;
         }
     }
     let metadata = movie.ok_or_else(|| return invalid("missing MP4 movie"))?;

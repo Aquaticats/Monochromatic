@@ -134,9 +134,9 @@ fn original_rate_layout_video_and_first_chunk_survive_the_shared_route() {
 }
 
 /// The native MP4 decoders must be usable without any external codec adapter.
-/// An incomplete file must keep its original bytes for a forward-only probe.
+/// Held tracks and complete files must deliver the same sound after a reset.
 #[test]
-fn mp4_needs_complete_input_and_preserves_codec_history_on_restart() {
+fn mp4_preserves_codec_history_on_held_and_complete_input() {
     let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../music-player/desktop-app/fixture");
     for name in [
         "tone-opus.mp4",
@@ -147,12 +147,12 @@ fn mp4_needs_complete_input_and_preserves_codec_history_on_restart() {
         "ticks.he-aac-v2.m4a",
     ] {
         let bytes = std::fs::read(base.join(name)).expect("MP4");
-        let Opened::Other(held) = Opened::open(Cursor::new(&bytes), Access::Held).expect("held")
+        let Opened::Ready(mut held) = Opened::open(Cursor::new(&bytes), Access::Held).expect("held")
         else {
-            panic!("MP4 fetched metadata from a partial source");
+            panic!("held MP4 was not claimed: {name}");
         };
-        assert_eq!(held.position(), 0);
-        let Opened::Ready(mut track) = Opened::open(held, Access::Complete).expect("complete")
+        let Opened::Ready(mut track) =
+            Opened::open(Cursor::new(&bytes), Access::Complete).expect("complete")
         else {
             panic!("unclaimed MP4 {name}");
         };
@@ -163,6 +163,10 @@ fn mp4_needs_complete_input_and_preserves_codec_history_on_restart() {
         assert_eq!(track.channels(), 2);
         let initial = track.next_chunk().expect("first sound");
         assert!(!initial.is_empty());
+        assert_eq!(held.next_chunk().expect("held sound"), initial);
+        assert_eq!(held.duration_secs(), track.duration_secs());
+        held.seek_seconds(0.0).expect("held rewind");
+        assert_eq!(held.next_chunk().expect("held replay"), initial);
         assert!(track.seek_seconds(f64::NAN).is_err());
         track
             .seek_seconds(track.duration_secs())

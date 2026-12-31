@@ -123,8 +123,14 @@ impl<R: Read + Seek> Playback<R> {
     pub(crate) fn probe(
         input: R,
         start: u64,
+        tail_available: bool,
     ) -> io::Result<Opened<R>> {
-        let reader = match Reader::try_open(input, ALLOWANCE) {
+        let opened = if tail_available {
+            Reader::try_open(input, ALLOWANCE)
+        } else {
+            Reader::try_open_held(input, ALLOWANCE)
+        };
+        let reader = match opened {
             Ok(reader) => reader,
             Err((source, error)) => return fallback(source, start, error),
         };
