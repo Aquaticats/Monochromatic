@@ -56,9 +56,7 @@ fn no_tools(w: &mut BitWriter) {
 
 /// A mono access unit:
 /// one SCE whose bands are all PNS.
-/// The first noise
-/// energy is the 9-bit PCM value `first9` (offset `- 256` from
-/// `global_gain - 90`),
+/// The first noise energy is the 9-bit PCM value `first9` (offset `- 256` from `global_gain - 90`),
 /// the rest are Huffman deltas.
 fn sce_noise(
     global_gain: u32,
@@ -83,8 +81,7 @@ fn sce_noise(
 
 /// A stereo access unit:
 /// a common-window CPE,
-/// channel 0 silent and every
-/// band of channel 1 intensity-coded with the given position deltas.
+/// channel 0 silent and every band of channel 1 intensity-coded with the given position deltas.
 fn cpe_intensity(deltas: &[i32]) -> Vec<u8> {
     let n = u32::try_from(deltas.len()).expect("fixture has few deltas");
     let mut w = BitWriter::new();
@@ -111,10 +108,8 @@ fn peak(samples: &[f32]) -> f32 {
 }
 
 /// The mechanism behind a damaged `corrupt_pce_6_1.aac`:
-/// one flipped bit sends a
-/// PNS energy to 254/255,
-/// which used to be clipped to 155 and decoded at
-/// 3.99e4 x full scale (FFmpeg 8.0.1 does the same on that packet).
+/// one flipped bit sends a PNS energy to 254/255,
+/// which used to be clipped to 155 and decoded at 3.99e4 x full scale (FFmpeg 8.0.1 does the same on that packet).
 #[test]
 fn noise_energy_outside_window_refuses_the_frame() {
     let mut dec = decoder(1);

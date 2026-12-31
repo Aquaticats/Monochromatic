@@ -10,8 +10,7 @@ fn order(cc: u8) -> Vec<(u8, u8, u8)> {
 
 /// 5.1 (config 6):
 /// FFmpeg emits FL FR FC LFE BL BR — the CPE,
-/// then the
-/// centre SCE,
+/// then the centre SCE,
 /// the LFE,
 /// the back CPE.
 #[test]
@@ -38,8 +37,7 @@ fn config3_is_fl_fr_fc() {
 }
 
 /// FATE `al22_chCfg0PCE_44`:
-/// the PCE comment `ac 04 2f` is a valid height
-/// extension (CRC 0x2f) putting the third front pair in the TOP layer.
+/// the PCE comment `ac 04 2f` is a valid height extension (CRC 0x2f) putting the third front pair in the TOP layer.
 #[test]
 fn pce_height_extension_with_valid_crc() {
     assert_eq!(
