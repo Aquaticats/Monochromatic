@@ -77,6 +77,10 @@ const TALL_PX: usize = 900;
 /// 100,
 /// 130 and 200 percent.
 const SCALES: [f32; 3] = [1.0, 1.3, 2.0];
+/// Twice the largest audited scale:
+/// there a 12 px clock is 48 px and its line is taller than the 48 px target,
+/// so the seek row has to grow with the clocks.
+const TALL_CLOCK_SCALE: f32 = SCALES[2] * 2.0;
 /// The longest name of an invented Japanese folder,
 /// so a fallback font's taller line and wider name show.
 const JAPANESE_FOLDER: &str = "夜明けのランタン コレクション 1999–2026 完全版";
@@ -879,6 +883,49 @@ fn bar_scopes(
         scopes.push((root, Vec::new(), (0.0, 0.0)));
     }
     return scopes;
+}
+
+#[test]
+fn the_clocks_keep_their_line_at_twice_the_largest_audited_text_scale() {
+    let failures = std::thread::spawn(move || {
+        let rendered = Rendered::new(NARROW_PX, TALL_PX);
+        set_text_scale(&rendered.app, TALL_CLOCK_SCALE);
+        settle();
+        rendered.wait(200);
+        load_short_library(&rendered.app);
+        settle();
+        let case = format!("playback controls at {:.0}%", TALL_CLOCK_SCALE * 100.0);
+        let sizes = theme_sizes(&rendered.app);
+        let clocks = [
+            (
+                "TransportDeck::elapsed-text",
+                clock_label(rendered.app.get_position()),
+            ),
+            (
+                "TransportDeck::total-text",
+                clock_label(rendered.app.get_duration()),
+            ),
+        ];
+        let mut pending: Vec<Pending> = Vec::new();
+        let mut failures: Vec<String> = Vec::new();
+        for (id, text) in clocks {
+            let clock = ElementHandle::find_by_element_id(&rendered.app, id)
+                .next()
+                .expect("the clock label is drawn");
+            let position = clock.absolute_position();
+            let size = clock.size();
+            pending.push(Pending {
+                name: format!("{case}: {id} ({text:?})"),
+                bounds: (position.x, position.y, size.width, size.height),
+                expected: expected_text(id, text, sizes.body_small, 400, Flow::Plain),
+            });
+        }
+        audit_collected(&pending, &mut failures);
+        failures
+    })
+    .join()
+    .expect("the playback controls draw");
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 #[test]
