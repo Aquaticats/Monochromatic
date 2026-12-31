@@ -1,0 +1,5 @@
+[versions]
+kotlin = "2.5.0"
+
+[plugins]
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
