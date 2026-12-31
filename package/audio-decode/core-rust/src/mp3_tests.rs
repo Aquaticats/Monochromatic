@@ -210,6 +210,27 @@ impl Seek for CountSeeks {
     }
 }
 
+/// Non-finite seek times must be reported instead of saturating to frame zero or the end.
+#[test]
+fn non_finite_seek_times_are_rejected_with_invalid_input() {
+    let mut source = open(Cursor::new(TONE), true);
+    for seconds in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        assert_eq!(
+            source
+                .seek_seconds(seconds)
+                .expect_err("non-finite time")
+                .kind(),
+            ErrorKind::InvalidInput
+        );
+    }
+    assert!(
+        !source
+            .next_chunk()
+            .expect("playback after refused seek")
+            .is_empty()
+    );
+}
+
 /// A forward seek immediately after opening retains the input's current lookahead.
 #[test]
 fn forward_seek_from_the_primed_block_does_not_rewind_the_input() {
