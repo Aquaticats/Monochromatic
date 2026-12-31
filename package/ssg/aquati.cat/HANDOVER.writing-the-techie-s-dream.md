@@ -1,6 +1,6 @@
 # Writing The Techie’s Dream
 
-## Writing handover at 2026-12-31T06:29:15-05:00
+## Writing handover at 2026-12-31T06:44:44-05:00
 
 **The author supplied the essay. Its body is unchanged by AI coaching.**
 OpenAI Codex wrote this handover,
@@ -31,6 +31,93 @@ The author has given no verdict on the new wording.
 ## Where to pick up the essay
 
 Read the latest draft before coaching.
+The author brought back an argument they made on another platform and defined **pre-solved problems**.
+
+> Problems no one knows how to solve now but techies are sure can be solved with MORE POWER.
+
+The author wants to acknowledge how often scaling works.
+
+> We techies have said "scaling is dead" many many times yet scaling is still improving LLMs.
+
+Codex suggests making that concession immediately after the definition.
+Past success explains the confidence.
+The word to examine is **sure**.
+What evidence takes us from expecting another improvement to counting on a particular solution by a particular date?
+
+The author includes artificial superintelligence (ASI) itself alongside cancer,
+the common cold and chronic diseases.
+Codex suggests asking what happens when one pre-solved problem becomes the proposed solution to the others.
+Keep “MORE POWER” broad enough for both computing power and the intelligence expected from it.
+
+The author proposes several reasons people speak with such confidence.
+These include overconfidence,
+promises to investors,
+effective altruism and underestimating the difficulty of work outside one’s field.
+The author captures the last thought as “I've spent so much effort in my field, surely nothing else can be worse”.
+Treat these as hypotheses about a habit of thought.
+The author has made no final choice of wording.
+
+## Check what the prediction promises
+
+- **Scaling.** [Ai2’s Olmicro team][models] found that larger models in its series consistently scored higher on
+  `MATH-500` after reinforcement learning.
+  Spending more computation on an answer is another form of scaling.
+  [The s1 researchers][s1] reported that extending the same model’s reasoning raised its score on the
+  2024 American Invitational Mathematics Examination from 50% to 57%.
+  Keep these results distinct when discussing claims about the limits of training larger models.
+- **Timing.** [A December 2026 analysis hosted by Anthropic][pace] explicitly separates progress in AI capabilities
+  from the time it takes to demonstrate that a proposed treatment works and obtain approval.
+  Codex suggests granting the predicted ASI arrival date for the sake of argument
+  and asking when the first person actually benefits.
+- **Medicine.** In [Machines of Loving Grace][essay],
+  Dario Amodei sketches a possible future after powerful AI arrives.
+  He distinguishes eliminating most cancer from improving treatment for conditions such as diabetes.
+  In [Anthropic’s November 2026 investor presentation at 40:37][video],
+  he predicts that cancer, Alzheimer’s, heart disease and mental illness will be “relics of the past”
+  in what he estimates will be less than a decade.
+  Codex could not verify a specific prediction about the common cold.
+  Keep it as the author’s example.
+- **AI.** [Amodei’s forecast][power] depends on continued gains from scaling.
+  His term is “powerful AI”.
+  “Pre-solved” and ASI are the author’s framing.
+- **Motives.** [Effective altruism’s introduction][altruism] asks readers to weigh evidence and revise beliefs.
+  Codex suggests examining when a possible benefit starts to count as a guarantee.
+  Amodei [describes his own reasons for urgency][urgency].
+  The investor audience is documented.
+  It cannot tell us which motives drove his prediction.
+- **Flying cars.** The author proposed “Nothing ever happens.”
+  In 1923 [Hugo Gernsback proposed the Helicar][helicar] to solve New York traffic.
+  In 1962 and 1963 [a Portland radio station used a Taylor Aerocar to report on traffic][aerocar].
+  Codex suggests letting the two facts sit together.
+  The invention succeeded on terms different from those of the prediction.
+
+## What happens to people while donors wait?
+
+The author supplied a screenshot of [Olúfẹ́mi O. Táíwò’s thread][taiwo] quoting Benjamin Todd.
+The author asks “what about people who are here now” and “do you truly believe ASI would do better than malaria nets,
+and with what.”
+Keep “ASI is not magic” tied to that last question.
+
+- [80,000 Hours identifies Todd as its president and cofounder][todd].
+  Attribute the argument to Todd.
+  On [December 17, 2026][nets] he addressed donors who already expect ASI by 2028.
+  He proposed investing the money for two years and asking ASI how best to spend it on global poverty.
+  The post never calls nets “a terrible investment” or asks donors to fund ASI development.
+- In [his December 23 clarification][later] Todd proposed earmarking the money for charity.
+  He argued that better research and cheaper project delivery could make each dollar go further.
+  He acknowledged the case for saving lives before ASI arrives and pointed out that net distribution takes time too.
+- Táíwò asks who would act on advice that threatens the interests of those who control the technology.
+  Codex suggests separating the date an answer arrives from the date a person benefits.
+  Compare what the same donation achieves on each timeline,
+  including what happens if the forecast fails.
+- [Cochrane’s review][trials] found lower child mortality with insecticide-treated nets than with no nets.
+  [GiveWell’s August 2026 grant][drc] funds nets in the Democratic Republic of the Congo from 2027 to 2029.
+  The [planning cycle][plan] matters because early funding lets organizers schedule campaigns.
+  GiveWell’s expected impact is a forecast.
+  Neither source establishes which use of the next donation will save the most lives.
+
+## Effort, knowledge and power
+
 The author wants the work behind fast feedback to be visible.
 Techies invest time and money in their fields,
 sometimes “an absurd amount”,
@@ -147,6 +234,23 @@ Replace resolved questions with the current answer.
 When the essay is ready,
 check the disclosure against the final text and give the author the public link.
 
+[models]: https://allenai.org/blog/olmicro#:~:text=Larger%20Olmicro%20models
+[s1]: https://arxiv.org/abs/2501.19393#:~:text=from%2050%25
+[pace]: https://www.anthropic.com/research/acceleration-in-ai-capabilities#:~:text=AI%20geniuses
+[essay]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=Elimination%20of%20most%20cancer
+[power]: https://darioamodei.com/post/policy-on-the-ai-exponential#:~:text=If%20these%20scaling%20laws
+[video]: https://www.youtube.com/watch?v=9BHDFF_3T9w&t=2437s
+[altruism]: https://www.effectivealtruism.org/articles/introduction-to-effective-altruism
+[urgency]: https://darioamodei.com/post/we-must-pace-the-frontier#:~:text=I%20feel%20the%20urgency
+[helicar]: https://paleofuture.com/blog/2012/6/6/1923-envisions-the-two-wheeled-flying-car-of-1973
+[aerocar]: https://www.museumofflight.org/exhibits-and-events/aircraft/taylor-aerocar-iii#:~:text=real%20time%20traffic
+[todd]: https://80000hours.org/about/meet-the-team/#:~:text=Benjamin%20Todd
+[nets]: https://nitter.cf/ben_j_todd/status/2133497845458370869
+[later]: https://nitter.cf/ben_j_todd/status/2135709561168253404
+[taiwo]: https://bsky.app/profile/olufemiotaiwo.bsky.social/post/3n4xdvr52qc2c
+[trials]: https://www.cochrane.org/evidence/CD000363_insecticide-treated-nets-preventing-malaria
+[drc]: https://blog.givewell.org/2026/08/24/announcing-our-largest-grant-to-date/
+[plan]: https://blog.givewell.org/2026/08/24/announcing-our-largest-grant-to-date/#:~:text=planning%20cycle
 [stairs]: https://pwerks.com/#:~:text=Climb%20Stairs%20%26%20Navigate%20Curbs
 [price]: https://pwerks.com/reservation-terms/#:~:text=%2445%2C000%20to%20%2450%2C000%20USD
 [delivery]: https://newatlas.com/urban-transport/pixelwerks-one-bmw-designworks-ai-wheelchair/#:~:text=2028

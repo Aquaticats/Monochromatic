@@ -32,6 +32,7 @@ import {
   closureFamilyOf,
   closureShardFoldersOf,
 } from './ci-push-checks-closure-shards.ts';
+import { warmedEnvironment, } from './ci-push-checks-closure-warmed-environment.ts';
 import {
   parseOxlintShard,
   shardTokenOf,
@@ -39,15 +40,9 @@ import {
 import { startDeadlineOf, } from './ci-push-checks-per-package-step.ts';
 import { cratesAtOnceOf, } from './ci-push-checks-rust-crates-at-once.ts';
 import {
-  CLOSURE_LIBRARY_PATH,
-  isProgramFile,
-  warmClosureDriver,
-} from './lint-monochromatic-lint-warm.ts';
-import {
   appendToRunnerFile,
   runProgram,
   runStep,
-  sayOnStandardError,
   StepExitError,
 } from './github-actions-step-support.ts';
 
@@ -65,50 +60,6 @@ const SHARD_VARIABLE = 'SHARD';
  The environment variable the record state is written into.
  */
 const OUTPUT_VARIABLE = 'GITHUB_OUTPUT';
-
-/**
- Warms the Dylint driver and returns the environment every child of the check reads.
-
- @param cwd - the checkout root
-
- @param build - the variables that name the folder the job builds into
-
- @returns the environment with the lock's toolchain and the rustup proxies first on `PATH`
-
- @example
- ```ts
- const environment = await warmedEnvironment({ cwd: process.cwd(), build: {} });
- ```
- */
-async function warmedEnvironment({
-  cwd,
-  build,
-}: {
-  readonly cwd: string;
-  readonly build: Readonly<Record<string, string>>;
-},): Promise<NodeJS.ProcessEnv> {
-  /**
-   The warm run's answer, with the environment the linter and Cargo must use.
-   */
-  const warm = await warmClosureDriver({
-    cwd,
-    baseEnvironment: {
-      ...process.env,
-      ...build,
-    },
-    holdsProgram: isProgramFile,
-    library: CLOSURE_LIBRARY_PATH,
-  },);
-  if (!warm.proxiesPresent) {
-    sayOnStandardError('::warning::No rustup proxy directory was found on PATH, so the closure rule may read the '
-      + 'repository shadows and skip every package for a missing rustc-dev',);
-  }
-  if (warm.status !== 0) {
-    sayOnStandardError(`::error::Warming the Dylint driver the closure rule loads ended with status ${String(warm.status,)}; no package could be checked`,);
-    throw new StepExitError(1,);
-  }
-  return warm.environment;
-}
 
 /**
  Runs the closure rule check for this step.

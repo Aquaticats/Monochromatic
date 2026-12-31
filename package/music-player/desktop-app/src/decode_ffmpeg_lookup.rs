@@ -95,8 +95,3 @@ fn installed_program(name: &str) -> Option<PathBuf> {
 pub(super) fn installed_ffmpeg() -> Option<PathBuf> {
     return installed_program("ffmpeg");
 }
-
-/// The first usable `ffprobe` executable in the search path.
-pub(crate) fn installed_ffprobe() -> Option<PathBuf> {
-    return installed_program("ffprobe");
-}

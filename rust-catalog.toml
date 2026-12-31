@@ -50,6 +50,7 @@ trustPolicyIgnoreAfter = 525600
 trustLockfile = true
 
 [catalog]
+aac-decoder = ">=0.0.3"
 aes-gcm = ">=0.11.1"
 age = ">=0.13.0"
 alacritty_terminal = ">=0.26.0"
