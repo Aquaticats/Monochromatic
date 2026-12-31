@@ -7614,6 +7614,14 @@ What the owner set for it by 11:10 of the same day:
 - "Default colors:
   Use md3's default colors instead.
   Eliminate Slint's defaults."
+- Android's screens are Compose,
+  not Slint itself.
+  The owner on 2026-12-31 at 12:20 (UTC-05:00):
+  "Slint itself can run on Android,
+  we are just not going to do that.
+  Compose instead.
+  Why?
+  Stable talkback support."
 - Its license is the GPL with an exception for what it writes and for the code its output calls,
   while the player and its libraries stay as they are.
   Claude proposed this in the review,
