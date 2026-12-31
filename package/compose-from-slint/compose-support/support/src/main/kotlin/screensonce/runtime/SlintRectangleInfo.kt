@@ -1,4 +1,4 @@
-// What: layout info for a plain rectangle: its builtin default is preferred zero and no stretch, merged with the
+// What: layout info for a plain rectangle: its builtin default is preferred zero and stretch one, merged with the
 // width, height, min, max, preferred and percent constraints written on it.
 // Why: a rectangle cell in a box reports its budget through the same pure pair of functions as text and boxes.
 package screensonce.runtime
@@ -19,13 +19,13 @@ fun rectangleInfoH(
     maxWidth: Float = Float.NaN,
     // An explicit preferred width, or NaN when absent.
     preferredWidth: Float = Float.NaN,
-    // A horizontal stretch weight, or NaN to keep the builtin zero.
+    // A horizontal stretch weight, or NaN to keep the builtin one.
     horizontalStretch: Float = Float.NaN,
     // A percent width, or NaN when absent.
     widthPercent: Float = Float.NaN,
 ): LayoutInfo {
     // What: `info` starts from the builtin's constant empty layout info.
-    // Why: Slint's compiler lists Rectangle with preferred 0 and stretch 0 before source constraints merge on top.
+    // Why: Slint 1.19.1's Rectangle has constant layout info preferred 0 and stretch 1, before source constraints merge on top.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -36,7 +36,7 @@ fun rectangleInfoH(
     var max = Float.POSITIVE_INFINITY
     var minPercent = 0f
     var maxPercent = 100f
-    var stretch = 0f
+    var stretch = 1f
     if (!width.isNaN()) {
         // A fixed width sets all three absolute bounds to that length.
         min = width
@@ -78,7 +78,7 @@ fun rectangleInfoV(
     maxHeight: Float = Float.NaN,
     // An explicit preferred height, or NaN when absent.
     preferredHeight: Float = Float.NaN,
-    // A vertical stretch weight, or NaN to keep the builtin zero.
+    // A vertical stretch weight, or NaN to keep the builtin one.
     verticalStretch: Float = Float.NaN,
     // A percent height, or NaN when absent.
     heightPercent: Float = Float.NaN,
@@ -88,7 +88,7 @@ fun rectangleInfoV(
     var max = Float.POSITIVE_INFINITY
     var minPercent = 0f
     var maxPercent = 100f
-    var stretch = 0f
+    var stretch = 1f
     if (!height.isNaN()) {
         min = height
         preferred = height
