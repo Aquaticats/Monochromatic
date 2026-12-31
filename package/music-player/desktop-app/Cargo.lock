@@ -784,7 +784,7 @@ dependencies = [
 [[package]]
 name = "const-field-offset"
 version = "0.2.1"
-source = "git+https://github.com/Aquaticat/slint?rev=4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546#4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546"
+source = "git+https://github.com/Aquaticat/slint?rev=2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c#2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c"
 dependencies = [
  "const-field-offset-macro",
  "field-offset",
@@ -793,7 +793,7 @@ dependencies = [
 [[package]]
 name = "const-field-offset-macro"
 version = "0.2.1"
-source = "git+https://github.com/Aquaticat/slint?rev=4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546#4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546"
+source = "git+https://github.com/Aquaticat/slint?rev=2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c#2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c"
 dependencies = [
  "quote",
  "syn 3.0.12",
@@ -1843,7 +1843,7 @@ dependencies = [
 [[package]]
 name = "i-slint-backend-android-activity"
 version = "1.20.0"
-source = "git+https://github.com/Aquaticat/slint?rev=4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546#4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546"
+source = "git+https://github.com/Aquaticat/slint?rev=2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c#2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c"
 dependencies = [
  "android-build",
  "i-slint-common",
@@ -1856,7 +1856,7 @@ dependencies = [
 [[package]]
 name = "i-slint-backend-linuxkms"
 version = "1.20.0"
-source = "git+https://github.com/Aquaticat/slint?rev=4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546#4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546"
+source = "git+https://github.com/Aquaticat/slint?rev=2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c#2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c"
 dependencies = [
  "bytemuck",
  "calloop",
@@ -1883,7 +1883,7 @@ dependencies = [
 [[package]]
 name = "i-slint-backend-qt"
 version = "1.20.0"
-source = "git+https://github.com/Aquaticat/slint?rev=4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546#4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546"
+source = "git+https://github.com/Aquaticat/slint?rev=2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c#2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c"
 dependencies = [
  "const-field-offset",
  "i-slint-common",
@@ -1895,7 +1895,7 @@ dependencies = [
 [[package]]
 name = "i-slint-backend-selector"
 version = "1.20.0"
-source = "git+https://github.com/Aquaticat/slint?rev=4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546#4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546"
+source = "git+https://github.com/Aquaticat/slint?rev=2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c#2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c"
 dependencies = [
  "cfg_aliases",
  "i-slint-backend-android-activity",
@@ -1913,7 +1913,7 @@ dependencies = [
 [[package]]
 name = "i-slint-backend-testing"
 version = "1.20.0"
-source = "git+https://github.com/Aquaticat/slint?rev=4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546#4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546"
+source = "git+https://github.com/Aquaticat/slint?rev=2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c#2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c"
 dependencies = [
  "cfg_aliases",
  "i-slint-common",
@@ -1925,7 +1925,7 @@ dependencies = [
 [[package]]
 name = "i-slint-backend-winit"
 version = "1.20.0"
-source = "git+https://github.com/Aquaticat/slint?rev=4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546#4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546"
+source = "git+https://github.com/Aquaticat/slint?rev=2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c#2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c"
 dependencies = [
  "accesskit",
  "arboard",
@@ -1974,7 +1974,7 @@ dependencies = [
 [[package]]
 name = "i-slint-common"
 version = "1.20.0"
-source = "git+https://github.com/Aquaticat/slint?rev=4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546#4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546"
+source = "git+https://github.com/Aquaticat/slint?rev=2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c#2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c"
 dependencies = [
  "derive_more",
  "euclid",
@@ -1993,7 +1993,7 @@ dependencies = [
 [[package]]
 name = "i-slint-compiler"
 version = "1.20.0"
-source = "git+https://github.com/Aquaticat/slint?rev=4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546#4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546"
+source = "git+https://github.com/Aquaticat/slint?rev=2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c#2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c"
 dependencies = [
  "annotate-snippets 0.12.18",
  "by_address",
@@ -2032,7 +2032,7 @@ dependencies = [
 [[package]]
 name = "i-slint-core"
 version = "1.20.0"
-source = "git+https://github.com/Aquaticat/slint?rev=4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546#4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546"
+source = "git+https://github.com/Aquaticat/slint?rev=2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c#2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c"
 dependencies = [
  "accesskit",
  "async-channel",
@@ -2086,7 +2086,7 @@ dependencies = [
 [[package]]
 name = "i-slint-core-macros"
 version = "1.20.0"
-source = "git+https://github.com/Aquaticat/slint?rev=4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546#4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546"
+source = "git+https://github.com/Aquaticat/slint?rev=2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c#2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c"
 dependencies = [
  "quote",
  "serde_json",
@@ -2096,7 +2096,7 @@ dependencies = [
 [[package]]
 name = "i-slint-renderer-femtovg"
 version = "1.20.0"
-source = "git+https://github.com/Aquaticat/slint?rev=4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546#4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546"
+source = "git+https://github.com/Aquaticat/slint?rev=2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c#2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c"
 dependencies = [
  "const-field-offset",
  "femtovg",
@@ -2115,7 +2115,7 @@ dependencies = [
 [[package]]
 name = "i-slint-renderer-skia"
 version = "1.20.0"
-source = "git+https://github.com/Aquaticat/slint?rev=4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546#4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546"
+source = "git+https://github.com/Aquaticat/slint?rev=2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c#2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c"
 dependencies = [
  "bytemuck",
  "cfg_aliases",
@@ -2149,7 +2149,7 @@ dependencies = [
 [[package]]
 name = "i-slint-renderer-software"
 version = "1.20.0"
-source = "git+https://github.com/Aquaticat/slint?rev=4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546#4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546"
+source = "git+https://github.com/Aquaticat/slint?rev=2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c#2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c"
 dependencies = [
  "bytemuck",
  "clru",
@@ -4903,7 +4903,7 @@ checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 [[package]]
 name = "slint"
 version = "1.20.0"
-source = "git+https://github.com/Aquaticat/slint?rev=4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546#4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546"
+source = "git+https://github.com/Aquaticat/slint?rev=2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c#2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c"
 dependencies = [
  "const-field-offset",
  "i-slint-backend-linuxkms",
@@ -4922,7 +4922,7 @@ dependencies = [
 [[package]]
 name = "slint-build"
 version = "1.20.0"
-source = "git+https://github.com/Aquaticat/slint?rev=4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546#4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546"
+source = "git+https://github.com/Aquaticat/slint?rev=2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c#2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c"
 dependencies = [
  "derive_more",
  "fontique",
@@ -4933,7 +4933,7 @@ dependencies = [
 [[package]]
 name = "slint-macros"
 version = "1.20.0"
-source = "git+https://github.com/Aquaticat/slint?rev=4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546#4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546"
+source = "git+https://github.com/Aquaticat/slint?rev=2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c#2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c"
 dependencies = [
  "i-slint-compiler",
  "proc-macro2",
@@ -5854,7 +5854,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 [[package]]
 name = "vtable"
 version = "0.5.2"
-source = "git+https://github.com/Aquaticat/slint?rev=4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546#4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546"
+source = "git+https://github.com/Aquaticat/slint?rev=2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c#2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c"
 dependencies = [
  "const-field-offset",
  "portable-atomic",
@@ -5865,7 +5865,7 @@ dependencies = [
 [[package]]
 name = "vtable-macro"
 version = "0.5.2"
-source = "git+https://github.com/Aquaticat/slint?rev=4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546#4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546"
+source = "git+https://github.com/Aquaticat/slint?rev=2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c#2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c"
 dependencies = [
  "proc-macro2",
  "quote",
