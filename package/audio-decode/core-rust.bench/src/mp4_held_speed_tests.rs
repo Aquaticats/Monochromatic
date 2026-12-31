@@ -19,7 +19,17 @@ fn held_and_fragmented_mp4_keep_the_samples_and_meet_player_speed() {
     let fragments = SEGMENTS.get_or_init(|| return fixture::fragmented(SONG));
     let mut failures = Vec::new();
     check("held ALAC", SONG, Access::Held, &mut failures);
-    check("held fragmented ALAC", fragments, Access::Held, &mut failures);
-    check("fragmented ALAC", fragments, Access::Complete, &mut failures);
+    check(
+        "held fragmented ALAC",
+        fragments,
+        Access::Held,
+        &mut failures,
+    );
+    check(
+        "fragmented ALAC",
+        fragments,
+        Access::Complete,
+        &mut failures,
+    );
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
