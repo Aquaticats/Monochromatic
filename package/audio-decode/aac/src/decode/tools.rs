@@ -1,27 +1,65 @@
 //! Spectral tools applied between dequantisation and synthesis:
-//! M/S and
-//! intensity stereo,
+//! M/S and intensity stereo,
 //! TNS (synthesis filter,
 //! and the analysis form LTP needs),
 //! AAC-Main backward-adaptive prediction,
 //! and channel coupling.
 
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use super::channel::{
     ChannelData,
     Ics,
     Tns,
 };
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use crate::codebook::{
     INTENSITY_HCB,
     INTENSITY_HCB2,
     NOISE_HCB,
 };
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use crate::ics::WindowSequence;
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use crate::tables_ext::AAC_PRED_SFB_MAX;
 
 /// M/S (§4.6.8.1).
-/// Bands where either channel is noise or intensity are left
-/// alone:
+/// Bands where either channel is noise or intensity are left alone:
 /// M/S on a PNS band signals noise correlation,
 /// not a rotation.
 pub fn apply_ms(
@@ -60,8 +98,7 @@ pub fn apply_ms(
 }
 
 /// Intensity stereo (§4.6.8.2.3):
-/// `R = ±2^(-pos/4)·L` on the right channel's
-/// intensity bands;
+/// `R = ±2^(-pos/4)·L` on the right channel's intensity bands;
 /// the sign flips for `INTENSITY_HCB2` and again under M/S.
 pub fn apply_is(
     ics1: &Ics,
@@ -105,8 +142,7 @@ pub fn apply_is(
 
 /// TNS (§4.6.9.3).
 /// `decode = true` runs the all-pole synthesis filter;
-/// `false`
-/// the moving-average analysis filter LTP applies to its prediction.
+/// `false` the moving-average analysis filter LTP applies to its prediction.
 pub fn apply_tns(
     coef: &mut [f32],
     tns: &Tns,
@@ -170,19 +206,96 @@ pub fn apply_tns(
 }
 
 /// One backward-adaptive lattice predictor (§4.6.7),
-/// with the reference's
-/// 16-bit-mantissa float rounding so prediction is bit-reproducible.
+/// with the reference's 16-bit-mantissa float rounding so prediction is bit-reproducible.
 #[derive(Clone, Copy)]
 pub struct PredState {
+    /// What:
+    ///     a field of `r0`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     r0: f32,
+    /// What:
+    ///     a field of `r1`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     r1: f32,
+    /// What:
+    ///     a field of `cor0`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     cor0: f32,
+    /// What:
+    ///     a field of `cor1`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     cor1: f32,
+    /// What:
+    ///     a field of `var0`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     var0: f32,
+    /// What:
+    ///     a field of `var1`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     var1: f32,
 }
 
+/// What:
+///     the methods grouped on the type named on this `impl` line.
+/// Why:
+///     grouping methods on one type keeps its state and its operations together.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class C { /* methods */ }
+/// ```
 impl Default for PredState {
+    /// What:
+    ///     a function of this module.
+    /// Why:
+    ///     another function here calls it for its step of decoding.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function name(...) { /* ... */ }
+    /// ```
     fn default() -> Self {
         return Self {
             r0: 0.0,
@@ -195,20 +308,56 @@ impl Default for PredState {
     }
 }
 
+/// What:
+///     a function of this module.
+/// Why:
+///     another function here calls it for its step of decoding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function name(...) { /* ... */ }
+/// ```
 #[inline]
 fn flt16_round(x: f32) -> f32 {
     return f32::from_bits((x.to_bits().wrapping_add(0x0000_8000)) & 0xFFFF_0000);
 }
+/// What:
+///     a function of this module.
+/// Why:
+///     another function here calls it for its step of decoding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function name(...) { /* ... */ }
+/// ```
 #[inline]
 fn flt16_even(x: f32) -> f32 {
     let i = x.to_bits();
     return f32::from_bits(i.wrapping_add(0x0000_7FFF).wrapping_add(i & 1) & 0xFFFF_0000);
 }
+/// What:
+///     a function of this module.
+/// Why:
+///     another function here calls it for its step of decoding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function name(...) { /* ... */ }
+/// ```
 #[inline]
 fn flt16_trunc(x: f32) -> f32 {
     return f32::from_bits(x.to_bits() & 0xFFFF_0000);
 }
 
+/// What:
+///     a function of this module.
+/// Why:
+///     another function here calls it for its step of decoding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function name(...) { /* ... */ }
+/// ```
 #[inline]
 fn predict(
     ps: &mut PredState,
@@ -292,8 +441,35 @@ pub struct Coupling {
     pub gains: Vec<Vec<f32>>,
 }
 
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub const BEFORE_TNS: u8 = 0;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub const BETWEEN_TNS_AND_IMDCT: u8 = 1;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub const AFTER_IMDCT: u8 = 3;
 
 /// Dependent coupling:

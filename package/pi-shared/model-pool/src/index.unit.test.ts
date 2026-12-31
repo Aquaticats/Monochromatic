@@ -15,6 +15,7 @@ import {
   FLEX_10_TIER_SUFFIX,
   FLEX_LANE_SUFFIX,
   NEURALWATT_DEEPSEEK_STANDARD_MODEL,
+  OPENROUTER_EMBER_MODEL,
   plainFlexIdOf,
   type PooledModel,
   runsOnAFlexLane,
@@ -26,6 +27,14 @@ import {
  Model id the flex cases hang a suffix on.
  */
 const A_MODEL = 'a-model';
+
+/**
+ Ember's routes, in the order the list ends with them.
+ */
+const EMBER_ROUTES: readonly PooledModel[] = [
+  VERCEL_AI_GATEWAY_EMBER_MODEL,
+  OPENROUTER_EMBER_MODEL,
+];
 
 /**
  One model as a command line names it, unique to its provider.
@@ -62,12 +71,12 @@ await describe({
       },
     },),
     it({
-      name: 'names Ember last after every plan member',
+      name: 'names Ember last after every plan member, through Vercel and then through OpenRouter',
       fn: async function emberLast() {
-        expect(WRITER_AND_REVIEWER_MODELS.at(-1,),).toEqual(VERCEL_AI_GATEWAY_EMBER_MODEL,);
+        expect(WRITER_AND_REVIEWER_MODELS.slice(-EMBER_ROUTES.length,),).toEqual(EMBER_ROUTES,);
         expect(WRITER_AND_REVIEWER_MODELS.filter(function isEmber(model,) {
-          return model === VERCEL_AI_GATEWAY_EMBER_MODEL;
-        },),).toHaveLength(1,);
+          return EMBER_ROUTES.includes(model,);
+        },),).toHaveLength(EMBER_ROUTES.length,);
       },
     },),
   ],
