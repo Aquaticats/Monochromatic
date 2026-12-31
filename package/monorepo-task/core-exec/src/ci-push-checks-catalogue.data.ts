@@ -811,7 +811,11 @@ const MVM_CLI_UNIT_TESTS_UNDER_NODE_CHECKS: readonly PushCheck[] = [
     platform: 'linux',
     job: 'mvm-cli-unit-tests-under-node',
     marker: `${MARKER_MASTHEAD}-mvm-cli-unit-tests-under-node-v1`,
-    reads: ['package/mvm/cli/',],
+    reads: [
+      'package/mvm/cli/',
+      'package/desktop-notification/c-library/',
+      'package/desktop-notification/core-rust/',
+    ],
     wholeTree: false,
     alwaysRun: false,
     nightly: true,
