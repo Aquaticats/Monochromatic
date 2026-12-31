@@ -801,7 +801,7 @@ run_shell_command(
 adhoc_tool(
     name="test",
     runnable="//:cargo",
-    args=["nextest", "run", "--release", "--all-features", "--filterset", "not test(/how_fast_/)"],
+    args=["nextest", "run", "--release", "--all-features", "--filterset", "not binary(/^how_fast_/)"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -863,13 +863,13 @@ adhoc_tool(
 )
 
 # task //package/chromapm/cli:test:speed
-# Runs the package's speed tests; the ordinary test task excludes them with the same test(/how_fast_/) filter.
+# Runs the package's speed tests; the ordinary test task excludes them with the same binary(/^how_fast_/) filter.
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="test.speed",
     runnable="//:cargo",
-    args=["nextest", "run", "--release", "--all-features", "--filterset", "test(/how_fast_/)"],
+    args=["nextest", "run", "--release", "--all-features", "--filterset", "binary(/^how_fast_/)"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",

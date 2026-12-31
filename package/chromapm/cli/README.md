@@ -6145,7 +6145,7 @@ which compares a launcher start against the same program started directly
 and an in-sync `install --frozen-lockfile` against the same binary printing its version.
 Each test takes turns with its control and holds the ratio to a bound written beside its measurement,
 so it measures the program rather than a loaded computer.
-The ordinary `test` task excludes the same `test(/how_fast_/)` filter that `test.speed` selects.
+The ordinary `test` task excludes the same `binary(/^how_fast_/)` filter that `test.speed` selects.
 
 `format:rust` lays the crate's Rust out as the root `rustfmt.toml` says,
 and `pants --no-pantsd run //package/chromapm/cli:format.rust -- --check` prints every file it would rewrite,
