@@ -663,7 +663,6 @@ fn run_the_task_for(
     // In TS you'd write (pseudocode):
     // ```ts
     // command.env('HOME', home).env('XDG_RUNTIME_DIR', runtime).env('PATH', path)
-    //   .env('CARGO_SHADOW_PUSH_CHECK', task === PUSH_CHECK_TASK ? '1' : '0')
     //   .env('CARGO_SHADOW_TEST_TASK_STANDIN', state).env('CARGO_SHADOW_TEST_TASK_CALLS', calls)
     //   .env('CARGO_SHADOW_TEST_TASK_MANAGER_CALLS', managerCalls).envDelete('DBUS_SESSION_BUS_ADDRESS');
     // ```
@@ -680,14 +679,6 @@ fn run_the_task_for(
         command.env_remove("DBUS_SESSION_BUS_ADDRESS");
         command.env_remove("CARGO_SHADOW_TESTS_OWN_RUNTIME");
     }
-    command.env(
-        "CARGO_SHADOW_PUSH_CHECK",
-        if task == "//package/cargo-shadow/cli:test:push-check" {
-            "1"
-        } else {
-            "0"
-        },
-    );
     command.env("PATH", &path);
     command.env("CARGO_SHADOW_TEST_TASK_STANDIN", state);
     command.env("CARGO_SHADOW_TEST_TASK_CALLS", &calls);
@@ -1027,29 +1018,28 @@ fn a_run_that_failed_keeps_the_failure_status() {
 }
 
 /// What:
-/// `fn the_push_check_task_accepts_a_degraded_run_only_after_naming_its_tests()` drives the arm where this host cannot
+/// `fn the_push_check_task_ends_red_when_it_left_a_test_out()` drives the arm where this host cannot
 /// give the tests a delegated control group and the push-check task ran.
 /// Why:
-/// Pants maps any nonzero task status to its own failure status,
-/// so the push-check task reports success for a degraded run whose own ending is 69,
-/// after printing every test it left out and its reason.
+/// The machine of the push checks gives every test what it needs.
+/// On 2026-12-31 a change took the user manager away from 172 tests,
+/// and the check stayed green because the task accepted that ending.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// it('reports status 0 for the push-check task on a degraded run', () => { const ran = runTheTaskFor(PUSH_CHECK_TASK, 'left-out'); assertTheEnding(ran, 0); expect(ran.stderr).toContain('2 tests will not run here'); });
+/// it('ends 69 for the push-check task on a degraded run', () => { const ran = runTheTaskFor(PUSH_CHECK_TASK, 'left-out'); assertTheEnding(ran, TESTS_LEFT_OUT_STATUS); expect(ran.stderr).toContain('2 tests will not run here'); });
 /// ```
 #[test]
-fn the_push_check_task_accepts_a_degraded_run_only_after_naming_its_tests() {
+fn the_push_check_task_ends_red_when_it_left_a_test_out() {
     let ran: Ran = run_the_task_for(
         "//package/cargo-shadow/cli:test:push-check",
         "left-out",
         false,
     );
-    assert_the_ending(&ran, 0);
+    assert_the_ending(&ran, TESTS_LEFT_OUT_STATUS);
     assert!(
-        ran.stderr.contains("2 tests will not run here")
-            && ran.stderr.contains("the push-check task accepts"),
-        "the push-check task did not name the tests it left out and say it accepted them; the run wrote:\n{}",
+        ran.stderr.contains("2 tests will not run here"),
+        "the push-check task did not name the tests it left out; the run wrote:\n{}",
         ran.stderr
     );
 }
@@ -1057,7 +1047,7 @@ fn the_push_check_task_accepts_a_degraded_run_only_after_naming_its_tests() {
 /// What:
 /// `fn the_push_check_task_keeps_a_failed_test_status()` drives the push-check task where one test that ran failed.
 /// Why:
-/// Accepting the left-out ending must never turn a failed test into success.
+/// A failed test beside a left-out one must keep the status of a failed test.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

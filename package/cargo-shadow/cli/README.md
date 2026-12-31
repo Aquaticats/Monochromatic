@@ -5359,8 +5359,7 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
   so running any of them alone does nothing.
   The last is the manual measurement `the_listing_of_a_scope_with_this_many_threads_takes`,
   which starts thousands of threads and is run by hand.
-  The push-check task also sets `CARGO_SHADOW_PUSH_CHECK=1`,
-  and nextest runs with `--success-output=final`,
+  In the push-check task nextest runs with `--success-output=final`,
   so a control whose schedule the runner cannot build fails with the line `cargo-shadow tests: not run [<name>]: <reason>`,
   which the task reads to leave that test out of its totals and count it skipped for the stated reason;
   the task collects that line only from a test nextest reports as failed,
@@ -5391,8 +5390,10 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
   that program starts `pants --no-pantsd export-codegen //package/cargo-shadow/cli:test.push-check` in the transient
   service,
   and that task and `test` both run `bin/test-suite.ts`,
-  and `test:push-check` reports status 0 after printing every left-out test and its reason,
-  while a test that ran and failed still ends 100 and the task's own error still ends 1.
+  and both end 69 when a test was left out:
+  the machine of the push checks gives every test what it needs,
+  so the check is red when one stops running there.
+  A test that ran and failed ends 100 and the task's own error ends 1.
 
 [cargo-fetch]: https://doc.rust-lang.org/cargo/commands/cargo-fetch.html#:~:text=generate%20the%20lock%20file%20before%20fetching
 [pnpm-build]: https://pnpm.io/settings/build

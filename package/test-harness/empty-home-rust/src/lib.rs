@@ -166,6 +166,23 @@ const SOCKET_PATH_LIMIT: usize = 107;
 const SOCKET_NAME_ROOM: usize = 6;
 
 /// What:
+///  Each variable that leads to the session of the person,
+///  and the variable that keeps its real value for this process and its children.
+///  Their sibling is one record of both,
+///  which would need a separator no path can hold.
+/// Why:
+///  A test that asks the service manager of the session gets both back with `reach_the_real_session`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SESSION_VARIABLES = [['XDG_RUNTIME_DIR', 'MONOCHROMATIC_REAL_RUNTIME_DIR'], ['DBUS_SESSION_BUS_ADDRESS', 'MONOCHROMATIC_REAL_SESSION_BUS']];
+/// ```
+const SESSION_VARIABLES: [(&str, &str); 2] = [
+    ("XDG_RUNTIME_DIR", "MONOCHROMATIC_REAL_RUNTIME_DIR"),
+    ("DBUS_SESSION_BUS_ADDRESS", "MONOCHROMATIC_REAL_SESSION_BUS"),
+];
+
+/// What:
 ///  The digits of the short base used for the fresh root's name:
 ///  digits,
 ///  lowercase letters and uppercase letters.
@@ -1263,6 +1280,18 @@ extern "C" fn isolate_environment() {
         // process.env.MONOCHROMATIC_REAL_HOME = realHome;
         // ```
         env::set_var(GUARD_VARIABLE, real_home.as_os_str());
+        // What: `SESSION_VARIABLES` loops over each session variable and the variable that keeps its real value.
+        // Why:  the next steps take both away, and `reach_the_real_session` gives them back to a test that asks.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const [name, record] of SESSION_VARIABLES) if (process.env[name] !== undefined) process.env[record] = process.env[name];
+        // ```
+        for (variable, record) in SESSION_VARIABLES {
+            if let Some(value) = env::var_os(variable) {
+                env::set_var(record, value);
+            }
+        }
         // What: `FRESH_VARIABLES` loops over each fresh variable and its folder under the root.
         // Why:  HOME, USERPROFILE, each XDG folder and each temporary folder must name an empty folder.
         //
@@ -1335,6 +1364,51 @@ extern "C" fn isolate_environment() {
                 // ```
                 let real_folder: PathBuf = real_home.join(folder_name);
                 env::set_var(variable, real_folder);
+            }
+        }
+    }
+}
+
+/// What:
+///  `pub fn reach_the_real_session()` gives this process the `XDG_RUNTIME_DIR` and the session bus it was started with.
+///  Its sibling is a function that only names the folder,
+///  which would not help a test whose own code reads the variables.
+/// Why:
+///  A test that asks the service manager of the session finds none in the empty runtime folder,
+///  and a test that says so and is left out makes a run green that checked less.
+///  Call it first in such a test,
+///  before the test starts a thread.
+///  A child process started after it inherits the session.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function reachTheRealSession(): void { for (const [name, record] of SESSION_VARIABLES) process.env[name] = process.env[record]; }
+/// ```
+pub fn reach_the_real_session() {
+    // What: an absent guard variable says that nothing was isolated, as in a `--list` run.
+    // Why:  the variables then still hold the real values, and no record of them exists.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (process.env.MONOCHROMATIC_REAL_HOME === undefined) return;
+    // ```
+    if env::var_os(GUARD_VARIABLE).is_none() {
+        return;
+    }
+    for (variable, record) in SESSION_VARIABLES {
+        // What: `env::var_os(record)` is the value from before the isolation, or nothing when there was none.
+        // Why:  a session without a bus address must stay without one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const recorded = process.env[record];
+        // ```
+        let recorded: Option<std::ffi::OsString> = env::var_os(record);
+        // SAFETY: the caller is a test that has started no thread yet, and nextest runs each test in a process of its own.
+        unsafe {
+            match recorded {
+                Some(value) => env::set_var(variable, value),
+                None => env::remove_var(variable),
             }
         }
     }
