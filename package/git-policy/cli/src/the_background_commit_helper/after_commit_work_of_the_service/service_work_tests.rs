@@ -3473,7 +3473,7 @@ fn an_old_snapshot_ahead_record_ends_as_upkeep() {
             .lock()
             .expect("the control's own list")
             .as_slice(),
-        [repo.worktree.clone()],
+        std::slice::from_ref(&repo.worktree),
         "the old record runs the upkeep step the drain has for a kind with no step of its own"
     );
     assert_eq!(
