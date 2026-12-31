@@ -273,17 +273,17 @@ fn wait_for<T>(
 fn wait_ready(session: &Session) -> Result<()> {
     wait_for(session, "the control socket", || {
         match ask(session, "ping") {
-            Ok(reply) if reply == "ok" => Ok(Some(())),
-            _ => Ok(None),
+            Ok(reply) if reply == "ok" => return Ok(Some(())),
+            _ => return Ok(None),
         }
     })?;
     wait_for(session, "the hosted window", || {
         let listing = ask(session, "windows")?;
-        Ok(if listing.starts_with("ok 1") {
+        return Ok(if listing.starts_with("ok 1") {
             Some(())
         } else {
             None
-        })
+        });
     })?;
     return Ok(());
 }
@@ -399,23 +399,23 @@ fn exercise_composition(
     wait_ready(&session)?;
     wait_for(&session, "the client to enable text input", || {
         if session_log(&session).contains("ENTER") {
-            Ok(Some(()))
+            return Ok(Some(()));
         } else {
-            Ok(None)
+            return Ok(None);
         }
     })?;
     wait_for(
         &session,
         "the input method to grab the keyboard",
         || match ime_field(&session, "enabled")? {
-            Some(value) if value == "yes" => Ok(Some(())),
-            _ => Ok(None),
+            Some(value) if value == "yes" => return Ok(Some(())),
+            _ => return Ok(None),
         },
     )?;
     let before_path = session.runtime.join("b.png");
-    let reply = ask(&session, &format!("screenshot {}", before_path.display()))?;
-    if reply != "ok" {
-        bail!("screenshot before typing answered {reply}");
+    let before_reply = ask(&session, &format!("screenshot {}", before_path.display()))?;
+    if before_reply != "ok" {
+        bail!("screenshot before typing answered {before_reply}");
     }
     let before = image::open(&before_path).context("opening the before screenshot")?;
     if scale == 1.0 {
@@ -425,15 +425,15 @@ fn exercise_composition(
         }
     }
 
-    let reply = ask(&session, "type nihao")?;
-    if reply != "ok" {
-        bail!("type nihao answered {reply}");
+    let type_reply = ask(&session, "type nihao")?;
+    if type_reply != "ok" {
+        bail!("type nihao answered {type_reply}");
     }
     let preedit = wait_for(&session, "the unfinished preedit text", || match ime_field(
         &session, "preedit",
     )? {
-        Some(value) if !value.is_empty() && value != "n%6Fne" => Ok(Some(value)),
-        _ => Ok(None),
+        Some(value) if !value.is_empty() && value != "n%6Fne" => return Ok(Some(value)),
+        _ => return Ok(None),
     })?;
     let stripped: String = preedit
         .to_ascii_lowercase()
@@ -445,8 +445,8 @@ fn exercise_composition(
     }
     let caret = wait_for(&session, "the caret rectangle", || {
         match ime_field(&session, "caret")? {
-            Some(value) if value != "none" => Ok(Some(value)),
-            _ => Ok(None),
+            Some(value) if value != "none" => return Ok(Some(value)),
+            _ => return Ok(None),
         }
     })?;
     if caret != "100,104,2,24" {
@@ -454,8 +454,8 @@ fn exercise_composition(
     }
     let candidate = wait_for(&session, "the candidate window", || {
         match ime_field(&session, "candidate")? {
-            Some(value) if value != "none" => Ok(Some(value)),
-            _ => Ok(None),
+            Some(value) if value != "none" => return Ok(Some(value)),
+            _ => return Ok(None),
         }
     })?;
     let candidate_rect = parse_rectangle(&candidate)?;
@@ -468,8 +468,8 @@ fn exercise_composition(
     }
     let during_path = session.runtime.join("d.png");
     wait_for(&session, "the candidate and preedit to draw", || {
-        let reply = ask(&session, &format!("screenshot {}", during_path.display()))?;
-        if reply != "ok" {
+        let during_reply = ask(&session, &format!("screenshot {}", during_path.display()))?;
+        if during_reply != "ok" {
             return Ok(None);
         }
         let during = match image::open(&during_path) {
@@ -484,23 +484,23 @@ fn exercise_composition(
         }
         return Ok(None);
     })?;
-    let reply = ask(&session, "key space")?;
-    if reply != "ok" {
-        bail!("key space answered {reply}");
+    let key_reply = ask(&session, "key space")?;
+    if key_reply != "ok" {
+        bail!("key space answered {key_reply}");
     }
     if let Some(expected) = expected_commit {
         let marker = format!("COMMIT {expected}");
         wait_for(&session, "the committed text in the client", || {
             if session_log(&session).contains(&marker) {
-                Ok(Some(()))
+                return Ok(Some(()));
             } else {
-                Ok(None)
+                return Ok(None);
             }
         })?;
         let committed = wait_for(&session, "the committed text in ime", || {
             match ime_field(&session, "last-committed")? {
-                Some(value) if value == NIHAO_ENCODED => Ok(Some(value)),
-                _ => Ok(None),
+                Some(value) if value == NIHAO_ENCODED => return Ok(Some(value)),
+                _ => return Ok(None),
             }
         })?;
         if committed != NIHAO_ENCODED {
@@ -509,15 +509,15 @@ fn exercise_composition(
     } else {
         wait_for(&session, "the committed text in the client", || {
             if session_log(&session).contains("COMMIT ") {
-                Ok(Some(()))
+                return Ok(Some(()));
             } else {
-                Ok(None)
+                return Ok(None);
             }
         })?;
         wait_for(&session, "the committed text in ime", || {
             match ime_field(&session, "last-committed")? {
-                Some(value) if !value.is_empty() => Ok(Some(value)),
-                _ => Ok(None),
+                Some(value) if !value.is_empty() => return Ok(Some(value)),
+                _ => return Ok(None),
             }
         })?;
     }
@@ -527,8 +527,8 @@ fn exercise_composition(
     }
     let after_path = session.runtime.join("a.png");
     wait_for(&session, "the committed text to draw", || {
-        let reply = ask(&session, &format!("screenshot {}", after_path.display()))?;
-        if reply != "ok" {
+        let after_reply = ask(&session, &format!("screenshot {}", after_path.display()))?;
+        if after_reply != "ok" {
             return Ok(None);
         }
         let after = match image::open(&after_path) {
@@ -572,32 +572,32 @@ fn gtk4_entry_receives_the_committed_text() -> Result<()> {
     wait_ready(&session)?;
     wait_for(&session, "the GTK entry to appear", || {
         if session_log(&session).contains("TEXT ") {
-            Ok(Some(()))
+            return Ok(Some(()));
         } else {
-            Ok(None)
+            return Ok(None);
         }
     })?;
-    let reply = ask(&session, "type nihao")?;
-    if reply != "ok" {
-        bail!("type nihao answered {reply}");
+    let gtk_type_reply = ask(&session, "type nihao")?;
+    if gtk_type_reply != "ok" {
+        bail!("type nihao answered {gtk_type_reply}");
     }
     wait_for(
         &session,
         "the GTK entry to show preedit",
         || match ime_field(&session, "preedit")? {
-            Some(value) if !value.is_empty() => Ok(Some(())),
-            _ => Ok(None),
+            Some(value) if !value.is_empty() => return Ok(Some(())),
+            _ => return Ok(None),
         },
     )?;
-    let reply = ask(&session, "key space")?;
-    if reply != "ok" {
-        bail!("key space answered {reply}");
+    let gtk_space_reply = ask(&session, "key space")?;
+    if gtk_space_reply != "ok" {
+        bail!("key space answered {gtk_space_reply}");
     }
     wait_for(&session, "the GTK entry to show 你好", || {
         if session_log(&session).contains("TEXT 你好") {
-            Ok(Some(()))
+            return Ok(Some(()));
         } else {
-            Ok(None)
+            return Ok(None);
         }
     })?;
     return Ok(());
