@@ -104,6 +104,16 @@ Name a host with `--host <ssh-alias>`;
 where only one host offers the backend,
 `--host` can be left out.
 A host that does not answer names that host within a bounded moment and lets the other places list.
+Before a call connects,
+mvm asks every address of the host's name for a plain TCP connection at the same time,
+and hands `ssh` the first that stands with `-o HostName=<address>` and `-o HostKeyAlias=<alias>`,
+so the account's known host key still counts.
+An alias whose SSH configuration names `ProxyJump` or `ProxyCommand` is asked as before.
+While no address stands,
+mvm asks the name again within the call's bound,
+with the IPv4-only answer beside the all-address one,
+because a name can give only dead addresses on one look and a living one on the next.
+mvm says that a host may be asleep only when none of its addresses answered.
 `list` names only machines whose note stands in `mvm`'s own folder on the host,
 with the computer that wrote the note;
 each note is a file of its own in the `notes/` folder there,
