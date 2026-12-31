@@ -141,96 +141,36 @@ impl super::Decoder {
                 && std_rows.len() == rows.len()
                 && same_element_types(&std_rows, &rows)
             {
-                // What: `tagged` is the new row list, pre-sized with `rows.len()` slots.
-                // Why: Each discovered row needs its position replaced while its element and tag stay.
+                // What: `std_rows.iter().zip(&rows).map(adopt_standard_position).collect()`
+                // walks both row lists in lockstep, calls the named function
+                // `adopt_standard_position` for each pair and collects the returned rows into
+                // one `Vec<Tag>`.
+                // Why: Collecting from `map` lets the compiler size the vector once and keeps the
+                // per-row conversion in a straight-line loop without a heap push per row, the
+                // same shape the upstream decoder uses; no closure is needed because the function
+                // path names the operation.
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // const tagged: Tag[] = [];
+                // return Array.from(stdRows, (standard, i) => adoptStandardPosition([standard, rows[i]]));
                 // ```
-                let mut tagged = Vec::with_capacity(rows.len());
-                // What: `for (standard, discovered) in std_rows.iter().zip(&rows)` pairs each
-                // standard row with the matching discovered row.
-                // Why: The standard gives the speaker position; the discovered row gives the
-                // stream's actual element type and tag.
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // for (let i = 0; i < rows.length; i++) { const standard = stdRows[i], discovered = rows[i]; ... }
-                // ```
-                for (standard, discovered) in std_rows.iter().zip(&rows) {
-                    // What: `tagged.push(Tag { syn_ele: discovered.syn_ele, id: discovered.id, pos: standard.pos })`
-                    // copies the discovered element type and tag but takes the standard speaker group.
-                    // Why: The layout needs the stream's own tags for routing and the standard's
-                    // positions for channel order.
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // tagged.push({ syn_ele: discovered.syn_ele, id: discovered.id, pos: standard.pos });
-                    // ```
-                    tagged.push(Tag {
-                        syn_ele: discovered.syn_ele,
-                        id: discovered.id,
-                        pos: standard.pos,
-                    });
-                }
-                // What: `return tagged;` hands back the positioned rows and ends the search.
-                // Why: The first matching standard configuration is the discovered layout.
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // return tagged;
-                // ```
-                return tagged;
+                return std_rows
+                    .iter()
+                    .zip(&rows)
+                    .map(adopt_standard_position)
+                    .collect();
             }
         }
-        // What: `placed` is the fallback row list for a sequence that matched no standard config.
-        // Why: Even without a known speaker map, LFE and coupling elements have their own
-        // speaker groups; everything else is placed in the front group.
+        // What: `rows.into_iter().map(place_discovered_row).collect()` consumes the discovered
+        // rows, calls the named function `place_discovered_row` for each and collects the
+        // positioned rows.
+        // Why: This is the fallback for a sequence that matched no standard config:
+        // LFE rows become `POS_LFE`, coupling rows `POS_CC`, and everything else `POS_FRONT`.
+        // `map`/`collect` avoids a `push` loop; the function path carries all the logic.
         // In TS you'd write (pseudocode):
         // ```ts
-        // const placed: Tag[] = [];
+        // return Array.from(rows, placeDiscoveredRow);
         // ```
-        let mut placed = Vec::with_capacity(rows.len());
-        // What: `for row in rows` consumes each discovered row by value.
-        // Why: It is moved into a new positioned row below, so no clone of the tag is needed.
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // for (const row of rows) { ... }
-        // ```
-        for row in rows {
-            // What: `pos` chooses the speaker group from the element type:
-            // LFE becomes `POS_LFE`, CCE becomes `POS_CC`,
-            // and any SCE/CPE stays `POS_FRONT`.
-            // Why: A low-frequency or coupling channel cannot be treated as a front speaker;
-            // everything else has no information to place it elsewhere.
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const pos = row.syn_ele === TYPE_LFE ? POS_LFE : row.syn_ele === TYPE_CCE ? POS_CC : POS_FRONT;
-            // ```
-            let pos = if row.syn_ele == TYPE_LFE {
-                layout::POS_LFE
-            } else if row.syn_ele == TYPE_CCE {
-                layout::POS_CC
-            } else {
-                layout::POS_FRONT
-            };
-            // What: `placed.push(Tag { syn_ele: row.syn_ele, id: row.id, pos })` writes the
-            // row with its chosen group.
-            // Why: `OutputConfig::configure` needs one row per element with a speaker group.
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // placed.push({ syn_ele: row.syn_ele, id: row.id, pos });
-            // ```
-            placed.push(Tag {
-                syn_ele: row.syn_ele,
-                id: row.id,
-                pos,
-            });
-        }
-        // What: `return placed;` hands back the fallback positioned rows.
-        // Why: Layout discovery has finished and setup can now build output channels.
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return placed;
-        // ```
-        return placed;
+        return rows.into_iter().map(place_discovered_row).collect();
     }
 
     /// What:
@@ -854,6 +794,84 @@ impl super::Decoder {
         // ```
         return self.instance(t as u8, i as u8);
     }
+}
+
+/// What:
+///     `adopt_standard_position` makes one row that takes the element type and tag from the
+///     discovered row and the speaker position from the standard layout row.
+/// Why:
+///     `discovered_layout` uses it through `.map(adopt_standard_position)` so the conversion
+///     is a named function path rather than a closure or a `push` loop.
+///     The argument is one `(&Tag, &Tag)` pair borrowed from the two lists,
+///     and `Tag` is `Copy`,
+///     so the new row owns its three bytes without cloning any heap data.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // function adoptStandardPosition([standard, discovered]: [Tag, Tag]): Tag {
+/// //   return { syn_ele: discovered.syn_ele, id: discovered.id, pos: standard.pos };
+/// // }
+/// ```
+fn adopt_standard_position(standard_and_discovered: (&Tag, &Tag)) -> Tag {
+    // What: `(standard, discovered)` destructures the borrowed pair into the two row references.
+    // Why: The standard row supplies the speaker group and the discovered row the stream's tag.
+    // Gotcha: `&Tag` is a borrowed reference, not an owned copy; the fields are read through it.
+    let (standard, discovered) = standard_and_discovered;
+    // What: `return Tag { syn_ele: discovered.syn_ele, id: discovered.id, pos: standard.pos };`
+    // builds the positioned row and returns it to `map`.
+    // Why: The layout needs the stream's own element type and tag with the standard's position.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { syn_ele: discovered.syn_ele, id: discovered.id, pos: standard.pos };
+    // ```
+    return Tag {
+        syn_ele: discovered.syn_ele,
+        id: discovered.id,
+        pos: standard.pos,
+    };
+}
+
+/// What:
+///     `place_discovered_row` turns one discovered row into a positioned row by its element type:
+///     an LFE row gets `POS_LFE`,
+///     a CCE row `POS_CC`,
+///     and an SCE or CPE row stays `POS_FRONT`.
+/// Why:
+///     `discovered_layout` uses it through `.map(place_discovered_row)` when no standard configuration matches,
+///     so the fallback is a named function path without a closure or a `push` loop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // function placeDiscoveredRow(row: Tag): Tag {
+/// //   const pos = row.syn_ele === TYPE_LFE ? POS_LFE : row.syn_ele === TYPE_CCE ? POS_CC : POS_FRONT;
+/// //   return { syn_ele: row.syn_ele, id: row.id, pos };
+/// // }
+/// ```
+fn place_discovered_row(row: Tag) -> Tag {
+    // What: `pos` chooses the speaker group from the element type: LFE, coupling, or front.
+    // Why: A low-frequency or coupling channel cannot be treated as a front speaker.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pos = row.syn_ele === TYPE_LFE ? POS_LFE : row.syn_ele === TYPE_CCE ? POS_CC : POS_FRONT;
+    // ```
+    let pos = if row.syn_ele == TYPE_LFE {
+        layout::POS_LFE
+    } else if row.syn_ele == TYPE_CCE {
+        layout::POS_CC
+    } else {
+        layout::POS_FRONT
+    };
+    // What: `return Tag { syn_ele: row.syn_ele, id: row.id, pos };` builds and returns the row.
+    // Why: `OutputConfig::configure` needs one row per element with its chosen speaker group.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { syn_ele: row.syn_ele, id: row.id, pos };
+    // ```
+    return Tag {
+        syn_ele: row.syn_ele,
+        id: row.id,
+        pos,
+    };
 }
 
 /// What:
