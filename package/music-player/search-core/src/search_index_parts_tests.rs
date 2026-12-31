@@ -191,8 +191,6 @@ fn parts_search_finds_words_after_signs_and_keeps_apostrophes_inside_words() {
     let names: Vec<String> = vec![
         "Rock&Roll.flac".to_string(),
         "One+Two.flac".to_string(),
-        "Don't.flac".to_string(),
-        "Don\u{2019}t.flac".to_string(),
     ];
     let parts: SearchIndexParts = SearchIndexParts::new(1);
     assert!(parts.append(1, 0, prepare_batch(&names)));
@@ -207,8 +205,14 @@ fn parts_search_finds_words_after_signs_and_keeps_apostrophes_inside_words() {
         };
         assert_eq!(result_names, expected, "parts search {query:?}");
     }
+    let apostrophe_names: Vec<String> = vec![
+        "Don't.flac".to_string(),
+        "Don\u{2019}t.flac".to_string(),
+    ];
+    let apostrophe_parts: SearchIndexParts = SearchIndexParts::new(1);
+    assert!(apostrophe_parts.append(1, 0, prepare_batch(&apostrophe_names)));
     assert_eq!(
-        parts.search("t"),
+        apostrophe_parts.search("t"),
         SearchState::NoMatch("t".to_string()),
         "an apostrophe keeps the word whole"
     );
