@@ -17,3 +17,8 @@ pub mod matroska_block;
 // In TypeScript, `export * as flac from "./flac"`, likewise for wave.
 pub mod flac;
 pub mod wave;
+
+// What: Publish the stateful Opus packet decoder.
+// Why: Both apps use the same floating-point decoding and reset policy.
+// In TypeScript, `export * as opus from "./opus"`.
+pub mod opus;

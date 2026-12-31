@@ -29,3 +29,10 @@ The port uses the version 3 or later option.
 The [LGPL](LICENSES/LGPL-3.0-or-later.txt) and [GPL](LICENSES/GPL-3.0-or-later.txt) texts accompany the port.
 There is no warranty,
 including any implied warranty of merchantability or fitness for a particular purpose.
+
+## Opus
+
+The packet decoder uses the standalone Rust implementation from `oxideav-opus`.
+Copyright (c) 2026 Karpelès Lab Inc.
+The [MIT licence and copyright notice](LICENSES/oxideav-opus-MIT.txt) accompany the library.
+The test suite uses the `opus` bindings to Xiph's C decoder as a reference.
