@@ -237,6 +237,33 @@ struct Packet {
 }
 
 /// What:
+///     The `impl Packet` block holds what a packet can answer about itself.
+/// Why:
+///     The seek compares packets by where they end,
+///     and a method with a name can be handed to a library search as it is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // methods on Packet
+/// ```
+impl Packet {
+    /// What:
+    ///     `end` returns the number of the first audible frame after this packet.
+    ///     `&self` lends the packet for reading only,
+    ///     and `u64::from(self.frames)` widens the `u32` count so that it can be added to the `u64` position.
+    /// Why:
+    ///     A frame belongs to the first packet that ends after it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// end(): bigint { return this.start + BigInt(this.frames); }
+    /// ```
+    fn end(&self) -> u64 {
+        return self.start + u64::from(self.frames);
+    }
+}
+
+/// What:
 ///     `Playback<R>` is one primed Vorbis track over a caller-owned byte source `R`.
 ///     It keeps the shared Ogg page reader,
 ///     the decoder,

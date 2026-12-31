@@ -329,23 +329,22 @@ impl Index {
         const LIMIT: usize = WINDOW as usize / size_of::<(u64, Mark)>();
         if self.marks.len() >= LIMIT {
             // What:
-            //     `retain` walks the map in place and keeps the entries for which the function answers `true`.
-            //     `|_, _| { ... }` is a function without a name that ignores the key and the value it is given,
-            //     and changes `keep`, a variable outside itself, on every call.
+            //     `std::mem::take(&mut self.marks)` moves the whole map out and leaves an empty one in its place.
+            //     `into_iter()` hands out its entries in order of their keys and frees the old map as it goes,
+            //     `step_by(2)` lets the first through and then every second one,
+            //     and `collect()` builds the new map from them.
             // Why:
             //     Every other mark goes, so the kept ones stay evenly spread over the whole track
             //     while a jump has at most twice as far to read on.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // let keep = false;
-            // for (const at of marks.keys()) { keep = !keep; if (!keep) marks.delete(at); }
+            // this.marks = new Map([...this.marks].filter((_, index) => index % 2 === 0));
             // ```
-            let mut keep = false;
-            self.marks.retain(|_, _| {
-                keep = !keep;
-                return keep;
-            });
+            self.marks = std::mem::take(&mut self.marks)
+                .into_iter()
+                .step_by(2)
+                .collect();
             // Doubling the spacing halves the checkpoints while keeping coverage across the whole track.
             self.stride = self.stride.saturating_mul(2);
         }
