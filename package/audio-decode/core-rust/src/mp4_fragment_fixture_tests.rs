@@ -1,5 +1,4 @@
-//! Package existing ALAC packets as deterministic fragmented MP4 without an
-//! encoder.
+//! Package existing ALAC or AAC packets as fragmented MP4 without an encoder.
 //! Both reader tests and the speed comparison use this same media.
 //! The layout follows FFmpeg n9.1's empty_moov + default_base_moof output.
 //! Retain the known media duration so the previous player can also seek.
