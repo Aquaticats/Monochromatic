@@ -2,7 +2,7 @@
 
 /**
  The Oxlint package check of `.github/workflows/push-checks.yml`: the packages the check chooser selected, each linted
- once by its Oxlint wrapper for every Oxlint task its `BUILD` file declares.
+ once by its Oxlint wrapper for every Oxlint task its `BUILD` file declares, as many at once as the machine has processors.
 
  The selection and the task runs are `ci-push-checks-oxlint-packages.ts` beside this file; this entry reads the plan's
  `SINCE` range and `PACKAGES` list, which the workflow gives the step as environment variables, writes the state token the
@@ -15,6 +15,9 @@
  ```
  */
 
+import { availableParallelism, } from 'node:os';
+
+import { buildInOneCall, } from './ci-push-checks-oxlint-builds.ts';
 import { oxlintChangedPackages, } from './ci-push-checks-oxlint-packages.ts';
 import {
   PANTS_PROGRAM,
@@ -88,12 +91,28 @@ async function runOxlintCheck(): Promise<void> {
    */
   const partToken = shardTokenOf({ shard, },);
   /**
+   How many packages are linted at once, one for each processor: one lint uses a single processor for most of its time, and
+   the largest of eight measured on 2026-12-31 held 1.5 GB.
+   */
+  const atOnce = availableParallelism();
+  /**
    The status the check ended with.
    */
   const status = await oxlintChangedPackages({
     since,
     cwd: process.cwd(),
     prepare: buildOxlintConfig,
+    atOnce,
+    buildTogether: async function buildAllOfThem({
+      folders,
+      cwd,
+    },): Promise<readonly string[]> {
+      return await buildInOneCall({
+        folders,
+        cwd,
+        atOnce,
+      },);
+    },
     shard,
     ...(PACKAGES === undefined ? {} : { packages: PACKAGES, }),
     onRecord: async function writeState({ redPackages, },): Promise<void> {

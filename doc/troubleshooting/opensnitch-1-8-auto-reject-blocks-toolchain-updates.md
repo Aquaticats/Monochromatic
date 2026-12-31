@@ -410,3 +410,41 @@ and other programs in a scratch folder.
 
 A new test or program of this repository that needs the real network is added to this pattern by name
 before an agent is sent to run it.
+
+## Stray rules removed at 2026-12-31T13:13:30-05:00
+
+The owner asked:
+"Remove stray opensnitch rules."
+**Written by Claude**:
+what counts as stray.
+
+A rule was removed when all of these held:
+
+- It was an answer saved from a prompt (`allow-always-simple-*`) for one exact path.
+- Nothing existed at that path.
+- The path cannot come back in ordinary use:
+  a finished agent scratch folder,
+  a random folder in `/tmp`,
+  a build output with a hash or version in its path,
+  or a program its package has since renamed.
+
+A missing path alone does not make a rule stray.
+These were kept:
+
+- Paths inside containers,
+  which the host does not have:
+  `/opt/rust-nightly/bin/cargo` and `/usr/local/bin/file-enforcer` come from images this repository builds,
+  `/usr/bin/python3.13` may come from one,
+  and `/app/...` is how a Flatpak sees itself.
+- `~/.cache/Shelly/ivpn-ui/src/.nvm/versions/node/v22.12.0/bin/node`,
+  which the `ivpn-ui` package recreates each time it is built.
+- Rules that hold a bare name (`beam`,
+  `node-MainThread`,
+  `pi`,
+  `ssh`) where a path is expected.
+- Rules written by hand,
+  and answers about games that are not installed now.
+
+Each file was read first,
+and its SHA-256 was checked again right before `rm`.
+The daemon logged `Rule deleted` for every one and kept its process ID.
