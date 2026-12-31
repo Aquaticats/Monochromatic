@@ -51,6 +51,7 @@ use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_work
 };
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::{
     RelinkEntry,
+    RelinkProof,
     SearchPathOfTheAdd,
 };
 /// Import what the commit service is asked to fill,
@@ -307,6 +308,8 @@ impl TheProgramsOwnPartOfARepair for TheRepairServedByThisProgram {
                 root: request.destination.to_path_buf(),
                 search_path,
                 tools: named,
+                // Every worktree an add creates is a linked worktree, proved by its pointer and registration.
+                proof: RelinkProof::LinkedWorktree,
             };
             return match hand_over_the_record(request, &entry, steps).await {
                 Told::Taken {

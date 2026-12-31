@@ -38,7 +38,9 @@ import {
   createAsksEachPlaceInTurnBackend,
   createProviderRecordStore,
   describeAskOrder,
+  defaultHostPlaces,
   GcloudCreateFailureError,
+  hostPlacesOfChain,
   IncompleteListingError,
   NO_PROVIDER_RECORD,
   notifyOwnerAllFull,
@@ -1555,6 +1557,44 @@ await describe({
 },);
 
 //endregion Beam refusals and overflow
+
+//region Hosts of the account
+
+await describe({
+  name: hostPlacesOfChain.name,
+  children: [
+    it({
+      name: 'asks no host of the account for a chain of given providers or run-commit ports',
+      fn: async () => {
+        await using world = await buildWorld();
+        /**
+         Providers as a test hands them.
+         */
+        const providers = {
+          aws: world.aws.backend,
+          beam: world.beam.backend,
+          'beam-container': world.beamContainer.backend,
+          gcloud: world.gcloud.backend,
+          'gcloud-run': world.gcloudRun.backend,
+          libvirt: world.local.backend,
+          podman: world.podman.backend,
+        };
+        expect(await hostPlacesOfChain({ providers, },).places(),).toEqual([],);
+        expect(await hostPlacesOfChain({ runCommitPorts: new Map(), },).places(),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'asks the hosts of the account for the chain a person uses, and given hosts always',
+      fn: async () => {
+        expect(hostPlacesOfChain({},),).toBe(defaultHostPlaces,);
+        expect(hostPlacesOfChain({ hostPlaces: defaultHostPlaces, runCommitPorts: new Map(), },),)
+          .toBe(defaultHostPlaces,);
+      },
+    },),
+  ],
+},);
+
+//endregion Hosts of the account
 
 //region All-full notification and records
 

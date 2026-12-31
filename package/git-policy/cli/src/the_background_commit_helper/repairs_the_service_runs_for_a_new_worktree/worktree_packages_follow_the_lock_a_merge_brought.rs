@@ -6,9 +6,10 @@
 //!  so checks there ran against packages older than the lock and a generated dependency file went stale.
 //!  The add already hands a new worktree's relink to the commit service;
 //!  a merge that changed the lock does the same for the worktree it merged into,
+//!  whether that is a linked worktree or the main checkout,
 //!  and says the service will bring its packages up to the lock while a service holds the record or leaves it queued,
 //!  and names the manual command to have them at once if it has not brought them yet,
-//!  or the manual command alone when no service can take the record or the checkout is the main worktree.
+//!  or the manual command alone when no service can take the record.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -87,6 +88,7 @@ use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_work
 /// ```
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::{
     RelinkEntry,
+    RelinkProof,
     SearchPathOfTheAdd,
 };
 /// Import the one diagnostic log this crate writes.
@@ -178,6 +180,19 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 /// import { isInsideTheWorktree } from './package_repair_touches_only_its_own_worktree';
 /// ```
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_touches_only_its_own_worktree::is_inside_the_worktree;
+/// Import the identity a filesystem path names now without following its final link.
+/// What:
+///     `path_identity` answers the device,
+///     inode and birth time of the entry at a path.
+/// Why:
+///     The main checkout's record carries the identities of the checkout and repository it proved,
+///     so the service can refuse a replacement directory at either path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pathIdentity } from './worktree_add_binding_registration_path';
+/// ```
+use crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_add_binding_registration_path::path_identity;
 /// Import owned operating-system text for Git arguments.
 /// What:
 ///     `OsString` is the owned byte-preserving form of one argument and `OsStr` is its borrowed form.
@@ -340,19 +355,43 @@ fn tell(text: &str) {
 }
 
 /// What:
+///  Tell the person this merge left the installed packages possibly stale and name the command that updates them.
+/// Why:
+///  A worktree shape whose proof this release cannot carry is answered plainly rather than queued as work the service
+///  would decline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function tellStale(root, manual) { tell(`monochromatic-git-policy-cli: this merge changed pnpm-lock.yaml, so the packages installed in ${root} may be stale; run ${manual} to bring them up to date.\n`); }
+/// ```
+fn tell_stale(
+    root: &Path,
+    manual: &str,
+) {
+    tell(
+        format!(
+            "monochromatic-git-policy-cli: this merge changed {LOCKFILE}, so the packages installed in {} may be stale; run {manual} to bring them up to date.\n",
+            root.display()
+        )
+        .as_str(),
+    );
+}
+
+/// What:
 ///  Hand one merged worktree's package relink to the commit service when the merge moved its lock,
 ///  or say plainly that its packages are stale and the command that brings them up to date.
 /// Why:
 ///   Issue 7043:
-///  a worktree made before a lock change kept its old `node_modules` after merging `main`.
-///  A linked worktree takes the same relink record ending as a new one;
+///  a worktree made before a lock change kept its old `node_modules` after merging `main`,
+///  and issue 7376:
+///  the same merge in the main checkout left its packages stale.
+///  A linked worktree and the main checkout take the same relink record ending as a new one,
+///  each carrying the proof of the worktree shape it is;
 ///  while a service holds the record or leaves it queued after reading the wake,
 ///  the merge says the service will bring the packages up to the lock,
 ///  where its record shows that it has,
 ///  and the command to have them at once if it has not;
-///  only a merge no service can take,
-///  or one in the main checkout whose `.git` directory is no linked registration,
-///  prints the manual command instead of starting a tool inside the merge.
+///  only a merge no service can take prints the manual command instead of starting a tool inside the merge.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -362,8 +401,7 @@ fn tell(text: &str) {
 ///   if (!exists(root + '/pnpm-lock.yaml') || !isDirInside(root, root + '/node_modules')) return;
 ///   const now = headOf(context, identity); if (!now || now === window.before) return;
 ///   if (!lockChanged(context, root, window.before, now)) return;
-///   if (identity.kind !== 'linked-worktree') { tell(staleLine(root)); return; }
-///   try { const record = handOverToTheService(entryFor(root)); tell(queuedLine(root, record)); }
+///   try { const record = handOverToTheService(entryFor(root, proofOf(identity))); tell(queuedLine(root, record)); }
 ///   catch (notTaken) { tell(staleLine(root, notTaken.reason)); }
 /// }
 /// ```
@@ -452,24 +490,6 @@ pub(crate) fn packages_follow_the_lock_a_merge_brought(
     // const manual = manualCommand(root);
     // ```
     let manual: String = manual_command(root.as_path());
-    // What: whether this worktree is a linked one the relink record's registration proof accepts.
-    // Why:  the main checkout's `.git` is a directory rather than a pointer, so its record would be skipped and its packages left stale;
-    //  telling its person plainly is the truthful answer there.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (identity.kind !== 'linked-worktree') { tell(staleNotice(root, manual)); return; }
-    // ```
-    if !matches!(identity, WorktreeIdentity::LinkedWorktree { .. }) {
-        tell(
-            format!(
-                "monochromatic-git-policy-cli: this merge changed {LOCKFILE}, so the packages installed in {} may be stale; run {manual} to bring them up to date.\n",
-                root.display()
-            )
-            .as_str(),
-        );
-        return;
-    }
     // What: the repository's common Git directory, which owns the service queue the record is written into.
     // Why:  a record is filed beside the common directory, so a linked worktree cannot use its own administrative directory.
     //
@@ -479,6 +499,59 @@ pub(crate) fn packages_follow_the_lock_a_merge_brought(
     // ```
     let Some(common): Option<PathBuf> = common_directory(identity) else {
         return;
+    };
+    // What: which worktree proof the record carries, from the shape Git reported for this worktree.
+    // Why:  a linked worktree is proved by its pointer and registration,
+    //  while the main checkout is proved by the identities of its own directory and its `.git` directory;
+    //  a main checkout reached through a separate Git directory has no `.git` folder to prove, so today's manual line stays.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let proof: RelinkProof;
+    // if (identity.kind === 'linked-worktree') proof = 'linked-worktree';
+    // else if (identity.kind === 'main-worktree' && commonDir === join(identity.worktreeRoot, '.git') && isDirectory(join(identity.worktreeRoot, '.git'))) {
+    //   const checkout = identityOf(identity.worktreeRoot); const repository = identityOf(commonDir);
+    //   if (!checkout || !repository) { tellStale(root, manual); return; }
+    //   proof = { kind: 'main-checkout', checkout, repository };
+    // } else { tellStale(root, manual); return; }
+    // ```
+    let proof: RelinkProof = match identity {
+        WorktreeIdentity::LinkedWorktree {
+            ..
+        } => RelinkProof::LinkedWorktree,
+        WorktreeIdentity::MainWorktree {
+            worktree_root,
+            ..
+        } => {
+            let main_git: PathBuf = worktree_root.join(".git");
+            let main_git_is_a_directory: bool = match std::fs::symlink_metadata(main_git.as_path())
+            {
+                Ok(metadata) => metadata.is_dir(),
+                Err(_) => false,
+            };
+            if main_git.as_path() != common.as_path() || !main_git_is_a_directory {
+                tell_stale(root.as_path(), manual.as_str());
+                return;
+            }
+            let (Some(checkout_identity), Some(repository_identity)) = (
+                path_identity(root.as_path()),
+                path_identity(common.as_path()),
+            ) else {
+                tell_stale(root.as_path(), manual.as_str());
+                return;
+            };
+            RelinkProof::MainCheckout {
+                checkout: checkout_identity,
+                repository: repository_identity,
+            }
+        }
+        WorktreeIdentity::BareRepository {
+            ..
+        }
+        | WorktreeIdentity::OutsideWorktree => {
+            tell_stale(root.as_path(), manual.as_str());
+            return;
+        }
     };
     // What: the environment whose search path the service's pnpm must use.
     // Why:  the service runs in another session and its own path may hold no pnpm or another one.
@@ -500,16 +573,17 @@ pub(crate) fn packages_follow_the_lock_a_merge_brought(
         Some(path) => SearchPathOfTheAdd::Set(path.clone()),
     };
     // What: the one relink record this merge asks the service for.
-    // Why:  pnpm alone installs the packages the lock names, and the record names the worktree it serves.
+    // Why:  pnpm alone installs the packages the lock names, and the record names the worktree it serves and how the service proves it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const entry = { root, searchPath, tools: ['pnpm'] };
+    // const entry = { root, searchPath, tools: ['pnpm'], proof };
     // ```
     let entry: RelinkEntry = RelinkEntry {
         root: root.clone(),
         search_path,
         tools: vec![RelinkTool::Pnpm],
+        proof,
     };
     // What: the record a service holds or left queued, or why no service can take it.
     // Why:  the merge reports which happened without failing or starting pnpm inside itself.
