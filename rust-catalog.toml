@@ -37,7 +37,7 @@ trustPolicyExclude = [
     "turboshake@0.7.1",
     "zeroize_derive@1.5.0",
     # Approved on 2026-12-31. The library was handed over to the diesel project; the published files equal its signed commit.
-    # See doc/decision/owner-answers-of-2026-12-31-on-three-releases-and-the-library-sqlstate.md.
+    # See doc/decision/owner-answers-of-2026-12-31-on-three-releases-the-library-sqlstate-file-watches-and-pi-sessions.md.
     "sqlstate@0.2.0",
 ]
 trustPolicyExcludePrune = true

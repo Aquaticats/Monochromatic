@@ -1,6 +1,6 @@
-# The owner's answers of 2026-12-31 on three releases and the library sqlstate
+# The owner's answers of 2026-12-31 on three releases, the library sqlstate, file watches and Pi sessions
 
-**Written by Claude** from the owner's answers in the question tool on 2026-12-31 at 02:39 -05:00.
+**Written by Claude** from the owner's answers in the question tool on 2026-12-31 at 02:39 and 02:43 -05:00.
 The quoted words are the options the owner picked.
 
 ## cargo-shadow 0.1.5-alpha.74
@@ -51,3 +51,26 @@ None of our programs uses it directly:
 and `jsonschema` 0.68.0 needs that version.
 The owner accepted that `diesel` then stands in our lock files.
 Any other version of `sqlstate` is judged anew.
+
+## The number of file watches for containers
+
+> Set it back now (Recommended)
+
+A trial of the music player had set the number to 0 on 2026-12-28 for all Podman containers of this computer.
+It was set back to 2147483647 on 2026-12-31 at 02:43 -05:00,
+and a watch in a container worked right after.
+The number of the computer outside containers was never changed.
+[Why all containers share the number](../troubleshooting/rootless-podman-containers-share-the-limits-in-proc-sys-user.md).
+
+## Limits for a Pi session started by hand
+
+> Build nothing,
+> close the issue
+
+This ends the plan of 2026-08-29
+([the plan](../planning/pi-resource-limited-execution.md),
+[issue 470](https://github.com/Aquaticats/Monochromatic/issues/470)).
+The Pi runs that agents start keep their limits for memory,
+processors and time.
+A Pi started by hand in a terminal has none:
+the owner chose this knowing that such a session can use up the memory.
