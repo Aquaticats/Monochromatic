@@ -111,7 +111,7 @@ private fun rowCrossExtent(
     for (index in cells.indices) {
         val cell = cells[index]
         val hInfo = applyOverrides(cell.infoH(Float.NaN), true, cell)
-        val hBounds = effectiveBounds(hInfo, innerMain)
+        val hBounds = flexEffectiveBounds(hInfo, innerMain)
         mainSizes[index] = if (atMin) {
             hBounds.first
         } else {
@@ -178,7 +178,7 @@ private fun columnCrossExtent(
         val preferredWidth = hInfo.preferred.coerceIn(hInfo.min, hMax)
         crossSizes[index] = if (atMin) hInfo.min else preferredWidth
         val vInfo = applyOverrides(cell.infoV(preferredWidth), false, cell)
-        val vBounds = effectiveBounds(vInfo, Float.NaN)
+        val vBounds = flexEffectiveBounds(vInfo, Float.NaN)
         mainSizes[index] = if (atMin) {
             vBounds.first
         } else {
@@ -332,7 +332,7 @@ fun flexboxInfoV(
         }
         val infos = cells.map { cell ->
             val hInfo = applyOverrides(cell.infoH(Float.NaN), true, cell)
-            val hBounds = effectiveBounds(hInfo, innerWidth)
+            val hBounds = flexEffectiveBounds(hInfo, innerWidth)
             val preferredWidth = hInfo.preferred.coerceIn(hBounds.first, hBounds.second)
             val cellWidth = if (
                 containerCross == CrossAxisAlignment.Stretch &&
@@ -397,7 +397,7 @@ fun flexboxInfoV(
     var stretchSum = 0f
     for (cell in cells) {
         val hInfo = applyOverrides(cell.infoH(Float.NaN), true, cell)
-        val hBounds = effectiveBounds(hInfo, innerWidth)
+        val hBounds = flexEffectiveBounds(hInfo, innerWidth)
         val main = hInfo.preferred.coerceIn(hBounds.first, hBounds.second)
         val vInfo = applyOverrides(cell.infoV(main), false, cell)
         stretchSum += vInfo.stretch
