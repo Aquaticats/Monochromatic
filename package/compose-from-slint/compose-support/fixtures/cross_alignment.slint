@@ -1,0 +1,28 @@
+// Numeric case: a row stretches, centers and end-aligns a 30px cell on its cross axis.
+export component CrossAlignment inherits Window {
+    width: 200px;
+    height: 300px;
+    background: white;
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+        spacing: 0px;
+        alignment: start;
+        row1 := HorizontalLayout {
+            width: 100%;
+            height: 100px;
+            stretchCell := Rectangle { width: 30px; preferred-height: 30px; background: #FF0000; }
+        }
+        row2 := HorizontalLayout {
+            width: 100%;
+            height: 100px;
+            cross-axis-alignment: center;
+            centerCell := Rectangle { width: 30px; preferred-height: 30px; background: #00FF00; }
+        }
+        row3 := HorizontalLayout {
+            width: 100%;
+            height: 100px;
+            endCell := Rectangle { width: 30px; preferred-height: 30px; cross-axis-self-alignment: end; background: #0000FF; }
+        }
+    }
+}

@@ -1,0 +1,60 @@
+// Numeric case: all six main-axis alignments place two cells in a row.
+export component AlignmentMain inherits Window {
+    width: 200px;
+    height: 300px;
+    background: white;
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+        spacing: 0px;
+        alignment: start;
+        rowStart := HorizontalLayout {
+            width: 100%;
+            height: 40px;
+            spacing: 10px;
+            alignment: start;
+            startA := Rectangle { width: 20px; height: 20px; background: #FF0000; }
+            startB := Rectangle { width: 20px; height: 20px; background: #00FF00; }
+        }
+        rowCenter := HorizontalLayout {
+            width: 100%;
+            height: 40px;
+            spacing: 10px;
+            alignment: center;
+            centerA := Rectangle { width: 20px; height: 20px; background: #FF0000; }
+            centerB := Rectangle { width: 20px; height: 20px; background: #00FF00; }
+        }
+        rowEnd := HorizontalLayout {
+            width: 100%;
+            height: 40px;
+            spacing: 10px;
+            alignment: end;
+            endA := Rectangle { width: 20px; height: 20px; background: #FF0000; }
+            endB := Rectangle { width: 20px; height: 20px; background: #00FF00; }
+        }
+        rowBetween := HorizontalLayout {
+            width: 100%;
+            height: 40px;
+            spacing: 10px;
+            alignment: space-between;
+            betweenA := Rectangle { width: 20px; height: 20px; background: #FF0000; }
+            betweenB := Rectangle { width: 20px; height: 20px; background: #00FF00; }
+        }
+        rowAround := HorizontalLayout {
+            width: 100%;
+            height: 40px;
+            spacing: 10px;
+            alignment: space-around;
+            aroundA := Rectangle { width: 20px; height: 20px; background: #FF0000; }
+            aroundB := Rectangle { width: 20px; height: 20px; background: #00FF00; }
+        }
+        rowEvenly := HorizontalLayout {
+            width: 100%;
+            height: 40px;
+            spacing: 10px;
+            alignment: space-evenly;
+            evenlyA := Rectangle { width: 20px; height: 20px; background: #FF0000; }
+            evenlyB := Rectangle { width: 20px; height: 20px; background: #00FF00; }
+        }
+    }
+}
