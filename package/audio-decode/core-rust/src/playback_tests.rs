@@ -147,7 +147,8 @@ fn mp4_preserves_codec_history_on_held_and_complete_input() {
         "ticks.he-aac-v2.m4a",
     ] {
         let bytes = std::fs::read(base.join(name)).expect("MP4");
-        let Opened::Ready(mut held) = Opened::open(Cursor::new(&bytes), Access::Held).expect("held")
+        let Opened::Ready(mut held) =
+            Opened::open(Cursor::new(&bytes), Access::Held).expect("held")
         else {
             panic!("held MP4 was not claimed: {name}");
         };
