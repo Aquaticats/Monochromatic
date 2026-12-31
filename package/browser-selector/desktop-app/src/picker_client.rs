@@ -239,6 +239,23 @@ fn main() -> ExitCode {
         println!("Usage: monochromatic-browser-selector URL-or-file");
         return ExitCode::SUCCESS;
     }
+    // What:     `.first()` is the first element as an `Option`; `.map(OsString::as_os_str)` lends the text inside;
+    //           `Some(OsStr::new("--version"))` is "there is a value and it is those bytes".
+    // Why:      The version is printed here, without a server or a picker on its own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (argumentsGiven[0] === '--version') { console.log(`${name} ${version}`); return 0; }
+    // ```
+    if arguments.first().map(OsString::as_os_str) == Some(std::ffi::OsStr::new("--version")) {
+        // `println!` prints a line on standard output; `env!("CARGO_PKG_VERSION")` is the package's version,
+        // read while the program is compiled; the `!` marks a macro, code that writes code.
+        println!(
+            "monochromatic-browser-selector {}",
+            env!("CARGO_PKG_VERSION")
+        );
+        return ExitCode::SUCCESS;
+    }
     // What:     `let Err(reason) = ... else { ... };` takes the words out of a failure, or runs the block for a
     //           success. `&arguments` lends the list.
     // Why:      A success is the end of the work.

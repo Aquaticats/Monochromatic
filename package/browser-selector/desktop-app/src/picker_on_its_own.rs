@@ -109,6 +109,23 @@ pub fn run(arguments: Vec<OsString>) -> anyhow::Result<()> {
         println!("Usage: monochromatic-browser-selector URL-or-file");
         return Ok(());
     }
+    // What:     `.as_deref()` lends the text inside the `Option`; `OsStr::new("--version")` views the fixed text as
+    //           operating system text.
+    // Why:      The version is printed without opening a window.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (first === '--version') { console.log(`${name} ${version}`); return; }
+    // ```
+    if first.as_deref() == Some(OsStr::new("--version")) {
+        // `println!` prints a line on standard output; `env!("CARGO_PKG_VERSION")` is the package's version,
+        // read while the program is compiled.
+        println!(
+            "monochromatic-browser-selector {}",
+            env!("CARGO_PKG_VERSION")
+        );
+        return Ok(());
+    }
 
     // What:     The portal's answer is read first, then Slint's context (its global state) is made or reused and
     //           given the scheme. `.map_err(|error| ...)` turns Slint's error into `anyhow`'s, with the arrow
