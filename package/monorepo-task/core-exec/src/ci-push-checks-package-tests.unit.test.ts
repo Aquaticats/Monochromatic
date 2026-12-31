@@ -1248,6 +1248,24 @@ await describe({
           },
         },),
         it({
+          name: 'finds the wrapper of the compiler a target starts by the path of its file',
+          fn: async () => {
+            expect(typeCheckTargetOf({
+              folder: 'package/a/app',
+              targets: targetsIn(
+                'adhoc_tool(\n    name="lint.types",\n    runnable="//:node",\n    args=[\n'
+                  + '        "../../monorepo-task/core-exec/src/tsrs-filter.ts",\n        "--noEmit",\n    ],\n)\n',
+              ),
+            },),).toStrictEqual({
+              present: true,
+              value: {
+                name: 'lint.types',
+                printsWhatItWrote: true,
+              },
+            },);
+          },
+        },),
+        it({
           name: 'runs the target of the TypeScript part where lint.types also compiles Rust, and none for a Rust package',
           fn: async () => {
             /**
