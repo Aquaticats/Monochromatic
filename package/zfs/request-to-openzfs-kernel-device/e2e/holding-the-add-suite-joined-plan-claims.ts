@@ -339,10 +339,12 @@ async function workflowCacheShape(): Promise<boolean> {
     return line.startsWith('zfs-restart-cargo-',);
   },);
   /**
-   Every key line that names neither cache.
+   Every key line that names neither cache nor the stored repository copy.
    */
   const otherKeys = keyLines.filter(function otherKey(line: string,): boolean {
-    return (!line.startsWith('zfs-module-',)) && (!line.startsWith('zfs-restart-cargo-',));
+    return (!line.startsWith('zfs-module-',))
+      && (!line.startsWith('zfs-restart-cargo-',))
+      && (!line.startsWith('stored-repository-',));
   },);
   /**
    The first module key line, used to check every module key names the module cache version.
