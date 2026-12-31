@@ -102,7 +102,7 @@ private class ListedCursor(
 
     override fun getString(column: Int): String = value(column)?.toString() ?: ""
 
-    override fun getShort(column: Int): Short = numberIn(column).toShort()
+    override fun getShort(column: Int): Short = numberIn(column).toInt().toShort()
 
     override fun getInt(column: Int): Int = numberIn(column).toInt()
 
