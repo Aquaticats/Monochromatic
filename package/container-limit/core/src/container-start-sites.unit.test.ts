@@ -503,6 +503,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/zfs/request-to-openzfs-kernel-device/e2e/the-zfs-add-tests-build-check-stands.ts',
     // The generic cell command runner takes the program and arguments from its caller, which bounds them.
     'package/test-harness/core-matrix/src/running-one-cell-command.ts',
+    // Names the folder an image build keeps its temporary files in; it starts no program.
+    'package/test-harness/core-matrix/src/image-build-temporary-folder.ts',
   ].map((path,) => ({ path, role: 'reads' as const, }),),
   // The Rust sources that name the tool. `podman-shadow lean`'s real Podman is the one place a Rust program runs it:
   // it runs `info`, `images`, `ps`, `rmi`, `volume ls`, `volume rm` and the `rm` and `inspect` of one thing through a

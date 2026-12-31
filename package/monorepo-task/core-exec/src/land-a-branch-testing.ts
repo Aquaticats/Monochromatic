@@ -11,4 +11,4 @@ export { runLandingCommand, } from './land-a-branch-on-main.ts';
 export type {
   QuickChecksOutcome,
   QuickChecksRunner,
-} from './land-a-branch-running-the-checks.ts';
+} from './land-a-branch-red-findings-on-main.ts';
