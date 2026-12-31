@@ -108,6 +108,11 @@ pub struct PlayQueue {
     /// The random state before `pending_shuffle` was drawn,
     /// restored when it is dropped.
     pending_rng_before: u64,
+    /// How many times the play order's list of tracks changed,
+    /// so a caller can tell an unchanged order without copying its slots.
+    /// `u64` is the standard 64-bit whole number (`u32` and `i32` are its narrower siblings);
+    /// a wrapping 64-bit counter never runs out of distinct values in a listening session.
+    order_revision: u64,
 }
 
 /// What:
@@ -194,7 +199,20 @@ impl PlayQueue {
             pending_shuffle: None,
             pending_starts_cycle: false,
             pending_rng_before: 0,
+            order_revision: 0,
         };
+    }
+
+    /// Records that the play order's list of tracks changed.
+    pub(super) fn note_order_changed(&mut self) {
+        // What: add one to the revision, wrapping only after the largest `u64`.
+        // Why:  a caller that holds a copy of the order compares the number instead of every slot.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.orderRevision = (this.orderRevision + 1n) & 0xffffffffffffffffn;
+        // ```
+        self.order_revision = self.order_revision.wrapping_add(1);
     }
 
     /// Advances and returns one xorshift64 number.
@@ -259,6 +277,11 @@ impl PlayQueue {
     /// How many slots the play order holds.
     pub fn playback_order_len(&self) -> usize {
         return self.order.len();
+    }
+
+    /// The number that changes whenever the play order's list of tracks changes.
+    pub fn playback_order_revision(&self) -> u64 {
+        return self.order_revision;
     }
 
     /// The track indices of `count` order slots from `start`,

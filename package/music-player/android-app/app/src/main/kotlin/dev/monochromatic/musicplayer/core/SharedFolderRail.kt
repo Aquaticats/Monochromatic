@@ -152,6 +152,65 @@ private val HALVES_OF_CHARACTERS: IntRange = Char.MIN_SURROGATE.code..Char.MAX_S
 /** Stands for half a character at the start of a folder name. */
 private const val NO_SUCH_CHARACTER: Int = '\uFFFD'.code
 
+// What:     `fun textRustCanHold(text: String): String` returns [text] with every unpaired surrogate replaced by
+//           U+FFFD, the sign programs show for a character they cannot read.
+// Why:      Rust text cannot hold half a character, and handing one across the UniFFI bridge ended the app; the
+//           replacement keeps every complete character and the string's length in characters.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function textRustCanHold(text: string): string {
+//   let out = "";
+//   for (const char of text) out += char === "\uFFFD" && isLoneHalf(char) ? "\uFFFD" : char.toWellFormed();
+//   return out;
+// }
+// ```
+/** Returns [text] with each half of a character that has no other half replaced by U+FFFD. */
+internal fun textRustCanHold(text: String): String {
+    // What:     `StringBuilder(text.length)` reserves one UTF-16 unit per input unit; it appends only when needed.
+    // Why:      names without a broken character return the very same string and allocate nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let out: string[] | null = null;
+    // ```
+    var out: StringBuilder? = null
+    // What:     `var at = 0` walks the string one UTF-16 unit at a time so a surrogate pair stays together.
+    // Why:      a high half followed by its low half is one whole character and must survive untouched.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let at = 0;
+    // ```
+    var at = 0
+    while (at < text.length) {
+        // What:     `val unit: Char = text[at]` reads the current UTF-16 unit.
+        // Why:      only a surrogate half may need replacing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const unit = text[at];
+        // ```
+        val unit: Char = text[at]
+        if (unit.isHighSurrogate() && at + 1 < text.length && text[at + 1].isLowSurrogate()) {
+            out?.append(unit)?.append(text[at + 1])
+            at += 2
+            continue
+        }
+        if (unit.isSurrogate()) {
+            if (out == null) {
+                out = StringBuilder(text.length)
+                out.append(text, 0, at)
+            }
+            out.append('\uFFFD')
+        } else {
+            out?.append(unit)
+        }
+        at += 1
+    }
+    return out?.toString() ?: text
+}
+
 // What:     `fun railFor(names: List<String>): List<RailSection>` binds the shared rail's positions to the caller's
 //           names.
 // Why:      The crate owns every grouping, label and order; this maps each cell's positions to references to the

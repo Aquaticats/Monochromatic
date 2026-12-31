@@ -1536,9 +1536,9 @@ See the [folder rail library](folder-rail/README.md) for its public surface.
 page scope,
 play order,
 shuffle history and peek rule shared by both apps.
-The desktop app depends on it by path;
-Android's `Queue.kt` still holds its Kotlin copy,
-and the crate's UniFFI surface takes a whole library's pages in one call for the next step.
+The desktop app depends on it by path,
+and Android calls it through UniFFI's JNI backend and the generated Kotlin bindings;
+the Kotlin queue copies are gone.
 See the [play queue library](play-queue/README.md) for its public surface.
 
 ## Design record
@@ -1590,7 +1590,7 @@ The package boundaries are deliberate:
    Android services,
    media sources,
    permissions,
-   or Kotlin queue behaviour in [`android-app`](android-app).
+   or Android playback control behaviour in [`android-app`](android-app).
 - Change shared peak measurement,
   gain math,
   the encrypted peak-cache store or keystore notice rules in [`truepeak-core`](truepeak-core),

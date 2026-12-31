@@ -49,6 +49,33 @@ fn shared_queue_installs_a_whole_library_and_answers_in_batches() {
 }
 
 #[test]
+fn packed_order_range_and_revision_answer_the_order() {
+    let queue = SharedPlayQueue::new(Some(7));
+    queue.install_pages(
+        3,
+        vec![QueuePage {
+            identity: "folder:One".to_string(),
+            indices: vec![0, 1, 2],
+        }],
+    );
+    assert_eq!(
+        queue.playback_order_range_packed(0, 3),
+        vec![0, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0]
+    );
+    queue.set_page("folder:One".to_string());
+    queue.play_index(0);
+    let ready = queue.playback_order_revision();
+    queue.play_index(1);
+    assert_eq!(queue.playback_order_revision(), ready);
+    queue.set_playback_mode(PlaybackMode::ShuffleAll);
+    assert_ne!(queue.playback_order_revision(), ready);
+    let shuffled = queue.playback_order_revision();
+    queue.advance(false);
+    assert_ne!(queue.playback_order_revision(), shuffled);
+    assert_eq!(queue.playback_order_range_packed(0, 2).len(), 8);
+}
+
+#[test]
 fn stored_mode_names_round_trip_through_the_surface() {
     for mode in [
         PlaybackMode::Repeat,

@@ -6,7 +6,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.core.FolderPlace
 import dev.monochromatic.musicplayer.core.LastPlaceKeeper
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.core.Session
 import dev.monochromatic.musicplayer.core.libraryMark
 import kotlinx.coroutines.CompletableDeferred

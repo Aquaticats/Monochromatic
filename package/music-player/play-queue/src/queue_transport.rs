@@ -138,6 +138,7 @@ impl PlayQueue {
             // this.order.push(pick); this.pos = this.order.length - 1;
             // ```
             self.order.push(pick);
+            self.note_order_changed();
             self.pos = Some(self.order.len() - 1);
             // What:     `return Some(pick);`. The chosen track.
             // Why:      Hand back what to play next.
@@ -164,6 +165,7 @@ impl PlayQueue {
         // ```
         if self.sequential_start > 0 && pos < self.sequential_start {
             self.order.drop_prelude();
+            self.note_order_changed();
             self.sequential_start = 0;
             self.pos = Some(0);
             return Some(self.order.at(0));
@@ -460,6 +462,7 @@ impl PlayQueue {
         // ```
         if self.sequential_start > 0 && pos < self.sequential_start {
             self.order.drop_prelude();
+            self.note_order_changed();
             self.sequential_start = 0;
             let last = self.order.len() - 1;
             self.pos = Some(last);

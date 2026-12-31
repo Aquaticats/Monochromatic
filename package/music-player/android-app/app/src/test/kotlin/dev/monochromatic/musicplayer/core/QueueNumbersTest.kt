@@ -1,177 +1,73 @@
-// The numbers a queue holds (its playback order and its page scope): how much heap they take, and what the
-// list handed to a caller does while the queue goes on. The counts are the host's JVM, not ART.
+// The numbers the player keeps of a million-song order on the Kotlin heap, and how much they cost per track.
+// The queue itself lives in Rust; Kotlin keeps one cached copy of the play order for the media session's window.
 
-// What:     puts this file in the queue's own package.
-// Why:      it tests `Queue`, which lives there.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // the folder is the module
-// ```
 package dev.monochromatic.musicplayer.core
 
-// What:     the app's record of one track: its address and the path shown.
-// Why:      `buildLibrary` takes a list of these.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { Track } from '../Track';
-// ```
+import dev.monochromatic.musicplayer.FakeAudioEngine
+import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.liveHeapBytes
-// What:     the assertion that two values are equal.
-// Why:      a list handed out earlier must still say what it said.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { strictEqual } from 'node:assert';
-// ```
 import org.junit.Assert.assertEquals
-// What:     the assertion that two references are one object.
-// Why:      `SnapshotItemCache` rebuilds its rows whenever the order is another object.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// expect(a).toBe(b);
-// ```
-import org.junit.Assert.assertSame
-// What:     the assertion that a condition holds.
-// Why:      the ceilings are comparisons.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import assert from 'node:assert';
-// ```
 import org.junit.Assert.assertTrue
-// What:     marks a function as a test.
-// Why:      so that the runner runs it.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { test } from 'vitest';
-// ```
 import org.junit.Test
 
-// What:     `private const val` is a file-private constant; `Int` is a 32-bit whole number (`Long` is 64-bit).
-// Why:      enough tracks that the collector's noise vanishes in a per-track figure; `Int` indexes a list.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const TRACKS = 200_000;
-// ```
+/** Tracks in the measured library: enough that the collector's noise vanishes in a per-track figure. */
 private const val TRACKS: Int = 200_000
 
-// What:     `Long` constant; `L` marks the literal.
-// Why:      a page's numbers are the library's own list, which the queue only points to: nothing goes away with
-//           the queue. That the count sees numbers at all is shown by the test that holds two lists.
-//           `Long` because heap sizes are `Long`.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const NOTHING_OF_ITS_OWN = 0;
-// ```
-private const val NOTHING_OF_ITS_OWN: Long = 0L
+/** Bytes a track that the cached order may take at most on the Kotlin heap: four bytes an index plus slack. */
+private const val ORDER_CEILING: Long = 8L
 
-// Just under twice the four bytes of an `Int`, so a count that sees nothing fails.
-private const val LEAST_FOR_TWO_LISTS: Long = 6L
+/** Bytes a track that a controller holding no order copy may take at most on the Kotlin heap. */
+private const val NO_ORDER_CEILING: Long = 1L
 
-// The most heap a track that an order and a page scope of the queue's own may take: an `IntArray` takes four bytes a
-// number, a list of boxed numbers about twenty.
-private const val CEILING_FOR_TWO_LISTS: Long = 12L
-
-/** What the queue's numbers cost, and what the list a caller holds does. */
+/** What the shared queue's order cache holds on the Kotlin heap for a large library. */
 class QueueNumbersTest {
-    /** Returns the library of one folder of [count] tracks: one top folder, so one page holds every track. */
-    private fun libraryOfOneFolder(count: Int): BuiltLibrary {
-        // `List(count) { index -> ... }` builds a list, as `Array.from({ length: count }, ...)` does.
+    /** Returns the built library of one folder of [TRACKS] tracks. */
+    private fun libraryOfOneFolder(): BuiltLibrary {
         /** The library's tracks. */
-        val tracks: List<Track> = List(count) { index -> Track(uri = "u$index", displayPath = "Folder/%07d.flac".format(index)) }
+        val tracks: List<Track> = List(TRACKS) { index ->
+            Track(uri = "u$index", displayPath = "Folder/%07d.flac".format(index))
+        }
         return buildLibrary(tracks)
     }
 
-    /** Returns a queue over [built] with nothing selected, seeded so every run shuffles alike. */
-    private fun queueOver(built: BuiltLibrary): Queue {
-        /** The queue. */
-        val queue: Queue = Queue.withRngSeed(1L)
-        queue.setTracks(built.uris, built)
-        // Handing over tracks selects the first one, which builds an order; the counts start without it.
-        queue.clearSelection()
-        return queue
+    /** Measures the Kotlin heap a controller holds beyond [built] after [use], per track of the library. */
+    private fun perTrackOf(built: BuiltLibrary, use: (PlayerController) -> Unit): Long {
+        /** The controller under count. */
+        var controller: PlayerController? = PlayerController(FakeAudioEngine())
+        controller!!.openBuilt(built, feedSearch = false)
+        use(controller!!)
+        /** Heap with the controller and its numbers. */
+        val held: Long = liveHeapBytes()
+        assertEquals(TRACKS, controller!!.uiState.queueSize)
+        controller = null
+        /** Bytes a track that went away with the controller. */
+        return (held - liveHeapBytes()) / TRACKS
     }
 
-    /**
-     * Fails when what [fill] makes the queue hold takes more than [ceiling] bytes a track, or less than [least]:
-     * the lower bound shows that the count sees the numbers at all.
-     */
-    private fun assertHolds(least: Long, ceiling: Long, fill: (Queue) -> Unit) {
-        /** The library, held by the test so that dropping the queue frees only what is the queue's own. */
-        val built: BuiltLibrary = libraryOfOneFolder(TRACKS)
-        // `Queue?` may be set to null, which lets the collector free the queue.
-        /** The queue under count. */
-        var queue: Queue? = queueOver(built)
-        // `!!` asserts the value is not null.
-        fill(queue!!)
-        /** Heap with the queue and its numbers. */
-        val held: Long = liveHeapBytes()
-        assertEquals(TRACKS, queue!!.len())
-        queue = null
-        /** Bytes a track that went away with the queue. */
-        val perTrack: Long = (held - liveHeapBytes()) / TRACKS
-        println("queue numbers: $perTrack bytes a track")
-        assertTrue("the queue's numbers take $perTrack bytes a track", perTrack in least..ceiling)
+    /** A controller with no playback snapshot taken holds no per-track copy of the order on the Kotlin heap. */
+    @Test
+    fun noPublishedOrderHoldsNoKotlinNumbers() {
+        /** The library, held by the test so that dropping the controller frees only what is the controller's own. */
+        val built: BuiltLibrary = libraryOfOneFolder()
+        /** Bytes a track the controller holds without reading the play order. */
+        val perTrack: Long = perTrackOf(built) { controller -> controller.playIndex(0) }
+        println("queue numbers without published order: $perTrack bytes a track")
+        assertTrue("the controller holds $perTrack bytes a track", perTrack in 0..NO_ORDER_CEILING)
         assertEquals(TRACKS, built.uris.size)
     }
 
-    /** A shuffle over all holds the page it started from, which is the library's own list. */
+    /** Publishing the media session reads one compact order: at most eight bytes a track on the Kotlin heap. */
     @Test
-    fun aShuffleOverAllPointsToTheLibrarysPage() {
-        assertHolds(NOTHING_OF_ITS_OWN, NOTHING_OF_ITS_OWN) { queue ->
-            queue.setPlaybackMode(PlaybackMode.SHUFFLE_ALL)
-            queue.playIndex(0)
+    fun aPublishedOrderUnderOnePageHoldsAtMostEightBytesATrack() {
+        /** The library, held by the test so that dropping the controller frees only what is the controller's own. */
+        val built: BuiltLibrary = libraryOfOneFolder()
+        /** Bytes a track the cached order costs. */
+        val perTrack: Long = perTrackOf(built) { controller ->
+            controller.playIndex(0)
+            controller.snapshot()
         }
-    }
-
-    /** A queue that plays the page points to the library's own list for its order and its page scope. */
-    @Test
-    fun aPagePlayedInOrderIsTheLibrarysOwnList() {
-        assertHolds(NOTHING_OF_ITS_OWN, NOTHING_OF_ITS_OWN) { queue -> queue.playIndex(0) }
-    }
-
-    /** A page that lacks the playing track is queued behind it: the order and the page scope are two lists. */
-    @Test
-    fun aViewedPageWithoutThePlayingTrackHoldsTwoListsOfFourBytesANumber() {
-        assertHolds(LEAST_FOR_TWO_LISTS, CEILING_FOR_TWO_LISTS) { queue ->
-            queue.playIndex(0)
-            queue.setPageScope(List(TRACKS - 1) { it + 1 })
-        }
-    }
-
-    /** The rows of the playback snapshot are kept only while the order is the same object. */
-    @Test
-    fun anOrderThatDidNotChangeIsTheSameObject() {
-        /** A small queue playing its page. */
-        val queue: Queue = queueOver(libraryOfOneFolder(8))
-        queue.playIndex(0)
-        /** The order as first handed out. */
-        val first: List<Int> = queue.playbackOrder()
-        queue.advance(natural = false)
-        queue.setPageScope(List(8) { it })
-        queue.setPlaybackMode(PlaybackMode.REPEAT)
-        queue.setPlaybackMode(PlaybackMode.IN_ORDER)
-        assertSame(first, queue.playbackOrder())
-    }
-
-    /** A list handed out keeps its numbers while a shuffle history grows. */
-    @Test
-    fun anOrderHandedOutDoesNotGrowWithTheHistory() {
-        /** A small queue shuffling. */
-        val queue: Queue = queueOver(libraryOfOneFolder(8))
-        queue.setPlaybackMode(PlaybackMode.SHUFFLE_ALL)
-        queue.playIndex(3)
-        /** The history of one. */
-        val before: List<Int> = queue.playbackOrder()
-        queue.advance(natural = false)
-        assertEquals(listOf(3), before)
-        assertEquals(2, queue.playbackOrder().size)
+        println("queue numbers with published order: $perTrack bytes a track")
+        assertTrue("the cached order holds $perTrack bytes a track", perTrack in 3L..ORDER_CEILING)
     }
 }

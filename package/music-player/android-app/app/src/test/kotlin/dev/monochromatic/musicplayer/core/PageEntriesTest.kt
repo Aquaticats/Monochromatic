@@ -1,13 +1,14 @@
 // What a page is made of: the pages a plain grouping gives, and an entry made only when somebody asks for a row.
 package dev.monochromatic.musicplayer.core
 
+import dev.monochromatic.musicplayer.FakeAudioEngine
 import dev.monochromatic.musicplayer.PackedTracks
 import dev.monochromatic.musicplayer.PackedTracksBuilder
+import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.Track
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertSame
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -134,32 +135,27 @@ class PageEntriesTest {
         assertEquals("finding the playing row makes one entry", 2, names.reads)
     }
 
-    /** A play outside the page scope takes the other page's numbers, and a list with every track is large. */
+    /** A play takes the other page's numbers without making one entry for each of its tracks. */
     @Test
-    fun theQueueTakesAPagesNumbersWithoutMakingItsEntries() {
+    fun thePlayerTakesAPagesNumbersWithoutMakingItsEntries() {
         val paths: List<String> = List(NAMES) { index -> "${if (index % 2 == 0) "A" else "B"}/$index.flac" }
         val names = CountedNames(paths)
         val pages: List<Page> = paginate(names)
+        val tracks: List<Track> = List(NAMES) { index -> Track(uri = "u$index", displayPath = paths[index]) }
         val built = BuiltLibrary(
-            tracks = emptyList(),
-            uris = emptyList(),
+            tracks = tracks,
+            uris = tracks.map { track -> track.uri },
             rawPaths = paths,
             displayPaths = paths,
             pages = pages,
             pageOfIndex = pageLookupOf(pages, NAMES),
         )
-        val queue: Queue = Queue.withRngSeed(1L)
-        queue.setTracks(paths, built)
-        /** The entries of the first page, whose array the queue's scope shares. */
-        val firstPage: PageEntries = pages[0].entries as PageEntries
-        assertSame(
-            "the page's numbers are shared, not copied",
-            firstPage.loadOrderIndices().numbers,
-            (queue.playbackOrder() as LoadOrderIndices).numbers,
-        )
-        queue.playIndex(0)
+        val controller = PlayerController(FakeAudioEngine())
+        controller.openBuilt(built, feedSearch = false)
+        controller.playIndex(0)
         names.reads = 0
-        assertEquals(1, queue.playIndex(1))
+        controller.playIndex(1)
+        assertEquals(1, controller.uiState.currentIndex)
         assertEquals(0, names.reads)
     }
 

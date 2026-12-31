@@ -862,7 +862,9 @@ fun pageIdentity(page: Page): String {
     val folderPrefix: String = "${page.label}/"
     /** Whether first entry proves this is a folder page. */
     val folderPage: Boolean = page.entries.firstOrNull()?.name?.startsWith(folderPrefix) == true
-    return if (folderPage) "folder:${page.label}" else "root:${page.label}"
+    /** Label made of whole characters only, so the identity can cross into Rust. */
+    val label: String = textRustCanHold(page.label)
+    return if (folderPage) "folder:$label" else "root:$label"
 }
 
 // What:     `fun rowDisplay(label: String, name: String): String { ... }` declares a PUBLIC

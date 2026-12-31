@@ -483,6 +483,7 @@ impl PlayQueue {
         // this.dropPendingShuffle();
         // ```
         self.drop_pending_shuffle();
+        self.note_order_changed();
         // What:     `if self.pages.count() == 0 { self.order = Vec::new(); self.pos = None; return; }`.
         //           Empty queue: no order, no cursor.
         // Why:      Nothing to play; guard the index math below.

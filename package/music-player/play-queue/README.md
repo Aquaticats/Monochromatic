@@ -8,7 +8,8 @@ page scope and just-in-time shuffle in `package/music-player/desktop-app`.
 This crate is now the single owner of that model.
 The desktop app depends on it by path.
 Its optional `uniffi` feature exports the queue to Kotlin through UniFFI's JNI backend,
-so Android can replace its own `Queue.kt` with the same answers in a few batch calls.
+and Android plays from the same answers in a few batch calls;
+its own queue copy is gone.
 
 Status:
 unapproved and non-final.
@@ -43,6 +44,7 @@ checks and measurements live in the round's report.
   `first_in_scope`,
   `rewind_scope`,
   `playback_order_len`,
+  `playback_order_revision`,
   `playback_order_range` and `page_scope`.
   Reading ahead draws one shuffle pick and keeps it pending outside the history,
   so the published order does not grow;
@@ -58,7 +60,8 @@ checks and measurements live in the round's report.
   cursor and shuffle operations,
   and installs a whole library through `install_pages(track_count, pages)` in one call.
   `QueuePage` carries one page's identity and indices,
-  and `playback_order_range(start, count)` hands out a window of the order in one call.
+  `playback_order_range(start, count)` hands out a window of the order in one call,
+  and `playback_order_range_packed(start, count)` hands it over as four little-endian bytes a slot so a large order crosses without boxed numbers.
   Free `playback_mode_stored_name` and `playback_mode_from_stored_name` keep the stored names in one place.
 
 ## Development

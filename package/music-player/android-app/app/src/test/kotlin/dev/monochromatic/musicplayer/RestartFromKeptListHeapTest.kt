@@ -39,7 +39,7 @@ import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.core.BuiltLibrary
 import dev.monochromatic.musicplayer.core.FolderWalkResult
 import dev.monochromatic.musicplayer.core.PageEntry
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.core.SideBySidePathsAndAddresses
 import dev.monochromatic.musicplayer.core.TrackSignatures
 import dev.monochromatic.musicplayer.core.buildLibrary

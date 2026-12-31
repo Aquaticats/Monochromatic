@@ -417,6 +417,11 @@ impl SharedPlayQueue {
         return position_as_wide(self.lock().playback_order_len());
     }
 
+    /// The number that changes whenever the play order's list of tracks changes.
+    pub fn playback_order_revision(&self) -> u64 {
+        return self.lock().playback_order_revision();
+    }
+
     /// Up to `count` tracks starting at slot `start` of the play order,
     /// in one call.
     pub fn playback_order_range(
@@ -430,6 +435,40 @@ impl SharedPlayQueue {
             .into_iter()
             .map(position_as_wide)
             .collect();
+    }
+
+    /// Up to `count` tracks starting at slot `start` of the play order,
+    /// each as four little-endian bytes,
+    /// so a million-song order crosses the bridge as a compact array rather than one boxed number per slot.
+    pub fn playback_order_range_packed(
+        &self,
+        start: u32,
+        count: u32,
+    ) -> Vec<u8> {
+        // What: gather the window's slots first, then write each 32-bit index as four bytes.
+        // Why:  the packed form crosses UniFFI as a Kotlin `ByteArray` with no per-number wrapper.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const out = new Uint8Array(window.length * 4);
+        // window.forEach((slot, i) => new DataView(out.buffer).setUint32(i * 4, slot, true));
+        // return out;
+        // ```
+        let positions: Vec<usize> = self
+            .lock()
+            .playback_order_range(position_from_wide(start), position_from_wide(count));
+        let mut packed: Vec<u8> = Vec::with_capacity(positions.len() * 4);
+        for position in positions {
+            // What: write the slot's 32-bit value in little-endian order.
+            // Why:  Kotlin reads the same four bytes with its own little-endian decode.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // out.set(Uint8Array.from([slot & 255, (slot >>> 8) & 255, (slot >>> 16) & 255, (slot >>> 24) & 255]), at);
+            // ```
+            packed.extend_from_slice(&position_as_wide(position).to_le_bytes());
+        }
+        return packed;
     }
 }
 

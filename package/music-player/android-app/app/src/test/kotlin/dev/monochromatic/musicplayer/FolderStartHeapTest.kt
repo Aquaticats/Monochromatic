@@ -15,7 +15,7 @@ import android.provider.DocumentsContract
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.core.FolderWalkResult
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.core.TrackSignatures
 import java.io.File
 import kotlinx.coroutines.runBlocking

@@ -85,18 +85,20 @@ import dev.monochromatic.musicplayer.core.Page
 // import { boundedMeasures } from './core/MeasureBounds';
 // ```
 import dev.monochromatic.musicplayer.core.boundedMeasures
+import dev.monochromatic.musicplayer.core.LoadOrderIndices
 import dev.monochromatic.musicplayer.core.PageEntries
 import dev.monochromatic.musicplayer.core.PageEntry
 
-// What:     `import dev.monochromatic.musicplayer.core.Queue` imports the ported `Queue`
-//           type (the play queue: ordered tracks plus a cursor, with shuffle/repeat).
-// Why:      The controller owns a `Queue`.
+// What:     `SharedPlayQueue` and `QueuePage` are the shared Rust play queue's generated Kotlin surface.
+// Why:      Kotlin keeps no rule of its own about which track plays next; the controller hands the shared queue
+//           its pages and taps and shows the answers.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Queue } from "./core/Queue";
+// import { SharedPlayQueue, QueuePage } from "dev.monochromatic.musicplayer.queue";
 // ```
-import dev.monochromatic.musicplayer.core.Queue
+import dev.monochromatic.musicplayer.queue.QueuePage
+import dev.monochromatic.musicplayer.queue.SharedPlayQueue
 // What:     `import ...core.QueuePartPlace` brings in the class that says which part of the queue is handed out.
 // Why:      The media session is given a part of a long queue only (decision D169).
 //
@@ -117,15 +119,14 @@ import dev.monochromatic.musicplayer.core.QueuePartPlace
 // ```
 import dev.monochromatic.musicplayer.core.Session
 
-// What:     `import dev.monochromatic.musicplayer.core.PlaybackMode` imports the
-//           three-value enum `PlaybackMode` (`OFF`/`WITHIN_PAGE`/`ALL`).
-// Why:      `setPlaybackMode` takes a `PlaybackMode`.
+// What:     `PlaybackMode` is the shared queue crate's generated four-mode enum.
+// Why:      `setPlaybackMode` and the saved session share the crate's one set of stored names and states.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { PlaybackMode } from "./core/PlaybackMode";
+// import { PlaybackMode } from "dev.monochromatic.musicplayer.queue";
 // ```
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.core.RowActivation
 import dev.monochromatic.musicplayer.core.rowActivationFor
 
@@ -197,20 +198,27 @@ class PlayerController(
     private val engine: AudioEngine,
     private val log: (message: String, warning: Boolean) -> Unit = { _, _ -> },
 ) {
-    // What:     `private val queue: Queue = Queue.new()` declares a private read-only
-    //           field `queue`, built by the FACTORY `Queue.new()` (a companion-object
-    //           function on `Queue`, not a constructor; no `new` keyword in Kotlin).
-    // Why:      The controller owns one play queue seeded from the wall clock.
+    // What:     `SharedPlayQueue(null)` builds the shared Rust queue with a clock-chosen shuffle seed.
+    // Why:      Both players now answer what plays next from this one queue, so Kotlin keeps no order rule.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // private readonly queue: Queue = Queue.new();
+    // private readonly queue: SharedPlayQueue = new SharedPlayQueue(null);
     // ```
-    /**
-     * Defines queue value for this music-player component; the TypeScript-oriented notes above explain its
-     * source and use.
-     */
-    private val queue: Queue = Queue.new()
+    /** The shared play queue that owns mode, page scope, order and cursor. */
+    private val queue: SharedPlayQueue = SharedPlayQueue(null)
+
+    /** Raw display paths of the installed library, in load order. */
+    private var rawPaths: List<String> = emptyList()
+
+    /** Relative display paths of the installed library, in load order. */
+    private var displayPaths: List<String> = emptyList()
+
+    /** Playback order last read from the shared queue, kept while its revision stays the same. */
+    private var orderSnapshot: LoadOrderIndices = LoadOrderIndices.NONE
+
+    /** Revision of the shared queue's order that [orderSnapshot] was read at, or null before the first read. */
+    private var orderRevision: ULong? = null
     // What:     `private var pages: List<Page> = emptyList()` declares a private,
     //           REASSIGNABLE (`var`) field of read-only list type `List<Page>` (sibling
     //           `MutableList<Page>`), initialised to the shared empty list `emptyList()`.
@@ -799,7 +807,7 @@ class PlayerController(
      * on, and otherwise the queue's current one.
      */
     private fun shownIndex(): Int? = if (openingUri == null) {
-        queue.currentIndex()
+        queue.currentIndex()?.toInt()
     } else {
         loadedUri?.let { uri -> uris.indexOf(uri) }?.takeIf { index -> index >= 0 }
     }
@@ -812,7 +820,7 @@ class PlayerController(
         /** Where the list holds the track that goes on, or -1 when it does not. */
         val index: Int = loadedUri?.let { uri -> uris.indexOf(uri) } ?: -1
         if (index >= 0) {
-            queue.playIndex(index)
+            queue.playIndex(index.toUInt())?.toInt()
         } else {
             queue.clearSelection()
         }
@@ -1065,8 +1073,8 @@ class PlayerController(
                 // A new list may have moved the cursor back to the track that went on meanwhile.
                 /** Where the list holds the track that has taken over, or -1 when it does not. */
                 val index: Int = uris.indexOf(uri)
-                if (index >= 0 && queue.currentIndex() != index) {
-                    queue.playIndex(index)
+                if (index >= 0 && queue.currentIndex()?.toInt() != index) {
+                    queue.playIndex(index.toUInt())?.toInt()
                 }
             }
             onTrackLoaded?.invoke(uri)
@@ -1291,7 +1299,7 @@ class PlayerController(
         /** Where the new list holds it, or -1. */
         val index: Int = uris.indexOf(uri)
         if (index >= 0) {
-            queue.playIndex(index)
+            queue.playIndex(index.toUInt())?.toInt()
             detachedDisplayPath = null
         } else {
             detachedDisplayPath = name
@@ -1308,7 +1316,7 @@ class PlayerController(
         /** Where the new list holds it, or -1. */
         val wantedIndex: Int = uris.indexOf(wanted)
         if (wantedIndex >= 0) {
-            queue.playIndex(wantedIndex)
+            queue.playIndex(wantedIndex.toUInt())?.toInt()
         } else {
             // It would take over with no row and no name, so it is given up and the named one goes on.
             openingUri = null
@@ -1343,7 +1351,9 @@ class PlayerController(
         // The list's columns are what is known of each song's file; the playing song keeps its facts if it leaves.
         HeldTrackFacts.hold(this, (built.uris as? PackedUris)?.packed, playing = loadedUri)
         uris = built.uris
-        queue.setTracks(built.rawPaths, built)
+        rawPaths = built.rawPaths
+        displayPaths = built.displayPaths
+        queue.installPages(built.tracks.size.toUInt(), queuePagesOf(built.pages))
         pages = built.pages
         pageLookup = built.pageOfIndex
         // What:     `as?` answers the value when it is of that kind, else null; `?.packed` reads its packed list.
@@ -1361,10 +1371,10 @@ class PlayerController(
         }
     }
 
-    // What:     `private fun currentUri(): String? = queue.currentIndex()?.let { uris[it] }`
+    // What:     `private fun currentUri(): String? = queue.currentIndex()?.toInt()?.let { uris[it] }`
     //           declares a private helper returning the current track's content URI, or null,
     //           expression body.
-    //           - `queue.currentIndex()` is the current load-order index (or null).
+    //           - `queue.currentIndex()?.toInt()` is the current load-order index (or null).
     //           - `?.let { uris[it] }` runs only when non-null, mapping the index through the
     //             parallel `uris` list; null short-circuits to null.
     // Why:      The engine is keyed by URI (a stable identity), so "is the current track the
@@ -1374,7 +1384,7 @@ class PlayerController(
     // In TS you'd write (pseudocode):
     // ```ts
     // private currentUri(): string | null {
-    //   const i = this.queue.currentIndex();
+    //   const i = this.queue.currentIndex()?.toInt();
     //   return i === null ? null : this.uris[i];
     // }
     // ```
@@ -1382,7 +1392,7 @@ class PlayerController(
      * Defines current uri behavior for this music-player component; the TypeScript-oriented notes above explain
      * its call shape and effects.
      */
-    private fun currentUri(): String? = queue.currentIndex()?.let { uris[it] }
+    private fun currentUri(): String? = queue.currentIndex()?.toInt()?.let { uris[it] }
 
     // What:     `private fun pageIndices(page: Int): List<Int>` maps one displayed
     //           page to its queue load-order indices.
@@ -1393,6 +1403,66 @@ class PlayerController(
     // ```ts
     // function pageIndices(page: number): readonly number[] { /* map entries */ }
     // ```
+    /**
+     * Turns the library's pages into the shared queue's records, each with its whole page of indices in one list.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * const queuePagesOf = (pages: Page[]): QueuePage[] => pages.map((page) => ({
+     *   identity: pageIdentity(page), indices: [...indicesOf(page)],
+     * }));
+     * ```
+     */
+    private fun queuePagesOf(builtPages: List<Page>): List<QueuePage> = builtPages.map { page ->
+        /** Entries of the page, whose own array is shared when it has one. */
+        val entries: List<PageEntry> = page.entries
+        /** Load-order indices of this page's tracks, in page order, for the one install call. */
+        val indices: List<UInt> = if (entries is PageEntries) {
+            entries.loadOrderIndices().numbers.map { index -> index.toUInt() }
+        } else {
+            List(entries.size) { place -> entries.trackIndexAt(place).toUInt() }
+        }
+        QueuePage(identity = pageIdentity(page), indices = indices)
+    }
+
+    /** Shows the page at [page] to the shared queue by its stable identity, or leaves the queue's page alone when none. */
+    private fun showPage(page: Int) {
+        /** Page the UI shows, or null when the library has no such page. */
+        val shown: Page = pages.getOrNull(page) ?: return
+        queue.setPage(pageIdentity(shown))
+    }
+
+    /**
+     * Returns the shared queue's playback order, reading it across the bridge only after the order changed.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * const playbackOrderList = (): readonly number[] => {
+     *   const revision = queue.playbackOrderRevision();
+     *   if (revision !== orderRevision) { orderSnapshot = unpack(queue.playbackOrderRangePacked(0, queue.playbackOrderLen())); }
+     *   return orderSnapshot;
+     * };
+     * ```
+     */
+    private fun playbackOrderList(): List<Int> {
+        /** Revision of the shared queue's order now. */
+        val revision: ULong = queue.playbackOrderRevision()
+        if (revision != orderRevision) {
+            /** Number of slots the play order holds. */
+            val count: Int = queue.playbackOrderLen().toInt()
+            /** The order's slots, each as four little-endian bytes. */
+            val packed: ByteArray = queue.playbackOrderRangePacked(0u, count.toUInt())
+            /** View of [packed] as 32-bit little-endian slot numbers. */
+            val buffer = java.nio.ByteBuffer.wrap(packed).order(java.nio.ByteOrder.LITTLE_ENDIAN).asIntBuffer()
+            /** Load-order index of each slot. */
+            val numbers = IntArray(buffer.remaining())
+            buffer.get(numbers)
+            orderSnapshot = if (numbers.isEmpty()) LoadOrderIndices.NONE else LoadOrderIndices(numbers)
+            orderRevision = revision
+        }
+        return orderSnapshot
+    }
+
     /** Returns load-order indices for one displayed page, or an empty list. */
     private fun pageIndices(page: Int): List<Int> {
         /** The entries of the chosen page. */
@@ -1477,13 +1547,13 @@ class PlayerController(
     // In TS you'd write (pseudocode):
     // ```ts
     // private currentDisplayPath(): string | null {
-    //   const index = this.queue.currentIndex();
-    //   return index === null ? null : this.queue.displayPaths()[index] ?? null;
+    //   const index = this.queue.currentIndex()?.toInt();
+    //   return index === null ? null : this.displayPaths[index] ?? null;
     // }
     // ```
     /** Display path the library shows for the current track, or null when no track is current. */
     private fun currentDisplayPath(): String? =
-        shownIndex()?.let { index -> queue.displayPaths().getOrNull(index) }
+        shownIndex()?.let { index -> displayPaths.getOrNull(index) }
 
     // What:     `fun applySettings(session: Session) { ... }` declares a public method taking a
     //           saved session, block body, `Unit` return.
@@ -1545,7 +1615,7 @@ class PlayerController(
             // this.pendingSavedSelection = null;
             // ```
             pendingSavedSelection = null
-            queue.playIndex(savedIndex)
+            queue.playIndex(savedIndex.toUInt())?.toInt()
             loadTrack(
                 index = savedIndex,
                 play = false,
@@ -1794,7 +1864,7 @@ class PlayerController(
     }
 
     /** The library as it is, to be compared with later; see [reconcileFromScan]. */
-    internal fun libraryNow(): LibraryAsItWas = LibraryAsItWas(uris = uris, paths = queue.tracks(), closes = closes)
+    internal fun libraryNow(): LibraryAsItWas = LibraryAsItWas(uris = uris, paths = rawPaths, closes = closes)
 
     /** Whether another library was installed, or this one closed, since [then]. */
     internal fun changedSince(then: LibraryAsItWas): Boolean = then.uris !== uris || then.closes != closes
@@ -1853,7 +1923,7 @@ class PlayerController(
             }
         }
         if (newIndex >= 0) {
-            queue.playIndex(newIndex)
+            queue.playIndex(newIndex.toUInt())?.toInt()
         } else if (isLoading && playingUri != null) {
             // What:     The `else if (isLoading && playingUri != null)` arm runs when a library swap does not list the
             //           loaded track while a scan is still delivering batches; `&&` is logical AND.
@@ -1887,7 +1957,7 @@ class PlayerController(
         /** Where the new list holds the track still opening, or -1 when none is or it is gone. */
         val wantedIndex: Int = wantedUri?.let { uri -> uris.indexOf(uri) } ?: -1
         if (wantedIndex >= 0) {
-            queue.playIndex(wantedIndex)
+            queue.playIndex(wantedIndex.toUInt())?.toInt()
             if (openingUri == null) {
                 // The loaded track is gone and took the open with it, so ask again with nothing to keep.
                 loadTrack(index = wantedIndex, play = latestLoadPlays, origin = latestLoadOrigin)
@@ -1964,7 +2034,7 @@ class PlayerController(
         // this.pendingSavedSelection = null;
         // ```
         pendingSavedSelection = null
-        queue.playIndex(pendingIndex)
+        queue.playIndex(pendingIndex.toUInt())?.toInt()
         loadTrack(
             index = pendingIndex,
             play = false,
@@ -2014,7 +2084,7 @@ class PlayerController(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // playIndex(index: number): void { if (this.queue.playIndex(index) === null) return; this.playCurrent(); }
+    // playIndex(index: number): void { if (this.queue.playIndex(index.toUInt())?.toInt() === null) return; this.playCurrent(); }
     // ```
     /**
      * Defines play index behavior for this music-player component; the TypeScript-oriented notes above explain
@@ -2022,15 +2092,15 @@ class PlayerController(
      */
     fun playIndex(index: Int) {
         noteRequest(startsPlayback = true)
-        // What:     `queue.playIndex(index)` selects that track in the queue (switching
+        // What:     `queue.playIndex(index.toUInt())?.toInt()` selects that track in the queue (switching
         //           scope if it is on another page).
         // Why:      Make the tapped track current.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.queue.playIndex(index);
+        // this.queue.playIndex(index.toUInt())?.toInt();
         // ```
-        if (queue.playIndex(index) == null) {
+        if (queue.playIndex(index.toUInt())?.toInt() == null) {
             return
         }
         onTrackPicked?.invoke()
@@ -2052,7 +2122,7 @@ class PlayerController(
     // In TS you'd write (pseudocode):
     // ```ts
     // selectIndex(index: number): void {
-    //   if (this.queue.playIndex(index) === null) return;
+    //   if (this.queue.playIndex(index.toUInt())?.toInt() === null) return;
     //   this.engine.pause(); this.loadedUri = this.uris[index]; this.engine.load(this.uris[index], false);
     //   this.onTrackLoaded?.(this.uris[index]); this.refresh(true);
     // }
@@ -2060,7 +2130,7 @@ class PlayerController(
     /** Selects the track at [index] and loads it paused, stopping a playing track; an unknown index does nothing. */
     fun selectIndex(index: Int) {
         noteRequest()
-        if (queue.playIndex(index) == null) {
+        if (queue.playIndex(index.toUInt())?.toInt() == null) {
             return
         }
         onTrackPicked?.invoke()
@@ -2134,15 +2204,15 @@ class PlayerController(
         pendingSavedSelection = null
         /** Address of the saved track, which the branch above leaves non-null. */
         val uri: String = session.selected ?: return false
-        // What:     `if (index >= 0) { queue.playIndex(index) }` selects the row only when the list already holds it.
+        // What:     `if (index >= 0) { queue.playIndex(index.toUInt())?.toInt() }` selects the row only when the list already holds it.
         // Why:      the list still arriving cannot name the row yet; the loaded address is adopted once it stands.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (index >= 0) this.queue.playIndex(index);
+        // if (index >= 0) this.queue.playIndex(index.toUInt())?.toInt();
         // ```
         if (index >= 0) {
-            queue.playIndex(index)
+            queue.playIndex(index.toUInt())?.toInt()
         }
         // What:     `loadTrackUri` loads the saved track paused by its address, shown under its saved path while the
         //           list does not hold it, then seeks and repaints as the restore does.
@@ -2187,7 +2257,7 @@ class PlayerController(
     // resumeTrack(uri: string, positionSecs: number, displayPath: string | null = null,
     //   savedGain: number | null = null): void {
     //   const index = this.uris.indexOf(uri);
-    //   if (index >= 0) this.queue.playIndex(index);
+    //   if (index >= 0) this.queue.playIndex(index.toUInt())?.toInt();
     //   const shownPath = displayPath ?? uri.split("/").at(-1)!;
     //   this.loadTrackUri(uri, false, "tap", false, index >= 0 ? null : shownPath, savedGain);
     //   if (positionSecs > 0) this.engine.seekTo(positionSecs);
@@ -2222,17 +2292,17 @@ class PlayerController(
         // ```
         /** Load-order index of [uri] in the library now, or -1 when the library does not hold it. */
         val index: Int = uris.indexOf(uri)
-        // What:     `if (index >= 0) { queue.playIndex(index) }` selects the saved track in the queue only when the
+        // What:     `if (index >= 0) { queue.playIndex(index.toUInt())?.toInt() }` selects the saved track in the queue only when the
         //           library lists it, because `playIndex` takes a load-order index and nothing else.
         // Why:      Selecting the track is what makes the row current, switches the page to its folder and lets the
         //           following Play resume it by URI.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (index >= 0) this.queue.playIndex(index);
+        // if (index >= 0) this.queue.playIndex(index.toUInt())?.toInt();
         // ```
         if (index >= 0) {
-            queue.playIndex(index)
+            queue.playIndex(index.toUInt())?.toInt()
         }
         // What:     `val shownPath: String = displayPath ?: uri.substringAfterLast('/')` is the name the media session
         //           shows while the library does not list the track: the saved one when the store holds it, otherwise
@@ -2299,7 +2369,7 @@ class PlayerController(
     // In TS you'd write (pseudocode):
     // ```ts
     // activateRow(index: number, autoPlayOnSelect: boolean): void {
-    //   switch (rowActivationFor(autoPlayOnSelect, this.queue.currentIndex() === index)) {
+    //   switch (rowActivationFor(autoPlayOnSelect, this.queue.currentIndex()?.toInt() === index)) {
     //     case "togglePlay": this.togglePlay(); break;
     //     case "selectAndPlay": this.playIndex(index); break;
     //     case "selectOnly": this.selectIndex(index); break;
@@ -2319,14 +2389,14 @@ class PlayerController(
                 return
             }
             // The row already on its way is left to open; a second tap asks for sound if the first did not.
-            if (index == queue.currentIndex()) {
+            if (index == queue.currentIndex()?.toInt()) {
                 if (autoPlayOnSelect && !latestLoadPlays) {
                     playIndex(index)
                 }
                 return
             }
         }
-        when (rowActivationFor(autoPlayOnSelect = autoPlayOnSelect, isCurrent = queue.currentIndex() == index)) {
+        when (rowActivationFor(autoPlayOnSelect = autoPlayOnSelect, isCurrent = queue.currentIndex()?.toInt() == index)) {
             RowActivation.TOGGLE_PLAY -> togglePlay()
             RowActivation.SELECT_AND_PLAY -> playIndex(index)
             RowActivation.SELECT_ONLY -> selectIndex(index)
@@ -2383,7 +2453,7 @@ class PlayerController(
             return
         }
         noteRequest(startsPlayback = autoPlayOnSelect)
-        queue.playIndex(index)
+        queue.playIndex(index.toUInt())?.toInt()
         if (autoPlayOnSelect && !isPlaying) {
             playLoadedTrack()
         }
@@ -2409,16 +2479,16 @@ class PlayerController(
      */
     fun seekToScopeIndex(scopeIndex: Int, positionSec: Double = 0.0) {
         noteRequest(startsPlayback = true)
-        // What:     `if (queue.moveCursorTo(scopeIndex) == null) { return }`. `moveCursorTo`
+        // What:     `if (queue.moveCursorTo(scopeIndex.toUInt())?.toInt() == null) { return }`. `moveCursorTo`
         //           returns `Int?` (the now-current index, or null for out-of-range);
         //           `== null` tests that; `return` bails out (returning `Unit`).
         // Why:      An out-of-range target moves nothing, so we exit early.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (this.queue.moveCursorTo(scopeIndex) === null) return;
+        // if (this.queue.moveCursorTo(scopeIndex.toUInt())?.toInt() === null) return;
         // ```
-        if (queue.moveCursorTo(scopeIndex) == null) {
+        if (queue.moveCursorTo(scopeIndex.toUInt())?.toInt() == null) {
             // What:     `return` exits the method early (bare `return`, `Unit`).
             // Why:      Nothing to play for an out-of-range index.
             //
@@ -2693,7 +2763,7 @@ class PlayerController(
      */
     fun next() {
         noteRequest(startsPlayback = true)
-        // What:     `queue.advance(natural = false)` advances the queue with the `natural`
+        // What:     `queue.advance(false)?.toInt()` advances the queue with the `natural`
         //           argument by NAME as `false` (a manual Next does NOT honour repeat-track).
         // Why:      Move forward one track on an explicit Next.
         //
@@ -2701,7 +2771,7 @@ class PlayerController(
         // ```ts
         // this.queue.advance(false);
         // ```
-        queue.advance(natural = false)
+        queue.advance(false)?.toInt()
         // What:     `playCurrent()` loads and plays the next track.
         // Why:      Start whatever `advance` selected.
         //
@@ -2717,7 +2787,7 @@ class PlayerController(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // prev(): void { this.queue.prev(); this.playCurrent(); }
+    // prev(): void { this.queue.prev()?.toInt(); this.playCurrent(); }
     // ```
     /**
      * Defines prev behavior for this music-player component; the TypeScript-oriented notes above explain its
@@ -2725,14 +2795,14 @@ class PlayerController(
      */
     fun prev() {
         noteRequest(startsPlayback = true)
-        // What:     `queue.prev()` moves the cursor to the previous track in scope.
+        // What:     `queue.prev()?.toInt()` moves the cursor to the previous track in scope.
         // Why:      Step backward on an explicit Prev.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.queue.prev();
+        // this.queue.prev()?.toInt();
         // ```
-        queue.prev()
+        queue.prev()?.toInt()
         // What:     `playCurrent()` loads and plays the previous track.
         // Why:      Start the track `prev` selected.
         //
@@ -2777,7 +2847,7 @@ class PlayerController(
      */
     fun setPlaybackMode(mode: PlaybackMode) {
         // Scope the choice to the page whose displayed name labels the segment.
-        queue.setPageScope(pageIndices(uiState.selectedPage))
+        showPage(uiState.selectedPage)
         queue.setPlaybackMode(mode)
         refresh()
     }
@@ -2810,7 +2880,7 @@ class PlayerController(
         // ```
         if (page in pages.indices) {
             selectedPageIdentity = pageIdentity(pages[page])
-            queue.setPageScope(pageIndices(page))
+            showPage(page)
             // What:     `uiState = uiState.copy(selectedPage = page, pageItems = pages[page].entries)`
             //           reassigns `uiState` to a near-duplicate built by `copy(...)`. `.copy`
             //           is the data-class method that returns a NEW value with the named
@@ -2928,7 +2998,7 @@ class PlayerController(
     // libraryTracks(): Track[] { return libraryTracksFrom(this.uris, this.pages); }
     // ```
     /** Returns every library track in load order, each made from the stored URI and shown path when asked for. */
-    fun libraryTracks(): List<Track> = TracksAskedFor(uris = uris, paths = queue.displayPaths())
+    fun libraryTracks(): List<Track> = TracksAskedFor(uris = uris, paths = displayPaths)
 
     // What:     `fun uriAt(index: Int): String?` returns the URI of the track at one load-order index, or null
     //           when the index is outside the library.
@@ -2954,7 +3024,7 @@ class PlayerController(
     fun listedRows(): List<Track>? = (uris as? PackedUris)?.packed?.let { packed -> LibraryRows(packed) }
 
     /** Returns the raw display path of every track in load order, which the queue holds until it is replaced. */
-    fun pathsSnapshot(): List<String> = queue.tracks()
+    fun pathsSnapshot(): List<String> = rawPaths
 
     /** Returns the tab-order page that holds a load-order index, or null when none does. */
     private fun pageOfLibraryIndex(index: Int): Int? = pageLookup.getOrNull(index)?.takeIf { page -> page >= 0 }
@@ -2967,7 +3037,7 @@ class PlayerController(
         /** URI of the track at the index. */
         val uri: String = uris.getOrNull(index) ?: return null
         /** Display path of the track at the index. */
-        val path: String = queue.displayPaths().getOrNull(index) ?: return null
+        val path: String = displayPaths.getOrNull(index) ?: return null
         return Track(uri = uri, displayPath = path)
     }
 
@@ -3008,7 +3078,7 @@ class PlayerController(
     // private detachedItem(): SnapshotItem | null {
     //   const uri = this.loadedUri;
     //   if (uri === null) return null;
-    //   if (this.queue.currentIndex() !== null) return null;
+    //   if (this.queue.currentIndex()?.toInt() !== null) return null;
     //   const displayPath = this.detachedDisplayPath;
     //   if (displayPath === null) return null;
     //   return { uri, title: trackTitleFor(displayPath), loadIndex: -1, entryId: -1n, artist: ... };
@@ -3078,34 +3148,34 @@ class PlayerController(
      * call shape and effects.
      */
     fun snapshot(): PlaybackSnapshot {
-        // What:     `val order: List<Int> = queue.playbackOrder()` declares a read-only
+        // What:     `val order: List<Int> = playbackOrderList()` declares a read-only
         //           `List<Int>` local `order`: the current scope's load-order indices in
         //           playback order.
         // Why:      The timeline reports tracks in this order.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const order: readonly number[] = this.queue.playbackOrder();
+        // const order: readonly number[] = this.playbackOrderList();
         // ```
         /**
          * Defines order value for this music-player component; the TypeScript-oriented notes above explain its
          * source and use.
          */
-        val order: List<Int> = queue.playbackOrder()
-        // What:     `val display: List<String> = queue.displayPaths()` declares a read-only
+        val order: List<Int> = playbackOrderList()
+        // What:     `val display: List<String> = displayPaths` declares a read-only
         //           `List<String>` local `display`: the per-track display strings in load
         //           order.
         // Why:      We title each timeline row with the track's display path.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const display: readonly string[] = this.queue.displayPaths();
+        // const display: readonly string[] = this.displayPaths;
         // ```
         /**
          * Defines display value for this music-player component; the TypeScript-oriented notes above explain its
          * source and use.
          */
-        val display: List<String> = queue.displayPaths()
+        val display: List<String> = displayPaths
         // What:     `val detached: SnapshotItem? = detachedItem()` asks for the one row a resumed track outside the
         //           library gets, or null when the library's queue decides what the session shows.
         // Why:      A Play request answered before any scan leaves the queue with no current track, and media3 reports
@@ -3134,14 +3204,14 @@ class PlayerController(
         // In TS you'd write (pseudocode):
         // ```ts
         // const part = alone ? { first: 0, last: 0 }
-        //   : this.queuePart.place(held !== null ? heldPosition : this.queue.cursorPosition() ?? 0, order.length);
+        //   : this.queuePart.place(held !== null ? heldPosition : this.queue.cursorPosition()?.toInt() ?? 0, order.length);
         // ```
         /** Positions of the playback order that get rows. */
         val part: IntRange = if (alone) {
             0..0
         } else {
             /** Position of the shown song: the one still shown while another opens, else the queue's cursor. */
-            val shown: Int = if (held != null) heldPosition else queue.cursorPosition() ?: 0
+            val shown: Int = if (held != null) heldPosition else queue.cursorPosition()?.toInt() ?: 0
             queuePart.place(current = shown, size = order.size)
         }
         // What:     `snapshotItems.itemsFor(...)` returns the timeline rows from a cache that rebuilds only what
@@ -3198,7 +3268,7 @@ class PlayerController(
         // ```ts
         // return {
         //   items,
-        //   currentIndex: this.queue.cursorPosition(),
+        //   currentIndex: this.queue.cursorPosition()?.toInt(),
         //   playWhenReady: this.engine.playWhenReady(),
         //   durationMs: Math.trunc(this.durationSec() * MILLIS_PER_SEC),
         //   positionMs: Math.trunc(this.positionSec() * MILLIS_PER_SEC),
@@ -3213,19 +3283,19 @@ class PlayerController(
             // items,
             // ```
             items = items,
-            // What:     `currentIndex = if (detached != null) 0 else queue.cursorPosition()` passes the current
+            // What:     `currentIndex = if (detached != null) 0 else queue.cursorPosition()?.toInt()` passes the current
             //           timeline position by name: the one resumed row is at position 0, and every other case is the
             //           queue's own cursor.
             // Why:      Which timeline row is current; media3 reads the item to show from this index.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // currentIndex: detached !== null ? 0 : this.queue.cursorPosition(),
+            // currentIndex: detached !== null ? 0 : this.queue.cursorPosition()?.toInt(),
             // ```
             currentIndex = when {
                 alone -> 0
                 held != null -> heldPosition - part.first
-                else -> queue.cursorPosition()?.minus(part.first)
+                else -> queue.cursorPosition()?.toInt()?.minus(part.first)
             },
             // What:     `playWhenReady = engine.playWhenReady()` passes the engine's play
             //           intent (a `Boolean`) by name.
@@ -3267,7 +3337,7 @@ class PlayerController(
         )
     }
 
-    // What:     `fun currentScopeIndex(): Int? = queue.cursorPosition()` declares a public
+    // What:     `fun currentScopeIndex(): Int? = queue.cursorPosition()?.toInt()` declares a public
     //           method returning a NULLABLE `Int?`, expression body, returning the queue's
     //           cursor position directly.
     // Why:      Current scope position (timeline window index), cheaply, without building a
@@ -3276,13 +3346,13 @@ class PlayerController(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // currentScopeIndex(): number | null { return this.queue.cursorPosition(); }
+    // currentScopeIndex(): number | null { return this.queue.cursorPosition()?.toInt(); }
     // ```
     /**
      * Defines current scope index behavior for this music-player component; the TypeScript-oriented notes above
      * explain its call shape and effects.
      */
-    fun currentScopeIndex(): Int? = queue.cursorPosition()
+    fun currentScopeIndex(): Int? = queue.cursorPosition()?.toInt()
 
     // What:     `fun release() { ... }` declares a public method, block body, `Unit`.
     // Why:      Release the underlying engine.
@@ -3323,7 +3393,7 @@ class PlayerController(
     // ```
     /** Reacts to a track that ended on its own: plays the next one, or stops at the end of an In order folder. */
     internal fun handleNaturalEnd() {
-        if (queue.advance(natural = true) == null) {
+        if (queue.advance(true)?.toInt() == null) {
             stopAtScopeEnd()
         } else {
             playCurrent(LoadOrigin.NATURAL_END)
@@ -3340,7 +3410,7 @@ class PlayerController(
     // ```ts
     // private stopAtScopeEnd(): void {
     //   this.engine.pause();
-    //   const first = this.queue.rewindScope();
+    //   const first = this.queue.rewindScope()?.toInt();
     //   if (first === null) { this.readyLoadedTrackAtItsStart(); this.refresh(); return; }
     //   this.loadedUri = this.uris[first];
     //   this.engine.load(this.uris[first], false);
@@ -3352,7 +3422,7 @@ class PlayerController(
     private fun stopAtScopeEnd() {
         engine.pause()
         /** Load-order index of the scope's first track, or null when nothing is queued. */
-        val first: Int? = queue.rewindScope()
+        val first: Int? = queue.rewindScope()?.toInt()
         if (first == null) {
             // What:     The `if (first == null)` arm runs when no queue track can be readied, which is the resumed
             //           session whose library scan has not listed the saved track yet: `readyLoadedTrackAtItsStart()`
@@ -3556,7 +3626,7 @@ class PlayerController(
     // ```ts
     // private walkPastUnplayable(uri: string, reason: LoadFailure): void {
     //   this.loadedUri = null;
-    //   const more = this.walk.record(uri, this.queue.len());
+    //   const more = this.walk.record(uri, this.rawPaths.size);
     //   this.onUnplayableFiles?.({ fileNames: names, timedOut: reason === "TIMED_OUT" });
     //   if (!more || reason === "TIMED_OUT") { this.engine.pause(); this.refresh(); return; }
     //   const next = this.stepAfterFailure(); /* load it, or ready the first track of the folder */
@@ -3576,7 +3646,7 @@ class PlayerController(
         }
         /** Whether the walk may still try another track. */
         val mayTryAnother: Boolean =
-            unplayableWalk.record(uri = uri, limit = queue.len(), whilePlaying = whilePlaying)
+            unplayableWalk.record(uri = uri, limit = rawPaths.size, whilePlaying = whilePlaying)
         /** Whether this failure says the music library was slow rather than the file broken. */
         val timedOut: Boolean = reason == LoadFailure.TIMED_OUT
         /** Bare names of every file this walk has passed so far, in the order met. */
@@ -3601,15 +3671,15 @@ class PlayerController(
         val play: Boolean = latestLoadPlays
         /** Load-order index of the next track to try, or null at the end of an In order folder. */
         val next: Int? = when {
-            origin == LoadOrigin.BACKWARD -> queue.prev()
+            origin == LoadOrigin.BACKWARD -> queue.prev()?.toInt()
             origin == LoadOrigin.NATURAL_END && queue.playbackMode() != PlaybackMode.REPEAT ->
-                queue.advance(natural = true)
-            else -> queue.advance(natural = false)
+                queue.advance(true)?.toInt()
+            else -> queue.advance(false)?.toInt()
         }
         if (next == null) {
             engine.pause()
             /** First track of the folder, readied paused as when a folder plays to its end. */
-            val first: Int? = queue.rewindScope()
+            val first: Int? = queue.rewindScope()?.toInt()
             if (first == null) {
                 if (behind) {
                     openingUri = null
@@ -3652,14 +3722,14 @@ class PlayerController(
     // ```ts
     // private startOfScope(): number | null {
     //   const first = this.pageIndices(this.uiState.selectedPage)[0] ?? 0;
-    //   return this.uris.length === 0 ? null : this.queue.playIndex(first);
+    //   return this.uris.length === 0 ? null : this.queue.playIndex(first.toUInt())?.toInt();
     // }
     // ```
     /** Selects the first track of the folder on screen, or of the library, and returns it; null when empty. */
     private fun startOfScope(): Int? {
         /** First track of the folder on screen, else of the whole library, else none. */
         val first: Int = pageIndices(uiState.selectedPage).firstOrNull() ?: uris.indices.firstOrNull() ?: return null
-        return queue.playIndex(first)
+        return queue.playIndex(first.toUInt())?.toInt()
     }
 
     // What:     `private fun playCurrent() { ... }` declares a PRIVATE method (this-class
@@ -3676,19 +3746,19 @@ class PlayerController(
      * its call shape and effects.
      */
     private fun playCurrent(origin: LoadOrigin) {
-        // What:     `val index = queue.currentIndex()` declares a read-only local `index`
+        // What:     `val index = queue.currentIndex()?.toInt()` declares a read-only local `index`
         //           (type INFERRED as `Int?`) from the queue's current load-order index.
         // Why:      Decide whether there is a track to play.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const index = this.queue.currentIndex();
+        // const index = this.queue.currentIndex()?.toInt();
         // ```
         /**
          * Defines index value for this music-player component; the TypeScript-oriented notes above explain its
          * source and use.
          */
-        val selected: Int? = queue.currentIndex()
+        val selected: Int? = queue.currentIndex()?.toInt()
         /** Load-order index to load: the selected track, else the first track of the folder on screen. */
         val index = selected ?: startOfScope()
         // What:     `if (index == null) { refresh(); return }` handles the empty-queue case:
@@ -3850,7 +3920,7 @@ class PlayerController(
     /** Tells the engine which track follows the playing one, or that none does. */
     private fun prepareNextAhead() {
         /** Load-order index of the track that can start next, or null when none can. */
-        val nextIndex: Int? = queue.peekWorthReadingAhead()
+        val nextIndex: Int? = queue.peekWorthReadingAhead()?.toInt()
         /** Address of that track, or null when none can. */
         val nextUri: String? = nextIndex?.let { index -> uris.getOrNull(index) }
         engine.prepareNext(if (loadedUri == null) null else nextUri)
@@ -3861,19 +3931,19 @@ class PlayerController(
      * call shape and effects.
      */
     private fun refresh(followCurrent: Boolean = false) {
-        // What:     `val current = queue.currentIndex()` declares a read-only local `current`
+        // What:     `val current = queue.currentIndex()?.toInt()` declares a read-only local `current`
         //           (inferred `Int?`) from the queue's current index.
         // Why:      Used both to pick the page and to fill the snapshot's `currentIndex`.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const current = this.queue.currentIndex();
+        // const current = this.queue.currentIndex()?.toInt();
         // ```
         /**
          * Defines current value for this music-player component; the TypeScript-oriented notes above explain its
          * source and use.
          */
-        val current = queue.currentIndex()
+        val current = queue.currentIndex()?.toInt()
 
         /** The track shown and heard, which lags [current] while that one is still opening. */
         val shown: Int? = shownIndex()
@@ -3924,7 +3994,7 @@ class PlayerController(
             resolveViewedPage()
         }
         selectedPageIdentity = pages.getOrNull(selected)?.let { page -> pageIdentity(page) }
-        queue.setPageScope(pageIndices(selected))
+        showPage(selected)
         // What:     `uiState = PlayerUiState( ... )` reassigns `uiState` to a brand-new
         //           snapshot built with NAMED constructor arguments (the assignment goes
         //           through the Compose delegate, triggering recompose). Two arguments use
@@ -3944,7 +4014,7 @@ class PlayerController(
         //   currentIndex: current,
         //   playing: this.isPlaying,
         //   playbackMode: this.queue.playbackMode(),
-        //   queueSize: this.queue.len(),
+        //   queueSize: this.rawPaths.size,
         //   loading: this.isLoading,
         // };
         // ```
@@ -4032,14 +4102,14 @@ class PlayerController(
             // measures: this.uiState.measures,
             // ```
             measures = uiState.measures,
-            // What:     `queueSize = queue.len()` passes the total track count by name.
+            // What:     `queueSize = rawPaths.size` passes the total track count by name.
             // Why:      Lets the UI tell "empty" from "has tracks".
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // queueSize: this.queue.len(),
+            // queueSize: this.rawPaths.size,
             // ```
-            queueSize = queue.len(),
+            queueSize = rawPaths.size,
             // What:     `loading = isLoading` passes the loading flag by name.
             // Why:      Show the loading notice while a scan runs.
             //

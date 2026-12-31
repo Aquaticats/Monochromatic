@@ -44,7 +44,9 @@ import androidx.core.content.edit
 // ```ts
 // import { PlaybackMode } from "./core/PlaybackMode";
 // ```
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
+import dev.monochromatic.musicplayer.queue.playbackModeFromStoredName
+import dev.monochromatic.musicplayer.queue.playbackModeStoredName
 
 // What:     Session is the immutable pure value written and restored here.
 // Why:      Storage code should not expose raw keys to the controller.
@@ -415,7 +417,7 @@ object SessionStore {
         /** Stored playback-mode text, or null when absent. */
         val storedMode: String? = preferences.getString(KEY_PLAYBACK_MODE, null)
         /** Exactly one decoded playback behavior. */
-        val playbackMode: PlaybackMode = storedMode?.let { mode -> PlaybackMode.fromStoredName(mode) }
+        val playbackMode: PlaybackMode = storedMode?.let { mode -> playbackModeFromStoredName(mode) }
             ?: PlaybackMode.IN_ORDER
         /** Base64 sealed selected-track text, or null when the store holds no sealed selection. */
         val sealedText: String? = preferences.getString(KEY_SELECTED_SEALED, null)
@@ -831,7 +833,7 @@ object SessionStore {
                 )
             }
             prefs(context.applicationContext).edit {
-                putString(KEY_PLAYBACK_MODE, session.playbackMode.storedName)
+                putString(KEY_PLAYBACK_MODE, playbackModeStoredName(session.playbackMode))
             }
         } finally {
             saveLock.unlock()
@@ -1108,7 +1110,7 @@ object SessionStore {
                     putLong(KEY_PLACE_WRITTEN_AT, writtenAt)
                 }
             }
-            putString(KEY_PLAYBACK_MODE, session.playbackMode.storedName)
+            putString(KEY_PLAYBACK_MODE, playbackModeStoredName(session.playbackMode))
         }
     }
 
