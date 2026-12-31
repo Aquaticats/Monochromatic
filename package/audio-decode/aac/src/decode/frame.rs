@@ -1,9 +1,79 @@
+//! Reading one AAC access unit's top-level element sequence.
+//!
+//! What:
+//!     A generic AAC access unit (`raw_data_block`) is a loop of syntax elements (SCE,
+//!     CPE,
+//!     CCE,
+//!     LFE,
+//!     DSE,
+//!     PCE,
+//!     FIL) ended by `ID_END`;
+//!     each channel element holds 1024 spectral lines per channel,
+//!     which the IMDCT turns into 2048 time samples,
+//!     windowed and overlap-added to 1024 new samples per frame.
+//!     `decode_ga_frame` walks that loop and routes each element;
+//!     `decode_er_frame` reads the fixed error-resilient element order.
+//! Why:
+//!     This is where a frame is put together:
+//!     which elements exist,
+//!     which tags they use,
+//!     which elements are marked present for synthesis,
+//!     and where fill payloads such as SBR are read.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // function decodeGaFrame(decoder: Decoder, r: BitReader): void {
+//! //   while (true) { const ty = r.read(3); if (ty === ID_END) break; routeElement(decoder, r, ty, r.read(4)); }
+//! //   decoder.spectralToSample();
+//! // }
+//! ```
+
+/// What:
+///     the channel parser and decoder helpers a frame walk calls.
+/// Why:
+///     the module is split by role,
+///     so each sibling lists the names it uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import from ./channel.ts
+/// ```
 use super::channel::decode_ics;
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use super::layout::{
     self,
     TYPE_CPE,
 };
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use super::tools;
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use super::{
     ID_CCE,
     ID_CPE,
@@ -14,14 +84,62 @@ use super::{
     ID_PCE,
     ID_SCE,
 };
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use crate::bits::BitReader;
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use crate::config::aot;
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use crate::{
     Error,
     Result,
 };
 
+/// What:
+///     the methods grouped on the type named on this `impl` line.
+/// Why:
+///     grouping methods on one type keeps its state and its operations together.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class C { /* methods */ }
+/// ```
 impl super::Decoder {
+    /// What:
+    ///     a function of this module.
+    /// Why:
+    ///     another function here calls it for its step of decoding.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function name(...) { /* ... */ }
+    /// ```
     #[warn(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
@@ -56,9 +174,10 @@ impl super::Decoder {
                     return Err(Error::invalid("aac: duplicate channel element"));
                 }
                 *p += 1;
-                at = Some(self.get_che(elem_type8, elem_id8).ok_or_else(|| {
-                    return Error::invalid("aac: channel element is not allocated");
-                })?);
+                at = Some(match self.get_che(elem_type8, elem_id8) {
+                    Some(slot) => slot,
+                    None => return Err(Error::invalid("aac: channel element is not allocated")),
+                });
                 // Cannot fail: `at` was set on the line above.
                 self.el(at.unwrap()).present = true;
             }
@@ -147,6 +266,15 @@ impl super::Decoder {
         return Ok(());
     }
 
+    /// What:
+    ///     a function of this module.
+    /// Why:
+    ///     another function here calls it for its step of decoding.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function name(...) { /* ... */ }
+    /// ```
     #[warn(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
@@ -158,13 +286,16 @@ impl super::Decoder {
     ) -> Result<()> {
         self.tags_mapped = 0;
         let cc = self.chan_config;
-        let rows = layout::default_layout(cc, false)
-            .ok_or_else(|| return Error::unsupported("aac: unknown ER channel configuration"))?;
+        let rows = match layout::default_layout(cc, false) {
+            Some(layout_rows) => layout_rows,
+            None => return Err(Error::unsupported("aac: unknown ER channel configuration")),
+        };
         let sx = self.syntax;
         for row in rows {
-            let at = self
-                .get_che(row.syn_ele, row.id)
-                .ok_or_else(|| return Error::invalid("aac: channel element is not allocated"))?;
+            let at = match self.get_che(row.syn_ele, row.id) {
+                Some(slot) => slot,
+                None => return Err(Error::invalid("aac: channel element is not allocated")),
+            };
             self.el(at).present = true;
             if !sx.eld() {
                 r.skip(4)?;
@@ -187,5 +318,4 @@ impl super::Decoder {
         self.locked = true;
         return Ok(());
     }
-
 }

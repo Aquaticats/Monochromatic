@@ -1,6 +1,5 @@
 //! One `individual_channel_stream` (ISO 14496-3 §4.4.2.7):
-//! `ics_info` (with Main
-//! prediction / LTP side info and SSR gain control),
+//! `ics_info` (with Main prediction / LTP side info and SSR gain control),
 //! section data,
 //! scalefactors,
 //! pulse data,
@@ -16,13 +15,63 @@
     clippy::cast_possible_wrap
 )]
 
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use crate::bits::BitReader;
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use crate::config::aot;
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use crate::ics::{
     IcsInfo,
     WindowSequence,
 };
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use crate::swb::swb_offsets;
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use crate::tables_ext::{
     AAC_PRED_SFB_MAX,
     SWB_OFFSET_120,
@@ -32,6 +81,16 @@ use crate::tables_ext::{
     TNS_MAX_BANDS_480,
     TNS_MAX_BANDS_512,
 };
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use crate::{
     Error,
     Result,
@@ -39,34 +98,126 @@ use crate::{
 
 /// Max TNS-affected band per sampling-frequency index (ISO Table 4.A.45/46).
 pub const TNS_MAX_LONG: [u8; 13] = [31, 31, 34, 40, 42, 51, 46, 46, 42, 42, 42, 39, 39];
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub const TNS_MAX_SHORT: [u8; 13] = [9, 9, 10, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14];
 
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub const MAX_LTP_LONG_SFB: usize = 40;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub const MAX_PREDICTORS: usize = 672;
 
 /// What the stream is,
 /// as far as one channel's syntax is concerned.
 #[derive(Clone, Copy)]
 pub struct Syntax {
+    /// What:
+    ///     a field of `aot`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub aot: u8,
+    /// What:
+    ///     a field of `sf_index`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub sf_index: u8,
     /// 1024 / 960 / 512 / 480.
     pub frame_len: usize,
 }
 
+/// What:
+///     `impl Syntax` adds the profile and band-table queries every parser calls.
+/// Why:
+///     Keeping them as methods lets callers ask "is this low delay" or "which band table" without repeating matches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Syntax { eld(): boolean; er(): boolean; lowDelay(): boolean; longSwb(): number[]; shortSwb(): number[]; }
+/// ```
 impl Syntax {
+    /// What:
+    ///     a function of this module.
+    /// Why:
+    ///     another function here calls it for its step of decoding.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function name(...) { /* ... */ }
+    /// ```
     pub fn eld(&self) -> bool {
         return self.aot == aot::ER_AAC_ELD;
     }
+    /// What:
+    ///     a function of this module.
+    /// Why:
+    ///     another function here calls it for its step of decoding.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function name(...) { /* ... */ }
+    /// ```
     pub fn er(&self) -> bool {
         return matches!(
             self.aot,
             aot::ER_AAC_LC | aot::ER_AAC_LTP | aot::ER_AAC_LD | aot::ER_AAC_ELD
         );
     }
+    /// What:
+    ///     a function of this module.
+    /// Why:
+    ///     another function here calls it for its step of decoding.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function name(...) { /* ... */ }
+    /// ```
     pub fn low_delay(&self) -> bool {
         return matches!(self.aot, aot::ER_AAC_LD | aot::ER_AAC_ELD);
     }
+    /// What:
+    ///     a function of this module.
+    /// Why:
+    ///     another function here calls it for its step of decoding.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function name(...) { /* ... */ }
+    /// ```
     fn long_swb(&self) -> Result<&'static [u16]> {
         let i = self.sf_index as usize;
         let t = match (self.low_delay(), self.frame_len) {
@@ -75,29 +226,110 @@ impl Syntax {
             (false, 960) => SWB_OFFSET_960[i],
             (false, _) => Some(swb_offsets(true, self.sf_index)),
         };
-        return t.ok_or_else(|| {
-            return Error::unsupported("aac: no scalefactor-band table for this low-delay rate");
-        });
+        return match t {
+            Some(table) => Ok(table),
+            None => Err(Error::unsupported(
+                "aac: no scalefactor-band table for this low-delay rate",
+            )),
+        };
     }
+    /// What:
+    ///     a function of this module.
+    /// Why:
+    ///     another function here calls it for its step of decoding.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function name(...) { /* ... */ }
+    /// ```
     fn short_swb(&self) -> &'static [u16] {
         if self.frame_len == 960 {
-            return SWB_OFFSET_120[self.sf_index as usize]
-                .unwrap_or_else(|| return swb_offsets(false, self.sf_index));
+            return match SWB_OFFSET_120[self.sf_index as usize] {
+                Some(table) => table,
+                None => swb_offsets(false, self.sf_index),
+            };
         } else {
             return swb_offsets(false, self.sf_index);
         }
     }
 }
 
+/// What:
+///     a record type of this module.
+/// Why:
+///     several functions pass this record around.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Name = { /* fields */ };
+/// ```
 #[derive(Clone, Copy)]
 pub struct Ltp {
+    /// What:
+    ///     a field of `present`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub present: bool,
+    /// What:
+    ///     a field of `lag`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub lag: usize,
+    /// What:
+    ///     a field of `coef`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub coef: f32,
+    /// What:
+    ///     a field of `used`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub used: [bool; MAX_LTP_LONG_SFB],
 }
 
+/// What:
+///     `impl Default for Ltp` builds LTP side information with no prediction present.
+/// Why:
+///     Fresh channels start with neutral side information.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// static default(): Ltp { return { present: false, lag: 0, coef: 0, used: Array(40).fill(false) }; }
+/// ```
 impl Default for Ltp {
+    /// What:
+    ///     builds LTP side information with no prediction present.
+    /// Why:
+    ///     Fresh channels start with neutral LTP state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static default(): Ltp { return { present: false, lag: 0, coef: 0, used: Array(40).fill(false) }; }
+    /// ```
     fn default() -> Self {
         return Self {
             present: false,
@@ -111,18 +343,127 @@ impl Default for Ltp {
 /// Persistent + per-frame ICS state (FFmpeg's `IndividualChannelStream`).
 #[derive(Clone)]
 pub struct Ics {
+    /// What:
+    ///     a field of `info`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub info: IcsInfo,
+    /// What:
+    ///     a field of `prev_seq`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub prev_seq: WindowSequence,
+    /// What:
+    ///     a field of `prev_kbd`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub prev_kbd: bool,
+    /// What:
+    ///     a field of `swb`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub swb: &'static [u16],
+    /// What:
+    ///     a field of `tns_max_bands`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub tns_max_bands: u8,
+    /// What:
+    ///     a field of `predictor_present`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub predictor_present: bool,
+    /// What:
+    ///     a field of `predictor_reset_group`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub predictor_reset_group: u8,
+    /// What:
+    ///     a field of `prediction_used`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub prediction_used: [bool; 41],
+    /// What:
+    ///     a field of `ltp`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub ltp: Ltp,
 }
 
+/// What:
+///     `impl Default for Ics` builds a neutral long-window side-information state.
+/// Why:
+///     A fresh channel starts with an ONLY_LONG window,
+///     no predictor and a one-band table.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// static default(): Ics { return { info: defaultIcsInfo(), prevSeq: OnlyLong, prevKbd: false, swb: [0], /* ... */ }; }
+/// ```
 impl Default for Ics {
+    /// What:
+    ///     builds a neutral long-window side-information state.
+    /// Why:
+    ///     A fresh channel starts with an ONLY_LONG window and no predictor.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static default(): Ics { /* zeroed IcsInfo with window_group_length [1] */ }
+    /// ```
     fn default() -> Self {
         return Self {
             info: IcsInfo {
@@ -146,6 +487,15 @@ impl Default for Ics {
     }
 }
 
+/// What:
+///     a function of this module.
+/// Why:
+///     another function here calls it for its step of decoding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function name(...) { /* ... */ }
+/// ```
 fn seq_from_bits(v: u32) -> WindowSequence {
     match v {
         0 => return WindowSequence::OnlyLong,
@@ -155,6 +505,15 @@ fn seq_from_bits(v: u32) -> WindowSequence {
     }
 }
 
+/// What:
+///     a function of this module.
+/// Why:
+///     another function here calls it for its step of decoding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function name(...) { /* ... */ }
+/// ```
 pub fn decode_ltp(
     r: &mut BitReader,
     ltp: &mut Ltp,
@@ -260,11 +619,30 @@ pub fn parse_ics_info(
     return Ok(());
 }
 
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 pub(crate) use super::channel_spectral::decode_ics;
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 pub(crate) use super::channel_tns::Tns;
 
-/// SSR `gain_control_data` — parsed and discarded (the reference decoders do the
-/// same:
+/// SSR `gain_control_data` — parsed and discarded (the reference decoders do the same:
 /// the SSR filterbank is not implemented anywhere in practice).
 pub(crate) fn skip_gain_control(
     r: &mut BitReader,
@@ -288,15 +666,34 @@ pub(crate) fn skip_gain_control(
 /// per-frame part).
 #[derive(Clone)]
 pub struct ChannelData {
+    /// What:
+    ///     a field of `band_type`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub band_type: [u8; 128],
     /// Regular:
     /// scalefactor offset;
     /// intensity:
     /// position;
     /// noise:
-    /// energy (each
-    /// range-checked by `decode_ics`).
+    /// energy (each range-checked by `decode_ics`).
     pub sfo: [i32; 128],
+    /// What:
+    ///     a field of `tns`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub tns: Tns,
     /// Spectral coefficients,
     /// windows at a stride of 128.
@@ -308,7 +705,25 @@ pub struct ChannelData {
     pub quant: Vec<i32>,
 }
 
+/// What:
+///     `impl Default for ChannelData` builds empty channel data with zeroed spectra and scratch.
+/// Why:
+///     Every new channel starts silent with reusable buffers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// static default(): ChannelData { /* zeros and empty Tns */ }
+/// ```
 impl Default for ChannelData {
+    /// What:
+    ///     builds empty channel data with zeroed spectra and scratch.
+    /// Why:
+    ///     Every new channel starts silent with reusable buffers.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static default(): ChannelData { /* zeros and empty Tns */ }
+    /// ```
     fn default() -> Self {
         return Self {
             band_type: [0; 128],
@@ -327,9 +742,48 @@ pub fn lcg_random(prev: u32) -> u32 {
     return prev.wrapping_mul(1664525).wrapping_add(1013904223);
 }
 
+/// What:
+///     a record type of this module.
+/// Why:
+///     several functions pass this record around.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Name = { /* fields */ };
+/// ```
 pub(crate) struct Pulse {
+    /// What:
+    ///     a field of `pos`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub(crate) pos: [usize; 4],
+    /// What:
+    ///     a field of `amp`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub(crate) amp: [i32; 4],
+    /// What:
+    ///     a field of `n`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub(crate) n: usize,
 }
 

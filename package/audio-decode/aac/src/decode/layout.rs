@@ -1,24 +1,16 @@
 //! Output channel configuration:
-//! which channel element feeds which output
-//! channel,
+//! which channel element feeds which output channel,
 //! in which order.
 //!
 //! AAC carries channels as *elements* (SCE/CPE/LFE,
-//! plus CCE coupling) named by a
-//! 4-bit tag.
-//! The program — a `channelConfiguration` index or a PCE — says where
-//! each element sits (front/side/back/LFE).
-//! This module turns that into an
-//! ordered output list using the **same model FFmpeg's decoder uses**:
-//! the
-//! elements are assigned speaker positions per height layer,
-//! sorted by the
-//! position's bit in the WAVE/FFmpeg channel mask,
-//! and routed to by tag (PCE
-//! streams) or by arrival order with the documented fallbacks for mis-tagged
+//! plus CCE coupling) named by a 4-bit tag.
+//! The program — a `channelConfiguration` index or a PCE — says where each element sits (front/side/back/LFE).
+//! This module turns that into an ordered output list using the **same model FFmpeg's decoder uses**:
+//! the elements are assigned speaker positions per height layer,
+//! sorted by the position's bit in the WAVE/FFmpeg channel mask,
+//! and routed to by tag (PCE streams) or by arrival order with the documented fallbacks for mis-tagged
 //! streams (indexed configurations).
-//! Matching that model exactly is what makes
-//! multichannel output sample-for-sample comparable with FFmpeg.
+//! Matching that model exactly is what makes multichannel output sample-for-sample comparable with FFmpeg.
 
 // Untrusted input: narrowing casts are lint-enforced here (H-17).
 #![warn(
@@ -27,30 +19,170 @@
     clippy::cast_possible_wrap
 )]
 
-use crate::config::Pce;
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use super::layout_channel_sniffing::sniff_channel_order;
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
+use crate::config::Pce;
 
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub const TYPE_SCE: u8 = 0;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub const TYPE_CPE: u8 = 1;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub const TYPE_CCE: u8 = 2;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub const TYPE_LFE: u8 = 3;
 
 /// `enum ChannelPosition` (speaker group of an element).
 pub const POS_OFF: u8 = 0;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub const POS_FRONT: u8 = 1;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub const POS_SIDE: u8 = 2;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub const POS_BACK: u8 = 3;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub const POS_LFE: u8 = 4;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub const POS_CC: u8 = 5;
 
 /// One `(syn_ele, elem_id, position)` row of a layout map.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Tag {
+    /// What:
+    ///     a field of `syn_ele`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub syn_ele: u8,
+    /// What:
+    ///     a field of `id`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub id: u8,
+    /// What:
+    ///     a field of `pos`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub pos: u8,
 }
 
+/// What:
+///     a function of this module.
+/// Why:
+///     another function here calls it for its step of decoding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function name(...) { /* ... */ }
+/// ```
 const fn t(
     syn_ele: u8,
     id: u8,
@@ -117,8 +249,7 @@ pub fn default_layout(
 /// back,
 /// LFE,
 /// CC),
-/// rearranged by height layer when the comment carries the 0xAC height
-/// extension.
+/// rearranged by height layer when the comment carries the 0xAC height extension.
 #[must_use]
 pub fn pce_layout(p: &Pce) -> Vec<Tag> {
     let mut rows = Vec::new();
@@ -170,19 +301,15 @@ pub fn pce_layout(p: &Pce) -> Vec<Tag> {
 }
 
 /// The PCE height extension carried in the comment field (ISO 14496-3,
-/// PCE
-/// `height_extension_element`):
+/// PCE `height_extension_element`):
 /// sync byte 0xAC,
-/// 2 bits of height per
-/// front/side/back element (0 normal,
+/// 2 bits of height per front/side/back element (0 normal,
 /// 1 top,
 /// 2 bottom),
 /// byte alignment,
-/// then a
-/// CRC-8 (x^8+x^2+x+1,
+/// then a CRC-8 (x^8+x^2+x+1,
 /// init 0xFF) over the sync byte and the height bytes.
-/// The
-/// heights are honoured only when the CRC verifies — a comment that merely
+/// The heights are honoured only when the CRC verifies — a comment that merely
 /// starts with 0xAC must not move speakers.
 fn height_extension(
     c: &[u8],
@@ -219,31 +346,265 @@ fn height_extension(
 }
 
 // AVChannel numbers (bit index in the channel mask).
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub(super) const FL: i16 = 0;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub(super) const FR: i16 = 1;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub(super) const FC: i16 = 2;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub(super) const LFE: i16 = 3;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub(super) const BL: i16 = 4;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub(super) const BR: i16 = 5;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub(super) const FLC: i16 = 6;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub(super) const FRC: i16 = 7;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub(super) const BC: i16 = 8;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub(super) const SL: i16 = 9;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub(super) const SR: i16 = 10;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub(super) const TC: i16 = 11;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub(super) const TFL: i16 = 12;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub(super) const TFC: i16 = 13;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub(super) const TFR: i16 = 14;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub(super) const TBL: i16 = 15;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub(super) const TBC: i16 = 16;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub(super) const TBR: i16 = 17;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub(super) const LFE2: i16 = 35;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub(super) const TSL: i16 = 36;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub(super) const TSR: i16 = 37;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub(super) const BFC: i16 = 38;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub(super) const BFL: i16 = 39;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub(super) const BFR: i16 = 40;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub(super) const NONE: i16 = -1;
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub(super) const UNUSED: i16 = 0x400;
 
 /// The resolved output configuration.
@@ -266,6 +627,15 @@ pub struct OutputConfig {
     pub mask: u64,
 }
 
+/// What:
+///     the methods grouped on the type named on this `impl` line.
+/// Why:
+///     grouping methods on one type keeps its state and its operations together.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class C { /* methods */ }
+/// ```
 impl OutputConfig {
     /// `ff_aac_output_configure`:
     /// allocate elements and fix the output order.
@@ -302,6 +672,15 @@ impl OutputConfig {
         return oc;
     }
 
+    /// What:
+    ///     a function of this module.
+    /// Why:
+    ///     another function here calls it for its step of decoding.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function name(...) { /* ... */ }
+    /// ```
     #[must_use]
     pub fn channels(&self) -> usize {
         return self.outputs.len();

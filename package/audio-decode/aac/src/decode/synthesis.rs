@@ -1,27 +1,138 @@
+//! Applying the filterbank and coupling order for every element of one frame.
+//!
+//! What:
+//!     Per element the AAC pipeline runs:
+//!     coupling before TNS,
+//!     LTP prediction,
+//!     TNS filtering,
+//!     coupling between TNS and the inverse MDCT,
+//!     the inverse MDCT plus window and overlap-add,
+//!     optional SBR expansion,
+//!     and coupling after the IMDCT when the coupling point is independent.
+//!     `spectral_to_sample` walks elements in FFmpeg's order (LFE,
+//!     CCE,
+//!     CPE,
+//!     SCE) and calls each stage.
+//! Why:
+//!     The order of stereo and coupling operations relative to the transform is part of the standard;
+//!     keeping the loop in one place makes the frame pipeline readable.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // function spectralToSample(decoder): void { for (const element of elementsInOrder) { applyTools(element); synthesize(element); applySbr(element); } }
+//! ```
+
+/// What:
+///     the channel constants and decoder state the synthesis walk reads.
+/// Why:
+///     the module is split by role,
+///     so each sibling lists the names it uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import from ./channel.ts
+/// ```
 use super::channel::MAX_LTP_LONG_SFB;
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use super::element::{
     Element,
     Sce,
 };
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use super::layout::{
     TYPE_CCE,
     TYPE_CPE,
     TYPE_SCE,
 };
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use super::synth;
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use super::tools;
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use crate::config::aot;
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use crate::ics::WindowSequence;
 
+/// What:
+///     the methods grouped on the type named on this `impl` line.
+/// Why:
+///     grouping methods on one type keeps its state and its operations together.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class C { /* methods */ }
+/// ```
 impl super::Decoder {
+    /// What:
+    ///     a function of this module.
+    /// Why:
+    ///     another function here calls it for its step of decoding.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function name(...) { /* ... */ }
+    /// ```
     pub(super) fn frame_samples(&self) -> usize {
         return self.syntax.frame_len;
     }
 
     /// `spectral_to_sample`:
     /// tools + synthesis for every element,
-    /// in the
-    /// reference's order (LFE,
+    /// in the reference's order (LFE,
     /// CCE,
     /// CPE,
     /// SCE;
@@ -39,7 +150,9 @@ impl super::Decoder {
                     // Cannot fail: the `let Some(existing) = ... else { continue }` above checked this slot.
                     let el = self.elements[ty][id].as_mut().unwrap();
                     for c in &mut el.ch {
-                        c.output.iter_mut().for_each(|v| *v = 0.0);
+                        for v in c.output.iter_mut() {
+                            *v = 0.0;
+                        }
                     }
                     continue;
                 }
@@ -99,6 +212,15 @@ impl super::Decoder {
         }
     }
 
+    /// What:
+    ///     a function of this module.
+    /// Why:
+    ///     another function here calls it for its step of decoding.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function name(...) { /* ... */ }
+    /// ```
     fn apply_coupling(
         &mut self,
         ty: usize,
@@ -135,6 +257,15 @@ impl super::Decoder {
         }
     }
 
+    /// What:
+    ///     a function of this module.
+    /// Why:
+    ///     another function here calls it for its step of decoding.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function name(...) { /* ... */ }
+    /// ```
     fn couple(
         cce: &Element,
         index: usize,
@@ -159,6 +290,15 @@ impl super::Decoder {
         }
     }
 
+    /// What:
+    ///     a function of this module.
+    /// Why:
+    ///     another function here calls it for its step of decoding.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function name(...) { /* ... */ }
+    /// ```
     fn apply_ltp(
         &self,
         sce: &mut Sce,
@@ -193,6 +333,15 @@ impl super::Decoder {
         }
     }
 
+    /// What:
+    ///     a function of this module.
+    /// Why:
+    ///     another function here calls it for its step of decoding.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function name(...) { /* ... */ }
+    /// ```
     fn synthesize(
         &mut self,
         sce: &mut Sce,
@@ -262,5 +411,4 @@ impl super::Decoder {
             }
         }
     }
-
 }

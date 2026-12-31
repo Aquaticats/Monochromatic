@@ -1,3 +1,35 @@
+//! Reading one `individual_channel_stream` from `global_gain` to a dequantised spectrum.
+//!
+//! What:
+//!     `decode_ics` reads the 8-bit global gain,
+//!     the channel side information when the window is not shared,
+//!     the section table that assigns a Huffman codebook to each band,
+//!     the scalefactors (or intensity positions
+//!     or noise energies),
+//!     the optional pulse,
+//!     TNS and gain-control data,
+//!     and the Huffman-coded spectral tuples.
+//!     When there is no pulse tool it dequantises coded bands while decoding;
+//!     otherwise it keeps integers in the scratch buffer and lets `dequantise_bands` finish.
+//! Why:
+//!     This is the per-channel hot path of an AAC frame:
+//!     one call per channel per packet fills the spectrum the spectral tools and inverse MDCT read.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // function decodeIcs(r: BitReader, sx: Syntax, ics: Ics, cd: ChannelData, commonWindow: boolean, rng: { value: number }): void
+//! ```
+
+/// What:
+///     the channel state types and helpers the spectral reader updates.
+/// Why:
+///     the module is split by role,
+///     so each sibling lists the names it uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import from ./channel.ts
+/// ```
 use super::channel::{
     ChannelData,
     Ics,
@@ -5,11 +37,41 @@ use super::channel::{
     Syntax,
     parse_ics_info,
 };
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use super::channel_tns::{
     Tns,
     parse_tns,
 };
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use crate::bits::BitReader;
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use crate::codebook::{
     CODEBOOKS,
     INTENSITY_HCB,
@@ -17,13 +79,53 @@ use crate::codebook::{
     NOISE_HCB,
     ZERO_HCB,
 };
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use crate::ics::WindowSequence;
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use crate::tables::SCALEFACTOR_BOOK;
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use crate::{
     Error,
     Result,
 };
 
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use super::channel::skip_gain_control;
 
 /// `individual_channel_stream()` from `global_gain` to dequantised spectrum.
@@ -193,9 +295,10 @@ pub fn decode_ics(
                 continue;
             }
             let (s, e) = (swb[sfb] as usize, swb[sfb + 1] as usize);
-            let meta = CODEBOOKS
-                .get(cb as usize)
-                .ok_or_else(|| return Error::invalid("aac: bad spectral codebook"))?;
+            let meta = match CODEBOOKS.get(cb as usize) {
+                Some(book) => book,
+                None => return Err(Error::invalid("aac: bad spectral codebook")),
+            };
             let fb = super::spectral::fast_book(cb);
             let dim = meta.dim as usize;
             crate::prof::bump(crate::prof::Counter::Codewords, glen * (e - s) / dim);

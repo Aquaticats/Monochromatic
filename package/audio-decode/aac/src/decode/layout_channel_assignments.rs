@@ -1,10 +1,43 @@
+//! Counting paired channels and assigning speaker mask bits per height layer.
+//!
+//! What:
+//!     `CHANNEL_MAP` gives,
+//!     for each height layer (normal,
+//!     top,
+//!     bottom) and position group
+//!     (front,
+//!     side,
+//!     back,
+//!     LFE),
+//!     the speaker order used to assign mask bits;
+//!     `assign_channels` walks one group and fills `E2c` records;
+//!     `count_paired_channels` returns the channel count or FFmpeg's error sentinel for an unpaired layout;
+//!     `bit` turns a speaker index into a channel-mask bit (or all ones for "no position").
+//! Why:
+//!     The sniffing step needs the ordered speaker assignment before it can sort channels into FFmpeg's output order.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // function assignChannels(e2c, map, layout, layer, pos, current): void | "error"
+//! ```
+
+/// What:
+///     the layout tag and speaker constants channel assignment uses.
+/// Why:
+///     the module is split by role,
+///     so each sibling lists the names it uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import from ./layout.ts
+/// ```
 use super::layout::{
-    BL,
-    BR,
-    BFL,
-    BFR,
     BC,
     BFC,
+    BFL,
+    BFR,
+    BL,
+    BR,
     FC,
     FL,
     FLC,
@@ -18,19 +51,19 @@ use super::layout::{
     POS_SIDE,
     SL,
     SR,
-    TC,
-    TBL,
     TBC,
+    TBL,
     TBR,
-    TFL,
+    TC,
     TFC,
+    TFL,
     TFR,
     TSL,
     TSR,
     TYPE_CPE,
     TYPE_SCE,
-    UNUSED,
     Tag,
+    UNUSED,
 };
 
 /// Speaker assignment per height layer and position group.
@@ -55,6 +88,15 @@ const CHANNEL_MAP: [[[i16; 6]; 4]; 3] = [
     ],
 ];
 
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub(super) const LAYOUT_22POINT2: u64 = (1 << FL)
     | (1 << FR)
     | (1 << FC)
@@ -80,14 +122,72 @@ pub(super) const LAYOUT_22POINT2: u64 = (1 << FL)
     | (1u64 << BFL)
     | (1u64 << BFR);
 
+/// What:
+///     a record type of this module.
+/// Why:
+///     several functions pass this record around.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Name = { /* fields */ };
+/// ```
 #[derive(Clone, Copy)]
 pub(super) struct E2c {
+    /// What:
+    ///     a field of `av_position`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub(super) av_position: u64,
+    /// What:
+    ///     a field of `syn_ele`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub(super) syn_ele: u8,
+    /// What:
+    ///     a field of `elem_id`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub(super) elem_id: u8,
+    /// What:
+    ///     a field of `aac_position`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub(super) aac_position: u8,
 }
 
+/// What:
+///     a named constant of this module.
+/// Why:
+///     it names a value the AAC syntax or tables use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAME = value;
+/// ```
 pub(super) const E2C_ZERO: E2c = E2c {
     av_position: 0,
     syn_ele: 0,
@@ -95,6 +195,15 @@ pub(super) const E2C_ZERO: E2c = E2c {
     aac_position: 0,
 };
 
+/// What:
+///     a function of this module.
+/// Why:
+///     another function here calls it for its step of decoding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function name(...) { /* ... */ }
+/// ```
 fn bit(ch: i16) -> u64 {
     if ch < 0 {
         return u64::MAX;
@@ -103,6 +212,15 @@ fn bit(ch: i16) -> u64 {
     }
 }
 
+/// What:
+///     a function of this module.
+/// Why:
+///     another function here calls it for its step of decoding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function name(...) { /* ... */ }
+/// ```
 fn count_paired_channels(
     map: &[Tag],
     pos: u8,
@@ -134,6 +252,15 @@ fn count_paired_channels(
     return n;
 }
 
+/// What:
+///     a function of this module.
+/// Why:
+///     another function here calls it for its step of decoding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function name(...) { /* ... */ }
+/// ```
 fn assign_pair(
     e2c: &mut [E2c],
     map: &[Tag],

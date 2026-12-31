@@ -1,30 +1,96 @@
+//! Temporal noise shaping (TNS) filter parsing (ISO/IEC 14496-3 §4.6.9.3).
+//!
+//! What:
+//!     TNS applies a short all-pole linear filter across the frequency axis of each window to smooth
+//!     quantisation noise in time.
+//!     This file holds the reflection-coefficient table `TNS_PARCOR`,
+//!     the parsed `Tns` and `TnsFilter` records,
+//!     the step-up recursion `parcor_to_lpc`
+//!     that turns reflection coefficients into filter coefficients,
+//!     and `parse_tns`.
+//! Why:
+//!     The syntax carries quantised reflection coefficients rather than filter taps;
+//!     converting them needs a recursion,
+//!     and the table of 3- and 4-bit sine values must match the reference
+//!     decoders bit for bit to keep the recursive filter sample-exact.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // function parseTns(r: BitReader, sx: Syntax, info: IcsInfo): Tns
+//! ```
+
+/// What:
+///     the bit reader the TNS parser reads fields from.
+/// Why:
+///     the module is split by role,
+///     so each sibling lists the names it uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import from ../bits.ts
+/// ```
 use crate::bits::BitReader;
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use crate::config::aot;
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use crate::ics::{
     IcsInfo,
     WindowSequence,
 };
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use crate::{
     Error,
     Result,
 };
 
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use super::channel::Syntax;
 
-/// Dequantised TNS reflection coefficients `sin(c / iqfac)` (ISO 14496-3
-/// §4.6.9.3),
+/// Dequantised TNS reflection coefficients `sin(c / iqfac)` (ISO 14496-3 §4.6.9.3),
 /// indexed by the raw two's-complement code,
-/// for
-/// [`coef_compress·2` + `coef_res`]:
+/// for [`coef_compress·2` + `coef_res`]:
 /// 3-bit,
 /// 4-bit,
 /// compressed 3-bit,
-/// compressed
-/// 4-bit.
-/// These are the 8-digit values the reference decoders tabulate (not
-/// correctly-rounded sines):
-/// matching them keeps the recursive TNS filter
-/// sample-exact.
+/// compressed 4-bit.
+/// These are the 8-digit values the reference decoders tabulate (not correctly-rounded sines):
+/// matching them keeps the recursive TNS filter sample-exact.
 const TNS_PARCOR: [&[f32]; 4] = [
     &[
         0.0,
@@ -74,18 +140,96 @@ const TNS_PARCOR: [&[f32]; 4] = [
 /// LPC (lpc[0] = 1).
 #[derive(Clone, Default)]
 pub struct TnsFilter {
+    /// What:
+    ///     a field of `length`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub length: usize,
+    /// What:
+    ///     a field of `order`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub order: usize,
+    /// What:
+    ///     a field of `direction`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub direction: bool,
+    /// What:
+    ///     a field of `lpc`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub lpc: Vec<f32>,
 }
 
+/// What:
+///     a record type of this module.
+/// Why:
+///     several functions pass this record around.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Name = { /* fields */ };
+/// ```
 #[derive(Clone, Default)]
 pub struct Tns {
+    /// What:
+    ///     a field of `present`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub present: bool,
+    /// What:
+    ///     a field of `windows`:
+    ///     the struct declared above it.
+    /// Why:
+    ///     the struct carries it between the functions that read and write that state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// field: T;
+    /// ```
     pub windows: Vec<Vec<TnsFilter>>,
 }
 
+/// What:
+///     a function of this module.
+/// Why:
+///     another function here calls it for its step of decoding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function name(...) { /* ... */ }
+/// ```
 fn parcor_to_lpc(parcor: &[f32]) -> Vec<f32> {
     let order = parcor.len();
     let mut lpc = vec![0f32; order + 1];
@@ -101,6 +245,15 @@ fn parcor_to_lpc(parcor: &[f32]) -> Vec<f32> {
     return lpc;
 }
 
+/// What:
+///     a function of this module.
+/// Why:
+///     another function here calls it for its step of decoding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function name(...) { /* ... */ }
+/// ```
 pub fn parse_tns(
     r: &mut BitReader,
     sx: &Syntax,

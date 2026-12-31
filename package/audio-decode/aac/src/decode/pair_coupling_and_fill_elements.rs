@@ -1,30 +1,148 @@
+//! Reading CPE (channel pair),
+//! CCE (coupling channel) and fill-element payloads.
+//!
+//! What:
+//!     `decode_cpe` reads two channels that may share one window and apply M/S,
+//!     prediction and intensity;
+//!     `decode_cce` reads a coupling channel's target list,
+//!     coupling point and per-band gains;
+//!     `decode_extension_payload` inspects a fill element's 4-bit type and either stores an SBR payload,
+//!     skips a dynamic-range payload,
+//!     or skips an unknown payload.
+//! Why:
+//!     These three element kinds share the common-window and coupling state of one element,
+//!     and the fill payload is how SBR bits reach the high-efficiency stage.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // function decodeCpe(decoder, r, at): void; function decodeCce(decoder, r, at): void; function decodeExtensionPayload(decoder, r, cnt, prev): number;
+//! ```
+
+/// What:
+///     the channel parsing types and helpers the element readers call.
+/// Why:
+///     the module is split by role,
+///     so each sibling lists the names it uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import from ./channel.ts
+/// ```
 use super::channel::{
     decode_ics,
     decode_ltp,
     parse_ics_info,
 };
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use super::layout::{
     TYPE_CPE,
     TYPE_SCE,
 };
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use super::tools::{
     self,
     Coupling,
 };
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use super::{
     EXT_DYNAMIC_RANGE,
     EXT_SBR_DATA,
     EXT_SBR_DATA_CRC,
 };
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use crate::bits::BitReader;
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use crate::config::aot;
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use crate::tables::SCALEFACTOR_BOOK;
+/// What:
+///     the names imported on this `use` line.
+/// Why:
+///     this file reads or calls them,
+///     so they are imported instead of written as full paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import those names from the module named on the use line
+/// ```
 use crate::{
     Error,
     Result,
 };
 
+/// What:
+///     the methods grouped on the type named on this `impl` line.
+/// Why:
+///     grouping methods on one type keeps its state and its operations together.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class C { /* methods */ }
+/// ```
 impl super::Decoder {
+    /// What:
+    ///     a function of this module.
+    /// Why:
+    ///     another function here calls it for its step of decoding.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function name(...) { /* ... */ }
+    /// ```
     #[warn(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
@@ -83,19 +201,11 @@ impl super::Decoder {
             decode_ics(r, &sx, &mut c0.ics, &mut c0.data, common_window, rng)?;
             decode_ics(r, &sx, &mut c1.ics, &mut c1.data, common_window, rng)?;
         }
-        if common_window {
-            if el.ms_present != 0 {
-                let [c0, c1] = &mut el.ch;
-                tools::apply_ms(&c0.ics, &el.ms_mask, &mut c0.data, &mut c1.data);
-            }
-            if sx.aot == aot::AAC_MAIN {
-                for c in &mut el.ch {
-                    let (ics, data, pred, init) =
-                        (&c.ics, &mut c.data, &mut c.pred, &mut c.pred_init);
-                    tools::apply_prediction(ics, sx.sf_index, &mut data.coeffs, pred, init);
-                }
-            }
-        } else if sx.aot == aot::AAC_MAIN {
+        if common_window && el.ms_present != 0 {
+            let [c0, c1] = &mut el.ch;
+            tools::apply_ms(&c0.ics, &el.ms_mask, &mut c0.data, &mut c1.data);
+        }
+        if sx.aot == aot::AAC_MAIN {
             for c in &mut el.ch {
                 let (ics, data, pred, init) = (&c.ics, &mut c.data, &mut c.pred, &mut c.pred_init);
                 tools::apply_prediction(ics, sx.sf_index, &mut data.coeffs, pred, init);
@@ -112,6 +222,15 @@ impl super::Decoder {
         return Ok(());
     }
 
+    /// What:
+    ///     a function of this module.
+    /// Why:
+    ///     another function here calls it for its step of decoding.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function name(...) { /* ... */ }
+    /// ```
     #[warn(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
@@ -218,12 +337,11 @@ impl super::Decoder {
         cnt: usize,
         prev: Option<((usize, usize), u8)>,
     ) -> Result<usize> {
-        let start = r.position();
         let ext = r.read_bits(4)?;
         match ext {
             EXT_SBR_DATA | EXT_SBR_DATA_CRC => {
                 self.saw_sbr = true;
-                let Some((at, prev_type)) = prev else {
+                let Some((at, _)) = prev else {
                     r.skip(8 * cnt - 4)?;
                     return Ok(cnt);
                 };
@@ -261,7 +379,6 @@ impl super::Decoder {
                 }
                 let el = self.el(at);
                 el.sbr_payload = Some((payload, bits, ext == EXT_SBR_DATA_CRC));
-                let _ = prev_type;
                 return Ok(cnt);
             }
             EXT_DYNAMIC_RANGE => {
@@ -301,11 +418,9 @@ impl super::Decoder {
                 return Ok(n);
             }
             _ => {
-                let _ = start;
                 r.skip(8 * cnt - 4)?;
                 return Ok(cnt);
             }
         }
     }
-
 }
