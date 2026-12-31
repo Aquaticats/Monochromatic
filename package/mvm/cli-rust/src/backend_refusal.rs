@@ -40,21 +40,6 @@ const BACKEND_KINDS: &[&str] = &[
     "windows-sandbox",
 ];
 
-/// The backend list as one comma-separated sentence fragment,
-/// copied from `BACKEND_KIND_LIST` in `package/mvm/cli/src/backend/registry.ts:203`.
-/// What:
-///     This text is joined with `, ` in the same alphabetical order as the registry's list.
-///     Its sibling is the array above,
-/// which the unknown-backend check searches.
-/// Why:
-///     The refusal sentence prints this exact text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const BACKEND_KIND_LIST = BACKEND_KINDS.join(', ');
-/// ```
-const BACKEND_KIND_LIST: &str = "auto, aws, beam, beam-container, gcloud, gcloud-run, hetzner, hyper-v, libvirt, ovh, podman, utm, windows-sandbox";
-
 /// The retired backend word today's registry refuses with its own sentence.
 /// What:
 ///     `local-beam-gcloud` was renamed to `auto` (`package/mvm/cli/src/backend/registry.ts:66`).
@@ -83,6 +68,8 @@ const RETIRED_BACKEND: &str = "local-beam-gcloud";
 /// function backendRefusal(backendValue: string): string | undefined { ... }
 /// ```
 pub(crate) fn backend_refusal(backend_value: &str) -> Option<String> {
+    // Both refusals below list every backend.
+    let every_backend: String = BACKEND_KINDS.join(", ");
     // What: the candidate comes from the flag when it is non-empty, otherwise from MVM_BACKEND.
     // Why:  today's resolver treats an empty flag value as absent and reads the variable.
     //
@@ -112,10 +99,10 @@ pub(crate) fn backend_refusal(backend_value: &str) -> Option<String> {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return `no backend named: mvm drives ${BACKEND_KIND_LIST}, and MVM_BACKEND or --backend must name one of those`;
+        // return `no backend named: mvm drives ${every_backend}, and MVM_BACKEND or --backend must name one of those`;
         // ```
         return Some(format!(
-            "no backend named: mvm drives {BACKEND_KIND_LIST}, and MVM_BACKEND or --backend must name one of those"
+            "no backend named: mvm drives {every_backend}, and MVM_BACKEND or --backend must name one of those"
         ));
     }
     if candidate == RETIRED_BACKEND {
@@ -136,10 +123,10 @@ pub(crate) fn backend_refusal(backend_value: &str) -> Option<String> {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return `unknown backend "${candidate}". Available backends: ${BACKEND_KIND_LIST}`;
+        // return `unknown backend "${candidate}". Available backends: ${every_backend}`;
         // ```
         return Some(format!(
-            "unknown backend \"{candidate}\". Available backends: {BACKEND_KIND_LIST}"
+            "unknown backend \"{candidate}\". Available backends: {every_backend}"
         ));
     }
     // What: `None` says a known backend was named, so the call may be handed over.

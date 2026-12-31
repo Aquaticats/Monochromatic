@@ -28,13 +28,10 @@
 use std::ffi::OsString;
 
 /// Import clap's error type,
-/// its kind,
-/// its builder and the one declaration of `mvm`.
+/// and its kind.
 /// What:
 ///     `Error` carries the rendered help or refusal,
-/// `ErrorKind::DisplayHelp` names the help answer,
-/// `Command` describes one command line,
-/// and `command()` builds all of `mvm`.
+/// and `ErrorKind::DisplayHelp` names the help answer.
 ///     Their siblings are the parsed `ArgMatches` and the usage errors,
 /// which main prints or refuses.
 /// Why:
@@ -45,12 +42,9 @@ use std::ffi::OsString;
 /// import { command } from './index-parsers.ts';
 /// import { ErrorKind } from 'clap';
 /// ```
-use clap::{
-    Command,
-    error::{
-        Error,
-        ErrorKind,
-    },
+use clap::error::{
+    Error,
+    ErrorKind,
 };
 
 /// Import the one description of `mvm` and all its commands.
@@ -262,16 +256,6 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
             if is_scan {
                 return Answer::HandOver;
             }
-            if is_help_call(issued.kept_words.as_slice()) {
-                // What: today's parser sees a `--help` word and answers it, even after an unknown word.
-                // Why:  refusing this call would refuse one today's program accepts.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (isHelpCall(words)) return { kind: 'handOver' };
-                // ```
-                return Answer::HandOver;
-            }
             // What: `Answer::Refusal(error)` carries clap's own message for standard error.
             // Why:  main prints it and exits one without starting Node.
             //
@@ -474,122 +458,6 @@ fn strip_global_flags(raw: &[String]) -> (Vec<String>, String) {
     // return [kept, backendValue];
     // ```
     return (kept, backend_value);
-}
-
-/// Tell whether today's parser sees a help word in this call.
-/// What:
-///     `fn is_help_call(words: &[String]) -> bool` walks the words after the command,
-///     skipping each value a known value option consumes,
-///     and answers true at `--help` before `--`.
-///     Its sibling is clap's help action,
-/// which stops at the first unknown word before `--help`.
-/// Why:
-///     Today's program accepts such a call and prints help,
-///     so this program must hand it over instead of refusing it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function isHelpCall(words: string[], original: Command, commandName?: string): boolean { ... }
-/// ```
-fn is_help_call(words: &[String]) -> bool {
-    // What: `command()` builds the root declaration and `build()` fills in clap's derived arguments.
-    // Why:  the scan reads each command's option values from that declaration.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const original = buildCommand();
-    // ```
-    let mut original: Command = command();
-    original.build();
-    let command_name: Option<&str> = match words.first() {
-        Some(first) => match original.find_subcommand(first.as_str()) {
-            Some(_subcommand) => Some(first.as_str()),
-            None => None,
-        },
-        None => None,
-    };
-    // What: the starting index is one for a known command and zero at the root.
-    // Why:  a command's own options begin after its word.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let index = commandName === undefined ? 0 : 1;
-    // ```
-    let mut index: usize = match command_name {
-        Some(_name) => 1,
-        None => 0,
-    };
-    let subcommand: Option<&Command> = match command_name {
-        Some(name) => original.find_subcommand(name),
-        None => None,
-    };
-    while index < words.len() {
-        let word: &String = &words[index];
-        if word == "--" {
-            break;
-        }
-        if word == "--help" {
-            // What: `true` says today's parser treats this call as a help request.
-            // Why:  the caller hands it over rather than refusing it.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return true;
-            // ```
-            return true;
-        }
-        if word.starts_with("--") {
-            let long_name: &str = &word["--".len()..];
-            if !long_name.contains('=')
-                && let Some(found_subcommand) = subcommand
-                && long_option_takes_value(found_subcommand, long_name)
-            {
-                index += 2;
-                continue;
-            }
-        }
-        index += 1;
-    }
-    // What: `false` says no help word reached today's parser.
-    // Why:  clap's refusal then stands.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return false;
-    // ```
-    return false;
-}
-
-/// Tell whether one long option of a command takes a value.
-/// What:
-///     `fn long_option_takes_value(subcommand: &Command, long_name: &str) -> bool`
-///     finds the argument whose long name is `long_name` and answers whether it takes a value.
-///     Its sibling is the loop in `is_help_call`,
-/// which needs that answer to skip one value word.
-/// Why:
-///     A help word that is another option's value is not a help request.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const longOptionTakesValue = (subcommand, longName) => subcommand.getArguments().find((arg) => arg.getLong() === longName)?.getAction().takesValues() ?? false;
-/// ```
-fn long_option_takes_value(
-    subcommand: &Command,
-    long_name: &str,
-) -> bool {
-    for argument in subcommand.get_arguments() {
-        if argument.get_long() == Some(long_name) {
-            return argument.get_action().takes_values();
-        }
-    }
-    // What: `false` says no argument has that long name.
-    // Why:  the help scan treats an unknown option as taking no value.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return false;
-    // ```
-    return false;
 }
 
 /// Tell whether the branch scan's own options and values parse when the help word is left out.

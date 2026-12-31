@@ -318,6 +318,10 @@ fn wrong_calls_are_refused_without_starting_node() {
             expected: "--bogus",
         },
         WrongCall {
+            args: &["--bogus", "--help"],
+            expected: "--bogus",
+        },
+        WrongCall {
             args: &["-h"],
             expected: "-h",
         },
@@ -693,7 +697,6 @@ fn right_calls_still_reach_todays_program() {
         &["--verbose", "--backend", "libvirt", "list"],
         &["--backend=libvirt", "list"],
         &["list", "--backend", "libvirt"],
-        &["--bogus", "--help"],
     ];
     for &args in right_calls {
         clear_marker(&trap);
@@ -709,6 +712,46 @@ fn right_calls_still_reach_todays_program() {
             "mvm {args:?} must end with the trap program's status",
         );
     }
+}
+
+/// What:
+///     The part of a refusal that lists every backend.
+/// Why:
+///     The words before it name the program and the wrong word,
+///     and only the list is compared.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const backendsNamedIn = (stderr: string) => stderr.split('Available backends: ')[1]?.trim();
+/// ```
+fn backends_named_in(output: &Output) -> String {
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    let Some((_before, list)) = said.split_once("Available backends: ") else {
+        panic!("the refusal must list the backends: {said}");
+    };
+    return list.trim().to_owned();
+}
+
+/// What:
+///     Both programs list the same backends for an unknown one.
+/// Why:
+///     A backend added to today's program alone would be refused by this one before it reaches it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('names the same backends as todays program', () => { ... });
+/// ```
+#[test]
+fn both_programs_name_the_same_backends() {
+    let trap = make_trap();
+    let unknown: &[&str] = &["--backend", "bogus", "list"];
+    let ours: Output = run_rust(unknown, &trap);
+    let todays: Output = Command::new("node")
+        .arg(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../cli/src/cli.ts"))
+        .args(unknown)
+        .output()
+        .expect("today's program starts");
+    assert_eq!(backends_named_in(&ours), backends_named_in(&todays));
 }
 
 /// Calls left to today's program on purpose still reach it.
