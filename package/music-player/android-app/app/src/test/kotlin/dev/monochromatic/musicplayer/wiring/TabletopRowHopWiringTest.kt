@@ -538,7 +538,7 @@ class TabletopRowHopWiringTest {
         sections = listOf(
             RailSection(
                 script = RailScript.LATIN,
-                label = RailScript.LATIN.label,
+                label = "A",
                 cells = listOf(
                     RailCell(
                         key = "latin-a",

@@ -152,15 +152,21 @@ and keeps track URIs in a snapshot tagged with the library number.
 Search reads the published index while a scan appends tracks.
 Replacing the library requires a newer number,
 so a delayed writer cannot roll the index back to a discarded URI table.
-The folder picker requests the same ICU4X sort keys in one batch per group.
+The folder picker builds its rail from the shared [`folder-rail`](../folder-rail/README.md) crate through its
+UniFFI-generated `dev.monochromatic.musicplayer.rail` bindings in one call for the whole list,
+with each cell naming its folder names by their position in the list Android already holds.
+The folder index requests the same ICU4X sort keys in one batch per group.
 Ties keep the rail's first-seen order and the folder index's code point order.
 
 `:app:generateUniffiKotlin` generates Kotlin from Rust.
-The [search loader setting](../search-core/uniffi.toml) and [theme loader setting](../theme-roles/uniffi.toml)
+The [search loader setting](../search-core/uniffi.toml),
+[theme loader setting](../theme-roles/uniffi.toml) and
+[folder rail loader setting](../folder-rail/uniffi.toml)
 select the application loader for every build.
 [The R8 rules](app/proguard-rules.pro) keep the generated runtime,
 search,
-file-facts and theme bindings in release APKs.
+file-facts,
+theme and folder rail bindings in release APKs.
 `:app:generateUniffiKotlin` and `:app:buildHeadingHost` are cacheable Gradle tasks.
 Gradle keys them by the checkout-relative files of every local crate `cargo metadata` names,
 `.cargo/config.toml`,

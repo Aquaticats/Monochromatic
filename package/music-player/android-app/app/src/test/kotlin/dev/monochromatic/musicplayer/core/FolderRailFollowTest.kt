@@ -1,6 +1,8 @@
 //! The letter rail's follow rule: the shortest rail offset showing each line of a table of drawn cell positions
 package dev.monochromatic.musicplayer.core
 
+import dev.monochromatic.musicplayer.rail.RailLetterPlace
+import dev.monochromatic.musicplayer.rail.railOffsetShowingLetters
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
