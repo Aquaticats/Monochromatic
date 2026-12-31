@@ -575,7 +575,7 @@ fn rail_indices_from_initials<I: Iterator<Item = char>>(initials: I) -> Vec<Rail
         } else {
             other_groups
                 .iter()
-                .find(|entry| entry.0 == first)
+                .find(|entry| return entry.0 == first)
                 .map(|entry| return (entry.1, entry.2))
         };
         if let Some((slot, group_at)) = known {

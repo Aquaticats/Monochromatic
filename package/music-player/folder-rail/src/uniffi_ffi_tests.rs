@@ -45,7 +45,7 @@ fn rail_indices_match_the_crate_rail_with_positions_instead_of_names() {
             assert_eq!(cell.label, wanted_cell.label);
             let got_names: Vec<String> = cell
                 .name_indices
-                .chunks_exact(4)
+                .chunks(4)
                 .map(|bytes| {
                     let at = usize::try_from(u32::from_le_bytes([
                         bytes[0], bytes[1], bytes[2], bytes[3],
