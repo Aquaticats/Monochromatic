@@ -212,6 +212,7 @@ export {
   listGcloudPricedOffers,
   type GcloudPricedOffer,
 } from './create-offers.ts';
+export { compareGcloudAttemptsBySize, } from './create-attempt-builders.ts';
 export {
   customMachineTypeName,
   customNeedsExtensions,

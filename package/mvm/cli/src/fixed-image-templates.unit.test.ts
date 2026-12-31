@@ -83,6 +83,7 @@ const {
   datedTemplateFileName,
   ensureTemplate,
   IMAGES,
+  installedFixedImageTemplates,
   refreshTemplate,
   TEMPLATE_BAKE_RECORD_SUFFIX,
 } = mvm;
@@ -373,6 +374,26 @@ await describe({
             const chosen = await ensureTemplate(ubuntu,);
 
             expect(chosen,).toBe(join(IMAGES_DIR, MIDDLE_NAME,),);
+          },
+        },),
+        it({
+          name: 'lists dated templates newest name first and puts an undated one last',
+          fn: async ctx => {
+            await seedBaseImage(ctx,);
+            await Promise.all([
+              writeFile(join(IMAGES_DIR, ubuntu.templateFileName,), 'undated template',),
+              writeFile(join(IMAGES_DIR, OLDEST_NAME,), 'oldest dated template',),
+              writeFile(join(IMAGES_DIR, OLDER_NAME,), 'older dated template',),
+              writeFile(join(IMAGES_DIR, MIDDLE_NAME,), 'newest dated template',),
+            ],);
+            expect((await installedFixedImageTemplates(ubuntu,)).map(function nameOf(template,) {
+              return template.name;
+            },),).toEqual([
+              MIDDLE_NAME,
+              OLDER_NAME,
+              OLDEST_NAME,
+              ubuntu.templateFileName,
+            ],);
           },
         },),
         it({

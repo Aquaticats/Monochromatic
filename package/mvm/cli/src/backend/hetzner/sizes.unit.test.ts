@@ -255,6 +255,30 @@ await describe({
       },
     },),
     it({
+      name: 'orders equal prices by size order and cheaper prices above it',
+      fn: async () => {
+        using _token = withToken();
+        using _standIn = installStandIn({
+          serverTypes: [
+            serverType({ cores: 8, disk: 160, hourlyGross: '0.0100', memory: 16, name: 'cx43', },),
+            serverType({ cores: 4, disk: 80, hourlyGross: '0.0050', memory: 8, name: 'cx33', },),
+            serverType({ cores: 2, disk: 40, hourlyGross: '0.0050', memory: 4, name: 'cx23', },),
+          ],
+        },);
+        /**
+         Everything a create with these arguments could take.
+         */
+        const answer = await hetznerSizes({
+          location: LOCATIONS.join(',',),
+          memoryGiB: 4,
+        },);
+        expect(answer.lines,).toHaveLength(4,);
+        expect(typeOfRow(answer.lines[1] ?? '',),).toBe('cx23',);
+        expect(typeOfRow(answer.lines[2] ?? '',),).toBe('cx33',);
+        expect(typeOfRow(answer.lines[3] ?? '',),).toBe('cx43',);
+      },
+    },),
+    it({
       name: 'prints the type the default floors select, and says the floors are the default\'s',
       fn: async () => {
         using _token = withToken();
