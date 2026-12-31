@@ -830,21 +830,6 @@ pub(crate) fn hybrid_into(
 ) {
     // Resolved once per granule, not per subband.
     let simd = super::isa::use_simd();
-    let is_short = gi.window_switching && gi.block_type == BlockType::Short;
-    // Census: how many subbands of this granule take the 36-point (kernel) path.
-    let long_subbands = match (is_short, gi.mixed_block) {
-        (false, _) => SUBBANDS as u64,
-        (true, true) => 2,
-        (true, false) => 0,
-    };
-    super::prof::kernel_tally(
-        if simd {
-            &super::prof::K_IMDCT_SIMD
-        } else {
-            &super::prof::K_IMDCT_SCALAR
-        },
-        long_subbands,
-    );
     // The `#[target_feature]` boundary sits HERE, once per granule, not inside the
     // subband loop: a target-feature function cannot inline into a caller that
     // lacks the feature, so calling `imdct36_avx` from the plain body paid a real

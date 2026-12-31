@@ -77,6 +77,9 @@ The crate moved from the shared crate's vendor folder to `package/audio-decode/m
 with the package name `monochromatic-audio-decode-mp3`.
 The manifest names both the imported permissions and the repository's LGPL 3.0 or later license.
 The source now follows the repository's format and Clippy rules.
+The original crate's stage profiler and kernel census counters were removed:
+nothing in the repository read them,
+and the `profile` feature they were behind is gone.
 The decoded samples and the playback speed did not change.
 
 Run `pants --no-pantsd export-codegen //package/audio-decode/mp3:test` for its tests.

@@ -14,7 +14,6 @@ path = "src/lib.rs"
 
 [features]
 default = []
-profile = []
 env-tuning = []
 
 # Canonical lint policy, enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).

@@ -1039,14 +1039,6 @@ pub(crate) fn polyphase_into<const FACTORED: bool>(
     // Resolved once per call, not per pass (codec-measurement: the A/B switch
     // itself is measurement overhead if it sits in the hot loop).
     let simd = super::isa::use_simd();
-    super::prof::kernel_tally(
-        if simd {
-            &super::prof::K_SYNTH_SIMD
-        } else {
-            &super::prof::K_SYNTH_SCALAR
-        },
-        SUBBAND_LINES as u64,
-    );
     // One `#[target_feature]` boundary per granule rather than two per pass: the
     // AVX entry compiles the whole body with AVX, so `matrixing_avx` and
     // `window_avx` inline instead of being called 36 times (see `imdct::hybrid`).
@@ -1269,7 +1261,6 @@ pub(crate) fn polyphase_stereo_into<const FACTORED: bool>(
     let simd = super::isa::use_simd();
     #[cfg(target_arch = "x86_64")]
     if simd {
-        super::prof::kernel_tally(&super::prof::K_SYNTH_SIMD, 2 * SUBBAND_LINES as u64);
         // SAFETY: on x86_64 `use_simd()` is true only when AVX was detected.
         unsafe { polyphase_stereo_avx(time, fifo, head, out) };
         return;
@@ -1279,7 +1270,6 @@ pub(crate) fn polyphase_stereo_into<const FACTORED: bool>(
         all(target_arch = "wasm32", target_feature = "simd128")
     ))]
     if simd {
-        super::prof::kernel_tally(&super::prof::K_SYNTH_SIMD, 2 * SUBBAND_LINES as u64);
         // SAFETY: `use_simd()` means NEON or simd128 here; `head` is a multiple of 64.
         unsafe { polyphase_stereo_batched::<FACTORED>(time, fifo, head, out) };
         return;

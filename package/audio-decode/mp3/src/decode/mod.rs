@@ -42,212 +42,6 @@ pub mod stereo;
 pub mod synth_window;
 pub mod synthesis;
 
-/// Decode-stage profiler,
-/// read via [`prof::dump`].
-/// Same role as the encoder's:
-/// find the real decode hotspots before optimizing.
-///
-/// The stage CLOCK is behind the `profile` cargo feature.
-/// It used to run on every
-/// build:
-/// two `Instant::now()` per stage per granule and channel, ~52 clock reads
-/// per stereo frame on the shipping path,
-/// which is real time on a decoder doing a
-/// frame in a few microseconds.
-/// Without the feature [`time`] is a plain call.
-/// The
-/// deterministic censuses (block types,
-/// kernel reach) stay on:
-/// they cost a
-/// handful of relaxed adds per frame and back `MP3_CENSUS` (the `env-tuning`
-/// feature).
-pub mod prof {
-    use std::sync::atomic::{
-        AtomicU64,
-        Ordering,
-    };
-    // No clock on the browser target -- see `time` below.
-    #[cfg(all(
-        feature = "profile",
-        not(all(target_arch = "wasm32", target_os = "unknown"))
-    ))]
-    use std::time::Instant;
-
-    pub static HUFFMAN: AtomicU64 = AtomicU64::new(0);
-    pub static SCALEFAC: AtomicU64 = AtomicU64::new(0);
-    pub static REQUANT: AtomicU64 = AtomicU64::new(0);
-    pub static STEREO: AtomicU64 = AtomicU64::new(0);
-    pub static ANTIALIAS: AtomicU64 = AtomicU64::new(0);
-    pub static IMDCT: AtomicU64 = AtomicU64::new(0);
-    pub static SYNTH: AtomicU64 = AtomicU64::new(0);
-
-    /// Deterministic block-type census,
-    /// counted per granule x channel.
-    /// A stage
-    /// share tells you which path is hot;
-    /// this tells you what POPULATION that
-    /// path serves — the two IMDCT paths (36-point long vs 3x12-point short)
-    /// have different kernels,
-    /// so "the IMDCT got 2x cheaper" is only a claim
-    /// about the population these counters actually saw.
-    pub static N_LONG: AtomicU64 = AtomicU64::new(0);
-    pub static N_SHORT: AtomicU64 = AtomicU64::new(0);
-    /// Mixed blocks:
-    /// short overall,
-    /// but the lowest two subbands stay long,
-    /// so
-    /// they exercise BOTH IMDCT paths within one granule.
-    pub static N_MIXED: AtomicU64 = AtomicU64::new(0);
-
-    /// KERNEL REACH census,
-    /// tallied once per granule (never per element,
-    /// so the
-    /// tap cannot become the thing measured).
-    /// Units:
-    /// long subbands through the
-    /// 36-point IMDCT,
-    /// and synthesis passes (18 per granule per channel,
-    /// each one
-    /// matrixing + windowing call).
-    /// Every arm counts,
-    /// so "the fast arm ran" comes
-    /// with "the slow arm did not" (codec-vectorize-kernel REACHABILITY.md).
-    pub static K_IMDCT_SIMD: AtomicU64 = AtomicU64::new(0);
-    pub static K_IMDCT_SCALAR: AtomicU64 = AtomicU64::new(0);
-    pub static K_SYNTH_SIMD: AtomicU64 = AtomicU64::new(0);
-    pub static K_SYNTH_SCALAR: AtomicU64 = AtomicU64::new(0);
-
-    /// Add `n` units to a kernel-arm counter.
-    #[inline]
-    pub fn kernel_tally(
-        c: &AtomicU64,
-        n: u64,
-    ) {
-        c.fetch_add(n, Ordering::Relaxed);
-    }
-
-    /// One line:
-    /// how much of the decode reached each kernel arm.
-    pub fn kernel_census() -> String {
-        let pct = |a: u64, b: u64| return 100.0 * a as f64 / (a + b).max(1) as f64;
-        let (ia, is) = (
-            K_IMDCT_SIMD.load(Ordering::Relaxed),
-            K_IMDCT_SCALAR.load(Ordering::Relaxed),
-        );
-        let (sa, ss) = (
-            K_SYNTH_SIMD.load(Ordering::Relaxed),
-            K_SYNTH_SCALAR.load(Ordering::Relaxed),
-        );
-        return format!(
-            "kernel census: imdct36 simd {ia} scalar {is} ({:.2}% simd) | synthesis simd {sa} scalar {ss} ({:.2}% simd)",
-            pct(ia, is),
-            pct(sa, ss)
-        );
-    }
-
-    /// Print the block-type census and reset it.
-    pub fn census() {
-        let (l, s, m) = (
-            N_LONG.swap(0, Ordering::Relaxed),
-            N_SHORT.swap(0, Ordering::Relaxed),
-            N_MIXED.swap(0, Ordering::Relaxed),
-        );
-        let tot = (l + s + m).max(1);
-        eprintln!(
-            "  block census: long {l} ({:.1}%), short {s} ({:.1}%), mixed {m} ({:.1}%)  \
-             [granule x channel]",
-            100.0 * l as f64 / tot as f64,
-            100.0 * s as f64 / tot as f64,
-            100.0 * m as f64 / tot as f64,
-        );
-    }
-
-    /// Time `f` into `bucket` (nanoseconds,
-    /// summed across calls).
-    ///
-    /// **There is no clock on `wasm32-unknown-unknown`.**
-    /// `Instant::now()` traps
-    /// there,
-    /// and this wrapper sits on EVERY stage,
-    /// so the codec aborted on its
-    /// first frame in a browser while compiling cleanly and passing every test on
-    /// the host.
-    /// WASI has a clock and keeps its timing;
-    /// only the bare-wasm target
-    /// compiles it out and runs `f` unwrapped.
-    #[cfg(all(
-        feature = "profile",
-        not(all(target_arch = "wasm32", target_os = "unknown"))
-    ))]
-    #[inline]
-    pub fn time<T>(
-        bucket: &AtomicU64,
-        f: impl FnOnce() -> T,
-    ) -> T {
-        let t = Instant::now();
-        let r = f();
-        bucket.fetch_add(t.elapsed().as_nanos() as u64, Ordering::Relaxed);
-        r
-    }
-
-    /// Clock-free twin (no `profile` feature,
-    /// or the browser target):
-    /// run the
-    /// stage,
-    /// record nothing.
-    #[cfg(not(all(
-        feature = "profile",
-        not(all(target_arch = "wasm32", target_os = "unknown"))
-    )))]
-    #[inline]
-    pub fn time<T>(
-        _bucket: &AtomicU64,
-        f: impl FnOnce() -> T,
-    ) -> T {
-        return f();
-    }
-
-    /// Whether this build records stage times (see the module docs).
-    pub const TIMED: bool = cfg!(all(
-        feature = "profile",
-        not(all(target_arch = "wasm32", target_os = "unknown"))
-    ));
-
-    pub fn dump() {
-        if !TIMED {
-            eprintln!(
-                "--- decode stage profile: not recorded (build with `--features profile`) ---"
-            );
-            return;
-        }
-        let stages = [
-            ("huffman", &HUFFMAN),
-            ("scalefactors", &SCALEFAC),
-            ("requantize", &REQUANT),
-            ("stereo", &STEREO),
-            ("antialias", &ANTIALIAS),
-            ("imdct+overlap", &IMDCT),
-            ("synthesis", &SYNTH),
-        ];
-        let total: u64 = stages
-            .iter()
-            .map(|(_, b)| return b.load(Ordering::Relaxed))
-            .sum();
-        eprintln!(
-            "--- decode stage profile (total {:.1} ms) ---",
-            total as f64 / 1e6
-        );
-        for (name, b) in stages {
-            let ns = b.swap(0, Ordering::Relaxed);
-            eprintln!(
-                "  {name:<14} {:>8.1} ms  {:>5.1}%",
-                ns as f64 / 1e6,
-                100.0 * ns as f64 / total.max(1) as f64
-            );
-        }
-    }
-}
-
 /// Which instruction set the decode kernels may use.
 ///
 /// With the `env-tuning` cargo feature,
@@ -456,20 +250,16 @@ impl TransformState {
             *twins = false;
         }
         for ch in 0..if *twins { 1 } else { channels } {
-            let live = prof::time(&prof::ANTIALIAS, || {
-                let lines = &mut spectrum.lines[ch];
-                return antialias::reduce_live(&gi[ch], lines, live_subbands(lines));
-            });
-            prof::time(&prof::IMDCT, || {
-                imdct::hybrid_into(
-                    &gi[ch],
-                    &spectrum.lines[ch],
-                    live,
-                    &mut imdct_overlap[ch],
-                    &mut time[ch],
-                    &mut above[ch],
-                );
-            });
+            let lines = &mut spectrum.lines[ch];
+            let live = antialias::reduce_live(&gi[ch], lines, live_subbands(lines));
+            imdct::hybrid_into(
+                &gi[ch],
+                &spectrum.lines[ch],
+                live,
+                &mut imdct_overlap[ch],
+                &mut time[ch],
+                &mut above[ch],
+            );
         }
         let [t0, t1] = &*time;
         if channels == 2 {
@@ -483,9 +273,7 @@ impl TransformState {
             let [f0, f1] = synth_fifo;
             if *twins {
                 let mut one = [MaybeUninit::uninit(); GRANULE_LINES];
-                prof::time(&prof::SYNTH, || {
-                    synthesis::polyphase_into::<FACTORED>(t0, f0, *h0, &mut one);
-                });
+                synthesis::polyphase_into::<FACTORED>(t0, f0, *h0, &mut one);
                 let out_slots: &mut [MaybeUninit<f32>; 2 * GRANULE_LINES] = out;
                 for (frame, sample) in out_slots.as_chunks_mut::<2>().0.iter_mut().zip(one) {
                     frame.fill(sample);
@@ -501,9 +289,7 @@ impl TransformState {
                 // The stream was mono for a while: line the second ring up.
                 f1.rotate_left((*h1 + 1024 - *h0) & 1023);
             }
-            prof::time(&prof::SYNTH, || {
-                synthesis::polyphase_stereo_into::<FACTORED>([t0, t1], [f0, f1], *h0, out);
-            });
+            synthesis::polyphase_stereo_into::<FACTORED>([t0, t1], [f0, f1], *h0, out);
             *h0 = synthesis::head_after(*h0);
             *h1 = *h0;
             // SAFETY: `out` was the first 1,152 spare slots, so they are within the
@@ -514,9 +300,7 @@ impl TransformState {
             let Some(out) = pcm.spare_capacity_mut().first_chunk_mut() else {
                 return; // unreachable: room for one mono granule was just reserved
             };
-            prof::time(&prof::SYNTH, || {
-                synthesis::polyphase_into::<FACTORED>(t0, &mut synth_fifo[0], *h0, out);
-            });
+            synthesis::polyphase_into::<FACTORED>(t0, &mut synth_fifo[0], *h0, out);
             *h0 = synthesis::head_after(*h0);
             // SAFETY: `out` was the first 576 spare slots, so they are within the
             // capacity, and `polyphase_into` wrote every one of them.
@@ -808,54 +592,38 @@ fn entropy(
         let mut coded = [0usize; 2];
         for ch in 0..channels {
             let gi = &si.granules[gr][ch];
-            // Block-type census: which IMDCT path this granule/channel takes.
-            {
-                use std::sync::atomic::Ordering::Relaxed;
-                let short = gi.window_switching && gi.block_type == crate::frame::BlockType::Short;
-                match (short, gi.mixed_block) {
-                    (true, true) => prof::N_MIXED.fetch_add(1, Relaxed),
-                    (true, false) => prof::N_SHORT.fetch_add(1, Relaxed),
-                    _ => prof::N_LONG.fetch_add(1, Relaxed),
-                };
-            }
             // part2 (scalefactors) + part3 (Huffman) share one bit budget.
             let part2_3_start = bit_pos;
             let prev = (gr == 1).then(|| return &scalefac[0][ch]);
-            let sf = prof::time(&prof::SCALEFAC, || {
-                return scalefactors::decode(main, &mut bit_pos, header, &si, gr, ch, prev);
-            });
+            let sf = scalefactors::decode(main, &mut bit_pos, header, &si, gr, ch, prev);
             let part2_3_end = part2_3_start + gi.part2_3_length as usize;
             let short = gi.window_switching && gi.block_type == crate::frame::BlockType::Short;
             let nz = if short {
-                // Huffman, requantize and reorder fused too (timed as Huffman).
+                // Huffman, requantize and reorder fused too.
                 let lines = &mut spectrum.lines[ch];
                 lines[..dirty[ch]].fill(0.0);
-                let (nz, top) = prof::time(&prof::HUFFMAN, || {
-                    return huffman::decode_dequant_short(
-                        main,
-                        &mut bit_pos,
-                        part2_3_end,
-                        header,
-                        gi,
-                        &sf,
-                        lines,
-                    );
-                });
+                let (nz, top) = huffman::decode_dequant_short(
+                    main,
+                    &mut bit_pos,
+                    part2_3_end,
+                    header,
+                    gi,
+                    &sf,
+                    lines,
+                );
                 coded[ch] = top;
                 nz
             } else {
-                // D16: Huffman and requantize fused (timed as Huffman).
-                coded[ch] = prof::time(&prof::HUFFMAN, || {
-                    return huffman::decode_dequant_coded(
-                        main,
-                        &mut bit_pos,
-                        part2_3_end,
-                        header,
-                        gi,
-                        &sf,
-                        &mut spectrum.lines[ch],
-                    );
-                });
+                // D16: Huffman and requantize fused.
+                coded[ch] = huffman::decode_dequant_coded(
+                    main,
+                    &mut bit_pos,
+                    part2_3_end,
+                    header,
+                    gi,
+                    &sf,
+                    &mut spectrum.lines[ch],
+                );
                 if let Some(stale) = spectrum.lines[ch].get_mut(coded[ch]..dirty[ch]) {
                     stale.fill(0.0);
                 }
@@ -868,9 +636,7 @@ fn entropy(
         dirty[..channels].fill(touched_lines(coded[0].max(coded[1])));
 
         // 7. Joint-stereo (MS / intensity) across the two channels.
-        prof::time(&prof::STEREO, || {
-            stereo::process(header, &si.granules[gr], &scalefac[gr][1], spectrum);
-        });
+        stereo::process(header, &si.granules[gr], &scalefac[gr][1], spectrum);
 
         granule(&si.granules[gr], spectrum);
     }
