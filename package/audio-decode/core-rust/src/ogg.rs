@@ -13,6 +13,10 @@
 
 #[path = "ogg_header.rs"]
 mod header;
+/// Original container duration and comments for File details.
+#[path = "ogg_metadata.rs"]
+mod metadata;
+pub use metadata::Description;
 #[path = "ogg_page.rs"]
 pub(crate) mod page;
 #[path = "ogg_page_seek.rs"]

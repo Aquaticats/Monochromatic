@@ -32,6 +32,12 @@ pub(crate) const HEADER_BYTES: usize = 27;
 /// RFC 3533 section 6 permits at most 255 laces and 255 bytes per lace.
 pub(crate) const MAX_PAGE: usize = HEADER_BYTES + u8::MAX as usize * (1 + u8::MAX as usize);
 
+/// The existing player accepted up to 16 MiB per partial Ogg packet
+/// (Symphonia's symphonia-format-ogg/src/logical.rs LogicalStream::MAX_PACKET_LEN).
+/// Retain that bound across continuation pages,
+/// including artwork and setup tables.
+pub(crate) const PACKET_LIMIT: usize = 16 * 1024 * 1024;
+
 /// What:
 /// Precompute every eight-bit step of the Ogg checksum at compile time.
 /// Why:

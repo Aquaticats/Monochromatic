@@ -204,6 +204,25 @@ impl<R: Read + Seek> WaveReader<R> {
         return stored - format.mask.trailing_zeros();
     }
 
+    /// What:
+    /// Bit depth of a directly stored sample for the File details display.
+    /// Why:
+    /// An ADPCM code or G.711 index has no equivalent linear sample width.
+    /// In TypeScript,
+    /// `return compressed ? undefined : format.validBits`.
+    pub fn linear_bits(&self) -> Option<u32> {
+        return match self.header.format.encoding {
+            format::Encoding::Adpcm(_) | format::Encoding::ALaw | format::Encoding::MuLaw => None,
+            _ => Some(self.bits_per_sample()),
+        };
+    }
+
+    /// Whether the header specifies a fixed number of bytes per output frame.
+    /// Block-compressed data instead uses the file size and the audible duration.
+    pub fn has_fixed_frame_size(&self) -> bool {
+        return !matches!(self.header.format.encoding, format::Encoding::Adpcm(_));
+    }
+
     /// True for IEEE floating point samples,
     /// including extensible float subtypes.
     pub fn is_float(&self) -> bool {

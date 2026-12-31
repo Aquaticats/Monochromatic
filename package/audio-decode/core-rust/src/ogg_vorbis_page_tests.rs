@@ -193,3 +193,37 @@ fn a_bad_late_header_chain_or_page_returns_the_input_at_its_original_offset() {
         assert_eq!(returned.position(), prefix.len() as u64);
     }
 }
+
+#[test]
+fn file_details_checks_vorbis_identification_and_header_positions() {
+    let packets = raw_packets(MONO);
+    let mut identification = packets[0].clone();
+    // Recompute the CRC in each case. All failures originate in the packet data.
+    for field in [7, 11, 12, 29] {
+        let mut broken = packets.clone();
+        // Vorbis I section 4.2.2. Version, channels, rate and framing flag.
+        match field {
+            7 => broken[0][field] = 1,
+            12 => broken[0][field..field + 4].fill(0),
+            _ => broken[0][field] = 0,
+        }
+        let malformed = Stream::headers(&broken);
+        assert!(crate::ogg::Description::read(&mut Cursor::new(malformed.output)).is_err());
+    }
+    identification.pop();
+    let mut short = Stream {
+        output: Vec::new(),
+        sequence: 0,
+    };
+    short.whole(BEGIN, 0, &[identification]);
+    short.whole(0, 0, &packets[1..3]);
+    assert!(crate::ogg::Description::read(&mut Cursor::new(short.output)).is_err());
+
+    let mut invalid_time = Stream {
+        output: Vec::new(),
+        sequence: 0,
+    };
+    invalid_time.whole(BEGIN, 0, &packets[..1]);
+    invalid_time.whole(0, 1, &packets[1..3]);
+    assert!(crate::ogg::Description::read(&mut Cursor::new(invalid_time.output)).is_err());
+}
