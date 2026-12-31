@@ -43,7 +43,7 @@ use std::sync::OnceLock;
 
 /// What:
 ///     `BitReader` is the crate's MSB-first bit cursor over a frame's main-data bytes.
-///     Its siblings are `BitWriter` (which packs bits for tests and the encoder)
+///     Its siblings are `BitWriter` (which packs bits in tests)
 ///     and the fast `BitCache` used by the production decode loop (which peeks 64 bits at once).
 /// Why:
 ///     The slow reference decoder and the long-code fallback read bits one field at a time through this reader.
@@ -865,60 +865,6 @@ impl HuffBook {
         // return undefined;
         // ```
         return None;
-    }
-
-    /// What:
-    ///     `code_len(&self, idx)` gives the codeword and bit length for symbol index `idx`.
-    ///     It is the inverse of `decode_index` and returns `None` when `idx` is outside the book.
-    ///     The empty book codes index 0 as a zero-length word.
-    /// Why:
-    ///     The encoder's table search asks which codeword a symbol would use;
-    ///     one lookup through the same arrays keeps encoding and decoding in step.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function codeLen(book: HuffBook, idx: number): [number, number] | undefined {
-    ///   if (book.codes.length === 0) return idx === 0 ? [0, 0] : undefined;
-    ///   return idx < book.codes.length ? [book.codes[idx], book.lens[idx]] : undefined;
-    /// }
-    /// ```
-    pub fn code_len(
-        &self,
-        idx: usize,
-    ) -> Option<(u16, u8)> {
-        // What:
-        //     `if self.codes.is_empty()` handles table 0;
-        //     `if idx == 0 { Some((0, 0)) } else { None }` returns the zero-length code for symbol 0
-        //     and no result for any other symbol.
-        // Why:
-        //     Table 0 has no stored bits but still represents the constant pair `(0, 0)`.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (codes.length === 0) return idx === 0 ? [0, 0] : undefined;
-        // ```
-        if self.codes.is_empty() {
-            return if idx == 0 { Some((0, 0)) } else { None };
-        }
-        // What:
-        //     `match (self.codes.get(idx), self.lens.get(idx))` fetches both arrays through bounds-checked `get`
-        //     and destructures the matching pair of `Option` values;
-        //     `(Some(&c), Some(&l))` returns the codeword and length wrapped in `Some`,
-        //     while any missing side returns `None`.
-        //     Fetching both with `get` avoids a second bounds check that indexing `lens[idx]` would add after checking `codes`.
-        // Why:
-        //     The encoder calls this per cell while searching tables,
-        //     so one bounds check per entry matters.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (idx < codes.length) return [codes[idx], lens[idx]];
-        // return undefined;
-        // ```
-        match (self.codes.get(idx), self.lens.get(idx)) {
-            (Some(&c), Some(&l)) => return Some((c, l)),
-            _ => return None,
-        }
     }
 
     /// What:
