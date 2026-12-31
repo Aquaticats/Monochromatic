@@ -69,6 +69,10 @@ export type CaseFile = {
   readonly rtl?: boolean;
   /** Slint source, relative to the case file; defaults to the folder name plus `.slint`. */
   readonly slint?: string;
+  /** Slint source the Compose window is generated from, when it differs from the drawn Slint wrapper. */
+  readonly generateSlint?: string;
+  /** Exported Slint component the Compose window is generated for. */
+  readonly generateComponent?: string;
   /** Compose file, relative to the case file, when it is not the folder's `<name>.kt`. */
   readonly kotlin?: string;
   /** Name in the Compose example registry that draws this screen. */

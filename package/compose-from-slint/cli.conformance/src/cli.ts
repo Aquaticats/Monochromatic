@@ -64,6 +64,7 @@ type Example = {
   readonly name: string;
   readonly directory: string;
   readonly slintPath: string;
+  readonly generatorSlintPath: string;
   readonly kotlinPath: string;
   readonly caseFile: CaseFile;
   readonly slintDisplayPath: string;
@@ -182,6 +183,12 @@ async function readExample(directory: string, name: string,): Promise<Example> {
   if (!existsSync(slintPath)) {
     throw new Error(`example ${name} names a Slint file that is not there: ${slintPath}`,);
   }
+  const generatorSlintPath = caseFile.generateSlint === undefined
+    ? slintPath
+    : resolve(directory, caseFile.generateSlint,);
+  if (!existsSync(generatorSlintPath)) {
+    throw new Error(`example ${name} names a generator Slint file that is not there: ${generatorSlintPath}`,);
+  }
   const kotlinPath = resolve(directory, caseFile.kotlin ?? `${name}.kt`,);
   if (!existsSync(kotlinPath)) {
     throw new Error(`example ${name} has no Compose Kotlin beside it: ${kotlinPath}`,);
@@ -199,6 +206,7 @@ async function readExample(directory: string, name: string,): Promise<Example> {
     name,
     directory,
     slintPath,
+    generatorSlintPath,
     kotlinPath,
     caseFile: {
       component,
@@ -337,8 +345,8 @@ async function main(options: Options,): Promise<number> {
       kotlinFile: example.kotlinPath,
       ...(example.caseFile.generated === true ? {
         generated: {
-          slintFile: example.slintPath,
-          component: example.caseFile.component,
+          slintFile: example.generatorSlintPath,
+          component: example.caseFile.generateComponent ?? example.caseFile.component,
           packageName: example.caseFile.entry.slice(0, example.caseFile.entry.lastIndexOf('.',),),
         },
       } : {}),
