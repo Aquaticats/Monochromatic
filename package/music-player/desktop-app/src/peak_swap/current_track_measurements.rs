@@ -89,13 +89,13 @@ impl CurrentTrackMeasurements {
         }
     }
 
-    /// Wait until this measurement may go on,
+    /// Take a place to measure a track,
     /// or end when this track is no longer the newest one.
-    /// Returns whether the worker should go on to measure.
-    pub(crate) fn wait_for_turn(
+    /// The returned turn holds the place until it drops.
+    pub(crate) fn measurement_turn(
         &self,
         generation: u64,
-    ) -> bool {
+    ) -> Option<MeasurementTurn<'_>> {
         let mut counts = crate::mutex_poison_recovery::lock_recovering_from_poison(&self.counts);
         #[cfg(test)]
         {
@@ -107,24 +107,43 @@ impl CurrentTrackMeasurements {
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (counts.newestGeneration !== generation) return false;
+            // if (counts.newestGeneration !== generation) return null;
             // ```
             if counts.newest_generation != generation {
                 #[cfg(test)]
                 {
                     counts.left_before_measuring += 1;
                 }
-                return false;
+                return None;
             }
-            // What:     Go on when no other current-track measurement is decoding now.
-            // Why:      The place is free, so this worker measures.
+            // What:     Take the free place and hold it while this track decodes.
+            // Why:      Checking the generation, the free place and taking it happen under one lock;
+            //           two workers can never both see the place free.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (counts.running === 0) return true;
+            // if (counts.running === 0) {
+            //   counts.running += 1;
+            //   ...
+            //   return { free: () => { counts.running -= 1; wake.notifyAll(); } };
+            // }
             // ```
             if counts.running == 0 {
-                return true;
+                counts.running += 1;
+                #[cfg(test)]
+                {
+                    counts.active += 1;
+                    counts.peak_active = counts.peak_active.max(counts.active);
+                    while counts.held {
+                        counts = self
+                            .wake
+                            .wait(counts)
+                            .unwrap_or_else(|poisoned| return poisoned.into_inner());
+                    }
+                }
+                return Some(MeasurementTurn {
+                    measurements: self,
+                });
             }
             // What:     Park until a track start or a finished measurement wakes this worker.
             // Why:      A skip wakes it to stop, and a finished decode wakes it to take the free place.
@@ -146,26 +165,6 @@ impl CurrentTrackMeasurements {
                 counts.parked -= 1;
             }
         }
-    }
-
-    /// Take a place to measure a track and hold it until the returned turn drops.
-    pub(crate) fn start_measuring(&self) -> MeasurementTurn<'_> {
-        let mut counts = crate::mutex_poison_recovery::lock_recovering_from_poison(&self.counts);
-        counts.running += 1;
-        #[cfg(test)]
-        {
-            counts.active += 1;
-            counts.peak_active = counts.peak_active.max(counts.active);
-            while counts.held {
-                counts = self
-                    .wake
-                    .wait(counts)
-                    .unwrap_or_else(|poisoned| return poisoned.into_inner());
-            }
-        }
-        return MeasurementTurn {
-            measurements: self,
-        };
     }
 
     /// Start counting this test's measurements and hold them until the test releases them.

@@ -525,16 +525,17 @@ fn spawn_current_track_measurement(
     // startWorker(() => { /* measure, cache, send */ });
     // ```
     thread::spawn(move || {
-        // What:     Stop this worker when a newer track took over, and wait while another measurement runs.
-        // Why:      Skipping fast leaves only the playing track's measurement going on.
+        // What:     Take the one measurement place for this track, or stop when a newer track took over.
+        // Why:      Skipping fast leaves only one measurement decoding at a time.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (!measurements.waitForTurn(generation)) return;
+        // const turn = measurements.measurementTurn(generation);
+        // if (turn === null) return;
         // ```
-        if !measurements.wait_for_turn(generation) {
+        let Some(_turn) = measurements.measurement_turn(generation) else {
             return;
-        }
+        };
         // What:     Ask the cache first for this track's saved decision.
         // Why:      The controller's thread never waits for the actor, so the worker asks it off that thread;
         //           a cached answer skips the whole-file measurement.
@@ -549,28 +550,22 @@ fn spawn_current_track_measurement(
         } else {
             None
         };
-        // What:     Measure the track while holding a place; the turn drops when this block ends.
-        // Why:      The place is freed for another measurement as soon as this one finishes or fails.
+        // What:     Measure the track while the turn holds its place.
+        // Why:      The place is freed when this scope ends, after the decode finishes or fails.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const resolved = await (async () => {
-        //   using turn = measurements.startMeasuring();
-        //   return cached ?? measureAndStoreGain(...);
-        // })();
+        // const resolved = cached ?? measureAndStoreGain(...);
         // ```
-        let resolved_decision: Option<Decision> = {
-            let _turn = measurements.start_measuring();
-            match cached {
-                Some(decision) => Some(decision),
-                None => measure_and_store_gain(
-                    &path,
-                    &cache,
-                    fingerprint,
-                    use_private,
-                    on_measured.as_ref(),
-                ),
-            }
+        let resolved_decision: Option<Decision> = match cached {
+            Some(decision) => Some(decision),
+            None => measure_and_store_gain(
+                &path,
+                &cache,
+                fingerprint,
+                use_private,
+                on_measured.as_ref(),
+            ),
         };
         // What:     Send the result when a decision exists.
         // Why:      The engine polls the pending handle for this gain.
