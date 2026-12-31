@@ -48,6 +48,8 @@ service or installed media program.
   Parametric stereo can turn a mono core into two output channels.
   After a seek the MP4 reader supplies 250 ms of history for HE-AAC where available.
   The decoder discards those samples before returning the requested sound.
+- [AIFF and AIFF-C](src/aiff.rs) share PCM conversion and G.711 decoding with WAVE.
+  The reader uses the file sample rate and skips any initial sound-data offset.
 - [WAVE](src/wave.rs) supports integer and floating-point PCM,
   G.711 A-law and mu-law,
   Microsoft ADPCM and IMA ADPCM.

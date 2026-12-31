@@ -110,6 +110,7 @@ fn original_rate_layout_video_and_first_chunk_survive_the_shared_route() {
                 Track::Mp3(_) => name.ends_with(".mp3"),
                 Track::Matroska(_) => matches!(name, "first-sound.mkv" | "seek.mka"),
                 Track::Mp4(_) => name.ends_with(".mp4"),
+                Track::Aiff(_) => name.ends_with(".aiff"),
                 Track::Wave(_) => name.ends_with(".wav"),
                 Track::Flac(_) => name.ends_with(".flac"),
                 Track::Opus(_) => {

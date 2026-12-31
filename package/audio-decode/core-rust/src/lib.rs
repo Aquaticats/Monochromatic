@@ -23,6 +23,11 @@ mod pcm;
 
 pub mod wave;
 
+// What: Read AIFF and compressed AIFF directly from the caller's source.
+// Why: Apple audio containers store the sampling clock and byte order separately.
+// In TypeScript, `export * as aiff from "./aiff"`.
+pub mod aiff;
+
 // What: Publish the stateful Opus packet decoder.
 // Why: Both apps use the same floating-point decoding and reset policy.
 // In TypeScript, `export * as opus from "./opus"`.

@@ -47,6 +47,7 @@ pub enum Opened<R> {
 /// Each variant owns the only handle and its previously decoded first chunk.
 pub enum Track<R> {
     Wave(WavePlayback<R>),
+    Aiff(crate::aiff::Playback<R>),
     Flac(FlacPlayback<R>),
     Opus(Box<Playback<R>>),
     Mp4(Box<mp4_playback::Playback<R>>),
@@ -97,6 +98,7 @@ impl<R: Read + Seek> Opened<R> {
             return mp4_playback::Playback::probe(input, start, access == Access::Complete);
         }
         match &magic[..4] {
+            b"FORM" => return crate::aiff::Playback::probe(input, start, access),
             b"RIFF" => {
                 return match WaveProbe::open(input, true)? {
                     WaveProbe::Ready(wave) => Ok(Self::Ready(Box::new(Track::Wave(wave)))),
@@ -123,6 +125,7 @@ impl<R: Read + Seek> Track<R> {
     /// The sample rate of the output frames.
     pub fn rate(&self) -> u32 {
         return match self {
+            Self::Aiff(source) => source.rate(),
             Self::Wave(source) => source.reader().rate(),
             Self::Flac(source) => source.rate(),
             Self::Mp3(source) => source.rate(),
@@ -136,6 +139,7 @@ impl<R: Read + Seek> Track<R> {
     /// The number of samples per output frame.
     pub fn channels(&self) -> u16 {
         return match self {
+            Self::Aiff(source) => source.channels(),
             Self::Wave(source) => source.reader().channels(),
             Self::Flac(source) => source.channels(),
             Self::Mp3(source) => source.channels(),
@@ -150,6 +154,7 @@ impl<R: Read + Seek> Track<R> {
     /// or zero while the file's end remains unknown.
     pub fn duration_secs(&self) -> f64 {
         return match self {
+            Self::Aiff(source) => source.duration_secs(),
             Self::Wave(source) => source.duration_secs(),
             Self::Flac(source) => source.duration_secs(),
             Self::Mp3(source) => source.duration_secs(),
@@ -166,13 +171,16 @@ impl<R: Read + Seek> Track<R> {
             Self::Opus(source) => source.has_video(),
             Self::Matroska(source) => source.has_video(),
             Self::Mp4(source) => source.reader().has_video(),
-            Self::Wave(_) | Self::Flac(_) | Self::Mp3(_) | Self::OggVorbis(_) => false,
+            Self::Wave(_) | Self::Aiff(_) | Self::Flac(_) | Self::Mp3(_) | Self::OggVorbis(_) => {
+                false
+            }
         };
     }
 
     /// The read-ahead margin is chosen from the compressed packet size.
     pub fn largest_packet_bytes(&self) -> u64 {
         return match self {
+            Self::Aiff(source) => source.largest_packet_bytes(),
             Self::Wave(source) => source.largest_packet_bytes(),
             Self::Flac(source) => source.largest_packet_bytes(),
             Self::Mp3(source) => source.largest_packet_bytes(),
@@ -186,6 +194,7 @@ impl<R: Read + Seek> Track<R> {
     /// Return interleaved sound up to a packet boundary or an empty vector at EOF.
     pub fn next_chunk(&mut self) -> io::Result<Vec<f32>> {
         return match self {
+            Self::Aiff(source) => source.next_chunk(),
             Self::Wave(source) => source.next_chunk(),
             Self::Flac(source) => source.next_chunk(),
             Self::Mp3(source) => source.next_chunk(),
@@ -203,6 +212,7 @@ impl<R: Read + Seek> Track<R> {
         seconds: f64,
     ) -> io::Result<()> {
         return match self {
+            Self::Aiff(source) => source.seek_seconds(seconds),
             Self::Wave(source) => source.seek_seconds(seconds),
             Self::Flac(source) => source.seek_seconds(seconds),
             Self::Mp3(source) => source.seek_seconds(seconds),

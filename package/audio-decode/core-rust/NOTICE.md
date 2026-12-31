@@ -19,6 +19,8 @@ The port uses the version 3 or later option.
   with the [original MIT permission notice](LICENSES/oggdec-MIT.txt).
 - `libavformat/oggparseopus.c`,
   copyright (c) 2012 Nicolas George.
+- `libavformat/aiff.c` and `libavformat/aiffdec.c`,
+  copyright (c) 2006 Patrick Guimond.
 - `libavformat/wavdec.c`,
   copyright (c) 2001,
   2002 Fabrice Bellard and (c) 2009 Daniel Verkamp.
