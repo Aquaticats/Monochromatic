@@ -513,9 +513,22 @@ pub(super) fn read<R: Read + Seek>(
                             if chapters.len() >= MAX_TAG_RECORDS {
                                 break;
                             }
-                            // Insert only the first title for a chapter UID.
-                            if !chapters.contains_key(&chapter) {
-                                chapters.insert(chapter, clean_text(&value));
+                            // What:
+                            //     `chapters.entry(chapter)` looks up one chapter UID and returns an `Entry`:
+                            //     `Vacant` carries the slot to insert into, and `Occupied` holds an existing title.
+                            //     `if let std::collections::btree_map::Entry::Vacant(entry) = ...` inserts only when the UID has no title yet.
+                            // Why:
+                            //     The first title for a chapter wins,
+                            //     and the entry API satisfies Clippy without a closure that the closure lint would reject.
+                            //
+                            // In TS you'd write (pseudocode):
+                            // ```ts
+                            // if (!chapters.has(chapter)) chapters.set(chapter, cleanText(value));
+                            // ```
+                            if let std::collections::btree_map::Entry::Vacant(entry) =
+                                chapters.entry(chapter)
+                            {
+                                entry.insert(clean_text(&value));
                             }
                         }
                     }

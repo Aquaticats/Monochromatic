@@ -574,10 +574,10 @@ impl Sections {
             if at < previous {
                 continue;
             }
-            if let Some(limit) = end {
-                if at >= limit {
-                    continue;
-                }
+            if let Some(limit) = end
+                && at >= limit
+            {
+                continue;
             }
             // Jump to the target offset and read one element header.
             input.jump(at)?;
