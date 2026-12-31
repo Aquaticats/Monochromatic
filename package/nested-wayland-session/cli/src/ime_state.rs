@@ -37,6 +37,11 @@ use smithay::{
 pub struct ImeState {
     /// Whether fcitx created its input method object and can receive text input.
     pub ready: bool,
+    /// Whether fcitx holds the seat's keyboard grab for input method key events.
+    pub keyboard_grabbed: bool,
+    /// Keys sent before the input method grabbed the keyboard,
+    ///  as `(evdev code, pressed)` in arrival order.
+    pub pending_keys: Vec<(u32, bool)>,
     /// Whether the focused client currently has text-input enabled.
     pub enabled: bool,
     /// The unfinished text the input method last set.

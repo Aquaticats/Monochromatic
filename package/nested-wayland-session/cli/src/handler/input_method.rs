@@ -286,11 +286,16 @@ impl Dispatch<ZwpInputMethodV2, InputMethodUserData<Compositor>, Compositor> for
             } => state.ime.commit(text),
             _ => {}
         }
+        let grab_requested = matches!(&request, zwp_input_method_v2::Request::GrabKeyboard { .. });
         <InputMethodManagerState as Dispatch<
             ZwpInputMethodV2,
             InputMethodUserData<Compositor>,
             Compositor,
         >>::request(state, client, resource, request, data, dhandle, data_init);
+        if grab_requested {
+            state.ime.keyboard_grabbed = true;
+            crate::input::flush_pending_ime_keys(state);
+        }
     }
 
     /// Forward destruction so Smithay drops the input method instance and leaves text input.
@@ -301,6 +306,7 @@ impl Dispatch<ZwpInputMethodV2, InputMethodUserData<Compositor>, Compositor> for
         data: &InputMethodUserData<Compositor>,
     ) {
         state.ime.ready = false;
+        state.ime.keyboard_grabbed = false;
         <InputMethodManagerState as Dispatch<
             ZwpInputMethodV2,
             InputMethodUserData<Compositor>,

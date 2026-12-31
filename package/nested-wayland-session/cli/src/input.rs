@@ -280,6 +280,17 @@ pub fn send_key(
     evdev: u32,
     key_state: KeyState,
 ) {
+    // What: Keys sent before fcitx holds its keyboard grab wait in state and are replayed
+    //       when the grab request has been handled.
+    // Why: An input method session starts fcitx after the program is focused, and keys typed
+    //      in that first moment would otherwise reach the program directly instead of fcitx.
+    if state.input_method.is_some() && !state.ime.keyboard_grabbed {
+        state
+            .ime
+            .pending_keys
+            .push((evdev, matches!(key_state, KeyState::Pressed)));
+        return;
+    }
     // What:     `let keyboard = state.seat.get_keyboard().unwrap();`. The keyboard handle
     //           (a reference-counted clone, not a borrow of the seat).
     // Why:      Need it to inject the key.
@@ -320,6 +331,31 @@ pub fn send_key(
     //           Sends any modifier update and the key event to the focused client.
     // Why:      Keys Orca did not grab reach the hosted app exactly as before.
     keyboard.input_forward(state, keycode, key_state, serial, time, mods_changed);
+}
+
+/// Replay input method keys that arrived before fcitx's keyboard grab was ready.
+///
+/// What:
+///      `pub fn flush_pending_ime_keys(state: &mut Compositor)`.
+///  Takes the queued keys in arrival order and forwards them through `send_key` now that the
+///  grab is installed.
+/// Why:
+///       A test that types as soon as the window appears must still reach the input method.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function flushPendingImeKeys(state) { const pending = state.ime.pendingKeys.splice(0); for (const [key, pressed] of pending) sendKey(state, key, pressed ? 'pressed' : 'released'); }
+/// ```
+pub fn flush_pending_ime_keys(state: &mut Compositor) {
+    let pending = std::mem::take(&mut state.ime.pending_keys);
+    for (evdev, pressed) in pending {
+        let key_state = if pressed {
+            KeyState::Pressed
+        } else {
+            KeyState::Released
+        };
+        send_key(state, evdev, key_state);
+    }
 }
 
 /// Captures the translated key data a `wl_keyboard` event would carry.
