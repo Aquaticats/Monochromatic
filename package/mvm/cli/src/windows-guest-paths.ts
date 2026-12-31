@@ -20,6 +20,16 @@ export const WINDOWS_DEV_TOOLS_MANIFEST_PATH: string = String.raw`C:\mvm-dev-too
  */
 export const WINDOWS_DEV_TOOLS_INSTALL_SCRIPT_PATH: string = String.raw`C:\mvm-dev-tools-install.ps1`;
 
+/**
+ Bare repository the bake fills with the objects of one commit of the repository.
+ */
+export const WINDOWS_DEV_TOOLS_REPOSITORY_STORE_PATH: string = String.raw`C:\mvm-dev-tools\repository.git`;
+
+/**
+ File naming the remote address the stored repository objects came from.
+ */
+export const WINDOWS_DEV_TOOLS_REPOSITORY_URL_PATH: string = String.raw`C:\mvm-dev-tools\repository-url`;
+
 //endregion Dev tools paths
 
 //region Run commit script paths

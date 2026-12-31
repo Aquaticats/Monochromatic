@@ -464,12 +464,20 @@ A base without this checkout's Windows dev-tools recipe is refused before a mach
 with a line naming the background unit `mvm-hyper-v-windows-base-bake.service`,
 the manual command `env MVM_HYPER_V_WINDOWS_BASE_BAKE_HOST=<alias> mvm --backend hyper-v bake-dev-tools-template`,
 and whether a bake runs already.
-The guest runs a PowerShell setup script that does `git init`,
-`remote add`,
-`fetch --depth=1`,
+The Hyper-V Windows dev-tools recipe also fetches one recent commit of the repository
+into a bare store beside the dev tools and writes the remote address it came from beside it;
+the fetch has the setup script's low-speed abort,
+and a failed fetch leaves the base whole without the store and says so in the bake log.
+The guest runs a PowerShell setup script that does `git init` and `remote add`,
+attaches that store as an object alternate with its `shallow` file and one ref
+when the base names the same remote address,
+and otherwise fetches the whole tree,
+then `fetch --depth=1`,
 `checkout --force --detach`,
 `reset --hard`,
-`clean` and checks that `HEAD` is the named commit,
+`clean` and checks that `HEAD` is the named commit;
+a store that is missing or damaged is dropped when attaching fails,
+and the try after a failed fetch goes without it,
 with a `GIT_CONFIG_GLOBAL` file of its own that holds `core.longpaths=true`,
 `core.symlinks=true` and `core.autocrlf=false` for the setup and for the command,
 `GIT_CONFIG_NOSYSTEM=1`,

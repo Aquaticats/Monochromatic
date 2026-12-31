@@ -327,6 +327,47 @@ function markerLinesOf(pins: WindowsDevToolsPins,): readonly string[] {
 //region Script
 
 /**
+ Builds the Windows dev-tools install script with extra lines after the Git step
+ and the digest still a placeholder.
+
+ @param extraLines - lines to insert after the Git step
+
+ @param pins - releases, components and archives the script installs
+
+ @returns one PowerShell script that exits nonzero when a step fails
+
+ @example
+ ```ts
+ const template = windowsDevToolsScriptTemplateWithExtraLinesOf({ extraLines: [], pins });
+ ```
+ */
+export function windowsDevToolsScriptTemplateWithExtraLinesOf({
+  extraLines,
+  pins,
+}: {
+  readonly extraLines: readonly string[];
+  readonly pins: WindowsDevToolsPins;
+},): string {
+  return [
+    ...preludeLinesOf(),
+    'try {',
+    ...vcRuntimeLinesOf(pins,),
+    ...nodeToolLinesOf(pins,),
+    ...powershellAndMinGwLinesOf(pins,),
+    ...gitLinesOf(pins,),
+    ...extraLines,
+    ...rustLinesOf(pins,),
+    ...markerLinesOf(pins,),
+    '  exit 0',
+    '} catch {',
+    '  Write-Output ("mvm dev tools: failed: " + $_.Exception.Message)',
+    '  exit 1',
+    '}',
+    '',
+  ].join('\n',);
+}
+
+/**
  Builds the Windows dev-tools install script with the digest still a placeholder.
 
  @param pins - releases, components and archives the script installs
@@ -339,22 +380,10 @@ function markerLinesOf(pins: WindowsDevToolsPins,): readonly string[] {
  ```
  */
 export function windowsDevToolsScriptTemplateOf(pins: WindowsDevToolsPins,): string {
-  return [
-    ...preludeLinesOf(),
-    'try {',
-    ...vcRuntimeLinesOf(pins,),
-    ...nodeToolLinesOf(pins,),
-    ...powershellAndMinGwLinesOf(pins,),
-    ...gitLinesOf(pins,),
-    ...rustLinesOf(pins,),
-    ...markerLinesOf(pins,),
-    '  exit 0',
-    '} catch {',
-    '  Write-Output ("mvm dev tools: failed: " + $_.Exception.Message)',
-    '  exit 1',
-    '}',
-    '',
-  ].join('\n',);
+  return windowsDevToolsScriptTemplateWithExtraLinesOf({
+    extraLines: [],
+    pins,
+  },);
 }
 
 //endregion Script

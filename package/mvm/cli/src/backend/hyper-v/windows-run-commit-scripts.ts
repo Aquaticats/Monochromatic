@@ -7,6 +7,10 @@
  @module
  */
 
+import {
+  WINDOWS_DEV_TOOLS_REPOSITORY_STORE_PATH,
+  WINDOWS_DEV_TOOLS_REPOSITORY_URL_PATH,
+} from '../../windows-guest-paths.ts';
 import { powerShellSingleQuoted, } from './maker-identity.ts';
 import { windowsMachineCommandBody, } from './windows-machine-scripts.ts';
 import { RUN_COMMIT_FETCH_BOUNDS, } from '../run-commit/commit-fetch-retry.ts';
@@ -105,6 +109,14 @@ export function windowsRunCommitSetupScript({
    Quoted anonymous remote URL.
    */
   const url = powerShellSingleQuoted(source.remoteUrl,);
+  /**
+   Quoted bare repository path the base stores objects in.
+   */
+  const store = powerShellSingleQuoted(WINDOWS_DEV_TOOLS_REPOSITORY_STORE_PATH,);
+  /**
+   Quoted path of the base file naming the remote address of its stored objects.
+   */
+  const storeUrl = powerShellSingleQuoted(WINDOWS_DEV_TOOLS_REPOSITORY_URL_PATH,);
   return [
     '# mvm-windows-run-commit-setup',
     "$ErrorActionPreference='Stop'",
@@ -112,6 +124,8 @@ export function windowsRunCommitSetupScript({
     `$c = ${gitConfig}`,
     `$h = ${commit}`,
     `$u = ${url}`,
+    `$store = ${store}`,
+    `$storeUrl = ${storeUrl}`,
     'function Invoke-MvmNative {',
     ' param([string]$Name, [string]$FilePath, [string[]]$Arguments)',
     " $ErrorActionPreference = 'Continue'",
@@ -126,6 +140,12 @@ export function windowsRunCommitSetupScript({
     ' $w = [Diagnostics.Stopwatch]::StartNew()',
     " Invoke-MvmNative -Name $n -FilePath 'git.exe' -Arguments ($ga + $a)",
     ' [Console]::Error.WriteLine(("mvm run-commit: step $n {0:N2}s" -f $w.Elapsed.TotalSeconds))',
+    '}',
+    'function Clear-MvmStore {',
+    ' param([string]$Dir)',
+    String.raw` foreach ($f in (Join-Path $Dir '.git\objects\info\alternates'), (Join-Path $Dir '.git\shallow'), (Join-Path $Dir '.git\refs\mvm-store')) {`,
+    '  if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue }',
+    ' }',
     '}',
     'try {',
     ' $p = Split-Path -Parent $d',
@@ -143,6 +163,18 @@ export function windowsRunCommitSetupScript({
     " $ga = @('-C', $d)",
     " Git 'init' @('init', '--quiet')",
     " Git 'remote' @('remote', 'add', 'origin', $u)",
+    ' try {',
+    "  if ((Test-Path -LiteralPath $storeUrl) -and ((Get-Content -LiteralPath $storeUrl -Raw).Trim() -eq $u)) {",
+    "   $old = (Get-Content -LiteralPath (Join-Path $store 'shallow') -TotalCount 1).Trim()",
+    String.raw`   $alternates = Join-Path $d '.git\objects\info\alternates'`,
+    '   New-Item -ItemType Directory -Force -Path (Split-Path -Parent $alternates) | Out-Null',
+    "   [IO.File]::WriteAllText($alternates, (Join-Path $store 'objects') + \"`n\")",
+    String.raw`   Copy-Item -LiteralPath (Join-Path $store 'shallow') -Destination (Join-Path $d '.git\shallow') -Force`,
+    "   Git 'store' @('update-ref', 'refs/mvm-store', $old)",
+    '  }',
+    ' } catch {',
+    '  Clear-MvmStore $d',
+    ' }',
     ` for ($fetchAttempt = 1; $fetchAttempt -le ${String(RUN_COMMIT_FETCH_BOUNDS.attempts,)}; $fetchAttempt++) {`,
     String.raw`  $shallowLock = Join-Path $d '.git\shallow.lock'`,
     "  if (Test-Path -LiteralPath $shallowLock) { Remove-Item -LiteralPath $shallowLock -Force }",
@@ -152,6 +184,7 @@ export function windowsRunCommitSetupScript({
     "  } catch {",
     "   $fetchFailure = $_.Exception.Message",
     `   if ($fetchAttempt -lt ${String(RUN_COMMIT_FETCH_BOUNDS.attempts,)}) {`,
+    '    Clear-MvmStore $d',
     `    [Console]::Error.WriteLine('mvm run-commit: fetch attempt ' + $fetchAttempt + ' of ${String(RUN_COMMIT_FETCH_BOUNDS.attempts,)} failed: ' + $fetchFailure + '; trying again')`,
     "   } else {",
     `    [Console]::Error.WriteLine('mvm run-commit: fetch attempt ' + $fetchAttempt + ' of ${String(RUN_COMMIT_FETCH_BOUNDS.attempts,)} failed: ' + $fetchFailure + '; giving up')`,
