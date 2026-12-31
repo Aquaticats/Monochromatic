@@ -14,7 +14,6 @@
 use i_slint_backend_testing::ElementHandle;
 use music_player::command::Update;
 use music_player::track_measure::TrackMeasure;
-use slint::ComponentHandle;
 
 use crate::AppWindow;
 use crate::ui_screen::{
@@ -73,18 +72,18 @@ fn load_names(
         .collect();
     apply_update(app, &Update::Library(paths.clone().into()));
     apply_update(app, &Update::Queue(names.to_vec().into()));
-    update_state(|state| {
-        for path in &paths {
+    for path in &paths {
+        update_state(|state| {
             state.measures.insert(
-                path.clone(),
+                path.as_path(),
                 TrackMeasure {
                     duration_secs: Some(200.0),
                     peak_dbtp: Some(-1.0),
                     peak_exact: true,
                 },
             );
-        }
-    });
+        });
+    }
     if let Some(index) = playing {
         apply_update(
             app,
@@ -148,7 +147,7 @@ fn row_around(
     element: &ElementHandle,
     pane_left: f32,
 ) -> ElementHandle {
-    let (element_x, element_y, element_w, element_h) = box_of(element);
+    let (element_x, element_y, _element_w, element_h) = box_of(element);
     let element_center_y = element_y + element_h / 2.0;
     let mut rows: Vec<ElementHandle> = elements(app, "TrackListPane::item")
         .into_iter()
