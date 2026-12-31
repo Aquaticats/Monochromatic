@@ -1,6 +1,6 @@
 /**
  The files a job runs as the shared inputs of the checks that took all of `package/monorepo-task/` as one: the closure
- rule, the Oxlint package and the browser tests checks.
+ rule, the Oxlint package and the browser tests checks, and the fixed checks that run one task each.
 
  A wrong answer of "nobody" passes a change to a job without trying the job, so each check is held here to the programs
  its job runs, in this checkout.
@@ -10,7 +10,11 @@
 
 import { spawnSync, } from 'node:child_process';
 import { readFileSync, } from 'node:fs';
-import { join, } from 'node:path';
+import {
+  basename,
+  dirname,
+  join,
+} from 'node:path';
 import { fileURLToPath, } from 'node:url';
 
 import {
@@ -22,8 +26,13 @@ import { EXCLUDE_GAMES, } from '../dist/final/node/ci-push-checks-ignored-range-
 
 import { selectClosurePackages, } from '../dist/final/node/ci-push-checks-closure-testing.mjs';
 import {
+  actionFilesUsedBy,
+  fixedCheckJobFilesReadersOf,
   jobFilesOfRange,
+  jobTextOf,
   packageInputsOf,
+  programsNamedIn,
+  programsStartedBy,
   selectTestedPackages,
   sharedPatternsWithJobFiles,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
@@ -54,6 +63,14 @@ const RELEASE_PROGRAM = 'package/monorepo-task/core-exec/src/music-player-releas
  A program a job runs, in the invented cases.
  */
 const JOB_PROGRAM = 'package/monorepo-task/core-exec/src/job-program.ts';
+/**
+ An action a job uses, in the invented cases.
+ */
+const USED_ACTION = '.github/actions/used-by-the-job/action.yml';
+/**
+ The check catalogue, which changes what is selected and not what a job does.
+ */
+const CATALOGUE_DATA = 'package/monorepo-task/core-exec/src/ci-push-checks-catalogue.data.ts';
 
 /**
  A range of some paths from a commit.
@@ -232,6 +249,18 @@ async function plannedRun({
             },
           ],
         ],),
+        fixedJobFilesReaders: new Map([
+          [
+            id,
+            async function jobFilesOfFixedCheck() {
+              return [
+                JOB_PROGRAM,
+                USED_ACTION,
+                CATALOGUE_DATA,
+              ];
+            },
+          ],
+        ],),
       }
       : {}),
   },);
@@ -340,6 +369,53 @@ async function jobFilesOfCheck(id: string,): Promise<readonly string[]> {
     .get(id,);
   if (read === undefined) throw new Error(`the check chooser reads no job files for ${id}`,);
   return await read();
+}
+
+/**
+ Every program of the task folder's source folder in this checkout.
+ */
+const TRACKED_PROGRAMS: readonly string[] = gitOf([
+  'ls-files',
+  ':(glob)package/monorepo-task/core-exec/src/*.ts',
+],)
+  .split('\n',);
+
+/**
+ The text of the target a task starts.
+
+ @param task - the task as the catalogue names it
+
+ @returns the target's declaration in its `BUILD` file
+
+ @throws When the file declares no such target, which would leave the case below nothing to find
+
+ @example
+ ```ts
+ targetTextOf('//package/logger/core.fuzz:test:unit');
+ ```
+ */
+function targetTextOf(task: string,): string {
+  /**
+   The package folder and the parts of the task's name.
+   */
+  const [folder = '', ...name] = task.slice('//'.length,)
+    .split(':',);
+  /**
+   The declaration that carries the target's name.
+   */
+  const declaration = readFileSync(
+    join(
+      folder,
+      'BUILD',
+    ),
+    'utf8',
+  )
+    .split('\n)\n',)
+    .find(function isNamed(text: string,): boolean {
+      return text.includes(`name="${name.join('.',)}"`,);
+    },);
+  if (declaration === undefined) throw new Error(`${folder}/BUILD declares no target for ${task}`,);
+  return declaration;
 }
 
 //endregion This checkout
@@ -743,6 +819,132 @@ await describe({
                 },
               },)).all,).toBe(false,);
             }
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: fixedCheckJobFilesReadersOf.name,
+      children: [
+        ...[
+          'build-monochromatic-lint',
+          'cargo-shadow-suite',
+          'env-local-json-host',
+          'fs-id-linux',
+          'logger-fuzz',
+        ].map(function startsOnlyForItsJob(id: string,) {
+          return it({
+            name: `starts ${id} for a shared file its job uses, and for no file of another job`,
+            fn: async () => {
+              /**
+               Each changed path, and whether it starts the check when its job's files are read.
+               */
+              const cases: readonly (readonly [
+                string,
+                boolean,
+              ])[] = [
+                [JOB_PROGRAM, true,],
+                [USED_ACTION, true,],
+                [`${dirname(USED_ACTION,)}/a-file-beside-the-action.ts`, true,],
+                ['.github/workflows/push-checks.yml', true,],
+                ['chromapm.lock.json', true,],
+                [RELEASE_PROGRAM, false,],
+                [CATALOGUE_DATA, false,],
+                ['.github/workflows/cargo-publish.yml', false,],
+                ['.github/actions/music-player-notices/action.yml', false,],
+              ];
+              for (const [path, starts,] of cases) {
+                // oxlint-disable-next-line eslint/no-await-in-loop -- one case at a time keeps a failure readable
+                expect({ path, starts: await plannedRun({ id, path, withReader: true, },), },).toStrictEqual({ path, starts, },);
+                // oxlint-disable-next-line eslint/no-await-in-loop -- the same case without a reader, where every shared file counts
+                expect({ path, starts: await plannedRun({ id, path, withReader: false, },), },).toStrictEqual({ path, starts: true, },);
+              }
+            },
+          },);
+        },),
+        it({
+          name: 'reads the job\'s files for a check the daily run starts anyway, and for no check of a Mac, of Windows, of every push or with inputs of its own',
+          fn: async () => {
+            for (const id of ['logger-fuzz', 'cargo-shadow-suite', 'lint-skills',])
+              expect({ id, read: INPUTS.fixedJobFilesReaders.has(id,), },).toStrictEqual({ id, read: true, },);
+            for (const id of ['fs-id-macos', 'fs-id-windows', 'package-test-kinds', 'music-player-android-app',])
+              expect({ id, read: INPUTS.fixedJobFilesReaders.has(id,), },).toStrictEqual({ id, read: false, },);
+          },
+        },),
+        it({
+          name: 'finds, in this checkout, every program the steps of each job start and every program the targets of its task name',
+          fn: async () => {
+            /**
+             The checks read this way.
+             */
+            const checks = CHECK_CATALOGUE.filter(function isRead(check: PushCheck,): boolean {
+              return INPUTS.fixedJobFilesReaders
+                .has(check.id,);
+            },);
+            expect(checks.length,).toBeGreaterThan(0,);
+            /**
+             The workflow every job stands in.
+             */
+            const workflowText = readFileSync(
+              '.github/workflows/push-checks.yml',
+              'utf8',
+            );
+            for (const check of checks) {
+              // oxlint-disable-next-line eslint/no-await-in-loop -- one check at a time keeps a failure readable
+              const files = await INPUTS.fixedJobFilesReaders
+                .get(check.id,)
+                ?.() ?? [];
+              /**
+               What the job's own lines start and use.
+               */
+              const jobText = jobTextOf({
+                workflowText,
+                job: check.job,
+              },);
+              /**
+               The files that have to count.
+               */
+              const needed = [
+                ...programsStartedBy(jobText,),
+                ...actionFilesUsedBy(jobText,),
+                ...(check.task === undefined ? [] : programsNamedIn({
+                  text: targetTextOf(check.task,),
+                  quotedOnly: false,
+                  paths: new Set(TRACKED_PROGRAMS,),
+                },)),
+              ];
+              expect(needed.length,).toBeGreaterThan(0,);
+              expect({
+                id: check.id,
+                missed: needed.filter(function isMissed(path: string,): boolean {
+                  return !files.includes(path,);
+                },),
+              },).toStrictEqual({
+                id: check.id,
+                missed: [],
+              },);
+              expect(files,).not
+                .toContain('.github/workflows/cargo-publish.yml',);
+              // Were every program loaded by each job, reading them would narrow nothing.
+              expect(files.filter(function isProgram(path: string,): boolean {
+                return TRACKED_PROGRAMS.includes(path,);
+              },).length,).toBeLessThan(TRACKED_PROGRAMS.length,);
+            }
+          },
+        },),
+        it({
+          name: 'counts a program named in a string and none that a comment names in backticks',
+          fn: async () => {
+            const paths = new Set([
+              JOB_PROGRAM,
+              RELEASE_PROGRAM,
+            ],);
+            const text = `/** See \`${basename(RELEASE_PROGRAM,)}\`. */\nrun('./${basename(JOB_PROGRAM,)}',);`;
+            expect(programsNamedIn({ text, quotedOnly: true, paths, },),).toStrictEqual([JOB_PROGRAM,],);
+            expect(programsNamedIn({ text, quotedOnly: false, paths, },).toSorted(),).toStrictEqual([
+              JOB_PROGRAM,
+              RELEASE_PROGRAM,
+            ].toSorted(),);
           },
         },),
       ],
