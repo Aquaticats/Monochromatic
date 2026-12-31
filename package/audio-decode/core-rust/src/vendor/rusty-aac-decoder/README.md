@@ -47,7 +47,7 @@ The owner has not reviewed this revision.
   overlap history and noise generator state.
   [The caller](../../aac.rs) recreates the decoder after an incomplete packet,
   a layout change or spectral band replication.
-  HE-AAC and HE-AAC v2 keep their original restart path.
+  HE-AAC and HE-AAC v2 use a fresh decoder on seek.
 - `advance` decodes an entire access unit and updates synthesis history.
   When the player discards every sample in that unit during a seek,
   it can omit allocating and filling an interleaved output vector.
@@ -57,3 +57,33 @@ The owner has not reviewed this revision.
   [The transport benchmark](../../../../core-rust.bench/src/elementary_speed_tests.rs)
   compares startup,
   continuous playback and seeking with the previous player.
+
+## Replaying HE-AAC headers, 2026-12-31T11:09:36-05:00
+
+Codex adapted and tested the decoder in `9d5e6b0f059` under
+[the player's decoder decisions](../../../../../music-player/design/decisions.md).
+The owner delegated the implementation and has not reviewed this revision.
+
+In `rusty_aac` 2.3.1,
+[spectral band replication](src/sbr/dec.rs) keeps the noise and sinusoid table positions
+when an in-band header repeats the current spectrum.
+A fresh decoder starts at zero.
+That changes the high-frequency samples after a seek even with enough packets to prime the synthesis filters.
+
+- [The decoder](src/decode/mod.rs) now exposes the observed positions for mono and stereo programs.
+  It accepts a position for the next packet only.
+  Restoration requires a validated header that rebuilt the frequency tables and a matching spectrum.
+  The upstream filter and synthesis calculations remain unchanged.
+- [The MP4 caller](../../aac_sbr_history.rs) keeps the six most recent header positions
+  learned during uninterrupted decoding from packet zero.
+  Each open stream owns its own records.
+  A partial replay cannot replace them.
+  Fresh seeks,
+  evicted entries and unnumbered packets use the ordinary decoder state.
+- [The seek tests](../../mp4_aac_seek_tests.rs) compare the remaining audio against uninterrupted playback.
+  On the two HE-AAC player fixtures,
+  the largest absolute sample error in 2,296 fresh seeks was 0.000618.
+  Repeating those seeks after uninterrupted playback gave less than 0.000001.
+  The checks included held and complete inputs.
+  These files repeat their header every ten packets.
+  Other header intervals and untested streams can produce different errors.
