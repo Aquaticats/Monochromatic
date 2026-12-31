@@ -32,6 +32,7 @@ import {
 import {
   normalizeDescription,
 } from './html-text.ts';
+import { lastScreenTime, } from './last-screen-time.ts';
 import {
   pictureFileNames,
   renderReadmePictureSnippet,
@@ -47,6 +48,11 @@ import {
  Prefix of the temporary folder created beside the cast during rendering.
  */
 const TEMPORARY_FOLDER_PREFIX = '.readme-images-';
+
+/**
+ Still time that stands for the last screen of the recording.
+ */
+export const LAST_SCREEN = 'end';
 
 /**
  Line feed ending every picture file, as the repository final-newline policy
@@ -253,7 +259,7 @@ async function movePicture({
  
  @param description - short text saying what the recording shows
  
- @param stillTime - still-frame time in seconds, as command-line text
+ @param stillTime - still-frame time in seconds, as command-line text, or `end` for the last screen
  
  @param repositoryRoot - absolute repository root
  
@@ -294,10 +300,6 @@ export async function buildReadmeImages({
    */
   const altText = normalizeDescription(description,);
   /**
-   Still-frame time in seconds.
-   */
-  const stillTimeSeconds = parseStillTime(stillTime,);
-  /**
    Cast input checked against the repository path and asciicast rules.
    */
   const cast = await readCastInput({
@@ -305,6 +307,12 @@ export async function buildReadmeImages({
     repositoryRoot,
     cwd,
   },);
+  /**
+   Still-frame time in seconds.
+   */
+  const stillTimeSeconds = stillTime === LAST_SCREEN
+    ? lastScreenTime(cast.text,)
+    : parseStillTime(stillTime,);
   /**
    File names of the four pictures.
    */
@@ -438,7 +446,6 @@ export async function buildReadmeImages({
       stem: cast.stem,
       altText,
       width: dimensions.width,
-      height: dimensions.height,
     },),
   };
 }

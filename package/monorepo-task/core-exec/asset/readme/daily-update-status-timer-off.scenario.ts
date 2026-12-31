@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell inside the prepared repository.
- */
-const PROMPT = 'recorder@recording:~/Projects/update-demo$ ';
-
-/**
  Invented repository folder under the recorded home.
  */
 const REPOSITORY = 'Projects/update-demo';
@@ -37,15 +32,15 @@ function bashrcText(): string {
     'git init --quiet --initial-branch=main',
     'git config user.name demo',
     'git config user.email demo@example.invalid',
-    'git config color.ui false',
     'git config commit.gpgsign false',
     "export GIT_AUTHOR_DATE='2020-01-01T00:00:00 +0000'",
     'export GIT_COMMITTER_DATE="$GIT_AUTHOR_DATE"',
     'git add chromapm.lock.json',
     "git commit --quiet --message 'first draft' -- chromapm.lock.json",
-    'task-daily-update-status() {',
-    '  node "$HOME/node_modules/@monochromatic-dev/monorepo-task-core-exec/dist/readme-daily-update-status.mjs" "$@"',
-    '}',
+    // A command file, and no function, so that every recorded shell finds it.
+    'mkdir --parents "$HOME/.local/bin" && export PATH="$HOME/.local/bin:$PATH"',
+    String.raw`printf '#!/bin/sh\nexec node "%s" "$@"\n' "$HOME/node_modules/@monochromatic-dev/monorepo-task-core-exec/dist/readme-daily-update-status.mjs" > "$HOME/.local/bin/task-daily-update-status"`,
+    'chmod +x "$HOME/.local/bin/task-daily-update-status"',
     '',
   ].join('\n',);
 }
@@ -78,13 +73,12 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt in the prepared repository',
     },
     {
       kind: 'type',
-      text: 'cat chromapm.lock.json',
+      text: 'bat chromapm.lock.json',
     },
     {
       kind: 'waitFor',
@@ -93,8 +87,7 @@ const scenario: Scenario = {
       readingPauseMs: 700,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the lock file',
       readingPauseMs: 300,
     },
@@ -109,8 +102,7 @@ const scenario: Scenario = {
       readingPauseMs: 700,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the history',
       readingPauseMs: 300,
     },
@@ -125,8 +117,7 @@ const scenario: Scenario = {
       readingPauseMs: 2_500,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the status sentence',
     },
     {

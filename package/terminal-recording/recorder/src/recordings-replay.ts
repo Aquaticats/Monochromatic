@@ -25,12 +25,17 @@ import {
 import {
   isAbortSignalAborted,
 } from './abort-signal-state.ts';
+import type { BashCommandPartsReader, } from './bash-command-coloring.ts';
 import type {
   RecordingEnvironment,
 } from './environment.ts';
 import type {
   PrivateDataScanOptions,
 } from './private-data-scan.ts';
+import {
+  recordingsOfScenario,
+  type ScenarioRecording,
+} from './recordings-of-scenario.ts';
 import {
   buildPackageProgram,
 } from './replay-build.ts';
@@ -51,6 +56,7 @@ import {
   manifestOrFailure,
   replayOneScenario,
 } from './replay-scenario-check.ts';
+import type { ShownTextReader, } from './shown-cast-text.ts';
 import {
   stagedCommandFilesOf,
 } from './staged-command-files.ts';
@@ -84,6 +90,14 @@ export type ReplayRecordingsOptions = {
    and staging folders.
    */
   readonly signal?: AbortSignal;
+  /**
+   Reads what a terminal shows, replaced by tests.
+   */
+  readonly readShownText?: ShownTextReader;
+  /**
+   Names the parts of typed bash commands, replaced by tests.
+   */
+  readonly readBashCommandParts?: BashCommandPartsReader;
 };
 
 /**
@@ -105,6 +119,41 @@ function committedCastPathOf(scenarioPath: string,): string {
     0,
     -README_SCENARIO_SUFFIX.length,
   )}.cast`;
+}
+
+/**
+ Lists the recordings of a scenario and reports a failure as its text.
+
+ @param repositoryRoot - absolute repository root
+
+ @param scenarioPath - repository-relative scenario path
+
+ @returns recordings, with the failure when the scenario could not be read
+ */
+async function recordingsOrFailure({
+  repositoryRoot,
+  scenarioPath,
+}: {
+  readonly repositoryRoot: string;
+  readonly scenarioPath: string;
+},): Promise<{
+  readonly recordings: readonly ScenarioRecording[];
+  readonly failure?: string;
+}> {
+  try {
+    return {
+      recordings: await recordingsOfScenario({
+        repositoryRoot,
+        scenarioPath,
+      },),
+    };
+  }
+  catch (error) {
+    return {
+      recordings: [],
+      failure: caughtValueText(error,),
+    };
+  }
 }
 
 /**
@@ -254,13 +303,36 @@ export async function replayRecordings(
         ),);
         continue;
       }
-      pendingResults.push(limit({
+      /**
+       Recordings of this scenario, one for each shell, or why it could not be read.
+       */
+      // oxlint-disable-next-line eslint/no-await-in-loop -- loading a scenario is a short read, and results keep their order.
+      const listed = await recordingsOrFailure({
+        repositoryRoot,
+        scenarioPath,
+      },);
+      if (listed.failure !== undefined) {
+        pendingResults.push(Promise.resolve(
+          unreplayableResult({
+            packagePath: pkg.packagePath,
+            scenarioPath,
+            castPath: committedCastPathOf(scenarioPath,),
+            reason: listed.failure,
+          },),
+        ),);
+        continue;
+      }
+      for (const {
+        castPath,
+        shell,
+      } of listed.recordings) pendingResults.push(limit({
         fn: replayOneScenario,
         args: [{
           packagePath: pkg.packagePath,
           packageDirectory: pkg.packageDirectory,
           scenarioPath,
-          castPath: committedCastPathOf(scenarioPath,),
+          castPath,
+          shell,
           manifest,
           repositoryRoot,
           recorderBundlePath: options.recorderBundlePath,
@@ -269,6 +341,10 @@ export async function replayRecordings(
           ...options.scanOptions === undefined ? {} : { scanOptions: options.scanOptions, },
           stagedCommandFiles,
           ...signal === undefined ? {} : { signal, },
+          ...options.readShownText === undefined ? {} : { readShownText: options.readShownText, },
+          ...options.readBashCommandParts === undefined
+            ? {}
+            : { readBashCommandParts: options.readBashCommandParts, },
         },],
       },),);
     }

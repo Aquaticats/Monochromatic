@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Shell start-up that puts the stand-in `beam` and `systemd-run` first on `PATH`
  and writes the dated Beam price-list copy before the first prompt.
 
@@ -61,13 +56,12 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: 'cat ~/.cache/mvm/price-lists/beam.json',
+      text: 'bat ~/.cache/mvm/price-lists/beam.json',
     },
     {
       kind: 'waitFor',
@@ -76,8 +70,7 @@ const scenario: Scenario = {
       readingPauseMs: 500,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the price list',
       readingPauseMs: 300,
     },
@@ -92,8 +85,7 @@ const scenario: Scenario = {
       readingPauseMs: 1_200,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the create',
     },
     {
@@ -106,8 +98,7 @@ const scenario: Scenario = {
       label: 'created machine in the listing',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the listing',
     },
     {
@@ -121,8 +112,7 @@ const scenario: Scenario = {
       readingPauseMs: 1_200,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the guest command',
     },
     {
@@ -136,8 +126,7 @@ const scenario: Scenario = {
       readingPauseMs: 1_000,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the destroy',
     },
     {
@@ -151,8 +140,7 @@ const scenario: Scenario = {
       readingPauseMs: 1_000,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the empty listing',
     },
     {

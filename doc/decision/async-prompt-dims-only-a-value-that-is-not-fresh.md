@@ -2,8 +2,7 @@
 
 Decided by the owner on 2026-12-31:
 "Drop dimming from everything except 'value not fresh' in async-prompt and make this a decision."
-and
-"Can't have collision like that."
+and "Can't have collision like that."
 
 ## The decision
 
@@ -46,13 +45,12 @@ and asked:
 
 ## How it is kept
 
-**Written by Claude**:
+How the rule is kept was **written by Claude**:
 
 - A style has no place for dim.
   Only painting a kept last value adds it,
   so the word `dimmed` in a style copied from Starship does nothing.
-- The test `only_a_value_that_is_not_fresh_is_dim` in
-  `package/async-prompt/cli/tests/rendering_the_prompt.rs`
+- The test `only_a_value_that_is_not_fresh_is_dim` in `package/async-prompt/cli/tests/rendering_the_prompt.rs`
   draws every segment:
   each late one old and fresh,
   and those known at once.

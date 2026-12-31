@@ -28,14 +28,52 @@ list it,
 run a command in it,
 and destroy it:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mvm/cli/asset/readme/create-exec-destroy.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mvm/cli/asset/readme/create-exec-destroy-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/create-exec-destroy-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/create-exec-destroy-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/create-exec-destroy-still-light.svg">
-<img src="asset/readme/create-exec-destroy-animated-light.svg" width="1024" height="354" alt="Terminal recording: mvm creates a Beam machine, lists it, runs a command in it, and destroys it, leaving an empty list.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/create-exec-destroy-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/create-exec-destroy-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/create-exec-destroy-in-zsh-still-light.svg">
+<img src="asset/readme/create-exec-destroy-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: mvm creates a Beam machine, lists it, runs a command in it, and destroys it, leaving an empty list.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mvm/cli/asset/readme/create-exec-destroy-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/create-exec-destroy-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/create-exec-destroy-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/create-exec-destroy-in-bash-still-light.svg">
+<img src="asset/readme/create-exec-destroy-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: mvm creates a Beam machine, lists it, runs a command in it, and destroys it, leaving an empty list.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mvm/cli/asset/readme/create-exec-destroy-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/create-exec-destroy-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/create-exec-destroy-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/create-exec-destroy-in-fish-still-light.svg">
+<img src="asset/readme/create-exec-destroy-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: mvm creates a Beam machine, lists it, runs a command in it, and destroys it, leaving an empty list.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mvm/cli/asset/readme/create-exec-destroy-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/create-exec-destroy-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/create-exec-destroy-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/create-exec-destroy-in-pwsh-still-light.svg">
+<img src="asset/readme/create-exec-destroy-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: mvm creates a Beam machine, lists it, runs a command in it, and destroys it, leaving an empty list.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
@@ -45,14 +83,52 @@ and `mvm`'s own lines on standard error.
 
 Print what a Beam create would take and what an hour costs:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mvm/cli/asset/readme/sizes.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mvm/cli/asset/readme/sizes-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/sizes-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/sizes-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/sizes-still-light.svg">
-<img src="asset/readme/sizes-animated-light.svg" width="1024" height="508" alt="Terminal recording: mvm --backend beam sizes prints the price of the spot, shared and performance tiers for the four-vCPU, 8 GiB default machine and marks spot as the tier a create would take.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/sizes-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/sizes-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/sizes-in-zsh-still-light.svg">
+<img src="asset/readme/sizes-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: mvm --backend beam sizes prints the price of the spot, shared and performance tiers for the four-vCPU, 8 GiB default machine and marks spot as the tier a create would take.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mvm/cli/asset/readme/sizes-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/sizes-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/sizes-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/sizes-in-bash-still-light.svg">
+<img src="asset/readme/sizes-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: mvm --backend beam sizes prints the price of the spot, shared and performance tiers for the four-vCPU, 8 GiB default machine and marks spot as the tier a create would take.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mvm/cli/asset/readme/sizes-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/sizes-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/sizes-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/sizes-in-fish-still-light.svg">
+<img src="asset/readme/sizes-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: mvm --backend beam sizes prints the price of the spot, shared and performance tiers for the four-vCPU, 8 GiB default machine and marks spot as the tier a create would take.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mvm/cli/asset/readme/sizes-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/sizes-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/sizes-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/sizes-in-pwsh-still-light.svg">
+<img src="asset/readme/sizes-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: mvm --backend beam sizes prints the price of the spot, shared and performance tiers for the four-vCPU, 8 GiB default machine and marks spot as the tier a create would take.">
+</picture>
+</a>
+
+</details>
 
 ## Start here
 

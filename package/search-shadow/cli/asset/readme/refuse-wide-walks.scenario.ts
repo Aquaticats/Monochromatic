@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Preparation run by the invented home's `.bashrc` before the first prompt.
  */
 const HOME_BASHRC = [
@@ -48,8 +43,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -57,28 +51,33 @@ const scenario: Scenario = {
       text: 'ls -A Projects/demo && cat Projects/demo/src/notes.txt',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the repository listing and input file',
       readingPauseMs: 1_500,
     },
     {
       kind: 'type',
       text: 'grep -rn needle Projects/demo; echo "exit status: $?"',
+      inShell: {
+        fish: 'grep -rn needle Projects/demo; echo "exit status: $status"',
+        pwsh: 'grep -rn needle Projects/demo; echo "exit status: $LASTEXITCODE"',
+      },
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the grep refusal',
       readingPauseMs: 2_000,
     },
     {
       kind: 'type',
       text: "find Projects/demo -name '*.txt'; echo \"exit status: $?\"",
+      inShell: {
+        fish: "find Projects/demo -name '*.txt'; echo \"exit status: $status\"",
+        pwsh: "find Projects/demo -name '*.txt'; echo \"exit status: $LASTEXITCODE\"",
+      },
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the find refusal',
       readingPauseMs: 2_000,
     },
@@ -87,8 +86,7 @@ const scenario: Scenario = {
       text: 'grep -rn needle Projects/demo/src',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the narrower grep search',
       readingPauseMs: 1_500,
     },
