@@ -2441,25 +2441,23 @@ no reviewer from another vendor has read it.
   and the last job reports them together.
   The registry publish still waits for the plan,
   the quick job and the other jobs it needs.
-  The heavy Linux checks run in three jobs:
-  `heavy-linux`,
-  `build-monochromatic-lint` and `cargo-shadow-suite`.
+  The heavy Linux checks run in two jobs:
+  `heavy-linux` and `cargo-shadow-suite`.
   `heavy-linux` holds the checks the publish to the private registry waits for among them,
   the frozen-lockfile check,
-  the fuzz checks and the fast-subset tasks except the linter's release build.
+  the fuzz checks and the fast-subset tasks.
   The scanner's and the linter's tests,
   the Git wrapper's sidecar tests,
   the wrapper fuzz sidecar's Clippy type check and the scanner's release build
-  run in the Rust tests and Rust lint checks;
-  the linter's release build,
-  which no Rust check builds,
-  stays a fast-subset task in its own job,
-  `build-monochromatic-lint`.
+  run in the Rust tests and Rust lint checks.
+  No check compiles the linter for release:
+  its tests and Clippy compile the same source,
+  and `cargo-publish.yml` compiles it for every system before it publishes
+  ([why](../../../doc/decision/owner-answers-of-2026-12-28-on-waste.md#no-job-that-only-compiles-the-linter-for-release)).
   `heavy-linux` runs its selected fast-subset tasks through `ci-push-checks-heavy-linux.ts`
   as one loop over the tasks the catalogue gives the job,
   which bills one minute where a matrix bills one per leg,
-  and the loop publishes one `<check id>-outcome` answer per task;
-  `build-monochromatic-lint` runs its one fast-subset task through the same loop.
+  and the loop publishes one `<check id>-outcome` answer per task.
   Each job's `outputs:` block,
   the task's own record step,
   and the last job's comparison all read that one name.
@@ -2524,7 +2522,6 @@ no reviewer from another vendor has read it.
 - each heavy Linux job installs only the tools its checks use:
   `heavy-linux` installs `cargo-shadow`,
   the Rust toolchain and the Rust trust cache,
-  `build-monochromatic-lint` installs the Rust toolchain alone,
   and `cargo-shadow-suite` installs `pkg-config`,
   `strace`,
   `sqlite3`,
@@ -3716,7 +3713,12 @@ A crate's window test runs in the Rust tests check instead.
   Pants task,
   container image,
   LFS files and environment variable.
-  The plan's reason line names the changed program and says how many packages the sample adds.
+  A package measured at more than `SAMPLE_PACKAGE_LIMIT_MILLISECONDS` is not tried for its way alone.
+  The daily run tests every package,
+  and so tries the ways only such packages fill.
+  The plan's reason line names the changed program,
+  those ways,
+  and how many packages the sample adds.
 - Every testable package when a change reaches them all:
   `BUILD` and `pants.toml`,
   which Pants reads for every target it runs,
@@ -3739,6 +3741,8 @@ and the exact files those import,
 directly or through other files,
 resolved through each workspace package's `exports`;
 no whole source folder of another package is taken.
+A file a program imports only types from does not count:
+Node drops an `import type` before it runs the program.
 The steps that only read out the job's result,
 record its state or upload an artifact count for nothing.
 A change to one of them is no longer one that selects every package:
@@ -7177,9 +7181,7 @@ and the id in the step's name is what tells their records apart:
   `catalog-specifiers`.
 - `ci-push-checks-task-v1`:
   the fast-subset tasks that remain,
-  `build-` and `unit-` by id,
-  `build-monochromatic-lint` among them,
-  whose release build no Rust check runs.
+  `build-` and `unit-` by id.
 - `ci-push-checks-cargo-and-catalog-v1`:
   `rust-frozen-lockfile`.
 - `ci-push-checks-logger-fuzz-v2`:

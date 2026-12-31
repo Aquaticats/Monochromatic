@@ -6837,8 +6837,13 @@ so several waits that find the list stale together lead to one writer,
 and a refusal whose unit is not active ends as refused.
 A started writer gets the same time a stale list has today,
 `STALE_ASKS_IN_A_ROW` asks,
-before the list counts as stale again;
-only after that grace does it end `2` and say since when nobody has written the list and how to start the writer.
+before the list counts as stale again.
+After that grace it asks whether the writer's unit runs.
+While it does,
+the wait goes on until its deadline and says once why:
+GitHub refuses every ask for up to an hour when the account's asks are used up,
+and the writer goes on asking.
+Only when the unit is gone does the wait end `2` and say since when nobody has written the list and how to start the writer.
 A fresh list starts nothing.
 A refusal of `systemd-run` is shown with its words and the command to type;
 a run inside a guarded Pi subagent whose stand-in refuses `systemd-run` ends `2` as before,
@@ -6863,6 +6868,7 @@ the writer started for an absent or stale list,
 two waits leading to one writer,
 a refused start,
 a stale list still stale after the start,
+a stale list whose writer still runs,
 a fresh list that starts nothing,
 and the deadline.
 `src/wait-for-a-github-run-shows-what-is-red.unit.test.ts` covers the red-run report with saved excerpts of two real
