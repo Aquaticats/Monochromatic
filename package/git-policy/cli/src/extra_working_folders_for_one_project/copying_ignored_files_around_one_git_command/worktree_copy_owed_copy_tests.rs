@@ -788,13 +788,15 @@ fn a_stage_bound_to_another_destination_is_not_this_copy_s_own() {
 
 /// The copy fills one worktree,
 /// so only a command in that worktree makes it:
-/// a command in another linked worktree of the same repository names the worktree that is short of files and starts nothing.
+/// a command in another linked worktree of the same repository says nothing about it and starts nothing.
 /// Why:
 /// Before this,
 /// any command of the repository finished the copy and waited for it:
 /// 63.5 s for a `git merge` and 119.8 s for a `git push` in another worktree,
 /// silently,
 /// after an add was killed while copying 15,151 ignored entries (`doc/planning/cli-git-owed-copy-off-other-commands-path.md`).
+/// The worktree fills itself at its first command,
+/// so whoever reads a line in another worktree can do nothing about it and needs to do nothing.
 #[test]
 fn a_command_in_another_worktree_leaves_the_copy_to_the_worktree_it_fills() {
     let (root, repo, destination) = interrupted_add("owed-copy-other-worktree");
@@ -809,21 +811,9 @@ fn a_command_in_another_worktree_leaves_the_copy_to_the_worktree_it_fills() {
         !destination.join("cache/data").exists(),
         "a command in another worktree writes nothing into a worktree it does not run in"
     );
-    assert!(
-        !said.contains("finishing the ignored-state copy"),
-        "and it starts no copy: {said}"
-    );
-    let shown: String =
-        crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(destination.to_string_lossy().as_ref());
-    assert!(
-        said.contains(shown.as_str()),
-        "the line names the worktree that is short of files: {said}"
-    );
-    assert!(
-        said.contains(
-            "the first command run in that worktree makes it, and this command does not wait for it"
-        ),
-        "the line says who makes it and that nothing waits here: {said}"
+    assert_eq!(
+        said, "",
+        "a command in another worktree says nothing of the copy owed there: {said}"
     );
     assert!(
         stage_claims_exist(common.as_path()).expect("claims"),
@@ -1299,8 +1289,8 @@ fn a_stage_a_dead_copy_left_is_removed_by_a_command_in_another_worktree() {
         "the stage a dead copy left goes at the next command in the repository: {said}"
     );
     assert!(
-        said.contains("the first command run in that worktree makes it"),
-        "the worktree the copy was made for is named: {said}"
+        !said.contains("is still owed"),
+        "no line names a copy owed into another worktree: {said}"
     );
     assert!(
         said.contains("removed the stage"),
