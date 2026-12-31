@@ -1,6 +1,6 @@
 # Writing The Techie’s Dream
 
-## Writing handover at 2026-12-31T07:34:22-05:00
+## Writing handover at 2026-12-31T07:51:09-05:00
 
 **The author supplied the essay. Its body is unchanged by AI coaching.**
 OpenAI Codex wrote this handover,
@@ -48,6 +48,7 @@ Codex recommends about 1,600 words.
   Ask what justifies putting a delivery date on the benefits.
 - 250 on Amodei’s medical forecast and the [author’s experience](#the-authors-experience).
   Show how the cost of the recommended tests echoes the cost of an independent security review.
+  Use [“you could have”](#you-could-have) to connect the two experiences.
 - 500 on the choice Todd proposes.
   Grant his ASI timeline and follow the same person through both donation decisions.
   Use Táíwò’s question to ask who would act on the advice.
@@ -81,6 +82,36 @@ Whether those tests would explain the symptoms remains open.
 
 That gives the essay a link back to the [security disclosure][security].
 In both cases the author can name a service that already exists and cannot afford it.
+
+## You could have
+
+The author explains why “you could have” comes so readily to a programmer.
+
+> For tech, the alternative is often embarrassingly cheap or at least quantifiable.
+
+Codex suggests tying this to the opening about fast feedback.
+A developer can sometimes build both versions of an app and measure the difference in download size.
+Even when a change is expensive,
+the team can often estimate the work.
+The cost of a medical test can also be perfectly clear and still beyond someone’s means.
+
+The author distinguishes this observation from victim blaming.
+A choice can explain why someone faces a particular hardship.
+That alone tells us little about what their life would have been like had they chosen differently.
+In the author’s migration example,
+staying can be even less feasible than leaving.
+The author calls this “picking the least-worse poison”.
+When every available option hurts,
+even the best decision can leave someone suffering.
+
+Codex suggests letting the next question stand on its own.
+If the person really did make a mistake,
+why would that make them any less worthy of sympathy?
+
+Codex suggests a short exchange within the existing word budget.
+Show why the advice works in the first case before repeating it in the second.
+Keep the author’s programming joke about an interface for receiving sympathy if it helps make the last point.
+Save the immigration example and questions of legal entitlement for a piece that can give them more space.
 
 ## Distinctions to preserve when cutting
 

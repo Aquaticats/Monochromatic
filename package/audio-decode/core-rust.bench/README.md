@@ -120,3 +120,39 @@ The earlier desktop run lost its library executable to a
 All 1,815 selected library tests passed in a separate run.
 The other desktop binaries passed their selected tests during the original run.
 The phone ran the benchmark binary without installing or replacing the app.
+
+## MP4 clock audit, 2026-12-31T07:48:43-05:00
+
+Codex implemented and checked `e601cf57052` under D202 and D203.
+No owner edits to the comparison are recorded.
+The [fixture check](src/mp4_clock_tests.rs) read the time scales from `mvhd` and `mdhd`,
+the edit from `elst`,
+the packet durations from `stts` and Opus pre-skip from `dOps`.
+It checked every timestamp,
+front trim,
+end trim and audible packet duration against the player's Symphonia fork.
+It mapped every audible frame back to its containing packet and checked the end boundary.
+
+The comparison covered 302 packets and 319,480 audible frame positions.
+FFmpeg's first audio stream decoded to interleaved `f32le` confirmed each length.
+Divide the output byte count by the number of channels and the size of `f32`.
+
+- `seek.aac.m4a` and `seek.alac.m4a` each gave 26,460 frames at 22,050 Hz.
+- `tone.aac.m4a` and `tone-cover.m4a` both gave 14,400 frames at 48,000 Hz.
+  The first declares 64 ticks for a final 1,024-frame AAC block.
+  The second declares a full block and cuts 960 frames through its edit list.
+- `tone.alac.m4a` also gave 14,400 frames.
+  Its final packet contains 2,112 frames.
+- `tone-opus.mp4` and `tone-short-2.5.mp4` each gave 14,400 frames.
+  Their edits and pre-skip describe the same 312 and 120 frames respectively.
+- `tone.he-aac.m4a` gave 88,064 frames at 44,100 Hz.
+- `ticks.he-aac-v2.m4a` gave 106,496 frames at 48,000 Hz.
+  The movie time scale is 1,800 ticks per second.
+  Its 3,994-tick edit rounds beyond the end of the media by ten frames.
+
+All 106 decoder tests and both release comparison tests passed on Linux.
+The [clock tests](../core-rust/src/mp4_clock_tests.rs) include fractional time scales,
+invalid tables,
+wide offsets and conflicting iTunes metadata.
+The reverse lookup timing measures the in-memory clock alone.
+It does not establish a speed comparison for reading or decoding an MP4 file.

@@ -7,3 +7,6 @@ mod previous_player;
 
 #[cfg(test)]
 mod playback_tests;
+
+#[cfg(test)]
+mod mp4_clock_tests;

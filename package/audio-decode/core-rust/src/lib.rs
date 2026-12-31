@@ -47,3 +47,8 @@ pub mod opus_playback;
 // Why: A missing filename on Android must not change how a file plays.
 // In TypeScript, `export * as playback from "./playback"`.
 pub mod playback;
+
+// What: Keep MP4 presentation timing independent of codec and storage.
+// Why: An edit can cut across more than one AAC or Opus access unit.
+// In TypeScript, `export * as mp4Clock from "./mp4_clock"`.
+pub mod mp4_clock;
