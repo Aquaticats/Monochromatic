@@ -80,6 +80,8 @@ use super::super::plan::read_plan;
 /// Imports the scope kind,
 /// so the machine-global scope skips the checkout's folder list.
 use super::super::scope::ScopeKind;
+/// Imports the borrowed-allowance writer from `super::super::the_borrowed_allowance_of_a_folder`.
+use super::super::the_borrowed_allowance_of_a_folder::record_same_allowance_as;
 /// Imports the folder list builder and writer from `super::super::the_folders_a_checkout_adds_to_path`.
 use super::super::the_folders_a_checkout_adds_to_path::{
     folders_for_plan,
@@ -103,18 +105,20 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function writeAndAllowTheFoldersList(scope: Scope, env: EnvMap): void {
+/// function writeAndAllowTheFoldersList(scope: Scope, env: EnvMap, donor: string | undefined): void {
 ///   if (scope.kind !== 'repo') return
 ///   const plan = readPlan(scope.kind, scope.planFile)
 ///   const folders = foldersForPlan(scope, plan)
 ///   const written = writeListIfChanged(scope, folders)
 ///   allowList(env, scope.home, scope.root, written.bytes)
+///   if (donor) recordSameAllowanceAs(env, scope.home, scope.root, donor)
 ///   reportLine(...)
 /// }
 /// ```
 fn write_and_allow_the_folders_list(
     scope: &Scope,
     env: &EnvMap,
+    same_allowance_as: Option<&str>,
 ) -> Result<(), crate::toolchain::error::ToolchainError> {
     if scope.kind != ScopeKind::Repo {
         return Ok(());
@@ -123,6 +127,9 @@ fn write_and_allow_the_folders_list(
     let folders = folders_for_plan(scope, &plan)?;
     let written = write_list_if_changed(scope, &folders)?;
     allow_list(env, &scope.home, &scope.root, &written.bytes)?;
+    if let Some(donor) = same_allowance_as {
+        record_same_allowance_as(env, &scope.home, &scope.root, std::path::Path::new(donor))?;
+    }
     if written.changed {
         crate::notices::report_line(&format!(
             "chromapm install: wrote the folders list {}",
@@ -254,6 +261,9 @@ pub(super) fn install_verb(
             Err(error) => report(&error),
         };
     }
+    let same_allowance_as: Option<&str> = matches
+        .get_one::<String>("same-allowance-as")
+        .map(String::as_str);
     return match run_sync_with_named(
         scope,
         env,
@@ -279,7 +289,7 @@ pub(super) fn install_verb(
             // ```ts
             // try { writeAndAllowTheFoldersList(scope, env) } catch (error) { return report(error) }
             // ```
-            if let Err(error) = write_and_allow_the_folders_list(scope, env) {
+            if let Err(error) = write_and_allow_the_folders_list(scope, env, same_allowance_as) {
                 return report(&error);
             }
             // What: the marker an install leaves in its store once the install step has ended.
