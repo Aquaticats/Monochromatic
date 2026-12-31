@@ -266,10 +266,27 @@ fn check(
     let seconds = midpoint as f64 / f64::from(source.rate());
     let (_, prior) = seek(bytes, seconds, false);
     let (_, new) = seek(bytes, seconds, true);
-    samples_match(name, &prior, &new);
     // An implementation that returned identical but misplaced packets would fail this check.
     let from = midpoint * channels;
     assert_eq!(new, current[from..from + new.len()], "{name} seek position");
+    assert_eq!(new.len(), prior.len(), "{name} samples after seek");
+    let sequential = &baseline[from..from + new.len()];
+    // At 8 kHz the previous seek returned different samples from the same decoder's
+    // continuous playback. The independent FFmpeg controls live in mp3_tests.rs.
+    // Use the previous continuous output as the accuracy reference on every track.
+    samples_match(name, sequential, &new);
+    if name == "seek-8khz.mp3" {
+        let previous_error = prior
+            .iter()
+            .zip(sequential)
+            .map(|(sample, expected)| return (sample - expected).abs())
+            .fold(0.0_f32, f32::max);
+        eprintln!(
+            "{name} maximum previous seek error against continuous playback {previous_error}"
+        );
+    } else {
+        samples_match(name, &prior, &new);
+    }
     timed(
         &format!("{name} first"),
         Phase::First,
@@ -293,7 +310,8 @@ fn check(
     );
 }
 
-/// Stereo MPEG-1 and mono MPEG-2 exercise different packet and reservoir sizes.
+/// Stereo MPEG-1,
+/// mono MPEG-2 and low-rate MPEG-2.5 exercise different reservoir histories.
 #[test]
 fn mp3_start_playback_and_seek_meet_the_old_cost() {
     let mut failures = Vec::new();
@@ -305,6 +323,11 @@ fn mp3_start_playback_and_seek_meet_the_old_cost() {
     check(
         "seek.mp3",
         include_bytes!("../../../music-player/desktop-app/fixture/seek.mp3"),
+        &mut failures,
+    );
+    check(
+        "seek-8khz.mp3",
+        include_bytes!("../../../music-player/desktop-app/fixture/seek-8khz.mp3"),
         &mut failures,
     );
     assert!(failures.is_empty(), "MP3 speed checks failed {failures:?}");
