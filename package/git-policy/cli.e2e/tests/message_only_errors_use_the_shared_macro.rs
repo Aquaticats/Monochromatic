@@ -94,7 +94,7 @@ fn struct_name_of_opening_line(line: &str) -> Option<String> {
     if name.is_empty()
         || !name
             .chars()
-            .all(|character| character.is_ascii_alphanumeric() || character == '_')
+            .all(|character| return character.is_ascii_alphanumeric() || character == '_')
     {
         return None;
     }
@@ -193,7 +193,11 @@ fn message_only_errors_below(folder: &Path) -> Vec<String> {
     let mut offenders: Vec<String> = Vec::new();
     for path in files {
         // Only Rust source files declare structs.
-        if path.extension().and_then(|extension| extension.to_str()) != Some(RUST_SOURCE_SUFFIX) {
+        if path
+            .extension()
+            .and_then(|extension| return extension.to_str())
+            != Some(RUST_SOURCE_SUFFIX)
+        {
             continue;
         }
         let text: String = std::fs::read_to_string(path.as_path())
