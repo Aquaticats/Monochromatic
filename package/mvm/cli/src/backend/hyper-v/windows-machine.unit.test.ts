@@ -567,15 +567,21 @@ await describe({
       timeout: 60_000,
     },),
     it({
-      name: 'runs a cmd command and a PowerShell command as the other Windows backends do',
+      name: 'runs one word as a whole PowerShell line, also when it starts with cmd, and several words as a program with its arguments',
       fn: async () => {
         const ps = windowsMachineCommandBody({ words: ['Write-Output', 'hi there',], },);
         expect(ps,).toContain('$mvmCommandName = \'Write-Output\'',);
         expect(ps,).toContain('$mvmArguments = @(\'hi there\')',);
         expect(ps,).toContain('CommandType -eq \'Application\'',);
         expect(ps,).toContain('exit $LASTEXITCODE',);
-        const cmd = windowsMachineCommandBody({ words: ['cmd /c echo out & exit 7',], },);
-        expect(cmd,).toContain('& \'cmd.exe\' \'/c\'',);
+        /**
+         A line that goes on after its cmd command.
+         */
+        const line = 'cmd /c exit 5; Write-Output after; exit 3';
+        expect(windowsMachineCommandBody({ words: [line,], },).split('\n',),).toContain(line,);
+        const cmd = windowsMachineCommandBody({ words: ['cmd', '/c', 'echo out & exit 7',], },);
+        expect(cmd,).toContain('$mvmCommandName = \'cmd\'',);
+        expect(cmd,).toContain('\'echo out & exit 7\'',);
         expect(() => windowsMachineCommandBody({ words: [], },),).toThrow('mvm exec needs a command',);
       },
       timeout: 60_000,
