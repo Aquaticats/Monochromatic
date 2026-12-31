@@ -55,8 +55,7 @@ checks and measurements live in the round's report.
 ## Shared fixture
 
 `src/theme_roles_fixture_tests.rs` compares every line of
-`package/music-player/android-app/app/src/test/resources/theme-roles-vector.txt`
-against the derivation,
+`package/music-player/android-app/app/src/test/resources/theme-roles-vector.txt` against the derivation,
 and the Android app calls this same crate through UniFFI,
 so there is no Kotlin port to drift.
 
