@@ -1,6 +1,6 @@
 # Writing The Techie’s Dream
 
-## Writing handover at 2026-12-31T07:13:59-05:00
+## Writing handover at 2026-12-31T07:29:29-05:00
 
 **The author supplied the essay. Its body is unchanged by AI coaching.**
 OpenAI Codex wrote this handover,
@@ -46,8 +46,8 @@ Codex recommends about 1,600 words.
 - 350 on the author’s definition of pre-solved problems.
   Grant that scaling works.
   Ask what justifies putting a delivery date on the benefits.
-- 250 on Amodei’s medical forecast and his own qualification about access.
-  Keep the person at the pharmacy counter in view.
+- 250 on Amodei’s medical forecast and the [author’s experience](#the-authors-experience).
+  Use the account in place of the hypothetical pharmacy scene.
 - 500 on the choice Todd proposes.
   Grant his ASI timeline and follow the same person through both donation decisions.
   Use Táíwò’s question to ask who would act on the advice.
@@ -59,6 +59,21 @@ Codex would replace the run of “This is how” examples in the current draft w
 The wheelchair, flying cars and agent counts compete with it for space.
 The arguments about intelligence, evil, eugenics and nuclear restraint need a separate essay about power.
 Keep the research notes available if the author chooses a different example.
+
+## The author’s experience
+
+The author gave permission to share this account on December 31, 2026.
+
+> Even now, I'm still having a "cold" that started in March.
+> Many doctors have looked at it and we just can't conclude anything.
+> I have all the usual cold symptoms except fever and it has never gotten away completely.
+
+The author said “It could add to the essay.”
+Codex suggests placing it just after Amodei’s forecast.
+Keep the quotation marks around “cold”.
+The author knows what the symptoms feel like and still lacks an explanation.
+That uncertainty is distinct from the question of whether an effective treatment exists or is affordable.
+Let the account raise the question of what a medical breakthrough would have to change for one patient.
 
 ## Distinctions to preserve when cutting
 
@@ -130,7 +145,7 @@ The author has made no final choice of wording.
   Keep it as the author’s example.
 - **Access to treatment.** The author points out that patients can struggle to get treatments that already exist.
   [Amodei acknowledges this gap][equity] and expresses less confidence about overcoming inequality.
-  Codex suggests a pharmacy counter as the transition from discovery to access.
+  The cost evidence concerns a separate barrier from the uncertainty in the author’s account.
   In [Statistics Canada’s 2021 survey][rx],
   among adults who took or were prescribed medication in the preceding year,
   17% without prescription insurance and 7% with it reported cost prevented them from following a prescription.
