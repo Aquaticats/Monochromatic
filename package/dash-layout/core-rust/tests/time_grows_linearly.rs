@@ -6,6 +6,8 @@
 //! describe('the time of a dashed line', () => { ... });
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// The line under test.
 ///
 /// In TS you'd write (pseudocode):

@@ -11,6 +11,10 @@
 //! Its Linux part stands in a file whose name ends in `_on_linux.rs`,
 //! behind a module name that does not say Linux.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// The Linux part that reads requests and locks the file pages.
 /// What:
 ///     `#[path = "..."] mod name;` makes the named file a module of this program under that module name.

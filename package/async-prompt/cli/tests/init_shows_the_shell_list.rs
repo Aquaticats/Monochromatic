@@ -7,6 +7,8 @@
 //! A person ticks shells instead of finding and editing four start files,
 //! and no test may read or change the start files of this account.
 
+use monochromatic_empty_home as _;
+
 /// Import the file functions.
 /// What:
 /// `fs` writes fake shell programs and reads the start files left behind.

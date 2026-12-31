@@ -1,6 +1,8 @@
 //! Click counting and unit-wise drag extension for pointer selection,
 //!  without a window.
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///  Import Helix's rope and the production pointer-selection functions.
 /// Why:

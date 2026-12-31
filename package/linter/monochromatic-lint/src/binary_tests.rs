@@ -15,6 +15,8 @@
 //! // const { status, stdout, stderr } = spawnSync(binary, args, { cwd, input });
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import child-process control,
 ///  stream plumbing and native paths.
 use std::{

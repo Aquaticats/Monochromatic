@@ -19,6 +19,10 @@
 //! putBack(trashed);
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the formatting tools.
 /// What:
 ///     `fmt` is the standard library's module for turning a value into text.

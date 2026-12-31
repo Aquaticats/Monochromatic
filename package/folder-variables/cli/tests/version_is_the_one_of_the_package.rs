@@ -4,6 +4,8 @@
 //! A person says which version they have when they report something,
 //! and the release checks each built program with it.
 
+use monochromatic_empty_home as _;
+
 /// Import the process builder and its answer.
 use std::process::{
     Command,

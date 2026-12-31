@@ -1,6 +1,10 @@
 //! Build-time language assets;
 //!  the read-only application never invokes this executable.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Asset preparation failures must stop the build instead of shipping partial language support.
 use anyhow::{
     Context,

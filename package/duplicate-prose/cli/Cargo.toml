@@ -75,6 +75,8 @@ sha2 = { workspace = true }
 ureq = { workspace = true, default-features = false, features = ["rustls", "platform-verifier"] }
 
 [dev-dependencies]
+# Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
+monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
 # Creates disposable repository fixtures for the command tests (tests/duplicate_prose_command.rs, tests/hostile_markdown.rs, tests/embed_against_server.rs).
 tempfile = { workspace = true }
 

@@ -7,6 +7,10 @@
 //! `service` uses all of them,
 //! and this file connects them to Clap.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Read per-processor idle counters from `/proc/stat`.
 mod cpu_activity;
 /// Move a frequency ceiling using one temperature sample.

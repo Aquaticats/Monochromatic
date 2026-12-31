@@ -4,6 +4,10 @@
 //! This module resolves the limited JavaScript-style lookups to indexes.
 //! No template text is evaluated as code.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Which names a capture group may have.
 mod capture_names;
 

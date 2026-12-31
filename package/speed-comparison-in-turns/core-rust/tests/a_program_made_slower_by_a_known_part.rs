@@ -18,6 +18,8 @@
 // ```
 #![cfg(unix)]
 
+use monochromatic_empty_home as _;
+
 /// Import the runner of programs.
 /// What:
 ///     `Command` starts a program,

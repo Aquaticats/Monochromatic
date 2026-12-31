@@ -11,6 +11,8 @@
 //! presses Orca's Insert+v verbosity shortcut through `interaction.userIntent`,
 //! and asserts that an `interaction.capturedOutput` event carries the new speech.
 
+use monochromatic_empty_home as _;
+
 /// Imports the socket read and write traits for the control socket and WebSocket client.
 use std::io::{
     BufRead,

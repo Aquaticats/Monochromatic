@@ -40,6 +40,10 @@
 //! export * as client from './client.ts';
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///     `pub mod client` declares the Windows client side of the service pipes.
 /// Why:

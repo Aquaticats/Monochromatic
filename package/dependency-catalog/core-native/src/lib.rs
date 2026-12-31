@@ -21,6 +21,10 @@
 //! export { checkRustCatalog } from './check.ts';
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Adoption planning for literal versions.
 pub mod adopt;
 

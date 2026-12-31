@@ -3,6 +3,8 @@
 //! The session hosts an Electron window loading a local `data:` page with a throwaway user data directory.
 //! The test asserts that Orca speaks the page title and the focused button.
 
+use monochromatic_empty_home as _;
+
 /// Imports the shared browser session harness.
 mod orca_browser_support;
 

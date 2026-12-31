@@ -9,6 +9,8 @@
 //! // program-swap.test.ts: delay the first exec with strace and start a second call during it
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///     Fixture builders and the tool runner shared by the integration tests.
 /// Why:

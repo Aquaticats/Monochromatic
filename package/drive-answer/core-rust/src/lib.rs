@@ -16,6 +16,10 @@
 //! `places_that_gave_no_answer.rs` (which listed paths to keep),
 //! and this file (the names handed on).
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the questions and their answers.
 /// What:
 ///     `mod what_a_failure_says;` declares a child module that lives in `what_a_failure_says.rs`,

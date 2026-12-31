@@ -18,6 +18,8 @@
 //! import * as fixtures from './annotation/fixtures';
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "annotation/fixtures.rs"]
 mod fixtures;
 

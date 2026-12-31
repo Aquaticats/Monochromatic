@@ -1084,6 +1084,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "monochromatic-nested-wayland-session"
 version = "0.7.1"
 dependencies = [
@@ -1094,6 +1098,7 @@ dependencies = [
  "getrandom 0.4.4",
  "image",
  "libc",
+ "monochromatic-empty-home",
  "monochromatic-speed-comparison-in-turns",
  "serde_json",
  "smithay",

@@ -13,6 +13,8 @@
 //! // checkCommand.test.ts: fixture repo, loopback HTTP stand-in, built duplicate-prose binary
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the statement cutter so planted statement scores use the exact texts step 5 asks.
 /// What:
 ///     `statements_of_place` cuts a place into the statements step 5 compares;

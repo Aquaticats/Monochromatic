@@ -24,6 +24,10 @@
 //! export * from './measured_time_limits.ts';
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// The place that holds a measured time to a limit.
 mod measured_time_limits;
 /// The hang limit and the waits under it.

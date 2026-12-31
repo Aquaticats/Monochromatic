@@ -11,6 +11,8 @@
 //! // plain-word-calls.test.ts: spawn the built rust-cli-fy against real fixture crates
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///     Fixture builders and the tool runner shared by the integration tests.
 /// Why:

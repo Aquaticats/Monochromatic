@@ -4,6 +4,8 @@
 //! A line that only looks right in Rust can still fail in the shell that reads it,
 //! and a person's start file must come back as it was.
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 /// Import the file functions.

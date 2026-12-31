@@ -3,6 +3,8 @@
 //!  and the unwatched timer plus the sweep for folders without a live watch.
 //!  Simulated in 20 ms native ticks.
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///  both schedules,
 ///  the change classification,

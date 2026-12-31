@@ -30,6 +30,8 @@
 // ```
 #![cfg(target_os = "linux")]
 
+use monochromatic_empty_home as _;
+
 /// What:
 /// `use std::fs;` imports the standard library's file-system module.
 /// Why:

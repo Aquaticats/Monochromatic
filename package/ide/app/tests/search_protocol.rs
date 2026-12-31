@@ -1,5 +1,7 @@
 //! Ripgrep decoding preserves native names and fails visibly on invalid protocol or escaped project paths.
 
+use monochromatic_empty_home as _;
+
 /// Standard encoding constructs byte-valued wire fixtures;
 ///  assertions compare the original bytes.
 use base64::{

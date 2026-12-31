@@ -8,6 +8,8 @@
 //! // list-functions.test.ts: spawn the built rust-cli-fy --list against fixture crates
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///     Fixture builders and the tool runner shared by the integration tests.
 /// Why:

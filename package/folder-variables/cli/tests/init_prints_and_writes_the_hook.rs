@@ -8,6 +8,8 @@
 //! Nobody pastes a line by hand any more,
 //! and the old verb is gone.
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 /// Import the file functions.

@@ -1,6 +1,8 @@
 //! Rows carry what the rule files said about their listing,
 //!  and an answer is accepted or dropped together with the listing it belongs to.
 
+use monochromatic_empty_home as _;
+
 /// The tree and the answer type it stores.
 use ide_app::{
     file_tree::FileTree,

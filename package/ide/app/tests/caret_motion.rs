@@ -4,6 +4,8 @@
 //!  and the whole text,
 //!  at Unicode and line-end boundaries.
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///  Import the production movement functions and Helix's rope through the library's public interface.
 /// Why:

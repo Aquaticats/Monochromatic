@@ -47,6 +47,10 @@
 // ```
 #![cfg(unix)]
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// The screen snapshot and its text helpers.
 mod the_screen_of_a_shell_session;
 

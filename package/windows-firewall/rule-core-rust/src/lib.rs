@@ -132,6 +132,10 @@
 //! export * as screen from './screen.ts';
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///     `mod answer_name` declares the file `src/answer_name.rs`,
 ///     which builds the safe Windows rule name one stored answer gives its Windows rules.

@@ -3,6 +3,8 @@
 //! Why:
 //! An unreadable record counts as empty and the terminal says so once.
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 use std::path::PathBuf;

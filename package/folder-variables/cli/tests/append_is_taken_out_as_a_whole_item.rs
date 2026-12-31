@@ -4,6 +4,8 @@
 //! Why:
 //! Taking an append back as plain text would cut an edited value apart or leave an empty item behind.
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 use std::path::PathBuf;

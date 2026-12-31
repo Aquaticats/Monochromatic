@@ -8,6 +8,10 @@
 //!  so the generator builds documents from unstructured input
 //!  and the targets assert properties over the result rather than hoping for lucky parses.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 /// Structured document generator and the single-mutation helper.
 /// Why:

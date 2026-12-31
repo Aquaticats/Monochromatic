@@ -38,6 +38,10 @@
 //! export { resolveFsId, resolveFsIdWith, type ResolveOptions } from './resolving_an_identity.ts';
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// The questions about mounted volumes.
 mod asking_about_mounted_volumes;
 /// The questions put to the operating system.

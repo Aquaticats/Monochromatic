@@ -9,6 +9,8 @@
 //!  message rows at the x of their diagnostics,
 //!  and code rows whose inner geometry never changes.
 
+use monochromatic_empty_home as _;
+
 /// The shaper,
 /// the records and the one block every test of this file lays out.
 #[path = "annotation_layout/fixtures.rs"]

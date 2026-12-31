@@ -6,6 +6,8 @@
 //! A wrong configuration must never show the account unmasked,
 //! and a person must be able to change only what they name.
 
+use monochromatic_empty_home as _;
+
 /// Import the shared account mask expectation.
 /// What:
 /// The sibling module holds the mask the shipped default produces for any text.

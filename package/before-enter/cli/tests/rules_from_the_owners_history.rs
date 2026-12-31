@@ -5,6 +5,8 @@
 //! Most of these change a line without asking,
 //! so a pattern that matches too much would run something nobody typed.
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 /// Import the path that can be kept.

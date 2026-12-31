@@ -15,6 +15,8 @@
 //! // tests/init.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the child process types.
 /// What:
 /// `Command` describes a program and `Stdio` chooses what its streams connect to.

@@ -24,6 +24,8 @@
 // ```
 #![cfg(target_os = "linux")]
 
+use monochromatic_empty_home as _;
+
 // What:     `#[allow(...)]` turns one warning off for what follows it, and `reason` says why.
 // Why:      The support module also runs the hook by itself, which this test leaves to the counter.
 //

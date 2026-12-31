@@ -608,6 +608,7 @@ dependencies = [
  "gio",
  "libc",
  "monochromatic-debounced-folder-watch",
+ "monochromatic-empty-home",
  "monochromatic-hidden-kwin-session-starting-a-program-in-a-test",
  "monochromatic-nested-wayland-session-starting-a-program-in-a-test",
  "monochromatic-speed-comparison-in-turns",
@@ -2851,6 +2852,10 @@ dependencies = [
  "notify-debouncer-mini",
  "tracing",
 ]
+
+[[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "monochromatic-hidden-kwin-session-starting-a-program-in-a-test"

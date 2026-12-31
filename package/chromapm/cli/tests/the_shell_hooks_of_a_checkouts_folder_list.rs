@@ -2058,7 +2058,17 @@ fn pwsh_key_bindings_go_on_working_with_the_hook_loaded_before_and_after() {
         session.wait_for_query_after_position(prompt_end, shell_hooks::pwsh_terminal::MOST_WAIT);
         session.send("\u{7}");
         let deadline = std::time::Instant::now() + shell_hooks::pwsh_terminal::MOST_WAIT;
-        while !log.exists() {
+        // What:
+        // `unwrap_or_default` gives an empty text while the file is not there.
+        // Why:
+        // The shell creates the file first and writes the word into it afterwards,
+        // so a file that stands there can still be empty.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // while (readTextOrEmpty(log) === '') await sleep(20);
+        // ```
+        while fs::read_to_string(&log).unwrap_or_default().is_empty() {
             assert!(
                 std::time::Instant::now() < deadline,
                 "order {order}: the person's key binding did not run:\n{}",

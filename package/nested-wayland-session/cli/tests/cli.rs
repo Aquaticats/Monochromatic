@@ -1,5 +1,7 @@
 //! Verify the real executable's help and usage behavior without any display.
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///  Command launches the compiled fixture and Output owns its exit/stdio.
 /// Why:

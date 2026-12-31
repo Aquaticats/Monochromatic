@@ -73,6 +73,7 @@ version = "0.0.0"
 dependencies = [
  "arbitrary",
  "libfuzzer-sys",
+ "monochromatic-empty-home",
  "monochromatic-jsonc-edit",
 ]
 
@@ -91,6 +92,10 @@ dependencies = [
  "arbitrary",
  "cc",
 ]
+
+[[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "monochromatic-jsonc-edit"

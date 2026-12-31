@@ -18,6 +18,10 @@
 //! export * from './answering_the_shell_and_the_person';
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Understands a typed line the way its shell does:
 /// its commands,
 /// words,

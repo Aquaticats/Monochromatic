@@ -10,6 +10,10 @@
 //! unit-tested without opening a window.
 //!  See the module docs for each part.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///      `pub mod app;`.
 ///  Declares the `app` module from `src/app.rs`.

@@ -9,6 +9,8 @@
 //! The record lists each folder source,
 //! and a wrong folder would read another configuration's account and region.
 
+use monochromatic_empty_home as _;
+
 mod google_cloud_fixtures;
 
 /// Import the borrowed and owned path types.

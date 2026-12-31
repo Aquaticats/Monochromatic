@@ -14,6 +14,8 @@
 //! ```
 #![cfg(not(feature = "semantic"))]
 
+use monochromatic_empty_home as _;
+
 /// Import the router,
 /// the settings it reads and the findings it returns.
 use monochromatic_lint::{

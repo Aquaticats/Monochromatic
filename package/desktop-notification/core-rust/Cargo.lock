@@ -177,6 +177,7 @@ version = "0.1.0-alpha.1"
 dependencies = [
  "block2",
  "futures-util",
+ "monochromatic-empty-home",
  "monochromatic-waiting-in-tests",
  "objc2",
  "objc2-foundation",
@@ -186,6 +187,10 @@ dependencies = [
  "zbus",
  "zruntime",
 ]
+
+[[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "monochromatic-waiting-in-tests"

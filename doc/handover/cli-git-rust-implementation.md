@@ -102,29 +102,19 @@ A change of ZFS code gets one run of the ZFS suite before.
   task 470).
   Every TypeScript test has it by default,
   without a setting.
-  Of the Rust packages `chromapm`,
-  `cargo-shadow`,
-  `pnpm-shadow`,
-  `search-shadow`,
-  the Git wrapper and its container tests have it on `main`.
-  With authors are the end-to-end tests of the Git wrapper,
-  its mutation,
-  bench and fuzz packages with `cli-cargo-mutants`,
-  and the scanner `forbidden-strings`.
-  After them come the other Rust packages,
-  best those first that name the home in their code.
-  Compare the number of tests that ran before and after each change:
+  Every Rust package has it too,
+  except those that other sessions write or that need a decision first:
+  the music player and the audio packages,
+  `sound-engine`,
+  `media-controls`,
+  `agent-wall`,
+  `package/game`,
+  `podman-shadow` (its test of the automatic cleaning in a real manager is red with an empty home),
+  and `time-growth-with-input-size`,
+  whose source other crates compile by path.
+  The quick check `rust-test-files-take-the-empty-home.ts` names a test file that lacks it in a package that has it.
+  Compare the number of tests that ran before and after each further change:
   a test that finds something absent can leave itself out without a red line.
-  Another session writes that crate,
-  and `main` is red until both have landed.
-- Three small faults of `mvm` on the Windows computer,
-  on the branch `fix/mvm-cli-a-line-that-starts-with-cmd-is-a-powershell-line`:
-  a line that starts with `cmd` is a PowerShell line like any other,
-  a file longer than a command line can be written,
-  and a dead deadline task goes by itself after a week.
-- The tests of `mvm` run once a night with their helpers under Node too (task 542).
-  It is on `main`;
-  the nightly run of 2026-12-31 is the first one with it.
 - A new worktree is made faster (task 114,
   [the steps of real adds][add-seconds]).
   65 real adds with `0.6.1-alpha.153` until 2026-12-30 12:47 took a median of 3.9 seconds,
@@ -135,10 +125,11 @@ A change of ZFS code gets one run of the ZFS suite before.
   task 476).
   The issue closes after one good night.
 - The nightly push checks run some checks that no run of `main` shows.
-  The run of 2026-12-30 was red
-  ([52743770875](https://github.com/Aquaticats/Monochromatic/actions/runs/52743770875)),
-  and its repairs are on `main`;
-  the next nightly run shows whether they hold.
+  The run of 2026-12-31 was red
+  ([52962732618](https://github.com/Aquaticats/Monochromatic/actions/runs/52962732618));
+  the repairs of what this page covers are on `main`,
+  and the next nightly run shows whether they hold.
+  Its red checks of the music player and the audio decoder belong to the session that writes them.
 - `package/agent-wall` calls `podman build` itself and stops when one mirror lacks a file
   ([issue 7375](https://github.com/Aquaticats/Monochromatic/issues/7375)).
 - [Issue 7372](https://github.com/Aquaticats/Monochromatic/issues/7372):

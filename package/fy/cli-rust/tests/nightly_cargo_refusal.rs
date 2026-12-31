@@ -9,6 +9,8 @@
 //! // nightly-cargo-refusal.test.ts: put a symlink to stable cargo first on PATH
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///     Fixture builders and the tool runner shared by the integration tests.
 /// Why:

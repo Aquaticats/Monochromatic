@@ -1,5 +1,7 @@
 //! External file updates are prepared in disposable fixtures and applied to current reading state.
 
+use monochromatic_empty_home as _;
+
 /// Disposable fixture directories,
 ///  in memory when the system has one.
 mod memory_fixture;

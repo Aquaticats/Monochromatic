@@ -14,6 +14,10 @@
 //!  needs a Wayland display,
 //!  or starts a compositor.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Imports the owned path for the log file and the child process types.
 use std::{
     path::PathBuf,

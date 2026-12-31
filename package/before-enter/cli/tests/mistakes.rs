@@ -8,6 +8,8 @@
 //! A mistake turns off its rule and the rules naming it,
 //! while everything else still works.
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 /// Import the file functions.

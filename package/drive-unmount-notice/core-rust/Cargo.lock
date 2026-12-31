@@ -180,12 +180,17 @@ version = "0.1.0"
 dependencies = [
  "futures-util",
  "libc",
+ "monochromatic-empty-home",
  "monochromatic-mounted-volumes",
  "serde",
  "tracing",
  "windows-sys 0.101.0",
  "zbus",
 ]
+
+[[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "monochromatic-mounted-volumes"

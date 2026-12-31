@@ -76,10 +76,15 @@ dependencies = [
 name = "monochromatic-debounced-folder-watch"
 version = "0.1.0"
 dependencies = [
+ "monochromatic-empty-home",
  "monochromatic-waiting-in-tests",
  "notify-debouncer-mini",
  "tracing",
 ]
+
+[[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "monochromatic-waiting-in-tests"

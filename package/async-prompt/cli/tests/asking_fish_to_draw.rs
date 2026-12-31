@@ -4,6 +4,8 @@
 //! A pause too many times costs a drawing each,
 //! and one too few leaves a finished value off the screen.
 
+use monochromatic_empty_home as _;
+
 /// Import the count under test and its first pause.
 /// What:
 /// `ResultsFishHasToDraw` counts written and drawn results;

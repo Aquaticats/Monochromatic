@@ -7,6 +7,8 @@
 //!  and a visual row.
 //!  The picture has its own test file (`minimap_scene.rs`).
 
+use monochromatic_empty_home as _;
+
 /// The picture's width,
 /// scale and slide,
 ///  the box over the view,

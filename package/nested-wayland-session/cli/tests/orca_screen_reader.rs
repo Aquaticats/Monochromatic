@@ -6,6 +6,8 @@
 //!  then checks that Orca's debug log is kept and that a `SIGKILL` of the session leaves no
 //!  helper or Orca process behind.
 
+use monochromatic_empty_home as _;
+
 /// Shares the evidence builder every failed speech wait uses.
 #[path = "real_orca_session/what_a_failed_session_leaves.rs"]
 mod what_a_failed_session_leaves;

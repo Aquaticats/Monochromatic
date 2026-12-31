@@ -7,6 +7,8 @@
 //! a script prints one hook,
 //! and the hook itself never meets a question.
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 /// Import the file functions.

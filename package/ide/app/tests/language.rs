@@ -2,6 +2,8 @@
 //!  one child process per test,
 //!  because Helix roots servers at the process working directory.
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///  `#[path = "..."]` names the file a module is read from.
 ///  A test crate's root file looks

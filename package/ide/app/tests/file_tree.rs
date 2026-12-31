@@ -1,5 +1,7 @@
 //! Lazy expansion consumes directory snapshots without performing any filesystem operations.
 
+use monochromatic_empty_home as _;
+
 /// The production model and reader share native directory-entry values.
 use ide_app::{
     file_tree::FileTree,

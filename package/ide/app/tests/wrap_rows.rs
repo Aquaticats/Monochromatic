@@ -16,6 +16,8 @@
 //! import * as fixtures from './wrap_rows/fixtures';
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "wrap_rows/fixtures.rs"]
 mod fixtures;
 

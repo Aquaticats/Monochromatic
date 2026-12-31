@@ -21,6 +21,8 @@
 //! // how_fast_a_prompt_is.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// The disposable shells,
 /// terminal emulator and screen waits the screen tests share.
 mod screen_reading_fixtures;

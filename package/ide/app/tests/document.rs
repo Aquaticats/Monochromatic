@@ -1,5 +1,7 @@
 //! Consumer-interface tests for external reloads and reading correspondence.
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///  Import the same interface consumed by the native application.
 /// Why:

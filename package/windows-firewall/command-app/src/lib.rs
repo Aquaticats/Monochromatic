@@ -72,6 +72,10 @@
 //! export type { Environment } from './environment.ts';
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///     `mod cmd_doctor_older` declares the older-wfwc doctor cause and check.
 /// Why:

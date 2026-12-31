@@ -30,6 +30,8 @@ crate-type = ["cdylib"]
 monochromatic-fs-id = { path = "../core-rust", version = "=0.1.0" }
 
 [dev-dependencies]
+# Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
+monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
 # The turn-taking comparison that holds one resolved answer to a bound against `true` (`src/speed_tests.rs`).
 monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
 # Reads the processor time of this process and its waited-for children in microseconds, which the speed test compares.

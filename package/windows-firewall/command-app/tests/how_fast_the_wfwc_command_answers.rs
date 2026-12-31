@@ -17,6 +17,8 @@
 //! ```
 #![cfg(windows)]
 
+use monochromatic_empty_home as _;
+
 /// Import the whole comparison of a program against an empty one.
 /// What:
 ///     `compare_two_programs` takes turns of a subject against two control arms,

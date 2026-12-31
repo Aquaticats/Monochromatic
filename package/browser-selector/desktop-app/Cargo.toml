@@ -50,6 +50,8 @@ sha2 = { workspace = true }
 slint-build = { workspace = true }
 
 [dev-dependencies]
+# Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
+monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
 # The tests run the programs in the nested compositor, and one takes a picture of its window when it fails.
 monochromatic-nested-wayland-session-starting-a-program-in-a-test = { path = "../../nested-wayland-session/starting-a-program-in-a-test-rust", version = "=0.1.0-alpha.1" }
 # The test of a link's time runs the programs in a hidden KWin (tests/link_to_window_in_a_hidden_kwin).

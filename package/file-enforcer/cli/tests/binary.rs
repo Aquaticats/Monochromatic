@@ -17,6 +17,8 @@
 //! Each module below covers one command or one mechanism,
 //! and every test it holds runs the built binary.
 
+use monochromatic_empty_home as _;
+
 mod support;
 
 /// The binary tests for the command line itself.

@@ -150,7 +150,15 @@ fn the_accessibility_bus_uses_a_private_socket_and_no_service_directories() -> R
     assert!(!config.contains("<servicedir"), "{config}");
     assert!(!config.contains("<include"), "{config}");
     assert!(!config.contains("tmp"), "{config}");
-    assert!(!socket.starts_with("/tmp"), "{socket}");
+    // What:     `starts_with` compares whole folder names from the root on.
+    // Why:      The socket stands in the runtime folder, which only its user may enter, and not in the shared temporary
+    //           folder. The runtime folder of a test may itself lie below `/tmp`: its empty home stands on a short path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(relative(runtime, socketPath).startsWith('..')).toBe(false);
+    // ```
+    assert!(socket_path.starts_with(&runtime), "{socket}");
     let connection = bus_test_client::connect(service.accessibility_address())?;
     let driver = bus_test_client::Proxy::new(
         &connection,

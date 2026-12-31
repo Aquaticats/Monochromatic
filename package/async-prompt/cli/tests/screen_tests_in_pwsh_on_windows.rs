@@ -12,6 +12,8 @@
 //! and only real ConPTY bytes,
 //! an emulated terminal and real processes show them.
 
+use monochromatic_empty_home as _;
+
 mod windows_powershell_hook_fixtures;
 
 /// Import the screen snapshot type.

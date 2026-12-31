@@ -8,6 +8,8 @@
 //! multiple entries,
 //! links and sensitive names are proven at the program boundary.
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 use std::path::PathBuf;

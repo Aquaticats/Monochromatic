@@ -32,6 +32,10 @@
 //! - `file_pages_asked_of_a_helper_on_linux.rs`:
 //!   what a waiting server asks a helper program to hold in memory.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// The connection between the client and the server.
 /// What:
 ///     `#[path = "..."] pub mod name;` makes the named file a module of this crate under that module name,

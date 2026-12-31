@@ -8,6 +8,8 @@
 //! that a held line stays in the editor,
 //! and that the hook works beside another Enter handler in either loading order.
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 /// Import the file functions.

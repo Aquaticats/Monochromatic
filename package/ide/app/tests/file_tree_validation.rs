@@ -1,5 +1,7 @@
 //! Malformed or detached directory snapshots cannot partially mutate the visible tree.
 
+use monochromatic_empty_home as _;
+
 /// Tests exercise the same model entries supplied by the production workspace reader.
 use ide_app::{
     file_tree::FileTree,

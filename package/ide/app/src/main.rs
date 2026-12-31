@@ -1,5 +1,9 @@
 //! Native entry point for the read-only source-view implementation.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///  Import the app's GUI entry point and standard error envelope.
 /// Why:

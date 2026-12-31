@@ -2,6 +2,8 @@
 //!  fenced code in its own language,
 //!  and a second channel (weight or italic face) beside the color.
 
+use monochromatic_empty_home as _;
+
 /// Shared assertions over the application engine.
 mod syntax_support;
 

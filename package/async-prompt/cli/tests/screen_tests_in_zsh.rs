@@ -18,6 +18,8 @@
 //! // tests/screen-tests-in-zsh.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 mod screen_reading_fixtures;
 
 /// Import the file functions.

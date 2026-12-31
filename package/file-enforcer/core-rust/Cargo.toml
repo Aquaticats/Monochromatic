@@ -59,6 +59,8 @@ notify = { workspace = true }
 libc = { workspace = true }
 
 [dev-dependencies]
+# Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
+monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
 # Disposable worktrees for the engine and server tests.
 tempfile = { workspace = true }
 # Checks the hand-written decoder against the committed schema over the sample corpus.

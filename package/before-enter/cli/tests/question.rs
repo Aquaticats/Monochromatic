@@ -4,6 +4,8 @@
 //! The person decides by what they see,
 //! so a row that is missing or misleading is as bad as a wrong answer.
 
+use monochromatic_empty_home as _;
+
 /// What:
 /// Everything the question shows:
 /// the messages and the lines to choose from.

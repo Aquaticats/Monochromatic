@@ -1,6 +1,10 @@
 //! What a program that removes old leftovers needs,
 //! shared by `cargo-shadow` and `podman-shadow lean`.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// The clock a pass judges ages by.
 pub mod clock;
 /// What the clock record's name answers.

@@ -76,6 +76,8 @@ tree-sitter-zsh = { workspace = true }
 unicode-width = { workspace = true }
 
 [dev-dependencies]
+# Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
+monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
 # A private bus with a notification service that records each call, for the tests of a rule's notification
 # (tests/desktop_notification.rs).
 monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0-alpha.1", features = ["recording-server"] }

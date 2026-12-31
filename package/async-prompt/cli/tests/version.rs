@@ -9,6 +9,8 @@
 //! // tests/version.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the way to start another program.
 /// What:
 /// `Command` describes a program,

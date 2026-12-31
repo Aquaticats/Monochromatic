@@ -8,6 +8,8 @@
 //! A screen reader that loses a wide character's width,
 //! forgets a wrap mark or never answers ESC[6n makes a real shell hang or shows a person the wrong rows.
 
+use monochromatic_empty_home as _;
+
 /// Import the sorted environment map.
 /// What:
 /// `BTreeMap` owns its keys and keeps them sorted;

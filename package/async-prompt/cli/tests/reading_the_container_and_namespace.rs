@@ -6,6 +6,8 @@
 //! Both read files below the machine root,
 //! so each detection branch runs against a disposable root.
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 use std::fs;

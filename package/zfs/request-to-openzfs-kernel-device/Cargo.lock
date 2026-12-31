@@ -76,11 +76,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "monochromatic-zfs-request-to-openzfs-kernel-device"
 version = "0.1.0-alpha.1"
 dependencies = [
  "btf-rs",
  "libc",
+ "monochromatic-empty-home",
  "rustix",
 ]
 

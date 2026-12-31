@@ -5,6 +5,8 @@
 //! The design lists every behavior a hook author and a person depend on;
 //! each case drives a real shell with a disposable home and counts files a command created.
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 /// Import the file functions.

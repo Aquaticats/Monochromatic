@@ -10,6 +10,8 @@
 //! // tests/text_written_into_a_prompt.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the closed set of shells whose prompt can receive text.
 /// What:
 /// `PromptShell` names bash,

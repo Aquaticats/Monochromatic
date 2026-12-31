@@ -1,5 +1,7 @@
 //! Bounded background reads update only current tree requests in disposable workspaces.
 
+use monochromatic_empty_home as _;
+
 /// Disposable fixture directories,
 ///  in memory when the system has one.
 mod memory_fixture;

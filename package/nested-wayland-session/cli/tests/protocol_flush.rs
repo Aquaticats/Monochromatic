@@ -1,5 +1,7 @@
 //! A real Wayland sync request must complete without a redraw or recorder tick.
 
+use monochromatic_empty_home as _;
+
 /// Use the same cycle-end policy called by the compositor event loop.
 use nested_wayland_session::protocol_flush::finish_dispatch;
 /// The protocol display can process core sync requests without a GUI or custom globals.

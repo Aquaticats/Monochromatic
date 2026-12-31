@@ -50,6 +50,10 @@
 // ```
 #![cfg(target_os = "linux")]
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What a failed test leaves for a person.
 mod evidence_of_a_failed_test;
 /// What:
