@@ -522,7 +522,6 @@ class RestartFromKeptListHeapTest {
         // known.adopt(listed);
         // ```
         known.adopt(listed)
-        val shown: Long = states.settled("first list shown")
         // Through the opening's runs in stretches, sampling the heap while the rows arrive and once all are in.
         native.awaitBlockedAt(earlyRuns)
         /** Runs the opening may take at the sampling stretch in the middle. */
@@ -538,7 +537,7 @@ class RestartFromKeptListHeapTest {
         val peak: Long = states.peak
         val peakBytes: Long = peak * PROMISED_SONGS
         val leftMb: Long = (PHONE_HEAP_BYTES - peakBytes) / (1024L * 1024L)
-        println("restart from kept list: peak $peak bytes a song, settled $settled, first list $shown, $leftMb MB left")
+        println("restart from kept list: peak $peak bytes a song, settled $settled, $leftMb MB left")
         assertEquals("the list has every song", SONGS, listed.size)
         assertEquals("every other song's level came from the folder's file", 0.5f, known.trackOf(listed.uriAt(0))?.gain)
         assertTrue("a start held $peak bytes a song at once", peak <= PROVIDER_PEAK_CEILING)
@@ -778,8 +777,6 @@ class RestartFromKeptListHeapTest {
         assertTrue("the kept read started", readStarted.await(WAIT_SECONDS, TimeUnit.SECONDS))
         /** What the walk showed before the whole list stood, held weakly. */
         val past: PastParts = showWalkParts(controller, search, known)
-        /** Bytes a song with the walk's parts shown and the kept list still not read. */
-        val shownPart: Long = states.between("the walk's parts are shown and the kept list waits")
         gate.countDown()
         /** The kept list's pairs, once the one read ended. */
         var pairs: List<Pair<String, String>>? = runBlocking { owner.listOf(FOLDER).await() }
@@ -810,7 +807,7 @@ class RestartFromKeptListHeapTest {
         val peakBytes: Long = peak * PROMISED_SONGS
         /** Bytes left of the phone's heap at that peak. */
         val leftMb: Long = (PHONE_HEAP_BYTES - peakBytes) / (1024L * 1024L)
-        println("parts first: part shown $shownPart, peak $peak bytes a song, settled $settled, $leftMb MB left")
+        println("parts first: peak $peak bytes a song, settled $settled, $leftMb MB left")
         assertEquals("the list has every song", SONGS, controller.urisSnapshot().size)
         assertEquals("the folder's file level stands in the whole list", 0.5f, known.trackOf(wholeRows.uriAt(0))?.gain)
         assertSame("the whole list is the one the app holds", wholeRows, known.listHeldWhole())
@@ -818,8 +815,7 @@ class RestartFromKeptListHeapTest {
         assertTrue("a start with parts first held $peak bytes a song at once", peak <= PROVIDER_PEAK_CEILING)
         assertTrue("a start with parts first rested in $settled bytes a song", settled <= PROVIDER_RESTING_CEILING)
         assertTrue("a million at once is $peakBytes bytes, over the phone's heap", peakBytes < PHONE_HEAP_BYTES)
-        // Force a collection, then check that nothing of the walk's part is still held anywhere.
-        liveHeapBytes()
+        // The settled look collected what the walk's part left, so none is still held anywhere.
         assertNull("the rows of the walk's part stay in memory", past.rows.get())
         assertNull("the columns of the walk's part stay in memory", past.columns.get())
         assertNull("the list built from the walk's part stays in memory", past.built.get())

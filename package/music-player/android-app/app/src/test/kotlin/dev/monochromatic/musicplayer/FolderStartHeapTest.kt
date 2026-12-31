@@ -221,7 +221,6 @@ class FolderStartHeapTest {
         shadowOf(Looper.getMainLooper()).idle()
         var listed: PackedTracks? = scanned.controller.listedRows()!!.packedRows()!!
         known.adopt(listed)
-        states.settled("first list shown")
 
         native.opens(SONGS, pathOf)
 
