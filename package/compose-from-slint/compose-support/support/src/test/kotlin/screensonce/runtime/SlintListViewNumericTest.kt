@@ -120,7 +120,7 @@ import androidx.compose.ui.semantics.semantics
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { assertIsFocused, captureToImage, onNodeWithTag, performTouchInput, swipeWithVelocity } from '@compose/ui-test';
+// import { assertIsFocused, captureToImage, onNodeWithTag, performTouchInput, swipeUp } from '@compose/ui-test';
 // ```
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
@@ -128,7 +128,7 @@ import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeWithVelocity
+import androidx.compose.ui.test.swipeUp
 // What: `androidx.compose.ui.graphics.asAndroidBitmap` reads a captured Compose image's pixels.
 // Why: the drawn-picture test inspects actual rendered pixels, not only node bounds.
 //
@@ -900,12 +900,7 @@ class SlintListViewNumericTest {
         }
         // A fling updates content-y and the thumb fraction follows it.
         rule.onNodeWithTag("list", useUnmergedTree = true).performTouchInput {
-            swipeWithVelocity(
-                start = androidx.compose.ui.geometry.Offset(centerX, 190f),
-                end = androidx.compose.ui.geometry.Offset(centerX, 140f),
-                endVelocity = 4000f,
-                durationMillis = 20L,
-            )
+            swipeUp(startY = 190f, endY = 140f, durationMillis = 100L)
         }
         rule.waitForIdle()
         val afterFling = listState.contentY

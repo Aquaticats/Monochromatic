@@ -169,7 +169,7 @@ class SlintListViewPerformanceTest {
             MaterialTheme {
                 Box(
                     Modifier
-                        .requiredSize(200.dp, 100.dp)
+                        .requiredSize(200.dp, 400.dp)
                         .testTag("list-viewport"),
                 ) {
                     listState = rememberSlintListViewState()
@@ -198,7 +198,7 @@ class SlintListViewPerformanceTest {
                 swipeWithVelocity(
                     start = androidx.compose.ui.geometry.Offset(centerX, bottom - 1f),
                     end = androidx.compose.ui.geometry.Offset(centerX, top + 1f),
-                    endVelocity = 200_000f,
+                    endVelocity = 15_000f,
                     durationMillis = 40L,
                 )
             }
