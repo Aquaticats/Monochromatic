@@ -472,7 +472,7 @@ then the counters were read.
   `built_count` comes from the height of the pane and `first_row` from the scroll position,
   so it holds only the rows in view.
   Why its frames took longer is not known.
-  (Corrected on 2026-12-31T14:52:00-05:00;
+  (Corrected on 2026-12-31T14:50:03-05:00;
   the page had named the rows kept alive as the cause.)
 
 ## The ways, ranked
