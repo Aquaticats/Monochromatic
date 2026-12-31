@@ -64,7 +64,7 @@ fn named(owner: &'static str, kind: &'static str, path: &str) -> CacheFolder {
 #[test]
 fn uv_cache_follows_uv_on_every_platform() {
     let fixture: tempfile::TempDir =
-        tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("fixture root");
+        crate::test_scratch::scratch();
     let folder: PathBuf = fixture.path().join("work");
     let home: PathBuf = fixture.path().join("home");
     std::fs::create_dir_all(home.as_path()).expect("home");
@@ -133,7 +133,7 @@ fn uv_cache_follows_uv_on_every_platform() {
 }
 
 /// An environment built from pairs whose values are owned text.
-fn from_owned_pairs(pairs: &[(&str, String)]) -> impl Fn(&str) -> Option<OsString> + '_ {
+fn from_owned_pairs<'a>(pairs: &'a [(&'a str, String)]) -> impl Fn(&str) -> Option<OsString> + 'a {
     return move |name: &str| -> Option<OsString> {
         for (key, value) in pairs {
             if *key == name {
@@ -148,7 +148,7 @@ fn from_owned_pairs(pairs: &[(&str, String)]) -> impl Fn(&str) -> Option<OsStrin
 #[test]
 fn cargo_answers_match_the_wrapper_cases_and_cargo_rules() {
     let fixture: tempfile::TempDir =
-        tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("fixture root");
+        crate::test_scratch::scratch();
     let folder: PathBuf = fixture.path().join("work");
     let home: PathBuf = fixture.path().join("home");
     std::fs::create_dir_all(home.as_path()).expect("home");
@@ -248,7 +248,7 @@ fn cargo_answers_match_the_wrapper_cases_and_cargo_rules() {
 #[test]
 fn pnpm_store_follows_pnpm_on_every_platform() {
     let fixture: tempfile::TempDir =
-        tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("fixture root");
+        crate::test_scratch::scratch();
     let folder: PathBuf = fixture.path().join("work");
     let home: PathBuf = fixture.path().join("home");
     std::fs::create_dir_all(home.as_path()).expect("home");
@@ -393,7 +393,7 @@ fn pnpm_store_follows_pnpm_on_every_platform() {
 #[test]
 fn a_path_keeps_its_space_line_break_and_non_text_bytes() {
     let fixture: tempfile::TempDir =
-        tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("fixture root");
+        crate::test_scratch::scratch();
     let raw: OsString = OsString::from_vec(b"/cache with space\nand\xffbyte".to_vec());
     let variable = from_os_pairs(&[("UV_CACHE_DIR", raw.clone())]);
     let folders: Vec<CacheFolder> =
