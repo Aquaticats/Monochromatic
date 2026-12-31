@@ -98,10 +98,10 @@ const FRESH_VARIABLES: [&str; 10] = [
 /// The folder names the fresh root holds.
 const FRESH_FOLDER_NAMES: [&str; 7] = ["home", "cache", "config", "data", "r", "state", "tmp"];
 
-/// Make a fresh scratch folder under this test process's temporary folder.
+/// Make a fresh scratch folder under Cargo's test temporary folder.
 fn scratch_dir(name: &str) -> PathBuf {
-    let folder: PathBuf =
-        env::temp_dir().join(format!("empty-home-rust-{}-{name}", std::process::id()));
+    let folder: PathBuf = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("empty-home-rust-{}-{name}", std::process::id()));
     let _ = fs::remove_dir_all(&folder);
     fs::create_dir_all(&folder).expect("make the scratch folder");
     return folder;
@@ -267,12 +267,15 @@ fn write_report(
                 let path: PathBuf = PathBuf::from(raw);
                 let exists: bool = path.is_dir();
                 text.push_str(&format!("{name}.exists={exists}\n"));
-                let empty: bool =
-                    fs::read_dir(&path).is_ok_and(|mut entries| entries.next().is_none());
+                let empty: bool = fs::read_dir(&path).is_ok_and(|mut entries| {
+                    return entries.next().is_none();
+                });
                 text.push_str(&format!("{name}.empty={empty}\n"));
                 let mode: u32 = fs::metadata(&path)
                     .ok()
-                    .map(|metadata| metadata.permissions().mode() & PERMISSION_MASK)
+                    .map(|metadata| {
+                        return metadata.permissions().mode() & PERMISSION_MASK;
+                    })
                     .unwrap_or(0);
                 text.push_str(&format!("{name}.mode={mode:o}\n"));
             }
@@ -455,7 +458,7 @@ fn falls_back_to_the_real_temporary_folder_when_cargos_path_is_too_long() {
 fn keeps_socket_paths_under_the_unix_limit() {
     let scratch: PathBuf = scratch_dir("socket-path");
     let fake_home: PathBuf = real_home_dir(&scratch);
-    let temporary: PathBuf = env::temp_dir();
+    let temporary: PathBuf = PathBuf::from(env!("CARGO_TARGET_TMPDIR"));
     let report_path: PathBuf = scratch.join("report.txt");
     let mut command: Command = child_command();
     prepare_child(
@@ -548,17 +551,19 @@ fn a_killed_process_leaves_only_its_folder() {
     let mut entries: Vec<String> = fs::read_dir(&root_a)
         .expect("list the killed process's fresh root")
         .map(|entry| {
-            entry
+            return entry
                 .expect("read a fresh folder entry")
                 .file_name()
                 .to_string_lossy()
-                .into_owned()
+                .into_owned();
         })
         .collect();
     entries.sort();
     let mut expected: Vec<String> = FRESH_FOLDER_NAMES
         .iter()
-        .map(|name| String::from(*name))
+        .map(|name| {
+            return String::from(*name);
+        })
         .collect();
     expected.sort();
     assert_eq!(
@@ -590,7 +595,9 @@ fn a_killed_process_leaves_only_its_folder() {
     );
     let remaining: Vec<PathBuf> = fs::read_dir(&temporary)
         .expect("list the stand-in temporary folder")
-        .map(|entry| entry.expect("read a temporary folder entry").path())
+        .map(|entry| {
+            return entry.expect("read a temporary folder entry").path();
+        })
         .collect();
     assert_eq!(
         remaining,
