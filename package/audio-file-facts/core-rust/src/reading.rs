@@ -97,6 +97,10 @@ pub(crate) const VISUAL_BYTES_LIMIT: usize = 16 * 1024 * 1024;
 ///     `input: impl Read + Seek` is any readable and seekable handle borrowed by this call.
 ///     `extension: Option<&str>` is the file ending when the caller knows it,
 ///     used only to tell WebM from Matroska.
+///     `Option<T>` is Rust's `T | undefined`,
+///     with `Some` holding a value and `None` holding nothing.
+///     Its sibling `Result<T, E>` carries an error instead of absence,
+///     while a missing extension is not an error.
 ///     It returns `Option<AudioFileFacts>`:
 ///     `Some` carries the facts when the file is recognized,
 ///     and `None` means the input could not be read or matched no supported container.
@@ -146,7 +150,8 @@ pub fn read_facts(
     }
     // Build the finished D188 rows from the gathered facts and tags.
     finalize_facts(&mut facts);
-    // Return the completed facts record.
+    // Both apps receive the record only after the rows and tail tags are ready,
+    // so every earlier failure has already returned None.
     return Some(facts);
 }
 

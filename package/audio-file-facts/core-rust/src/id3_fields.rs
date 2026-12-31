@@ -307,7 +307,7 @@ fn split(
     };
     // Convert the chunk index back to a byte offset.
     let end = position * width;
-    // Return the bytes before the terminator and the bytes after its full width.
+    // The second slice starts after the terminator's full width so a UTF-16 zero byte does not leak into it.
     return (&bytes[..end], &bytes[end + width..]);
 }
 

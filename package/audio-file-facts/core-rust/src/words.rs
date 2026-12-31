@@ -703,7 +703,7 @@ pub(crate) fn clean_text(text: &str) -> String {
             cleaned.push(ch);
         }
     }
-    // Return the owned cleaned string.
+    // The caller needs owned text after the tag parser drops its byte buffer.
     return cleaned;
 }
 

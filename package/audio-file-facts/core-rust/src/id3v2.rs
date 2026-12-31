@@ -136,6 +136,8 @@ const MAX_BODY: usize = VISUAL_BYTES_LIMIT + TAG_BYTES_LIMIT;
 ///     over ordinary eight-bit big-endian bytes for v2.3 and v2.2.
 ///     It returns `Option<usize>`:
 ///     `Some` carries the decoded size and `None` means a high bit was set in a syncsafe field or the value overflowed.
+///     `Option<T>` is Rust's `T | undefined`,
+///     while its sibling `Result<T, E>` carries an error message instead of absence.
 /// Why:
 ///     ID3v2.4 section 4.1 forbids the top bit in each size byte so a size can never look like a frame sync.
 ///     Rejecting a set high bit keeps a corrupt size from pointing outside the tag.
@@ -170,7 +172,8 @@ fn size(
         // `checked_mul` and `checked_add` return None on overflow; `?` returns that None from the function.
         n = n.checked_mul(1 << bits)?.checked_add(usize::from(b))?;
     }
-    // Return the accumulated size wrapped as present.
+    // A valid size is always present;
+    // the earlier checks already returned None for a high bit or overflow.
     return Some(n);
 }
 
@@ -328,7 +331,8 @@ fn payload<'input>(
         .read_to_end(&mut output);
     // Charge the bytes actually produced even if the stream later fails its checksum.
     *remaining = remaining.saturating_sub(output.len());
-    // Return None for any zlib error.
+    // A damaged compressed frame is dropped instead of failing the whole tag,
+    // so a zlib error returns None here.
     result.ok()?;
     // Accept only output within the allowance, wrapped as owned copy-on-write bytes.
     return (output.len() <= available).then_some(Cow::Owned(output));

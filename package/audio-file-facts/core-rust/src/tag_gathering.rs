@@ -766,6 +766,6 @@ pub(crate) fn take_release_rows(gathered: &mut Gathered) -> Vec<FactRow> {
         // Re-sort so Movement sits at its documented Release position.
         rows.sort_by(compare_release_rows);
     }
-    // Return the finished Release rows.
+    // The ordering step adds these rows to the Release group as they stand.
     return rows;
 }

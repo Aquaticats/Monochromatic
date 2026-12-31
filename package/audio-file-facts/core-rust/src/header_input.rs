@@ -192,7 +192,7 @@ impl<R: Read> Read for HeaderInput<R> {
             .position
             .checked_add(count as u64)
             .ok_or(io::ErrorKind::InvalidData)?;
-        // Return the count to the caller.
+        // The caller's read loop needs this byte count to advance its own slice.
         return Ok(count);
     }
 }
@@ -278,7 +278,8 @@ impl<R: Read + Seek> Seek for HeaderInput<R> {
         if let SeekFrom::End(delta) = request {
             self.length = u64::try_from(i128::from(position) - i128::from(delta)).ok();
         }
-        // Store and return the new logical position.
+        // `stream_position` and later relative seeks read this field,
+        // so the fallback seek must update it before returning.
         self.position = position;
         return Ok(position);
     }
