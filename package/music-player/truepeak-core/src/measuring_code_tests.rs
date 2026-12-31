@@ -145,7 +145,11 @@ fn decoder_hash_ignores_checkout_paths_comments_test_sources_and_file_order() {
     fs::write(first.path().join("packet/samples.rs"), code).expect("first helper");
     let src = second.path();
     fs::create_dir(src.join("packet")).expect("second packet folder");
-    fs::write(src.join("packet/samples.rs"), format!("// comment\r\n{code}")).expect("second helper");
+    fs::write(
+        src.join("packet/samples.rs"),
+        format!("// comment\r\n{code}"),
+    )
+    .expect("second helper");
     fs::write(src.join("lib.rs"), "mod packet;\r\n").expect("second lib");
     fs::create_dir(src.join("tests")).expect("test source folder");
     fs::create_dir(src.join("uses")).expect("folder dependency links");
