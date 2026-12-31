@@ -157,6 +157,9 @@ val syncRobolectricRuntime: TaskProvider<Sync> = tasks.register<Sync>("syncRobol
 tasks.withType<Test>().configureEach {
     outputs.cacheIf { false }
     outputs.upToDateWhen { false }
+    testLogging {
+        events("passed", "skipped", "failed")
+    }
     maxHeapSize = "1g"
     jvmArgs("-XX:+UseSerialGC")
     dependsOn(syncRobolectricRuntime)
