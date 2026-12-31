@@ -130,13 +130,6 @@ pub(crate) fn scan_content(
         // RuntimeRules::line_matches and RegexSet::line_matches allocating hits/candidates
         // per call; RegexSet::resolve_matches also owns fresh CheckedFull scratch.
         // The scanner boundary tests provoke a real bounds unwind and compare later scans.
-        #[cfg_attr(
-            dylint_lib = "monochromatic_lint_closure",
-            expect(
-                avoidable_closure,
-                reason = "`std::panic::catch_unwind` accepts only a callable, and the guarded scan needs the buffer and the line starts, so it must carry them; see package/forbidden-strings/cli/doc/closure-lint-suppressions.md"
-            )
-        )]
         let matcher = AssertUnwindSafe(|| return scan_set.matcher.line_matches(buf, &starts));
         hits.extend(scan_one_set(scan_set.base, &scan_set.names, matcher));
     }

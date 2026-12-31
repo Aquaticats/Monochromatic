@@ -137,13 +137,6 @@ where
 {
     let slot: Arc<Mutex<Option<(S, fn(S) -> T)>>> = Arc::new(Mutex::new(Some((state, work))));
     let theirs: Arc<Mutex<Option<(S, fn(S) -> T)>>> = Arc::clone(&slot);
-    #[cfg_attr(
-        dylint_lib = "monochromatic_lint_closure",
-        expect(
-            avoidable_closure,
-            reason = "`Builder::spawn_scoped` accepts only a callable bounded by the scope, and it must carry the slot that holds the job; see package/git-policy/cli/doc/closure-lint-suppressions.md"
-        )
-    )]
     let outcome: std::io::Result<ScopedJoinHandle<'scope, T>> = match starts() {
         Ok(()) => std::thread::Builder::new().spawn_scoped(scope, move || {
             let taken: Option<(S, fn(S) -> T)> = take_job(&theirs);

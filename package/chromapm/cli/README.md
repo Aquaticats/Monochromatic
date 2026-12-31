@@ -19,6 +19,7 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
 - `install` (alias `i`) and `add` bring the lock's tools to this machine:
   `add` is the spelling that requires at least one request on its command line,
   and `install` given tools does the same work.
+  `install --folder <folder>` works on that checkout instead of the one the command was started in.
 - `update` (aliases `up` and `upgrade`),
   `outdated`,
   `list` (alias `ls`) and `bin` move,
@@ -737,6 +738,8 @@ The machine-global toolchain has the same two files in `${XDG_CONFIG_HOME:-$HOME
 every command takes `--global` to act on them.
 The repository scope is found from the working directory by the nearest `chromapm.plan.jsonc`,
 or from `MONOCHROMATIC_WORKTREE_ROOT`.
+`install --folder <folder>` uses that folder instead;
+a folder that is missing or holds no plan is refused in one line.
 
 A row taken out of the plan leaves on the next full `install`:
 the exposure link it declared,
@@ -1639,7 +1642,7 @@ llama-cpu-cli \
   writes nothing,
   installs nothing,
   and exits 1 when something would move.
-- `chromapm install [<tool>...] [--frozen-lockfile | --no-frozen-lockfile] [--compile-on-this-computer]`:
+- `chromapm install [<tool>...] [--frozen-lockfile | --no-frozen-lockfile] [--compile-on-this-computer] [--folder <folder>]`:
   with a tool,
   first adds the ones the plan does not hold yet and then installs,
   as `pnpm i -g <package>` does
@@ -1666,6 +1669,8 @@ llama-cpu-cli \
   and one line names these tools.
   Only what is missing there is installed into the run's own data folder.
   chromapm itself only reads the account's folder.
+  With `--folder <folder>`,
+  the run acts on `<folder>` as if it had been started inside it.
 - `chromapm add <tool>... [--frozen-lockfile | --no-frozen-lockfile] [--compile-on-this-computer] [--global]`:
   the same run as `install` with tools,
   with at least one tool required on its command line,

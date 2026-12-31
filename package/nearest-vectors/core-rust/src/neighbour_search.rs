@@ -456,63 +456,47 @@ impl Vectors {
         // ```ts
         // await Promise.all(chunks.map((chunk) => runWorker(chunk)));
         // ```
-        thread::scope(
-            #[cfg_attr(
-                dylint_lib = "monochromatic_lint_closure",
-                expect(
-                    avoidable_closure,
-                    reason = "std::thread::scope accepts only a callable, and it must carry the worker loop; see package/nearest-vectors/core-rust/README.md"
-                )
-            )]
-            |scope| {
-                // What:     `for (chunk_index, result_chunk) in results.chunks_mut(chunk_size).enumerate()` borrows one disjoint slice of result slots per worker and its chunk number.
-                // Why:      Disjoint mutable slices let every worker write its own answers without a lock.
+        thread::scope(|scope| {
+            // What:     `for (chunk_index, result_chunk) in results.chunks_mut(chunk_size).enumerate()` borrows one disjoint slice of result slots per worker and its chunk number.
+            // Why:      Disjoint mutable slices let every worker write its own answers without a lock.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // resultsChunks.forEach((chunk, chunkIndex) => { /* start worker */ });
+            // ```
+            for (chunk_index, result_chunk) in results.chunks_mut(chunk_size).enumerate() {
+                // What:     `let start: usize = chunk_index * chunk_size;` is the query position where this chunk begins.
+                // Why:      The worker finds its query indices by adding its offset within the chunk.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // resultsChunks.forEach((chunk, chunkIndex) => { /* start worker */ });
+                // const start = chunkIndex * chunkSize;
                 // ```
-                for (chunk_index, result_chunk) in results.chunks_mut(chunk_size).enumerate() {
-                    // What:     `let start: usize = chunk_index * chunk_size;` is the query position where this chunk begins.
-                    // Why:      The worker finds its query indices by adding its offset within the chunk.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // const start = chunkIndex * chunkSize;
-                    // ```
-                    let start: usize = chunk_index * chunk_size;
-                    // What:     Copies the small query list reader into this worker's closure.
-                    // Why:      `QueryList` is a borrowed slice or a count, so copying it copies no index list.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // const threadQueries = queries;
-                    // ```
-                    let thread_queries: QueryList<'_> = queries;
-                    // What:     `let thread_compare: &ShouldCompare = should_compare;` copies the shared borrow of the caller's rule into the worker closure.
-                    // Why:      The rule is read by every thread without being copied or locked.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // const threadCompare = shouldCompare;
-                    // ```
-                    let thread_compare: &ShouldCompare = should_compare;
-                    // What:     Starts one worker thread for this result chunk.
-                    // Why:      The worker runs its queries sequentially with its own reusable heap.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // scope.spawn(() => { /* worker body */ });
-                    // ```
-                    scope.spawn(
-                    #[cfg_attr(
-                        dylint_lib = "monochromatic_lint_closure",
-                        expect(
-                            avoidable_closure,
-                            reason = "Scope::spawn accepts only a callable bounded by the scope, and it must carry the worker's heap and state; see package/nearest-vectors/core-rust/README.md"
-                        )
-                    )]
-                    move || {
+                let start: usize = chunk_index * chunk_size;
+                // What:     Copies the small query list reader into this worker's closure.
+                // Why:      `QueryList` is a borrowed slice or a count, so copying it copies no index list.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const threadQueries = queries;
+                // ```
+                let thread_queries: QueryList<'_> = queries;
+                // What:     `let thread_compare: &ShouldCompare = should_compare;` copies the shared borrow of the caller's rule into the worker closure.
+                // Why:      The rule is read by every thread without being copied or locked.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const threadCompare = shouldCompare;
+                // ```
+                let thread_compare: &ShouldCompare = should_compare;
+                // What:     Starts one worker thread for this result chunk.
+                // Why:      The worker runs its queries sequentially with its own reusable heap.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // scope.spawn(() => { /* worker body */ });
+                // ```
+                scope.spawn(move || {
                     // What:     `let mut heap: BinaryHeap<Ranked> = BinaryHeap::new();` makes this worker's own reusable candidate heap.
                     // Why:      One heap of at most `k` candidates is the worker's only mutable memory, so no vector is copied per thread.
                     //
@@ -555,9 +539,8 @@ impl Vectors {
                         );
                     }
                 });
-                }
-            },
-        );
+            }
+        });
         // What:     Returns the completed result list inside `Ok(...)`.
         // Why:      `thread::scope` has joined every worker, so every slot holds its answer.
         //
@@ -667,71 +650,55 @@ impl Vectors {
         // ```ts
         // const partialHeaps = await Promise.all(ranges.map((range) => scanRange(range)));
         // ```
-        let partial_heaps: Vec<Vec<Ranked>> = thread::scope(
-            #[cfg_attr(
-                dylint_lib = "monochromatic_lint_closure",
-                expect(
-                    avoidable_closure,
-                    reason = "std::thread::scope accepts only a callable, and it must carry the range workers; see package/nearest-vectors/core-rust/README.md"
-                )
-            )]
-            |scope| {
-                // What:     `let mut handles = Vec::new();` holds the thread handles until they are joined.
-                // Why:      The handles are joined inside the scope so every worker's partial heap is available before merging.
+        let partial_heaps: Vec<Vec<Ranked>> = thread::scope(|scope| {
+            // What:     `let mut handles = Vec::new();` holds the thread handles until they are joined.
+            // Why:      The handles are joined inside the scope so every worker's partial heap is available before merging.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const handles = [];
+            // ```
+            let mut handles = Vec::new();
+            // What:     `for start in (0..self.len()).step_by(chunk_size)` visits each range's first candidate index.
+            // Why:      The ranges start at zero and each advances by one chunk.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // for (let start = 0; start < this.len(); start += chunkSize) { /* start a worker */ }
+            // ```
+            for start in (0..self.len()).step_by(chunk_size) {
+                // What:     `let end: usize = (start + chunk_size).min(self.len());` is where this range stops (exclusive).
+                // Why:      The last range may end before a full chunk at the collection's end.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // const handles = [];
+                // const end = Math.min(start + chunkSize, this.len());
                 // ```
-                let mut handles = Vec::new();
-                // What:     `for start in (0..self.len()).step_by(chunk_size)` visits each range's first candidate index.
-                // Why:      The ranges start at zero and each advances by one chunk.
+                let end: usize = (start + chunk_size).min(self.len());
+                // What:     `let range: Range<usize> = start..end;` builds the half-open range passed to the scan.
+                // Why:      The scan loops over exactly this slice of candidate indices.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // for (let start = 0; start < this.len(); start += chunkSize) { /* start a worker */ }
+                // const range = { start, end };
                 // ```
-                for start in (0..self.len()).step_by(chunk_size) {
-                    // What:     `let end: usize = (start + chunk_size).min(self.len());` is where this range stops (exclusive).
-                    // Why:      The last range may end before a full chunk at the collection's end.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // const end = Math.min(start + chunkSize, this.len());
-                    // ```
-                    let end: usize = (start + chunk_size).min(self.len());
-                    // What:     `let range: Range<usize> = start..end;` builds the half-open range passed to the scan.
-                    // Why:      The scan loops over exactly this slice of candidate indices.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // const range = { start, end };
-                    // ```
-                    let range: Range<usize> = start..end;
-                    // What:     `let thread_compare: &ShouldCompare = should_compare;` copies the shared rule borrow into this worker.
-                    // Why:      The rule is shared, not copied.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // const threadCompare = shouldCompare;
-                    // ```
-                    let thread_compare: &ShouldCompare = should_compare;
-                    // What:     `scope.spawn(move || { ... })` starts this range's worker thread.
-                    // Why:      One worker per range scans its candidates and returns its partial heap.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // handles.push(scope.spawn(() => { /* scan range */ }));
-                    // ```
-                    handles.push(scope.spawn(
-                    #[cfg_attr(
-                        dylint_lib = "monochromatic_lint_closure",
-                        expect(
-                            avoidable_closure,
-                            reason = "Scope::spawn accepts only a callable bounded by the scope, and it must carry the range's heap and state; see package/nearest-vectors/core-rust/README.md"
-                        )
-                    )]
-                    move || {
+                let range: Range<usize> = start..end;
+                // What:     `let thread_compare: &ShouldCompare = should_compare;` copies the shared rule borrow into this worker.
+                // Why:      The rule is shared, not copied.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const threadCompare = shouldCompare;
+                // ```
+                let thread_compare: &ShouldCompare = should_compare;
+                // What:     `scope.spawn(move || { ... })` starts this range's worker thread.
+                // Why:      One worker per range scans its candidates and returns its partial heap.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // handles.push(scope.spawn(() => { /* scan range */ }));
+                // ```
+                handles.push(scope.spawn(move || {
                     // What:     `let mut heap: BinaryHeap<Ranked> = BinaryHeap::new();` makes this worker's heap of at most `k` candidates.
                     // Why:      Each range keeps its own top `k` without sharing a lock.
                     //
@@ -757,43 +724,42 @@ impl Vectors {
                     // ```
                     return heap.into_vec();
                 }));
-                }
-                // What:     `let mut partials: Vec<Vec<Ranked>> = Vec::new();` collects each joined worker's partial heap.
-                // Why:      The merge needs every range's top `k` in one place.
+            }
+            // What:     `let mut partials: Vec<Vec<Ranked>> = Vec::new();` collects each joined worker's partial heap.
+            // Why:      The merge needs every range's top `k` in one place.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const partials = [];
+            // ```
+            let mut partials: Vec<Vec<Ranked>> = Vec::new();
+            // What:     `for handle in handles` visits each worker handle.
+            // Why:      Every thread must be joined before its borrows end and before merging.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // for (const handle of handles) partials.push(await handle);
+            // ```
+            for handle in handles {
+                // What:     `handle.join().expect("a search worker thread finished")` waits for the worker and gets its `Vec<Ranked>`.
+                //     `.expect(...)` unwraps the `Ok` answer and panics with the message if the worker panicked.
+                // Why:      A worker's panic must not be silently dropped, and a normal worker returns its partial heap.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // const partials = [];
+                // partials.push(await handle);
                 // ```
-                let mut partials: Vec<Vec<Ranked>> = Vec::new();
-                // What:     `for handle in handles` visits each worker handle.
-                // Why:      Every thread must be joined before its borrows end and before merging.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // for (const handle of handles) partials.push(await handle);
-                // ```
-                for handle in handles {
-                    // What:     `handle.join().expect("a search worker thread finished")` waits for the worker and gets its `Vec<Ranked>`.
-                    //     `.expect(...)` unwraps the `Ok` answer and panics with the message if the worker panicked.
-                    // Why:      A worker's panic must not be silently dropped, and a normal worker returns its partial heap.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // partials.push(await handle);
-                    // ```
-                    partials.push(handle.join().expect("a search worker thread finished"));
-                }
-                // What:     Returns the collected partial heaps as the scope's value.
-                // Why:      The merge happens outside the thread scope.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // return partials;
-                // ```
-                return partials;
-            },
-        );
+                partials.push(handle.join().expect("a search worker thread finished"));
+            }
+            // What:     Returns the collected partial heaps as the scope's value.
+            // Why:      The merge happens outside the thread scope.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return partials;
+            // ```
+            return partials;
+        });
         // What:     `let mut merged: Vec<Ranked> = partial_heaps.into_iter().flatten().collect();` concatenates every partial heap into one list.
         //     `.into_iter()` consumes the outer list, `.flatten()` walks each inner heap, `.collect()` gathers them.
         // Why:      The global top `k` is the best `k` of the union of the ranges' top `k`.

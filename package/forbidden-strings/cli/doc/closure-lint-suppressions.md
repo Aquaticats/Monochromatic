@@ -13,25 +13,16 @@ the rule's settings give a severity and a library path per file pattern and no a
 (`package/linter/monochromatic-lint/src/rust_rule_settings.rs`),
 and lowering the severity would also let a replaceable closure in (`AGENTS.md` LN7).
 
-This crate carries three suppressions.
+This crate carries one suppression,
+the clap derive below.
+The rule leaves the two `catch_unwind` closures of `frx_scan.rs` and `path_scan.rs` alone,
+because `catch_unwind` accepts only a callable;
+they carry no attribute.
 Every other closure that the rule found was replaced by a named function,
 a loop,
 a `match`,
 a value passed as data to a named function (`map_with`),
 or the visitor API of the `ignore` crate.
-
-## `std::panic::catch_unwind` in `frx_scan.rs` and `path_scan.rs`
-
-Two statements wrap one matcher call in `AssertUnwindSafe(|| ...)` and pass it to `catch_unwind`.
-`catch_unwind<F: FnOnce() -> R + UnwindSafe, R>(f: F)` passes no argument to its callable,
-so the buffer,
-the line starts or the pathname component the call needs must be captured.
-No named function can take their place and no loop can,
-because `catch_unwind` is the only way to turn an engine panic into a value;
-the fail-closed scan depends on that.
-The proof is the same signature the Git wrapper's record cites in
-`package/git-policy/cli/doc/closure-lint-suppressions.md`,
-section "Standard-library functions that accept only a callable".
 
 ## Clap's derive in `cli.rs`
 

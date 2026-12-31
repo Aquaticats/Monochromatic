@@ -28745,7 +28745,8 @@ For injected commit-only semantics:
     are asked of Git in one `git check-attr -z --stdin` start over the whole selection
     and staged by the start below,
     so the filter runs and the stored bytes are Git's.
-    When a `.gitattributes` file in the commit or in the worktree above a named path differs from its base index entry,
+    When the commit names a `.gitattributes` file above a named path,
+    or one in the worktree above a named path differs from its base index entry,
     the named paths whose new rules rewrite them are staged with `git add --renormalize`,
     so a stat match does not leave the old rules' bytes stored.
     Only those named files are re-read;
