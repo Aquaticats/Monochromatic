@@ -100,6 +100,16 @@ pub(super) fn append<R: Read>(
     return Ok(());
 }
 
+/// Movie tables with the file coordinates needed for later fragment reads.
+pub(super) struct Movie {
+    pub(super) metadata: Vec<u8>,
+    pub(super) data: Option<Range<u64>>,
+    pub(super) origin: u64,
+    pub(super) at: u64,
+    pub(super) limit: u64,
+    pub(super) indices: Vec<(u64, Vec<u8>)>,
+}
+
 /// What:
 /// Inspect only the top-level headers and the movie metadata.
 /// Why:
@@ -113,7 +123,7 @@ pub(super) fn locate<R: Read + Seek>(
     start: u64,
     allowance: usize,
     tail_available: bool,
-) -> io::Result<(Vec<u8>, Range<u64>)> {
+) -> io::Result<Movie> {
     let limit = if tail_available {
         input.seek(SeekFrom::End(0))?
     } else {
@@ -122,9 +132,15 @@ pub(super) fn locate<R: Read + Seek>(
     let mut at = start;
     let mut movie = None;
     let mut media = None;
+    let mut indices = Vec::new();
+    let mut available = allowance;
     while let Some(item) = header(input, at, limit)? {
         if at == start && &item.kind != b"ftyp" {
             return Err(unsupported("MP4 file type must come first"));
+        }
+        if &item.kind == b"moof" {
+            // Stream the first fragment on demand, starting at the header.
+            break;
         }
         at = item.body.end;
         match &item.kind {
@@ -140,7 +156,16 @@ pub(super) fn locate<R: Read + Seek>(
                 }
                 media = Some(item.body);
             }
-            b"moof" => return Err(unsupported("fragmented MP4 media")),
+            b"sidx" if tail_available => {
+                let mut index = Vec::new();
+                append(input, &mut index, at - item.body.start, available)?;
+                available -= index.len();
+                if index.is_empty() {
+                    return Err(invalid("empty MP4 segment index"));
+                }
+                indices.try_reserve(1).map_err(io::Error::other)?;
+                indices.push((at, index));
+            }
             _ => {}
         }
         if !tail_available && movie.is_some() && media.is_some() {
@@ -148,6 +173,12 @@ pub(super) fn locate<R: Read + Seek>(
         }
     }
     let metadata = movie.ok_or_else(|| return invalid("missing MP4 movie"))?;
-    let data = media.ok_or_else(|| return invalid("missing MP4 media"))?;
-    return Ok((metadata, data));
+    return Ok(Movie {
+        metadata,
+        data: media,
+        origin: start,
+        at,
+        limit,
+        indices,
+    });
 }

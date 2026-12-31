@@ -4,7 +4,7 @@ Both players use this Rust library to turn file bytes into interleaved floating-
 Playback and peak measurement use the same sample data.
 This crate forbids unsafe Rust.
 It calls safe APIs in `opus1`,
-`rusty_mp3`,
+[the adapted MP3 decoder](src/vendor/rusty-mp3-decoder/README.md),
 `rusty_vorbis` and the [adapted AAC decoder](src/vendor/rusty-aac-decoder/README.md).
 Those dependencies contain internal unsafe code for initialization or CPU-specific vector instructions.
 [The migration decision](../../music-player/design/decisions.md) sets the scope.
@@ -41,6 +41,9 @@ service or installed media program.
   while Ogg and Matroska use little-endian fields.
 - [MP3](src/mp3.rs) reads Layer III frames and trims gapless delay and padding.
   A seek rebuilds the preceding compressed data and filter history before presenting samples.
+  The ARM synthesis transform groups four sets of frequency coefficients.
+  Its tests compare the result with the direct sum on identical samples.
+  Run `pants --no-pantsd export-codegen //package/audio-decode/core-rust:test.mp3` for the imported tests.
 - [Ogg Vorbis](src/ogg_vorbis.rs) handles page continuations and seeks with one predecessor packet.
 - [Apple Lossless](src/alac.rs) reconstructs each MP4 packet from its own predictor state.
 - [AAC-LC, HE-AAC and HE-AAC v2](src/aac.rs) consume raw packets and configuration from MP4 or Matroska.

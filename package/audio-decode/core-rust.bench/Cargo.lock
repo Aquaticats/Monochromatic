@@ -76,7 +76,7 @@ dependencies = [
  "opus1",
  "oxideav-opus",
  "rusty-aac-decoder",
- "rusty_mp3",
+ "rusty-mp3-decoder",
  "rusty_vorbis",
 ]
 
@@ -226,16 +226,14 @@ name = "rusty-aac-decoder"
 version = "2.3.1"
 
 [[package]]
+name = "rusty-mp3-decoder"
+version = "1.9.0"
+
+[[package]]
 name = "rusty_aac"
 version = "2.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ad17919c00d7ccf33302170fb417709c4090fd76d4c9e842a94043ca371aa33e"
-
-[[package]]
-name = "rusty_mp3"
-version = "1.9.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "83cddec05cf96f4aa82045db7912f94714f5253b2a0267096d7f6755b25a36fc"
 
 [[package]]
 name = "rusty_vorbis"
