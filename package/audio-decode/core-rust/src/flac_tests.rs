@@ -231,6 +231,28 @@ fn rice_partitions_skip_warmup_only_in_the_first_partition() {
     assert_eq!(decoded, [10, 11, 9, 12].map(|n| return n as f32 / 128.0));
 }
 
+/// A predictor can consume the entire first partition in older encodings.
+/// Its Rice parameter is still present.
+/// The second partition contains two zero residuals.
+#[test]
+fn a_warmup_only_first_partition_still_consumes_its_parameter() {
+    // Fixed order two predicts a unit ramp from the two seed values.
+    let mut fields = vec![(8, 10 << 1), (8, 1), (8, 2), (2, 0), (4, 1)];
+    for parameter in [&[(4, 0)][..], &[(4, 15), (5, 3)][..]] {
+        let header = fields.len();
+        fields.extend_from_slice(parameter);
+        // Escape to zero bits per residual for the second partition.
+        fields.extend_from_slice(&[(4, 15), (5, 0)]);
+        let packet = frame(0, 4, &fields);
+        let actual = decode_frame(&packet, 8).expect("warm-up exactly fits the first partition");
+        assert_eq!(
+            actual,
+            [1, 2, 3, 4].map(|value| return value as f32 / 128.0)
+        );
+        fields.truncate(header);
+    }
+}
+
 /// One signed LPC coefficient with a shift and a Rice2 zero-width escape.
 #[test]
 fn linear_prediction_rounds_negative_values_and_handles_zero_residuals() {
@@ -337,7 +359,7 @@ fn malformed_subframes_are_rejected_before_using_their_values() {
             &[(8, 10 << 1), (16, 0), (2, 0), (4, 1)],
         ),
         (
-            "first partition has no residual after warmup",
+            "the whole block consists only of warmup",
             &[(8, 10 << 1), (16, 0), (2, 0), (4, 0), (4, 0)],
         ),
         (
@@ -392,6 +414,50 @@ fn unary_prefixes_preserve_the_next_field_at_every_alignment() {
                 slow.read(width).expect("next")
             );
             assert_eq!(fast.unread_bytes(), slow.unread_bytes());
+        }
+    }
+}
+
+/// A pair that crosses the end of a loaded word must leave its second code intact.
+/// Compare at every starting bit with the scalar unary and remainder readers.
+#[test]
+fn wide_rice_pairs_and_odd_tails_stop_at_the_same_bit_as_single_codes() {
+    use super::bits::Bits;
+
+    // A rising byte sequence covers long and short quotients.
+    // The run of set bits supplies dense pairs with no unary prefix.
+    let mut bytes: Vec<_> = (u8::MIN..=u8::MAX).collect();
+    bytes.extend([u8::MAX; u8::MAX as usize]);
+    for offset in 0..u8::BITS as u8 {
+        // Include the single-code widths at either edge of the paired path.
+        for width in 15..=25 {
+            let mut input = Bits::new(&bytes);
+            let mut single = Bits::new(&bytes);
+            input.read(offset).expect("prefix");
+            single.read(offset).expect("prefix");
+            // The upper half of the input remains for the dense pairs and the sentinel.
+            let mut values = [0; u8::MAX as usize / 2];
+            input
+                .rice_partition(width, &mut values)
+                .expect("wide residuals");
+            for value in values {
+                let quotient = single.zeros(u32::MAX >> width).expect("unary quotient");
+                let remainder = single.read(width).expect("remainder");
+                let folded = (i64::from(quotient) << width) + remainder as i64;
+                let magnitude = folded / 2;
+                let expected = if folded % 2 == 0 {
+                    magnitude
+                } else {
+                    -magnitude - 1
+                };
+                assert_eq!(value, expected, "width {width} at offset {offset}");
+            }
+            let sentinel = u8::BITS as u8;
+            assert_eq!(
+                input.read(sentinel).expect("next"),
+                single.read(sentinel).expect("next")
+            );
+            assert_eq!(input.unread_bytes(), single.unread_bytes());
         }
     }
 }

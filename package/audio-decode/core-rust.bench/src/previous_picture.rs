@@ -107,8 +107,8 @@ fn held_picture_header_preserves_room_inputs_and_probe_cost() {
     // Embed these short, generated inputs just like the playback controls.
     let fixtures: &[(&str, &[u8])] = &[
         (
-            "stretch.webm",
-            include_bytes!("../../../music-player/desktop-app/fixture/stretch.webm"),
+            "test-pattern-with-sound.webm",
+            include_bytes!("../../../music-player/desktop-app/fixture/test-pattern-with-sound.webm"),
         ),
         (
             "first-sound.mkv",
@@ -135,7 +135,7 @@ fn held_picture_header_preserves_room_inputs_and_probe_cost() {
         let control = previous(file);
         assert_eq!(
             control.is_some(),
-            matches!(name, "stretch.webm" | "first-sound.mkv")
+            matches!(name, "test-pattern-with-sound.webm" | "first-sound.mkv")
         );
         assert_eq!(control, current(file), "{name} picture duration");
         compare_turns(

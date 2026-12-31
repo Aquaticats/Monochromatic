@@ -72,12 +72,6 @@ Known issue:
 so this recording shows the same `full` size and savings as the all-branches measurement
 ([issue 7210](https://github.com/Aquaticats/Monochromatic/issues/7210)).
 
-Known issue:
-the line that starts with `logger file sink:` is an internal notice.
-It appears in a folder with no `node_modules` in it or above it,
-and nothing is wrong when you see it
-([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
-
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 

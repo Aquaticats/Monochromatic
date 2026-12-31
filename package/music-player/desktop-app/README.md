@@ -277,6 +277,11 @@ a single watched Source Root and broad codec coverage.
    -3 dB,
    while a dedicated worker asks the cache
    and measures the file only when the cache has nothing (`src/peak_swap.rs`).
+   At most three such measurements decode at a time,
+   the playing song's and two that a skip left:
+   a worker whose song a skip left ends before opening the file when a newer song has started and no place was free,
+   and one already decoding finishes and keeps its level for the next play,
+   while the background sweep measures the songs a listener skipped at idle.
    A gain that lands after the start moves the playing level through `LateGainChange` by at most 1 dB per second;
    already-buffered samples drain at their own level.
    A seek discards the buffered audio and continues the level from the last frame heard,
@@ -1594,9 +1599,10 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
   rows in the right pane,
    each its own scroll container;
    narrow windows show one pane at a time.
-   The switch is an explicit width breakpoint,
-   because the breakpointless wrapping `FlexboxLayout` root created a Slint `Flickable` layout-info loop on Slint 1.17;
-   see `../../../doc/troubleshooting/slint-flickable-flexbox-layout-loop.md`.
+   The switch is an explicit width breakpoint.
+   Texts,
+   icons and buttons are placed by flexboxes and layouts (D214),
+   so a larger text makes its row taller by itself.
    Each scroll region except the folder picker is driven by a prominent custom scrollbar in a right-hand gutter,
    since the default std-widgets scrollbar is a near-invisible hairline.
    The folder picker has no scrollbar on either input (D125):
@@ -2082,7 +2088,9 @@ and the root is then the Fold capture baseline `#4E5E8B`.
 to name `internal-types`,
 which the package `BUILD` and the repo `.cargo/config.toml` already do.
 
-Every other colour is derived from the root in OKLCH by `src/theme_roles.rs` (math in `src/oklch.rs`):
+Every other colour is derived from the root in OKLCH by the shared [`theme-roles`](../theme-roles/README.md) crate
+(the crate's `src/lib.rs` holds the roles,
+its `src/oklch.rs` the color math):
 each role has a lightness target,
 a chroma share and a hue offset,
 converted to sRGB with chroma reduction at constant lightness and hue (a binary search,
@@ -2105,6 +2113,7 @@ except under a completely neutral root,
 where every accent is gray.
 Hover and pressed fills of the selected segment and the search match fill (D59) are OKLCH roles too;
 state layers over a surface stay alpha-only.
+
 The Rust side (`src/ui_theme.rs`) writes both schemes into `Theme.dark-roles` and `Theme.light-roles` at startup and
 again whenever the accent changes;
 the light or dark choice stays inside Slint.
@@ -2151,6 +2160,14 @@ shared with Android.
 `src/settings_layout.rs` holds the layout numbers as pure functions,
 and the window tests compare the real layout with them.
 
+The template parser,
+evaluator,
+typing help,
+plain mistake sentences,
+parsed-template cache and measure text live in the shared [`row-templates`](../row-templates/README.md) crate;
+the desktop app keeps its editor state,
+preview and window glue.
+
 The Preview rows and the Fields list are real tracks of the open library (D90,
 D95):
 the first two tracks that sit in a folder,
@@ -2171,7 +2188,10 @@ From 600 px Settings is two panes.
 The list pane takes the default split ratio 0.3636 of the window width,
 rounded to a pixel,
 and the editor pane takes the rest,
-with only the ordinary 16 px insets (a desktop has no crease).
+with only the ordinary 16 px insets.
+A PC can have a screen that folds,
+but no desktop system tells the player where the fold is yet;
+the player is to keep its text out of the fold as soon as one does (D210).
 The left pane is the list above,
 and the right pane shows the selected row's editor in place,
 so selecting never navigates and nothing moves:
@@ -2383,16 +2403,18 @@ and the shutdown save keeps the sizes.
 `src/text_size.rs` holds the limits,
 the defaults,
 the step rule and the summary text.
-`ui/text_size.slint` holds the `TextSize` global that the five text sites read:
+`ui/text_size.slint` holds the base `TextSize` values that the four texts read through the system text scale table `Sp`
+(`ui/sp.slint`):
 `ui/bars.slint` for the two pane titles,
-`ui/folders.slint` for the heading letter,
-the folder names and their hidden width probe,
+`ui/folders.slint` for the heading letter and the folder names,
 and `ui/tracks.slint` for the track titles.
+The Rust side writes the table from one factor in `src/text_scale.rs` and `src/ui_text_scale.rs`,
+and measures the folder names at the same scaled size (`src/ui_picker.rs`).
 `src/ui_text_size.rs` writes the global from the session and applies button and reset changes,
 and `src/ui_text_size_page.rs` opens and closes the page and applies typed numbers.
 `ui/text_size_page.slint` holds the four rows and Reset,
 and `ui/number_stepper.slint` holds the reusable stepper.
-The folder name and its width probe read the same size,
+The drawn folder name and the Rust width measurement use the same scaled size,
 so selecting a name,
 which draws it heavier,
 never re-wraps the names.
@@ -2547,9 +2569,17 @@ the specification is in `design/decisions.md`).
 The header is the canvas color,
 72 px high,
 with a 1 px `outline-variant` divider under it.
-A result row is flat on the canvas and 72 px high.
+A result row is 72 px high.
+A result that is not the playing track is flat on the canvas.
+The playing track carries the song list's mark (D36,
+D115):
+its rounded shape takes the `current-row` fill,
+clips a 4 px bar in the `primary` role to its left edge,
+and its title is bold.
 Its rounded shape (radius 21.3 px) starts 8 px before the content and ends 8 px after the end inset,
-and bounds the hover and pressed layer,
+and bounds and clips the fill,
+the bar,
+the hover and pressed layer,
 the keyboard ring pair and the pointer target.
 The glyph sits in a 40 px `secondary-container` circle in the 48 px slot,
 so the circle,
@@ -2673,8 +2703,8 @@ The queue itself takes its names and page index from one pass each:
 ### The window projection
 
 `ScreenState` keeps the names as one shared list and a page index (`page_index.rs`) built once per queue generation.
-A projection reads only the selected page,
-looks up measures only for that page,
+A projection reads only the selected page and the playing track's own folder,
+looks up measures only for that page and for the playing track,
 and shares names instead of cloning them.
 The paths and the names of a new list are the ones the engine and `QueueNames` made,
 shared and not copied,
@@ -2995,6 +3025,20 @@ and is told apart from the page by a 1 px `outline-variant` outline.
 Every control the keyboard lands on is the element a screen reader hears,
 with its role,
 its name and its state.
+Drawn text inside a row or control adds no accessible name of its own:
+a track row's title and second line,
+a Settings row's title and line,
+the Open folder label,
+the folder pane's names and letters,
+the menu labels,
+shortcuts and inline values,
+and the deck's clocks add none,
+so a screen reader walking the window piece by piece meets them once,
+in the element that says them.
+The titles of the two panes,
+the name and the number of songs of a subfolder,
+the line under the song's title and the lines of the license notices keep their own words,
+because nothing else says them there.
 In the track list and the folder names the keyboard sits on the list,
 and the list hands the focus to the drawn row that has the ring (D197).
 A row of the track list,
@@ -3192,9 +3236,13 @@ Korean and traditional rows stayed pixel-identical to version 0.2.1-alpha.6,
 and the startup log named the added families;
 see [the audit record](../../../doc/audit/music-player-chinese-song-names-seen-on-windows-with-the-mend-2026-12-28.md)).
 Inter is licensed under the SIL Open Font License 1.1 (`LICENSES/OFL-1.1.txt`).
-Text sizes are the logical pixel sizes in `ui/theme.slint`,
+Text sizes are the logical pixel sizes at 100 percent in `ui/theme.slint`,
 and main text is 16px.
 The four sizes a person can change are in `ui/text_size.slint`.
+Every one of them is drawn through the system text scale table `Sp.of` in `ui/sp.slint`,
+which follows Android's non-linear font scale from one factor (`src/text_scale.rs`).
+At 100 percent the table is the identity,
+so no pixel changes.
 No other file types a font size in (D161).
 The template editor's template field,
 help signature and field insert column take the window's own font,
@@ -3304,6 +3352,35 @@ Slint 1.19.1 would on its own drop every animation on Windows while "Animation e
 the small ones too.
 The player keeps Slint's preference at "no preference" ([`src/system_motion.rs`](src/system_motion.rs)),
 so lists also glide after a flick on Windows as they do on Linux and macOS.
+
+## System text size
+
+[`src/system_text_scale.rs`](src/system_text_scale.rs) answers the system's text size as one factor
+and tells the caller of its next change.
+On Linux [`src/system_text_scale_from_the_linux_portal.rs`](src/system_text_scale_from_the_linux_portal.rs)
+reads the desktop settings portal and always multiplies both settings:
+
+- GNOME's `org.gnome.desktop.interface` `text-scaling-factor`.
+- KDE's General font size (`org.kde.kdeglobals.General` `font`),
+  divided by its default of 10 pt.
+  The owner chose this on 2026-12-31:
+  "Count KDE's font size" and
+  "Font 10 = 100%,
+  12 = 120%,
+  15 = 150%.
+  The player grows like the other KDE apps."
+
+Both are read because KDE answers GNOME's key with 1,
+and the two factors multiply.
+A missing setting,
+no portal,
+or a KDE font size that is missing,
+zero or nonsense counts as 100%.
+Every factor stays inside the 0.25 to 5 font scale Android's SettingsProvider accepts,
+so a decimal,
+zero or huge KDE font size never reaches Google's table out of bounds.
+Windows and macOS stay at 100% for now.
+Each answer logs its `factor` and the setting it came from.
 
 ## How the heading fits
 
@@ -3638,6 +3715,17 @@ or "everything" when it lost events (an overflow of the kernel queue,
 an error),
 after each registration,
 and when a folder is opened.
+A watch the system refused is logged by the watcher and reports nothing.
+Once a walk ends the player asks the watcher whether it was refused (`was_refused()`),
+and one lasting notification says so when it was;
+a later walk that finds the watch standing takes it back (`src/controller_watch_refused.rs`).
+When the window gets the focus while the watch is refused,
+the player registers the watch again and walks the folder again,
+at most once a minute,
+and not before ten times as long as the last walk took:
+a walk of 1,000,000 files costs 10.6 s warm and 55 s cold,
+as measured under "The window projection" here,
+and the system refuses a watch above all for folders of that size.
 Reads of a watched folder are not changes.
 A refresh costs what changed,
 not the size of the library:
@@ -3759,6 +3847,15 @@ playback stops,
 the elapsed time resets,
 a desktop notification "Track removed" names the file,
 and the view moves to the neighboring folder if the folder on screen is gone.
+When Undo puts back the song that was playing or chosen when it moved to the trash,
+the song is chosen again at the second where it stopped and waits paused:
+the line under the title,
+the seek bar and the marked row show it,
+and Play goes on from that second.
+When Undo brings the file back under another name,
+the row under the new name is chosen.
+Undo of any other song leaves the chosen song and the music as they are,
+and when the file cannot be put back nothing about the chosen song changes.
 The menu,
 the messages and Undo call the trash what the system calls it:
 "trash" on Linux,
@@ -3804,6 +3901,8 @@ so it does not break through Do Not Disturb.
   lasts until the rows on screen are measured.
 - "Folder not there":
   lasts until the folder is back or another one is opened.
+- "New songs may not appear right away":
+  lasts until a later walk finds the watch standing or another folder is opened.
 
 A single event is posted with the server's expiry and left for the person to clear:
 "Track removed" and "The last track couldn't be reopened".
@@ -4010,7 +4109,8 @@ chose:
 its glyph,
 its dismiss icon and the dismiss control's hover and pressed layer,
 and `Theme.inverse-primary` for the `Undo` label and the `Undo` control's hover and pressed layer.
-`ui/theme.slint` builds the three out of roles `src/theme_roles.rs` already derives
+`ui/theme.slint` builds the three out of roles the shared
+[`theme-roles`](../theme-roles/README.md) crate already derives
 (the scheme's on-surface,
 the scheme's canvas and the other scheme's primary,
 which is how the Android theme maps them),
@@ -4018,7 +4118,8 @@ so no colour is derived for the pill alone and the baseline literals stay the on
 `the_literals_in_theme_slint_equal_the_baseline_derivation` keeps equal.
 
 The error message keeps `Theme.error-container` and `Theme.on-error-container` (D83).
-Its text and its `Undo` label hold the AA floor `src/theme_roles_tests.rs` already holds every other text pair to,
+Its text and its `Undo` label hold the AA floor the shared crate's
+`src/theme_roles_tests.rs` already holds every other text pair to,
 at rest and under the hover and pressed layers,
 for every accent it sweeps.
 The pressed layer is why the `Undo` control's layer takes the label's colour:

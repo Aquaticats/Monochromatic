@@ -25,7 +25,7 @@ The fresh source archive (`../audit/depot-included-allowance-2026-10-18.sources.
 adds the unauthenticated pricing HTML and rendered text at `2026-10-18T12:23:28.074Z`,
 current deployed deciding Markdown,
 and the public schema inspection.
-The [machine-readable reconciliation](../audit/depot-included-allowance-2026-10-18.evidence.json)
+The machine-readable reconciliation (removed file `depot-included-allowance-2026-10-18.evidence.json`)
 provides exact members,
 selectors,
 source hashes and arithmetic boundaries.

@@ -8,9 +8,9 @@
 ## Review boundary
 
 This review independently decodes the original archive bundles for
-[`job-policy-history`](depot-job-policy-history-2026-10-18.evidence.json),
-[`process-timeouts`](depot-process-timeouts-2026-10-18.evidence.json)
-and [`mvm-kvm`](depot-mvm-kvm-2026-10-18.evidence.json).
+`job-policy-history` (removed file `depot-job-policy-history-2026-10-18.evidence.json`),
+`process-timeouts` (removed file `depot-process-timeouts-2026-10-18.evidence.json`)
+and `mvm-kvm` (removed file `depot-mvm-kvm-2026-10-18.evidence.json`).
 It also checks the combined-product pricing arithmetic and the coordinator's
 [`expanded CI report`](../planning/depot-expanded-ci-evaluation.md).
 The review excludes this reviewer's own Rust execution claims.
@@ -222,7 +222,7 @@ None of these facts repairs the separate payload-access gap in the original cons
 
 ## Independent pricing recomputation
 
-The reviewed [`combined model`](depot-combined-product-pricing-2026-10-18.evidence.json)
+The reviewed `combined model` (removed file `depot-combined-product-pricing-2026-10-18.evidence.json`)
 has SHA-256 `933fa5192300d380bd01ba456709de4406ce2af7733579a937f4ff6e59d29b1d`.
 Fresh unauthenticated requests at `2026-10-18T13:03:23Z` to `13:03:24Z` fetched [pricing](https://depot.dev/pricing),
 [native CI overview](https://depot.dev/docs/ci/overview.md)
@@ -303,17 +303,17 @@ The original compressed archive hashes were rechecked unchanged after the coordi
 
 The coordinator assigned and this reviewer completed checks of these additional published cohorts:
 
-- `depot-service-containers-2026-10-18.evidence.json` and its ten original ZIPs:
+- `depot-service-containers-2026-10-18.evidence.json` (removed) and its ten original ZIPs:
   original bytes,
   CRC/member hashes,
   consumer/source identity,
   actual Node/Git versus base-image runtime and credential privacy.
-- `depot-runtime-pr-2026-10-18.evidence.json` and its eleven original ZIPs:
+- `depot-runtime-pr-2026-10-18.evidence.json` (removed) and its eleven original ZIPs:
   original bytes,
   CRC/member hashes,
   PR App/source/merge identities,
   disposable-resource cleanup and credential privacy.
-- `depot-container-prerequisites-2026-10-18.evidence.json` and its source bundle:
+- `depot-container-prerequisites-2026-10-18.evidence.json` (removed) and its source bundle:
   prerequisite evidence and the pinned checkout-source reasoning.
   No generic REST-stall cause is presumed.
 
@@ -504,7 +504,7 @@ The two additional archive bundles and prerequisite source bundle still reproduc
 ## Actual guest-transformation review
 
 The new three-ZIP cohort is published at `c65e3b8eeb0f1bc0e06bf555048b85635ec59202`
-in `depot-mvm-guest-files-2026-10-18.evidence.json` and its linked original bundle.
+in `depot-mvm-guest-files-2026-10-18.evidence.json` (removed) and its linked original bundle.
 The independent review passed for its original ZIP bytes,
 strict base64 decoding,
 CRC,
@@ -581,7 +581,7 @@ its graph worktree will not be edited.
 
 The expanded graph local queue is complete.
 The [source-guard/cancellation troubleshooting record](../troubleshooting/depot-expanded-graph-source-guard-cancellation.md)
-and [independent receipt](depot-expanded-graph-preflight-2026-10-18.evidence.json)
+and independent receipt (removed file `depot-expanded-graph-preflight-2026-10-18.evidence.json`)
 retain original defects and corrected `234ccc92` controls.
 The browser-image omission claim was retracted after complete plan enumeration.
 Fresh anonymous selected-tool installation passed;

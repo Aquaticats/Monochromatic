@@ -90,7 +90,7 @@ cloud allocation,
 or remote-cache acceptance is part of this fixture.
 The raw receipt and deciding source are preserved as `depot-cargo-wrapper-boundary.json`
 inside the compressed sources linked by the
-[BuildKit research receipt](../audit/depot-buildkit-platform-campaign-2026-10-18.evidence.json).
+BuildKit research receipt (removed file `depot-buildkit-platform-campaign-2026-10-18.evidence.json`).
 The native sccache workload and real BuildKit Cargo mounts have separate receipts.
 
 ## Verified correction

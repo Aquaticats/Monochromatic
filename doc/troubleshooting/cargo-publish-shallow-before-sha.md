@@ -348,7 +348,7 @@ it completed successfully.
 The preparation record at `2026-10-16T02:26:38.274Z`,
 from preparation attempt `5947wjvb9c` in Depot run `tg907s5kfs`
 (recorded under `developmentObservations.preparation` in
-[`doc/audit/depot-complete-ci-accounting-2026-10-16.evidence.json`](../audit/depot-complete-ci-accounting-2026-10-16.evidence.json)),
+`doc/audit/depot-complete-ci-accounting-2026-10-16.evidence.json` (removed)),
 reports matching hashes for all four immutable inputs,
 `elapsedMs: 22986`,
 and `checksExecuted: false`.

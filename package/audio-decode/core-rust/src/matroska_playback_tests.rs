@@ -275,3 +275,7 @@ fn rejected_indexed_aac_seek_keeps_the_decoder_and_primed_audio() {
     visible.store(file.len(), Ordering::Relaxed);
     assert_eq!(rest(&mut held), rest(&mut reference));
 }
+
+/// Rewrap the synthetic Vorbis packets with independent Matroska timing.
+#[path = "matroska_vorbis_clock_tests.rs"]
+mod vorbis_clock;

@@ -847,6 +847,64 @@ fn first_field_row_top(app: &AppWindow) -> f32 {
     return box_of(&elements(app, "TemplateEditor::field-touch")[0]).1;
 }
 
+/// What:
+/// `the_editor_reports_the_mistake_the_shared_row_templates_crate_reports` checks that the mistake sentence the
+/// template editor shows while a listener types is the one the shared `row-templates` crate writes.
+/// Why:
+/// the parser and its mistake sentences move out of the desktop app into the crate,
+/// so the typing feedback must keep matching the crate's answer.
+#[test]
+fn the_editor_reports_the_mistake_the_shared_row_templates_crate_reports() {
+    let (app, _host) = fresh_window_at(443.0, 900.0);
+    crate::ui_settings::open_settings(&app);
+    app.invoke_settings_open_template(0);
+    advance(200);
+    // What: `template` is a half-typed unknown field a listener meets while fixing a template.
+    // Why: the window must show the crate's plain sentence for it.
+    let template = "$mi(nope)$";
+    app.invoke_editor_text_edited(
+        template.into(),
+        template.len() as i32,
+        template.len() as i32,
+    );
+    advance(32);
+    // What: `shown` lists the mistake lines the real editor page draws.
+    // Why: a listener reads these lines under the template field.
+    let shown: Vec<String> = app
+        .get_editor_mistakes()
+        .iter()
+        .map(|line| return line.to_string())
+        .collect();
+    // What: `fields` is a stand-in track's template fields.
+    // Why: the template's refusal does not depend on a track, but evaluation needs one.
+    let fields = row_templates::template_model::TrackFields {
+        title: "Track title".to_string(),
+        file: "File name".to_string(),
+        ext: "flac".to_string(),
+        folder: "Folder".to_string(),
+        path: "Folder/File name.flac".to_string(),
+        len: Some(200.0),
+        peak: Some("\u{2212}1.0 dBTP".to_string()),
+    };
+    // What: `errors` are the crate's own mistakes for the typed template.
+    // Why: the expected sentences come from the crate, not from copied wording.
+    let errors = match row_templates::template_eval::evaluate_template(
+        template,
+        &fields,
+        &row_templates::template_model::track_template_fields(),
+    ) {
+        row_templates::template_model::TemplateResult::Refused(errors) => errors,
+        row_templates::template_model::TemplateResult::Shown(_) => {
+            panic!("the unknown field must be refused")
+        }
+    };
+    let expected = row_templates::template_plain::plain_lines(template, &errors);
+    assert_eq!(
+        shown, expected,
+        "the editor page shows the crate's mistake lines"
+    );
+}
+
 #[test]
 fn typing_an_invalid_template_moves_neither_the_field_nor_the_field_list() {
     let (app, _host) = fresh_window_at(443.0, 900.0);

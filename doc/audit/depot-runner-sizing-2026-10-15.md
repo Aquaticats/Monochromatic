@@ -15,7 +15,7 @@ Keeping Cargo at four jobs on the 16-CPU runner averaged 476.6 seconds,
 so increasing compilation concurrency matters substantially.
 All configurations passed all ten runtime assertions.
 [Main execution](https://github.com/Aquaticats/Monochromatic/actions/runs/38822116503),
-[main evidence](depot-runner-sizing-2026-10-15.38822116503.evidence.json)
+main evidence (removed file `depot-runner-sizing-2026-10-15.38822116503.evidence.json`)
 
 My recommendation is 16 CPUs and 16 jobs for cold builds that determine completion.
 Eight CPUs and eight jobs are a reasonable source-rebuild choice when dependencies are cached.
@@ -25,8 +25,8 @@ For the separate container product,
 use 16 Cargo jobs on the existing default builder before considering a hardware or plan upgrade.
 These are recommendations from the trial,
 not production configuration changes.
-[Large-runner evidence](depot-runner-sizing-2026-10-15.38822116510.evidence.json),
-[container evidence](depot-container-concurrency-2026-10-15.evidence.json)
+Large-runner evidence (removed file `depot-runner-sizing-2026-10-15.38822116510.evidence.json`),
+container evidence (removed file `depot-container-concurrency-2026-10-15.evidence.json`)
 
 ## Measurement method
 
@@ -70,7 +70,7 @@ The 32-CPU jobs reported `AMD EPYC 9R45`;
 the 64-CPU jobs reported `Intel(R) Xeon(R) 6975P-C`.
 Consequently,
 the allocation results cannot isolate core count from processor and host differences.
-[Large-runner evidence](depot-runner-sizing-2026-10-15.38822116510.evidence.json)
+Large-runner evidence (removed file `depot-runner-sizing-2026-10-15.38822116510.evidence.json`)
 
 ## Measured runner results
 
@@ -82,8 +82,8 @@ The linked evidence contains every sample,
 unchanged repetition,
 hardware probe,
 and job interval.
-[Main evidence](depot-runner-sizing-2026-10-15.38822116503.evidence.json),
-[large-runner evidence](depot-runner-sizing-2026-10-15.38822116510.evidence.json)
+Main evidence (removed file `depot-runner-sizing-2026-10-15.38822116503.evidence.json`),
+large-runner evidence (removed file `depot-runner-sizing-2026-10-15.38822116510.evidence.json`)
 
 - Four CPUs/four jobs:
   cold 526.7 seconds,
@@ -133,8 +133,8 @@ At sixteen CPUs,
 increasing jobs from four to sixteen saved 230.0 seconds cold and 80.8 seconds for the source rebuild.
 The unchanged baseline repeats across the full matrix took 0.759 to 1.618 seconds;
 they do not justify larger allocations.
-[Main evidence](depot-runner-sizing-2026-10-15.38822116503.evidence.json),
-[large-runner evidence](depot-runner-sizing-2026-10-15.38822116510.evidence.json)
+Main evidence (removed file `depot-runner-sizing-2026-10-15.38822116503.evidence.json`),
+large-runner evidence (removed file `depot-runner-sizing-2026-10-15.38822116510.evidence.json`)
 
 ## Cost and allocation recommendation
 
@@ -181,8 +181,8 @@ Eight beats thirty-two because the additional 108.5-second saving does not repay
 Thirty-two beats four because its 314.8-second saving outweighs USD $0.234 extra compute.
 Four beats sixty-four because the latter's 203.3-second saving does not repay USD $0.930 extra compute.
 The intermediate job-count variants do not beat `16/16` in the complete cold ranking.
-[Calculated costs and raw samples](depot-runner-sizing-2026-10-15.38822116503.evidence.json),
-[larger allocation costs](depot-runner-sizing-2026-10-15.38822116510.evidence.json)
+Calculated costs and raw samples (removed file `depot-runner-sizing-2026-10-15.38822116503.evidence.json`),
+larger allocation costs (removed file `depot-runner-sizing-2026-10-15.38822116510.evidence.json`)
 
 For the source rebuild,
 `8/8` has the lowest point estimate:
@@ -195,8 +195,8 @@ Neither thirty-two nor sixty-four improves the combined estimate.
 When Linux does not determine completion,
 omit its elapsed-time value from the calculation;
 four CPUs have the lowest measured compute cost for these builds.
-[Main evidence](depot-runner-sizing-2026-10-15.38822116503.evidence.json),
-[large-runner evidence](depot-runner-sizing-2026-10-15.38822116510.evidence.json)
+Main evidence (removed file `depot-runner-sizing-2026-10-15.38822116503.evidence.json`),
+large-runner evidence (removed file `depot-runner-sizing-2026-10-15.38822116510.evidence.json`)
 
 ## Container product distinction
 
@@ -221,7 +221,7 @@ Unchanged repetitions took 22.297 to 37.654 seconds including local export.
 All six runtime checks passed.
 [First cold build](https://depot.dev/orgs/l4zncjjbj5/projects/72lp3rlfvw/builds/5s3508wm66),
 [second cold build](https://depot.dev/orgs/l4zncjjbj5/projects/72lp3rlfvw/builds/8m5xhj3pb9),
-[complete container evidence](depot-container-concurrency-2026-10-15.evidence.json)
+complete container evidence (removed file `depot-container-concurrency-2026-10-15.evidence.json`)
 
 The original four-job cold observation took 468 seconds,
 201 seconds more than this new mean.
@@ -232,7 +232,7 @@ This probe covers cold and unchanged inputs;
 the runner matrix separately verifies repeated source changes.
 It supports using the existing builder before paying for a larger container allocation.
 [Initial trial](depot-trial-2026-10-15.md),
-[container evidence](depot-container-concurrency-2026-10-15.evidence.json)
+container evidence (removed file `depot-container-concurrency-2026-10-15.evidence.json`)
 
 ## Completion and limits
 

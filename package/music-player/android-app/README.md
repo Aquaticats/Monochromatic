@@ -605,7 +605,11 @@ a refused write and a full card to distinct `io::ErrorKind` values
 `PermissionDenied`,
 `StorageFull`).
 The app's own folder `music-folder-library` holds the notes and installation writer number
-and is excluded from backup and device transfer in both `backup_rules.xml` and `data_extraction_rules.xml`.
+and stays off a new phone:
+both `backup_rules.xml` and `data_extraction_rules.xml` include only the settings preference file `settings.xml`,
+so the opened folder,
+the saved song and its place,
+caches and the ledger are not copied.
 
 ## The kept list of a folder of another provider
 
@@ -882,7 +886,10 @@ They cover the Compose call sites that no pure function can reach:
   the keyboard ring sits just inside the rounded row (outer ring at the edge,
   near ring inside it,
   corner bare),
-  and the row clips its indication to the rounded shape.
+  the row clips its indication to the rounded shape,
+  and the result of the playing song has the track list's current-row fill on its rounded shape,
+  a 4 dp `primary` bar along that shape's start edge cut by its corners,
+  and a bold title while the other rows stay flat and plain.
   The window insets are dispatched to the composition root with `ViewCompat.dispatchApplyWindowInsets`,
   and keyboard focus needs `InputModeManager.requestInputMode(InputMode.Keyboard)` first,
   because a Compose test starts in touch mode,
@@ -903,6 +910,9 @@ They cover the Compose call sites that no pure function can reach:
   the end side ends at one x under an end clearance,
   the playing row's fill begins at root pixel 0 and its keyboard ring (outer ring at pixel 0,
   near ring inside it) keeps at least 8 dp from the text,
+  the playing row carries a 4 dp accent bar 8 dp left of its title on the cover,
+  beside the crease and at 200% text,
+  no other row and no heading carries one,
   and the
   template editor's first field row starts its text under the `Fields` heading with and without the crease inset.
 
@@ -1330,7 +1340,7 @@ Use durable decisions for architecture and maintenance context:
 
 Invert theme starts off.
 Turn it on to use the light palette while the system is dark and the dark palette while it is light.
-The player remembers the switch in its session preferences and follows subsequent system changes.
+The player remembers the switch in its settings preferences and follows subsequent system changes.
 Text stays at the system size.
 
 ## Volume in Settings
@@ -1354,7 +1364,7 @@ The arrow keys move by one percentage and Page Up and Page Down by ten,
 counted in percentages and not in places on the bar,
 so they leave both ends as well.
 The change is heard while the slider moves through a ramp only long enough not to click,
-and the percentage is written to the session preferences under `app_volume_percent` when the drag ends.
+and the percentage is written to the settings preferences under `app_volume_percent` when the drag ends.
 A kept value that is missing or unreadable counts as 100%,
 a value below zero counts as 100%,
 and a value over 100 counts as 100.
@@ -1397,7 +1407,7 @@ and an empty field keeps the old value.
 While Automatic holds,
 the number shows Automatic's size,
 and touching a button or typing chooses a size.
-The choice is stored in the session preferences,
+The choice is stored in the settings preferences,
 where a missing or unreadable value reads as Automatic,
 and is applied once at start and at each change through `applyTrackLevelMemoryLimit` in
 [`TrackLevelMemoryLimitApplier.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackLevelMemoryLimitApplier.kt).
@@ -1511,7 +1521,7 @@ Every role is then derived from the root in OKLCH by
 [`core/ThemeRoles.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/ThemeRoles.kt),
 using the one OKLCH implementation in
 [`core/OklchColor.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/OklchColor.kt).
-Both are ports of the desktop's `oklch.rs` and `theme_roles.rs`,
+Both are ports of the shared [`theme-roles`](../theme-roles/README.md) crate's `src/oklch.rs` and `src/lib.rs`,
 and `app/src/test/resources/theme-roles-vector.txt` (written by the Rust code,
 with its source hashes in the header) proves that the same root gives the same sRGB roles in Kotlin and Rust.
 [`PlayerTheme.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PlayerTheme.kt) maps the roles onto every
@@ -1559,9 +1569,11 @@ after it,
 and backgrounds and containers still span the band.
 A window with no crease keeps the ordinary insets.
 Beside the crease only text dodges it (D130):
-a track row's box (the current row's fill,
+a track row's box (the current row's fill and 4 dp accent bar,
 the state layers and the ring) spans the pane from edge to edge,
-and its text starts in the column of the subfolder headings and the title bar
+and its text starts in the column of the subfolder headings and the title bar;
+the bar sits 8 dp left of the text,
+so it stays clear of the text at every width and text size
 ([`core/TrackRowGeometry.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/TrackRowGeometry.kt)).
 
 The same split carries the tabletop band.
@@ -2623,7 +2635,7 @@ A Search result for a track follows the same rule (D127):
 through `activateRow`,
 so it also starts with the setting on) and toggles with `togglePlay` for the current one;
 `wiring/PlayerHostWiringTest` taps a result through the real host.
-The setting is stored by `SessionStore` in the `session` preferences under `auto_play_on_select`,
+The setting is stored by `SessionStore` in the `settings` preferences under `auto_play_on_select`,
 outside `Session`
 (a missing key is on,
 D133),
@@ -2840,9 +2852,10 @@ on its own low-importance channel `analysis-failure`,
 and tapping it opens the app.
 When it cannot be posted (the notification permission is denied,
 notifications or the channel are off,
-or the post fails) nothing is shown in the app:
-one warning without file names goes to the log,
-and the file keeps no row mark.
+or the post fails) no notification is shown:
+one warning without file names goes to the log.
+The failed file's row still says "Can't be played" in its second line,
+as on the desktop (D122).
 The tap-time message `Could not play <file>` stays in the app.
 The measures that the open page shows are read again when the analysis measured their tracks (`MeasureInvalidation`).
 
@@ -2907,11 +2920,21 @@ the geometry is in
 The status strip,
 the header and the results are the canvas color (pure white or pure black),
 with a 1 dp `outlineVariant` divider under the 72 dp header.
-A result row is flat on the canvas with a 40 dp `secondaryContainer` circle holding its 24 dp glyph,
+A result row that is not the current track is flat on the canvas with a 40 dp `secondaryContainer` circle holding its
+24 dp glyph,
 centered in the same 48 dp slot as Back (D58),
 and a rounded 21.3 dp shape that starts 8 dp before the content
-and carries the press indication and the keyboard ring just inside its edge (D117,
+and carries the fill,
+the press indication and the keyboard ring just inside its edge (D117,
 D120).
+The result of the current track carries the track list's mark (D36):
+the playing-row fill (`surfaceContainerLow`) on its rounded shape,
+a 4 dp `primary` bar on the shape's start edge cut by its corners,
+drawn by
+[`PlayingRowBar.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PlayingRowBar.kt),
+and a bold title.
+Its activation pauses or resumes the music (D73,
+D127).
 The empty and no-result states put a 32 dp magnifier in a 72 dp `secondaryContainer` circle
 above a `titleMedium` title at weight 500.
 They start 72 dp under the divider on both panels,

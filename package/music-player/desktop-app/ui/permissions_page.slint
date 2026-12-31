@@ -5,6 +5,7 @@
 import { Theme } from "theme.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, FocusStop, FocusRing, Keys } from "focus.slint";
+import { Tip } from "tip.slint";
 
 // The header (the Back target when not embedded and the page title) and, where the system has one, the notification row.
 export component PermissionsPage inherits Rectangle {
@@ -77,7 +78,9 @@ export component PermissionsPage inherits Rectangle {
                     root.back();
                 }
                 Tooltip {
-                    text: @markdown("Back (\{Keys.texts.back})");
+                    Tip {
+                        text: "Back (\{Keys.texts.back})";
+                    }
                 }
             }
             // The page's only control, so it takes the keyboard when the narrow page appears: Enter and Space go back, and
@@ -153,20 +156,24 @@ export component PermissionsPage inherits Rectangle {
             padding-top: 12px;
             padding-bottom: 12px;
             spacing: 4px;
+            // The notification row's button already speaks its title, explanation and status.
             Text {
                 text: "Notifications";
+                accessible-role: none;
                 font-size: Theme.body-large;
                 color: Theme.on-surface;
                 wrap: word-wrap;
             }
             Text {
                 text: root.notifications-explanation;
+                accessible-role: none;
                 font-size: Theme.body-medium;
                 color: Theme.on-surface-variant;
                 wrap: word-wrap;
             }
             Text {
                 text: root.notifications-status;
+                accessible-role: none;
                 font-size: Theme.body-medium;
                 font-weight: 700;
                 color: Theme.on-surface;

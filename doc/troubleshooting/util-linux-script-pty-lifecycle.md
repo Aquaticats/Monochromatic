@@ -8,7 +8,7 @@ Closing the input pipe does not establish that its remote interactive shell exit
 or that terminating the wrapper reaped its child.
 
 This finding concerns our proposed native Depot CLI debugging bridge.
-The [sealed source and local-control receipt][receipt] qualifies the local PTY and its cleanup.
+The sealed source and local-control receipt (removed file `depot-native-ssh-acceptance-2026-10-18.evidence.json`) qualifies the local PTY and its cleanup.
 It does not qualify a Depot SSH session.
 No upstream failure was reproduced.
 The initially incomplete timeout supervision was our controller defect.
@@ -216,5 +216,4 @@ Read-only searches of upstream issues and pull requests for `script child SIGTER
 That narrow search is not a claim that no related history exists.
 The upstream-fault gate already fails.
 
-[receipt]: ../audit/depot-native-ssh-acceptance-2026-10-18.evidence.json
 [upstream]: https://github.com/util-linux/util-linux

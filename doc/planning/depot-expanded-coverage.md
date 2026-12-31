@@ -196,7 +196,7 @@ The discovery check must compare matching test files with the selected configura
   the original tests passed 14 cases and failed two storage-context cases without skips.
   A test-only context experiment passed all 16 cases;
   the original failure remains recorded and no production test change is implied.
-  [Device evidence](../audit/depot-android-device-2026-10-15.evidence.json)
+  Device evidence (removed file `depot-android-device-2026-10-15.evidence.json`)
 
 ### Android device behavior
 
@@ -229,7 +229,7 @@ The discovery check must compare matching test files with the selected configura
   With indexed audio fixtures the original suite had 14 passes and two storage-context failures;
   a test-only context experiment passed all 16 cases without skips.
   The original failures and artifact hashes remain in the
-  [device evidence](../audit/depot-android-device-2026-10-15.evidence.json).
+  device evidence (removed file `depot-android-device-2026-10-15.evidence.json`).
   Existing classes are `NativeBridgeTest`,
   `SessionStoreTest`,
   `PeakSweepWorkerTest`,
@@ -312,7 +312,7 @@ The discovery check must compare matching test files with the selected configura
   The full job took 410 seconds,
   including setup and builds.
   The correction is trial-only;
-  [recovery evidence](../audit/depot-desktop-recovery-2026-10-15.evidence.json) preserves the original boundary.
+  recovery evidence (removed file `depot-desktop-recovery-2026-10-15.evidence.json`) preserves the original boundary.
   The suite explicitly records held-modifier repeat as not injectable.
   Neither a screenshot nor passing harness unit tests proves the real interaction suite ran.
 

@@ -34,6 +34,7 @@ use slint::{
 };
 
 use crate::AppWindow;
+use crate::ui_render_support::Rendered;
 use crate::ui_screen::{
     project,
     update_state,
@@ -337,6 +338,87 @@ fn the_scrollbar_is_drawn_from_theme_roles_with_a_thumb_and_a_track() {
         frame.at(1194, 400),
         "the track is 4 px wide, not the whole grab zone"
     );
+}
+
+// What:     `the_wide_search_icon_matches_the_settings_gear_color` checks the drawn colors of the two header glyphs in
+//           both schemes. The search button stands before settings with 8 px between the 48 px targets, and each 24 px
+//           glyph is centered 12 px inside its target (bars.slint HeaderActions).
+// Why:      A grey search glyph beside the near-black gear reads as switched off; only the drawn picture says which
+//           color each glyph really got, since both share the Path type and no property names their role.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// test("wide search icon matches the gear", () => {
+//   for (const dark of [false, true]) {
+//     const { frame, onSurface } = render(1200, 800, dark);
+//     expect(solidPixels(frame, searchGlyphBox(), onSurface)).toBeGreaterThan(0);
+//     expect(solidPixels(frame, gearGlyphBox(), onSurface)).toBeGreaterThan(0);
+//   }
+// });
+// ```
+#[test]
+fn the_wide_search_icon_matches_the_settings_gear_color() {
+    // What:     `WIDE_WINDOW_PX` is a window wide enough for the unfolded two-pane layout; `TARGET_PX` the 48 px button
+    //           and `GLYPH_PX` the 24 px glyph inside it.
+    // Why:      the header geometry is fixed in bars.slint, so the test reads both glyph boxes from those numbers.
+    const WIDE_WINDOW_PX: usize = 1200;
+    const WINDOW_HEIGHT_PX: usize = 800;
+    const TARGET_PX: usize = 48;
+    const GLYPH_PX: usize = 24;
+    const END_PADDING_PX: usize = 8;
+    const GAP_PX: usize = 8;
+    const TARGET_TOP_PX: usize = 4;
+    const GLYPH_INSET_PX: usize = 12;
+    // What:     `rendered` is the real window on the software renderer with the test library loaded.
+    // Why:      only its frame gives the pixels the header draws.
+    let rendered = Rendered::new(WIDE_WINDOW_PX, WINDOW_HEIGHT_PX);
+    // What:     each loop turn checks the light scheme and then the dark one.
+    // Why:      the grey and near-black roles differ in both schemes, and a hardcoded color would pass only one.
+    for dark in [false, true] {
+        rendered.set_dark(dark);
+        // What:     `frame` is the drawn window at this scheme.
+        // Why:      the test counts exact glyph-colored pixels inside each glyph box.
+        let frame = rendered.frame();
+        // What:     `theme` reads the roles the running window uses.
+        // Why:      the gear's color is whatever the settings glyph draws, which is the on-surface role.
+        let theme = rendered.app.global::<crate::Theme>();
+        let on_surface = [
+            theme.get_on_surface().red(),
+            theme.get_on_surface().green(),
+            theme.get_on_surface().blue(),
+        ];
+        // What:     `search_left` is the left edge of the search button: before the gear, the gap and the end padding.
+        // Why:      HeaderActions places search beside settings on the wide layout.
+        let search_left = WIDE_WINDOW_PX - END_PADDING_PX - TARGET_PX - GAP_PX - TARGET_PX;
+        // What:     `gear_left` is the left edge of the settings button: before the end padding.
+        let gear_left = WIDE_WINDOW_PX - END_PADDING_PX - TARGET_PX;
+        // What:     `glyph_top` is the top edge of both 24 px glyphs inside the top 56 px band.
+        let glyph_top = TARGET_TOP_PX + GLYPH_INSET_PX;
+        // What:     `solid_pixels` counts pixels of one glyph box that exactly equal the on-surface role.
+        // Why:      anti-aliased edges blend with the canvas, but a solid stroke has exact role pixels; the outline
+        //           role has none of this color.
+        let solid_pixels = |glyph_left: usize| {
+            let mut count: usize = 0;
+            for y in glyph_top..(glyph_top + GLYPH_PX) {
+                for x in (glyph_left + GLYPH_INSET_PX)..(glyph_left + GLYPH_INSET_PX + GLYPH_PX) {
+                    if frame.at(x, y) == on_surface {
+                        count += 1;
+                    }
+                }
+            }
+            return count;
+        };
+        let gear = solid_pixels(gear_left);
+        assert!(
+            gear > 0,
+            "dark {dark}: the gear has on-surface pixels, found {gear}"
+        );
+        let search = solid_pixels(search_left);
+        assert!(
+            search > 0,
+            "dark {dark}: the search glyph is drawn in the gear's on-surface color, found {search} exact pixels"
+        );
+    }
 }
 
 /// What:

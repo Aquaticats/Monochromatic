@@ -55,12 +55,23 @@ const BODY_TOP: f32 = 73.0;
 const ROW_RADIUS: f32 = 21.3;
 /// Distance from the page edge to the content on both layouts (the caller never sets another inset).
 const CONTENT_START_X: f32 = 16.0;
+/// Height of one result row,
+/// in logical pixels.
+const ROW_HEIGHT: f32 = 72.0;
+/// Width of the playing result's bar on the row's left edge,
+/// in logical pixels (D115).
+const CURRENT_BAR_WIDTH: f32 = 4.0;
+/// Smallest difference between an ink and a background channel that still gives a useful coverage reading.
+const INK_CHANNEL_SPAN: f64 = 20.0;
+/// How much more ink a bold title must draw than a regular one of the same words.
+const BOLD_INK_RATIO: f64 = 1.05;
 
 /// What:
 /// `Colors` holds the roles of one scheme that these tests compare pixels with,
 /// as `[red, green, blue]` each.
 struct Colors {
     canvas: [u8; 3],
+    current_row: [u8; 3],
     surface_high: [u8; 3],
     outline: [u8; 3],
     outline_variant: [u8; 3],
@@ -84,6 +95,7 @@ fn colors_of(rendered: &Rendered) -> Colors {
     let theme = rendered.app.global::<crate::Theme>();
     return Colors {
         canvas: rgb(theme.get_canvas()),
+        current_row: rgb(theme.get_current_row()),
         surface_high: rgb(theme.get_surface_high()),
         outline: rgb(theme.get_outline()),
         outline_variant: rgb(theme.get_outline_variant()),
@@ -122,6 +134,45 @@ fn segment(
 }
 
 /// What:
+/// `ink_coverage` sums an estimated drawn-text coverage of the pixels in a box.
+/// Why:
+/// bold strokes cover more pixels than regular ones of the same words,
+/// while the two rows have different backgrounds,
+/// and comparing coverage against each row's own background and the shared text colour isolates weight from colour.
+fn ink_coverage(
+    frame: &Frame,
+    box_: (f32, f32, f32, f32),
+    background: [u8; 3],
+    ink: [u8; 3],
+) -> f64 {
+    let left = box_.0.floor() as usize;
+    let top = box_.1.floor() as usize;
+    let right = (box_.0 + box_.2).ceil() as usize;
+    let bottom = (box_.1 + box_.3).ceil() as usize;
+    let mut total: f64 = 0.0;
+    for y in top..bottom {
+        for x in left..right {
+            let painted = frame.at(x, y);
+            let mut sum: f64 = 0.0;
+            let mut channels: u32 = 0;
+            for channel in 0..3 {
+                let span = f64::from(ink[channel]) - f64::from(background[channel]);
+                if span.abs() >= INK_CHANNEL_SPAN {
+                    let coverage =
+                        (f64::from(painted[channel]) - f64::from(background[channel])) / span;
+                    sum += coverage.clamp(0.0, 1.0);
+                    channels += 1;
+                }
+            }
+            if channels > 0 {
+                total += sum / f64::from(channels);
+            }
+        }
+    }
+    return total;
+}
+
+/// What:
 /// `result_rows` builds `count` track rows whose title starts with an emphasized `Lan` and whose second line is a folder.
 fn result_rows(count: i32) -> Vec<crate::SearchRow> {
     return (0..count)
@@ -142,6 +193,28 @@ fn result_rows(count: i32) -> Vec<crate::SearchRow> {
                 )
                 .into(),
                 index,
+            };
+        })
+        .collect();
+}
+
+/// What:
+/// `result_rows_with_current` builds `count` results with the row at `current` marked as the current playing track.
+/// Why:
+/// the bar,
+/// the soft fill and the bold title depend on that flag.
+fn result_rows_with_current(
+    count: i32,
+    current: i32,
+) -> Vec<crate::SearchRow> {
+    return result_rows(count)
+        .into_iter()
+        .map(|row| {
+            let is_current = row.index == current;
+            return crate::SearchRow {
+                current: is_current,
+                playing: is_current,
+                ..row
             };
         })
         .collect();
@@ -444,6 +517,187 @@ fn the_row_circle_is_secondary_container_with_an_on_secondary_container_glyph_an
             pixel(&frame, shape.0 - 4.0, shape.1 + 36.0),
             colors.canvas,
             "{scheme}: nothing in the margin before the shape"
+        );
+    });
+}
+
+// ---- The current result carries the song list's mark ----
+
+/// What:
+/// `search_with_current_result` builds a window of a size with three results and the row at `current` playing.
+fn search_with_current_result(
+    width: usize,
+    current: i32,
+) -> Rendered {
+    let rendered = Rendered::new(width, 900);
+    rendered
+        .app
+        .set_search_rows(ModelRc::new(VecModel::from(result_rows_with_current(
+            3, current,
+        ))));
+    open_search(&rendered);
+    return rendered;
+}
+
+/// What:
+/// `check_playing_result_bar_and_fill` checks the playing result's bar and soft fill on a window of one width.
+/// Why:
+/// both the song list and Search use the bar and the fill to mark the playing song (D36,
+/// D115).
+fn check_playing_result_bar_and_fill(width: usize) {
+    let current: i32 = 2;
+    let rendered = search_with_current_result(width, current);
+    let (page_x, _page_y, _page_width, _page_height) = page_box(&rendered);
+    let row_top = BODY_TOP + (current as f32) * ROW_HEIGHT;
+    let shapes = boxes(&rendered, "SearchPage::result-shape");
+    assert_eq!(shapes.len(), 3, "three rows draw three shapes: {shapes:?}");
+    let shape = shapes[current as usize];
+    let other = shapes[0];
+    let bar = one_box(&rendered, "SearchPage::current-bar");
+    assert_eq!(
+        (bar.0, bar.1),
+        (shape.0, shape.1),
+        "the bar stands inside the playing result's rounded shape, on its left edge"
+    );
+    assert_eq!(bar.2, CURRENT_BAR_WIDTH, "the bar is 4 px wide");
+    assert_eq!(bar.3, ROW_HEIGHT, "the bar spans the full row height");
+    in_both_schemes(&rendered, |colors, scheme| {
+        let frame = rendered.frame();
+        assert_eq!(
+            pixel(
+                &frame,
+                bar.0 + CURRENT_BAR_WIDTH / 2.0,
+                bar.1 + ROW_HEIGHT / 2.0
+            ),
+            colors.primary,
+            "{scheme}: the playing result carries the song list's primary bar"
+        );
+        assert_eq!(
+            pixel(&frame, bar.0 + CURRENT_BAR_WIDTH / 2.0, bar.1 + ROW_RADIUS),
+            colors.primary,
+            "{scheme}: the bar reaches the straight part beside the top corner"
+        );
+        assert_eq!(
+            pixel(
+                &frame,
+                bar.0 + CURRENT_BAR_WIDTH / 2.0,
+                bar.1 + ROW_HEIGHT - ROW_RADIUS
+            ),
+            colors.primary,
+            "{scheme}: the bar reaches the straight part beside the bottom corner"
+        );
+        assert_eq!(
+            pixel(
+                &frame,
+                bar.0 + CURRENT_BAR_WIDTH + 1.5,
+                bar.1 + ROW_HEIGHT / 2.0
+            ),
+            colors.current_row,
+            "{scheme}: the soft fill begins beside the bar inside the shape"
+        );
+        assert_eq!(
+            pixel(&frame, shape.0 - 4.0, shape.1 + ROW_HEIGHT / 2.0),
+            colors.canvas,
+            "{scheme}: the margin before the rounded shape stays flat on the canvas"
+        );
+        assert_eq!(
+            pixel(&frame, shape.0 + shape.2 - 40.0, shape.1 + ROW_HEIGHT / 2.0),
+            colors.current_row,
+            "{scheme}: the playing result has the song list's soft row fill"
+        );
+        assert_eq!(
+            pixel(&frame, other.0 + other.2 - 40.0, other.1 + ROW_HEIGHT / 2.0),
+            colors.canvas,
+            "{scheme}: a result that is not playing stays flat on the canvas"
+        );
+        assert_eq!(
+            pixel(&frame, shape.0 + 1.5, shape.1 + 1.5),
+            colors.canvas,
+            "{scheme}: the playing shape's top corner cuts both the bar and its fill"
+        );
+        assert_eq!(
+            pixel(&frame, shape.0 + 1.5, shape.1 + ROW_HEIGHT - 1.5),
+            colors.canvas,
+            "{scheme}: the playing shape's bottom corner cuts both the bar and its fill"
+        );
+    });
+    assert_eq!(
+        (shape.0, shape.1),
+        (page_x + CONTENT_START_X - 8.0, row_top),
+        "the playing shape starts one margin before the content, on its row"
+    );
+}
+
+#[test]
+fn the_playing_result_has_the_song_lists_bar_and_fill_on_the_cover() {
+    check_playing_result_bar_and_fill(443);
+}
+
+#[test]
+fn the_playing_result_has_the_song_lists_bar_and_fill_on_the_inner_panel() {
+    check_playing_result_bar_and_fill(1200);
+}
+
+#[test]
+fn the_playing_result_keeps_its_match_highlight_readable() {
+    let current: i32 = 2;
+    let rendered = search_with_current_result(443, current);
+    let titles = boxes(&rendered, "SearchPage::title-text");
+    let highlighted = titles[titles.len() - 2];
+    let shape = boxes(&rendered, "SearchPage::result-shape")[current as usize];
+    in_both_schemes(&rendered, |colors, scheme| {
+        let frame = rendered.frame();
+        let (left, top) = (highlighted.0.round(), highlighted.1.round());
+        let (right, bottom) = (
+            (highlighted.0 + highlighted.2).round() - 1.0,
+            (highlighted.1 + highlighted.3).round() - 1.0,
+        );
+        for (x, y) in [(left, top), (right, top), (left, bottom), (right, bottom)] {
+            assert_eq!(
+                pixel(&frame, x, y),
+                colors.match_fill,
+                "{scheme}: the match highlight keeps its square corners on the playing result"
+            );
+        }
+        assert_eq!(
+            pixel(&frame, shape.0 + shape.2 - 40.0, shape.1 + ROW_HEIGHT / 2.0),
+            colors.current_row,
+            "{scheme}: the playing result keeps its soft fill beside the match highlight"
+        );
+    });
+}
+
+#[test]
+fn the_playing_result_title_is_bold() {
+    let rendered = Rendered::new(443, 900);
+    let rows: Vec<crate::SearchRow> = (0..2)
+        .map(|index| {
+            let current = index == 0;
+            return crate::SearchRow {
+                kind: 1,
+                title_segments: ModelRc::new(VecModel::from(vec![segment("Lantern", false)])),
+                parent_segments: ModelRc::new(VecModel::from(vec![segment("Aster Vale", false)])),
+                has_parent: true,
+                current,
+                playing: current,
+                spoken: "Lantern, Track, Aster Vale".into(),
+                index,
+            };
+        })
+        .collect();
+    rendered
+        .app
+        .set_search_rows(ModelRc::new(VecModel::from(rows)));
+    open_search(&rendered);
+    let titles = boxes(&rendered, "SearchPage::title-text");
+    assert_eq!(titles.len(), 2, "two title lines draw: {titles:?}");
+    in_both_schemes(&rendered, |colors, scheme| {
+        let frame = rendered.frame();
+        let bold = ink_coverage(&frame, titles[0], colors.current_row, colors.on_surface);
+        let regular = ink_coverage(&frame, titles[1], colors.canvas, colors.on_surface);
+        assert!(
+            bold > regular * BOLD_INK_RATIO,
+            "{scheme}: the playing result's title draws more ink than a regular one of the same words: bold {bold:.1}, regular {regular:.1}"
         );
     });
 }
@@ -892,33 +1146,43 @@ fn the_match_highlight_keeps_square_corners_and_the_result_copy_is_unchanged() {
             );
         }
     });
-    let labels: Vec<String> =
+    let pieces: Vec<ElementHandle> =
         ElementHandle::find_by_element_id(&rendered.app, "SearchPage::title-text")
             .filter(|element| return box_of(element).2 > 0.0)
-            .filter_map(|element| {
-                return element
-                    .accessible_label()
-                    .map(|label| return label.to_string());
-            })
             .collect();
     assert_eq!(
-        labels,
-        vec!["Lan", "tern 0", "Lan", "tern 1"],
-        "the result copy is the pieces the model made, in order"
+        pieces.len(),
+        4,
+        "the result copy is the two pieces of each of two results"
     );
-    let parents: Vec<String> =
+    let labels: Vec<String> = pieces
+        .iter()
+        .filter_map(|element| {
+            return element
+                .accessible_label()
+                .map(|label| return label.to_string());
+        })
+        .collect();
+    assert!(
+        labels.is_empty(),
+        "the drawn pieces add no accessible label: {labels:?}"
+    );
+    let parents: Vec<ElementHandle> =
         ElementHandle::find_by_element_id(&rendered.app, "SearchPage::parent-text")
             .filter(|element| return box_of(element).2 > 0.0)
-            .filter_map(|element| {
-                return element
-                    .accessible_label()
-                    .map(|label| return label.to_string());
-            })
             .collect();
-    assert_eq!(
-        parents,
-        vec!["Aster Vale", "Aster Vale"],
-        "the second line is unchanged"
+    assert_eq!(parents.len(), 2, "the second line of both results");
+    let parent_labels: Vec<String> = parents
+        .iter()
+        .filter_map(|element| {
+            return element
+                .accessible_label()
+                .map(|label| return label.to_string());
+        })
+        .collect();
+    assert!(
+        parent_labels.is_empty(),
+        "the drawn parent line adds no accessible label: {parent_labels:?}"
     );
 }
 

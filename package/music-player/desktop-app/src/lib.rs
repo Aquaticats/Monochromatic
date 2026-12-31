@@ -694,97 +694,9 @@ pub mod slint_han_fallback_fonts;
 #[cfg(windows)]
 pub mod startup_failure_win32;
 
-/// What:
-///      `pub mod template_model;` the supporting-text template vocabulary (`src/template_model.rs`):
-///  fields,
-///  the two templates and their defaults,
-///  the function table,
-///  track value sources,
-///  and results.
-/// Why:
-///       Every other template module reads these shared definitions,
-///  and `TrackFields` is the one track value type.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as templateModel from "./template_model";
-/// ```
-pub mod template_model;
-
-/// What:
-///      `pub mod template_format;` the JavaScript number text,
-///  `tf` formatting,
-///  and code-point cuts
-///  (`src/template_format.rs`).
-/// Why:
-///       `tf` and `tc` must match the reference's number rules exactly.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as templateFormat from "./template_format";
-/// ```
-pub mod template_format;
-
-/// What:
-///      `pub mod template_tokens;` splits one formula's text into tokens (`src/template_tokens.rs`).
-/// Why:
-///       Token offsets are UTF-16 positions in the whole template,
-///  as the editor needs them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as templateTokens from "./template_tokens";
-/// ```
-pub mod template_tokens;
-
-/// What:
-///      `pub mod template_parse;` builds formula trees and splits a template into parts
-///  (`src/template_parse.rs`).
-/// Why:
-///       Evaluation and help walk the same trees and parts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as templateParse from "./template_parse";
-/// ```
-pub mod template_parse;
-
-/// What:
-///      `pub mod template_plain;` writes the editor's mistake lines as plain sentences
-///  (`src/template_plain.rs`).
-/// Why:
-///       The engine keeps its short notes,
-///  and the editor shows one plain sentence per problem.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as templatePlain from "./template_plain";
-/// ```
-pub mod template_plain;
-
-/// What:
-///      `pub mod template_eval;` shows a template's text for one track,
-///  or the mistakes that refuse it
-///  (`src/template_eval.rs`).
-/// Why:
-///       Evaluation is the only place that reads field values and runs functions.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as templateEval from "./template_eval";
-/// ```
-pub mod template_eval;
-
-/// What:
-///      `pub mod template_help;` finds the call and argument under the caret (`src/template_help.rs`).
-/// Why:
-///       The typing help is a pure function of the text and the caret.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as templateHelp from "./template_help";
-/// ```
-pub mod template_help;
+// The row template parser, evaluator, help, plain sentences, cache and measure
+// formatting live in the shared `row_templates` crate
+// (`package/music-player/row-templates`), used by both desktop and Android.
 
 /// What:
 ///      `pub mod template_editor;` the editor values,
@@ -1258,6 +1170,9 @@ pub(crate) mod looking_for_the_saved_drive;
 /// The controller methods for a folder that goes away while the player runs.
 pub(crate) mod controller_folder_gone;
 
+/// What the player does when the system refuses to watch the open folder.
+pub(crate) mod controller_watch_refused;
+
 /// The thread that looks that the open folder is still there.
 pub(crate) mod folder_presence;
 
@@ -1309,25 +1224,18 @@ pub mod sweep_report;
 pub mod color_scheme;
 
 /// What:
-/// `pub mod oklch;` OKLCH color math,
-/// gamut mapping and WCAG contrast (D108).
+/// `pub mod system_text_scale;` reads the system's text size as one factor and tells of its changes
+/// (`src/system_text_scale.rs`).
 /// Why:
-/// every derived theme color is computed there,
-/// in one pure place.
-pub mod oklch;
+/// the `Sp` table is filled from this factor,
+/// and a change while the player runs rebuilds it.
+pub mod system_text_scale;
 
 /// What:
 /// `pub mod accent_override;` the environment override of the theme root color.
 /// Why:
 /// renders and verification runs need a deterministic accent.
 pub mod accent_override;
-
-/// What:
-/// `pub mod theme_roles;` the theme roles derived from one root color (A3,
-/// D108).
-/// Why:
-/// the accent-following palette and its contrast guarantee are pure logic that is unit-tested.
-pub mod theme_roles;
 
 /// What:
 /// `pub mod controller_measures;` the controller side of the per-track measures.
@@ -1574,6 +1482,10 @@ pub(crate) mod controller_listening_state;
 /// The controller methods that keep the place a song is to go on from until it stands there.
 pub(crate) mod controller_place_to_reach;
 
+/// Remembers the place of a chosen song that left for the trash,
+/// for Undo (D209).
+pub(crate) mod controller_undo_move_to_trash;
+
 /// Sealed names of the selected track,
 /// asked for early and taken when they come.
 pub(crate) mod controller_sealed_selection;
@@ -1657,3 +1569,20 @@ pub mod window_initial_size;
 #[cfg(test)]
 #[path = "picture_room_tests.rs"]
 mod picture_room_tests;
+
+/// What:
+/// `pub mod text_scale;` holds the system text scale table (`src/text_scale.rs`).
+/// Why:
+/// the table that turns a base pixel size into the size the system asks for is a pure rule,
+/// shared by the window's `Sp` global and the Rust width measurements.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as textScale from "./text_scale";
+/// ```
+pub mod text_scale;
+
+/// Tests of the system text scale table.
+#[cfg(test)]
+#[path = "text_scale_tests.rs"]
+mod text_scale_tests;

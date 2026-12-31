@@ -169,5 +169,7 @@ A test that cannot run on the host is named there with its reason.
   and that the pause for pulled headphones arrives before the settle time is over.
   The steps are under "Steps for a phone".
 - The output latency measurement (`src/output.rs`).
-- The JNI entries (`src/engine_jni.rs`) and reading a `content://` descriptor.
+- Real JNI calls through a JVM (the host tests call the engine entries with an unused
+  environment),
+  and reading a `content://` descriptor.
 - The decoders as built for Android.

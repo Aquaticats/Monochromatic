@@ -356,7 +356,8 @@ the track list above the deck,
 with the folder button in the header.
 Rows sit under their subfolder headings with a track count,
 each row shows its duration and its true peak,
-and the playing track carries bold text and a soft fill.
+and the playing track carries bold text,
+a soft fill and a 4 dp accent bar on its leading edge.
 
 <img src="https://monochromatic-lfs.aquaticat.workers.dev/5c5d2c6a87fb68308ff61142ec14b270a3829096d86709b99b25fce0d8095be3/package/music-player/asset/readme/android-library-fold-cover-light.avif" width="360" alt="The cover display in light appearance, with a track playing"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/06a0bbe242025e1248b1bd7b03826abaa105d7ed2ae9caff3b6b43a79630862a/package/music-player/asset/readme/android-library-fold-cover-dark.avif" width="360" alt="The cover display in dark appearance, with a track playing">
 
@@ -1387,6 +1388,21 @@ result ordering and root-order keys.
 The [Search core library](search-core/README.md) explains its public surface,
 UniFFI bindings and root-order data.
 
+### The shared theme roles
+
+Run `pants --no-pantsd export-codegen //package/music-player/theme-roles:test` to check the theme color roles,
+their contrast fitting and the fixture shared with Android.
+The [theme roles library](theme-roles/README.md) explains its public surface.
+
+### The shared row templates
+
+Run `pants --no-pantsd export-codegen //package/music-player/row-templates:test` to check the template parser,
+evaluator,
+mistake sentences,
+typing help,
+parsed-template cache and measure text.
+The [row templates library](row-templates/README.md) explains its public surface.
+
 ## Architecture
 
 ### Desktop application
@@ -1467,6 +1483,25 @@ Search ties,
 subfolder headers and the folder rail sort with its root-order keys.
 See the [Search core library](search-core/README.md) for its public surface,
 UniFFI bindings and root-order data.
+
+### Shared theme roles
+
+[`theme-roles`](theme-roles) holds the theme color roles and OKLCH color math the desktop app derives its colors from.
+The desktop app depends on it by path,
+and Android's Kotlin port is checked against the same shared fixture,
+which the crate's tests also check.
+See the [theme roles library](theme-roles/README.md) for its public surface.
+
+### Shared row templates
+
+[`row-templates`](row-templates) holds the row template parser,
+evaluator,
+mistake sentences,
+typing help,
+parsed-template cache and measure text.
+The desktop app depends on it by path;
+Android's wiring and the deletion of its Kotlin copy are the next step.
+See the [row templates library](row-templates/README.md) for its public surface.
 
 ## Design record
 

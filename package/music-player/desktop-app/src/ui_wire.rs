@@ -358,6 +358,8 @@ fn wire_library(
     app.on_select_folder(move |label| {
         if let Some(window) = folder_weak.upgrade() {
             mark_user_acted();
+            // Resume keyboard navigation from the clicked folder without issuing a reveal.
+            write_screen().ring_folder = Some(label.to_string());
             select_folder(folder_host.as_ref(), label.as_str());
             project(&window);
             // What:

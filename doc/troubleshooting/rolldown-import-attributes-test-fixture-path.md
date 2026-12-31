@@ -39,7 +39,7 @@ input: join(FIXTURES_DIR, entryName,),
 The frozen Git tree instead contains the singular `src/fixture` directory,
 with the three entry files,
 `sample.sql` and `text-modules.d.ts`.
-The [counterfactual admission][admission] records their individual source hashes.
+The counterfactual admission (removed file `depot-local-node-counterfactual-admission-2026-10-18.evidence.json`) records their individual source hashes.
 This is a first-party test-input mismatch.
 
 Upstream source was read from the unchanged Rolldown `v1.2.13` clone,
@@ -99,8 +99,8 @@ Each container has two CPUs,
 2 GiB RAM,
 network disabled and a 150-second maximum.
 No personal fixture is mounted.
-The [baseline][baseline] retains the original failures.
-The [terminal controls][controls] retain the exact source identities and process outputs.
+The baseline (removed file `depot-remaining-local-unit-2026-10-18.evidence.json`) retains the original failures.
+The terminal controls (removed file `depot-local-node-counterfactual-2026-10-18.evidence.json`) retain the exact source identities and process outputs.
 
 The successful catalog is:
 
@@ -124,7 +124,7 @@ The empty fields for those children are placeholders,
 not evidence of empty stderr.
 The terminal receipt explicitly corrects the original capture claim.
 Successful leaf labels remain backed by captured stdout.
-The subsequent [corrected capture][capture] retains both streams after a real channel-positive control.
+The subsequent corrected capture (removed file `depot-local-node-capture-correction-2026-10-18.evidence.json`) retains both streams after a real channel-positive control.
 It records the same four integration cases passing on the derived topology,
 with 1994 bytes of successful-child stderr and no logger-internal diagnostic.
 The old successful-stderr placeholders remain unqualified.
@@ -189,8 +189,3 @@ Nothing to add upstream.
 
 No upstream issue,
 comment or patch was sent or drafted.
-
-[admission]: ../audit/depot-local-node-counterfactual-admission-2026-10-18.evidence.json
-[baseline]: ../audit/depot-remaining-local-unit-2026-10-18.evidence.json
-[controls]: ../audit/depot-local-node-counterfactual-2026-10-18.evidence.json
-[capture]: ../audit/depot-local-node-capture-correction-2026-10-18.evidence.json

@@ -246,6 +246,69 @@ fn the_header_button_that_opens_a_folder_says_folder_not_dir() {
     assert!(dir.is_empty(), "no control is named Open dir");
 }
 
+/// What:
+/// `a_track_row_shows_the_line_the_shared_row_templates_crate_fills` checks that the row a listener reads on screen
+/// is the line the shared `row-templates` crate fills from the same track and its measure.
+/// Why:
+/// the row template moves out of the desktop app into the crate,
+/// and the window must keep showing the crate's line unchanged.
+#[test]
+fn a_track_row_shows_the_line_the_shared_row_templates_crate_fills() {
+    let (app, _host) = fresh_window_at(850.0, 900.0);
+    load_library(&app);
+    let path = PathBuf::from("/nonexistent-library").join(crate::ui_test_support::LIBRARY[1]);
+    let measure = row_templates::track_measure::TrackMeasure {
+        duration_secs: Some(275.0),
+        peak_dbtp: Some(-21.1),
+        peak_exact: true,
+    };
+    // What: `apply_update` feeds the measure through the same update the engine sends.
+    // Why: the row's supporting line is rebuilt only after a settled update.
+    crate::ui_screen::apply_update(&app, &Update::Measures(vec![(path, measure)]));
+    i_slint_backend_testing::mock_elapsed_time(crate::ui_screen_throttle::PROJECT_INTERVAL);
+    settle();
+    // What: `shown` collects the drawn supporting lines of the track rows by title.
+    // Why: a listener reads the drawn line under the song's title.
+    let shown: Vec<(String, String)> = app
+        .get_track_rows()
+        .iter()
+        .filter(|row| return row.kind == 0)
+        .map(|row| return (row.title.to_string(), row.supporting.to_string()))
+        .collect();
+    // What: `fields` is the same track's template fields the crate reads.
+    // Why: the expected line is computed by the shared crate, not copied as a literal.
+    let fields = row_templates::template_model::TrackFields {
+        title: "02 Fernando".to_string(),
+        file: "02 Fernando".to_string(),
+        ext: "mp3".to_string(),
+        folder: "Abba".to_string(),
+        path: "Abba/02 Fernando.mp3".to_string(),
+        len: Some(275.0),
+        peak: Some("\u{2212}21.1 dBTP".to_string()),
+    };
+    // What: `expected` is the default track rows template applied by the shared crate.
+    // Why: it is what the row must show after the extraction.
+    let expected = match row_templates::template_eval::evaluate_template(
+        row_templates::template_model::DEFAULT_TRACK_TEMPLATE,
+        &fields,
+        &row_templates::template_model::track_template_fields(),
+    ) {
+        row_templates::template_model::TemplateResult::Shown(text) => text.trim().to_string(),
+        row_templates::template_model::TemplateResult::Refused(_) => {
+            panic!("the default track rows template must apply")
+        }
+    };
+    assert_eq!(
+        shown
+            .iter()
+            .find(|(title, _)| return title == "02 Fernando")
+            .map(|(_, line)| return line.as_str()),
+        Some(expected.as_str()),
+        "the drawn row line is the crate's line: {shown:?}"
+    );
+    assert_eq!(expected, "4:35 \u{2212}21.1 dBTP");
+}
+
 #[test]
 fn a_file_marked_unplayable_loses_its_mark_when_a_measured_peak_arrives_for_it() {
     let (app, _host) = fresh_window_at(850.0, 900.0);

@@ -182,7 +182,7 @@ The wrapper still adds 2 GiB memory,
 Application inputs,
 the command plan and the graph driver remain unchanged.
 The corrected bootstrap SHA-256 is `d6adb8579ea9888147d0b3f5eba90f730630a243b03db07d4753feb1b8f0f85a`.
-The [independent local wrapper receipt](../audit/depot-expanded-graph-podman-preflight-2026-10-18.evidence.json)
+The independent local wrapper receipt (removed file `depot-expanded-graph-podman-preflight-2026-10-18.evidence.json`)
 executes that exact bootstrap in a disposable Node container bounded at 2 CPUs,
 2 GiB,
 256 PIDs,
@@ -367,8 +367,7 @@ All 118 configured development cases have retained outcomes:
 one OPFS availability assertion failed,
 and one authored WebKit OPFS case skipped.
 No narrower cause for WebKit's OPFS refusal is established.
-The complete per-case evidence and resource counters are in
-[`depot-logger-complete-2026-10-17.evidence.json`](../audit/depot-logger-complete-2026-10-17.evidence.json).
+The complete per-case evidence and resource counters are in `depot-logger-complete-2026-10-17.evidence.json` (removed).
 
 ## Generated workspace dependency resolution
 

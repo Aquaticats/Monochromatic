@@ -5,6 +5,7 @@ import { Theme } from "theme.slint";
 import { DeckLabels, HeadingColumn, HeadingPlan, ShuffleSplit } from "deck_labels.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, PlayerStop, FocusRing, KeyBadge, Keys } from "focus.slint";
+import { Tip } from "tip.slint";
 
 // Position the glyph origin separately from the ink rectangle. The two lines
 // have a common visible start even when their first letters have different bearings.
@@ -271,7 +272,9 @@ component ModeSegment inherits Rectangle {
             root.activated();
         }
         Tooltip {
-            text: @markdown("\{root.tip}");
+            Tip {
+                text: "\{root.tip}";
+            }
         }
     }
     KeyBadge {
@@ -577,6 +580,7 @@ export component TransportDeck inherits Rectangle {
         size: root.font-sub;
         family: root.font-family;
     }
+    // The button around the title says the title alone, so this line keeps its own words: the song's place and loudness.
     subtitle-text := Text {
         visible: !root.state-shown;
         x: root.pad-x;
@@ -584,6 +588,7 @@ export component TransportDeck inherits Rectangle {
         width: root.avail;
         height: max(self.preferred-height, root.font-sub * 1.33);
         text: root.subtitle;
+        accessible-role: text;
         font-size: root.font-sub;
         font-family: root.font-family;
         color: Theme.on-surface-variant;
@@ -609,7 +614,9 @@ export component TransportDeck inherits Rectangle {
             root.reveal-folder();
         }
         Tooltip {
-            text: @markdown("Show the folder of the playing track (\{Keys.texts.deck-folder})");
+            Tip {
+                text: "Show the folder of the playing track (\{Keys.texts.deck-folder})";
+            }
         }
     }
     KeyBadge {
@@ -634,7 +641,9 @@ export component TransportDeck inherits Rectangle {
             root.reveal-playing();
         }
         Tooltip {
-            text: @markdown("Show the playing track (\{Keys.texts.deck-title})");
+            Tip {
+                text: "Show the playing track (\{Keys.texts.deck-title})";
+            }
         }
     }
     KeyBadge {
@@ -699,13 +708,13 @@ export component TransportDeck inherits Rectangle {
     // Fixed width of each time label, rounded up to whole pixels, so the clock text never moves the slider.
     property <length> time-w: root.round-up-px(m-time.preferred-width);
     // Keep the first visible digit at the deck inset even before a minute boundary.
+    // The seek bar already speaks the elapsed time, so the drawn clock adds no accessible text.
     elapsed-text := Text {
         x: root.pad-x;
         y: root.seek-y;
         width: root.time-w;
         height: root.target;
-        accessible-role: text;
-        accessible-label: root.elapsed-label;
+        accessible-role: none;
         text: DeckLabels.clock-face(root.elapsed-label, root.font-family);
         font-size: root.font-time;
         font-family: root.font-family;
@@ -715,13 +724,13 @@ export component TransportDeck inherits Rectangle {
         wrap: no-wrap;
     }
     // Anchor the duration to the same outside edge even if the slider has no space.
+    // The seek bar already speaks the total time, so the drawn clock adds no accessible text.
     total-text := Text {
         x: root.width - root.pad-x - self.width;
         y: root.seek-y;
         width: root.time-w;
         height: root.target;
-        accessible-role: text;
-        accessible-label: root.total-label;
+        accessible-role: none;
         text: root.duration-face;
         font-size: root.font-time;
         font-family: root.font-family;
@@ -748,43 +757,35 @@ export component TransportDeck inherits Rectangle {
     // Width of the unfilled part, never negative.
     property <length> unfilled-w: max(0px, root.slider-x + root.slider-w - root.unfilled-x);
 
-    // Filled part of the track; its right end is square next to the thumb gap.
+    // Filled part of the track: round at the start and a small corner next to the handle, as Material's slider.
     seek-filled := Rectangle {
         x: root.slider-x;
         y: root.track-y;
         width: root.filled-w;
         height: root.track-h;
-        border-radius: root.track-h / 2;
+        border-top-left-radius: root.track-h / 2;
+        border-bottom-left-radius: root.track-h / 2;
+        border-top-right-radius: 2px;
+        border-bottom-right-radius: 2px;
         background: Theme.primary;
     }
-    // Square cover over the rounded right end of the filled part.
-    Rectangle {
-        x: root.slider-x + root.filled-w - min(root.filled-w, root.track-h / 2);
-        y: root.track-y;
-        width: min(root.filled-w, root.track-h / 2);
-        height: root.track-h;
-        background: Theme.primary;
-    }
-    // Unfilled part of the track, rounded on the right end only.
+    // Unfilled part of the track, with a small corner next to the handle and a round end at the track end.
+    // Material's slider draws it only while it is wider than half the track height, so it takes no square rest at the end.
     seek-unfilled := Rectangle {
         x: root.unfilled-x;
         y: root.track-y;
-        width: root.unfilled-w;
+        width: root.unfilled-w > root.track-h / 2 ? root.unfilled-w : 0px;
         height: root.track-h;
-        border-radius: root.track-h / 2;
-        background: Theme.secondary-container;
-    }
-    // Square cover over the rounded left end of the unfilled part.
-    Rectangle {
-        x: root.unfilled-x;
-        y: root.track-y;
-        width: min(root.unfilled-w, root.track-h / 2);
-        height: root.track-h;
+        border-top-left-radius: 2px;
+        border-bottom-left-radius: 2px;
+        border-top-right-radius: root.track-h / 2;
+        border-bottom-right-radius: root.track-h / 2;
         background: Theme.secondary-container;
     }
     // Dot at the track end that marks the remaining length, drawn in the primary role as in the capture.
+    // It goes with the unfilled part: Material's slider hides both once the part is no wider than half the track height.
     Rectangle {
-        visible: root.unfilled-w > 0px;
+        visible: root.unfilled-w > root.track-h / 2;
         x: root.slider-x + root.slider-w - 10px;
         y: root.track-y + 6px;
         width: 4px;
@@ -821,7 +822,9 @@ export component TransportDeck inherits Rectangle {
             }
         }
         Tooltip {
-            text: @markdown("Track position (\{Keys.texts.seek-back} back, \{Keys.texts.seek-forward} forward)");
+            Tip {
+                text: "Track position (\{Keys.texts.seek-back} back, \{Keys.texts.seek-forward} forward)";
+            }
         }
     }
     // Keyboard seek bar: a focus stop over the track. Left and Right move 5 seconds, Home and End jump to the ends. The
@@ -905,7 +908,9 @@ export component TransportDeck inherits Rectangle {
             root.previous();
         }
         Tooltip {
-            text: @markdown("Previous track (\{Keys.texts.previous})");
+            Tip {
+                text: "Previous track (\{Keys.texts.previous})";
+            }
         }
     }
     Rectangle {
@@ -979,7 +984,9 @@ export component TransportDeck inherits Rectangle {
             root.toggle-play();
         }
         Tooltip {
-            text: @markdown("\{root.playing ? "Pause" : "Play"} (\{Keys.texts.play})");
+            Tip {
+                text: "\{root.playing ? "Pause" : "Play"} (\{Keys.texts.play})";
+            }
         }
     }
     Rectangle {
@@ -1061,7 +1068,9 @@ export component TransportDeck inherits Rectangle {
             root.next();
         }
         Tooltip {
-            text: @markdown("Next track (\{Keys.texts.next})");
+            Tip {
+                text: "Next track (\{Keys.texts.next})";
+            }
         }
     }
     Rectangle {

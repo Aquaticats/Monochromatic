@@ -3487,6 +3487,8 @@ files(
         "package/file-read-ahead/core-rust/**",
         "package/sound-engine/core-rust/**",
         "package/music-player/paired-text/**",
+        "package/music-player/row-templates/**",
+        "package/music-player/theme-roles/**",
         "package/music-player/search-core/**",
         "package/music-player/truepeak-core/**",
     ],
@@ -6580,7 +6582,6 @@ files(
         "BUILD",
         "bunfig.toml",
         "clippy.toml",
-        "doc/audit/depot-complete-android-2026-10-16.evidence.json",
         "doc/audit/regex-necessity/build-mirror.mjs",
         "doc/audit/regex-necessity/pattern-analysis.mjs",
         "doc/audit/regex-necessity/pipeline.mjs",
@@ -6722,6 +6723,10 @@ files(
         "package/music-player/desktop-e2e/src/cli.ts",
         "package/music-player/paired-text/Cargo.toml",
         "package/music-player/paired-text/src/**",
+        "package/music-player/row-templates/Cargo.toml",
+        "package/music-player/row-templates/Cargo.lock",
+        "package/music-player/row-templates/src/**",
+        "package/music-player/theme-roles/Cargo.toml",
         "package/music-player/search-core/Cargo.lock",
         "package/music-player/search-core/Cargo.toml",
         "package/music-player/search-core/src/display_path_tests.rs",
@@ -6931,6 +6936,11 @@ files(
         "package/third-party-notices/core/src/slint-license.ts",
         "package/third-party-notices/core/src/types.ts",
     ],
+)
+
+files(
+    name="external_inputs_package_music-player_theme-roles",
+    sources=["package/music-player/android-app/app/src/test/resources/theme-roles-vector.txt"],
 )
 
 files(
@@ -7599,6 +7609,8 @@ adhoc_tool(
         "//package/music-player/design:build",
         "//package/music-player/desktop-app:build",
         "//package/music-player/paired-text:build",
+        "//package/music-player/row-templates:build",
+        "//package/music-player/theme-roles:build",
         "//package/music-player/search-core:build",
         "//package/music-player/truepeak-core:build",
         "//package/music-player/truepeak-core.bench:build",
@@ -8235,6 +8247,8 @@ adhoc_tool(
         "//package/mounted-volumes/core-rust:test",
         "//package/music-player/desktop-app:_dependency_test",
         "//package/music-player/paired-text:test",
+        "//package/music-player/row-templates:test",
+        "//package/music-player/theme-roles:test",
         "//package/music-player/search-core:test",
         "//package/music-player/truepeak-core:test",
         "//package/music-player/truepeak-core.bench:test",
@@ -8833,6 +8847,8 @@ adhoc_tool(
         "//package/music-player/desktop-app:lint",
         "//package/music-player/desktop-e2e:lint",
         "//package/music-player/readme-gallery:lint",
+        "//package/music-player/row-templates:lint",
+        "//package/music-player/theme-roles:lint",
         "//package/music-player/search-core:lint",
         "//package/music-player/truepeak-core.bench:lint",
         "//package/music-player/truepeak-core:lint",

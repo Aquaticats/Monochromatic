@@ -16,7 +16,7 @@ They do not measure publication-completion times.
 No application error or payload corruption occurred.
 The result rejects an assumption of immediately completed peer reads in this harness.
 
-The [retained receipt](../audit/depot-persistent-cache-disk-probe-2026-10-18.evidence.json) contains source bytes,
+The retained receipt (removed file `depot-persistent-cache-disk-probe-2026-10-18.evidence.json`) contains source bytes,
 precise provider intervals,
 consumer timestamps,
 independent sandbox IDs,

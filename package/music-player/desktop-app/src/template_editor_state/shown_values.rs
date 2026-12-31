@@ -39,7 +39,7 @@ use crate::template_editor::{
 ///  imports the typing help and its lookup.
 /// Why:
 ///  The help is shown only while the field has focus.
-use crate::template_help::{
+use row_templates::template_help::{
     TemplateHelp,
     help_at,
 };
@@ -47,7 +47,7 @@ use crate::template_help::{
 ///  imports the template kind and the result types.
 /// Why:
 ///  The methods below evaluate and name them.
-use crate::template_model::{
+use row_templates::template_model::{
     TemplateError,
     TemplateKind,
     TemplateResult,
@@ -57,7 +57,7 @@ use crate::template_model::{
 /// Why:
 ///  The editor lists one plain sentence per problem,
 /// not the engine's notes.
-use crate::template_plain::plain_lines;
+use row_templates::template_plain::plain_lines;
 
 /// What:
 ///  the derived values the Settings page and the editor pane read.

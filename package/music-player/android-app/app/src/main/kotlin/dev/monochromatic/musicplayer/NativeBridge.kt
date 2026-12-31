@@ -26,10 +26,10 @@ package dev.monochromatic.musicplayer
 //   - the REAL surface: the `nativeEngine*` create/load/transport/query/release calls `RustEngine`
 //     drives, and the decision-service calls `TruePeakGain`, `RustEngine` and the sweep make.
 //
-// `handle: Long` everywhere is an OPAQUE native engine pointer (a 64-bit address the Rust
-// side owns); `fd: Int` is a borrowed file descriptor. The JVM never dereferences either; it
-// just passes them back to the native side. Integer return codes follow the convention `0` =
-// success, negative = error.
+// `handle: Long` everywhere is an OPAQUE number the Rust side maps to a living engine (or to
+// none once released); `fd: Int` is a borrowed file descriptor. The JVM never dereferences
+// either; it just passes them back to the native side. Integer return codes follow the
+// convention `0` = success, negative = error.
 
 // What:     `object NativeBridge { ... }` declares a SINGLETON OBJECT named `NativeBridge`:
 //           Kotlin creates exactly one instance, with no constructor to call. Members are
@@ -734,9 +734,9 @@ object NativeBridge {
     external fun nativeGainOfAppVolume(percent: Int): Float
 
     // What:     `external fun nativeEngineCreate(): Long` is a JNI native function returning a `Long`
-    //           (64-bit signed integer). The `Long` is an OPAQUE HANDLE: a native pointer/address
-    //           the Rust engine owns, passed back on every later call. Sibling `Int` (32-bit) is
-    //           declined because a native pointer needs 64 bits on a 64-bit device.
+    //           (64-bit signed integer). The `Long` is an OPAQUE HANDLE: a number the Rust side maps
+    //           to the living engine, passed back on every later call. Sibling `Int` (32-bit) is
+    //           declined because the table's handle number needs 64 bits on a 64-bit device.
     // Why:      Create the native engine (spawning its worker thread) and return its handle; `0`
     //           means the worker could not be spawned.
     // Gotcha:   The returned `Long` is NOT a number to do math on; it is an opaque pointer. `0` is
@@ -1068,8 +1068,8 @@ object NativeBridge {
     //           `handle` and returning `Unit` (void).
     // Why:      Release the native engine (stop its worker thread, free its resources); after this
     //           the handle is invalid and must not be reused.
-    // Gotcha:   After `nativeEngineRelease`, the `handle` is dangling; the Kotlin side sets its
-    //           stored handle to `0` so later calls are guarded.
+    // Gotcha:   After `nativeEngineRelease`, the `handle` names no living engine; the Kotlin side
+    //           also sets its stored handle to `0` so later calls are guarded.
     //
     // In TS you'd write (pseudocode):
     // ```ts

@@ -63,9 +63,15 @@ Use `img-src 'self' file:`.
 
 ## What still embeds pictures
 
-- The two fixture pages in `package/ssg/aquati.cat/sweep/`.
-  One of them plants a broken picture as a data URL on purpose,
-  so that no file matching the Git LFS patterns enters the tree.
-- The built pages of `package/wc/app` (its icon) and `package-paused/webapp-edu/paper2vn` (its sprites).
-  Each is an application whose build output is one file,
-  not a page kept in the repository.
+The two fixture pages in `package/ssg/aquati.cat/sweep/`.
+One of them plants a broken picture as a data URL on purpose,
+so that no file matching the Git LFS patterns enters the tree.
+
+## Applications built as one page
+
+Asked on 2026-12-31 whether the rule also covers two applications whose build output was one file,
+the owner chose "Move the icon to files" for `package/wc/app`
+and "Move the drawings to files" for `package-paused/webapp-edu/paper2vn`,
+over the recommendation to leave both as they were.
+Their builds now write the pictures beside the page,
+so a page moved alone loses them.

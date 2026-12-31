@@ -603,6 +603,11 @@ Chosen over transport-right (unf-f).
 unf-h is the assembled version with D1 applied.
 
 ### D17. Folder picker = filter, never a list (candidate unf-f/unf-g)
+The picker is one scrolling list of all folders now,
+and a tap on a letter scrolls to its names;
+see D125.
+D206 replaced "scrolls on its own".
+
 One-column letter rail (27 × 48dp,
 scrolls on its own,
 user asked for one column).
@@ -955,6 +960,9 @@ Search,
 Settings and the template editor keep the bars described here.
 
 ### D23. The picker shows no folder counts
+The picker is one scrolling list now (D125);
+that it shows no counts stands.
+
 No library total ("1,043 folders") and no per-letter count.
 The picker is a filter
 (D17),
@@ -1092,6 +1100,10 @@ nothing truncated                        names take the width they need
 selected: primary + 500 + 2dp target-width indicator
           never text underline or filled pill
 ```
+D207 replaced "nothing truncated":
+a name takes two lines at most,
+then an ellipsis.
+
 This is the unf-f/g/h/i layout with the chip styling removed,
 the layout was never the problem.
 **Measured** extent at 418dp (not estimated,
@@ -3284,7 +3296,8 @@ row geometry and icons stand for the list.
   whether the device has a crease is detected through the platform API (on Android the
   Jetpack WindowManager `FoldingFeature` of a vertical fold or hinge,
   from `WindowInfoTracker`;
-  the desktop has none),
+  the desktop knows of none,
+  see D210),
   and without one the split follows the platform default ratio,
   which the orchestrator reads as the stock Settings value
   `config_activity_embed_split_ratio` = 0.3636 for the list pane that the stock Settings APK ships.
@@ -3310,7 +3323,7 @@ row geometry and icons stand for the list.
   hit regions and the selection fill may span the center.
   Where a row's title would reach the band,
   it ends before the band (ellipsis) and the right pane's content starts after it.
-  Desktop windows have no crease,
+  The player knows of no crease on a desktop (D210),
   so there the split follows the default ratio and the clearance is the pane's ordinary 16 dp inset.
   The same holds for a tablet or any other large screen whose API reports no crease.
 - Back closes Settings in the wide form and in the single form alike,
@@ -7467,3 +7480,251 @@ External tools may supply test references.
 Codex verified this with a separate Rust consumer and a process trace on Linux.
 The [measurement record](../../audio-decode/core-rust.bench/README.md) covers the control and its limits.
 No review of the record by the owner has been recorded.
+
+### D205. The desktop's text follows the system's text size (2026-12-31T12:12:01-05:00)
+
+The owner on 2026-12-31 at 10:33 and 10:34 (UTC-05:00),
+as the review page they handed over that day quotes it:
+"Yes to sp."
+"Yes to box follow text and read GNOME Large Text switch too."
+On how the player looks today,
+with the default font settings:
+"this looks just right to me.
+Make this the base or something."
+At 12:12 the owner chose "Count KDE's font size".
+
+- Today's sizes are 100%,
+  and at 100% no pixel changes.
+- A size grows as Android's `sp` does:
+  a large size grows less than a small one,
+  by Google's table.
+  A size times the system's factor is still that size (D161),
+  so this adds no new size (D150).
+- Boxes,
+  rows and buttons grow with their text;
+  gaps and padding stay.
+- GNOME's `text-scaling-factor` counts.
+  KDE has no such number:
+  the size of its General font divided by its default of 10 points takes its place,
+  so a font of 12 gives 120%.
+  Both can answer on KDE,
+  where GNOME's number was 1 on the owner's computer on 2026-12-31,
+  so the two are multiplied.
+- Windows and macOS stay at 100% for now.
+  Windows has a number to read (`TextScaleFactor`);
+  for macOS a maintainer of Slint found no public one.
+
+### D206. The strip of letters follows the folder names (2026-12-31T11:17:00-05:00)
+
+The owner,
+as the review page of 2026-12-31 quotes it:
+"This might overturn a decision I made a long time before,
+but make A-Z rail scroll (minimally) as different letters' dirs are in view
+such that when I'm viewing FGH the rail has at least FGH in view."
+
+The rail moves by the shortest way that shows every letter whose folders are in view,
+and stands still when they all show already.
+This replaces "scrolls on its own" in D17,
+in both apps.
+The rail still has no scrollbar (D22),
+and the circle stays on the letter of the open folder or the tapped one.
+
+### D207. Names in every list take two lines at most (2026-12-31T11:33:00-05:00)
+
+The owner's rule of 2026-12-18,
+"Allow max 2 lines everywhere.
+Prefer 2 lines when one line would lose info.",
+holds for the lists of both apps too:
+song titles,
+the line under them,
+subfolder headings,
+folder names,
+and the name and folder of a Search result.
+A name that fits keeps one line,
+and one that needs more than two ends in an ellipsis on the second.
+This replaces "a longer name ends in an ellipsis" in D115 and "nothing truncated" in D31.
+
+Three names stay at one line.
+The owner,
+as the review page of 2026-12-31 quotes it:
+"Leave them at one line".
+They are the folder in the Shuffle button (D1),
+the folder name at the top of a page (D139)
+and the name at the top of a song's menu.
+
+### D208. "Open folder" has 16 on both sides (2026-12-31T08:56:00-05:00)
+
+The owner saw that the icon and the words stand left of the middle on the desktop,
+and settled 16 px and 16 dp on both sides,
+in both apps,
+as the review page of 2026-12-31 records it.
+Google's guide recommends 16 dp for small buttons and calls 24 deprecated.
+A2 stands:
+this one measure of Material's Expressive update saves room.
+
+### D209. Undo chooses the song again, paused (2026-12-31T12:12:01-05:00)
+
+Asked what should happen when the playing song is moved to the trash,
+where the music stops,
+no song is chosen and Play starts the folder's first song,
+the owner answered "Leave it as it is".
+Asked what Undo should do,
+the owner chose "File back and song chosen,
+paused":
+the song is chosen again at its place,
+and the music waits for Play.
+When another song has been started meanwhile,
+Undo stops it;
+the option said so.
+
+Rejected:
+going on with the next song,
+and an Undo that plays on by itself or brings back only the file.
+
+### D210. A PC can have a fold, and the player is to support it once the system can say where (2026-12-31T12:12:01-05:00)
+
+The owner had pointed out that there are foldable PCs.
+Shown that no desktop system reliably tells an app where the fold is,
+the owner answered:
+"Correct the notes,
+and say we plan to build for foldable desktops as soon as the wm can tell us."
+
+So D110's "desktop windows have no crease" means:
+the player does not know of one.
+Settings keeps its split of 0.3636 on the desktop until then.
+The plan is to keep text out of the fold there as on Android (E2)
+as soon as a window manager or system tells the window where its fold is.
+On 2026-12-31 the review found Windows without a public call for it,
+only a registry value that Chromium reads as a stopgap and that no PC was shown to write;
+macOS and Wayland had nothing.
+
+### D211. The screens are to be written once, by a generator (2026-12-31T10:40:00-05:00)
+
+The owner,
+as the review page of 2026-12-31 quotes it:
+"I've also decided to do the generator just after fixing this.",
+where "this" is the text size (D205).
+The generator reads the desktop's `.slint` files and writes Compose screens for Android.
+
+What the owner set for it by 11:10 of the same day:
+
+- "The generator shouldn't become overfitted to Music Player."
+  It is a package of its own that knows no app.
+- "Existing markup may be changed."
+- "Default colors:
+  Use md3's default colors instead.
+  Eliminate Slint's defaults."
+- Android's screens are Compose,
+  not Slint itself.
+  The owner on 2026-12-31 at 12:20 (UTC-05:00):
+  "Slint itself can run on Android,
+  we are just not going to do that.
+  Compose instead.
+  Why?
+  Stable talkback support."
+- Its license is the GPL with an exception for what it writes and for the code its output calls,
+  while the player and its libraries stay as they are.
+  Claude proposed this in the review,
+  and the owner answered "Okay."
+
+### D212. Android's backup holds only the settings (2026-12-31T12:15:28-05:00)
+
+Shown that the phone's backup and a move to a new phone copy the settings and the saved session,
+with the opened folder in plain text,
+the owner chose "Only the settings".
+Templates,
+text sizes and the like come along to a new phone;
+the opened folder,
+the last song and its place do not.
+
+Rejected:
+the backup switched off.
+It loses the settings with every new phone,
+and [Android's page on backups](https://developer.android.com/identity/data/autobackup)
+says that on devices of some makers `android:allowBackup="false"` does not stop a transfer from one device to another.
+
+### D213. The end goal is complete unification, and the words of the generator's license exception (2026-12-31T12:32:31-05:00)
+
+Asked whether what holds the screens together on Android stays handwritten,
+the owner answered:
+"Generate the whole window too.
+The end goal is complete unification."
+So nothing about the player is to be written twice in the end:
+the screens and the window come from the desktop's `.slint` files through the generator (D211),
+and the logic under them from shared Rust crates.
+The way there is
+[the generator's plan](../../../doc/planning/compose-screens-from-slint-files.md),
+which the owner chose with this change.
+
+The owner also chose these words for the exception to the GPL,
+modeled on Bison's:
+
+> As an additional permission under section 7 of the GNU General Public License version 3,
+> you may convey a work that contains output of compose-from-slint,
+> including the support files it copies into that output,
+> changed or unchanged,
+> under terms of your choice,
+> so long as that work is not itself a program that generates screens from those support files.
+
+#### One superset that degrades gracefully (2026-12-31T12:33:38-05:00)
+
+The owner,
+on what unification means:
+"This doesn't mean go with desktop or android assumptions or build a subset;
+we build a superset and gracefully degrade."
+
+This is **written by Claude**,
+as the reading of it:
+
+- A shared screen,
+  and a shared piece of logic,
+  holds everything that either app can do today.
+  Nothing goes because the other app lacks it.
+- It asks what the device offers,
+  never which system it runs on:
+  a fold and where it is,
+  a finger,
+  a pointer that hovers,
+  a keyboard,
+  a keyboard on screen,
+  bars of the system that cover an edge,
+  a back gesture that follows the finger,
+  a trash that asks by itself.
+- What a device does not offer is left out quietly,
+  and the rest of the screen stays whole.
+  A device that offers it later gets it without a change to the screen,
+  so a PC that says where its fold is (D210) is served by the rule the phone has.
+- Where the two apps differ without such a reason,
+  that is a question of its own for each case,
+  and neither app's way wins by default.
+
+### D214. Flexbox and layouts place things on every screen (2026-12-31T13:22:55-05:00)
+
+The owner asked "Are we not using flexbox correctly?".
+On that day the desktop's screen files held 759 typed positions and 212 typed heights,
+beside 61 layouts and no flexbox,
+so a larger text did not make its row taller.
+Shown that,
+the owner decided:
+"Yes so use flexbox preperly.
+And slint flexbox has gotten much better."
+
+- `FlexboxLayout` places what stands side by side and may have to wrap;
+  `HorizontalLayout` and `VerticalLayout` place what never wraps.
+  Texts,
+  icons and buttons get no typed position and no typed height.
+- A touch target is a least height of 48,
+  not a height.
+- The long lists are no exception.
+  An earlier wording here said that Rust has to know a row's height before it is drawn;
+  the owner asked "what?",
+  and it was wrong.
+  Slint's `ListView` measures each row as it draws it and estimates the rest from the average (1.19.1).
+  The song list gets its heights from Rust because it was built as a list of its own.
+- The Android screens are written from the same files (D211),
+  so the generator has to know `FlexboxLayout` too.
+
+Slint has the element since 1.18.0.
+A wrapping flexbox in a scroll area,
+which looped on 1.17,
+draws on 1.19.1.

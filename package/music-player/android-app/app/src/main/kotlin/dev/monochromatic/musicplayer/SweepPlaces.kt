@@ -109,14 +109,17 @@ internal class AddressesAt(
     }.iterator()
 }
 
-/** A song that was measured or whose level the cache already held. */
-private const val MARK_DONE: Int = 1
+/** A song whose file the sweep decoded now. */
+private const val MARK_MEASURED: Int = 1
 
 /** A song that could not be decoded. */
 private const val MARK_FAILED: Int = 2
 
 /** A song that gave no size and time: recorded as a failure, and not reported as one. */
 private const val MARK_UNREAD: Int = 3
+
+/** A song whose level the cache already held, so this sweep decoded no file for it. */
+private const val MARK_CACHED: Int = 4
 
 /**
  * How the measuring of each song of [uris] ended, one number at its place, so that what a whole first measuring
@@ -138,13 +141,20 @@ internal class SweepMarks(
             SweepOutcome.FAILED -> MARK_FAILED
             SweepOutcome.UNFINGERPRINTABLE -> MARK_UNREAD
             SweepOutcome.SKIPPED -> 0
-            SweepOutcome.MEASURED, SweepOutcome.CACHED -> MARK_DONE
+            SweepOutcome.MEASURED -> MARK_MEASURED
+            SweepOutcome.CACHED -> MARK_CACHED
         }
         marks.set(place, mark)
     }
 
     /** The songs measured or cached, as address and signature, each made when it is read. */
-    fun done(): List<Pair<String, Long>> = signed { mark -> mark == MARK_DONE }
+    fun done(): List<Pair<String, Long>> = signed { mark -> mark == MARK_MEASURED || mark == MARK_CACHED }
+
+    /** The songs this sweep decoded now, whose successful measurement clears a row mark (D122). */
+    fun measured(): List<Pair<String, Long>> = signed { mark -> mark == MARK_MEASURED }
+
+    /** The songs that could not be decoded, without those that gave no size and time; their rows say so (D122). */
+    fun decodeFailures(): List<Pair<String, Long>> = signed { mark -> mark == MARK_FAILED }
 
     /** The songs that failed, those that could not be read among them. */
     fun failures(): List<Pair<String, Long>> = signed { mark -> mark == MARK_FAILED || mark == MARK_UNREAD }

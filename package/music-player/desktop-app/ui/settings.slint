@@ -6,6 +6,7 @@ import { StateLayer } from "state_layer.slint";
 import { Focus, FocusStop, FocusRing, Keys } from "focus.slint";
 import { Scrollbar, LastInput } from "scrollbar.slint";
 import { FolderWriteNoticeSettingsLine } from "folder_write_failure_notice.slint";
+import { Tip } from "tip.slint";
 
 // One row of the Templates section: the template's name, the line it currently yields and its leading icon.
 export struct SettingsTemplateRow {
@@ -188,14 +189,17 @@ component SettingsSwitchRow inherits Rectangle {
             alignment: center;
             horizontal-stretch: 1;
             padding-right: root.stacked ? 0px : root.switch-gap - 12px;
+            // The switch row itself speaks its title and supporting line.
             switch-title := Text {
                 text: root.label;
+                accessible-role: none;
                 font-size: Theme.body-large;
                 color: Theme.on-surface;
                 wrap: word-wrap;
             }
             switch-line := Text {
                 text: root.supporting;
+                accessible-role: none;
                 font-size: Theme.body-medium;
                 color: Theme.on-surface-variant;
                 wrap: word-wrap;
@@ -719,7 +723,9 @@ export component SettingsPage inherits Rectangle {
                 root.back();
             }
             Tooltip {
-                text: @markdown("Back (\{Keys.texts.back})");
+                Tip {
+                    text: "Back (\{Keys.texts.back})";
+                }
             }
         }
         back-stop := FocusStop {
@@ -887,8 +893,10 @@ export component SettingsPage inherits Rectangle {
                                         hovered: unlock-touch.has-hover;
                                         pressed: unlock-touch.pressed;
                                     }
+                                    // The Unlock button speaks its own name, so the drawn label adds no accessible text.
                                     unlock-text := Text {
                                         text: "Unlock";
+                                        accessible-role: none;
                                         font-size: Theme.label-large;
                                         font-weight: 700;
                                         color: Theme.primary;
@@ -997,16 +1005,19 @@ export component SettingsPage inherits Rectangle {
                         // by the row), so selecting a row, which draws it bold, never changes where its text sits.
                         title-measure := Text {
                             visible: false;
+                            accessible-role: none;
                             text: row.label;
                             font-size: Theme.body-large;
                             font-weight: root.bold-weight;
                         }
+                        // The template row's button already speaks its name and applied line.
                         row-title := Text {
                             x: root.title-x;
                             y: 14px;
                             width: min(parent.width - root.title-x - 16px, title-measure.preferred-width);
                             height: 24px;
                             text: row.label;
+                            accessible-role: none;
                             font-size: Theme.body-large;
                             font-weight: parent.selected ? root.bold-weight : 400;
                             color: parent.selected ? Theme.on-secondary-container : Theme.on-surface;
@@ -1018,6 +1029,7 @@ export component SettingsPage inherits Rectangle {
                             width: parent.width - root.title-x - 16px;
                             height: 20px;
                             text: row.line;
+                            accessible-role: none;
                             font-size: Theme.body-medium;
                             color: parent.selected ? Theme.on-secondary-container : Theme.on-surface-variant;
                             overflow: elide;
@@ -1133,12 +1145,14 @@ export component SettingsPage inherits Rectangle {
                                 fill: SettingsColors.on-playback;
                             }
                         }
+                        // The Volume row is its slider, which speaks the name and percentage.
                         volume-title := Text {
                             x: root.title-x;
                             y: 14px;
                             width: parent.width - root.title-x - 16px;
                             height: 24px;
                             text: "Volume";
+                            accessible-role: none;
                             font-size: Theme.body-large;
                             color: Theme.on-surface;
                             vertical-alignment: center;
@@ -1150,7 +1164,7 @@ export component SettingsPage inherits Rectangle {
                             width: parent.width - root.title-x - 16px;
                             height: 20px;
                             text: root.volume-text;
-                            accessible-label: root.volume-text;
+                            accessible-role: none;
                             font-size: Theme.body-medium;
                             color: Theme.on-surface-variant;
                             vertical-alignment: center;
@@ -1263,16 +1277,19 @@ export component SettingsPage inherits Rectangle {
                         // Width probe at the bold weight, never shown, so selecting the row never changes where its title sits.
                         size-title-measure := Text {
                             visible: false;
+                            accessible-role: none;
                             text: "Text size";
                             font-size: Theme.body-large;
                             font-weight: root.bold-weight;
                         }
+                        // The row's button already speaks its name and summary.
                         size-title := Text {
                             x: root.title-x;
                             y: 14px;
                             width: min(parent.width - root.title-x - 16px, size-title-measure.preferred-width);
                             height: 24px;
                             text: "Text size";
+                            accessible-role: none;
                             font-size: Theme.body-large;
                             font-weight: parent.selected ? root.bold-weight : 400;
                             color: parent.selected ? Theme.on-secondary-container : Theme.on-surface;
@@ -1284,6 +1301,7 @@ export component SettingsPage inherits Rectangle {
                             width: parent.width - root.title-x - 16px;
                             height: 20px;
                             text: root.text-size-summary;
+                            accessible-role: none;
                             font-size: Theme.body-medium;
                             color: parent.selected ? Theme.on-secondary-container : Theme.on-surface-variant;
                             overflow: elide;
@@ -1382,16 +1400,19 @@ export component SettingsPage inherits Rectangle {
                         // Width probe at the bold weight, never shown, so selecting the row never changes where its title sits.
                         memory-title-measure := Text {
                             visible: false;
+                            accessible-role: none;
                             text: "Memory for track levels";
                             font-size: Theme.body-large;
                             font-weight: root.bold-weight;
                         }
+                        // The row's button already speaks its name and summary.
                         memory-title := Text {
                             x: root.title-x;
                             y: 14px;
                             width: min(parent.width - root.title-x - 16px, memory-title-measure.preferred-width);
                             height: 24px;
                             text: "Memory for track levels";
+                            accessible-role: none;
                             font-size: Theme.body-large;
                             font-weight: parent.selected ? root.bold-weight : 400;
                             color: parent.selected ? Theme.on-secondary-container : Theme.on-surface;
@@ -1403,6 +1424,7 @@ export component SettingsPage inherits Rectangle {
                             width: parent.width - root.title-x - 16px;
                             height: 20px;
                             text: root.memory-summary;
+                            accessible-role: none;
                             // The wide form keeps the full Automatic line inside the narrower list pane.
                             font-size: root.wide ? Theme.body-small : Theme.body-medium;
                             color: parent.selected ? Theme.on-secondary-container : Theme.on-surface-variant;
@@ -1501,16 +1523,19 @@ export component SettingsPage inherits Rectangle {
                         // Width probe at the bold weight, never shown, so selecting the row never changes where its title sits.
                         permissions-title-measure := Text {
                             visible: false;
+                            accessible-role: none;
                             text: "Permissions";
                             font-size: Theme.body-large;
                             font-weight: root.bold-weight;
                         }
+                        // The row's button already speaks its name and description.
                         Text {
                             x: root.title-x;
                             y: 14px;
                             width: min(parent.width - root.title-x - 16px, permissions-title-measure.preferred-width);
                             height: 24px;
                             text: "Permissions";
+                            accessible-role: none;
                             font-size: Theme.body-large;
                             font-weight: parent.selected ? root.bold-weight : 400;
                             color: parent.selected ? Theme.on-secondary-container : Theme.on-surface;
@@ -1522,6 +1547,7 @@ export component SettingsPage inherits Rectangle {
                             width: parent.width - root.title-x - 16px;
                             height: 20px;
                             text: "What the player may access";
+                            accessible-role: none;
                             font-size: Theme.body-medium;
                             color: parent.selected ? Theme.on-secondary-container : Theme.on-surface-variant;
                             overflow: elide;
@@ -1596,12 +1622,14 @@ export component SettingsPage inherits Rectangle {
                                 fill: SettingsColors.on-about;
                             }
                         }
+                        // The row's button already speaks its name and description.
                         licenses-title := Text {
                             x: root.title-x;
                             y: 14px;
                             width: parent.width - root.title-x - 16px;
                             height: 24px;
                             text: "Licenses";
+                            accessible-role: none;
                             font-size: Theme.body-large;
                             font-weight: parent.selected ? root.bold-weight : 400;
                             color: parent.selected ? Theme.on-secondary-container : Theme.on-surface;
@@ -1613,6 +1641,7 @@ export component SettingsPage inherits Rectangle {
                             width: parent.width - root.title-x - 16px;
                             height: 20px;
                             text: "Third-party notices";
+                            accessible-role: none;
                             font-size: Theme.body-medium;
                             color: parent.selected ? Theme.on-secondary-container : Theme.on-surface-variant;
                             overflow: elide;

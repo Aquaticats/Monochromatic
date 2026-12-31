@@ -3,6 +3,7 @@
 import { Theme } from "theme.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, FocusStop, FocusRing, Keys, KeyBadge } from "focus.slint";
+import { Tip } from "tip.slint";
 
 // One feedback message. `kind` is 0 for an error (warning glyph, error container) and 1 for the Undo and notice pill.
 // `action-label` is empty when the message offers no action button.
@@ -194,8 +195,10 @@ export component FeedbackOverlay inherits Rectangle {
                             hovered: action-touch.has-hover;
                             pressed: action-touch.pressed;
                         }
+                        // The action button speaks its own name, so the drawn label adds no accessible text.
                         action-text := Text {
                             text: item.action-label;
+                            accessible-role: none;
                             font-size: Theme.label-large;
                             font-weight: 700;
                             color: card.action;
@@ -218,7 +221,9 @@ export component FeedbackOverlay inherits Rectangle {
                             }
                             // Only the Undo message has an action, and its chord stands here as on other controls (D163).
                             Tooltip {
-                                text: @markdown("\{item.action-label} (\{Keys.texts.undo})");
+                                Tip {
+                                    text: "\{item.action-label} (\{Keys.texts.undo})";
+                                }
                             }
                         }
                         action-stop := FocusStop {

@@ -1,9 +1,9 @@
 // The theme color roles, derived from one root color in OKLCH (D108, A3). `deriveRoles` turns the root (the system
 // accent, or the Fold baseline when none exists) into every color role the player uses, for the dark and the light
 // scheme. Each role has a lightness target, a chroma share and a hue offset, all moved in OKLCH (`OklchColor.kt`) and
-// converted to 8-bit sRGB with chroma-reduction gamut mapping. This is a line-for-line port of the desktop's
-// `desktop-app/src/theme_roles.rs`; the shared vector `app/src/test/resources/theme-roles-vector.txt` (written by the
-// Rust code) proves that both give the same roles for the same root.
+// converted to 8-bit sRGB with chroma-reduction gamut mapping. This is a line-for-line port of the shared
+// `package/music-player/theme-roles/src/lib.rs`; the shared vector `app/src/test/resources/theme-roles-vector.txt`
+// (written by the Rust code) proves that both give the same roles for the same root.
 // Grays (D118): every gray role (surfaces, deck, outlines, text variants) carries the root's hue at its own fixed
 // tint, whatever the root's chroma, unless the root is completely neutral (its three 8-bit channels are equal); then
 // every gray role is a true gray. Accent roles still scale with the root's chroma, but for a root that is not

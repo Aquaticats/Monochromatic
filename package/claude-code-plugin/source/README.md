@@ -85,12 +85,6 @@ the error prints the bundled source line,
 stack trace and Node.js version instead of a short message
 ([issue 7245](https://github.com/Aquaticats/Monochromatic/issues/7245)).
 
-Known issue:
-the line that starts with `logger file sink:` is an internal notice.
-It can appear at a start in a folder with no `node_modules` in it or above it,
-and nothing is wrong when you see it
-([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
-
 ## Layout
 
 ```text

@@ -118,6 +118,20 @@ impl Decoder {
         return self.synthesis.channels();
     }
 
+    /// Vorbis I section 4.3.8 places adjacent packet centers a quarter of each window apart.
+    /// Both sizes are powers of two.
+    /// Every possible transition is therefore a multiple of one short quarter,
+    /// or one half when both sizes agree.
+    pub(crate) fn frame_grid(&self) -> u32 {
+        let ident = self.synthesis.ident();
+        let divisor = if ident.blocksize_0 == ident.blocksize_1 {
+            2
+        } else {
+            4
+        };
+        return (1_u32 << ident.blocksize_0) / divisor;
+    }
+
     /// Maximum frames returned by decode,
     /// used to bound seek history.
     /// Two adjacent long blocks complete one half of a long block.

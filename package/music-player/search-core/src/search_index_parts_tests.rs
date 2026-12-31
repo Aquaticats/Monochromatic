@@ -183,6 +183,101 @@ fn assert_parallel_parts_equal(
     );
 }
 
+// What: A direct check that both apps' parts index finds a word after any sign between words,
+//       and a word opened by an apostrophe, while keeping an apostrophe after a letter inside its word.
+// Why:  Issue #7340 reported `roll` missing in `Rock&Roll` and `two` missing in `One+Two`,
+//       and the parts index is the search path the desktop and Android apps use.
+#[test]
+fn parts_search_finds_words_after_signs_and_apostrophes_opening_words() {
+    let names: Vec<String> = vec!["Rock&Roll.flac".to_string(), "One+Two.flac".to_string()];
+    let parts: SearchIndexParts = SearchIndexParts::new(1);
+    assert!(parts.append(1, 0, prepare_batch(&names)));
+    for (query, expected) in [("roll", vec!["Rock&Roll"]), ("two", vec!["One+Two"])] {
+        let state: SearchState = parts.search(query);
+        let result_names: Vec<&str> = match &state {
+            SearchState::Results {
+                items,
+                ..
+            } => items.iter().map(|item| return item.name.as_str()).collect(),
+            other => panic!("expected results for {query:?}, got {other:?}"),
+        };
+        assert_eq!(result_names, expected, "parts search {query:?}");
+    }
+    let mut apostrophe_names: Vec<String> = Vec::new();
+    for apostrophe in ['\'', '\u{2018}', '\u{2019}', '\u{02BC}'] {
+        apostrophe_names.push(format!("Don{apostrophe}t.flac"));
+        apostrophe_names.push(format!("{apostrophe}Till I Collapse.flac"));
+        apostrophe_names.push(format!("{apostrophe}Round Midnight.flac"));
+        apostrophe_names.push(format!("Rock {apostrophe}n{apostrophe} Roll.flac"));
+    }
+    let apostrophe_parts: SearchIndexParts = SearchIndexParts::new(1);
+    assert!(apostrophe_parts.append(1, 0, prepare_batch(&apostrophe_names)));
+    let t_state: SearchState = apostrophe_parts.search("t");
+    let t_names: Vec<&str> = match &t_state {
+        SearchState::Results {
+            items,
+            ..
+        } => items.iter().map(|item| return item.name.as_str()).collect(),
+        other => panic!("expected results for \"t\", got {other:?}"),
+    };
+    let mut t_actual: Vec<&str> = t_names;
+    t_actual.sort_unstable();
+    let mut t_expected: Vec<&str> = vec![
+        "'Till I Collapse",
+        "‘Till I Collapse",
+        "’Till I Collapse",
+        "ʼTill I Collapse",
+    ];
+    t_expected.sort_unstable();
+    assert_eq!(
+        t_actual, t_expected,
+        "an apostrophe after a letter keeps Don't whole while opening Till"
+    );
+    for (query, expected) in [
+        (
+            "till",
+            vec![
+                "'Till I Collapse",
+                "‘Till I Collapse",
+                "’Till I Collapse",
+                "ʼTill I Collapse",
+            ],
+        ),
+        (
+            "round",
+            vec![
+                "'Round Midnight",
+                "‘Round Midnight",
+                "’Round Midnight",
+                "ʼRound Midnight",
+            ],
+        ),
+        (
+            "n",
+            vec![
+                "Rock 'n' Roll",
+                "Rock ‘n‘ Roll",
+                "Rock ’n’ Roll",
+                "Rock ʼnʼ Roll",
+            ],
+        ),
+    ] {
+        let query_state: SearchState = apostrophe_parts.search(query);
+        let query_names: Vec<&str> = match &query_state {
+            SearchState::Results {
+                items,
+                ..
+            } => items.iter().map(|item| return item.name.as_str()).collect(),
+            other => panic!("expected results for {query:?}, got {other:?}"),
+        };
+        let mut query_expected: Vec<&str> = expected;
+        query_expected.sort_unstable();
+        let mut query_actual: Vec<&str> = query_names;
+        query_actual.sort_unstable();
+        assert_eq!(query_actual, query_expected, "parts search {query:?}");
+    }
+}
+
 // What: The queries every generated library is checked with.
 // Why: They cover one character, two, three and more, folder matches, misses and blank queries.
 const GENERATED_QUERIES: &[&str] = &[

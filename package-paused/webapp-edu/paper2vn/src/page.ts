@@ -3,12 +3,13 @@
  *
  * Holds an empty mount node plus an inlined sprite-pack JSON island.
  * The client SPA reads the JSON island on boot and renders all
- * screens client-side so the build stays single-file.
+ * screens client-side; the pictures the island names are files beside
+ * the page.
  */
 import { hHtml as h, } from '@monochromatic-dev/hyperscript-core/ts';
 
 /**
- * Renders the single-file HTML document.
+ * Renders the HTML document.
  *
  * @param css - minified CSS stylesheet string
  *

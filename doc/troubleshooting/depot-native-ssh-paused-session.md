@@ -10,8 +10,8 @@ the native `depot ci ssh` PTY consumers exited with `0`.
 Neither attempt produced the required paused-session connection target and final workflow readback.
 The result qualifies the observed native PTY command consumer only.
 Paused-action attachment and subsequent workflow resumption remain unqualified
-([original runtime](../audit/depot-native-ssh-runtime-2026-10-18.evidence.json),
-[final runtime](../audit/depot-native-ssh-correction-runtime-2026-10-18.evidence.json)).
+(original runtime (removed file `depot-native-ssh-runtime-2026-10-18.evidence.json`),
+final runtime (removed file `depot-native-ssh-correction-runtime-2026-10-18.evidence.json`)).
 
 A matching remote probe does not establish a successful direct-client lifecycle or paused-action attachment.
 The bounded controllers cancelled both incomplete workflow attempts.
@@ -49,8 +49,8 @@ This is a captured content identity,
 not verification of an upstream signed checksum.
 Offline executable-consumer and wrong-digest,
 truncation and bit-change controls passed before allocation
-([correction admission](../audit/depot-native-ssh-correction-2026-10-18.evidence.json),
-[parent source checks](../audit/depot-native-ssh-correction-parent-admission-2026-10-18.evidence.json)).
+(correction admission (removed file `depot-native-ssh-correction-2026-10-18.evidence.json`),
+parent source checks (removed file `depot-native-ssh-correction-parent-admission-2026-10-18.evidence.json`)).
 
 The final run `sn950h8xcj`,
 job `lxkdfrx3dh`,
@@ -88,7 +88,7 @@ The scoped `CIService/GetWorkflow` response retains actual job-attempt timestamp
 The two exact owned workflow responses establish `136` and `138` seconds.
 Their combined nominal two-CPU provider-window proxy is `USD 0.0274`,
 distinct from the historical `USD 0.036` reservation
-([terminal ledger](../audit/depot-owned-allocation-final-2026-10-18.evidence.json)).
+(terminal ledger (removed file `depot-owned-allocation-final-2026-10-18.evidence.json`)).
 
 Both attempts are terminal.
 The correction receipt verifies owned client-process cleanup and askpass-socket absence.

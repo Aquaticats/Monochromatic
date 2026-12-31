@@ -322,9 +322,9 @@ The macOS watch symptoms remain separate until a shared cause is verified.
 The original `4c4063e78b` metadata omissions,
 the `faf388e838` metadata/path repair,
 and the `a07d84a129` independent index invariant remain distinct in the issue body.
-The [original 15 controls](../audit/depot-source-identity-controls-2026-10-17.evidence.json),
-[metadata/path 19 controls](../audit/depot-source-identity-repaired-controls-2026-10-17.evidence.json),
-and [index-invariant 12 controls](../audit/depot-source-identity-index-controls-2026-10-17.evidence.json)
+The original 15 controls (removed file `depot-source-identity-controls-2026-10-17.evidence.json`),
+metadata/path 19 controls (removed file `depot-source-identity-repaired-controls-2026-10-17.evidence.json`),
+and index-invariant 12 controls (removed file `depot-source-identity-index-controls-2026-10-17.evidence.json`)
 remain separate unchanged evidence records.
 Both historical before/after source pairs passed;
 ordinary source outside the metadata subset rejected unchanged flags and hidden edits for both index exclusions.
@@ -621,7 +621,7 @@ The native recovery evidence retains every eligible test identity,
 exact failing output block,
 source hash proof,
 provider interval,
-and allocation in [the native evidence](../audit/depot-native-recovery-2026-10-17.evidence.json).
+and allocation in the native evidence (removed file `depot-native-recovery-2026-10-17.evidence.json`).
 The 29 distinct failed identities include the existing issues `#1062` through `#1065`.
 The remaining assertions have separate issues because a shared cause has not been established.
 The existing fleet-wide Clippy issue `#372` now has the exact native source diagnostics.
@@ -690,7 +690,7 @@ their causes are not resolved by that later pass.
 
 ## Coherent replay preparer closures on October 17
 
-The [verified closure receipts](../audit/depot-coherent-incident-closures-2026-10-17.evidence.json)
+The verified closure receipts (removed file `depot-coherent-incident-closures-2026-10-17.evidence.json`)
 retain actual final provider proof and exact filed issue bodies.
 
 - `#1168` is closed:
@@ -718,7 +718,7 @@ Issues `#1166` and `#1167` are closed after actual common-bound formatter execut
 The native selected Cargo file passed;
 the desktop selected file failed the documented legacy-parser grammar gap.
 Scoped source/configuration follow-up `#1172` remains open under `#562`.
-The [verified incident receipts](../audit/depot-coherent-incident-closures-2026-10-17.evidence.json)
+The verified incident receipts (removed file `depot-coherent-incident-closures-2026-10-17.evidence.json`)
 retain exact bodies and closing comments.
 The native macOS retry remains active after separate API-connect and artifact-service timeout boundaries.
 The separate transport and changed-Rust source-style incidents are tracked in the October 17 source/transport section.
@@ -737,7 +737,7 @@ The separate transport and changed-Rust source-style incidents are tracked in th
   the private verifier now distinguishes Alpine smoke/provenance archives
   and actual Scorecard output from echoed task source.
 
-The [host consumer evidence](../audit/depot-coherent-host-consumers-2026-10-17.evidence.json)
+The host consumer evidence (removed file `depot-coherent-host-consumers-2026-10-17.evidence.json`)
 retains exact filed bodies and source/platform consumer outcomes.
 Native macOS decode-count assertion issue `#1178` is open.
 The actual `tone.wav` count was two instead of one;
@@ -756,5 +756,5 @@ The decode-cache case in `#1178` passed on this repeat;
 that issue and the separate transport issues `#1175` and `#1176` remain open.
 The Windows row carried into attempt two is an alias of its original execution,
 not another allocation.
-The [final boundary receipts](../audit/depot-coherent-final-boundaries-2026-10-17.evidence.json)
+The final boundary receipts (removed file `depot-coherent-final-boundaries-2026-10-17.evidence.json`)
 retain those distinctions and the private evidence-construction findings still awaiting filing.

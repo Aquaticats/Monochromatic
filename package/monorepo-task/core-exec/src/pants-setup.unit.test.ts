@@ -332,7 +332,7 @@ async function runInstall(
   return await runWord({
     fixture,
     word,
-    env: { NATIVE_BINARIES: 'all', RUNNER_PLATFORM: 'Linux-X64', ...env, },
+    env: { RUNNER_PLATFORM: 'Linux-X64', ...env, },
   },);
 }
 
@@ -899,24 +899,15 @@ await describe({
     describe({
       name: 'the install steps',
       children: [
-        it({
-          name: 'installs the whole workspace from the lockfile',
-          fn: async () => {
-            await using fixture = await createStepFixture();
-            const run = await runInstall({ fixture, word: 'install', env: {}, },);
-            expect(run.status,).toBe(0,);
-            expect(await recorded({ fixture, name: 'pnpm-calls.jsonl', },),).toStrictEqual([['install', '--frozen-lockfile',],],);
-          },
-        },),
         ...[...LOCKED_PLATFORMS, ...WINDOWS_PLATFORMS,].map(function runnerOnly(platform,) {
           return it({
-            name: `on ${platform.runner} with native-binaries runner asks for that platform's binaries alone`,
+            name: `on ${platform.runner} installs the whole workspace from the lockfile, with that platform's binaries alone`,
             fn: async () => {
               await using fixture = await createStepFixture();
               const run = await runInstall({
                 fixture,
                 word: 'install',
-                env: { NATIVE_BINARIES: 'runner', RUNNER_PLATFORM: platform.runner, },
+                env: { RUNNER_PLATFORM: platform.runner, },
               },);
               expect(run.status,).toBe(0,);
               expect(await recorded({ fixture, name: 'pnpm-calls.jsonl', },),).toStrictEqual([
@@ -925,32 +916,14 @@ await describe({
             },
           },);
         },),
-        ...[
-          { what: 'a native-binaries that is neither all nor runner', env: { NATIVE_BINARIES: 'some', }, says: 'all or runner, not some', },
-          {
-            what: 'a runner without a mapping',
-            env: { NATIVE_BINARIES: 'runner', RUNNER_PLATFORM: 'Linux-X86', },
-            says: 'no native-binaries mapping for Linux-X86',
-          },
-        ].map(function refused({ what, env, says, },) {
-          return it({
-            name: `refuses ${what} before pnpm runs`,
-            fn: async () => {
-              await using fixture = await createStepFixture();
-              const run = await runInstall({ fixture, word: 'install', env, },);
-              expect(run.status,).toBe(1,);
-              expect(run.stderr,).toContain(says,);
-              expect(await recorded({ fixture, name: 'pnpm-calls.jsonl', },),).toStrictEqual([],);
-            },
-          },);
-        },),
         it({
-          name: 'keeps a native-binaries value with a line break inside its own error line',
+          name: 'refuses a runner without known native binaries before pnpm runs',
           fn: async () => {
             await using fixture = await createStepFixture();
-            const run = await runInstall({ fixture, word: 'install', env: { NATIVE_BINARIES: 'x\n::warning::from the input', }, },);
+            const run = await runInstall({ fixture, word: 'install', env: { RUNNER_PLATFORM: 'Linux-X86', }, },);
             expect(run.status,).toBe(1,);
-            expect(run.stderr,).toBe('::error::pants-setup: native-binaries is all or runner, not x%0A::warning::from the input\n',);
+            expect(run.stderr,).toContain('no native binaries are known for the runner Linux-X86',);
+            expect(await recorded({ fixture, name: 'pnpm-calls.jsonl', },),).toStrictEqual([],);
           },
         },),
         ...(['install', 'install-filtered',] as const).map(function failing(word,) {
@@ -970,7 +943,7 @@ await describe({
             const run = await runInstall({
               fixture,
               word: 'install-filtered',
-              env: { INSTALL_FILTER: ' @scope/a...  @scope/b ', NATIVE_BINARIES: 'runner', },
+              env: { INSTALL_FILTER: ' @scope/a...  @scope/b ', },
             },);
             expect(run.status,).toBe(0,);
             expect(await recorded({ fixture, name: 'pnpm-calls.jsonl', },),).toStrictEqual([

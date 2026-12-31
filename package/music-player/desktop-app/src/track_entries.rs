@@ -8,14 +8,14 @@
 //!  The supporting line comes from a caller-supplied function that stands in for the template engine,
 //!  and this module owns only the trim and empty-to-`None` step that follows it.
 
-/// Template fields that the supporting-line function reads.
-use crate::template_model::TrackFields;
 /// Measures keyed by display name,
 /// supplying each row's length and exact peak.
 use crate::track_measure::{
     TrackMeasure,
     fields_with_measure,
 };
+/// Template fields that the supporting-line function reads.
+use row_templates::template_model::TrackFields;
 /// Folder list types that the track rows are built from.
 use search_core::folder_index::{
     FolderEntry,

@@ -132,6 +132,19 @@ fn elements(
 }
 
 /// What:
+/// `deck_line` reads the accessible text of the line under the playing track's title.
+/// Why:
+/// a screen reader hears the line the deck draws,
+/// so the test asks the drawn subtitle text itself.
+fn deck_line(app: &AppWindow) -> String {
+    return ElementHandle::find_by_element_id(app, "TransportDeck::subtitle-text")
+        .next()
+        .and_then(|line| return line.accessible_label())
+        .unwrap_or_default()
+        .to_string();
+}
+
+/// What:
 /// `bars_on_screen` lists the scrollbars that are drawn,
 /// as `(left edge, width, height)`.
 /// Why:
@@ -922,6 +935,85 @@ fn a_click_on_a_folder_that_is_already_visible_does_not_move_the_picker() {
 }
 
 #[test]
+fn clicking_a_folder_name_after_scrolling_the_picker_keeps_it_in_place() {
+    let names = many_folders(150);
+    let (app, _host) = window_with(1200.0, 800.0, &names, Some(0));
+    // Put the keyboard on the track list the way a click on a song does.
+    let track = elements(&app, "TrackListPane::row-touch")
+        .into_iter()
+        .find(|row| {
+            let (left, top, width, height) = box_of(row);
+            return left >= 599.0 && width > 0.0 && height > 0.0 && (0.0..800.0).contains(&top);
+        })
+        .expect("a track row on screen");
+    let (track_x, track_y, track_width, track_height) = box_of(&track);
+    press_at(
+        &app,
+        track_x + track_width / 2.0,
+        track_y + track_height / 2.0,
+    );
+    release_at(
+        &app,
+        track_x + track_width / 2.0,
+        track_y + track_height / 2.0,
+    );
+    advance(64);
+    // Scroll the folder list away from the current folder, which is where the keyboard would land.
+    wheel_at(&app, 300.0, 300.0, -1200.0);
+    let before = folder_scroll(&app);
+    assert!(
+        before < -200.0,
+        "the folder list scrolled away from the current folder, to {before}"
+    );
+    let pane = elements(&app, "FolderPickerPane::names-flick")
+        .into_iter()
+        .find(|pane| {
+            let (left, top, width, height) = box_of(pane);
+            return (47.0..49.0).contains(&left) && top >= 55.0 && width > 0.0 && height > 0.0;
+        })
+        .expect("the names pane on screen");
+    let (pane_left, pane_top, pane_width, pane_height) = box_of(&pane);
+    let target = elements(&app, "FolderPickerPane::name-touch")
+        .into_iter()
+        .find(|name| {
+            let (left, top, width, height) = box_of(name);
+            let label = name.accessible_label().unwrap_or_default();
+            return width > 0.0
+                && height > 0.0
+                && left >= pane_left
+                && left + width <= pane_left + pane_width
+                && top >= pane_top + 8.0
+                && top + 56.0 <= pane_top + pane_height
+                && !label.is_empty()
+                && label.as_str() != app.get_current_folder().as_str();
+        })
+        .expect("a folder name comfortably in view");
+    let label = target
+        .accessible_label()
+        .expect("the name carries its folder")
+        .to_string();
+    let (x, y, width, height) = box_of(&target);
+    press_at(&app, x + width / 2.0, y + height / 2.0);
+    release_at(&app, x + width / 2.0, y + height / 2.0);
+    advance(200);
+    assert_eq!(
+        app.get_current_folder(),
+        label.as_str(),
+        "the click opens the folder under the pointer"
+    );
+    assert_eq!(
+        folder_scroll(&app),
+        before,
+        "the folder list stays where the click found it"
+    );
+    assert_eq!(
+        app.get_ring_folder(),
+        label.as_str(),
+        "the keyboard's place moves to the clicked folder"
+    );
+}
+
+#[test]
 fn tab_back_onto_the_folder_list_scrolls_its_ring_into_view() {
     let names = many_folders(150);
     let (app, _host) = window_with(1200.0, 800.0, &names, Some(140));
@@ -1124,6 +1216,76 @@ fn every_cut_shuffle_name_takes_the_same_width_and_a_short_one_less() {
     );
 }
 
+// ---- Subfolder heading room above the row below ----
+
+// What:     `the_subfolder_heading_count_keeps_the_least_room_above_the_playing_row` checks the layout room below a
+//           subfolder heading's count line before the playing row's box.
+// Why:      The number of songs under a subfolder's name sat directly on the row below, whose fill nearly touched it;
+//           the brief asks for the range's smallest room, 4 px, the same number as Android.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// test("subfolder heading room below", () => {
+//   const app = windowWith(["Aster Vale/Moonrise.flac", "Aster Vale/Live/Still Water.flac"], playing = 1);
+//   const count = labelBox(app, "1 track", x >= 600);
+//   const playing = selectedRowBox(app, x >= 600);
+//   const gap = playing.top - (count.top + count.height);
+//   expect(gap).toBeGreaterThanOrEqual(4 - 0.5);
+//   expect(gap).toBeLessThanOrEqual(8 + 0.5);
+//   expect(Math.abs(gap - 4)).toBeLessThanOrEqual(0.5);
+// });
+// ```
+#[test]
+fn the_subfolder_heading_count_keeps_the_least_room_above_the_playing_row() {
+    // What:     `WIDE_WINDOW_PX` and `WINDOW_HEIGHT_PX` size the unfolded two-pane window; `LEAST_ROOM_PX` and
+    //           `MOST_ROOM_PX` are the brief's 4 to 8 px range; `EDGE_SLACK_PX` allows layout rounding.
+    // Why:      the room below the count is a relation between two rendered boxes.
+    const WIDE_WINDOW_PX: f32 = 1200.0;
+    const WINDOW_HEIGHT_PX: f32 = 800.0;
+    const LEAST_ROOM_PX: f32 = 4.0;
+    const MOST_ROOM_PX: f32 = 8.0;
+    const EDGE_SLACK_PX: f32 = 0.5;
+    // What:     `names` is an invented folder with one own track and one subfolder track.
+    // Why:      that folder's page has one track row, a subfolder header and then the playing track row.
+    let names: Vec<String> = vec![
+        "Aster Vale/Moonrise.flac".to_owned(),
+        "Aster Vale/Live/Still Water.flac".to_owned(),
+    ];
+    let (app, _host) = window_with(WIDE_WINDOW_PX, WINDOW_HEIGHT_PX, &names, Some(1));
+    // What:     `count` is the count text of the one visible subfolder header in the wide right pane.
+    // Why:      the header's count line is what the user sees under the subfolder name.
+    let mut counts: Vec<ElementHandle> = elements(&app, "TrackListPane::header-count")
+        .into_iter()
+        .filter(|element| return box_of(element).0 >= WIDE_WINDOW_PX / 2.0)
+        .collect();
+    assert_eq!(
+        counts.len(),
+        1,
+        "one subfolder heading count in the right pane"
+    );
+    let count = counts.remove(0);
+    let (_count_x, count_y, _count_w, count_h) = box_of(&count);
+    // What:     `playing` is the right pane's track row that is the playing row.
+    // Why:      its box is where the fill starts, directly below the heading.
+    let playing: ElementHandle = elements(&app, "TrackListPane::row-touch")
+        .into_iter()
+        .filter(|row| return box_of(row).0 >= WIDE_WINDOW_PX / 2.0)
+        .find(|row| return row.accessible_item_selected() == Some(true))
+        .expect("the playing row in the right pane");
+    let (_playing_x, playing_y, _playing_w, _playing_h) = box_of(&playing);
+    // What:     `gap` is the space from the count text's bottom edge to the playing row's top edge.
+    // Why:      adding the header's lower padding moves the playing fill down by that same distance.
+    let gap: f32 = playing_y - (count_y + count_h);
+    assert!(
+        (LEAST_ROOM_PX - EDGE_SLACK_PX..=MOST_ROOM_PX + EDGE_SLACK_PX).contains(&gap),
+        "space below the subfolder heading's count is {gap} px, outside {LEAST_ROOM_PX} to {MOST_ROOM_PX} px"
+    );
+    assert!(
+        (gap - LEAST_ROOM_PX).abs() <= EDGE_SLACK_PX,
+        "the subfolder heading takes the range's smallest room, {gap} px"
+    );
+}
+
 // ---- VD1 and OV1 on the other lists: Settings, the editor page and Search ----
 
 #[test]
@@ -1165,6 +1327,42 @@ fn the_template_editor_page_has_a_scrollbar_when_its_body_does_not_fit() {
         bars.iter()
             .any(|(x, width, _height)| return (*x - 431.0).abs() < 0.5 && *width == 12.0),
         "a 12 px bar on the right edge: {bars:?}"
+    );
+}
+
+#[test]
+fn the_line_under_the_song_title_stays_when_another_folder_opens_during_playback() {
+    let names: Vec<String> = [
+        "Amber/01 First Song.mp3",
+        "Amber/02 Second Song.mp3",
+        "Basalt/01 Other Song.mp3",
+    ]
+    .into_iter()
+    .map(str::to_string)
+    .collect();
+    let (app, _host) = window_with(1200.0, 800.0, &names, Some(0));
+    let playing_path = std::path::PathBuf::from("/nonexistent-library").join(&names[0]);
+    let measure = music_player::track_measure::TrackMeasure {
+        duration_secs: Some(125.0),
+        peak_dbtp: Some(-27.1),
+        peak_exact: true,
+    };
+    crate::ui_screen::apply_update(&app, &Update::Measures(vec![(playing_path, measure)]));
+    settle();
+    assert_eq!(deck_line(&app), "1 of 2 \u{2212}27.1 dBTP");
+    let folder_row = elements(&app, "FolderPickerPane::name-touch")
+        .into_iter()
+        .find(|row| return row.accessible_label().as_deref() == Some("Basalt"))
+        .expect("the picker shows the other folder");
+    let (x, y, width, height) = box_of(&folder_row);
+    press_at(&app, x + width / 2.0, y + height / 2.0);
+    release_at(&app, x + width / 2.0, y + height / 2.0);
+    settle();
+    assert_eq!(app.get_current_folder(), "Basalt");
+    assert_eq!(
+        deck_line(&app),
+        "1 of 2 \u{2212}27.1 dBTP",
+        "the line under the title stays while the other folder is shown"
     );
 }
 
@@ -1242,4 +1440,54 @@ fn the_search_results_have_a_scrollbar_and_a_long_title_ends_inside_the_page() {
         );
     }
     assert_eq!(app.get_search_rows().row_count(), 30);
+}
+
+/// What:
+/// `readable_texts` gives the words of the drawn texts with one element id that a screen reader meets on their own.
+/// Why:
+/// a text whose role is none is silent,
+/// and an element that says nothing gives no words here.
+fn readable_texts(
+    app: &AppWindow,
+    id: &str,
+) -> Vec<String> {
+    return elements(app, id)
+        .into_iter()
+        .filter(|text| {
+            return text.accessible_role() == Some(i_slint_backend_testing::AccessibleRole::Text);
+        })
+        .filter_map(|text| return text.accessible_label())
+        .map(|label| return label.to_string())
+        .collect();
+}
+
+#[test]
+fn a_text_that_no_row_or_button_says_is_left_for_a_screen_reader_to_read() {
+    let names: Vec<String> = vec![
+        "Aster Vale/Moonrise.flac".to_owned(),
+        "Aster Vale/Live/Still Water.flac".to_owned(),
+    ];
+    let (app, _host) = window_with(1200.0, 800.0, &names, Some(0));
+    for (id, words) in [
+        ("UnfoldedFoldersHeader::title-text", "Folders"),
+        ("UnfoldedTrackHeader::pane-title", "Aster Vale"),
+        ("TrackListPane::header-text", "Live"),
+        ("TrackListPane::header-count", "1 track"),
+        ("TransportDeck::subtitle-text", "1 of 2"),
+    ] {
+        let read = readable_texts(&app, id);
+        assert!(
+            read.iter().any(|text| return text.contains(words)),
+            "{id} can be read as \"{words}\", but a screen reader is given {read:?}"
+        );
+    }
+    crate::ui_settings::open_settings(&app);
+    settle();
+    app.invoke_settings_open_licenses();
+    advance(400);
+    let lines = readable_texts(&app, "LicensesPage::notice-line");
+    assert!(
+        lines.iter().any(|line| return !line.trim().is_empty()),
+        "the license notices can be read line by line, but a screen reader is given {lines:?}"
+    );
 }

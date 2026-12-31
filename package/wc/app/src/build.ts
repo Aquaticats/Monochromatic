@@ -1,13 +1,13 @@
 /**
- Build script: generates a single self-contained HTML wc text-stats tool.
+ Build script: generates the HTML wc text-stats tool and its icon files.
  
  Reads the pre-bundled client JS from tsdown output, then assembles
- HTML/CSS/JS into a single file.
+ HTML/CSS/JS and the font into one page and writes the icons it links
+ beside it.
  
  Requires `pants --no-pantsd export-codegen //package/wc/app:build.js.client` to have run first so
  `dist/client/main.js` exists.
  */
-import { Buffer, } from 'node:buffer';
 import {
   mkdir,
   readFile,
@@ -16,7 +16,9 @@ import {
 import { join, } from 'node:path';
 
 import {
-  renderFaviconPngBase64,
+  FAVICON_PNG_FILE,
+  FAVICON_SVG_FILE,
+  renderFaviconPng,
   renderFaviconSvg,
 } from './favicon.ts';
 import { renderPage, } from './page.ts';
@@ -76,20 +78,12 @@ const js = await readFile(
 );
 
 /**
- Vector favicon markup, base64-encoded for inlining as a data URI
- */
-const faviconSvgBase64 = Buffer.from(renderFaviconSvg(),)
-  .toString('base64',);
-
-/**
- Complete self-contained HTML document, assembled by {@link renderPage}
+ Complete HTML document, assembled by {@link renderPage}
  */
 const html = renderPage(
   {
     css,
     js,
-    faviconSvgBase64,
-    faviconPngBase64: await renderFaviconPngBase64(),
   },
 );
 
@@ -104,6 +98,21 @@ await writeFile(
   ),
   html,
   'utf8',
+);
+await writeFile(
+  join(
+    DIST_DIR,
+    FAVICON_SVG_FILE,
+  ),
+  renderFaviconSvg(),
+  'utf8',
+);
+await writeFile(
+  join(
+    DIST_DIR,
+    FAVICON_PNG_FILE,
+  ),
+  await renderFaviconPng(),
 );
 
 console.error(`[wc] wrote ${

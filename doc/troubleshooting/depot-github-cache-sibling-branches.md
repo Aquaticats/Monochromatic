@@ -11,7 +11,7 @@ It is not an application failure or a cache client defect established by this ex
 
 The GitHub sibling log emitted `Cache not found for input keys: monochromatic-cache-scope-79189ea4841acfbebdeb-github`.
 The Depot sibling log emitted `Cache restored from key: monochromatic-cache-scope-79189ea4841acfbebdeb-depot`.
-The [receipt](../audit/depot-cache-trust-scope-2026-10-18.evidence.json) links the original ZIP bytes,
+The receipt (removed file `depot-cache-trust-scope-2026-10-18.evidence.json`) links the original ZIP bytes,
 source bodies,
 API metadata,
 and marker hashes.

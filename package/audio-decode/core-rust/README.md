@@ -113,6 +113,9 @@ A non-seekable handle passed through `source::prepare` can only revisit its boun
 - [FLAC](src/flac.rs) checks the stream parameters,
   frame headers and checksums before handing back PCM.
   A frame count is per channel.
+  The [residual reader](src/flac_prediction.rs) accepts older files where warm-up samples fill the first partition.
+  Another partition must follow and the decoded frame must pass its checksum.
+  The [Rice reader](src/flac_bits.rs) can unpack two residuals from a word when both fit.
   The [native file reader](src/flac_playback.rs) reads metadata and frames from the original handle.
   It uses seek points when available.
   The Matroska reader can also feed this decoder directly.
@@ -135,6 +138,13 @@ It verifies page checksums and sequence numbers,
 skips comments without buffering cover art,
 and computes a sample range for each packet including the initial delay and last-page trims.
 It preserves the starting position in a cropped stream.
+[Strict packet inspection](src/ogg.rs) rejects page positions inconsistent with the packet lengths.
+The [playback clock](src/ogg_opus_clock.rs) keeps consecutive intact packets when timestamps drift.
+It trims the final page relative to the preceding reported position.
+Seeking corrects one-frame rounding on the Opus grid and rejects larger offsets as restart points.
+For an inconsistent recording the initial duration is an estimate until the last page plays.
+A checksum failure,
+a missing page or a backward position remains an error.
 For [joined Ogg recordings](src/ogg_chain.rs),
 the player exposes the first logical recording.
 On complete files a detected join requires a sequential check of the remaining pages using bounded memory.
@@ -154,6 +164,8 @@ The reader handles Opus timing,
 including codec delay and final discard padding.
 It requires the track definitions before the audio clusters.
 It uses cues and cluster boundaries for seeking.
+The [Vorbis clock](src/matroska_anchor.rs) accounts for a muxer that timestamps the silent first window.
+It keeps both packets when their times coincide and restores sample spacing after a cluster jump.
 Encryption,
 codec-state changes and non-unit track scales remain outside this reader.
 The [playback cursor](src/opus_playback.rs) decodes through pre-skip and retains the last packet for nearby seeks.

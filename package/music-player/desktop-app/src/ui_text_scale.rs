@@ -1,0 +1,114 @@
+//! Window binding for the shared system text scale table:
+//! writes the `Sp` global's `to` side from one scale factor and keeps that factor for the Rust measurements.
+//!
+//! What:
+//! `set_text_scale` stores the factor on the UI thread and writes the table Android's font scale gives into the `Sp`
+//! global,
+//! and `scaled_px_at_factor` applies the same table to a base pixel size for the folder-name width measurement.
+//! Why:
+//! the window's `Theme` and `TextSize` sizes and the Rust width measurement must follow one factor and one table,
+//! so a larger system text scale grows the drawn names and the measured boxes together.
+
+/// Imports the single-value UI-thread cell that holds the factor.
+use std::cell::Cell;
+
+/// Imports the table,
+/// the default factor of 100 percent and the size conversion through that table.
+use music_player::text_scale::{
+    DEFAULT_FACTOR,
+    scaled_px,
+    table_for_factor,
+};
+/// Imports the component handle that reaches the window's globals.
+use slint::ComponentHandle;
+/// Imports the model wrapper that carries the table into the window.
+use slint::ModelRc;
+/// Imports the growable list model behind that wrapper.
+use slint::VecModel;
+
+/// Imports the window and its generated text scale global.
+use crate::{
+    AppWindow,
+    Sp,
+};
+
+thread_local! {
+    /// What:
+    /// `FACTOR` is the system text scale factor on the window's thread,
+    /// 1.0 until another module reads the system's setting.
+    /// Why:
+    /// the `Sp` global and the folder-name measurement must use one factor,
+    /// and both run on the UI thread,
+    /// so no lock is needed.
+    static FACTOR: Cell<f32> = const { Cell::new(DEFAULT_FACTOR) };
+}
+
+/// What:
+/// `factor` gives the system text scale factor in force on the window's thread.
+/// Why:
+/// the picker measurement asks for the same factor the `Sp` global was filled from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function factor(): number { return FACTOR; }
+/// ```
+pub(crate) fn factor() -> f32 {
+    return FACTOR.with(Cell::get);
+}
+
+/// What:
+/// `reset_factor` puts the UI-thread factor back to 100 percent.
+/// Why:
+/// a window test starts from the default sizes and must not inherit a scale set by an earlier test on the same thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function resetFactor(): void { FACTOR = DEFAULT_FACTOR; }
+/// ```
+#[cfg(test)]
+pub(crate) fn reset_factor() {
+    FACTOR.set(DEFAULT_FACTOR);
+}
+
+/// What:
+/// `set_text_scale` stores `text_scale` as the UI-thread factor and writes its table into `Sp.to`.
+/// Why:
+/// the running app calls it once with 100 percent,
+/// and the module that reads the system's text setting calls it whenever that setting changes,
+/// so every text size and every folder-name measurement follows the one factor.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function setTextScale(app: AppWindow, scale: number): void {
+///   FACTOR = scale;
+///   app.sp.to = tableForFactor(scale);
+/// }
+/// ```
+pub(crate) fn set_text_scale(
+    app: &AppWindow,
+    text_scale: f32,
+) {
+    FACTOR.set(text_scale);
+    let table: [f32; 9] = table_for_factor(text_scale);
+    let values: Vec<f32> = table.to_vec();
+    app.global::<Sp>()
+        .set_to(ModelRc::new(VecModel::from(values)));
+}
+
+/// What:
+/// `scaled_px_at_factor` gives one base pixel size at the current UI-thread factor,
+/// through the same table and interpolation as `Sp.of`.
+/// Why:
+/// `NameWidths` measures folder names before Slint draws them,
+/// and without the scaled size longer names would run into each other at a larger scale.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function scaledPx(size: number): number {
+///   return scaledPxInTable(size, tableForFactor(factor()));
+/// }
+/// ```
+pub(crate) fn scaled_px_at_factor(size: f32) -> f32 {
+    let table: [f32; 9] = table_for_factor(factor());
+    return scaled_px(size, &table);
+}

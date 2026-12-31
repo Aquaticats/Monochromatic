@@ -433,6 +433,25 @@ pub enum Command {
         playback_mode: PlaybackMode,
     },
     /// What:
+    ///      `RestoredFromTrash { trashed, restored }` says Undo put a file back,
+    ///      naming the path it had in the trash and the path the file now has.
+    /// Why:
+    ///      The controller remembers where a chosen song stopped when it left,
+    ///      and chooses the restored song again at that second,
+    ///      paused (D209);
+    ///      the restored path lets a platform that puts the file back under another name choose the new row.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "restoredFromTrash"; trashed: string; restored: string }
+    /// ```
+    RestoredFromTrash {
+        /// The path the file had before it was moved to the trash.
+        trashed: PathBuf,
+        /// The path where Undo put the file back.
+        restored: PathBuf,
+    },
+    /// What:
     ///      `Rescan` a fieldless variant.
     /// Why:
     ///       Re-scan the current Source Root and reconcile the queue with disk:
@@ -567,6 +586,19 @@ pub enum Command {
     /// { kind: "windowLostFront" }
     /// ```
     WindowLostFront,
+    /// What:
+    /// `WindowCameFront` says the window took the front again.
+    /// Why:
+    /// when the system refused the folder's watch,
+    /// the player can notice changes made meanwhile
+    /// only by looking at the folder again,
+    /// at most once per floor.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "windowCameFront" }
+    /// ```
+    WindowCameFront,
     /// What:
     ///      `SweepReport(SweepReport)` carries one report from a background sweep or re-analysis.
     /// Why:
@@ -988,6 +1020,23 @@ pub enum Update {
     /// { kind: "folderBack" }
     /// ```
     FolderBack,
+    /// What:
+    /// `FolderWatchRefused { name, refused }` says whether the last walk that ended found its watch refused.
+    /// Why:
+    /// the window words one lasting notification (D148) when it was refused,
+    /// and takes it back
+    /// when a later walk finds the watch standing.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "folderWatchRefused"; name: string; refused: boolean }
+    /// ```
+    FolderWatchRefused {
+        /// Display name of the open folder.
+        name: String,
+        /// Whether the watcher of the open folder was refused.
+        refused: bool,
+    },
     /// The person asked for a track that is in the folder that is away.
     ///
     /// In TS you'd write (pseudocode):

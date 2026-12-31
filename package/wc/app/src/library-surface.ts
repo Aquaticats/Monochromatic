@@ -43,8 +43,10 @@ export {
  @internal
  */
 export {
+  FAVICON_PNG_FILE,
   FAVICON_SIZE,
-  renderFaviconPngBase64,
+  FAVICON_SVG_FILE,
+  renderFaviconPng,
   renderFaviconSvg,
 } from './favicon.ts';
 

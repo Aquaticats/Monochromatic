@@ -24,7 +24,8 @@ inputs:
     default: ''
   install-dependencies:
     description: >
-      Run `pnpm install --frozen-lockfile` after setup. Installing the pinned
+      Run `pnpm install --frozen-lockfile` after setup, with the native binaries this runner can start and
+      none of another platform. Installing the pinned
       pnpm is implied: the frozen install cannot run without pnpm.
     required: false
     default: 'true'
@@ -38,15 +39,6 @@ inputs:
       Empty means no filtered install.
     required: false
     default: ''
-
-  native-binaries:
-    description: >
-      Which platforms' native binaries either install fetches. `all` keeps the `supportedArchitectures` of
-      `pnpm-workspace.yaml`, every operating system, CPU and libc it lists. `runner` passes pnpm install's own
-      override flags `--os`, `--cpu` and `--libc` (https://pnpm.io/cli/install) for this runner alone, so a Linux x64
-      job skips the macOS, arm64 and musl binaries it never loads; the lockfile is read the same either way.
-    required: false
-    default: 'all'
 
 runs:
   using: composite
@@ -92,7 +84,6 @@ runs:
       if: inputs.install-dependencies == 'true'
       shell: bash
       env:
-        NATIVE_BINARIES: ${{ inputs.native-binaries }}
         RUNNER_PLATFORM: ${{ runner.os }}-${{ runner.arch }}
       run: node package/monorepo-task/core-exec/src/pants-setup.ts install
 
@@ -101,6 +92,5 @@ runs:
       shell: bash
       env:
         INSTALL_FILTER: ${{ inputs.install-filter }}
-        NATIVE_BINARIES: ${{ inputs.native-binaries }}
         RUNNER_PLATFORM: ${{ runner.os }}-${{ runner.arch }}
       run: node package/monorepo-task/core-exec/src/pants-setup.ts install-filtered

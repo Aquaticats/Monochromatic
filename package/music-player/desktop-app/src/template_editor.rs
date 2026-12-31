@@ -23,19 +23,19 @@ use std::fmt;
 ///  imports the evaluator.
 /// Why:
 ///  `evaluate_for` runs one template against one track.
-use crate::template_eval::evaluate_template;
+use row_templates::template_eval::evaluate_template;
 /// What:
 ///  imports the UTF-16 length helper.
 /// Why:
 ///  Caret clamps and the formula test count UTF-16 units.
-use crate::template_format::utf16_length;
+use row_templates::template_format::utf16_length;
 /// What:
 ///  imports the track,
 ///  template kind,
 ///  and result types.
 /// Why:
 ///  The editor values and helpers are built from them.
-use crate::template_model::{
+use row_templates::template_model::{
     PlayingTrackFields,
     TemplateKind,
     TemplateResult,
@@ -48,7 +48,7 @@ use crate::template_model::{
 ///  and the template splitter.
 /// Why:
 ///  `inside_formula` uses the same rule as help.
-use crate::template_parse::{
+use row_templates::template_parse::{
     TemplatePart,
     formula_holds_caret,
     parse_template,

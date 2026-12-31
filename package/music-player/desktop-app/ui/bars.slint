@@ -4,6 +4,8 @@ import { Theme } from "theme.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, PlayerStop, FocusRing, KeyBadge, Keys } from "focus.slint";
 import { TextSize } from "text_size.slint";
+import { Tip } from "tip.slint";
+import { Sp } from "sp.slint";
 
 // Magnifying glass glyph for the search action (PlayerIcons.kt SEARCH_PATH).
 component SearchGlyph inherits Path {
@@ -90,7 +92,9 @@ component IconTarget inherits Rectangle {
             root.clicked();
         }
         Tooltip {
-            text: @markdown("\{root.tip}");
+            Tip {
+                text: "\{root.tip}";
+            }
         }
     }
     stop := PlayerStop {
@@ -118,7 +122,8 @@ component IconTarget inherits Rectangle {
 }
 
 // Tonal pill with the folder glyph and the Open folder label: 40 px tall visible inside a 48 px target.
-// Start padding 16 px, 18 px glyph, 8 px gap, 14 px label, and 24 px end padding, per the M3 tonal button with an icon.
+// Start padding 16 px, 18 px glyph, 8 px gap, 14 px label, and 16 px end padding on both sides, the owner's decision of
+// 2026-12-31T08:56.
 // With the glyph alone it is a 40 px circle inside the same 48 px target, so a narrow header keeps the target and gives
 // the folder title more room (D139, D166).
 component OpenPill inherits Rectangle {
@@ -139,8 +144,8 @@ component OpenPill inherits Rectangle {
         font-weight: 500;
         wrap: no-wrap;
     }
-    // Width of the pill with its label: the start padding, the glyph, the gap, the label and the end padding.
-    out property <length> labeled-width: 42px + m-label.preferred-width + 24px;
+    // Width of the pill with its label: 16 px start padding, the glyph, the gap, the label and 16 px end padding.
+    out property <length> labeled-width: 42px + m-label.preferred-width + 16px;
     // Width of the pill with the glyph alone: one 48 px target, which D139 keeps.
     out property <length> icon-width: 48px;
 
@@ -160,15 +165,17 @@ component OpenPill inherits Rectangle {
             hovered: open-touch.has-hover;
             pressed: open-touch.pressed;
         }
-        FolderOpenGlyph {
+        open-glyph := FolderOpenGlyph {
             x: root.icon-only ? 11px : 16px;
             y: 11px;
         }
+        // The Open folder button speaks its own name, so the drawn label adds no accessible text.
         open-label := Text {
             x: 42px;
             y: 0px;
             height: 40px;
             text: "Open folder";
+            accessible-role: none;
             font-size: Theme.label-large;
             font-weight: 500;
             vertical-alignment: center;
@@ -189,7 +196,9 @@ component OpenPill inherits Rectangle {
             root.clicked();
         }
         Tooltip {
-            text: @markdown("Open a folder (\{Keys.texts.open-folder})");
+            Tip {
+                text: "Open a folder (\{Keys.texts.open-folder})";
+            }
         }
     }
     open-stop := PlayerStop {
@@ -263,12 +272,14 @@ export component CoverTopRow inherits Rectangle {
             hovered: trigger-touch.has-hover;
             pressed: trigger-touch.pressed;
         }
+        // The trigger button speaks the folder name, so the drawn title adds no accessible text.
         title := Text {
             x: 0px;
             y: 0px;
             height: 48px;
             width: min(self.preferred-width, parent.width - 24px);
             text: root.folder-title;
+            accessible-role: none;
             font-size: Theme.title-medium;
             font-weight: 500;
             color: Theme.on-surface;
@@ -291,7 +302,9 @@ export component CoverTopRow inherits Rectangle {
                 root.toggle-picker(false);
             }
             Tooltip {
-                text: @markdown("Folders (\{Keys.texts.folder-trigger})");
+                Tip {
+                    text: "Folders (\{Keys.texts.folder-trigger})";
+                }
             }
         }
         trigger-stop := PlayerStop {
@@ -332,8 +345,6 @@ export component CoverTopRow inherits Rectangle {
 export component HeaderActions inherits Rectangle {
     // True to show the search button before settings.
     in property <bool> show-search;
-    // True on the unfolded layout, where the search glyph is drawn in the quieter outline role.
-    in property <bool> unfolded;
     // Left edge of the search button: beside settings on the unfolded layout, and left of the Open pill on the cover.
     in property <length> search-x;
     // Invoked when the settings button is pressed.
@@ -355,7 +366,7 @@ export component HeaderActions inherits Rectangle {
         SearchGlyph {
             x: 12px;
             y: 12px;
-            fill: root.unfolded ? Theme.outline : Theme.on-surface;
+            fill: Theme.on-surface;
         }
     }
     IconTarget {
@@ -386,7 +397,7 @@ export component UnfoldedFoldersHeader inherits Rectangle {
         opacity: 0;
         accessible-role: none;
         text: root.title;
-        font-size: TextSize.pane-title;
+        font-size: Sp.of(TextSize.pane-title / 1px);
         wrap: no-wrap;
     }
     // Room the title has with the Open pill's label shown.
@@ -398,6 +409,8 @@ export component UnfoldedFoldersHeader inherits Rectangle {
     property <bool> icon-only: m-title.preferred-width > root.title-room-labeled && root.title-room-icon > root.title-room-labeled;
 
     height: 56px;
+    // The title of the pane: a person who goes through the window piece by piece hears here which pane begins. The row of
+    // the open folder can be out of view, so it does not stand in for this.
     title-text := Text {
         x: 16px;
         y: 0px;
@@ -406,7 +419,7 @@ export component UnfoldedFoldersHeader inherits Rectangle {
         text: root.title;
         // 20 px by default: the human asked for 2 px under Android's 22 px, which looked wrong on desktop at 22 px. The size
         // is the Text size setting of the pane titles, shared with the right pane header.
-        font-size: TextSize.pane-title;
+        font-size: Sp.of(TextSize.pane-title / 1px);
         color: Theme.on-surface;
         vertical-alignment: center;
         wrap: no-wrap;
@@ -432,14 +445,17 @@ export component UnfoldedTrackHeader inherits Rectangle {
     in property <bool> show-search;
 
     height: 56px;
-    Text {
+    // The title of the pane: a person who goes through the window piece by piece hears here which pane begins. The row of
+    // the open folder can be out of view, so it does not stand in for this.
+    pane-title := Text {
         x: 16px;
         y: 0px;
         height: parent.height;
         width: max(0px, root.width - 16px - 8px - 48px - (root.show-search ? 56px : 0px));
         text: root.folder-title;
+        accessible-role: text;
         // The same size as the left pane header: the pane titles of the Text size setting.
-        font-size: TextSize.pane-title;
+        font-size: Sp.of(TextSize.pane-title / 1px);
         color: Theme.on-surface;
         vertical-alignment: center;
         overflow: elide;

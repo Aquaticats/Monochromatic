@@ -55,11 +55,14 @@ pub(crate) const SCAN_THREADS: usize = 4;
 fn bucket_chunk(term: &str) -> Vec<char> {
     // Collect at most two characters before the first word separator.
     let mut chunk: Vec<char> = Vec::new();
+    let mut previous: Option<char> = None;
     for character in term.chars() {
-        if is_word_separator(character) || chunk.len() == 2 {
+        if is_word_separator(previous, character) || chunk.len() == 2 {
             break;
         }
         chunk.push(character);
+        // Carry the current character as the next iteration's preceding character.
+        previous = Some(character);
     }
     return chunk;
 }
@@ -268,7 +271,7 @@ pub(crate) fn single_character_query(terms: &[String]) -> Option<char> {
     if let [only] = terms {
         let mut characters = only.chars();
         if let (Some(character), None) = (characters.next(), characters.next())
-            && !is_word_separator(character)
+            && !is_word_separator(None, character)
         {
             // Hand back the one character.
             return Some(character);

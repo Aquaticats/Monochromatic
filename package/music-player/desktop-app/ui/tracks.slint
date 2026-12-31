@@ -4,8 +4,9 @@ import { Theme } from "theme.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, PlayerStop, FocusRing, KeyBadge, Keys } from "focus.slint";
 import { Scrollbar, LastInput } from "scrollbar.slint";
-import { FullNameTip } from "name_tip.slint";
+import { Tip } from "tip.slint";
 import { TextSize } from "text_size.slint";
+import { Sp } from "sp.slint";
 
 // One entry of the flat list. A track row (kind 0) selects on tap (and starts at once with Auto-play on select on, D129), and toggles play and
 // pause when it is already selected (D124); a subfolder header (kind 1) only labels the tracks below it, with its name in `title` and its
@@ -107,8 +108,8 @@ export component TrackListPane inherits Rectangle {
     property <length> row-min-height: 48px;
     // Height of a track row with a second line.
     property <length> row-two-line-height: 72px;
-    // Height of a subfolder header, which holds its 16 px top gap, name line and count line.
-    property <length> header-height: 54px;
+    // Height of a subfolder header, which holds its 16 px top gap, name line, count line and 4 px room below the count.
+    property <length> header-height: 58px;
     // Horizontal inset of the row text from the pane edges, which keeps text clear of the current-row highlight.
     property <length> text-inset: 16px;
     // Hold time before a press opens the track menu.
@@ -418,25 +419,28 @@ export component TrackListPane inherits Rectangle {
 
                         // One line that ends in an ellipsis when the title is wider than the pane (OV1); the full title is the tooltip
                         // and the row's accessible label. The tooltip exists only while the title is cut.
+                        // A track row already says its title and second line, so the drawn lines add no accessible text.
                         title-text := Text {
                             text: entry.title;
+                            accessible-role: none;
                             // 24 px at the default size, and a line that grows with a larger title size (Text size setting).
                             height: TextSize.line-height(TextSize.track-title);
                             // 14 px by default (2 px under Android's 16 px).
-                            font-size: TextSize.track-title;
+                            font-size: Sp.of(TextSize.track-title / 1px);
                             font-weight: entry.current ? 700 : 400;
                             color: Theme.on-surface;
                             vertical-alignment: center;
                             wrap: no-wrap;
                             overflow: elide;
                             if title-text.preferred-width > title-text.width : Tooltip {
-                                FullNameTip {
+                                Tip {
                                     text: entry.title;
                                 }
                             }
                         }
                         if entry.supporting != "" : supporting-text := Text {
                             text: entry.supporting;
+                            accessible-role: none;
                             height: 16px;
                             font-size: Theme.body-small;
                             color: Theme.on-surface-variant;
@@ -446,15 +450,18 @@ export component TrackListPane inherits Rectangle {
                         }
                     }
 
-                    // Subfolder headers: primary name over a count line, with a 16 px gap above.
+                    // Subfolder headers: primary name over a count line, with a 16 px gap above and 4 px below.
                     if entry.kind == 1 : VerticalLayout {
                         padding-left: root.text-inset;
                         padding-right: root.text-inset;
                         padding-top: 16px;
+                        padding-bottom: 4px;
                         spacing: 2px;
 
+                        // Nothing else says the subfolder's name and its number of songs, so both lines keep their own words.
                         header-text := Text {
                             text: entry.title;
+                            accessible-role: text;
                             height: 20px;
                             font-size: Theme.label-large;
                             font-weight: 500;
@@ -463,13 +470,14 @@ export component TrackListPane inherits Rectangle {
                             wrap: no-wrap;
                             overflow: elide;
                             if header-text.preferred-width > header-text.width : Tooltip {
-                                FullNameTip {
+                                Tip {
                                     text: entry.title;
                                 }
                             }
                         }
-                        Text {
+                        header-count := Text {
                             text: entry.supporting;
+                            accessible-role: text;
                             height: 16px;
                             font-size: Theme.body-small;
                             color: Theme.on-surface-variant;

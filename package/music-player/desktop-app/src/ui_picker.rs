@@ -81,8 +81,9 @@ pub struct PickerBuilt {
     /// The names of that list;
     /// a weak handle keeps its address from being taken by a later list.
     of: Weak<Vec<String>>,
-    /// The size of a folder name it was measured at.
-    size: u16,
+    /// The scaled pixel size of a folder name it was measured at,
+    /// stored as its `f32` bits so a change of the system text scale rebuilds the widths.
+    size: u32,
 }
 
 /// Two records are the same when they were built from the same list at the same size.
@@ -185,9 +186,11 @@ pub(crate) fn show(app: &AppWindow) {
 /// and whether it has it.
 fn wanted_now() -> (PickerBuilt, bool) {
     let state = read_screen();
+    let saved: f32 = f32::from(state.text_sizes.get(TextElement::FolderName));
+    let scaled: f32 = crate::ui_text_scale::scaled_px_at_factor(saved);
     let wanted = PickerBuilt {
         of: Arc::downgrade(&state.names),
-        size: state.text_sizes.get(TextElement::FolderName),
+        size: scaled.to_bits(),
     };
     let built: bool = state.picker_built == wanted;
     return (wanted, built);
@@ -235,7 +238,7 @@ fn build(
     let order = Order {
         pages,
         names,
-        widths: widths::NameWidths::new(f32::from(wanted.size)),
+        widths: widths::NameWidths::new(f32::from_bits(wanted.size)),
         lines_at: None,
     };
     if folders <= INLINE_FOLDERS {
@@ -319,10 +322,12 @@ pub(crate) fn time_the_build(
     widths_asked: &[f32],
 ) -> (std::time::Duration, Vec<std::time::Duration>) {
     let state = read_screen();
+    let saved: f32 = f32::from(state.text_sizes.get(TextElement::FolderName));
+    let scaled: f32 = crate::ui_text_scale::scaled_px_at_factor(saved);
     let order = Order {
         pages: Some(Arc::clone(&state.page_index)),
         names: Arc::clone(&state.names),
-        widths: widths::NameWidths::new(f32::from(state.text_sizes.get(TextElement::FolderName))),
+        widths: widths::NameWidths::new(scaled),
         lines_at: Some((line_width, 38.0)),
     };
     drop(state);

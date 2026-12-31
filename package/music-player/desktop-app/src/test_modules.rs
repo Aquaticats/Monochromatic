@@ -174,6 +174,11 @@ mod ui_screen_reader_settings_window_tests;
 #[path = "ui_screen_reader_file_details_window_tests.rs"]
 mod ui_screen_reader_file_details_window_tests;
 
+/// Window tests that a screen reader walking every page meets each text once (D197).
+#[cfg(test)]
+#[path = "ui_screen_reader_each_text_once_window_tests.rs"]
+mod ui_screen_reader_each_text_once_window_tests;
+
 /// Window tests of the second polish review's interaction defects:
 /// click-through,
 /// menu position,
@@ -215,6 +220,13 @@ mod ui_folder_button_keyboard_tests;
 #[cfg(test)]
 #[path = "ui_lists_render_tests.rs"]
 mod ui_lists_render_tests;
+
+/// Rendered tests of the desktop seek bar:
+/// no loose dot or square rest near the end,
+/// and rounded ends beside the handle.
+#[cfg(test)]
+#[path = "ui_seek_bar_render_tests.rs"]
+mod ui_seek_bar_render_tests;
 
 /// Shared helpers of the rendered window tests:
 /// the software-rendered window,
@@ -288,6 +300,11 @@ mod ui_message_fit_window_tests;
 #[cfg(test)]
 #[path = "ui_overlay_colours_tests.rs"]
 mod ui_overlay_colours_tests;
+
+/// Rendered tests of the colours of every tip and of selected text in Search and the template editor.
+#[cfg(test)]
+#[path = "ui_tip_and_selection_colours_tests.rs"]
+mod ui_tip_and_selection_colours_tests;
 
 /// Window tests of the transport deck's decided geometry:
 /// the mode control's edges,
@@ -410,7 +427,17 @@ mod ui_rows_of_a_walk_tests;
 #[path = "ui_picker_behaviour_tests.rs"]
 mod ui_picker_behaviour_tests;
 
+/// Window tests of Undo after moving the playing song to the trash (D209).
+#[cfg(test)]
+#[path = "ui_trash_undo_tests.rs"]
+mod ui_trash_undo_tests;
+
 /// The Flatpak's change of zbus fits the zbus this app is built with.
 #[cfg(all(test, target_os = "linux"))]
 #[path = "flatpak_patch_of_zbus_tests.rs"]
 mod flatpak_patch_of_zbus_tests;
+
+/// Window tests of the shared text scale table and the texts that follow it.
+#[cfg(test)]
+#[path = "ui_text_scale_tests.rs"]
+mod ui_text_scale_tests;

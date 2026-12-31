@@ -6,7 +6,7 @@
 > `package/cli/mutation-test` is now `package/mutation-test/cli`.
 
 Run `p9r4xl6n12` is terminal with incomplete selected execution.
-The [evidence](depot-toml-reconciliation-2026-10-17.evidence.json)
+The evidence (removed file `depot-toml-reconciliation-2026-10-17.evidence.json`)
 reconciles the frozen 24-check manifest against actual emitted identities and downloaded artifacts.
 This development run is not a complete-graph latency measurement.
 
@@ -614,7 +614,7 @@ cleanup receipt,
 exact provider usage,
 and the reconciliation code.
 `depot-toml-full-mutation-2026-10-17.evidence.zip` left the tree on 2026-11-13.
-Its cited records are in `doc/audit/depot-toml-full-mutation-2026-10-17.evidence.cited-records.md`.
+Its cited records are in `doc/audit/depot-toml-full-mutation-2026-10-17.evidence.cited-records.md` (removed).
 `doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 `depot-toml-full-reconciliation-2026-10-17.evidence.json.gz` left the tree on 2026-11-13.
 `doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
@@ -669,7 +669,7 @@ The actual-source control artifact is retained in
 the primary control ZIP (`depot-toml-spawn-control-2026-10-17.evidence.zip`).
 No application source was changed.
 `depot-toml-spawn-control-2026-10-17.evidence.zip` left the tree on 2026-11-13.
-Its cited records are in `doc/audit/depot-toml-spawn-control-2026-10-17.evidence.cited-records.md`.
+Its cited records are in `doc/audit/depot-toml-spawn-control-2026-10-17.evidence.cited-records.md` (removed).
 `doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
 ## Original selected-check terminal accounting

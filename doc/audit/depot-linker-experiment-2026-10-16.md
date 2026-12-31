@@ -54,7 +54,7 @@ The measured linkers were Ubuntu LLD 18.1.3 and mold 2.30.0,
 both invoked through Clang 18.1.3 with two linker threads.
 This is a comparison of the installed distribution versions,
 not the newest releases or a release-profile build.
-[Complete measurements and consumer output](depot-linker-experiment-2026-10-16.evidence.json)
+Complete measurements and consumer output (removed file `depot-linker-experiment-2026-10-16.evidence.json`)
 
 The harness retained 197 compiler-driver arguments and temporary object inputs.
 It produced 40 executables,

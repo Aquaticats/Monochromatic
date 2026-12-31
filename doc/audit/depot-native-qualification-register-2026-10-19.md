@@ -9,13 +9,13 @@ Evidence root:
 
 - Automatic registration for `pull_request` and for `push` on the default branch,
   for both PR-merge and direct-push landing:
-  [registration control](depot-registration-control-2026-10-18.evidence.json).
+  registration control (removed file `depot-registration-control-2026-10-18.evidence.json`).
 - Duplicate execution on GitHub and native Depot for one side-effect-free workflow:
-  [duplicate control](depot-duplicate-control-2026-10-18.evidence.json).
+  duplicate control (removed file `depot-duplicate-control-2026-10-18.evidence.json`).
 - Native check names use `<workflow> / <job>` from app `219785`:
-  [registration control](depot-registration-control-2026-10-18.evidence.json).
+  registration control (removed file `depot-registration-control-2026-10-18.evidence.json`).
 - Parallel-step default and all-run semantics:
-  [native step semantics](depot-native-step-semantics-2026-10-18.evidence.json).
+  native step semantics (removed file `depot-native-step-semantics-2026-10-18.evidence.json`).
 - Explicit native dispatch of the current baseline workflow:
   native workflow `current-baseline` is registered and dispatchable by API.
 - Explicit local run of the weekly native matrix:
@@ -41,7 +41,7 @@ Evidence root:
   tmate and interactive session strings.
   The bounded attempts could not determine the default branch and skipped the local patch,
   so no job or session was reached:
-  [paused-session control](depot-paused-session-qualification-2026-10-18.evidence.json).
+  paused-session control (removed file `depot-paused-session-qualification-2026-10-18.evidence.json`).
   Decision:
   do not rerun in this rollout.
   The feature is excluded from the weekly matrix and no recurring capability depends on it.

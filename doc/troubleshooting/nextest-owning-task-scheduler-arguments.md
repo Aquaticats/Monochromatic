@@ -24,7 +24,7 @@ runWindowsGnu(['nextest', 'run', '--target', gnuTarget, '--no-fail-fast', '--con
 ```
 
 The research adapter added it again.
-The [immutable GNU admission](../audit/depot-windows-gnu-owner-correction-admission-2026-10-18.evidence.json)
+The immutable GNU admission (removed file `depot-windows-gnu-owner-correction-admission-2026-10-18.evidence.json`)
 retains actual decoded bootstrap equality,
 source hashes and the corrected argument boundary.
 The GNU expanded owning task now stays byte-identical to its original frozen expansion.

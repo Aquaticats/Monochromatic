@@ -42,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,6 +78,7 @@ import dev.monochromatic.musicplayer.core.TabletopTextBlock
 import dev.monochromatic.musicplayer.core.ringAfter
 import dev.monochromatic.musicplayer.core.startFocus
 import dev.monochromatic.musicplayer.core.tabletopRowHopFor
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 /** Number of folder names that Page up and Page down move the focus ring by. */
 private const val NAMES_PAGE: Int = 10
@@ -257,8 +259,22 @@ internal class FolderNamesScroll(
         }
         /** Row of the heading. */
         val row: Int = shown.rowOf(target) ?: return
-        listState.animateScrollToItem(row)
+        // What:     `activeRailJumps` counts the rail-tap animations running now, kept as snapshot state.
+        // Why:      The letter rail reads it and waits for the animation to arrive, so it moves once at the end rather
+        //           than chasing every letter the names pass on the way.
+        activeRailJumps += 1
+        try {
+            listState.animateScrollToItem(row)
+        } finally {
+            activeRailJumps -= 1
+        }
     }
+
+    /** Whether a rail tap's scroll animation is running now, which holds the rail's follow until it arrives. */
+    val movingByRailTap: Boolean get() = activeRailJumps > 0
+
+    /** Number of rail-tap scroll animations running now. */
+    private var activeRailJumps: Int by mutableStateOf(0)
 
     /** Saves the place across a rebuilt screen, such as a rotation. */
     companion object {
@@ -321,6 +337,62 @@ private fun rowTextBlocks(
     }
 }
 
+// What:     `private fun lettersInView(...)` finds the first and last letter whose heading or names touch the visible
+//           part of the names list.
+// Why:      The rail follows only what the person can see, measured in the same pixels the list and the row strip use.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function lettersInView(info, rows, hop, namesBottomInsetPx): [number, number] { ... }
+// ```
+/**
+ * Returns the shortest and longest letter indexes whose heading or names touch the list viewport, or `-1 to -1` when
+ * none does.
+ *
+ * @param layoutInfo the list's latest layout
+ * @param rows rows the list shows
+ * @param hop the tabletop strip each row is drawn under
+ * @param namesBottomInsetPx space under a cell's last line of names
+ */
+private fun lettersInView(
+    layoutInfo: LazyListLayoutInfo,
+    rows: FolderNameRows,
+    hop: TabletopRowHop,
+    namesBottomInsetPx: Int,
+): Pair<Int, Int> {
+    /** Top of the visible part of the list, in the list's own offset pixels. */
+    val viewportTopPx: Int = layoutInfo.viewportStartOffset
+    /** Bottom of the visible part, above the room the round button and the hinge strip reserve. */
+    val viewportBottomPx: Int = layoutInfo.viewportEndOffset - layoutInfo.afterContentPadding
+    /** First letter whose content touches the viewport, or -1 while none does. */
+    var first: Int = -1
+    /** Last letter whose content touches the viewport, or -1 while none does. */
+    var last: Int = -1
+    for (item in layoutInfo.visibleItemsInfo) {
+        if (item.index < 0 || item.index >= rows.size) {
+            continue
+        }
+        // What:     `hop.shiftOf(item.index)` is the placement offset the row is drawn under (E3).
+        // Why:      The strip moves rows without changing the list's layout offsets, so the drawn text sits lower.
+        /** Top of the row as drawn, including its tabletop strip. */
+        val topPx: Int = item.offset + hop.shiftOf(item.index)
+        /** Bottom of the heading or names as drawn, without the gap under a cell's last line. */
+        val bottomPx: Int = topPx + item.size -
+            if (!rows.isHeading(item.index) && rows.isLastOfCell(item.index)) namesBottomInsetPx else 0
+        if (bottomPx > viewportTopPx && topPx < viewportBottomPx) {
+            /** Letter this row belongs to. */
+            val cell: Int = rows.cellOf(item.index)
+            if (first < 0 || cell < first) {
+                first = cell
+            }
+            if (cell > last) {
+                last = cell
+            }
+        }
+    }
+    return first to last
+}
+
 // What:     `@Composable internal fun folderNameList(...)` draws the folder names as a lazy list of headings and lines.
 // Why:      Only the rows in view are composed, however many names a letter has.
 //
@@ -336,6 +408,7 @@ private fun rowTextBlocks(
  * @param currentCellKey key of the cell listing that folder, where the list opens
  * @param scroll scroll position, held by the picker so a rail tap reaches it
  * @param onSelectFolder invoked with the folder name when a name is tapped
+ * @param onLettersInView reports the first and last letter whose heading or names touch the visible list part
  * @param modifier outer modifier of the list
  */
 @Composable
@@ -345,6 +418,7 @@ internal fun folderNameList(
     currentCellKey: String?,
     scroll: FolderNamesScroll,
     onSelectFolder: (String) -> Unit,
+    onLettersInView: (first: Int, last: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     /** Focus state of the folder name list as one keyboard stop, whose focus ring marks one name. */
@@ -433,6 +507,32 @@ internal fun folderNameList(
                         band = bandInList(band = tabletopBand, listBounds = gridBounds),
                     )
                 }
+            }
+        }
+        // What:     `snapshotFlow { ... }` runs its block on every snapshot change of what it reads.
+        // Why:      The visible letters change as the names scroll, resize or gain a new library, and the rail follows
+        //           from the report this effect sends.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // useEffect(() => subscribe(listLayout, () => onLettersInView(lettersInView(...))), [rows, layout]);
+        // ```
+        LaunchedEffect(listState, rows, gridHop, namesInsetPx) {
+            snapshotFlow {
+                /** Layout the list shows now. */
+                val info: LazyListLayoutInfo = listState.layoutInfo
+                /** First and last letter in view. */
+                val range: Pair<Int, Int> = lettersInView(
+                    layoutInfo = info,
+                    rows = rows,
+                    hop = gridHop,
+                    namesBottomInsetPx = namesInsetPx,
+                )
+                // The viewport height is part of the value, so a resize reports again even when the letters stay the
+                // same: the rail's own height may then need another move.
+                Triple(range.first, range.second, info.viewportSize.height)
+            }.distinctUntilChanged().collect { seen ->
+                onLettersInView(seen.first, seen.second)
             }
         }
         LaunchedEffect(namesZone.focused) {

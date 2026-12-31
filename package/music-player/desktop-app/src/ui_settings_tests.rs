@@ -34,7 +34,7 @@ use music_player::settings_layout::{
     row_width,
     title_x_in_row,
 };
-use music_player::template_model::TemplateKind;
+use row_templates::template_model::TemplateKind;
 use slint::platform::{
     Key,
     PointerEventButton,

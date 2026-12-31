@@ -45,8 +45,10 @@ export component FolderWriteNoticeSettingsLine inherits Rectangle {
                 hovered: line-learn-touch.has-hover;
                 pressed: line-learn-touch.pressed;
             }
+            // The Learn more button speaks its own name, so the drawn label adds no accessible text.
             line-learn-text := Text {
                 text: "Learn more";
+                accessible-role: none;
                 font-size: Theme.label-large;
                 font-weight: 700;
                 color: Theme.primary;

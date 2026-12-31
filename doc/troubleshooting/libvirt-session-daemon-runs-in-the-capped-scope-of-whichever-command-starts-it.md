@@ -71,7 +71,7 @@ Pi removed its test containers and images.
 The [issue report][placement-report] records the limits of the run.
 
 [placement-report]: https://github.com/Aquaticats/Monochromatic/issues/7136#issuecomment-7899517163
-[listener-checks]: ../../package/mvm/cli/README.md#session-daemon
+[listener-checks]: ../../package/mvm/cli/doc/host-tools-and-the-session-daemon.md#session-daemon
 [placement]: ../../package/mvm/cli/src/session-daemon-placement.ts
 [virsh]: ../../package/mvm/cli/src/virsh.ts
 

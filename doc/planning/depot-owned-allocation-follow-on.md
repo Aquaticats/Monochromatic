@@ -10,11 +10,11 @@
 ## Purpose and queue
 
 The current terminal successor is the
-[49-row final ledger](../audit/depot-owned-allocation-final-2026-10-18.evidence.json).
+49-row final ledger (removed file `depot-owned-allocation-final-2026-10-18.evidence.json`).
 It preserves the historical snapshots recorded in this document.
 Its concrete source verification checks all 53 retained bodies and 49 timestamp-pointer joins,
 with no duplicate baseline identities and exact BigInt arithmetic
-([verification receipt](../audit/depot-owned-allocation-final-source-verification-2026-10-18.evidence.json)).
+(verification receipt (removed file `depot-owned-allocation-final-source-verification-2026-10-18.evidence.json`)).
 The known provider-window proxy is USD 1.685366666667:
 Depot GitHub USD 1.233566666667,
 native CI USD 0.4518 and nominal public GitHub compute zero.
@@ -26,7 +26,7 @@ the design runtime-library correction and both terminal SSH attempts.
 Every appended row is terminal.
 Historical admissions and earlier snapshot totals are not added again.
 
-The frozen baseline remains `doc/audit/depot-owned-allocation-ledger-2026-10-18.evidence.json`,
+The frozen baseline remains `doc/audit/depot-owned-allocation-ledger-2026-10-18.evidence.json` (removed),
 with `223` allocation rows.
 The parent's independent baseline review passed its timestamp/cost and source-body joins on 2026-10-18.
 This follow-on will preserve separate source receipts and deduplicate every new identity against that baseline.
@@ -44,14 +44,14 @@ The requested queue is recorded before normalization:
   `xwq746tv4z`,
   and `20l2bllb5n`.
 - The six terminal cache-scope runs recorded in
-  [the cache receipt](../audit/depot-cache-trust-scope-2026-10-18.evidence.json).
+  the cache receipt (removed file `depot-cache-trust-scope-2026-10-18.evidence.json`).
 - Coverage standard public GitHub `39141147245`
   and later owned Depot OS controls when terminal and published.
 - Corrected root graph GitHub `39140975786`
   and native `gb01kjx2qk`
   when terminal and published.
 
-The machine follow-on will live at `doc/audit/depot-owned-allocation-follow-on-2026-10-18.evidence.json`,
+The machine follow-on will live at `doc/audit/depot-owned-allocation-follow-on-2026-10-18.evidence.json` (removed),
 with its own retained source archive.
 Known requested resources,
 actual run/job/attempt identities,
@@ -76,7 +76,7 @@ The initial follow-on has `17` terminal allocation identities:
 and `3` separate BuildKit requests.
 The normalization excludes `42` coverage identities already present in the frozen baseline.
 These counts and source pointers are retained in
-[the follow-on receipt](../audit/depot-owned-allocation-follow-on-2026-10-18.evidence.json).
+the follow-on receipt (removed file `depot-owned-allocation-follow-on-2026-10-18.evidence.json`).
 
 Assigned Depot GitHub job intervals contribute a nominal list proxy of `USD 0.0167`.
 Native job-attempt intervals contribute `USD 0.0094`.
@@ -166,7 +166,7 @@ Their complete private originals remain retained with byte counts and SHA-256 va
 Catalog memory is labelled GB;
 this allocation projection does not convert catalog values into measured RAM.
 
-The [current verification receipt](../audit/depot-owned-allocation-follow-on-verification-2026-10-18.evidence.json)
+The current verification receipt (removed file `depot-owned-allocation-follow-on-verification-2026-10-18.evidence.json`)
 rejoins `39` source bodies,
 `35` allocation intervals and identities,
 `1,350` selected provider values,
@@ -180,7 +180,7 @@ The legacy search's complete input inventory is joined to retained Git blobs.
 
 The fresh selected-tool preflight used official Mise `2026.10.9`,
 binary SHA-256 `6ab6646b52b83f6bbd51c9d0d3ae54264ffa90efd1ac6d7c0ec5a86bbc6a0030`.
-The [preflight receipt](../audit/depot-expanded-graph-preflight-2026-10-18.evidence.json)
+The preflight receipt (removed file `depot-expanded-graph-preflight-2026-10-18.evidence.json`)
 retains the exact isolated installation sequence and release record.
 The retained Cargo-backend source clone is `temp/agent/depot-mise-2026.10.9-source-20261018` relative to the user home,
 at revision `ac91d06fa6100935b7a07b08bebf03dd6dd9a0dd`.
@@ -191,7 +191,7 @@ Newly observed selector and task-output-cache behavior needs its own deciding ve
 ## Independent Rust projection
 
 The coverage researcher requested a read-only package-result projection from the sealed Rust receipts.
-The [published projection](../audit/depot-rust-package-result-projection-2026-10-18.evidence.json) joins package root,
+The published projection (removed file `depot-rust-package-result-projection-2026-10-18.evidence.json`) joins package root,
 owning task and arguments,
 immutable run/attempt,
 case identity or count basis,
@@ -216,7 +216,7 @@ unchanged direct invocation for other providers,
 and retained `2` CPU,
 `2` GiB,
 and `256` PID runtime caps.
-The [sealed local receipt](../audit/depot-expanded-graph-podman-preflight-2026-10-18.evidence.json)
+The sealed local receipt (removed file `depot-expanded-graph-podman-preflight-2026-10-18.evidence.json`)
 passes `24` provider/command controls and a missing-sudo failure control.
 It verifies routing and arguments with fake executables,
 not actual native rootful execution.
@@ -236,7 +236,7 @@ targeted lint then passed.
 
 Root's corrected GitHub graph `39140975786` is terminal.
 Its four exact completed samples and raw Rust command logs are retained in the root expansion controller.
-The [independent parity review](../audit/depot-expanded-graph-parity-review-2026-10-18.evidence.json)
+The independent parity review (removed file `depot-expanded-graph-parity-review-2026-10-18.evidence.json`)
 checks `840` original ZIP members by CRC,
 rejoins the eight Rust command logs by bytes and SHA-256,
 and retains `1,304` emitted status records across the four samples.
@@ -253,7 +253,7 @@ and Rust `2.2111151175725956`.
 The retained means and spreads are per completed subgraph,
 not a whole-pipeline multiplier or a general provider estimate.
 
-The [separate corrected-native parity receipt](../audit/depot-expanded-graph-native-parity-review-2026-10-18.evidence.json)
+The separate corrected-native parity receipt (removed file `depot-expanded-graph-native-parity-review-2026-10-18.evidence.json`)
 adds both native samples from `fnvwqfg0bb` without rewriting the original four-sample GitHub receipt.
 It verifies `448` original ZIP members and `652` emitted status records.
 Each native sample has the same `237` and `89` executed PASS identities as the sealed GitHub reference.
@@ -313,7 +313,7 @@ and no refresh-token request or persistent credential creation.
 The first exact `tools-r1` tag read then returned HTTP `404`,
 code `MANIFEST_UNKNOWN`.
 No deletion ran.
-The [sealed absence receipt](../audit/depot-native-snapshot-absence-2026-10-18.evidence.json)
+The sealed absence receipt (removed file `depot-native-snapshot-absence-2026-10-18.evidence.json`)
 joins all three creators to the exact host,
 repository,
 tags,
@@ -333,7 +333,7 @@ retains the exercised bridge and its limits.
 Root requested the exact Kotlin authored-test join before admitting a duplicate JVM run.
 The repeated cache receipt retains the six `RequireKDocTest` methods in all four unchanged samples.
 Their Kotlin package Git trees match frozen `e02` exactly.
-The [sealed projection](../audit/depot-kotlin-gradle-owner-join-2026-10-18.evidence.json) retains original XML,
+The sealed projection (removed file `depot-kotlin-gradle-owner-join-2026-10-18.evidence.json`) retains original XML,
 immutable source,
 owning task,
 and run/attempt identities.
@@ -344,7 +344,7 @@ Coverage also requested a source-qualified search of retained Rust and legacy re
 for actual IDE,
 file-manager,
 and terminal package/binary/case identities before any new owner allocation.
-The [sealed legacy search](../audit/depot-rust-legacy-owner-search-2026-10-18.evidence.json)
+The sealed legacy search (removed file `depot-rust-legacy-owner-search-2026-10-18.evidence.json`)
 inventories `169` retained evidence files and searches `168`,
 with the static assertion catalog excluded.
 It validates `94` unique ZIPs,
@@ -423,10 +423,10 @@ included-minute debit,
 VM billing lifetime,
 or artifact/storage charge was observed.
 
-The existing `depot-owned-allocation-follow-on-verification-2026-10-18.evidence.json`
+The existing `depot-owned-allocation-follow-on-verification-2026-10-18.evidence.json` (removed)
 remains the immutable `35` row snapshot verification.
 The host successor has a
-[separate verification receipt](../audit/depot-owned-allocation-follow-on-hosts-verification-2026-10-18.evidence.json).
+separate verification receipt (removed file `depot-owned-allocation-follow-on-hosts-verification-2026-10-18.evidence.json`).
 Only a selected provider jobs projection is published;
 the full original remains private with its byte count and hash.
 The five public recovery rows in the new owner seal match existing rows and are not added again.
@@ -441,7 +441,7 @@ None of those pending items contributes a cost row at this snapshot.
 
 ## Selector check and subsequent owner queue
 
-The [locked Mise selector receipt](../audit/depot-mise-locked-affected-2026-10-18.evidence.json)
+The locked Mise selector receipt (removed file `depot-mise-locked-affected-2026-10-18.evidence.json`)
 records a local offline metadata-only check of actual `2026.10.9`.
 The real frozen `e02` Node workspace cycle remains a selector blocker after positive acyclic controls.
 It adds no cloud allocation or owning-task credit.

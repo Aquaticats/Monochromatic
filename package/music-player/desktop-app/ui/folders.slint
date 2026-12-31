@@ -4,8 +4,9 @@ import { Theme } from "theme.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, PlayerStop, FocusRing, KeyBadge, Keys } from "focus.slint";
 import { LastInput } from "scrollbar.slint";
-import { FullNameTip } from "name_tip.slint";
+import { Tip } from "tip.slint";
 import { TextSize } from "text_size.slint";
+import { Sp } from "sp.slint";
 
 // One rail cell. `key` identifies the cell in callbacks; `label` is the text drawn in the rail.
 export struct FolderRailCell {
@@ -292,10 +293,12 @@ export component FolderPickerPane inherits Rectangle {
                     hovered: cell-touch.has-hover;
                     pressed: cell-touch.pressed;
                 }
+                // The cell's touch area is the named radio button, so the drawn letter adds no accessible text.
                 Text {
                     width: parent.width;
                     height: parent.height;
                     text: cell.label;
+                    accessible-role: none;
                     horizontal-alignment: center;
                     vertical-alignment: center;
                     font-size: Theme.label-large;
@@ -326,6 +329,9 @@ export component FolderPickerPane inherits Rectangle {
         visible: !Theme.dark && root.cells.length > 0;
     }
 
+    // A pointer already chose a visible name. Only keyboard focus should reveal the remembered name.
+    property <bool> pointer-focus: false;
+
     // The list's keyboard stop. Up, Down, the page keys, Home, End, Enter and letters reach the Rust side through the
     // window's key scope; this element only holds focus and reports the zone. For assistive technology it is the list
     // itself, and it delegates focus to the drawn name that has the ring: Slint finds that name among the accessible
@@ -343,8 +349,11 @@ export component FolderPickerPane inherits Rectangle {
         accessible-item-count: PickerLayout.name-count(PickerLayout.generation);
         zone: 1;
         activates: false;
-        gained => {
-            root.focused();
+        gained(reason) => {
+            // A click hands the list the keyboard with the place already on the clicked name, so it scrolls nothing.
+            if (!root.pointer-focus && reason != FocusReason.window-activation) {
+                root.focused();
+            }
         }
 
         names-flick := Flickable {
@@ -400,12 +409,14 @@ export component FolderPickerPane inherits Rectangle {
                         }
                         clicked => {
                             Focus.ring-visible = false;
+                            root.pointer-focus = true;
                             list-stop.focus();
+                            root.pointer-focus = false;
                             root.select-folder(entry.name);
                         }
                         // The full name for a name that ended in an ellipsis; the accessible label is always the full name.
                         if name-label.preferred-width > name-label.width : Tooltip {
-                            FullNameTip {
+                            Tip {
                                 text: entry.name;
                             }
                         }
@@ -417,10 +428,11 @@ export component FolderPickerPane inherits Rectangle {
                     x: 4px;
                     y: parent.section-gap + 8px;
                     text: entry.heading;
-                    font-size: TextSize.group-heading;
+                    font-size: Sp.of(TextSize.group-heading / 1px);
                     color: Theme.primary;
                 }
                 // Name label: plain text in the 48 px target, empty for heading rows.
+                // A folder name is one named list item, so the drawn label adds no accessible text.
                 name-label := Text {
                     x: 4px;
                     y: 0px;
@@ -429,9 +441,10 @@ export component FolderPickerPane inherits Rectangle {
                     wrap: no-wrap;
                     overflow: elide;
                     text: entry.section-start ? "" : entry.name;
+                    accessible-role: none;
                     // 14 px by default (2 px under Android's 16 px). The Rust side measures the name at the heavier selected
                     // weight and the same size, so selecting a name never changes its width and the flow never re-wraps.
-                    font-size: TextSize.folder-name;
+                    font-size: Sp.of(TextSize.folder-name / 1px);
                     font-weight: parent.selected ? 500 : 400;
                     vertical-alignment: center;
                     color: parent.selected ? Theme.primary : Theme.on-surface;

@@ -20,11 +20,59 @@ package dev.monochromatic.musicplayer.wiring
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
+// What:     `import androidx.compose.ui.geometry.Rect` holds the placed box of the Open action's parts.
+// Why:      The case compares the room before the glyph and after the word from their placed boxes.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Rect } from "compose/ui/geometry";
+// ```
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
+// What:     `import androidx.compose.ui.test.hasClickAction` finds the placed button node.
+// Why:      The labelled action is the one placed clickable node that shows the word Open.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { hasClickAction } from "compose/ui/test";
+// ```
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+// What:     `import androidx.compose.ui.test.onAllNodesWithTag` finds the tagged glyph and word in the unmerged tree.
+// Why:      The button merges its children, so only the unmerged tree shows the separate glyph and word boxes.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { onAllNodesWithTag } from "compose/ui/test";
+// ```
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.unit.Density
+// What:     `import dev.monochromatic.musicplayer.OPEN_ACTION_ICON_TAG` finds the Open action's folder glyph.
+// Why:      The glyph has no description of its own, so the test reads its placed box by its tag.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { OPEN_ACTION_ICON_TAG } from "dev.monochromatic.musicplayer";
+// ```
+import dev.monochromatic.musicplayer.OPEN_ACTION_ICON_TAG
+// What:     `import dev.monochromatic.musicplayer.OPEN_ACTION_LABEL_TAG` finds the Open action's word.
+// Why:      The case reads the word's own placed box, not the button's merged box.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { OPEN_ACTION_LABEL_TAG } from "dev.monochromatic.musicplayer";
+// ```
+import dev.monochromatic.musicplayer.OPEN_ACTION_LABEL_TAG
+// What:     `import dev.monochromatic.musicplayer.OPEN_ACTION_SIDE_PADDING` is the expected room on each side.
+// Why:      The owner's decision sets 16 dp on both sides, and the assertion derives its number from that constant.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { OPEN_ACTION_SIDE_PADDING } from "dev.monochromatic.musicplayer";
+// ```
+import dev.monochromatic.musicplayer.OPEN_ACTION_SIDE_PADDING
 import dev.monochromatic.musicplayer.coverTopRow
 import dev.monochromatic.musicplayer.unfoldedFoldersHeader
 import kotlin.math.abs
@@ -111,6 +159,30 @@ class OpenActionWiringTest {
     private fun placedOpenDescriptionCount(): Int =
         composeTestRule.onAllNodesWithContentDescription("Open").fetchSemanticsNodes()
             .count { node -> node.layoutInfo.isPlaced }
+
+    /** Returns the placed box of the one node with [tag], in pixels, which are dp at the test's density. */
+    private fun placedBounds(tag: String): Rect =
+        composeTestRule.onAllNodesWithTag(tag, useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .single { node -> node.layoutInfo.isPlaced }
+            .boundsInRoot
+
+    @Test
+    fun theOpenActionLeavesSixteenDpOnBothSides() {
+        renderHeader(folderTitle = FITTING_TITLE)
+        val button: Rect = composeTestRule
+            .onAllNodes(hasText("Open", substring = false) and hasClickAction())
+            .fetchSemanticsNodes()
+            .single { node -> node.layoutInfo.isPlaced }
+            .boundsInRoot
+        val glyph: Rect = placedBounds(OPEN_ACTION_ICON_TAG)
+        val label: Rect = placedBounds(OPEN_ACTION_LABEL_TAG)
+        val before: Float = glyph.left - button.left
+        val after: Float = button.right - label.right
+        assertEquals("room before the glyph in dp", OPEN_ACTION_SIDE_PADDING.value, before, EDGE_SLACK_DP)
+        assertEquals("room after the word in dp", OPEN_ACTION_SIDE_PADDING.value, after, EDGE_SLACK_DP)
+        assertEquals("the two rooms in dp", before, after, EDGE_SLACK_DP)
+    }
 
     @Test
     fun aTitleThatFitsKeepsTheOpenLabel() {

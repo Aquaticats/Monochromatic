@@ -10,6 +10,7 @@ import { Theme } from "theme.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, FocusStop, FocusRing, KeyBadge, Keys } from "focus.slint";
 import { Scrollbar, LastInput } from "scrollbar.slint";
+import { Tip } from "tip.slint";
 
 // One insertable field row: its name, the call a tap inserts, and its value for the first preview track.
 export struct EditorFieldRow {
@@ -129,6 +130,7 @@ export component TemplateEditor inherits Rectangle {
     // Width probe for the Reset to default label, never shown.
     reset-measure := Text {
         visible: false;
+        accessible-role: none;
         text: "Reset to default";
         font-size: Theme.label-large;
         font-weight: 500;
@@ -188,7 +190,9 @@ export component TemplateEditor inherits Rectangle {
                 root.back();
             }
             Tooltip {
-                text: @markdown("Back (\{Keys.texts.back})");
+                Tip {
+                    text: "Back (\{Keys.texts.back})";
+                }
             }
         }
         back-stop := FocusStop {
@@ -240,11 +244,13 @@ export component TemplateEditor inherits Rectangle {
             hovered: reset-touch.has-hover;
             pressed: reset-touch.pressed;
         }
+        // The Reset button speaks its own name, so the drawn label adds no accessible text.
         Text {
             x: 12px;
             width: parent.width - 24px;
             height: parent.height;
             text: "Reset to default";
+            accessible-role: none;
             font-size: Theme.label-large;
             font-weight: 500;
             color: Theme.primary;
@@ -258,7 +264,9 @@ export component TemplateEditor inherits Rectangle {
                 root.reset();
             }
             Tooltip {
-                text: @markdown("Reset to default (\{Keys.texts.editor-reset})");
+                Tip {
+                    text: "Reset to default (\{Keys.texts.editor-reset})";
+                }
             }
         }
         reset-stop := FocusStop {
@@ -433,6 +441,8 @@ export component TemplateEditor inherits Rectangle {
                     accessible-label: "Template";
                     font-size: Theme.body-large;
                     color: Theme.on-surface;
+                    selection-background-color: Theme.primary;
+                    selection-foreground-color: Theme.on-primary;
                     single-line: false;
                     wrap: word-wrap;
                     vertical-alignment: center;
@@ -591,11 +601,13 @@ export component TemplateEditor inherits Rectangle {
                     color: Theme.on-surface-variant;
                     overflow: elide;
                 }
+                // The field row's button is named Insert plus this call, so the drawn call adds no accessible text.
                 insert-text := Text {
                     x: parent.width - 16px - self.preferred-width;
                     y: 0px;
                     height: 64px;
                     text: field.insert;
+                    accessible-role: none;
                     font-size: Theme.label-large;
                     color: Theme.on-surface-variant;
                     vertical-alignment: center;
