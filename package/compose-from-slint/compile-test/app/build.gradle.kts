@@ -61,14 +61,17 @@ val generateKotlin: TaskProvider<Exec> = tasks.register<Exec>("generateKotlin") 
         )
         for ((name, component) in files) {
             // Each generator run writes its window file and the shared support files into the output folder.
-            exec {
-                commandLine(
-                    generatorBinary.get(),
-                    "--slint-file", exampleFolder.file(name).asFile.absolutePath,
-                    "--component", component,
-                    "--kotlin-package", "dev.monochromatic.composeslints.screens",
-                    "--output-folder", output.absolutePath,
-                )
+            val command = listOf(
+                generatorBinary.get(),
+                "--slint-file", exampleFolder.file(name).asFile.absolutePath,
+                "--component", component,
+                "--kotlin-package", "dev.monochromatic.composeslints.screens",
+                "--output-folder", output.absolutePath,
+            )
+            val process = ProcessBuilder(command).inheritIO().start()
+            val status = process.waitFor()
+            if (status != 0) {
+                throw GradleException("compose-from-slint failed for $name with status $status")
             }
         }
     }
