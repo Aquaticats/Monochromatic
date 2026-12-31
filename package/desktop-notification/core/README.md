@@ -184,6 +184,11 @@ the `desktop-entry` hint is sent empty.
 `pants --no-pantsd export-codegen //package/desktop-notification/core:build`
 compiles the Rust library for this computer into `dist/native`,
 so it needs Cargo.
+A library that is there stays when nothing it is built from has changed;
+the file beside it whose name ends in `.built-from.txt` says what that was.
+Delete that file to compile again anyway.
+The checks at GitHub take the library from an earlier run
+([the desktop notification library](../../../doc/decision/ci-caching.md#the-desktop-notification-library)).
 
 Nothing is loaded at import.
 Where the file is missing,
