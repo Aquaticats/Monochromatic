@@ -412,3 +412,47 @@ fn japanese_middle_match_is_highlighted_and_ranked_below_word_starts() {
     assert_eq!(items[2].tier, crate::search_matcher::TIER_INSIDE_CJK);
     assert_eq!(items[2].name_highlights, vec![span(2, 5)]);
 }
+
+// What:     `#[test]` marks the next function as a test case.
+// Why:      A word after any sign that is no letter, no digit and no mark must be found (issue #7340),
+//           while the straight and curly apostrophes keep a word whole so `t` does not find `Don't`.
+#[test]
+fn word_starts_after_any_sign_between_words() {
+    let signs: &[char] = &[
+        '&', '+', ',', ';', ':', '!', '?', '#', '$', '%', '^', '*', '=', '~', '|', '\\', '"', ')',
+        ']', '}', '>', '@', '`', '<', '{', '、', '「', '」', '【', '】', '—', '€', '©', '§', '✓',
+    ];
+    for sign in signs {
+        let name: String = format!("One{sign}Two.flac");
+        let state: SearchState = search("two", &[name.as_str()]);
+        let result: &SearchResult = only(items_of(&state));
+        assert_eq!(
+            result.name,
+            format!("One{sign}Two"),
+            "search after {sign:?}"
+        );
+        assert_eq!(
+            result.tier,
+            crate::search_matcher::TIER_WORD_START,
+            "tier after {sign:?}"
+        );
+        assert_eq!(
+            result.name_highlights,
+            vec![span(4, 7)],
+            "highlight after {sign:?}"
+        );
+    }
+    for apostrophe in ['\'', '\u{2019}'] {
+        let name: String = format!("Don{apostrophe}t.flac");
+        assert_eq!(
+            search("t", &[name.as_str()]),
+            SearchState::NoMatch("t".to_string()),
+            "apostrophe {apostrophe:?} keeps the word whole"
+        );
+    }
+    assert_eq!(
+        search("song", &["किSong.flac"]),
+        SearchState::NoMatch("song".to_string()),
+        "a mark does not separate a word"
+    );
+}

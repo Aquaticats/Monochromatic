@@ -103,7 +103,10 @@ checks and measurements live in the round's report.
 - `search_matcher`:
   normalization,
   query terms,
-  the rule for where a term may begin (including anywhere in a run of Chinese,
+  the rule for where a term may begin (after any character that is no letter,
+  no digit and no mark,
+  except the straight and curly apostrophes,
+  and anywhere in a run of Chinese,
   Japanese or Korean characters,
   while a Korean match stays at a syllable start),
   relevance tiers and highlight ranges.

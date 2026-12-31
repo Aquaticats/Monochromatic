@@ -183,6 +183,36 @@ fn assert_parallel_parts_equal(
     );
 }
 
+// What: A direct check that both apps' parts index finds a word after any sign between words.
+// Why:  Issue #7340 reported `roll` missing in `Rock&Roll` and `two` missing in `One+Two`,
+//       and the parts index is the search path the desktop and Android apps use.
+#[test]
+fn parts_search_finds_words_after_signs_and_keeps_apostrophes_inside_words() {
+    let names: Vec<String> = vec!["Rock&Roll.flac".to_string(), "One+Two.flac".to_string()];
+    let parts: SearchIndexParts = SearchIndexParts::new(1);
+    assert!(parts.append(1, 0, prepare_batch(&names)));
+    for (query, expected) in [("roll", vec!["Rock&Roll"]), ("two", vec!["One+Two"])] {
+        let state: SearchState = parts.search(query);
+        let result_names: Vec<&str> = match &state {
+            SearchState::Results {
+                items,
+                ..
+            } => items.iter().map(|item| return item.name.as_str()).collect(),
+            other => panic!("expected results for {query:?}, got {other:?}"),
+        };
+        assert_eq!(result_names, expected, "parts search {query:?}");
+    }
+    let apostrophe_names: Vec<String> =
+        vec!["Don't.flac".to_string(), "Don\u{2019}t.flac".to_string()];
+    let apostrophe_parts: SearchIndexParts = SearchIndexParts::new(1);
+    assert!(apostrophe_parts.append(1, 0, prepare_batch(&apostrophe_names)));
+    assert_eq!(
+        apostrophe_parts.search("t"),
+        SearchState::NoMatch("t".to_string()),
+        "an apostrophe keeps the word whole"
+    );
+}
+
 // What: The queries every generated library is checked with.
 // Why: They cover one character, two, three and more, folder matches, misses and blank queries.
 const GENERATED_QUERIES: &[&str] = &[
