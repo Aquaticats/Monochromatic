@@ -1,6 +1,6 @@
 # Writing The Techie’s Dream
 
-## Writing handover at 2026-12-31T07:48:16-05:00
+## Writing handover at 2026-12-31T07:49:21-05:00
 
 **The author supplied the essay. Its body is unchanged by AI coaching.**
 OpenAI Codex wrote this handover,
@@ -90,7 +90,13 @@ A choice can explain why someone faces a particular hardship.
 That alone tells us little about what their life would have been like had they chosen differently.
 In the author’s migration example,
 staying can be even less feasible than leaving.
-Even a genuinely poor decision leaves a person worthy of sympathy.
+The author calls this “picking the least-worse poison”.
+When every available option hurts,
+even the best decision can leave someone suffering.
+
+Codex suggests letting the next question stand on its own.
+If the person really did make a mistake,
+why would that make them any less worthy of sympathy?
 
 Codex suggests a short exchange within the existing word budget.
 Repeat “you could have” once about a technical decision and once about the cost of getting a test.
