@@ -143,6 +143,7 @@ export function runCli(args: readonly string[] = process.argv
     for (const difference of result.differences) {
       console.error(difference,);
     }
+    console.error('run `pants --no-pantsd export-codegen //package/monorepo-task/pants-build:write.sandbox-deps` to write it',);
     return 1;
   }
   console.log('sandbox-deps.json matches the manifest built from pnpm-lock.yaml',);

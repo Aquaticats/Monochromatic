@@ -210,7 +210,7 @@ await describe({
           cwd: folder.path,
         },);
         expect(stderr,).toBe(
-          'sandbox-deps.json differs from the manifest built from pnpm-lock.yaml:\ndiffers: sandbox-deps.json\n',
+          'sandbox-deps.json differs from the manifest built from pnpm-lock.yaml:\ndiffers: sandbox-deps.json\nrun `pants --no-pantsd export-codegen //package/monorepo-task/pants-build:write.sandbox-deps` to write it\n',
         );
         expect(stdout,).toBe('',);
         expect(status,).toBe(1,);
