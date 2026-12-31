@@ -6,8 +6,7 @@
 //!     No pixel data is retained here.
 //! Why:
 //!     File details shows a short line with the cover kind,
-//!     its format and its size
-//!     without decoding or drawing the image.
+//!     its format and its size without decoding or drawing the image.
 //!     Every container reader describes its artwork as this same record.
 //!
 //! In TS you'd write (pseudocode):

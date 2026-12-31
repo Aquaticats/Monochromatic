@@ -216,8 +216,8 @@ pub(crate) const RELEASE_ORDER: &[&str] = &[
 ///     `#[derive(Default)]` generates an empty value for every field.
 /// Why:
 ///     Sorting tags into one bag per D188 section keeps each section's order local.
-///     The paired numbers need a separate collector because the number and its total may come from
-///     different tags.
+///     The paired numbers need a separate collector.
+///     The number and its total may come from different tags.
 ///     Movement names are collected apart because several release tags can name one movement,
 ///     and the Movement row combines them with the movement pair.
 ///
@@ -714,8 +714,8 @@ fn release_rank(label: &str) -> usize {
 /// Why:
 ///     The Movement row is not one tag but a combination of movement names from several tags
 ///     and the movement number and total.
-///     It is added after the other Release rows and then the list is sorted so Movement sits in its
-///     documented place.
+///     It is added after the other Release rows,
+///     and then the list is sorted so Movement sits in its documented place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
