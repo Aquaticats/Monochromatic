@@ -57,20 +57,6 @@ fn project_once(state: &mut ScreenState) -> Option<ScrollRequest> {
     return next_scroll_request(state, &screen);
 }
 
-/// What:
-/// `live_folder_rows` is a folder with a loose track,
-/// a subfolder header and the playing track inside it.
-/// Why:
-/// the header sits between the two tracks,
-/// so the playing row and its folder header have different offsets.
-fn live_folder_rows() -> Vec<ListRow> {
-    return vec![
-        list_row(0, "", false),
-        list_row(1, "1 track", false),
-        list_row(0, "", true),
-    ];
-}
-
 #[test]
 fn decide_first_projection_with_rows_reveals_the_playing_row() {
     let request = decide_scroll_request(ScrollInput {

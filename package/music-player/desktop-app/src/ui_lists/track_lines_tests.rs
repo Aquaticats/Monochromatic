@@ -74,9 +74,9 @@ fn the_width_rule_agrees_with_parleys_line_breaking_in_every_script() {
         let width: f32 = measurer.width_of(text.as_str(), TITLE_SIZE_PX, TITLE_WEIGHT);
         for available in WIDTHS_PX {
             let expected: u8 = lines_for_width(width, available);
-            let (actual, _cut): (u8, bool) =
+            let (measured_lines, _cut): (u8, bool) =
                 measurer.wrapped_lines(text.as_str(), TITLE_SIZE_PX, TITLE_WEIGHT, available);
-            let actual: u8 = actual.clamp(1, 2);
+            let actual: u8 = measured_lines.clamp(1, 2);
             if actual != expected {
                 mismatches.push(format!(
                     "{text:?} at {available} px: one-line width {width} says {expected} line(s), Parley breaks {actual}"

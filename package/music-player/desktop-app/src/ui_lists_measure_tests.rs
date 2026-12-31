@@ -70,21 +70,21 @@ fn measure_size(label: &str, count: usize) {
     });
     let queue: music_player::queue_names::QueueNames = names.clone().into();
     let opening_update = Update::Queue(queue);
-    let started = Instant::now();
+    let opening_started = Instant::now();
     let opening_cost = cost_of(|| {
         apply_update(&app, &opening_update);
         settle();
         advance(16);
     });
-    let opening_ms = started.elapsed().as_secs_f64() * 1000.0;
+    let opening_ms = opening_started.elapsed().as_secs_f64() * 1000.0;
 
-    let started = Instant::now();
+    let unchanged_started = Instant::now();
     let unchanged_cost = cost_of(|| {
         project(&app);
         settle();
         advance(16);
     });
-    let unchanged_ms = started.elapsed().as_secs_f64() * 1000.0;
+    let unchanged_ms = unchanged_started.elapsed().as_secs_f64() * 1000.0;
 
     let middle = count / 2;
     let playing_update = Update::NowPlaying {
@@ -92,22 +92,22 @@ fn measure_size(label: &str, count: usize) {
         name: names[middle].clone(),
         duration: 200.0,
     };
-    let started = Instant::now();
+    let playing_started = Instant::now();
     let playing_cost = cost_of(|| {
         apply_update(&app, &playing_update);
         settle();
         advance(16);
     });
-    let playing_ms = started.elapsed().as_secs_f64() * 1000.0;
+    let playing_ms = playing_started.elapsed().as_secs_f64() * 1000.0;
 
-    let started = Instant::now();
+    let resize_started = Instant::now();
     let resize_cost = cost_of(|| {
         app.window()
             .set_size(slint::LogicalSize::new(1204.0, 800.0));
         settle();
         advance(16);
     });
-    let resize_ms = started.elapsed().as_secs_f64() * 1000.0;
+    let resize_ms = resize_started.elapsed().as_secs_f64() * 1000.0;
 
     println!(
         "MEASURE {label} {count}: opening {opening_ms:.3} ms {} allocs {} bytes; unchanged {unchanged_ms:.3} ms {} allocs {} bytes; playing {playing_ms:.3} ms {} allocs {} bytes; resize {resize_ms:.3} ms {} allocs {} bytes",
