@@ -297,7 +297,7 @@ adhoc_tool(
 # Run a named nextest selection. The test and test.push-check targets account for unavailable controls.
 run_shell_command(
     name="test.filter",
-    command="exec cargo nextest run --release --locked \"$@\"",
+    command="exec cargo nextest run --locked \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
