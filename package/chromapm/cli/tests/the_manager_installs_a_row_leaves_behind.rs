@@ -624,7 +624,7 @@ impl Fixture {
         let list: PathBuf = scope.join(".chromapm").join("environment.list");
         fs::create_dir_all(list.parent().expect("a parent")).expect("make the list's folder");
         fs::write(&list, "").expect("write an empty list");
-        let allowed: Output = self.run_in(scope, &["allow", "--yes"]);
+        let allowed: Output = self.run(scope, &["allow", "--yes"]);
         assert_eq!(
             allowed.status.code(),
             Some(0),
