@@ -986,6 +986,19 @@ jobs:
           tools: file-enforcer
       - name: Prepare the pnpm dependencies and the gitignored local outputs
         run: pants --no-pantsd export-codegen //:prepare.pnpm
+      - name: Take what the slowest lint rule worked out in earlier runs
+# prefer-readonly-parameter-types takes over 95% of the lint time in a package it has not seen, and next to nothing in one it
+# has. It ties each result to the exact text of every file the result rests on, so an outdated one is not used but worked out
+# again. The nightly run takes none: it lints from nothing, so a wrong result could stay unnoticed for one day at most, and
+# what it saves holds no leftovers.
+        id: readonly-evidence-restore
+        if: ${{ !cancelled() && needs.choose-checks.outputs.check-oxlint-packages-runs == 'true' && github.event_name != 'schedule' }}
+        continue-on-error: true
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: node_modules/.cache/prefer-readonly-parameter-type
+          key: readonly-parameter-evidence-v1-newest
+          restore-keys: readonly-parameter-evidence-v1-
       - name: Lint the packages this push selected with Oxlint
         id: oxlint-packages
         if: ${{ !cancelled() && needs.choose-checks.outputs.check-oxlint-packages-runs == 'true' }}
@@ -995,6 +1008,15 @@ jobs:
           PACKAGES: ${{ needs.choose-checks.outputs.check-oxlint-packages-packages }}
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-oxlint-changed.ts
+# Its name is the digest of what it holds, so a run that worked out nothing new stores nothing. Only main stores, as
+# doc/decision/ci-caching.md decides, and cache-prune.yml deletes the older copies.
+      - name: Keep what the slowest lint rule worked out for the next runs
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && matrix.namespace != true && (steps.oxlint-packages.outcome == 'success' || steps.oxlint-packages.outcome == 'failure') && hashFiles('node_modules/.cache/prefer-readonly-parameter-type/**') != '' && steps.readonly-evidence-restore.outputs.cache-matched-key != format('readonly-parameter-evidence-v1-{0}', hashFiles('node_modules/.cache/prefer-readonly-parameter-type/**')) }}
+        continue-on-error: true
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: node_modules/.cache/prefer-readonly-parameter-type
+          key: readonly-parameter-evidence-v1-${{ hashFiles('node_modules/.cache/prefer-readonly-parameter-type/**') }}
 # The record step runs whenever the lint step wrote its state, including when a package is red, so the packages that
 # passed are recorded at this head while the red ones stay selected for the next push. Each shard writes its own part,
 # and the check chooser reads the record only when every shard's part is present.

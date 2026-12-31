@@ -27,7 +27,7 @@ import {
 } from './ci-push-checks-oxlint-program.ts';
 import {
   buildForTheLint,
-  buildNothingTogether,
+  missingBuildOf,
   type OxlintDependencyLookup,
   type OxlintJointBuilder,
 } from './ci-push-checks-oxlint-builds.ts';
@@ -255,7 +255,7 @@ export async function oxlintChangedPackages({
   hasTask = hasOxlintTask,
   hasBuild = hasBuildTask,
   runBuild = runBuildTask,
-  buildTogether = buildNothingTogether,
+  buildTogether,
   atOnce = 1,
   dependencyFoldersOf = buildDependencyFolders,
   print = say,
@@ -376,7 +376,7 @@ export async function oxlintChangedPackages({
     atOnce,
     hasBuild,
     dependencyFoldersOf,
-    buildTogether,
+    ...(buildTogether === undefined ? {} : { buildTogether, }),
     runBuild,
   },);
   /**
@@ -386,52 +386,40 @@ export async function oxlintChangedPackages({
    */
   async function lintOnePackage(folder: string,): Promise<void> {
     /**
-     Why this package cannot be linted on this runner, when a needed build cannot run there.
+     The first build this package needs and does not have.
      */
-    let unavailableReason = '';
-    /**
-     Whether a build this package needs cannot run on this runner, or failed.
-     */
-    let unavailable = false;
-    for (const buildFolder of builds.layouts
-      .get(folder,) ?? []) {
+    const missing = missingBuildOf({
+      folder,
+      builds,
+    },);
+    if (missing.present) {
       /**
-       What building this folder left.
+       The folder whose build is missing, the package itself or one it imports, and what its build left.
        */
-      const built = builds.answers
-        .get(buildFolder,);
-      if (built === undefined) throw new Error(`${buildFolder} was not built before the lint of ${folder}`,);
+      const {
+        folder: buildFolder,
+        answer: built,
+      } = missing.value;
       if (built.unavailable !== undefined) {
-        unavailable = true;
-        unavailableReason = buildFolder === folder
+        /**
+         Why the build cannot run here.
+         */
+        const reason = buildFolder === folder
           ? built.unavailable
           : `its imported dependency ${buildFolder} needs a build and ${built.unavailable}`;
-        break;
-      }
-      if (built.status !== 0) {
-        failedPackages.push(folder,);
-        /**
-         The build that failed, named when it is an imported dependency rather than the package.
-         */
-        const owner = buildFolder === folder ? '' : `its imported dependency ${buildFolder} failed its build`;
-        printError(buildFolder === folder
-          ? `::error::${folder} failed its build before Oxlint with exit status ${String(built.status,)}`
-          : `::error::${folder} failed before Oxlint: ${owner} with exit status ${String(built.status,)}`,);
-        if (built.stdout !== '') {
-          print(withoutTrailingNewline({ text: built.stdout, },),);
-        }
-        unavailable = true;
-        unavailableReason = '';
-        break;
-      }
-    }
-    if (unavailable) {
-      if (unavailableReason !== '') {
         notLookedAt.push({
           folder,
-          reason: unavailableReason,
+          reason,
         },);
-        printError(`::error::${folder} was not looked at: its build cannot run on this CI runner (${unavailableReason}); that is neither a pass nor a finding of the package`,);
+        printError(`::error::${folder} was not looked at: its build cannot run on this CI runner (${reason}); that is neither a pass nor a finding of the package`,);
+        return;
+      }
+      failedPackages.push(folder,);
+      printError(buildFolder === folder
+        ? `::error::${folder} failed its build before Oxlint with exit status ${String(built.status,)}`
+        : `::error::${folder} failed before Oxlint: its imported dependency ${buildFolder} failed its build with exit status ${String(built.status,)}`,);
+      if (built.stdout !== '') {
+        print(withoutTrailingNewline({ text: built.stdout, },),);
       }
       return;
     }

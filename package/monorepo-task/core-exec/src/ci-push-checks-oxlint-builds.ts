@@ -20,6 +20,11 @@ import {
   type OxlintTaskRunner,
 } from './ci-push-checks-oxlint-program.ts';
 import { OXLINT_ROOT_FOLDER, } from './ci-push-checks-oxlint-root-files.ts';
+import {
+  NOTHING_FOUND,
+  present,
+  type Absence,
+} from './ci-push-checks-types.ts';
 import { sayOnStandardError, } from './github-actions-step-support.ts';
 import {
   PANTS_PROGRAM,
@@ -118,20 +123,6 @@ export type OxlintJointBuilder = (request: {
   readonly folders: readonly string[];
   readonly cwd: string;
 }) => Promise<readonly string[]>;
-
-/**
- Builds nothing together, for a caller whose builds are each started by themselves.
-
- @returns no folder
-
- @example
- ```ts
- await buildNothingTogether(); // []
- ```
- */
-export async function buildNothingTogether(): Promise<readonly string[]> {
-  return [];
-}
 
 /**
  Builds several packages in one Pants call.
@@ -248,7 +239,7 @@ export type OxlintBuilds = {
 
  @param dependencyFoldersOf - workspace folders whose built output a package imports
 
- @param buildTogether - builds several packages in one call
+ @param buildTogether - builds several packages in one call, left out to build each by itself
 
  @param runBuild - builds one package
 
@@ -273,7 +264,7 @@ export async function buildForTheLint({
   readonly atOnce: number;
   readonly hasBuild: OxlintTaskLookup;
   readonly dependencyFoldersOf: OxlintDependencyLookup;
-  readonly buildTogether: OxlintJointBuilder;
+  readonly buildTogether?: OxlintJointBuilder;
   readonly runBuild: OxlintTaskRunner;
 },): Promise<OxlintBuilds> {
   /**
@@ -282,7 +273,10 @@ export async function buildForTheLint({
   const layouts = new Map(await runInBoundedPool({
     items: packages,
     atOnce,
-    run: async function layoutOf(folder: string,): Promise<readonly [string, readonly string[],]> {
+    run: async function layoutOf(folder: string,): Promise<readonly [
+      string,
+      readonly string[],
+    ]> {
       return [
         folder,
         folder === OXLINT_ROOT_FOLDER ? [] : await buildFoldersOf({
@@ -298,8 +292,8 @@ export async function buildForTheLint({
    The folders some package imports built output of. They are built before the others, because a `BUILD` file need not
    declare what only the lint reads.
    */
-  const imported = new Set([...layouts,].flatMap(function dependenciesOf([folder, layout,],): readonly string[] {
-    return layout.filter(function isDependency(candidate,): boolean {
+  const imported = new Set(packages.flatMap(function dependenciesOf(folder: string,): readonly string[] {
+    return (layouts.get(folder,) ?? []).filter(function isDependency(candidate,): boolean {
       return candidate !== folder;
     },);
   },),);
@@ -319,7 +313,7 @@ export async function buildForTheLint({
     imported,
     own,
   ]) {
-    if (group.size === 0) continue;
+    if ((group.size === 0) || (buildTogether === undefined)) continue;
     for (const folder of await buildTogether({
       folders: [...group,],
       cwd,
@@ -354,6 +348,55 @@ export async function buildForTheLint({
     layouts,
     answers,
   };
+}
+
+/**
+ The first build one package's lint needs and does not have.
+
+ @param folder - the package
+
+ @param builds - what was built before the lint
+
+ @returns the folder whose build is missing with what its build left, or nothing when the package can be linted
+
+ @throws {@link Error} When a folder the package needs was never built
+
+ @example
+ ```ts
+ missingBuildOf({ folder: 'package/a/core', builds });
+ ```
+ */
+export function missingBuildOf({
+  folder,
+  builds,
+}: {
+  readonly folder: string;
+  readonly builds: OxlintBuilds;
+},): Absence<{
+  readonly folder: string;
+  readonly answer: OxlintProgramAnswer;
+}> {
+  /**
+   The folders built before this package's lint.
+   */
+  const layout = builds.layouts
+    .get(folder,)
+    ?? [];
+  for (const buildFolder of layout) {
+    /**
+     What building this folder left.
+     */
+    const answer = builds.answers
+      .get(buildFolder,);
+    if (answer === undefined) throw new Error(`${buildFolder} was not built before the lint of ${folder}`,);
+    if ((answer.unavailable !== undefined) || (answer.status !== 0)) {
+      return present({
+        folder: buildFolder,
+        answer,
+      },);
+    }
+  }
+  return NOTHING_FOUND;
 }
 
 //endregion Building what the lint of all packages needs

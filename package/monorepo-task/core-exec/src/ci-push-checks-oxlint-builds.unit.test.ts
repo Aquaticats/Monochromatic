@@ -248,7 +248,7 @@ await describe({
               text,
             );
           },),);
-        for (const status of [0, FAILED_STATUS,]) {
+        await Promise.all([0, FAILED_STATUS,].map(async function callEndsWith(status,) {
           /**
            The arguments of each call.
            */
@@ -273,7 +273,7 @@ await describe({
               `//${script}:build.js`,
             ],
           ],);
-        }
+        },),);
       },
     },),
     it({

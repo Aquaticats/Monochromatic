@@ -103,7 +103,10 @@ async function runOxlintCheck(): Promise<void> {
     cwd: process.cwd(),
     prepare: buildOxlintConfig,
     atOnce,
-    buildTogether: async function buildAllOfThem({ folders, cwd, },): Promise<readonly string[]> {
+    buildTogether: async function buildAllOfThem({
+      folders,
+      cwd,
+    },): Promise<readonly string[]> {
       return await buildInOneCall({
         folders,
         cwd,
