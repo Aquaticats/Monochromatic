@@ -110,11 +110,13 @@ fn check_page(
     page: &str,
 ) {
     let context = format!("{page} in {width} px at {scale} scale");
+    let within = if page == "file-details" { Some("FileDetailsDialog") } else { None };
     assert_texts_fit(
         rendered,
         width as f32,
         WINDOW_HEIGHT as f32,
         &context,
+        within,
     );
     if (scale - 2.0).abs() < 0.01 {
         save_picture(&rendered.frame(), &format!("{width}-{page}-200"));

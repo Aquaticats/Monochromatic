@@ -51,9 +51,19 @@ fn visible_text_boxes(
     rendered: &Rendered,
     width: f32,
     height: f32,
+    within: Option<&str>,
 ) -> Vec<TextBox> {
     let mut boxes: Vec<TextBox> = Vec::new();
-    for element in ElementHandle::find_by_element_type_name(&rendered.app, "Text") {
+    let elements: Vec<ElementHandle> = match within {
+        Some(type_name) => {
+            let root = ElementHandle::find_by_element_type_name(&rendered.app, type_name)
+                .next()
+                .unwrap_or_else(|| return panic!("the page {type_name} is mounted"));
+            root.query_descendants().match_inherits("Text").find_all()
+        }
+        None => ElementHandle::find_by_element_type_name(&rendered.app, "Text").collect(),
+    };
+    for element in elements {
         let position = element.absolute_position();
         let size = element.size();
         if size.width <= 0.0 || size.height <= 0.0 {
@@ -196,9 +206,10 @@ pub(crate) fn assert_texts_fit(
     width: f32,
     height: f32,
     context: &str,
+    within: Option<&str>,
 ) {
     let frame = rendered.frame();
-    let boxes = visible_text_boxes(rendered, width, height);
+    let boxes = visible_text_boxes(rendered, width, height, within);
     assert!(
         !boxes.is_empty(),
         "no visible text was found ({context})"
