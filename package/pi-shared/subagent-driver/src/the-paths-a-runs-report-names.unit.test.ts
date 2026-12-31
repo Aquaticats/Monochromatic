@@ -10,6 +10,8 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { expectLinearTimeGrowth, } from '@monochromatic-dev/test-harness-core-expect/ts';
+
 import { pathsTheReportNames, } from '../dist/final/node/index.mjs';
 
 await describe({
@@ -61,6 +63,22 @@ await describe({
       fn: async () => {
         expect(pathsTheReportNames({ reportText: 'Everything under `logs/deep/` stays.\n', },),)
           .toEqual(['logs/deep',],);
+      },
+    },),
+    it({
+      name: 'leaves out every full stop and separator a path ends with, and takes time in proportion to them',
+      fn: async () => {
+        expect(pathsTheReportNames({ reportText: 'It stopped in logs/a.txt/...\n', },),)
+          .toEqual(['logs/a.txt',],);
+        expectLinearTimeGrowth({
+          // The run ends on a letter, so none of its full stops may be left out and each could start the search again.
+          grow: (size: number,): string => {
+            return `logs/${'.'.repeat(size,)}a`;
+          },
+          run: (reportText: string,): readonly string[] => {
+            return pathsTheReportNames({ reportText, },);
+          },
+        },);
       },
     },),
   ],

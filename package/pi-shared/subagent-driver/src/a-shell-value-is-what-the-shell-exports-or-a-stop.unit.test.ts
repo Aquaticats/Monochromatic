@@ -12,6 +12,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { expectLinearTimeGrowth, } from '@monochromatic-dev/test-harness-core-expect/ts';
 import {
   exportedCredentialValues,
   SecretEnvironmentUnreadableError,
@@ -117,4 +118,37 @@ await describe({
       },
     },);
   },),
+},);
+
+await describe({
+  name: 'a `declare` in a start-up file',
+  children: [
+    it({
+      name: 'is read as an export when an x stands anywhere among its letters, and in time in proportion to them',
+      fn: async () => {
+        for (const letters of ['x', 'gx', 'xg', 'rxg', 'xx',]) {
+          expect(exportedCredentialValues({
+            text: `declare -${letters} ${NAME}=madeupsecretvalue\n`,
+            fileName: '.bashrc',
+          },),).toEqual([{ name: `.bashrc ${NAME}`, value: 'madeupsecretvalue', },],);
+        }
+        expect(exportedCredentialValues({
+          text: `declare -g ${NAME}=madeupsecretvalue\n`,
+          fileName: '.bashrc',
+        },),).toEqual([],);
+        expectLinearTimeGrowth({
+          // No name follows, so each of the letters could be tried as the x.
+          grow: (size: number,): string => {
+            return `declare -${'x'.repeat(size,)}`;
+          },
+          run: (text: string,): unknown => {
+            return exportedCredentialValues({
+              text,
+              fileName: '.bashrc',
+            },);
+          },
+        },);
+      },
+    },),
+  ],
 },);

@@ -508,5 +508,27 @@ await describe({
         },),
       ],
     },),
+    it({
+      name: 'masks a process number behind blanks and a sign, and reads a long run of blanks once',
+      fn: async () => {
+        for (const written of ['pid 12', 'pid:12', 'PID = 12', 'process  #12', 'pid12',])
+          expect(PROCESS_MASK.apply(written,),).toBe('<process>',);
+        expect(PROCESS_MASK.apply('pid := 12',),).toBe('pid := 12',);
+        /**
+         A text on which a search that starts again at each character takes many seconds, and one that does not a few milliseconds.
+         */
+        const text = `process${' '.repeat(300_000,)}x`;
+        /**
+         The processor time used before the search, in microseconds.
+         */
+        const before = process.cpuUsage();
+        expect(PROCESS_MASK.apply(text,),).toBe(text,);
+        /**
+         What the search used.
+         */
+        const { user, } = process.cpuUsage(before,);
+        expect(user,).toBeLessThan(1_000_000,);
+      },
+    },),
   ],
 },);

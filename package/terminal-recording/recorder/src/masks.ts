@@ -57,8 +57,8 @@ const VERSION_PATTERN = /\bv?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?\b/gu;
 
  Process numbers differ on every run.
  */
-// oxlint-disable-next-line no-restricted-syntax/no-regex -- fixed pid label and digits; no nested quantifiers, linear scan.
-const PROCESS_PATTERN = /\b(?:pid|PID|process)\s*[:=#]?\s*\d+\b/gu;
+// oxlint-disable-next-line no-restricted-syntax/no-regex -- fixed pid label and digits; the blanks before a sign belong to the sign, so no two runs of blanks stand side by side and the scan is linear.
+const PROCESS_PATTERN = /\b(?:pid|PID|process)(?:\s*[:=#])?\s*\d+\b/gu;
 
 /**
  Generated logger file paths: the day folder, timestamp and UUID in each

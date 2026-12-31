@@ -301,3 +301,4 @@ export {
   programStartsOf,
 } from './ci-push-checks-package-tests-import-selection.ts';
 export { workspacePackagesOf, } from './ci-push-checks-package-tests-import-paths.ts';
+export { exportTargetsForSubpath, } from './ci-push-checks-package-tests-export-map.ts';
