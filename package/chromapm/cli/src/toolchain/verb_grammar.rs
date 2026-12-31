@@ -3,11 +3,17 @@
 
 /// The name of the option that lets a run compile on this computer.
 use super::compiling_on_this_computer::THE_OPTION_THAT_ALLOWS_COMPILING;
+/// The verbs that answer other programs.
+use super::verb_grammar_of_questions_other_programs_ask::{
+    catalog_specifiers_command,
+    leaves_out_command,
+};
 /// The parser,
 /// its arguments and the actions for switches and repeated values.
 use clap::{
     Arg,
     ArgAction,
+    ArgGroup,
     Command,
 };
 
@@ -67,6 +73,7 @@ pub fn build_command() -> Command {
         .subcommand(update_command())
         .subcommand(outdated_command())
         .subcommand(list_command())
+        .subcommand(use_command())
         .subcommand(leaves_out_command())
         .subcommand(bin_command())
         .subcommand(init_command())
@@ -197,6 +204,42 @@ fn list_command() -> Command {
         .arg(global_flag());
 }
 
+/// The `use` verb:
+/// switch one program of a tool of the lock to a build program,
+/// or back to the released one.
+fn use_command() -> Command {
+    return Command::new("use")
+        .about("Run a tool of the lock from a program you built, or switch it back to the released program")
+        .arg(
+            Arg::new("tool")
+                .required(true)
+                .help("The tool id in the lock, for example cargo:monochromatic-git-policy-cli"),
+        )
+        .arg(
+            Arg::new("program")
+                .long("program")
+                .value_name("FILE")
+                .action(ArgAction::Set)
+                .help(
+                    "Copy this program into chromapm's own folder and switch the tool's program link to it in one \
+                     atomic rename; the lock and the released file do not change",
+                ),
+        )
+        .arg(
+            Arg::new("released")
+                .long("released")
+                .action(ArgAction::SetTrue)
+                .help("Point the tool's program link back at the released program"),
+        )
+        .group(
+            ArgGroup::new("source")
+                .args(["program", "released"])
+                .required(true)
+                .multiple(false),
+        )
+        .arg(global_flag());
+}
+
 /// The `store status` verb:
 /// check a download against one lock row.
 fn status_command() -> Command {
@@ -210,38 +253,6 @@ fn status_command() -> Command {
                 .help("The lock's platform id (default: this machine's, for example linux-x64)"),
         )
         .arg(global_flag());
-}
-
-/// What:
-/// The `leaves-out` verb:
-/// the NUL-terminated relative paths of package and build state a copy may leave out.
-/// Why:
-/// The Git wrapper calls it before copying a checkout,
-/// and both arguments are required because chromapm asks Git for nothing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function leavesOutCommand(): Command {
-///   return new Command('leaves-out').about('...').requiredOption('--folder <FOLDER>').requiredOption('--tracked-paths <FILE>')
-/// }
-/// ```
-fn leaves_out_command() -> Command {
-    return Command::new("leaves-out")
-        .about("Print the NUL-terminated relative paths of package and build state a copy may leave out (read-only, offline)")
-        .arg(
-            Arg::new("folder")
-                .long("folder")
-                .required(true)
-                .value_name("FOLDER")
-                .help("The checkout folder whose state is judged"),
-        )
-        .arg(
-            Arg::new("tracked-paths")
-                .long("tracked-paths")
-                .required(true)
-                .value_name("FILE")
-                .help("A file holding the tracked paths, one NUL-terminated path each (the output of `git ls-files -z --full-name`)"),
-        );
 }
 
 /// The `bin` verb:
@@ -321,41 +332,6 @@ fn doctor_command() -> Command {
 }
 
 /// What:
-/// What:
-/// The `catalog-specifiers` verb:
-/// judges manifest bytes from standard input against the workspace bytes the caller sends,
-/// and prints one JSON finding per line.
-/// Why:
-/// The Git wrapper judges a commit snapshot rather than the folder's files,
-/// so the folder is named here and all content comes on standard input;
-/// chromapm reads pnpm-workspace.yaml and its catalog,
-/// and the wrapper keeps none of that format.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function catalogSpecifiersCommand(): Command {
-///   return new Command('catalog-specifiers').requiredOption('--folder <FOLDER>').argument('[MANIFEST...]');
-/// }
-/// ```
-fn catalog_specifiers_command() -> Command {
-    return Command::new("catalog-specifiers")
-        .about("Check package.json dependency specifiers against the workspace catalog from bytes on standard input (read-only, offline)")
-        .arg(
-            Arg::new("folder")
-                .long("folder")
-                .required(true)
-                .value_name("FOLDER")
-                .help("The workspace root the manifest paths are relative to; none of its files are read"),
-        )
-        .arg(
-            Arg::new("manifest")
-                .value_name("MANIFEST")
-                .num_args(0..)
-                .value_parser(clap::builder::ValueParser::os_string())
-                .help("A candidate path to judge, in the order standard input gives its bytes: one workspace presence byte (0 absent, 1 followed by a big-endian u64 length and bytes), then for each manifest a big-endian u64 length and its bytes. Each finding prints as one JSON line with kind, path, pathBytes, section, name, specifier, detail, catalog, overridden and message"),
-        );
-}
-
 /// The `allow` verb:
 /// shows a checkout's folders and asks before recording that this computer allows the list,
 /// with `--yes` for scripts.

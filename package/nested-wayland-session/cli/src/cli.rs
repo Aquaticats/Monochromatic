@@ -208,6 +208,16 @@ pub fn parse_args(args: &[String]) -> Result<Config> {
              session's Orca settings"
         );
     }
+    // What: `matches.get_one::<InputMethodChoice>("input-method").copied()` takes the optional choice.
+    // Why:  The whole option is off unless the argument was given, so other sessions stay unchanged.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const inputMethod = matches.getOne("input-method");
+    // ```
+    let input_method = matches
+        .get_one::<crate::input_method_choice::InputMethodChoice>("input-method")
+        .copied();
     // copied takes the validated u16 port out of clap's matches; absence keeps AT Driver off.
     let at_driver_port = matches.get_one::<u16>("at-driver").copied();
     if at_driver_port.is_some() && screen_reader.is_none() {
@@ -245,6 +255,7 @@ pub fn parse_args(args: &[String]) -> Result<Config> {
         app_cpu_weight,
         app_memory_max,
         app_tasks_max,
+        input_method,
         accessibility: matches.get_flag("accessibility"),
         screen_reader,
         screen_reader_settings,

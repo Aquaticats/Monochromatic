@@ -23,6 +23,17 @@
 /// import { askForAToken } from './activation-token.ts';
 /// ```
 use crate::activation_token::ask_for_a_token;
+/// Keys through KWin's fake input protocol.
+/// What:
+///     `send_keysyms` of this crate.
+/// Why:
+///     A test types through the compositor without a real keyboard.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { sendKeysyms } from './kwin-fake-input.ts';
+/// ```
+use crate::kwin_fake_input::send_keysyms;
 /// A session bus of the test's own.
 /// What:
 ///     `PrivateSessionBus` of this crate.
@@ -181,6 +192,77 @@ const DISPLAY: &str = "wayland-hidden-kwin";
 
 /// The configuration of the virtual screen.
 const SCREEN: [&str; 4] = ["--width", "1280", "--height", "800"];
+
+/// What:
+///     Which desktop file KWin starts as its input method.
+/// Why:
+///     Plasma recommends `Fcitx 5`,
+///     and the newest way is the experimental Wayland launcher.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FcitxStart = 'fcitx5' | 'waylandLauncher';
+/// ```
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum FcitxStart {
+    /// Start `fcitx5` itself,
+    /// the `org.fcitx.Fcitx5.desktop` entry.
+    #[default]
+    Fcitx5,
+    /// Start `fcitx5-wayland-launcher.desktop`,
+    /// which hands a second Wayland connection to the running fcitx.
+    WaylandLauncher,
+}
+
+/// What:
+///     What a test asks a hidden KWin with fcitx to be.
+///     The fields default to an empty `kwinrc`,
+///     `Fcitx 5`,
+///     `pinyin` and scale 1.
+/// Why:
+///     A test names only what differs from the desktop's usual choice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FcitxOptions = { kwinConfiguration?: string; start?: FcitxStart; inputMethod?: string; scale?: number };
+/// ```
+#[derive(Clone, Copy, Debug)]
+pub struct FcitxOptions<'a> {
+    /// Extra KWin settings written to `kwinrc`.
+    pub kwin_configuration: &'a str,
+    /// Which fcitx desktop file KWin runs.
+    pub start: FcitxStart,
+    /// The input method named as the default in the session's fcitx profile,
+    /// `pinyin` or `shuangpin`.
+    pub input_method: &'a str,
+    /// The output scale,
+    /// 1,
+    /// 1.5 or 2.
+    pub scale: f64,
+}
+
+/// What:
+///     The usual fcitx session:
+///     `Fcitx 5`,
+///     Pinyin and scale 1.
+/// Why:
+///     A test that names no choices gets the desktop's recommended input method.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const defaults: FcitxOptions = { kwinConfiguration: '', start: FcitxStart.Fcitx5, inputMethod: 'pinyin', scale: 1 };
+/// ```
+impl Default for FcitxOptions<'_> {
+    /// The defaults above.
+    fn default() -> Self {
+        return Self {
+            kwin_configuration: "",
+            start: FcitxStart::Fcitx5,
+            input_method: "pinyin",
+            scale: 1.0,
+        };
+    }
+}
 
 /// What:
 ///     Which of `names` is no file in any folder of `PATH`.
@@ -350,6 +432,89 @@ impl HiddenKwin {
         name: &str,
         kwin_configuration: &str,
     ) -> Self {
+        return Self::start_with(parent, name, kwin_configuration, None, 1.0);
+    }
+
+    /// What:
+    ///     Starts a session with fcitx as its input method,
+    ///     with a profile naming `options.input_method`,
+    ///     KWin starting the desktop file `options.start` names,
+    ///     at `options.scale`.
+    /// Why:
+    ///     A test types Pinyin or Shuangpin into a program through KWin's input method protocols.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static startWithFcitx(parent: string, name: string, options: FcitxOptions): HiddenKwin
+    /// ```
+    pub fn start_with_fcitx(
+        parent: &str,
+        name: &str,
+        options: FcitxOptions<'_>,
+    ) -> Self {
+        let missing = missing_programs(&["fcitx5"]);
+        assert!(
+            missing.is_empty(),
+            "a fcitx hidden-KWin session cannot run here: not found in PATH: {}. Install fcitx5 (package fcitx5) \
+             and its Chinese input methods (package fcitx5-chinese-addons).",
+            missing.join(", ")
+        );
+        let desktop_file = match options.start {
+            FcitxStart::Fcitx5 => "/usr/share/applications/org.fcitx.Fcitx5.desktop",
+            FcitxStart::WaylandLauncher => {
+                "/usr/share/applications/fcitx5-wayland-launcher.desktop"
+            }
+        };
+        assert!(
+            Path::new(desktop_file).is_file(),
+            "a fcitx hidden-KWin session names the desktop file {desktop_file}, which is not there; install \
+             fcitx5 and fcitx5-chinese-addons"
+        );
+        let input_method_file = format!(
+            "/usr/share/fcitx5/inputmethod/{}.conf",
+            options.input_method
+        );
+        assert!(
+            Path::new(&input_method_file).is_file(),
+            "the session's fcitx profile names {} but {input_method_file} is not there; install \
+             fcitx5-chinese-addons",
+            options.input_method
+        );
+        let mut kwin_rc = String::from(options.kwin_configuration);
+        if !kwin_rc.is_empty() && !kwin_rc.ends_with('\n') {
+            kwin_rc.push('\n');
+        }
+        kwin_rc.push_str(&format!("[Wayland]\nInputMethod={desktop_file}\n"));
+        return Self::start_with(
+            parent,
+            name,
+            &kwin_rc,
+            Some((options.input_method, options.start)),
+            options.scale,
+        );
+    }
+
+    /// What:
+    ///     Starts the session and,
+    ///     when `fcitx` is given,
+    ///     writes the session's fcitx profile naming that input method,
+    ///     at `scale`.
+    /// Why:
+    ///     Both public starting functions share the folders,
+    ///     bus,
+    ///     caches and KWin start.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// private static startWith(parent, name, kwinConfiguration, fcitx?, scale): HiddenKwin
+    /// ```
+    fn start_with(
+        parent: &str,
+        name: &str,
+        kwin_configuration: &str,
+        fcitx: Option<(&str, FcitxStart)>,
+        scale: f64,
+    ) -> Self {
         require_programs(&["kwin_wayland", "dbus-daemon", "fc-cache"]);
         let folder = TestFolder::new(parent, name);
         // What:     `.join` appends a name; `std::fs::create_dir_all` makes a folder and its parents and
@@ -365,9 +530,42 @@ impl HiddenKwin {
         let settings = folder.home().join(".config");
         std::fs::create_dir_all(&settings).expect("make the session's settings folder");
         std::fs::write(settings.join("kwinrc"), kwin_configuration).expect("write KWin's settings");
+        if let Some((input_method, _)) = fcitx {
+            let fcitx_settings = settings.join("fcitx5");
+            std::fs::create_dir_all(&fcitx_settings)
+                .expect("make the session's fcitx settings folder");
+            // What:     The profile names `keyboard-us` and the chosen Chinese input method, with it first.
+            // Why:      Fcitx reads its default input method from this profile by the value `DefaultIM`.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // writeFileSync(join(fcitxSettings, 'profile'), `[Groups/0]...DefaultIM=${inputMethod}...`);
+            // ```
+            let profile = format!(
+                "[Groups/0]\nName=Default\nDefault Layout=us\nDefaultIM={input_method}\n\n\
+                 [Groups/0/Items/0]\nName=keyboard-us\nLayout=\n\n\
+                 [Groups/0/Items/1]\nName={input_method}\nLayout=\n\n\
+                 [GroupOrder]\n0=Default\n"
+            );
+            std::fs::write(fcitx_settings.join("profile"), profile)
+                .expect("write the session's fcitx profile");
+            // What:     The session's fcitx starts with its named input method active.
+            // Why:      Without `ActiveByDefault` fcitx passes the first keys to the layout's
+            //           keyboard-us until a trigger key switches to Pinyin.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // writeFileSync(join(fcitxSettings, 'config'), '[Behavior]\nActiveByDefault=True\n');
+            // ```
+            std::fs::write(
+                fcitx_settings.join("config"),
+                "[Behavior]\nActiveByDefault=True\n",
+            )
+            .expect("write the session's fcitx config");
+        }
         let bus_folder = folder.runtime().join("bus-only");
         std::fs::create_dir_all(&bus_folder).expect("make the folder of the session's bus");
-        let bus = PrivateSessionBus::start(&bus_folder);
+        let bus = PrivateSessionBus::start(&bus_folder, &folder.home(), DISPLAY);
         fill_the_caches(&folder, &bus);
         // What:     `File::create` makes the log; `.try_clone()` is a second handle on it for the second stream.
         // Why:      What KWin says is read when something fails.
@@ -376,6 +574,7 @@ impl HiddenKwin {
         // ```ts
         // const log = openSync(join(folder, 'kwin.log'), 'w');
         // ```
+        let scale_text = format!("{scale}");
         let log = std::fs::File::create(folder.path.join("kwin.log")).expect("make KWin's log");
         let second = log.try_clone().expect("a second handle on KWin's log");
         // What:     `session_command` describes a program in this session; `.env_remove` takes the display out,
@@ -389,6 +588,8 @@ impl HiddenKwin {
         // ```
         let kwin = session_command(&folder, &bus, "kwin_wayland")
             .env_remove("WAYLAND_DISPLAY")
+            .env("QT_FORCE_STDERR_LOGGING", "1")
+            .env("QT_LOGGING_RULES", "default.debug=true")
             .args([
                 "--virtual",
                 "--no-lockscreen",
@@ -397,6 +598,7 @@ impl HiddenKwin {
                 DISPLAY,
             ])
             .args(SCREEN)
+            .args(["--scale", &scale_text])
             .stdout(Stdio::from(log))
             .stderr(Stdio::from(second))
             .spawn()
@@ -506,6 +708,43 @@ impl HiddenKwin {
     /// which is also the number of its main thread.
     pub fn process(&self) -> u32 {
         return self.kwin.id();
+    }
+
+    /// What:
+    ///     Types ASCII `text` through KWin's fake input protocol into the focused program.
+    /// Why:
+    ///     A test types Pinyin into a text field without a keyboard or a screen.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// typeText(text: string): void
+    /// ```
+    pub fn type_text(
+        &self,
+        text: &str,
+    ) {
+        let keysyms: Vec<u32> = text
+            .chars()
+            .map(|character| return character as u32)
+            .collect();
+        send_keysyms(&self.runtime().join(DISPLAY), &keysyms);
+    }
+
+    /// What:
+    ///     Presses and releases one X11 keysym in the session,
+    ///     such as `0x20` for space.
+    /// Why:
+    ///     A test commits a candidate or sends a key that is not text.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// pressKeysym(keysym: number): void
+    /// ```
+    pub fn press_keysym(
+        &self,
+        keysym: u32,
+    ) {
+        send_keysyms(&self.runtime().join(DISPLAY), &[keysym]);
     }
 
     /// What:

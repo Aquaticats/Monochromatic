@@ -89,7 +89,6 @@ pub fn fmul_window(
     //     in the same order and never a fused multiply-add.
     #[cfg(all(feature = "simd", target_arch = "x86_64"))]
     {
-        crate::prof::count(crate::prof::Kernel::FmulWindow, true, len);
         // What:
         //     `unsafe { fmul_window_sse(...) }` calls the unsafe x86-64 twin with the four re-sliced views.
         // Why:
@@ -119,7 +118,6 @@ pub fn fmul_window(
     }
     #[cfg(all(feature = "simd", target_arch = "aarch64"))]
     {
-        crate::prof::count(crate::prof::Kernel::FmulWindow, true, len);
         // What:
         //     `unsafe { fmul_window_neon(...) }` calls the unsafe aarch64 twin with the same four views.
         // Why:
@@ -145,22 +143,18 @@ pub fn fmul_window(
     // What:
     //     The `#[allow(unreachable_code)]` attribute stops Clippy from warning that on SIMD targets
     //     the SIMD branch always returns before this code is reached.
-    //     `crate::prof::count(..., false, len)` records that the scalar path ran,
     //     and `fmul_window_scalar(..., 0)` does the whole overlap from index zero.
     // Why:
-    //     CPUs without SIMD or builds with `--no-default-features` still need the same arithmetic,
-    //     and the profiler wants to know which path a machine took.
+    //     CPUs without SIMD or builds with `--no-default-features` still need the same arithmetic.
     // Gotcha:
     //     `#[allow(...)]` here silences only the unreachable-code warning, not any arithmetic warning.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // prof.count(Kernel.FmulWindow, false, len);
     // fmulWindowScalar(dstSlice, src0Slice, src1Slice, winSlice, len, 0);
     // ```
     #[allow(unreachable_code)]
     {
-        crate::prof::count(crate::prof::Kernel::FmulWindow, false, len);
         fmul_window_scalar(dst_slice, src0_slice, src1_slice, win_slice, len, 0);
     }
 }
