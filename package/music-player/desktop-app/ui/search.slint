@@ -74,10 +74,12 @@ export component SearchPage inherits Rectangle {
     // Fires with the `index` of a result row when the row is tapped.
     callback open(int);
 
-    // Header height, the full-content Search header from the Android layout.
-    property <length> header-height: 72px;
-    // Minimum height of one result row.
-    property <length> row-height: 72px;
+    // Header height, the full-content Search header from the Android layout. It grows with the body line when the
+    // query field's line plus 24 px is taller.
+    property <length> header-height: max(72px, Theme.body-large * 1.5 + 24px);
+    // Minimum height of one result row: 72 px at the default size, or the title and parent lines at 1.5 (the tallest
+    // fallback line, for Japanese names) plus 12 px above and below. Uniform so the list's scroll arithmetic holds.
+    property <length> row-height: max(72px, 24px + (Theme.body-large + Theme.body-medium) * 1.5);
     // Inset between the page's right edge and the Clear target.
     property <length> end-inset: 16px;
     // Nominal glyph size, drawn inside its 48 px target.
@@ -96,10 +98,12 @@ export component SearchPage inherits Rectangle {
     property <length> status-glyph: 32px;
     // Distance from the bottom of the divider to the status circle on both layouts (D126).
     property <length> status-top: 72px;
-    // Height of the status headline line, the Material 3 title medium line.
-    property <length> status-title-height: 24px;
-    // Height of the status support line, the Material 3 body medium line.
-    property <length> status-detail-height: 20px;
+    // Height of the status headline line, the Material 3 title medium line. 24 px at the default size, and every
+    // step of the scaled title size adds 1.5 px so a Japanese headline never meets its support line.
+    property <length> status-title-height: 24px + (Theme.title-medium - 16px) * 1.5;
+    // Height of the status support line, the Material 3 body medium line. 20 px at the default size, and every step
+    // of the scaled body size adds 1.55 px (the tallest fallback line).
+    property <length> status-detail-height: 20px + (Theme.body-medium - 14px) * 1.55;
     // Gap between the status circle and the headline.
     property <length> status-title-gap: 24px;
     // Gap between the headline and the support line: 8 px on the cover and 12 px on the inner panel.
@@ -582,7 +586,7 @@ export component SearchPage inherits Rectangle {
             Rectangle { height: root.status-title-gap; }
             status-title-text := Text {
                 text: root.status-title;
-                height: root.status-title-height;
+                min-height: root.status-title-height;
                 font-size: Theme.title-medium;
                 font-weight: 500;
                 letter-spacing: 0.15px;
@@ -597,7 +601,7 @@ export component SearchPage inherits Rectangle {
             if root.status-detail != "" : Rectangle { height: root.status-detail-gap; }
             if root.status-detail != "" : status-detail-text := Text {
                 text: root.status-detail;
-                height: root.status-detail-height;
+                min-height: root.status-detail-height;
                 font-size: Theme.body-medium;
                 color: Theme.on-surface-variant;
                 horizontal-alignment: root.compact ? TextHorizontalAlignment.center : TextHorizontalAlignment.left;

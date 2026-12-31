@@ -104,12 +104,16 @@ export component TrackListPane inherits Rectangle {
     // Extra scroll room below the last row, so a row can be scrolled clear of a notice that floats over the end of
     // the list (placement 2). Zero when no notice covers the list.
     in property <length> bottom-inset: 0px;
-    // Height of a track row without a second line, which is the 48 px touch target.
-    property <length> row-min-height: 48px;
-    // Height of a track row with a second line.
-    property <length> row-two-line-height: 72px;
-    // Height of a subfolder header, which holds its 16 px top gap, name line, count line and 4 px room below the count.
-    property <length> header-height: 58px;
+    // The title size the rows draw with, the caption size of the second line and the label size of a subfolder header.
+    property <length> title-size: Sp.of(TextSize.track-title / 1px);
+    property <length> small-line: Theme.body-small * 4 / 3;
+    property <length> label-line: Theme.label-large * 10 / 7;
+    // Least height of a track row without a second line: the 48 px touch target, or the title line with 12 px above and below.
+    property <length> row-min-height: max(48px, TextSize.line-height(TextSize.track-title) + 24px);
+    // Least height of a track row with a second line: 12 px padding, title line, 2 px gap, caption line and 12 px padding.
+    property <length> row-two-line-height: max(72px, 12px + TextSize.line-height(TextSize.track-title) + 2px + root.small-line + 12px);
+    // Height of a subfolder header, which holds its 16 px top gap, name line, 2 px gap, count line and 4 px room below the count.
+    property <length> header-height: 16px + root.label-line + 2px + root.small-line + 4px;
     // Horizontal inset of the row text from the pane edges, which keeps text clear of the current-row highlight.
     property <length> text-inset: 16px;
     // Hold time before a press opens the track menu.
@@ -412,9 +416,10 @@ export component TrackListPane inherits Rectangle {
                     if entry.kind == 0 : VerticalLayout {
                         padding-left: root.text-inset;
                         padding-right: root.text-inset;
-                        // A row with a second line is 72 px and starts its title 12 px down, which holds a title line up to 42 px
-                        // (12 + 42 + 2 + 16 = 72). A row without one is the 48 px target, and the title is centered in it.
-                        padding-top: entry.supporting == "" ? max(0px, (root.row-min-height - TextSize.line-height(TextSize.track-title)) / 2) : 12px;
+                        padding-top: entry.supporting == "" ? 0px : 12px;
+                        padding-bottom: entry.supporting == "" ? 0px : 12px;
+                        // A row without a second line centers its title in the 48 px target; one with a second line starts 12 px down.
+                        alignment: entry.supporting == "" ? LayoutAlignment.center : LayoutAlignment.start;
                         spacing: 2px;
 
                         // One line that ends in an ellipsis when the title is wider than the pane (OV1); the full title is the tooltip
@@ -424,9 +429,9 @@ export component TrackListPane inherits Rectangle {
                             text: entry.title;
                             accessible-role: none;
                             // 24 px at the default size, and a line that grows with a larger title size (Text size setting).
-                            height: TextSize.line-height(TextSize.track-title);
+                            min-height: TextSize.line-height(TextSize.track-title);
                             // 14 px by default (2 px under Android's 16 px).
-                            font-size: Sp.of(TextSize.track-title / 1px);
+                            font-size: root.title-size;
                             font-weight: entry.current ? 700 : 400;
                             color: Theme.on-surface;
                             vertical-alignment: center;
@@ -441,7 +446,7 @@ export component TrackListPane inherits Rectangle {
                         if entry.supporting != "" : supporting-text := Text {
                             text: entry.supporting;
                             accessible-role: none;
-                            height: 16px;
+                            min-height: root.small-line;
                             font-size: Theme.body-small;
                             color: Theme.on-surface-variant;
                             vertical-alignment: center;
@@ -462,7 +467,7 @@ export component TrackListPane inherits Rectangle {
                         header-text := Text {
                             text: entry.title;
                             accessible-role: text;
-                            height: 20px;
+                            min-height: root.label-line;
                             font-size: Theme.label-large;
                             font-weight: 500;
                             color: Theme.primary;
@@ -478,7 +483,7 @@ export component TrackListPane inherits Rectangle {
                         header-count := Text {
                             text: entry.supporting;
                             accessible-role: text;
-                            height: 16px;
+                            min-height: root.small-line;
                             font-size: Theme.body-small;
                             color: Theme.on-surface-variant;
                             vertical-alignment: center;

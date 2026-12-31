@@ -136,7 +136,8 @@ export component FolderPickerPane inherits Rectangle {
     property <length> line-width: max(0px, names-flick.width - 28px);
     // Height of a heading line without the gap above it. 38 px at the default letter size (8 px above the letter and
     // 30 px for it), and it grows with a larger letter so the letter never runs into the first name of its cell.
-    property <length> heading-height: 8px + max(30px, TextSize.line-height(TextSize.group-heading));
+    // 1.5 is the tallest line of the heading's fallback fonts (Japanese heading letters are taller than Inter).
+    property <length> heading-height: 8px + max(30px, Sp.of(TextSize.group-heading / 1px) * 1.5);
     // How far the names are scrolled, from the top.
     property <length> scrolled: -names-flick.content-y;
     // The rows built now. The copy of the picker in the layout that is not shown builds none.
@@ -263,7 +264,7 @@ export component FolderPickerPane inherits Rectangle {
         content-height: rail-column.preferred-height;
         rail-column := VerticalLayout {
             for cell in root.cells: Rectangle {
-                height: 48px;
+                min-height: 48px;
                 // D28: a hairline between writing systems, so a Latin M and a Cyrillic M never read as one cell. It spans the
                 // 32 px circle's width and sits on the cell's top edge, so cells keep their 48 px height.
                 if cell.section-start : Rectangle {
@@ -437,7 +438,7 @@ export component FolderPickerPane inherits Rectangle {
                     x: 4px;
                     y: 0px;
                     width: parent.width - 8px;
-                    height: 48px;
+                    min-height: 48px;
                     wrap: no-wrap;
                     overflow: elide;
                     text: entry.section-start ? "" : entry.name;
