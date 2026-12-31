@@ -49,13 +49,13 @@ It keeps the existing sound output and true-peak meter.
 
 ### What the design would buy us
 
-- **One implementation to fix.**
+- **One implementation to fix**:
   The [code review][port-review] found identical Opus packet loops on both platforms.
   Keep the common packet,
   seek,
   trim and error rules in one library and the platform file handles in the apps.
   This removes duplication even if the underlying codec algorithms stay unchanged.
-- **More precise timing.**
+- **More precise timing**:
   Separate types for container ticks,
   audio frames and audible positions
   make accidental substitutions detectable at compile time.
@@ -63,12 +63,12 @@ It keeps the existing sound output and true-peak meter.
   and sound after a seek with the same track decoded from the start.
   [Real recordings][seek-faults] established why those checks matter.
   Preserve the fork's fixes where literal FFmpeg behaviour differs from our requirements.
-- **Repeatable results.**
+- **Repeatable results**:
   Ship the same decoder revision in both apps and include it in the
   [identity used for cached levels][levels-id].
   The external decoder currently depends on what each computer has installed.
   Identical sample output across architectures still needs to be tested.
-- **A smaller native-code boundary.**
+- **A smaller native-code boundary**:
   [Safe Rust][safe-language] prevents memory errors in the translated logic
   assuming sound dependencies.
   Symphonia is already Rust.
