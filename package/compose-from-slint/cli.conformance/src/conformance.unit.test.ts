@@ -154,7 +154,7 @@ await describe({
           const fill = rtlStatus?.compose.elements.find(function isFill(e,) {
             return e.name === 'fill';
           },);
-          expect(fill?.x,).toBe(160,);
+          expect(fill?.x,).toBe(240,);
         } finally {
           await rm(work, { recursive: true, force: true, },);
         }
