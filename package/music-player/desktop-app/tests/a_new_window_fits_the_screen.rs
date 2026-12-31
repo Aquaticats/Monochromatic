@@ -6,10 +6,12 @@
 //! The issue 7354 run had a display scale of 150 %,
 //! so a window asking for 600 logical units in height opened 900 pixels tall
 //! and its lower play-order controls lay below the screen edge.
+//! The compositor's output configuration sets the screen's scale and
+//! `SLINT_SCALE_FACTOR` stays unset,
+//! so winit sees the display scale as it does on a real desktop.
 //! The test is ignored in an ordinary run because it needs `kwin_wayland`;
 //! run it with
-//! `cargo nextest run --test a_new_window_fits_the_screen --run-ignored ignored-only`
-//! from this package's folder.
+//! `pants --no-pantsd export-codegen //package/music-player/desktop-app:test.wayland`.
 
 /// The hidden KWin session helper.
 use monochromatic_hidden_kwin_session_starting_a_program_in_a_test::kwin_for_a_test::{
@@ -33,9 +35,12 @@ use std::time::Duration;
 const KWIN_CONFIGURATION: &str = "[Windows]\nFocusStealingPreventionLevel=4\n";
 
 /// The display scale of the issue's run:
-/// 150 %,
-/// written the way Slint reads its scale override.
-const SCALE_AT_150_PERCENT: &str = "1.5";
+/// 150 %.
+const SCALE_AT_150_PERCENT: f64 = 1.5;
+
+/// The number by which `wp_fractional_scale_v1` multiplies a scale factor before sending it,
+/// from the protocol's `preferred_scale` event.
+const FRACTIONAL_SCALE_UNITS_PER_ONE: u32 = 120;
 
 /// The width the desktop player asks for on a roomy screen,
 /// from `ui/app_window.slint`'s preferred width.
@@ -46,7 +51,7 @@ const PREFERRED_WIDTH_UNITS: u32 = 480;
 const PREFERRED_HEIGHT_UNITS: u32 = 600;
 
 /// The display scale of a roomy screen for the control run.
-const SCALE_AT_100_PERCENT: &str = "1";
+const SCALE_AT_100_PERCENT: f64 = 1.0;
 
 /// How long a window's first frame is left to settle after it appeared,
 /// so a resize the toolkit asks for right after the first commit is seen.
@@ -61,13 +66,13 @@ type MeasuredWindow = ((u32, u32), (u32, u32));
 /// What:
 ///     Reads the messages of the player's log,
 ///     follows its first window,
-///     and answers the last committed frame size with the last `configure_bounds`
+///     and answers the window's last logical size with the last `configure_bounds`
 ///     the compositor sent for the window's toplevel.
-///     `None` means the log has no window or no frame or no bounds yet.
+///     `None` means the log has no window or no size or no bounds yet.
 /// Why:
-///     The frame is what the person sees;
-///     the compositor's bounds are the free area it offers,
-///     title bar included.
+///     The viewport destination is the logical size the person sees,
+///     which is how `configure_bounds` is measured;
+///     without a viewport the committed frame has those units.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -76,7 +81,17 @@ type MeasuredWindow = ((u32, u32), (u32, u32));
 fn measured_window(log: &str) -> Option<MeasuredWindow> {
     let messages: Vec<_> = log.lines().filter_map(message_of).collect();
     let window = new_window_in(&messages)?;
-    let frame = *window.frame_sizes.last()?;
+    let destination = messages
+        .iter()
+        .filter(|message| message.kind == "wp_viewport" && message.name == "set_destination")
+        .filter_map(|message| {
+            return Some((
+                message.arguments.first()?.parse::<u32>().ok()?,
+                message.arguments.get(1)?.parse::<u32>().ok()?,
+            ));
+        })
+        .last();
+    let frame = destination.or_else(|| window.frame_sizes.last().copied())?;
     let bounds = messages
         .iter()
         .filter(|message| message.kind == "xdg_toplevel" && message.name == "configure_bounds")
@@ -91,31 +106,57 @@ fn measured_window(log: &str) -> Option<MeasuredWindow> {
 }
 
 /// What:
-///     Starts the player in a fresh hidden KWin session at `scale_factor`,
+///     The last fractional scale factor the compositor sent the window,
+///     in the protocol's 120ths,
+///     or nothing when it sent none.
+/// Why:
+///     The test must know the compositor really ran the screen at 150 %,
+///     or a window on a 100 % screen would pass without seeing the issue's condition.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function preferredScale(log: string): number | undefined;
+/// ```
+fn preferred_scale(log: &str) -> Option<u32> {
+    return log
+        .lines()
+        .filter_map(message_of)
+        .filter(|message| {
+            message.kind == "wp_fractional_scale_v1" && message.name == "preferred_scale"
+        })
+        .filter_map(|message| return message.arguments.first()?.parse::<u32>().ok())
+        .last();
+}
+
+/// What:
+///     Starts the player in a fresh hidden KWin session whose screen has `output_scale`,
 ///     waits for its first frame and for the settle time,
 ///     and answers the log path and the measured window.
-///     `name` names the session folder,
-///     and `scale_factor` is Slint's scale override text.
+///     `name` names the session folder.
 /// Why:
 ///     The two runs differ only in the display scale,
 ///     so one measures the reported small screen and one the unchanged roomy screen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function windowAtScale(name: string, scaleFactor: string): { log: string; measured: MeasuredWindow };
+/// function windowAtScale(name: string, outputScale: number): { log: string; measured: MeasuredWindow };
 /// ```
 fn window_at_scale(
     name: &str,
-    scale_factor: &str,
+    output_scale: f64,
 ) -> (String, MeasuredWindow) {
-    let session = HiddenKwin::start(env!("CARGO_TARGET_TMPDIR"), name, KWIN_CONFIGURATION);
+    let session = HiddenKwin::start_at_output_scale(
+        env!("CARGO_TARGET_TMPDIR"),
+        name,
+        KWIN_CONFIGURATION,
+        output_scale,
+    );
     let log_path = session.test_folder().join("player.log");
     let errors = File::create(&log_path).expect("make the player's log");
     let mut command = session.command(env!("CARGO_BIN_EXE_music-player"));
     command
         .env("WAYLAND_DEBUG", "1")
         .env("SLINT_BACKEND", "software")
-        .env("SLINT_SCALE_FACTOR", scale_factor)
         .stdout(Stdio::null())
         .stderr(errors);
     let mut player = command.spawn().expect("start the music player");
@@ -168,9 +209,16 @@ fn window_at_scale(
 fn a_new_window_fits_the_screen_at_150_percent() {
     let (log, (frame, bounds)) =
         window_at_scale("window-fits-at-150-percent", SCALE_AT_150_PERCENT);
+    let expected_scale =
+        (SCALE_AT_150_PERCENT * f64::from(FRACTIONAL_SCALE_UNITS_PER_ONE)).round() as u32;
+    assert_eq!(
+        preferred_scale(&log),
+        Some(expected_scale),
+        "the compositor did not run the screen at 150 %; the player wrote:\n{log}"
+    );
     assert!(
         frame.0 <= bounds.0 && frame.1 <= bounds.1,
-        "the window's committed frame {frame:?} did not fit the compositor's free area {bounds:?}; the player wrote:\n{log}"
+        "the window's visible size {frame:?} did not fit the compositor's free area {bounds:?}; the player wrote:\n{log}"
     );
 }
 

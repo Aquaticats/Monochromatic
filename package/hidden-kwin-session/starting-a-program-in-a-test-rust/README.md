@@ -32,6 +32,8 @@ Each session has:
 - a font cache filled before anything is timed,
   and KDE's database of applications where `kbuildsycoca6` is installed;
 - `kwin_wayland --virtual` with one screen of 1280 by 800 at 60 frames a second,
+  at the display scale the test asks for through `HiddenKwin::start_at_output_scale`
+  (KWin's `kwinoutputconfig.json`),
   no lock screen and no global shortcuts,
   and the `kwinrc` the test writes.
 
@@ -102,7 +104,8 @@ pants --no-pantsd export-codegen //package/hidden-kwin-session/starting-a-progra
 pants --no-pantsd export-codegen //package/hidden-kwin-session/starting-a-program-in-a-test-rust:test.kwin
 ```
 
-The rest of the crate is covered by the test of a link's time of `package/browser-selector/desktop-app`.
+The rest of the crate is covered by the test of a link's time of `package/browser-selector/desktop-app`
+and the new-window size test of `package/music-player/desktop-app`.
 
 ## Licence
 

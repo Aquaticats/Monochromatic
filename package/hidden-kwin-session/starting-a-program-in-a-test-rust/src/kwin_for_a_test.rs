@@ -179,8 +179,108 @@ pub const KWIN_DRAWS_AT_ONCE_AFTER: Duration = Duration::from_micros(100 * 1_000
 /// The name of the session's display.
 const DISPLAY: &str = "wayland-hidden-kwin";
 
-/// The configuration of the virtual screen.
-const SCREEN: [&str; 4] = ["--width", "1280", "--height", "800"];
+/// The width of the session's virtual screen,
+/// in physical pixels.
+const SCREEN_WIDTH: u32 = 1280;
+
+/// The height of the session's virtual screen,
+/// in physical pixels.
+const SCREEN_HEIGHT: u32 = 800;
+
+/// The refresh rate of the session's virtual screen,
+/// in millihertz.
+const SCREEN_REFRESH_RATE_MILLIHERTZ: u32 = 60_000;
+
+/// What:
+///     KWin's output configuration for one virtual screen at a chosen scale,
+///     with placeholders for the screen's numbers and scale.
+/// Why:
+///     KWin's virtual backend reads the screen's scale from `kwinoutputconfig.json`;
+///     its `--scale` option only multiplies the pixel size and leaves the scale at 1.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const OUTPUT_CONFIGURATION_TEMPLATE = '[{"data":[{"connectorName":"Virtual-0", ... }]}]';
+/// ```
+const OUTPUT_CONFIGURATION_TEMPLATE: &str = r#"[
+  {
+    "data": [
+      {
+        "abmLevel": 0,
+        "allowDdcCi": true,
+        "allowSdrSoftwareBrightness": true,
+        "autoBrightnessCurve": [[0, 1]],
+        "autoRotation": "InTabletMode",
+        "automaticBrightness": false,
+        "brightness": 1,
+        "colorPowerTradeoff": "PreferEfficiency",
+        "colorProfileSource": "sRGB",
+        "connectorName": "Virtual-0",
+        "detectedDdcCi": false,
+        "edrPolicy": "always",
+        "hdrColorProfileSource": "EDID",
+        "hdrIccProfilePath": "",
+        "highDynamicRange": false,
+        "iccProfilePath": "",
+        "maxBitsPerColor": 0,
+        "mode": {
+          "basic": {
+            "height": __HEIGHT__,
+            "refreshRate": __REFRESH__,
+            "width": __WIDTH__
+          },
+          "flags": 1
+        },
+        "overscan": 0,
+        "rgbRange": "Automatic",
+        "scale": __SCALE__,
+        "sdrBrightness": 200,
+        "sdrGamutWideness": 0,
+        "sharpness": 0,
+        "transform": "Normal",
+        "vrrPolicy": "Automatic",
+        "wideColorGamut": false
+      }
+    ],
+    "name": "outputs"
+  },
+  {
+    "data": [
+      {
+        "lidClosed": false,
+        "outputs": [
+          {
+            "enabled": true,
+            "outputIndex": 0,
+            "position": {"x": 0, "y": 0},
+            "priority": 0,
+            "replicationSource": ""
+          }
+        ]
+      }
+    ],
+    "name": "setups"
+  }
+]
+"#;
+
+/// What:
+///     The text with every `placeholder` replaced by `value`.
+/// Why:
+///     KWin's output configuration is JSON with braces,
+///     which a format string would need escaped on every line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fill = (text, placeholder, value) => text.replaceAll(placeholder, value);
+/// ```
+fn filled(
+    text: &str,
+    placeholder: &str,
+    value: &str,
+) -> String {
+    return text.replace(placeholder, value);
+}
 
 /// What:
 ///     Which of `names` is no file in any folder of `PATH`.
@@ -350,6 +450,46 @@ impl HiddenKwin {
         name: &str,
         kwin_configuration: &str,
     ) -> Self {
+        return Self::start_with_output_scale(parent, name, kwin_configuration, None);
+    }
+
+    /// What:
+    ///     Starts a session whose virtual screen has `output_scale` as its scale factor,
+    ///     writing KWin's output configuration before KWin starts.
+    ///     The screen's 1280 by 800 pixels then take `1280 / output_scale` by `800 / output_scale` surface units.
+    /// Why:
+    ///     A test of a window at a fractional display scale needs the compositor to send that scale
+    ///     the way a real screen does.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const session = HiddenKwin.startAtOutputScale(parent, name, kwinConfiguration, 1.5);
+    /// ```
+    pub fn start_at_output_scale(
+        parent: &str,
+        name: &str,
+        kwin_configuration: &str,
+        output_scale: f64,
+    ) -> Self {
+        return Self::start_with_output_scale(parent, name, kwin_configuration, Some(output_scale));
+    }
+
+    /// What:
+    ///     Starts a session,
+    ///     with KWin's output configuration written when `output_scale` is set.
+    /// Why:
+    ///     Both public constructors share every step but the output scale.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const session = startSession(parent, name, kwinConfiguration, outputScale);
+    /// ```
+    fn start_with_output_scale(
+        parent: &str,
+        name: &str,
+        kwin_configuration: &str,
+        output_scale: Option<f64>,
+    ) -> Self {
         require_programs(&["kwin_wayland", "dbus-daemon", "fc-cache"]);
         let folder = TestFolder::new(parent, name);
         // What:     `.join` appends a name; `std::fs::create_dir_all` makes a folder and its parents and
@@ -365,6 +505,26 @@ impl HiddenKwin {
         let settings = folder.home().join(".config");
         std::fs::create_dir_all(&settings).expect("make the session's settings folder");
         std::fs::write(settings.join("kwinrc"), kwin_configuration).expect("write KWin's settings");
+        if let Some(scale) = output_scale {
+            assert!(
+                scale.is_finite() && scale > 0.0,
+                "the output scale must be a positive number, got {scale}"
+            );
+            let with_width = filled(
+                OUTPUT_CONFIGURATION_TEMPLATE,
+                "__WIDTH__",
+                &SCREEN_WIDTH.to_string(),
+            );
+            let with_height = filled(&with_width, "__HEIGHT__", &SCREEN_HEIGHT.to_string());
+            let with_refresh = filled(
+                &with_height,
+                "__REFRESH__",
+                &SCREEN_REFRESH_RATE_MILLIHERTZ.to_string(),
+            );
+            let configuration = filled(&with_refresh, "__SCALE__", &scale.to_string());
+            std::fs::write(settings.join("kwinoutputconfig.json"), configuration)
+                .expect("write KWin's output configuration");
+        }
         let bus_folder = folder.runtime().join("bus-only");
         std::fs::create_dir_all(&bus_folder).expect("make the folder of the session's bus");
         let bus = PrivateSessionBus::start(&bus_folder);
@@ -387,6 +547,8 @@ impl HiddenKwin {
         // ```ts
         // const kwin = spawn('kwin_wayland', ['--virtual', ...], { env, stdio: ['ignore', log, log] });
         // ```
+        let width = SCREEN_WIDTH.to_string();
+        let height = SCREEN_HEIGHT.to_string();
         let kwin = session_command(&folder, &bus, "kwin_wayland")
             .env_remove("WAYLAND_DISPLAY")
             .args([
@@ -396,7 +558,7 @@ impl HiddenKwin {
                 "--socket",
                 DISPLAY,
             ])
-            .args(SCREEN)
+            .args(["--width", width.as_str(), "--height", height.as_str()])
             .stdout(Stdio::from(log))
             .stderr(Stdio::from(second))
             .spawn()
