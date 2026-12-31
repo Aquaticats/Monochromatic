@@ -75,6 +75,10 @@ import {
   sayOnStandardError,
 } from './github-actions-step-support.ts';
 import * as measuredTime from './ci-push-checks-measured-time.ts';
+import {
+  readTimeJudgingTestPackagesOf,
+  type TimeJudgingTestPackagesRead,
+} from './ci-push-checks-package-tests-time-judging-packages.ts';
 import { runInBoundedPool, } from './run-in-a-bounded-pool.ts';
 
 export type { PackageTestOutcome, } from './ci-push-checks-package-tests-one-package.ts';
@@ -180,6 +184,8 @@ function runsAloneMeasuredOf(folder: string,): boolean {
 
  @param runTestTasks - runs several of a package's other test or lint tasks together in one Pants call
 
+ @param timeJudgingTestPackagesOf - reads the packages whose unit tests judge time
+
  @param print - where the step's lines go
 
  @param printError - where the step's error lines go
@@ -216,6 +222,7 @@ export async function testPackages({
   runTestTask = runPackageTask,
   runTestTasks = runPackageTasks,
   reportMeasuredTime = measuredTime.reportMeasuredTime,
+  timeJudgingTestPackagesOf = readTimeJudgingTestPackagesOf,
   print = say,
   printError = sayOnStandardError,
 }: {
@@ -240,6 +247,7 @@ export async function testPackages({
   readonly runTestTask?: PackageTaskRunner;
   readonly runTestTasks?: PackageTasksRunner;
   readonly reportMeasuredTime?: typeof measuredTime.reportMeasuredTime;
+  readonly timeJudgingTestPackagesOf?: (cwd: string,) => Promise<TimeJudgingTestPackagesRead>;
   readonly print?: (line: string,) => void;
   readonly printError?: (line: string,) => void;
 },): Promise<readonly PackageTestOutcome[]> {
@@ -433,16 +441,32 @@ export async function testPackages({
     };
   }
   /**
-   The packages whose measured time puts them over the border.
+   The packages whose unit test files use a time-judging helper.
+   */
+  const timeJudging = await timeJudgingTestPackagesOf(cwd,);
+  if ((typeof timeJudging) === 'symbol') print('the packages whose unit tests judge time could not be read; every package runs alone',);
+  /**
+   Whether a package must run alone.
+
+   @param folder - the package folder
+
+   @returns whether it must run alone
+   */
+  function runsAlone(folder: string,): boolean {
+    if ((typeof timeJudging) === 'symbol') return true;
+    return runsAloneMeasuredOf(folder,) || timeJudging.includes(folder,);
+  }
+  /**
+   The packages that run alone.
    */
   const bigWorks = shardWorks.filter(function isBig(work: PackageTestWork,) {
-    return runsAloneMeasuredOf(work.folder,);
+    return runsAlone(work.folder,);
   },);
   /**
    The packages under the border, which run beside each other.
    */
   const smallWorks = shardWorks.filter(function isSmall(work: PackageTestWork,) {
-    return !runsAloneMeasuredOf(work.folder,);
+    return !runsAlone(work.folder,);
   },);
   /**
    The memory left for packages beside the runner's own share.

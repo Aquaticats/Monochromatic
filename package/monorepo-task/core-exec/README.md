@@ -3177,6 +3177,11 @@ as many at once as the machine's processors and memory hold
 (2 GiB for a package beside 2 GiB for the runner).
 The border is `PACKAGE_TESTS_RUNS_ALONE_MILLISECONDS` in `src/ci-push-checks-package-tests-run-packages.ts`,
 and each package's output still prints as one `::group::` when it ends.
+A small package whose unit test uses a time-judging helper of `package/test-harness/core-expect` runs alone too.
+Such a test compares a program with one that does nothing.
+Neighbours slow the program down more than the control.
+GitHub run 52913130860 failed `package/claude-code-plugin/statusline` at 3.82 times a control whose limit is 3.5.
+A failed checkout read runs every package alone and logs it.
 
 Why:
 a big package's test files already fill the four processors,
