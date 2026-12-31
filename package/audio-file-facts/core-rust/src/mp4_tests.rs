@@ -72,6 +72,10 @@ fn movie_sound_dimensions_and_static_cover_are_read_without_decoding() {
         "../../../music-player/desktop-app/fixture/ticks.he-aac-v2.m4a"
     ));
     assert_eq!((he.channels, he.sample_rate), (Some(2), Some(48_000)));
+    // The movie list is empty. This UTF-8 field is attached to the sound track.
+    assert!(he.tag_records.iter().any(|tag| {
+        return tag.raw_key == "©des" && tag.raw_text == "audiotest wave";
+    }));
     let alac = facts(include_bytes!(
         "../../../music-player/desktop-app/fixture/seek.alac.m4a"
     ));
