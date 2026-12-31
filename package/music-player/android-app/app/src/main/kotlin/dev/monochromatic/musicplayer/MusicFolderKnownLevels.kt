@@ -544,7 +544,7 @@ internal class MusicFolderKnownLevels(
                     val before: KnownTrack = fromFile(uri) ?: EMPTY_KNOWN_TRACK
                     hold(uri, track)
                     if (track.gain != null) {
-                        // Temporary red check: keep the written level in the local map.
+                        local.remove(uri)
                     }
                     if (track != before) {
                         differing.add(uri)

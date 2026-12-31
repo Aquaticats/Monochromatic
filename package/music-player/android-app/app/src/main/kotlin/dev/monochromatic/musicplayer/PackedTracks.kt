@@ -60,17 +60,6 @@ internal class PackedTracks(
 ) :
     AbstractList<Track>(),
     PathsAndAddresses {
-    /** Temporary red check: one map entry and string for every row of a list near a hundred thousand songs. */
-    private val leaked: Map<Int, String>? = if (order.size in 50_000..150_000) {
-        java.util.HashMap<Int, String>(order.size * 2).apply {
-            for (at in 0 until order.size) {
-                put(at, "leaked-$at")
-            }
-        }
-    } else {
-        null
-    }
-
     // What:     `override val size` supplies the member the base class asks for; `get() = ...` is a getter.
     // Why:      one order entry per row.
     //
