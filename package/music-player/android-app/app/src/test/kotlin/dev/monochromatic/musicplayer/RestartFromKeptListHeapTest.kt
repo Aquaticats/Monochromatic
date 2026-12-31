@@ -423,7 +423,6 @@ class RestartFromKeptListHeapTest {
      */
     @Test(timeout = CASE_LIMIT_MS)
     fun aStartFromTheKeptListAtAMillionHoldsOneList() {
-        probeTime("restart start")
         /** Directory of this case's kept list file. */
         val directory = File(application.noBackupFilesDir, "restart-heap-${System.nanoTime()}")
         directory.mkdirs()
@@ -449,7 +448,6 @@ class RestartFromKeptListHeapTest {
             },
         )
         assertTrue("the kept list was written", inner.write(FOLDER, KeptRows(SONGS), sealed = false))
-        probeTime("restart list written")
         /** The list and the opening's answers are counted from here. */
         val states = States("restart from kept list", SONGS)
         /** Native folder that hands out the opening's runs on demand. */
@@ -487,13 +485,10 @@ class RestartFromKeptListHeapTest {
         var pairs: List<Pair<String, String>>? = runBlocking { listDeferred.await() }
         assertEquals("the kept list's rows", SONGS, pairs!!.size)
         states.between("the kept list is read")
-        probeTime("restart list read")
         /** Rows of the kept list as the app installs them. */
         var rows: List<Track>? = rowsOfFileList(pairs!!, emptyMap(), FOLDER)
-        probeTime("restart rows of file list")
         /** The scan that installs the first list. */
         var scanned: ListedScan = scanListing { onBatch -> rows!!.also { onBatch(it) } }
-        probeTime("restart first scan")
         pairs = null
         rows = null
         scanned.answer = null
@@ -511,7 +506,6 @@ class RestartFromKeptListHeapTest {
         val shown: Long = states.settled("first list shown")
         // Through the opening's runs in four stretches, sampling the heap at each.
         native.awaitBlockedAt(200)
-        probeTime("restart opening 200")
         states.between("the opening took 200 runs")
         for (runs in listOf(700, 1_200, 1_700)) {
             native.allow(runs)
@@ -520,7 +514,6 @@ class RestartFromKeptListHeapTest {
         }
         native.allow(SONGS)
         native.awaitDone()
-        probeTime("restart opening all runs")
         // The folder counts as answered by a look, so its levels have a place.
         known.answered(FOLDER, emptyMap(), emptyList(), looked = true, failed = false, worked = false)
         val settled: Long = states.settled("levels known")
@@ -545,14 +538,12 @@ class RestartFromKeptListHeapTest {
      */
     @Test(timeout = CASE_LIMIT_MS)
     fun aRescanThatFindsOneNewSongAtAMillionHoldsOneList() {
-        probeTime("rescan start")
         /** Directory of this case's kept list file. */
         val directory = File(application.noBackupFilesDir, "rescan-heap-${System.nanoTime()}")
         directory.mkdirs()
         /** The real kept list files. */
         val inner = MusicFolderHeldListFiles(directory = directory, seal = { clear -> clear }, unseal = { sealed -> sealed })
         assertTrue("the kept list was written", inner.write(FOLDER, KeptRows(SONGS), sealed = false))
-        probeTime("rescan list written")
         /** The lists, counting reads, writes and stamps. */
         val lists = CountingLists(inner)
         /** The list and the rescan's walk are counted from here. */
@@ -570,10 +561,8 @@ class RestartFromKeptListHeapTest {
         assertEquals("the kept list's rows", SONGS, pairs!!.size)
         /** Rows of the kept list as the app installs them. */
         var rows: List<Track>? = rowsOfFileList(pairs!!, emptyMap(), FOLDER)
-        probeTime("rescan rows of file list")
         /** The scan that installs the first list. */
         var scanned: ListedScan = scanListing { onBatch -> rows!!.also { onBatch(it) } }
-        probeTime("rescan first scan")
         pairs = null
         rows = null
         scanned.answer = null
@@ -584,6 +573,7 @@ class RestartFromKeptListHeapTest {
         known.answered(FOLDER, emptyMap(), emptyList(), looked = true, failed = false, worked = false)
         states.settled("first list shown")
         // The rescan walks the folder against the list in memory and adds one song.
+        /** The rescan's walk, holding only the one new row. */
         val found = FolderWalkList(unit = FOLDER, onBatch = null, listed = listed)
         runBlocking {
             for (at in 0 until listed!!.size) {
@@ -612,9 +602,7 @@ class RestartFromKeptListHeapTest {
         /** The rescan's answer. */
         var walk: FolderWalkResult? = found.result(true)
         states.between("the rescan's walk is held")
-        probeTime("rescan walk held")
         owner.offerWalk(FOLDER, walk!!) { FOLDER }
-        probeTime("rescan walk offered")
         // Wait for the held work's comparison and write of the kept list.
         val barrier = (executors.last() as java.util.concurrent.ExecutorService).submit(Runnable { })
         barrier.get(WAIT_SECONDS, TimeUnit.SECONDS)
@@ -625,7 +613,6 @@ class RestartFromKeptListHeapTest {
         var rescannedTracks: List<Track>? = walk!!.tracks
         walk = null
         scanned = scanListing(into = scanned) { onBatch -> rescannedTracks!!.also { onBatch(it) } }
-        probeTime("rescan second scan")
         rescannedTracks = null
         scanned.answer = null
         scanned.library = null
@@ -734,7 +721,6 @@ class RestartFromKeptListHeapTest {
      */
     @Test(timeout = CASE_LIMIT_MS)
     fun aStartWithWalkPartsFirstHoldsOneListAndLetsThePartsGo() {
-        probeTime("parts start")
         /** Directory of this case's kept list file. */
         val directory = File(application.noBackupFilesDir, "parts-first-${System.nanoTime()}")
         directory.mkdirs()
@@ -760,7 +746,6 @@ class RestartFromKeptListHeapTest {
             },
         )
         assertTrue("the kept list was written", inner.write(FOLDER, KeptRows(SONGS), sealed = false))
-        probeTime("parts list written")
         /** The kept list, the walk's part and the opening's runs are counted from here. */
         val states = States("parts first", SONGS)
         /** Native folder that hands out the opening's runs on demand. */
@@ -786,7 +771,6 @@ class RestartFromKeptListHeapTest {
         assertEquals("the kept list's rows", SONGS, pairs!!.size)
         /** Rows of the kept list, which the folder's file is compared with. */
         val wholeRows: PackedTracks = rowsOfFileList(pairs!!, emptyMap(), FOLDER).packedRows()!!
-        probeTime("parts rows of file list")
         pairs = null
         /** Runs the opening takes between two samples of the heap. */
         val halfway: Int = keptListRunCount(SONGS) / 2
@@ -796,10 +780,8 @@ class RestartFromKeptListHeapTest {
             }
         }
         states.between("the folder's file is read beside the walk's parts")
-        probeTime("parts opening runs done")
         /** The whole list, ready to install. */
         val wholeBuilt: BuiltLibrary = buildLibrary(LibraryRows(wholeRows))
-        probeTime("parts whole built")
         controller.openBuilt(wholeBuilt, feedSearch = false)
         search.service.replaceLibrary(SideBySidePathsAndAddresses(wholeBuilt.displayPaths, wholeBuilt.uris))
         // The screen writes state after the swap, which lets the snapshot of the parts go.

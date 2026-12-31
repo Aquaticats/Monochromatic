@@ -302,26 +302,20 @@ class WaitingLevelsHeapTest {
     /** More than one write's worth of waiting levels stays bounded, and the levels are let go once written. */
     @Test(timeout = 600_000L)
     fun manyMeasuredSongsWithASlowFileKeepOnlyTheLimitsLevelsWaiting() {
-        probeTime("waiting start")
         /** The list the app holds, whose columns hold levels once the file answers. */
         val list: PackedTracks = packedList()
-        probeTime("waiting packed list built")
         owner.follow { FOLDER }
         await("the folder's opening") { known.wasRead(FOLDER) }
         known.adopt(list)
-        probeTime("waiting adopted")
         /** Heap with the list held and nothing waiting. */
         val empty: Long = liveHeapBytes()
-        probeTime("waiting empty sampled")
 
         // Below the shared limit no write is due: the old time rule is the only other one and cannot fire here.
         for (song in 0 until SAMPLE_LEVELS) {
             measure(song)
         }
-        probeTime("waiting sample measured")
         /** Heap with [SAMPLE_LEVELS] waiting levels. */
         val waiting: Long = liveHeapBytes()
-        probeTime("waiting sample sampled")
         /** Bytes one waiting level held in those two maps and its address text. */
         val bytesALevel: Long = (waiting - empty) / SAMPLE_LEVELS
         assertEquals("no write was due below the limit", 0, file.writesQueued.get())
@@ -346,7 +340,6 @@ class WaitingLevelsHeapTest {
         }
         /** Heap once every waiting level was written and its answer applied. */
         val after: Long = liveHeapBytes()
-        probeTime("waiting loop done")
         println(
             "waiting levels: $bytesALevel bytes each, sample=${waiting - empty}, peak=$peak, after=${after - empty}, writes=${file.writesQueued.get()}",
         )

@@ -75,14 +75,12 @@ class FolderStartHeapTest {
 
     @Test
     fun aStartWithAKeptFolderOfTheIndex() {
-        probeTime("folder index start")
         val tree: Uri = listedTree()
         installListing(0 until SONGS)
         LibraryRoot.save(application, tree)
         application.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         val states = States("index", SONGS)
         val scanned: ListedScan = scanTheIndexedFolder()
-        probeTime("folder index scanned")
         scanned.answer = null
         scanned.library = null
         val listed: PackedTracks = scanned.controller.listedRows()!!.packedRows()!!
@@ -107,7 +105,6 @@ class FolderStartHeapTest {
             }
         }
         states.settled("kept list read")
-        probeTime("folder index kept read")
 
         var walk: FolderWalkResult? = walkOver(listed, tree)
         states.between("the walk's answer is held")
@@ -126,7 +123,6 @@ class FolderStartHeapTest {
             known,
             atListed = { sweepListing = states.between("the sweep has listed the index") },
         ) { measuring = states.settled("measuring") }
-        probeTime("folder index measured")
         println("index: highest ${states.peak}, levelled $levelled, measuring $measuring")
         assertTrue("a listed folder rests in $levelled bytes a song", levelled <= INDEX_RESTING_CEILING)
         assertTrue("a measuring holds $measuring bytes a song", measuring <= INDEX_RESTING_CEILING + MEASURING_MORE_CEILING)
@@ -153,7 +149,6 @@ class FolderStartHeapTest {
 
     @Test
     fun aKeptListReadBeforeAnyListIsInstalledKeepsNoMapByAddress() {
-        probeTime("folder kept-first start")
         val tree: Uri = listedTree()
         installListing(0 until SONGS)
         LibraryRoot.save(application, tree)
@@ -204,7 +199,6 @@ class FolderStartHeapTest {
 
     /** Starts a provider folder from a held list, sealed or clear, and counts the heap at each step. */
     private fun startWithOpaqueHeldList(sealed: Boolean, way: String) {
-        probeTime("folder $way start")
         val tree: Uri = DocumentsContract.buildTreeDocumentUri(OPAQUE_AUTHORITY, "root")
         val directory = File(application.noBackupFilesDir, "held-heap")
         val heldLists = MusicFolderHeldListFiles(directory, seal = { it }, unseal = { it })
@@ -218,7 +212,6 @@ class FolderStartHeapTest {
                 sealed = sealed,
             ),
         )
-        probeTime("folder $way held list written")
         LibraryRoot.save(application, tree)
         val states = States(way, SONGS)
         val known = MusicFolderKnownLevels(later = { action -> action() })
@@ -239,7 +232,6 @@ class FolderStartHeapTest {
         val readMs: Long = (System.nanoTime() - readStarted) / 1_000_000L
         states.between("the held list is read")
         var rows: List<Track>? = rowsOfFileList(pairs!!, owner.takeFileFacts(tree.toString()), tree.toString())
-        probeTime("folder $way rows of file list done")
         var scanned: ListedScan = scanListing { onBatch -> rows!!.also { onBatch(it) } }
         pairs = null
         rows = null
