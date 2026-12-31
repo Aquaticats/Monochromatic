@@ -81,13 +81,13 @@ pub fn simd_available() -> bool {
     // Why: NEON is part of the AArch64 baseline, so every AArch64 CPU running this code has it.
     #[cfg(target_arch = "aarch64")]
     {
-        true
+        return true;
     }
     // What: on wasm32, report whether the build enabled the simd128 feature.
     // Why: wasm has no runtime CPU detection, so the feature flag fixed at compile time is the answer.
     #[cfg(target_arch = "wasm32")]
     {
-        cfg!(target_feature = "simd128")
+        return cfg!(target_feature = "simd128");
     }
     // What: on every other architecture, report false.
     // Why: no SIMD twin exists for those targets.
@@ -97,7 +97,7 @@ pub fn simd_available() -> bool {
         target_arch = "wasm32"
     )))]
     {
-        false
+        return false;
     }
 }
 
@@ -142,6 +142,22 @@ const fn forced_scalar() -> bool {
     return false;
 }
 
+/// What:
+///     `fn shipping_simd()` returns whether this CPU can run a SIMD twin and the environment did not force scalar.
+/// Why:
+///     `use_simd` caches this answer in a `OnceLock`;
+///     a named function path keeps the initializer free of a capturing closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function shippingSimd(): boolean { return simdAvailable() && !forcedScalar(); }
+/// ```
+fn shipping_simd() -> bool {
+    // What: combine the architecture capability check with the optional measurement override.
+    // Why: SIMD is taken only when it exists and nothing forced the scalar arm.
+    return simd_available() && !forced_scalar();
+}
+
 /// Whether the shipping path takes the SIMD kernels:
 /// available AND not forced off.
 ///
@@ -169,7 +185,7 @@ pub fn use_simd() -> bool {
     static V: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     // What: return the cached answer, initializing it from `simd_available() && !forced_scalar()` on first use.
     // Why: `get_or_init` runs the initializer once even with concurrent callers.
-    return *V.get_or_init(|| return simd_available() && !forced_scalar());
+    return *V.get_or_init(shipping_simd);
 }
 
 /// Whether to run the copies of safe code compiled for AVX2:
@@ -204,15 +220,31 @@ pub fn use_avx2() -> bool {
         /// Why:
         ///     `OnceLock` builds the answer once and every later caller reads it without locking.
         static V: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-        // What: return the cached answer, initializing it to `use_simd() && has_avx2()` on first use.
+        // What: return the cached answer, initializing it from `shipping_avx2` on first use.
         // Why: one runtime capability check per process is enough.
-        return *V
-            .get_or_init(|| return use_simd() && std::arch::is_x86_feature_detected!("avx2"));
+        return *V.get_or_init(shipping_avx2);
     }
     // What: on every other architecture, return false.
     // Why: the AVX2 copies are compiled only for x86-64.
     #[cfg(not(target_arch = "x86_64"))]
     {
-        false
+        return false;
     }
+}
+
+/// What:
+///     `fn shipping_avx2()` returns whether the general SIMD path is active and the CPU reports AVX2.
+/// Why:
+///     `use_avx2` caches this answer in a `OnceLock`;
+///     a named function path keeps the initializer free of a capturing closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function shippingAvx2(): boolean { return useSimd() && runtimeDetect("avx2"); }
+/// ```
+#[cfg(target_arch = "x86_64")]
+fn shipping_avx2() -> bool {
+    // What: combine the general SIMD decision with the runtime AVX2 capability check.
+    // Why: the AVX2 copies are taken only when both hold.
+    return use_simd() && std::arch::is_x86_feature_detected!("avx2");
 }
