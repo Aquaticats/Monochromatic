@@ -476,7 +476,7 @@ private fun DrawCase(
                 cells = { emptyList() },
             )
             SlintVerticalLayout(alignment = BoxAlignment.Start, spacing = 0f) {
-                Cell(source = empty) {
+                Cell(source = empty, widthPercent = 100f) {
                     SlintVerticalLayout(
                         paddingTop = 4f,
                         paddingBottom = 6f,
