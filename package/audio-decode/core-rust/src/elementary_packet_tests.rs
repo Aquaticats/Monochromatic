@@ -9,8 +9,7 @@ use super::{
 
 /// Verify the buffered length scan against the full playback parser.
 /// Change each bit alone,
-/// then exercise every legal 13-bit length field
-/// with and without the optional two-byte checksum,
+/// then exercise every legal 13-bit length field with and without the optional two-byte checksum,
 /// including short frames.
 #[test]
 fn buffered_lengths_match_the_playback_parser() {
