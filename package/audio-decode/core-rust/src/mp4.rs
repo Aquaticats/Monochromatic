@@ -31,6 +31,10 @@ pub use description::{
     Description,
 };
 use locations::Index;
+pub use locations::{
+    TextSample,
+    text_samples,
+};
 pub use root::{
     Header,
     header,
