@@ -5,19 +5,18 @@
 //! The shared Rust library decodes Opus and complete FLAC packets.
 //! Symphonia handles other packets,
 //! including FLAC outside the shared decoder's input format.
-//! An installed FFmpeg can open HE-AAC after the native decoder rejects that profile.
+//! The shared HE-AAC decoder also consumes the selected track's packets directly.
 //! Playback and both peak measurements use this same entry point.
 
-/// Decode HE-AAC tracks through an installed FFmpeg.
-#[path = "decode_he_aac.rs"]
-pub(crate) mod he_aac;
-
-/// Decode a track through the FFmpeg installed on the computer.
+/// FFmpeg remains a reference for sample comparisons in tests.
+#[cfg(test)]
 #[path = "decode_ffmpeg.rs"]
 mod ffmpeg;
 
-/// Use the installed ffprobe lookup at this module's path.
-pub(crate) use ffmpeg::lookup::installed_ffprobe;
+/// File details can still use ffprobe until the native metadata readers cover supported files.
+#[path = "decode_ffmpeg_lookup.rs"]
+mod lookup;
+pub(crate) use lookup::installed_ffprobe;
 
 /// Probing a stream and picking its decoder.
 #[path = "decode_open_from.rs"]
@@ -465,6 +464,16 @@ struct SymphoniaSource {
     /// Decode them one at a time.
     joined_flac: monochromatic_audio_decode::flac::joined::PacketReader,
     /// What:
+    /// the shared HE-AAC decoder retains spectral and stereo history between packets.
+    /// Why:
+    /// its output rate and channel count include any expansion beyond the AAC core.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// heAac?: HighEfficiencyAacDecoder;
+    /// ```
+    he_aac: Option<monochromatic_audio_decode::aac::Decoder>,
+    /// What:
     ///      `track_id: u32`.
     ///  The id of the track we decode (a packet stream may interleave several tracks).
     ///  `u32` because symphonia ids are `u32` (sibling `usize` would force casts against the API).
@@ -673,8 +682,35 @@ impl SymphoniaSource {
             // The shared decoder expects one known FLAC layout for the whole track.
             None
         };
-        let decoder = if flac.is_some() {
-            // Most FLAC tracks will never require a second decoder.
+        // What: identify explicit HE-AAC and HE-AAC v2 by the probed track's profile.
+        // Why: ordinary AAC and other codecs stay on their existing paths.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const highEfficiency = codec === AAC && [HE, HE_V2].includes(profile);
+        // const heAac = highEfficiency ? openHighEfficiencyAac(params.extraData) : undefined;
+        // ```
+        let he_aac = if audio_params.codec
+            == symphonia::core::codecs::audio::well_known::CODEC_ID_AAC
+            && matches!(audio_params.profile, Some(
+                symphonia::core::codecs::audio::well_known::profiles::CODEC_PROFILE_AAC_HE
+                | symphonia::core::codecs::audio::well_known::profiles::CODEC_PROFILE_AAC_HE_V2
+            )) {
+            // The AudioSpecificConfig belongs to this track and can be borrowed for setup.
+            let config = audio_params
+                .extra_data
+                .as_deref()
+                .ok_or(Error::Unsupported(
+                    "HE-AAC track has no AudioSpecificConfig",
+                ))?;
+            // The shared decoder owns its configuration and subsequent packet history.
+            Some(monochromatic_audio_decode::aac::Decoder::open(config).map_err(Error::IoError)?)
+        } else {
+            // No HE-AAC state is needed on this track.
+            None
+        };
+        let decoder = if flac.is_some() || he_aac.is_some() {
+            // The shared decoders receive the demuxed bytes directly.
             None
         } else {
             // For all other tracks, propagate unsupported formats during open as before.
@@ -694,7 +730,11 @@ impl SymphoniaSource {
         // ```ts
         // const rate = audio.sampleRate ?? 0;
         // ```
-        let rate = audio_params.sample_rate.unwrap_or(0);
+        // HE-AAC timestamps must use the actual output clock from the first packet onward.
+        let rate = he_aac.as_ref().map_or(
+            audio_params.sample_rate.unwrap_or(0),
+            monochromatic_audio_decode::aac::Decoder::rate,
+        );
 
         // What:     `let channels = match &audio_params.channels { Some(c) => c.count(), None => 0 };`.
         //           Pattern-match the borrowed `&Option<Channels>` (we match on `&...` so `c`
@@ -736,7 +776,17 @@ impl SymphoniaSource {
         // ```ts
         // const nFrames = track.numFrames;
         // ```
-        let n_frames = track.num_frames;
+        // A container can describe the AAC core rate instead of the expanded output.
+        // Prefer the track's presentation clock for the duration in that case.
+        let n_frames = if he_aac.is_some()
+            && let Some((base, duration)) = track.time_base.zip(track.duration)
+        {
+            // Clamp container ticks before converting to the output sample rate.
+            let ticks = i64::try_from(duration.get()).unwrap_or(i64::MAX);
+            Some(frames_from_ticks(Some(base), rate, ticks) as u64)
+        } else {
+            track.num_frames
+        };
         let time_base = track.time_base;
 
         // What:     `let spec = AudioSpec { rate, channels: channels as u16, duration_secs: 0.0 };`.
@@ -770,6 +820,7 @@ impl SymphoniaSource {
             decoder,
             flac,
             joined_flac: Default::default(),
+            he_aac,
             track_id,
             spec,
             pending: None,
@@ -1019,7 +1070,22 @@ impl SymphoniaSource {
             // ```ts
             // const decoded = tryFlac(this.flac, packet) ?? decodeWithSymphonia(packet);
             // ```
-            let decoded_packet = if let Some((stream, _)) = &self.flac
+            let decoded_packet = if let Some(decoder) = &mut self.he_aac {
+                // Demuxers supply trims in track ticks. The decoder trims whole output frames.
+                let trim_frames = |trim_ticks: u64| {
+                    // A trim cannot be negative. Saturate malformed durations before conversion.
+                    let count = i64::try_from(trim_ticks).unwrap_or(i64::MAX);
+                    return frames_from_ticks(self.time_base, decoder.rate(), count) as u64;
+                };
+                let front = trim_frames(packet.trim_start.get());
+                let back = trim_frames(packet.trim_end.get());
+                // The same decoder handles every packet, including packets that trim to silence.
+                let samples = decoder.decode(&packet.data, front, back);
+                self.spec.rate = decoder.rate();
+                self.spec.channels = decoder.channels();
+                // Packet failures use the same skip policy as the other in-memory decoders.
+                samples.map_err(Error::IoError)
+            } else if let Some((stream, _)) = &self.flac
                 // Preserve the packet for fallback and pass both gapless trims unchanged.
                 && let Ok(samples) = self.joined_flac.decode(
                     *stream,
@@ -1031,7 +1097,8 @@ impl SymphoniaSource {
                         return (reader.format_info().format == symphonia::core::formats::well_known::FORMAT_ID_FLAC)
                             .then_some(packet.pts.get());
                     }),
-                ) {
+                )
+            {
                 self.spec.rate = stream.sample_rate;
                 self.spec.channels = stream.channels;
                 // Already interleaved in the player's float format.
@@ -1274,6 +1341,12 @@ impl Source for SymphoniaSource {
         // const tail = this.last.from(place, rate);
         // if (tail) { this.place = tail.length ? undefined : place; this.pending = tail.length ? tail : undefined; return; }
         // ```
+        // A non-finite HE-AAC seek must leave packet history and the current sound intact.
+        if self.he_aac.is_some() && !secs.is_finite() {
+            return Err(
+                Error::SeekError(symphonia::core::errors::SeekErrorKind::OutOfRange).into(),
+            );
+        }
         let (place, rate) = place_of(format_of(&self.format)?, self.track_id, secs, self.origin)?;
         if let Some(tail) = self.last.from(place, rate) {
             self.place = tail.is_empty().then_some(place);
@@ -1296,10 +1369,34 @@ impl Source for SymphoniaSource {
         // ```ts
         // seekFormat(this.format, this.trackId, place); this.place = place;
         // ```
-        seek_format(&mut self.format, self.track_id, place)?;
+        // What: read additional HE-AAC history before the normal seek pre-roll.
+        // Why: the replicated frequencies and stereo filters need earlier packets to settle.
+        // The shared constant records the measured improvement on both HE-AAC fixtures.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const extra = heAac ? Math.floor(rate * EXTRA_SEEK_HISTORY_MS / 1000) : 0;
+        // seekFormat(format, trackId, place - extra);
+        // ```
+        let before = if self.he_aac.is_some() {
+            // Convert milliseconds to whole frames in the reader's clock.
+            let extra = i64::from(rate)
+                * i64::from(monochromatic_audio_decode::aac::EXTRA_SEEK_HISTORY_MS)
+                / 1000;
+            // The seek helper clamps the earlier position to the actual track start.
+            place.saturating_sub(extra)
+        } else {
+            place
+        };
+        seek_format(&mut self.format, self.track_id, before)?;
+        // Retain the requested sample as the first audible one.
         self.place = Some(place);
         // The actual reader moved. Discard pending compressed bytes from its old position.
         self.joined_flac = Default::default();
+        // Reset spectral history only after a real seek. A cached seek keeps decoding in order.
+        if let Some(decoder) = &mut self.he_aac {
+            decoder.reset();
+        }
 
         // What: reset only a decoder that has already been used.
         // Why: each shared FLAC frame supplies its own prediction history.
@@ -1371,7 +1468,7 @@ mod tests;
 #[path = "decode_seek_tests.rs"]
 mod seek_tests;
 
-/// Integration checks for the optional desktop HE-AAC decoder.
+/// Integration checks for the shared HE-AAC decoder.
 #[cfg(test)]
 #[path = "decode_he_aac_tests.rs"]
 mod he_aac_tests;

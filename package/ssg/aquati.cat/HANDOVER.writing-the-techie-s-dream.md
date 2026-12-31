@@ -1,6 +1,6 @@
 # Writing The Techie’s Dream
 
-## Writing handover at 2026-12-31T06:20:10-05:00
+## Writing handover at 2026-12-31T06:40:23-05:00
 
 **The author supplied the essay. Its body is unchanged by AI coaching.**
 OpenAI Codex wrote this handover,
@@ -31,6 +31,74 @@ The author has given no verdict on the new wording.
 ## Where to pick up the essay
 
 Read the latest draft before coaching.
+The author brought back an argument they made on another platform and defined **pre-solved problems**.
+
+> Problems no one knows how to solve now but techies are sure can be solved with MORE POWER.
+
+The author includes artificial superintelligence (ASI) itself alongside cancer,
+the common cold and chronic diseases.
+Codex suggests asking what happens when one pre-solved problem becomes the proposed solution to the others.
+Keep “MORE POWER” broad enough for both computing power and the intelligence expected from it.
+
+The author proposes several reasons people speak with such confidence.
+These include overconfidence,
+promises to investors,
+effective altruism and underestimating the difficulty of work outside one’s field.
+The author captures the last thought as “I've spent so much effort in my field, surely nothing else can be worse”.
+Treat these as hypotheses about a habit of thought.
+The author has made no final choice of wording.
+
+## Check what the prediction promises
+
+- **Medicine.** In [Machines of Loving Grace][essay],
+  Dario Amodei sketches a possible future after powerful AI arrives.
+  He distinguishes eliminating most cancer from improving treatment for conditions such as diabetes.
+  In [Anthropic’s November 2026 investor presentation at 40:37][video],
+  he predicts that cancer, Alzheimer’s, heart disease and mental illness will be “relics of the past”
+  in what he estimates will be less than a decade.
+  Codex could not verify a specific prediction about the common cold.
+  Keep it as the author’s example.
+- **AI.** [Amodei’s forecast][power] depends on continued gains from scaling.
+  His term is “powerful AI”.
+  “Pre-solved” and ASI are the author’s framing.
+- **Motives.** [Effective altruism’s introduction][altruism] asks readers to weigh evidence and revise beliefs.
+  Codex suggests examining when a possible benefit starts to count as a guarantee.
+  Amodei [describes his own reasons for urgency][urgency].
+  The investor audience is documented.
+  It cannot tell us which motives drove his prediction.
+- **Flying cars.** The author proposed “Nothing ever happens.”
+  In 1923 [Hugo Gernsback proposed the Helicar][helicar] to solve New York traffic.
+  In 1962 and 1963 [a Portland radio station used a Taylor Aerocar to report on traffic][aerocar].
+  Codex suggests letting the two facts sit together.
+  The invention succeeded on terms different from those of the prediction.
+
+## What happens to people while donors wait?
+
+The author supplied a screenshot of [Olúfẹ́mi O. Táíwò’s thread][taiwo] quoting Benjamin Todd.
+The author asks “what about people who are here now” and “do you truly believe ASI would do better than malaria nets,
+and with what.”
+Keep “ASI is not magic” tied to that last question.
+
+- [80,000 Hours identifies Todd as its president and cofounder][todd].
+  Attribute the argument to Todd.
+  On [December 17, 2026][nets] he addressed donors who already expect ASI by 2028.
+  He proposed investing the money for two years and asking ASI how best to spend it on global poverty.
+  The post never calls nets “a terrible investment” or asks donors to fund ASI development.
+- In [his December 23 clarification][later] Todd proposed earmarking the money for charity.
+  He argued that better research and cheaper project delivery could make each dollar go further.
+  He acknowledged the case for saving lives before ASI arrives and pointed out that net distribution takes time too.
+- Táíwò asks who would act on advice that threatens the interests of those who control the technology.
+  Codex suggests separating the date an answer arrives from the date a person benefits.
+  Compare what the same donation achieves on each timeline,
+  including what happens if the forecast fails.
+- [Cochrane’s review][trials] found lower child mortality with insecticide-treated nets than with no nets.
+  [GiveWell’s August 2026 grant][drc] funds nets in the Democratic Republic of the Congo from 2027 to 2029.
+  The [planning cycle][plan] matters because early funding lets organizers schedule campaigns.
+  GiveWell’s expected impact is a forecast.
+  Neither source establishes which use of the next donation will save the most lives.
+
+## Effort, knowledge and power
+
 The author wants the work behind fast feedback to be visible.
 Techies invest time and money in their fields,
 sometimes “an absurd amount”,
@@ -42,13 +110,13 @@ That work can succeed on its own terms and still do harm.
 The author also challenges the idea that humanity owes its survival to malicious people being inept or lacking access.
 Someone in a chain of command can question an instruction and stop events from proceeding.
 
-The author wonders whether lack of knowledge is the biggest obstacle for someone who intends harm,
-adding “I'm not sure if that's completely right.”
-Keep this an open question.
-Codex suggests separating intelligence,
-the skills a particular act requires and the power to enlist others.
-Someone can lack the necessary skills and still direct a person who has them.
-What changes when that person can refuse?
+The author is weighing lack of knowledge against the difficulty of “acquiring materials and equipment”.
+Which matters most remains an open question.
+Codex suggests comparing two people who intend the same harm.
+One has to obtain the equipment.
+The other already directs an institution that owns it.
+Who can refuse each of them?
+An access restriction can itself be one of the checks the author describes.
 
 The author proposed Vladimir Putin as an example of intelligence coexisting with wrongdoing.
 Codex suggests asking what happens when someone uses political skill to weaken a check on their own power.
@@ -120,6 +188,10 @@ None of the sample prose appears in the draft.
   allowing him to stand again in 2024.
   That is a concrete example of changing a constraint.
   The judgment about his intelligence and character belongs to the author.
+- **Access to equipment.** [A 2017 US study][wait] estimated that handgun waiting periods
+  reduced firearm homicides by about 17%.
+  This is evidence that delaying access can matter.
+  The study did not compare access with knowledge or establish what prevents harm in general.
 - **Delegating a dishonest task.** Codex checked [a 2025 experiment in Nature][delegation].
   When asked to cheat to the maximum on a die-roll task,
   human participants did so in 42% of cases and GPT-4 in 93%.
@@ -143,6 +215,20 @@ Replace resolved questions with the current answer.
 When the essay is ready,
 check the disclosure against the final text and give the author the public link.
 
+[essay]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=Elimination%20of%20most%20cancer
+[power]: https://darioamodei.com/post/policy-on-the-ai-exponential#:~:text=If%20these%20scaling%20laws
+[video]: https://www.youtube.com/watch?v=9BHDFF_3T9w&t=2437s
+[altruism]: https://www.effectivealtruism.org/articles/introduction-to-effective-altruism
+[urgency]: https://darioamodei.com/post/we-must-pace-the-frontier#:~:text=I%20feel%20the%20urgency
+[helicar]: https://paleofuture.com/blog/2012/6/6/1923-envisions-the-two-wheeled-flying-car-of-1973
+[aerocar]: https://www.museumofflight.org/exhibits-and-events/aircraft/taylor-aerocar-iii#:~:text=real%20time%20traffic
+[todd]: https://80000hours.org/about/meet-the-team/#:~:text=Benjamin%20Todd
+[nets]: https://nitter.cf/ben_j_todd/status/2133497845458370869
+[later]: https://nitter.cf/ben_j_todd/status/2135709561168253404
+[taiwo]: https://bsky.app/profile/olufemiotaiwo.bsky.social/post/3n4xdvr52qc2c
+[trials]: https://www.cochrane.org/evidence/CD000363_insecticide-treated-nets-preventing-malaria
+[drc]: https://blog.givewell.org/2026/08/24/announcing-our-largest-grant-to-date/
+[plan]: https://blog.givewell.org/2026/08/24/announcing-our-largest-grant-to-date/#:~:text=planning%20cycle
 [stairs]: https://pwerks.com/#:~:text=Climb%20Stairs%20%26%20Navigate%20Curbs
 [price]: https://pwerks.com/reservation-terms/#:~:text=%2445%2C000%20to%20%2450%2C000%20USD
 [delivery]: https://newatlas.com/urban-transport/pixelwerks-one-bmw-designworks-ai-wheelchair/#:~:text=2028
@@ -157,6 +243,7 @@ check the disclosure against the final text and give the author the public link.
 [thread]: https://www.nitter.cf/mgrczyk/status/2136614860826067238
 [petrov]: https://russianforces.org/blog/2022/10/did_stanislav_petrov_save_the_.shtml#:~:text=at%20least%20three
 [terms]: https://www.rferl.org/a/30704684.html#:~:text=term%2Dlimit%20clock%20to%20zero
+[wait]: https://www.library.hbs.edu/working-knowledge/handgun-waiting-periods-prevent-hundreds-of-homicides-each-year
 [delegation]: https://www.nature.com/articles/s41586-025-09505-x#Fig3
 [safeguards]: https://www.nature.com/articles/s41586-025-09505-x#Fig4
 [genetics]: https://www.genome.gov/genetics-glossary/Eugenics#:~:text=selective%20breeding

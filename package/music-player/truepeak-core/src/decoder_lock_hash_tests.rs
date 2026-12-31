@@ -100,10 +100,19 @@ fn changed_decoder_version_changes_id_and_unrelated_crate_does_not() {
 fn rust_decoder_names_are_exact_and_symphonia_includes_its_root() {
     let lock = sample_lock();
     let current = decoder_stack_id_from_lock(&lock);
-    for auxiliary in ["oxideav-opus-tools", "monochromatic-audio-decode-test"] {
+    for auxiliary in [
+        "oxideav-opus-tools",
+        "monochromatic-audio-decode-test",
+        "aac-decoder-tools",
+    ] {
         let with_extra = format!("{lock}\n[[package]]\nname = \"{auxiliary}\"\nversion = \"1\"\n");
         assert_eq!(decoder_stack_id_from_lock(&with_extra), current);
     }
+    let with_aac = format!("{lock}\n[[package]]\nname = \"aac-decoder\"\nversion = \"0.0.3\"\n");
+    assert_ne!(
+        decoder_stack_id_from_lock(&lock),
+        decoder_stack_id_from_lock(&with_aac)
+    );
     let with_root = format!("{lock}\n[[package]]\nname = \"symphonia\"\nversion = \"1\"\n");
     assert_ne!(decoder_stack_id_from_lock(&with_root), current);
 }

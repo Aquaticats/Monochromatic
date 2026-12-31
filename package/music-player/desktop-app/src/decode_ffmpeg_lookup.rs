@@ -77,6 +77,7 @@ fn candidate_paths_of(name: &str) -> Vec<PathBuf> {
 /// Every executable path the search tries for `ffmpeg`,
 /// in order,
 /// whether it exists or not.
+#[cfg(test)]
 pub(crate) fn candidate_paths() -> Vec<PathBuf> {
     return candidate_paths_of("ffmpeg");
 }
@@ -92,6 +93,7 @@ fn installed_program(name: &str) -> Option<PathBuf> {
 }
 
 /// The first usable `ffmpeg` executable in the search path.
+#[cfg(test)]
 pub(super) fn installed_ffmpeg() -> Option<PathBuf> {
     return installed_program("ffmpeg");
 }

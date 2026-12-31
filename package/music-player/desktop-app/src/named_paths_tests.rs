@@ -306,16 +306,70 @@ fn a_path_that_climbs_is_resolved() {
 #[cfg(target_os = "linux")]
 #[test]
 fn names_that_are_not_utf_8_open_like_any_other() {
-    use std::os::unix::ffi::OsStrExt;
+    use std::process::Command;
+
+    // Only a filesystem that rejects the actual raw bytes needs a private tmpfs.
+    // Keep the normalization controls on the original volume.
+    const PRIVATE: &str = "MUSIC_PLAYER_TEST_BYTE_NAMES_IN_PRIVATE_MOUNT";
     let tree = TempTree::new("bytes");
+    if std::env::var_os(PRIVATE).is_some() {
+        let mounted = Command::new("mount")
+            .args(["--types", "tmpfs", "tmpfs"])
+            .arg(&tree.root)
+            .status()
+            .expect("mount the test folder inside the private namespace");
+        assert!(mounted.success(), "the private fixture mount failed");
+        let checked = open_byte_names(&tree);
+        let unmounted = Command::new("umount")
+            .arg(&tree.root)
+            .status()
+            .expect("unmount the private fixture");
+        assert!(unmounted.success(), "the private fixture did not unmount");
+        checked.expect("tmpfs accepts the test's non-UTF-8 path");
+        return;
+    }
+    let Err(error) = open_byte_names(&tree) else {
+        return;
+    };
+    assert_eq!(error.raw_os_error(), Some(libc::EILSEQ), "fixture: {error}");
+
+    // ZFS utf8only rejects the folder before the player gets a path. Re-run just
+    // this control with a private mount, as the player's unmounted-drive test does.
+    let current = std::thread::current();
+    let name = current.name().expect("Rust test name");
+    let child = Command::new("unshare")
+        .args([
+            "--user",
+            "--map-root-user",
+            "--mount",
+            "--propagation",
+            "private",
+        ])
+        .arg(std::env::current_exe().expect("test executable"))
+        .args(["--exact", name, "--nocapture"])
+        .env(PRIVATE, "1")
+        .output()
+        .expect("start the byte-name test in a private mount namespace");
+    let report = String::from_utf8_lossy(&child.stdout);
+    assert!(
+        child.status.success() && report.contains("test result: ok. 1 passed; 0 failed"),
+        "the private byte-name control must run and pass: {child:?}"
+    );
+}
+
+/// Keep fixture creation errors separate from the assertion about opening a real file.
+#[cfg(target_os = "linux")]
+fn open_byte_names(tree: &TempTree) -> std::io::Result<()> {
+    use std::os::unix::ffi::OsStrExt;
     let folder = tree.path("").join(std::ffi::OsStr::from_bytes(b"\xff\xfe"));
-    std::fs::create_dir_all(&folder).expect("folder");
+    std::fs::create_dir_all(&folder)?;
     let song = folder.join(std::ffi::OsStr::from_bytes(b"\xc3.flac"));
-    std::fs::write(&song, b"x").expect("file");
+    std::fs::write(&song, b"x")?;
     assert_eq!(
         look(std::slice::from_ref(&song), &[]),
         found(folder, Some(song))
     );
+    return Ok(());
 }
 
 /// A folder of a test's own on the build folder or on the test volume,

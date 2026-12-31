@@ -176,6 +176,25 @@ async function sandboxEvents(state: string,): Promise<readonly Record<string, un
 }
 
 /**
+ Reads the ssh calls the stand-in recorded, each with the purpose it named.
+ */
+async function hostCalls(state: string,): Promise<readonly { readonly purpose?: string; }[]> {
+  try {
+    return (await readFile(join(state, 'calls.jsonl',), 'utf8',))
+      .split('\n',)
+      .filter(Boolean,)
+      .map(function parsed(line,) {
+        return JSON.parse(line,) as { readonly purpose?: string; };
+      },);
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+    return [];
+  }
+}
+
+/**
  Finds the folder of the checkout holding the repository lock file above one
  folder, as the notes record it.
 
@@ -280,6 +299,49 @@ await describe({
           await windowsSandboxBackend.destroy({ word: 'sb-1', },);
           expect(await sandboxIds(state,),).toEqual([],);
           expect(await readHostNotes({ alias: 'win-host', os: 'windows', },),).toHaveLength(0,);
+        },);
+      },
+      timeout: 120_000,
+    },),
+    it({
+      name: 'runs one exec with two host calls: it reads the host notes, then one sandbox task writes the script, waits, answers and removes its files',
+      fn: async () => {
+        const { root, state, } = await sandboxWorld();
+        await setWorld({
+          state,
+          world: {
+            execStderr: 'mvm-sbx-stderr-line\n',
+            execStatus: 7,
+            execStdout: 'mvm-sbx-stdout-line\n',
+            mode: 'ok',
+          },
+        },);
+        await withEnv(envOf({ root, state, },), async () => {
+          await windowsSandboxBackend.create({
+            host: 'win-host',
+            memoryGiB: 1,
+            name: 'sb-1',
+          },);
+          /**
+           Calls the stand-in recorded before the exec.
+           */
+          const before = (await hostCalls(state,)).length;
+          const result = await windowsSandboxBackend.exec({
+            name: 'sb-1',
+            standardInput: 'end',
+            words: ['cmd.exe', '/c', 'ver',],
+          },);
+          expect(result.exitCode,).toBe(7,);
+          expect(result.stdout,).toBe('mvm-sbx-stdout-line\n',);
+          expect(result.stderr,).toBe('mvm-sbx-stderr-line\n',);
+          /**
+           Calls the stand-in recorded during the exec.
+           */
+          const calls = (await hostCalls(state,)).slice(before,);
+          expect(calls.map(function purpose(call,) {
+            return call.purpose;
+          },),).toEqual(['read host notes', 'sandbox task exec',],);
+          await windowsSandboxBackend.destroy({ word: 'sb-1', },);
         },);
       },
       timeout: 120_000,
