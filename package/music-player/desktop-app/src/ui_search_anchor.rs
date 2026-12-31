@@ -44,8 +44,8 @@ pub fn search_row_height_px(
     let table: [f32; 9] = music_player::text_scale::table_for_factor(factor);
     let body_large: f32 = music_player::text_scale::scaled_px(16.0, &table);
     let body_medium: f32 = music_player::text_scale::scaled_px(14.0, &table);
-    let title_line: f32 = body_large * 3.0 / 2.0;
-    let parent_line: f32 = body_medium * 10.0 / 7.0;
+    let title_line: f32 = body_large * 1.5;
+    let parent_line: f32 = body_medium * 1.5;
     return SEARCH_MIN_ROW_HEIGHT_PX
         .max(24.0 + title_lines as f32 * title_line + parent_lines as f32 * parent_line);
 }

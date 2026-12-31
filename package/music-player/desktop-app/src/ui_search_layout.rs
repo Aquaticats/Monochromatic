@@ -143,9 +143,9 @@ fn shape_clusters(
     size_px: f32,
     weight: parley::style::FontWeight,
 ) -> Vec<ClusterMetric> {
-    if let Some(fonts) = fonts.as_mut() {
+    if let Some(context) = fonts.as_mut() {
         let layout: parley::Layout<()> =
-            layout_text(fonts, layouts, name, size_px, FONT_FAMILY, weight, 0.0);
+            layout_text(context, layouts, name, size_px, FONT_FAMILY, weight, 0.0);
         let clusters: Vec<ClusterMetric> = clusters_of(&layout);
         if !clusters.is_empty() {
             return clusters;
@@ -273,9 +273,9 @@ fn ellipsis_width(
     layouts: &mut parley::LayoutContext<()>,
     size_px: f32,
 ) -> f32 {
-    if let Some(fonts) = fonts.as_mut() {
+    if let Some(context) = fonts.as_mut() {
         return layout_text(
-            fonts,
+            context,
             layouts,
             ELLIPSIS,
             size_px,
@@ -502,14 +502,16 @@ pub(crate) fn wrap_name(
     size_px: f32,
     available_width: f32,
 ) -> WrappedName {
-    return CACHE.with(|cache| {
-        let mut borrow = cache.borrow_mut();
-        let cache: &mut SearchWrapCache = borrow.get_or_insert_with(|| SearchWrapCache {
-            fonts: fonts_of_window(),
-            layouts: parley::LayoutContext::new(),
-            names: std::collections::HashMap::new(),
-            ellipsis_widths: std::collections::HashMap::new(),
+    return CACHE.with(|slot| {
+        let mut borrow = slot.borrow_mut();
+        let held: &mut SearchWrapCache = borrow.get_or_insert_with(|| {
+            return SearchWrapCache {
+                fonts: fonts_of_window(),
+                layouts: parley::LayoutContext::new(),
+                names: std::collections::HashMap::new(),
+                ellipsis_widths: std::collections::HashMap::new(),
+            };
         });
-        return wrap_in_cache(cache, name, pieces, size_px, available_width);
+        return wrap_in_cache(held, name, pieces, size_px, available_width);
     });
 }

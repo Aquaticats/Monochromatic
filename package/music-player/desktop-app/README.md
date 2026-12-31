@@ -2597,7 +2597,7 @@ The header is the canvas color,
 72 px high at least and taller when the query line plus 24 px is taller,
 with a 1 px `outline-variant` divider under it.
 A result row is 72 px high at least and measures its own lines:
-24 px above and below and the title and parent lines at their scaled line heights (D205,
+24 px of padding and the title and parent lines at 1.5 times their scaled sizes (D205,
 D207).
 The name and the parent folder take two lines at most,
 broken in Rust with the window's measuring (`ui_search_layout.rs`),

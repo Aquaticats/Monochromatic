@@ -92,7 +92,7 @@ export component SearchPage inherits Rectangle {
     // Height of one title line and one folder line at the current text scale; a result row is as tall as its own lines
     // make it, at least 72 px (D207).
     property <length> title-line-height: Theme.body-large-line;
-    property <length> folder-line-height: Theme.body-medium-line;
+    property <length> folder-line-height: Theme.body-medium * 1.5;
     // Inset between the page's right edge and the Clear target.
     property <length> end-inset: 16px;
     // Nominal glyph size, drawn inside its 48 px target.
