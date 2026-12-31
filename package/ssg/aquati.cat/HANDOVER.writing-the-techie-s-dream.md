@@ -1,6 +1,6 @@
 # Writing The Techie’s Dream
 
-## Writing handover at 2026-12-31T07:51:09-05:00
+## Writing handover at 2026-12-31T07:57:01-05:00
 
 **The author supplied the essay. Its body is unchanged by AI coaching.**
 OpenAI Codex wrote this handover,
@@ -89,11 +89,13 @@ The author explains why “you could have” comes so readily to a programmer.
 
 > For tech, the alternative is often embarrassingly cheap or at least quantifiable.
 
-Codex suggests tying this to the opening about fast feedback.
-A developer can sometimes build both versions of an app and measure the difference in download size.
-Even when a change is expensive,
-the team can often estimate the work.
-The cost of a medical test can also be perfectly clear and still beyond someone’s means.
+Codex suggests using the author’s [own choice of a library](#what-went-into-choosing-a-library) here.
+Sometimes trying the alternative is cheap.
+Sometimes we go to extraordinary lengths to find out what would happen if we tried it.
+How much do we know about the alternatives someone else had when we say “you could have”?
+
+Return to the tests the doctors recommended.
+The author can know exactly what the tests cost and still be unable to pay for them.
 
 The author distinguishes this observation from victim blaming.
 A choice can explain why someone faces a particular hardship.
@@ -321,6 +323,35 @@ Whose objection can change the outcome?
 
 ## Evidence and open questions
 
+### What went into choosing a library
+
+The author asked Codex to measure the work done with [`choosing-technology`][choosing].
+The author’s shell prompt starts programs in the background.
+Which Windows library could help make sure they all stop when the shell exits?
+The [report][job] and its supporting evidence fill 60 files and total 284,005 words.
+They include [tests of which processes stayed alive][job-tests].
+
+Codex recalculated the scores for the ten finalists.
+The original weights put `win-custody` first and `windows` third.
+Only two weights came from the author’s requirements.
+With the other weights at their defaults,
+giving more weight to licensing and dependency policy put `windows` first.
+The [author chose `windows`][job-choice] after seeing the tradeoffs.
+
+Codex suggests keeping one number and the moment the author was asked to choose.
+The evidence could tell the author which processes stopped.
+Who got to decide how much each consideration mattered?
+
+At commit `0c5cef08b1f`,
+Codex matched 71 reports to recorded versions of the skill by checksum and one by commit.
+`wc --words` counted 423,542 words in those 72 reports.
+Including their 85 supporting Markdown files under `doc/audit/tech-*`
+and six directly cited `evidence-on-*` files brings the total to 1,088,472.
+The count includes commands, tables, repeated material and unfinished evaluations.
+It measures the written record and says nothing about how many hours the author spent on it.
+
+### Other examples
+
 - **PixelWerks One.** The author asked “Check PixelWerks One”.
   Codex checked the [advertised stair and curb features][stairs] and the [manufacturer’s reservation terms][price].
   PixelWerks estimates US$45,000 to US$50,000.
@@ -388,6 +419,10 @@ When the essay is ready,
 check the disclosure against the final text and give the author the public link.
 
 [security]: ../../../SECURITY.md#security-status
+[choosing]: ../../../.agents/skills/choosing-technology/SKILL.md#required-deliverables
+[job]: ../../../doc/audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.md?plain=1#L12-L38
+[job-tests]: ../../../doc/audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.md?plain=1#L4549-L4566
+[job-choice]: ../../async-prompt/cli/doc/the-windows-crate-makes-the-job-object-the-worker-holds.md?plain=1#L81-L109
 [king]: https://kinginstitute.stanford.edu/publications/autobiography-martin-luther-king-jr/chapter-20-march-washington
 [region]: https://www.anthropic.com/legal/supported-regions#:~:text=Use%20by%20persons
 [policy]: https://www.anthropic.com/news/updating-restrictions-of-sales-to-unsupported-regions
