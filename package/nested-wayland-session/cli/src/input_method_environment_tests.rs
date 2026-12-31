@@ -63,6 +63,9 @@ fn profile_names_the_requested_chinese_method() {
         },
     )
     .expect("create Pinyin environment");
+    let global = std::fs::read_to_string(pinyin.config.join("fcitx5/config"))
+        .expect("read private global config");
+    assert!(global.contains("ActiveByDefault=True"), "{global}");
     let text = std::fs::read_to_string(pinyin.config.join("fcitx5/profile"))
         .expect("read private profile");
     assert!(text.contains("DefaultIM=pinyin"), "{text}");

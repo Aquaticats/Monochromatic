@@ -316,11 +316,53 @@ pub fn create_environment(
         cache,
         runtime,
     };
-    if let Err(message) = write_profile(&environment, choice.profile) {
+    if let Err(message) =
+        write_global_config(&environment).and_then(|()| write_profile(&environment, choice.profile))
+    {
         let _ = std::fs::remove_dir_all(&environment.root);
         return Err(message);
     }
     return Ok(environment);
+}
+
+/// Write the private fcitx global settings that make the input method active on focus.
+///
+/// What:
+///      `fn write_global_config(environment: &InputMethodEnvironment) -> Result<(), String>`.
+///  Writes `config/fcitx5/config` with `[Behavior] ActiveByDefault=True` and no
+///  input-method information popups.
+/// Why:
+///       A fresh fcitx starts inactive and forwards every key to the program until the
+///  user presses the trigger key;
+///      tests type directly,
+///      so the session's private profile
+///  makes the chosen input method active at focus.
+///  The information popup would add a second surface beside the candidate window.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeGlobalConfig(env) { mkdirSync(env.config + '/fcitx5'); writeFileSync(env.config + '/fcitx5/config', '[Behavior]\nActiveByDefault=True\n...'); }
+/// ```
+fn write_global_config(environment: &InputMethodEnvironment) -> Result<(), String> {
+    let directory = environment.config.join("fcitx5");
+    if let Err(error) = std::fs::create_dir_all(&directory) {
+        return Err(format!(
+            "creating fcitx config directory {} failed: {error}",
+            directory.display()
+        ));
+    }
+    let config = "[Behavior]\n\
+                  ActiveByDefault=True\n\
+                  ShowInputMethodInformation=False\n\
+                  ShowFirstInputMethodInformation=False\n";
+    let path = directory.join("config");
+    if let Err(error) = std::fs::write(&path, config) {
+        return Err(format!(
+            "writing fcitx config {} failed: {error}",
+            path.display()
+        ));
+    }
+    return Ok(());
 }
 
 /// Write the private fcitx profile when a Chinese input method was chosen.
