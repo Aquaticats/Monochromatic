@@ -65,6 +65,48 @@ use clap::{
 /// ```
 pub(crate) const HELP_FOOTER: &str = "Pass --verbose before the subcommand to enable debug logging. Pass --backend <auto|aws|beam|beam-container|gcloud|gcloud-run|hetzner|hyper-v|libvirt|ovh|podman|utm|windows-sandbox> (or set MVM_BACKEND) to name the backend. There is no default. A branch scan with --live-listing needs no backend.";
 
+/// The least `--vcpus` and `--memory` values today's parser accepts.
+/// What:
+///     `MINIMUM_COUNT` is `1`,
+///     copied from `MINIMUM_VCPUS` and `MINIMUM_MEMORY_GIB` in `package/mvm/cli/src/backend/size-request.ts`.
+///     Its sibling `MINIMUM_QUOTA_WAIT_SECONDS` is zero.
+/// Why:
+///     Clap checks the same lower bound today's parser does before a call starts Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MINIMUM_COUNT = 1;
+/// ```
+pub(crate) const MINIMUM_COUNT: u64 = 1;
+
+/// The least `--quota-wait-seconds` value today's parser accepts.
+/// What:
+///     `MINIMUM_QUOTA_WAIT_SECONDS` is `0`,
+///     the bound today's parser states.
+/// Why:
+///     Clap checks the same lower bound today's parser does before a call starts Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MINIMUM_QUOTA_WAIT_SECONDS = 0;
+/// ```
+pub(crate) const MINIMUM_QUOTA_WAIT_SECONDS: u64 = 0;
+
+/// The largest whole number today's parser accepts as an integer option.
+/// What:
+///     `MAX_SAFE_INTEGER` is `2^53 - 1`,
+///     the largest integer JavaScript's `Number` holds exactly,
+///     which today's integer parser requires.
+///     Its sibling `i64::MAX` is wider and would accept a number today's parser refuses.
+/// Why:
+///     Clap's range parser must refuse a number above JavaScript's safe range too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MAX_SAFE_INTEGER = 2 ** 53 - 1;
+/// ```
+const MAX_SAFE_INTEGER: u64 = (1_u64 << 53) - 1;
+
 /// What:
 ///     `fn value_option(name: &'static str, value_name: &'static str, help: &'static str) -> Arg` builds a long option that takes one value.
 /// Why:
@@ -83,13 +125,48 @@ pub(crate) fn value_option(
     help: &'static str,
 ) -> Arg {
     // What: `Arg::new(name)` starts an argument whose id is the option word without dashes.
-    // Why:  `.long` adds the dashes and `.value_name` and `.help` carry the two texts.
+    // Why:  `.long` adds the dashes and `.value_name` and `.help` carry the two texts,
+    //       and `.allow_hyphen_values(true)` keeps a value that starts with a dash,
+    //       as today's parser does for every option value.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // return option(`--${name}`, string({ metavar: valueName }), { description: help });
     // ```
-    return Arg::new(name).long(name).value_name(value_name).help(help);
+    return Arg::new(name)
+        .long(name)
+        .value_name(value_name)
+        .allow_hyphen_values(true)
+        .help(help);
+}
+
+/// Build a long option whose value is a whole number at or above `minimum` and within JavaScript's safe range.
+/// What:
+///     `fn ranged_integer_option` uses clap's own range parser instead of a hand-written check.
+/// Why:
+///     Clap then refuses a missing number,
+///     an out-of-range number and a non-number with its own message naming the option,
+///     value and bounds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rangedIntegerOption = (name, valueName, help, minimum) => valueOption(name, valueName, help).valueParser(clap.integer({ min: minimum, max: MAX_SAFE_INTEGER }));
+/// ```
+pub(crate) fn ranged_integer_option(
+    name: &'static str,
+    value_name: &'static str,
+    help: &'static str,
+    minimum: u64,
+) -> Arg {
+    // What: `.value_parser(...)` swaps the plain string parser for clap's ranged unsigned-integer parser.
+    // Why:  clap checks the range while parsing and names the bad value in its own error.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return valueOption(name, valueName, help).valueParser(clap.integer({ min: minimum, max: MAX_SAFE_INTEGER }));
+    // ```
+    return value_option(name, value_name, help)
+        .value_parser(clap::value_parser!(u64).range(minimum..=MAX_SAFE_INTEGER));
 }
 
 /// What:
@@ -142,9 +219,18 @@ pub(crate) fn choice_option(
     // ```ts
     // return option(`--${name}`, choice([...choices], { metavar: valueName }), { description: help });
     // ```
+    // What: `.allow_hyphen_values(true)` keeps a word starting with a dash as this option's value,
+    // as today's parser does for every option value.
+    // Why:  a value such as `--bogus` after `--prefix` is a value, not another option.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return option(`--${name}`, choice([...choices], { metavar: valueName }), { description: help });
+    // ```
     return Arg::new(name)
         .long(name)
         .value_name(value_name)
+        .allow_hyphen_values(true)
         .value_parser(choices.to_vec())
         .help(help);
 }
@@ -414,10 +500,11 @@ pub(crate) fn memory_option() -> Arg {
     // ```ts
     // return value_option("memory", "GIB", "Least memory the machine may have, in gibibytes; a libvirt guest gets exactly this much, the Hetzner backend takes the smallest server type with at least this much, and the OVHcloud backend the cheapest size that fits, or the smallest numbers when no hourly price can be read. On OVHcloud the number is compared with the number the catalogue lists for a size, and a size listed with 8 holds 8000 MiB (7.81 GiB), so ask for 9 for a full 8 GiB. Omit both this and --vcpus to be given the default floors of 4 vCPUs and 8 GiB, which every backend honours; writing this number alone leaves the vCPU floor unset");
     // ```
-    return value_option(
+    return ranged_integer_option(
         "memory",
         "GIB",
         "Least memory the machine may have, in gibibytes; a libvirt guest gets exactly this much, the Hetzner backend takes the smallest server type with at least this much, and the OVHcloud backend the cheapest size that fits, or the smallest numbers when no hourly price can be read. On OVHcloud the number is compared with the number the catalogue lists for a size, and a size listed with 8 holds 8000 MiB (7.81 GiB), so ask for 9 for a full 8 GiB. Omit both this and --vcpus to be given the default floors of 4 vCPUs and 8 GiB, which every backend honours; writing this number alone leaves the vCPU floor unset",
+        MINIMUM_COUNT,
     );
 }
 
@@ -547,10 +634,11 @@ pub(crate) fn quota_wait_seconds_option() -> Arg {
     // ```ts
     // return value_option("quota-wait-seconds", "SECONDS", "Longest a Beam or Google Cloud create refused by the account's quota waits for room before failing, in seconds; omitted waits until the provider accepts the request or the process receives SIGINT or SIGTERM, and 0 fails at once on the refusal; ignored by other backends");
     // ```
-    return value_option(
+    return ranged_integer_option(
         "quota-wait-seconds",
         "SECONDS",
         "Longest a Beam or Google Cloud create refused by the account's quota waits for room before failing, in seconds; omitted waits until the provider accepts the request or the process receives SIGINT or SIGTERM, and 0 fails at once on the refusal; ignored by other backends",
+        MINIMUM_QUOTA_WAIT_SECONDS,
     );
 }
 
@@ -630,9 +718,10 @@ pub(crate) fn vcpus_option() -> Arg {
     // ```ts
     // return value_option("vcpus", "COUNT", "Fewest virtual CPUs the machine may have; a libvirt guest gets exactly this many, the Hetzner backend takes the smallest server type with at least this many, and the OVHcloud backend the cheapest size that fits, or the smallest numbers when no hourly price can be read. Omit both this and --memory to be given the default floors of 4 vCPUs and 8 GiB, which every backend honours; writing this number alone asks a rented machine for 2 GiB of memory for each vCPU, while libvirt and podman keep their own default memory");
     // ```
-    return value_option(
+    return ranged_integer_option(
         "vcpus",
         "COUNT",
         "Fewest virtual CPUs the machine may have; a libvirt guest gets exactly this many, the Hetzner backend takes the smallest server type with at least this many, and the OVHcloud backend the cheapest size that fits, or the smallest numbers when no hourly price can be read. Omit both this and --memory to be given the default floors of 4 vCPUs and 8 GiB, which every backend honours; writing this number alone asks a rented machine for 2 GiB of memory for each vCPU, while libvirt and podman keep their own default memory",
+        MINIMUM_COUNT,
     );
 }
