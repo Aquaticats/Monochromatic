@@ -143,14 +143,14 @@ class FolderStartHeapTest {
         LibraryRoot.save(application, tree)
         application.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         // The same songs listed once before the counting starts give the paths the kept list names.
-        val paths: List<String> = List(SONGS) { song -> listedFolderOf(song).removePrefix("Music/") + listedNameOf(song) }
+        val pathOf: (Int) -> String = { song -> listedFolderOf(song).removePrefix("Music/") + listedNameOf(song) }
         val states = States("index, kept list first", SONGS)
         val known = MusicFolderKnownLevels(later = { action -> action() })
         known.changed = { uris -> MeasureInvalidation.report(uris) }
         val native = AnsweringNative()
         val owner: MusicFolderOwner = heapTestOwner(application, native, known, NoHeldLists)
         owner.follow { tree.toString() }
-        native.opens(SONGS, paths::get)
+        native.opens(SONGS, pathOf)
         val early: Long = states.settled("kept list read, nothing installed")
         var listing = 0L
         val scanned: ListedScan = scanListing { onBatch ->
@@ -166,7 +166,7 @@ class FolderStartHeapTest {
         known.adopt(listed)
         // Every level the file held is found under the installed list.
         for (song in 0 until SONGS step 997) {
-            val at: Int = listed.positionOfPath(paths[song])
+            val at: Int = listed.positionOfPath(pathOf(song))
             assertEquals(if (song % 2 == 0) 0.5f else null, known.trackOf(listed.uriAt(at))?.gain)
         }
         assertTrue("a kept list read first holds $early bytes a song", early <= EARLY_KEPT_CEILING)
