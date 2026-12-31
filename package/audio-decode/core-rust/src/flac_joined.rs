@@ -13,7 +13,6 @@
 /// import { type FrameHeader, type StreamInfo, bits, decodePrefix } from "./flac";
 /// ```
 use super::{
-    FrameHeader,
     StreamInfo,
     bits,
     decode_prefix,
@@ -51,19 +50,6 @@ struct Pending {
     start: u64,
     /// Timestamp required of the next frame.
     next: u64,
-}
-
-/// Translate fixed frame numbers and variable sample numbers to the same time axis.
-fn position(
-    stream: StreamInfo,
-    header: FrameHeader,
-) -> u64 {
-    // A fixed-block frame index is at most 31 bits. Its block size fits in 16.
-    if stream.fixed_blocks && !header.variable_block_size {
-        return header.number * u64::from(stream.max_block);
-    }
-    // Early variable-block streams use sample numbers even with the strategy bit clear.
-    return header.number;
 }
 
 /// What:
@@ -126,10 +112,10 @@ impl PacketReader {
         let (samples, offset) = decode_prefix(packet, header, 0, 0)?;
         if offset != packet.len() {
             // Never retain unrelated data after a valid packet.
-            let start = position(stream, header);
+            let start = stream.position(header);
             let next = start + u64::from(header.samples);
             let following = stream.checked_header(&packet[offset..])?;
-            if i64::try_from(start) != Ok(timestamp) || position(stream, following) != next {
+            if i64::try_from(start) != Ok(timestamp) || stream.position(following) != next {
                 return Err(bits::invalid("FLAC packet contains discontinuous frames"));
             }
             // `take` leaves an empty box with the caller and moves the original bytes here.
@@ -164,7 +150,7 @@ impl PacketReader {
         }
         // Reject a false sync or any missing samples before decoding another block.
         let header = pending.stream.checked_header(bytes)?;
-        if position(pending.stream, header) != pending.next {
+        if pending.stream.position(header) != pending.next {
             return Err(bits::invalid("FLAC frame number skips or repeats samples"));
         }
         // The offset advances only after a successful CRC and layout check.

@@ -1,6 +1,6 @@
 # Writing The Techie’s Dream
 
-## Writing handover at 2026-12-31T07:08:00-05:00
+## Writing handover at 2026-12-31T07:13:59-05:00
 
 **The author supplied the essay. Its body is unchanged by AI coaching.**
 OpenAI Codex wrote this handover,
@@ -31,23 +31,54 @@ The author has given no verdict on the new wording.
 ## Where to pick up the essay
 
 Read the latest draft before coaching.
-The author wants to include “when you have a hammer, everything looks like a nail”.
-Techies can genuinely want to use their expertise to build a better future.
-Codex suggests opening with the wish that a problem facing someone you love could yield to the skill you have.
+The author said “The essay must be focused.”
+Codex suggests one question to decide what stays.
 
-Codex recommends about 2,200 words of finished prose to give collaboration room at the end.
-The author has yet to choose a length.
-Give the malaria nets the most room because a prediction changes what someone does with money today.
-Let the flying car make its point in a few lines.
+**When do we start counting a technical advance as a problem solved for the person who needs it?**
 
-Codex suggests this rough allocation if it helps with drafting.
+The author has yet to choose the cuts or length.
+Codex recommends about 1,600 words.
 
-- 300 words on the hammer, good intentions and the work behind fast feedback.
-- 300 on the wheelchair and the stairs.
-- 450 on pre-solved problems, scaling, ASI and Amodei’s predictions.
-- 350 on intelligence, power and who can say no.
-- 500 on Todd’s argument, individual lives behind the numbers and Táíwò’s question.
-- 300 on what people can change when they collaborate with AI.
+- 300 words on “We have fast feedback loops” and the author’s own [security disclosure][security].
+  Keep the hammer and the genuine wish to help.
+  AI helps the author write software.
+  Access to security verification and the cost of independent review limit what the author can assure users.
+- 350 on the author’s definition of pre-solved problems.
+  Grant that scaling works.
+  Ask what justifies putting a delivery date on the benefits.
+- 250 on Amodei’s medical forecast and his own qualification about access.
+  Keep the person at the pharmacy counter in view.
+- 500 on the choice Todd proposes.
+  Grant his ASI timeline and follow the same person through both donation decisions.
+  Use Táíwò’s question to ask who would act on the advice.
+- 200 to return to the author at the keyboard.
+  What can the author check, change and take responsibility for today?
+  This gives collaboration a place in the ending.
+
+Codex would replace the run of “This is how” examples in the current draft with the personal account.
+The wheelchair, flying cars and agent counts compete with it for space.
+The arguments about intelligence, evil, eugenics and nuclear restraint need a separate essay about power.
+Keep the research notes available if the author chooses a different example.
+
+## Distinctions to preserve when cutting
+
+- **Civil rights.** The author sees civil rights as a continuing project and worries about a rosy reading of
+  [I Have a Dream][king].
+  The author did not call King too optimistic.
+  King described 1963 as a beginning and called for action immediately.
+  Codex suggests keeping the distinction between a dream that calls for work and a prediction used to justify waiting.
+  Leave the direct historical comparison out.
+- **China.** The author questions who benefits when access is restricted.
+  Codex checked [Anthropic’s regional policy][region] and its [explanation of restrictions involving China][policy].
+  They exclude use in mainland China and cover certain organizations and their users abroad.
+  These texts do not establish a blanket ban based on Chinese citizenship or ethnicity.
+  [Amodei’s stated goal][moral] concerns how widely AI’s benefits reach people.
+  Access to a particular service and access to its benefits are separate claims.
+  Codex recommends saving the policy argument for a separate piece.
+- **Security.** [The author’s disclosure][security] supports a personal account of unequal access to tools.
+  It gives no reason for the author’s ineligibility.
+  Keep it independent of the country restrictions.
+  The author describes declining software security as a forecast.
 
 ## Pre-solved problems
 
@@ -150,7 +181,9 @@ Keep “ASI is not magic” tied to that last question.
   GiveWell’s expected impact is a forecast.
   Neither source establishes which use of the next donation will save the most lives.
 
-## Effort, knowledge and power
+## Material outside the proposed outline
+
+### Effort, knowledge and power
 
 The author wants the work behind fast feedback to be visible.
 Techies invest time and money in their fields,
@@ -182,7 +215,7 @@ What does a successful intervention look like when the event it prevents never h
 Distinguish the time a check takes from the power it gives someone to disagree.
 The wording and choice of examples remain open.
 
-## Keep the people affected in view
+### Keep the people affected in view
 
 The author objected to “for some reason” in a sample passage about the wait for public access.
 Name the decisions made by people who already knew about the barrier.
@@ -300,6 +333,11 @@ Replace resolved questions with the current answer.
 When the essay is ready,
 check the disclosure against the final text and give the author the public link.
 
+[security]: ../../../SECURITY.md#security-status
+[king]: https://kinginstitute.stanford.edu/publications/autobiography-martin-luther-king-jr/chapter-20-march-washington
+[region]: https://www.anthropic.com/legal/supported-regions#:~:text=Use%20by%20persons
+[policy]: https://www.anthropic.com/news/updating-restrictions-of-sales-to-unsupported-regions
+[moral]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=terrible%20moral%20failure
 [models]: https://allenai.org/blog/olmicro#:~:text=Larger%20Olmicro%20models
 [s1]: https://arxiv.org/abs/2501.19393#:~:text=from%2050%25
 [pace]: https://www.anthropic.com/research/acceleration-in-ai-capabilities#:~:text=AI%20geniuses

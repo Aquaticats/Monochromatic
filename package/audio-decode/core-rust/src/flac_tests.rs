@@ -254,6 +254,67 @@ fn linear_prediction_rounds_negative_values_and_handles_zero_residuals() {
     assert_eq!(decoded, [-7, -4, -2, -1].map(|n| return n as f32 / 128.0));
 }
 
+/// Every Rice2 parameter,
+/// including widths that cross a machine word,
+/// must preserve
+/// the independently generated signed residual.
+/// The predictor order is zero.
+#[test]
+fn rice_words_and_scalar_tail_agree_for_every_remainder_width() {
+    // Thirty-one is the escape parameter. The other codes specify a remainder width.
+    for k in 0..31 {
+        let mut fields = vec![(8, 8 << 1), (2, 1), (4, 0), (5, k)];
+        let mut expected = Vec::new();
+        // Exercise multiple refills and short tails at different bit offsets.
+        for step in 0..=u8::MAX / 2 {
+            // Quotients that cross the register are valid only for short remainders.
+            let quotient = if step == 0 && k < 24 { 95 } else { step % 3 };
+            // Append a unary run and its terminator separately to allow more than 64 bits.
+            for _ in 0..quotient {
+                fields.push((1, 0));
+            }
+            fields.push((1, 1));
+            let mask = (1_i64 << k) - 1;
+            let tail = (i64::from(step) * 31) & mask;
+            fields.push((k as u8, tail));
+            let folded = (i64::from(quotient) << k) | tail;
+            // Derive signed magnitudes with division rather than the decoder's XOR shortcut.
+            let value = if folded % 2 == 0 {
+                folded / 2
+            } else {
+                -(folded / 2) - 1
+            };
+            expected.push(value as f32 / (1_u64 << 31) as f32);
+        }
+        let packet = frame(0, expected.len() as u8, &fields);
+        assert_eq!(
+            decode_frame(&packet, 32).expect("Rice2 values"),
+            expected,
+            "k={k}"
+        );
+    }
+}
+
+/// Check that alignment shortcuts preserve the signed endpoints and exact byte order.
+#[test]
+fn aligned_and_unaligned_verbatim_samples_preserve_sign_and_amplitude() {
+    for depth in [8_u8, 12, 16, 20, 24, 32] {
+        let bound = 1_i64 << (depth - 1);
+        // Verbatim coding method, followed by values with and without a sign bit.
+        let values = [-bound, -1, 0, 1, bound - 1];
+        let mut fields = vec![(8, 2)];
+        for value in values {
+            fields.push((depth, value));
+        }
+        let packet = frame(0, values.len() as u8, &fields);
+        let expected = values.map(|sample| return sample as f32 / bound as f32);
+        assert_eq!(
+            decode_frame(&packet, depth).expect("verbatim PCM"),
+            expected
+        );
+    }
+}
+
 /// Every packet has a valid checksum so a failure must come from the coded channel itself.
 #[test]
 fn malformed_subframes_are_rejected_before_using_their_values() {

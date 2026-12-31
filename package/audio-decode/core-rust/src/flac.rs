@@ -36,6 +36,30 @@ pub mod joined;
 #[path = "flac_prediction.rs"]
 mod prediction;
 
+/// Native metadata,
+/// including seek tables stored relative to the audio start.
+#[path = "flac_metadata.rs"]
+mod metadata;
+/// Playback over an already open reader.
+#[path = "flac_playback.rs"]
+mod playback;
+/// Compressed input buffering and frame boundaries shared by playback and seeking.
+#[path = "flac_window.rs"]
+mod window;
+/// What:
+/// expose an optional file probe and a player-independent playback cursor.
+/// Why:
+/// both applications use the same native frame decoder and sample clock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { FlacPlayback, FlacProbe } from "./flac_playback";
+/// ```
+pub use playback::{
+    FlacPlayback,
+    FlacProbe,
+};
+
 /// What:
 /// expose the checked header and its parser at the same boundary as the decoder.
 /// Why:
@@ -93,6 +117,19 @@ pub struct StreamInfo {
 
 /// Resolve the stream once when the container supplies its codec configuration.
 impl StreamInfo {
+    /// Translate fixed frame numbers and variable sample numbers to the same time axis.
+    fn position(
+        self,
+        header: FrameHeader,
+    ) -> u64 {
+        // A fixed-block frame index is at most 31 bits. Its block size fits in 16.
+        if self.fixed_blocks && !header.variable_block_size {
+            return header.number * u64::from(self.max_block);
+        }
+        // Early variable-block streams use sample numbers even with the strategy bit clear.
+        return header.number;
+    }
+
     /// What:
     /// read the 34-byte STREAMINFO payload without a metadata block header.
     /// Ported on 2026-12-31 from FFmpeg n9.1 libavcodec/flac.c,
@@ -334,12 +371,18 @@ fn decode_prefix(
     let mut planes = vec![0_i64; count * channels];
     // Subframes share a reader because the next channel may begin mid-byte.
     let mut bits = bits::Bits::new(payload);
+    // When the difference is a constant zero, remember the original channel's offset.
+    let mut identical = None;
     // Each disjoint plane contains exactly one channel.
     for (channel, plane) in planes.chunks_exact_mut(count).enumerate() {
         // Convert true to one extra bit for a stereo difference.
         let width = header.bits_per_sample + u8::from(is_side(header.assignment, channel));
         // Advance the bit reader and fill this channel in place.
-        prediction::subframe(&mut bits, plane, width)?;
+        let silent = prediction::subframe(&mut bits, plane, width)?;
+        if silent && width > header.bits_per_sample {
+            // Side-right stores the original channel second. Left-side and mid-side store it first.
+            identical = Some(if channel == 0 { count } else { 0 });
+        }
     }
     // The last subframe ends with zero padding to a byte boundary.
     bits.finish()?;
@@ -350,7 +393,7 @@ fn decode_prefix(
         // Never treat a zero aggregate remainder as proof of individual frame checksums.
         return Err(bits::invalid("FLAC frame checksum mismatch"));
     }
-    if header.assignment >= header::LEFT_SIDE {
+    if header.assignment >= header::LEFT_SIDE && identical.is_none() {
         // Restore the original stereo channels before converting to floating point.
         restore_stereo(&mut planes, header)?;
     }
@@ -360,13 +403,42 @@ fn decode_prefix(
     // a slice index, including on 32-bit targets and packets trimmed entirely away.
     let end = u64::from(header.samples).saturating_sub(trim_end);
     let start = trim_start.min(end);
-    // The caller owns the retained samples. Skip conversion of the removed samples.
-    let mut output = Vec::with_capacity((end - start) as usize * channels);
-    for position in start as usize..end as usize {
-        // One sample per channel in native FLAC channel order.
-        for plane in planes.chunks_exact(count) {
-            // Convert only the final signed sample to the player's floating-point precision.
-            output.push(plane[position] as f32 * scale);
+    // Reserve the exact output once. Fixed mono and stereo loops let the compiler
+    // interleave sample pairs and convert several at a time.
+    let range = start as usize..end as usize;
+    let mut output = vec![0.0; range.len() * channels];
+    if channels == 1 {
+        // After stereo restoration the signed values fit i32, allowing packed float conversion.
+        for (value, &sample) in output.iter_mut().zip(&planes[range]) {
+            *value = sample as i32 as f32 * scale;
+        }
+    } else if let Some(offset) = identical {
+        // The original plane already has the stream's precision. Scale each value once.
+        let original = &planes[offset..offset + count];
+        for (pair, &sample) in output
+            .as_chunks_mut::<2>()
+            .0
+            .iter_mut()
+            .zip(&original[range])
+        {
+            *pair = [sample as i32 as f32 * scale; 2];
+        }
+    } else if channels == 2 {
+        let (left, right) = planes.split_at(count);
+        let stereo = output.as_chunks_mut::<2>().0;
+        for ((pair, &l), &r) in stereo
+            .iter_mut()
+            .zip(&left[range.clone()])
+            .zip(&right[range])
+        {
+            *pair = [l as i32 as f32 * scale, r as i32 as f32 * scale];
+        }
+    } else {
+        // Other layouts keep native FLAC channel order.
+        for (frame, position) in output.chunks_exact_mut(channels).zip(range) {
+            for (value, plane) in frame.iter_mut().zip(planes.chunks_exact(count)) {
+                *value = plane[position] as f32 * scale;
+            }
         }
     }
     // Hand the interleaved buffer to the caller.
@@ -383,3 +455,9 @@ mod tests;
 #[cfg(test)]
 #[path = "flac_stream_tests.rs"]
 mod stream_tests;
+
+/// Native playback and source handoff checks,
+/// including actual file boundaries.
+#[cfg(test)]
+#[path = "flac_playback_tests.rs"]
+mod playback_tests;

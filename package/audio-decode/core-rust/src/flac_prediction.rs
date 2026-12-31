@@ -30,51 +30,6 @@ use super::bits::{
 use std::io;
 
 /// What:
-/// a residual is the difference between the stored sample and its prediction.
-/// The folded sign is the low bit of the number reconstructed from the quotient and remainder.
-/// Why:
-/// `u32` holds the whole encoded word.
-/// `i32` loses the high bit and `u64` would
-/// allow values beyond the FLAC limit.
-/// Return `i64` to add it to a signed 33-bit prediction.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function rice(bits: Bits, k: number): bigint {
-///   const value = (bits.zeros(0xffffffff >>> k) << BigInt(k)) | bits.read(k);
-///   return (value >> 1n) ^ -(value & 1n);
-/// }
-/// ```
-fn rice(
-    bits: &mut Bits<'_>,
-    k: u8,
-) -> io::Result<i64> {
-    // What: `?` propagates an error before extracting the successful value.
-    // Why: a missing unary terminator must stop decoding at the packet boundary.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const quotient = bits.zeros(0xffffffff >>> k);
-    // ```
-    let quotient = bits.zeros(u32::MAX >> k)?;
-    // The largest non-escape Rice parameter is 30, so the remainder always fits.
-    let folded = (quotient << k) | bits.read(k)? as u32;
-    // FLAC permits residuals from -(2^31 - 1) to 2^31 - 1.
-    if folded == u32::MAX {
-        // What: `Err` sends a failure back and `Ok` wraps a successful result.
-        // Why: keep a corrupt residual out of the prediction history.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // throw invalid("FLAC residual exceeds the signed range");
-        // ```
-        return Err(invalid("FLAC residual exceeds the signed range"));
-    }
-    // Widen both unsigned parts before applying the sign.
-    return Ok(i64::from(folded >> 1) ^ -i64::from(folded & 1));
-}
-
-/// What:
 /// fill the part of each partition after the verbatim predictor warm-up.
 /// Why:
 /// the first partition includes the warm-up in its length but omits it on the wire.
@@ -125,10 +80,8 @@ fn residuals(
                 *sample = bits.signed(raw)?;
             }
         } else {
-            for sample in coded {
-                // Keep the per-partition parameter constant for this run.
-                *sample = rice(bits, parameter)?;
-            }
+            // The parameter is constant across this entire partition.
+            bits.rice_partition(parameter, coded)?;
         }
     }
     // All residual slots now hold signed errors.
@@ -225,25 +178,92 @@ fn predicted(
     };
     // Residuals occupy the rest of this buffer until reconstructed in place.
     residuals(bits, samples, order)?;
-    // The sign bit is the exclusive upper bound of a signed field.
-    let limit = 1_i64 << (width - 1);
-    for position in order..samples.len() {
-        // Reverse the window to pair the newest sample with coefficient zero.
-        let history = &samples[position - order..position];
-        // An empty history produces zero for fixed order zero.
-        let mut sum = 0_i64;
-        for (&previous, &coefficient) in history.iter().rev().zip(coefficients) {
-            sum += previous * coefficient;
+    // Specialize the streamable subset through order 12 (RFC 9639 section 7).
+    // Above that, pad with zeros to the next group of four, up to FLAC's maximum order.
+    return match coefficients.len() {
+        0 => {
+            // Folded residuals are already signed 32-bit values. At narrower widths
+            // a direct residual can still be outside the subframe's sample range.
+            let limit = 1_i64 << (width - 1);
+            if width < 32 && samples.iter().any(|v| return !(-limit..limit).contains(v)) {
+                return Err(invalid("FLAC residual exceeds channel precision"));
+            }
+            Ok(())
         }
+        1 => restore::<1>(samples, coefficients, shift, width),
+        2 => restore::<2>(samples, coefficients, shift, width),
+        3 => restore::<3>(samples, coefficients, shift, width),
+        4 => restore::<4>(samples, coefficients, shift, width),
+        5 => restore::<5>(samples, coefficients, shift, width),
+        6 => restore::<6>(samples, coefficients, shift, width),
+        7 => restore::<7>(samples, coefficients, shift, width),
+        8 => restore::<8>(samples, coefficients, shift, width),
+        9 => restore::<9>(samples, coefficients, shift, width),
+        10 => restore::<10>(samples, coefficients, shift, width),
+        11 => restore::<11>(samples, coefficients, shift, width),
+        12 => restore::<12>(samples, coefficients, shift, width),
+        13..=16 => restore::<16>(samples, coefficients, shift, width),
+        17..=20 => restore::<20>(samples, coefficients, shift, width),
+        21..=24 => restore::<24>(samples, coefficients, shift, width),
+        25..=28 => restore::<28>(samples, coefficients, shift, width),
+        _ => restore::<32>(samples, coefficients, shift, width),
+    };
+}
+
+/// What:
+/// update the partial prediction sums in transposed direct form.
+/// The newest sample contributes once to each of the next N predictions.
+/// Why:
+/// each multiply uses the same sample and independent older sums.
+/// This leaves only the first product on the dependency chain for the next sample.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (let i = 0; i < taps.length - 1; i++) sums[i] = sums[i + 1] + taps[i] * sample;
+/// sums[taps.length - 1] = taps[taps.length - 1] * sample;
+/// ```
+#[inline]
+fn contribute<const N: usize>(
+    sums: &mut [i64; N],
+    taps: &[i64; N],
+    sample: i64,
+) {
+    // Traverse in order, reading each older contribution before overwriting it.
+    for pos in 0..N - 1 {
+        sums[pos] = sums[pos + 1] + taps[pos] * sample;
+    }
+    // The latest position cannot have an older contribution.
+    sums[N - 1] = taps[N - 1] * sample;
+}
+
+/// The constant capacity N lets the compiler keep the shorter filters in registers.
+/// Only the actual coefficient count determines how many warm-up samples to read.
+fn restore<const N: usize>(
+    samples: &mut [i64],
+    coefficients: &[i64],
+    shift: u8,
+    width: u8,
+) -> io::Result<()> {
+    // Signed 64-bit sums fit 32 products of 15-bit coefficients and 33-bit samples.
+    let mut taps = [0_i64; N];
+    taps[..coefficients.len()].copy_from_slice(coefficients);
+    let mut sums = [0_i64; N];
+    let (history, residuals) = samples.split_at_mut(coefficients.len());
+    // Warm-up values were read at their encoded width.
+    for &value in history.iter() {
+        contribute(&mut sums, &taps, value);
+    }
+    let limit = 1_i64 << (width - 1);
+    for sample in residuals {
         // A signed shift rounds negative predictions down as required by FLAC.
-        let value = samples[position] + (sum >> shift);
+        let value = *sample + (sums[0] >> shift);
         if !(-limit..limit).contains(&value) {
-            // Reject runaway feedback before using it as prediction history.
+            // Never feed a value wider than the channel back into the predictor.
             return Err(invalid("FLAC prediction exceeds channel precision"));
         }
-        samples[position] = value;
+        *sample = value;
+        contribute(&mut sums, &taps, value);
     }
-    // The buffer now holds signed samples.
     return Ok(());
 }
 
@@ -252,16 +272,18 @@ fn predicted(
 /// including low zero bits omitted by the encoder.
 /// Why:
 /// each channel can use a different number of omitted bits and a different predictor.
+/// Return true for a constant-zero subframe.
+/// A zero difference means identical stereo channels.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function subframe(bits: Bits, samples: BigInt64Array, precision: number): void;
+/// function subframe(bits: Bits, samples: BigInt64Array, precision: number): boolean;
 /// ```
 pub(super) fn subframe(
     bits: &mut Bits<'_>,
     samples: &mut [i64],
     precision: u8,
-) -> io::Result<()> {
+) -> io::Result<bool> {
     // A set high bit would interfere with frame sync.
     if bits.small(1)? != 0 {
         // Each subframe begins with zero.
@@ -280,14 +302,16 @@ pub(super) fn subframe(
     // The coding method selects which part of the packet supplies the samples.
     match kind {
         // A single signed value applies to the entire channel.
-        0 => samples.fill(bits.signed(width)?),
-        1 => {
-            // The verbatim method stores every sample independently.
-            for value in samples.iter_mut() {
-                // Each value has the same width for this channel.
-                *value = bits.signed(width)?;
+        0 => {
+            let value = bits.signed(width)? << wasted;
+            // Every channel starts in a fresh zero-filled plane. Keep a silent plane untouched.
+            if value != 0 {
+                samples.fill(value);
             }
+            return Ok(value == 0);
         }
+        // The verbatim method stores every sample independently.
+        1 => bits.verbatim(samples, width)?,
         // Fixed or linear prediction with residuals.
         8..=12 | 32..=63 => predicted(bits, samples, width, kind)?,
         // Reserved method codes do not imply any payload length.
@@ -301,5 +325,5 @@ pub(super) fn subframe(
         }
     }
     // The channel is ready for stereo reconstruction.
-    return Ok(());
+    return Ok(false);
 }
