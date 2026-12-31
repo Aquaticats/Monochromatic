@@ -31,12 +31,6 @@ Give it the words of a song name:
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
-Known issue:
-the line that starts with `logger file sink:` is an internal notice.
-It appears in a folder with no `node_modules` in it or in a parent folder,
-and nothing is wrong when you see it
-([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
-
 A name that matches more than one song is refused,
 and the matched paths are listed:
 

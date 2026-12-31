@@ -58,7 +58,7 @@ fn cue_and_cluster_seeks_match_the_sequential_timeline_even_after_eof() {
         "tone-short-2.5.mka",
         "tone.mka",
         "seek.webm",
-        "stretch.webm",
+        "test-pattern-with-sound.webm",
     ] {
         let bytes = fixture(name);
         let mut reference = OpusReader::open(Cursor::new(&bytes)).expect("header");
@@ -68,7 +68,7 @@ fn cue_and_cluster_seeks_match_the_sequential_timeline_even_after_eof() {
         }
         let total = all.iter().map(heard).sum::<u64>();
         let mut reader = OpusReader::open(Cursor::new(&bytes)).expect("header");
-        assert_eq!(reader.has_video(), name == "stretch.webm");
+        assert_eq!(reader.has_video(), name == "test-pattern-with-sound.webm");
         assert!(reader.known_duration_frames().is_some());
         assert_eq!(
             reader.duration_frames().expect("duration"),

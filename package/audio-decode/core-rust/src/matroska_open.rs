@@ -39,7 +39,7 @@ impl<R: Read + Seek> Reader<R> {
             Err(error) => return Err((source, error)),
         };
         // Four of the largest 454-byte packets measured in tone.mka fit in 2 KiB.
-        // Keep the window small when skipping the interleaved VP9 blocks in stretch.webm.
+        // Keep the window small when skipping the interleaved VP9 blocks of a file with moving pictures.
         const BUFFER: usize = 2 * 1024;
         let mut input = Input {
             source: BufReader::with_capacity(BUFFER, source),
