@@ -929,9 +929,9 @@ pub struct PsState {
     ///     current power,
     ///     the measure of a transient.
     /// Why:
-    ///     A sudden loud onset makes this difference large,
-    ///     which lowers the gain on the
-    ///     decorrelated side so transients stay crisp and centered.
+    ///     After a loud band drops in level,
+    ///     the decaying peak stays above the current power,
+    ///     so this positive difference lowers the gain on the decorrelated side.
     peak_decay_diff_smooth: [f32; 34],
     /// What:
     ///     `h` holds the four mixing coefficients H11,

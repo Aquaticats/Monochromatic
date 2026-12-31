@@ -15,12 +15,14 @@
 //!     A worked example of the sound:
 //!     if the mono band carries a pure tone of amplitude 1,
 //!     the three-link chain outputs a tone
-//!     of the same amplitude at a shifted phase (no frequency band loses power),
-//!     while a sharp
-//!     drum hit makes `peak_decay_diff_smooth` jump,
-//!     lowering the transient gain below 1 (for
-//!     example from 1.0 toward 0.5) so the side copy briefly quietens and the hit stays centered
-//!     and crisp instead of smearing.
+//!     of the same amplitude at a shifted phase (no frequency band loses power).
+//!     For the transient gain,
+//!     if a steady band of power 1.0 falls to 0,
+//!     the decaying peak stays above the smoothed power:
+//!     on the drop slot and the next the gain is still 1.0,
+//!     the following slot 0.80,
+//!     and two slots after that about 0.47,
+//!     so the side copy briefly quietens after the drop rather than smearing it.
 //!     Another numeric example of the slope:
 //!     in 20-band mode `DECAY_CUTOFF` is 10;
 //!     at band k = 10
@@ -256,14 +258,15 @@ impl PsState {
         //           `power` and toward `peak - power` respectively; `denom = TRANSIENT_IMPACT *
         //           peak_decay_diff_smooth[i]`; and `gain[i][n]` is `power_smooth / denom` when
         //           `denom > power_smooth`, otherwise 1.0.
-        // Why:      A rising power makes the peak-difference term exceed the smoothed power,
-        //           lowering the gain (ducking the side signal) during the transient; steady
-        //           signals leave the gain at 1.0.
+        // Why:      A loud band that suddenly drops in level leaves the decaying peak above
+        //           the current smoothed power, so the difference term grows and lowers the gain
+        //           (ducking the side signal); steady signals leave the difference near zero and
+        //           the gain at 1.0.
         //     A worked example:
-        //     on a steady band with power 1.0 the peak settles at 1.0, the smoothed difference
-        //     approaches 0, so `denom` is not above `power_smooth` and the gain stays 1.0; if a
-        //     sudden burst makes the peak 1.0 while smoothed power is only 0.25, the difference
-        //     term grows and the gain falls below 1.0, for example to 0.5.
+        //     on a steady band with power 1.0 the peak settles at 1.0 and the smoothed difference
+        //     approaches 0, so `denom` is not above `power_smooth` and the gain stays 1.0; after
+        //     that band drops to power 0, on the drop slot and the next the gain is still 1.0,
+        //     the following slot 0.80, and two slots after that about 0.47.
         //
         // In TS you'd write (pseudocode):
         // ```ts
