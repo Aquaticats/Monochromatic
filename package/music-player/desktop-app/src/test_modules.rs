@@ -216,6 +216,13 @@ mod ui_folder_button_keyboard_tests;
 #[path = "ui_lists_render_tests.rs"]
 mod ui_lists_render_tests;
 
+/// Rendered tests of the desktop seek bar:
+/// no loose dot or square rest near the end,
+/// and rounded ends beside the handle.
+#[cfg(test)]
+#[path = "ui_seek_bar_render_tests.rs"]
+mod ui_seek_bar_render_tests;
+
 /// Shared helpers of the rendered window tests:
 /// the software-rendered window,
 /// its pixels and rounded-box geometry.
