@@ -1,0 +1,94 @@
+warning: this closure captures `target`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
+  --> $DIR/fast_form_help.rs:15:37
+   |
+LL |     let _ = packets.partition_point(|packet| packet.end <= target);
+   |                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: replace the closure with a search by key, such as `binary_search_by_key` with the key as a function, doing no more work than the closure did; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+   = note: `#[warn(avoidable_closure)]` on by default
+
+warning: this closure captures `keep`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
+  --> $DIR/fast_form_help.rs:23:18
+   |
+LL |       marks.retain(|_, _| {
+   |  __________________^
+LL | |         keep = !keep;
+LL | |         return keep;
+LL | |     });
+   | |_____^
+   |
+   = help: replace `retain` with an iterator over the entries and `step_by`, collecting what is kept, doing no more work than the closure did; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+
+warning: this closure captures `rank`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
+  --> $DIR/fast_form_help.rs:33:23
+   |
+LL |     items.sort_by_key(|item| rank[*item as usize]);
+   |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: replace the closure by building a list of keys (or key and item pairs), sorting that list, and using the order, doing no more work than the closure did; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+
+warning: this closure captures `limit`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
+  --> $DIR/fast_form_help.rs:40:18
+   |
+LL |     items.retain(|item| *item <= limit);
+   |                  ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: replace the closure with one pass without a closure, such as swapping kept items to the front and shortening the list, or building the kept items into a new collection, doing no more work than the closure did; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+
+warning: this closure captures `message`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
+  --> $DIR/fast_form_help.rs:47:30
+   |
+LL |     let _ = value.ok_or_else(|| message.clone());
+   |                              ^^^^^^^^^^^^^^^^^^
+   |
+   = help: replace `ok_or_else` with `let ... else` (or a `match`), which does the same work without a closure; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+
+warning: this closure captures `add`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
+  --> $DIR/fast_form_help.rs:54:23
+   |
+LL |     let _ = value.map(|x| x + add);
+   |                       ^^^^^^^^^^^
+   |
+   = help: replace `map` on an `Option` with a `match` on `Some` and `None`, which does the same work without a closure; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+
+warning: this closure captures `total`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
+  --> $DIR/fast_form_help.rs:61:27
+   |
+LL |     items.iter().for_each(|x| total += x);
+   |                           ^^^^^^^^^^^^^^
+   |
+   = help: replace the closure with a `for` loop over all items, which does the same work without a closure; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+
+warning: this closure captures `setting`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
+  --> $DIR/fast_form_help.rs:70:14
+   |
+LL |         .map(|value| i32::from(*value) + setting)
+   |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: pass a named function by path and carry what the closure captured alongside, as in `values.iter().zip(std::iter::repeat(setting)).map(convert).collect()`; a table that never changes belongs in a `const` inside that function, and a loop with `push` was measured at 15 times the time; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+
+warning: this closure captures `limit`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
+  --> $DIR/fast_form_help.rs:80:21
+   |
+LL |         .filter_map(|value| (*value > limit).then_some(*value))
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: pass a named function by path and carry what the closure captured alongside, as in `values.iter().zip(std::iter::repeat(setting)).map(convert).collect()`; a table that never changes belongs in a `const` inside that function, and a loop with `push` was measured at 15 times the time; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+
+warning: this closure captures `copies`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
+  --> $DIR/fast_form_help.rs:92:23
+   |
+LL |             .flat_map(|value| std::iter::repeat(*value).take(copies)),
+   |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: pass a named function by path and carry what the closure captured alongside, as in `values.iter().zip(std::iter::repeat(setting)).map(convert).collect()`; a table that never changes belongs in a `const` inside that function, and a loop with `push` was measured at 15 times the time; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+
+warning: this closure captures `n`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
+  --> $DIR/fast_form_help.rs:103:19
+   |
+LL |     let _ = apply(|| n + 1);
+   |                   ^^^^^^^^
+   |
+   = help: replace the closure with a named function that takes the state as parameters, or with the same operation written without a closure; the replacement must do no more work than the closure did; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+
+warning: 11 warnings emitted

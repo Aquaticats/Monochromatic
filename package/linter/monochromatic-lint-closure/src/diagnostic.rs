@@ -12,6 +12,8 @@
 //! class ClosureFound { constructor(public captures: string[], public placement: Placement) {} }
 //! ```
 
+/// Import the callee replacement category used by the help text.
+use crate::callee::Replacement;
 /// Import the text builders.
 use crate::message::{
     help_message,
@@ -43,6 +45,9 @@ pub struct ClosureFound {
     pub captures: Vec<String>,
     /// Placement of the closure.
     pub placement: Placement,
+    /// The fast replacement named for the resolved callee,
+    /// or `Unknown`.
+    pub replacement: Replacement,
 }
 
 /// Let rustc turn a `ClosureFound` into its diagnostic output.
@@ -64,7 +69,11 @@ impl<'a> Diagnostic<'a> for ClosureFound {
     ) -> Diag<'a> {
         let mut diag: Diag<'a> = Diag::new(dcx, level, "");
         diag.primary_message(primary_message(&self.captures, self.placement));
-        diag.help(help_message(&self.captures, self.placement));
+        diag.help(help_message(
+            &self.captures,
+            self.placement,
+            self.replacement,
+        ));
         return diag;
     }
 }

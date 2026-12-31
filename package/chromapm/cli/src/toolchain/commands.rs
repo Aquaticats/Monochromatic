@@ -20,6 +20,7 @@ use super::offering_to_every_shell::{
 /// Imports what this module uses from `super::scope`.
 use super::scope::{
     EnvMap,
+    PLAN_FILE_NAME,
     Scope,
     home_dir,
     repo_scope,
@@ -167,7 +168,35 @@ pub fn dispatch(
         return Some(forget_verb(matches, &home, &env));
     }
     let global: bool = matches.get_flag("global");
-    let scope: Scope = match resolve_scope_for_verb(name, global, &start_directory(), &env) {
+    let folder_word: Option<&String> = if name == "install" || name == "add" {
+        matches.get_one::<String>("folder")
+    } else {
+        None
+    };
+    // What: `fs::canonicalize` answers the folder's absolute path with every link and `..` resolved,
+    //  and fails when there is no such folder;
+    //  `join` with an absolute word keeps that word.
+    // Why: the links and launchers carry this path,
+    //  so a relative word gives the same ones as an install started inside the folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const found = fs.realpathSync(path.resolve(startDirectory(), folder))
+    // ```
+    let resolved: Result<Scope, ToolchainError> = if let Some(folder) = folder_word {
+        match std::fs::canonicalize(start_directory().join(folder)) {
+            Err(_) => Err(ToolchainError::config(format!(
+                "chromapm {name}: the folder {folder} does not exist"
+            ))),
+            Ok(path) if !path.join(PLAN_FILE_NAME).is_file() => Err(ToolchainError::config(
+                format!("chromapm {name}: the folder {folder} has no {PLAN_FILE_NAME}"),
+            )),
+            Ok(path) => repo_scope(&path, &env),
+        }
+    } else {
+        resolve_scope_for_verb(name, global, &start_directory(), &env)
+    };
+    let scope: Scope = match resolved {
         Ok(found) => found,
         Err(error) => return Some(report(&error)),
     };

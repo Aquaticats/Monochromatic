@@ -4,7 +4,7 @@ warning: this closure captures `n`, but the callee parameter it is passed to is 
 LL |     w.on_ping_unbounded(move |x| { let _ = x + n; });
    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
    |
-   = help: replace the closure with a named function that takes the state as parameters, or with a loop; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+   = help: replace the closure with a named function that takes the state as parameters, or with the same operation written without a closure; the replacement must do no more work than the closure did; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
    = note: `#[warn(avoidable_closure)]` on by default
 
 warning: this closure captures `n`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
@@ -13,7 +13,7 @@ warning: this closure captures `n`, but the callee parameter it is passed to is 
 LL |     t.start_unbounded(0, 10, move || { let _ = n + 1; });
    |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^
    |
-   = help: replace the closure with a named function that takes the state as parameters, or with a loop; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+   = help: replace the closure with a named function that takes the state as parameters, or with the same operation written without a closure; the replacement must do no more work than the closure did; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
 
 warning: this closure captures `s`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
   --> $DIR/kept_by_callee.rs:113:25
@@ -21,7 +21,7 @@ warning: this closure captures `s`, but the callee parameter it is passed to is 
 LL |     run_param_unbounded(move || drop(s));
    |                         ^^^^^^^^^^^^^^^
    |
-   = help: replace the closure with a named function that takes the state as parameters, or with a loop; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+   = help: replace the closure with a named function that takes the state as parameters, or with the same operation written without a closure; the replacement must do no more work than the closure did; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
 
 warning: this closure captures `s`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
   --> $DIR/kept_by_callee.rs:123:25
@@ -29,7 +29,7 @@ warning: this closure captures `s`, but the callee parameter it is passed to is 
 LL |     run_where_unbounded(move || drop(s));
    |                         ^^^^^^^^^^^^^^^
    |
-   = help: replace the closure with a named function that takes the state as parameters, or with a loop; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+   = help: replace the closure with a named function that takes the state as parameters, or with the same operation written without a closure; the replacement must do no more work than the closure did; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
 
 warning: this closure captures `s`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
   --> $DIR/kept_by_callee.rs:133:24
@@ -37,7 +37,7 @@ warning: this closure captures `s`, but the callee parameter it is passed to is 
 LL |     run_impl_unbounded(move || { let _ = &s; });
    |                        ^^^^^^^^^^^^^^^^^^^^^^^
    |
-   = help: replace the closure with a named function that takes the state as parameters, or with a loop; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+   = help: replace the closure with a named function that takes the state as parameters, or with the same operation written without a closure; the replacement must do no more work than the closure did; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
 
 warning: this closure captures `s`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
   --> $DIR/kept_by_callee.rs:148:30
@@ -45,7 +45,7 @@ warning: this closure captures `s`, but the callee parameter it is passed to is 
 LL |     run_boxed_short(Box::new(|| { let _ = &s; }));
    |                              ^^^^^^^^^^^^^^^^^^
    |
-   = help: replace the closure with a named function that takes the state as parameters, or with a loop; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+   = help: replace the closure with a named function that takes the state as parameters, or with the same operation written without a closure; the replacement must do no more work than the closure did; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
 
 warning: this closure captures `s`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
   --> $DIR/kept_by_callee.rs:158:40
@@ -53,7 +53,7 @@ warning: this closure captures `s`, but the callee parameter it is passed to is 
 LL |     run_generic_box_unbounded(Box::new(move || { let _ = &s; }));
    |                                        ^^^^^^^^^^^^^^^^^^^^^^^
    |
-   = help: replace the closure with a named function that takes the state as parameters, or with a loop; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+   = help: replace the closure with a named function that takes the state as parameters, or with the same operation written without a closure; the replacement must do no more work than the closure did; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
 
 warning: this closure captures `s`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
   --> $DIR/kept_by_callee.rs:168:23
@@ -61,7 +61,7 @@ warning: this closure captures `s`, but the callee parameter it is passed to is 
 LL |     Pool.go_unbounded(move || drop(s));
    |                       ^^^^^^^^^^^^^^^
    |
-   = help: replace the closure with a named function that takes the state as parameters, or with a loop; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+   = help: replace the closure with a named function that takes the state as parameters, or with the same operation written without a closure; the replacement must do no more work than the closure did; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
 
 warning: this closure captures `s`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
   --> $DIR/kept_by_callee.rs:178:20
@@ -69,7 +69,7 @@ warning: this closure captures `s`, but the callee parameter it is passed to is 
 LL |     t.go_unbounded(move || drop(s));
    |                    ^^^^^^^^^^^^^^^
    |
-   = help: replace the closure with a named function that takes the state as parameters, or with a loop; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+   = help: replace the closure with a named function that takes the state as parameters, or with the same operation written without a closure; the replacement must do no more work than the closure did; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
 
 warning: this closure captures `s`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
   --> $DIR/kept_by_callee.rs:188:34
@@ -77,7 +77,7 @@ warning: this closure captures `s`, but the callee parameter it is passed to is 
 LL |     Spawner::go_unbounded(&Pool, move || drop(s));
    |                                  ^^^^^^^^^^^^^^^
    |
-   = help: replace the closure with a named function that takes the state as parameters, or with a loop; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+   = help: replace the closure with a named function that takes the state as parameters, or with the same operation written without a closure; the replacement must do no more work than the closure did; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
 
 warning: this closure captures `s`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
   --> $DIR/kept_by_callee.rs:198:31
@@ -85,7 +85,7 @@ warning: this closure captures `s`, but the callee parameter it is passed to is 
 LL |     t.go_boxed_short(Box::new(move || drop(s)));
    |                               ^^^^^^^^^^^^^^^
    |
-   = help: replace the closure with a named function that takes the state as parameters, or with a loop; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+   = help: replace the closure with a named function that takes the state as parameters, or with the same operation written without a closure; the replacement must do no more work than the closure did; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
 
 warning: this closure captures `s`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
   --> $DIR/kept_by_callee.rs:210:11
@@ -93,7 +93,7 @@ warning: this closure captures `s`, but the callee parameter it is passed to is 
 LL |     h.set(move || { let _ = &s; });
    |           ^^^^^^^^^^^^^^^^^^^^^^^
    |
-   = help: replace the closure with a named function that takes the state as parameters, or with a loop; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+   = help: replace the closure with a named function that takes the state as parameters, or with the same operation written without a closure; the replacement must do no more work than the closure did; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
 
 warning: this closure captures `s`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
   --> $DIR/kept_by_callee.rs:221:39
@@ -101,7 +101,7 @@ warning: this closure captures `s`, but the callee parameter it is passed to is 
 LL |     let h = StoredShort::new(Box::new(|| { let _ = &s; }));
    |                                       ^^^^^^^^^^^^^^^^^^
    |
-   = help: replace the closure with a named function that takes the state as parameters, or with a loop; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+   = help: replace the closure with a named function that takes the state as parameters, or with the same operation written without a closure; the replacement must do no more work than the closure did; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
 
 warning: this closure captures `s`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
   --> $DIR/kept_by_callee.rs:227:25
@@ -109,7 +109,7 @@ warning: this closure captures `s`, but the callee parameter it is passed to is 
 LL |     run_param_unbounded((move || drop(s)));
    |                         ^^^^^^^^^^^^^^^^^
    |
-   = help: replace the closure with a named function that takes the state as parameters, or with a loop; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+   = help: replace the closure with a named function that takes the state as parameters, or with the same operation written without a closure; the replacement must do no more work than the closure did; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
 
 warning: this closure captures `s`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
   --> $DIR/kept_by_callee.rs:237:22
@@ -117,7 +117,7 @@ warning: this closure captures `s`, but the callee parameter it is passed to is 
 LL |     submit_unbounded(move || drop(s));
    |                      ^^^^^^^^^^^^^^^
    |
-   = help: replace the closure with a named function that takes the state as parameters, or with a loop; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+   = help: replace the closure with a named function that takes the state as parameters, or with the same operation written without a closure; the replacement must do no more work than the closure did; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
 
 warning: this closure captures `s`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
   --> $DIR/kept_by_callee.rs:247:26
@@ -125,6 +125,6 @@ warning: this closure captures `s`, but the callee parameter it is passed to is 
 LL |     keep_async_unbounded(async move || { let _ = &s; });
    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
    |
-   = help: replace the closure with a named function that takes the state as parameters, or with a loop; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+   = help: replace the closure with a named function that takes the state as parameters, or with the same operation written without a closure; the replacement must do no more work than the closure did; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
 
 warning: 16 warnings emitted

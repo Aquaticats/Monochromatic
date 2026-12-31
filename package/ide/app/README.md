@@ -5635,7 +5635,8 @@ The configuration `monochromatic-lint.config.jsonc` holds the IDE at error sever
 because it has no finding left,
 while other packages report warnings.
 The lint reports a closure unless it captures state
-and is passed straight to a callee whose parameter requires `'static`.
+and is passed straight to a callee that requires `'static`
+or accepts only a closure carrying that state.
 Such a callee keeps the state past the call,
 so no named function,
 loop,
@@ -5643,7 +5644,8 @@ or `match` can replace the closure:
 the Slint `on_*` setters,
 `Timer::start`,
 `thread::spawn`,
-and `Builder::spawn` bodies are of this kind and pass.
+and `Builder::spawn` bodies are of this kind and pass,
+as do the `catch_unwind` bodies of the minimap and tile workers.
 Every other closure is a named function,
 a `for` loop,
 a `match`,
@@ -5665,8 +5667,7 @@ Comment directives do not suppress this rule:
 )]
 ```
 
-These are the two `catch_unwind` bodies of the minimap and tile workers,
-the two `tree_house` callbacks in `src/syntax_loader.rs`,
+These are the two `tree_house` callbacks in `src/syntax_loader.rs`
 and the caret callback in `src/native/language/actions.rs`.
 `expect` makes rustc report a suppression that no longer suppresses anything (`unfulfilled_lint_expectations`),
 and the linter reports that as a finding of the same rule,

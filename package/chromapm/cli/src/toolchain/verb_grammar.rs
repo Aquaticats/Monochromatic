@@ -166,6 +166,13 @@ fn install_command(
                 .value_name("FOLDER")
                 .help("Record that this folder may do what FOLDER may; FOLDER's folders list must be allowed on this computer"),
         )
+        .arg(
+            Arg::new("folder")
+                .long("folder")
+                .value_name("FOLDER")
+                .conflicts_with("global")
+                .help("Install for FOLDER instead of the checkout the command was started in"),
+        )
         .arg(global_flag());
 }
 
