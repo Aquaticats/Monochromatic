@@ -186,6 +186,7 @@ function envOf({
       'scp-calls.log',
     ),
     MVM_FAKE_SSH_DIR: state,
+    MVM_HYPER_V_WINDOWS_BASE_BAKE_START: '0',
     MVM_HOST_COMMAND_TIMEOUT_MS: '30000',
     MVM_HOST_CONNECTION_IDLE_SECONDS: '30',
     MVM_WINDOWS_EXEC_RETRY_DELAY_MS: '1',
@@ -813,7 +814,6 @@ await describe({
             state: world.state,
           },),
           async () => {
-            await makeBase();
             const created = await hyperVBackend.create({
               host: 'x13-win',
               image: 'windows',
@@ -863,7 +863,6 @@ await describe({
             state: world.state,
           },),
           async () => {
-            await makeBase();
             await hyperVBackend.create({
               host: 'x13-win',
               image: 'windows',
@@ -934,7 +933,6 @@ await describe({
             state: world.state,
           },),
           async () => {
-            await makeBase();
             let cutOff: unknown;
             try {
               await hyperVBackend.create({
@@ -987,7 +985,6 @@ await describe({
             state: world.state,
           },),
           async () => {
-            await makeBase();
             await hyperVBackend.create({
               deleteAfter: '5m',
               host: 'x13-win',
@@ -1038,7 +1035,6 @@ await describe({
             state: world.state,
           },),
           async () => {
-            await makeBase();
             let caught: unknown;
             try {
               await hyperVBackend.create({
@@ -1076,7 +1072,6 @@ await describe({
             state: world.state,
           },),
           async () => {
-            await makeBase();
             await hyperVBackend.create({
               host: 'x13-win',
               image: 'windows',
@@ -1163,7 +1158,6 @@ await describe({
             MVM_HOST_COMMAND_TIMEOUT_MS: String(HOST_ANSWER_BOUND_MS,),
           },
           async () => {
-            await makeBase();
             await hyperVBackend.create({
               host: 'x13-win',
               image: 'windows',
@@ -1259,7 +1253,6 @@ await describe({
             state: world.state,
           },),
           async () => {
-            await makeBase();
             await hyperVBackend.create({
               host: 'x13-win',
               image: 'windows',
@@ -1320,7 +1313,6 @@ await describe({
             state: world.state,
           },),
           async () => {
-            await makeBase();
             await hyperVBackend.create({
               host: 'x13-win',
               image: 'windows',
@@ -1366,7 +1358,6 @@ second ü\nno final newline`;
             state: world.state,
           },),
           async () => {
-            await makeBase();
             await hyperVBackend.create({
               host: 'x13-win',
               image: 'windows',
@@ -1433,7 +1424,6 @@ second ü\nno final newline`;
             state: world.state,
           },),
           async () => {
-            await makeBase();
             await hyperVBackend.create({
               host: 'x13-win',
               image: 'windows',
