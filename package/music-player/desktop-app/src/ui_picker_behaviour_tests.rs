@@ -185,6 +185,27 @@ fn the_ring_the_rail_and_a_letter_each_land_on_their_name() {
         "End scrolls to the last name, at {}",
         row.1
     );
+    // The rail followed the names to the end, so scroll the rail back to its top by hand before tapping A.
+    let rail = ElementHandle::find_by_element_id(&app, "FolderPickerPane::rail")
+        .next()
+        .expect("the rail");
+    let rail_at = rail.absolute_position();
+    let rail_size = rail.size();
+    let rail_position = slint::LogicalPosition::new(
+        rail_at.x + rail_size.width / 2.0,
+        rail_at.y + rail_size.height / 2.0,
+    );
+    app.window()
+        .dispatch_event(slint::platform::WindowEvent::PointerMoved {
+            position: rail_position,
+        });
+    app.window()
+        .dispatch_event(slint::platform::WindowEvent::PointerScrolled {
+            position: rail_position,
+            delta_x: 0.0,
+            delta_y: 100_000.0,
+        });
+    advance(500);
     // A letter of the rail takes the list back to the top.
     let cell = ElementHandle::find_by_element_id(&app, "FolderPickerPane::cell-touch")
         .find(|cell| return cell.accessible_label().as_deref() == Some("A"))

@@ -129,7 +129,9 @@ export component FolderPickerPane inherits Rectangle {
 
     // Height of one rail cell, shared by the rail's drawing and the follow rule's drawn positions.
     property <length> rail-cell-height: 48px;
-    // True while the next rail move stands in place at once, such as when the picker opens.
+    // True once the picker has placed its rail for the opening, after which later moves may glide.
+    property <bool> rail-placed: false;
+    // True while the next rail move stands in place at once, which it does until the picker has placed it.
     property <bool> rail-snap: true;
     // How long the rail glides: none when it stands at once or the system asks for less motion, else the player's short motion.
     property <duration> rail-glide: root.rail-snap || root.reduced-motion || root.rail-holds > 0 ? 0ms : Theme.motion-enter;
@@ -185,9 +187,14 @@ export component FolderPickerPane inherits Rectangle {
         if (root.opens-later) {
             root.opens-later = false;
             root.rail-snap = true;
+            root.rail-placed = false;
             root.request-scroll(root.current-cell);
+            root.follow-rail();
+            root.rail-placed = true;
+            root.rail-snap = false;
+        } else {
+            root.follow-rail();
         }
-        root.follow-rail();
     }
 
     // Moves the rail in the shortest way that shows every letter in view whole, or expects to catch up after a held pointer.
@@ -211,14 +218,20 @@ export component FolderPickerPane inherits Rectangle {
         if (-rail.content-y != wanted) {
             rail.content-y = -wanted;
         }
-        root.rail-snap = false;
         root.rail-pending = false;
+        if (root.rail-placed) {
+            root.rail-snap = false;
+        }
     }
 
     changed active => {
         if (root.active) {
             root.rail-snap = true;
+            root.rail-placed = false;
+            root.request-scroll(root.current-cell);
             root.follow-rail();
+            root.rail-placed = true;
+            root.rail-snap = false;
         }
     }
     changed ring-tick => {
@@ -307,8 +320,11 @@ export component FolderPickerPane inherits Rectangle {
                 root.opens-later = true;
             } else {
                 root.rail-snap = true;
+                root.rail-placed = false;
                 root.request-scroll(root.current-cell);
                 root.follow-rail();
+                root.rail-placed = true;
+                root.rail-snap = false;
             }
         }
     }
