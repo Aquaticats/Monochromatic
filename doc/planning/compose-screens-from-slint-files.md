@@ -319,10 +319,9 @@ and the owner asked:
 The owner's answer to the numbers:
 "Yes so use flexbox preperly."
 (D214).
-A row,
-a column or a flexbox of Slint becomes a `Row`,
-a `Column` or a `FlowRow` of Compose,
-which grows with its text by itself;
+A flexbox of Slint becomes the `FlexBox` of Compose,
+and a row or a column becomes a layout of the generator's support code that shares out space as Slint does,
+so both grow with their text;
 a typed position stays one,
 and that is what kept the trial's output from looking like ordinary Compose.
 The long lists are no exception:
@@ -337,6 +336,13 @@ names on two lines (D207),
 texts a screen reader meets twice,
 and the places with Slint's own colors.
 
+## What the generator reads
+
+The early document of Slint's compiler,
+which still holds every component,
+layout and name as written:
+[how it reads a file and what each layout becomes](at-which-stage-of-slints-compiler-the-generator-reads-a-slint-file.md).
+
 ## What is open
 
 - How much of the Android screen tests can stay.
@@ -344,14 +350,6 @@ and the places with Slint's own colors.
   by the review's count,
   draw handwritten screens;
   nobody has sorted them.
-- At which stage of Slint's compiler the generator reads a file.
-  The trial reads the last one,
-  where every layout has become calculated positions,
-  so its output can hold no `Row`,
-  `Column` or `FlowRow`,
-  which this page promises.
-  This is looked at before the generator becomes a package,
-  because it also decides whether layout code of our own is needed.
 
 The differences between the two apps are listed in three records and settled in D215 to D217.
 

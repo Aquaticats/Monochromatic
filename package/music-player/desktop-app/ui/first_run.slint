@@ -1,7 +1,6 @@
 // The message of a player without tracks (D148, D149, D150): the headline and the sentence under it start at the left
 // edge and at the height of the first track title, so the list takes their place without a jump, with one button or
-// none. The words come from the Rust module `first_run`. When a narrow window leaves no room for them above the playback
-// controls they stand in the controls' empty title lines instead; app_window.slint alone decides which of the two it is.
+// none. The words come from the Rust module `first_run`.
 import { Theme } from "theme.slint";
 import { TextSize } from "text_size.slint";
 import { StateLayer } from "state_layer.slint";
@@ -35,13 +34,10 @@ export component FirstRunAnnouncement inherits Rectangle {
     accessible-live-region: AccessibleLiveness.polite;
 }
 
-// The headline and the sentence as the list's place shows them. The window also builds an unseen copy, to learn the
-// height the message needs before it decides where the message goes.
+// The headline and the sentence as the list's place shows them.
 export component FirstRunWords inherits VerticalLayout {
     in property <string> title;
     in property <string> body;
-    // Whether the button follows the words.
-    in property <bool> has-button;
     // Width of the place the words stand in.
     in property <length> place-width;
     // The inset of a track title from its pane's left edge (tracks.slint).
@@ -50,8 +46,6 @@ export component FirstRunWords inherits VerticalLayout {
     property <length> headline-line: Theme.title-large * 1.21;
     // The gap above the button, twice the gap between the headline and the sentence.
     out property <length> button-gap: 24px;
-    // Height the whole message takes, button included.
-    out property <length> needed-height: self.preferred-height + (root.has-button ? root.button-gap + Theme.touch-target : 0px);
 
     padding-left: root.inset;
     padding-right: root.inset;
@@ -86,8 +80,6 @@ export component FirstRunPane inherits Rectangle {
     in property <string> body: "";
     // Label of the filled button; an empty string draws no button.
     in property <string> primary-label: "";
-    // True while the words stand in the playback controls; the pane then draws nothing.
-    in property <bool> words-in-controls;
     // Extra scroll room below the button, clear of the round button that floats over the foot in a short window (D162).
     in property <length> bottom-inset: 0px;
 
@@ -97,7 +89,7 @@ export component FirstRunPane inherits Rectangle {
     background: Theme.canvas;
     clip: true;
 
-    if !root.words-in-controls : Flickable {
+    Flickable {
         width: parent.width;
         height: parent.height;
         content-width: parent.width;
@@ -171,42 +163,12 @@ export component FirstRunPane inherits Rectangle {
         }
     }
 
-    if !root.words-in-controls : FirstRunAnnouncement {
+    FirstRunAnnouncement {
         x: 0px;
         y: 0px;
         width: parent.width;
         height: 1px;
         title: root.title;
         body: root.body;
-    }
-}
-
-// The headline and the sentence in the controls' title lines, which are empty without a track. Two lines each at most.
-export component FirstRunInControls inherits FirstRunAnnouncement {
-    clip: true;
-    VerticalLayout {
-        width: parent.width;
-        height: parent.height;
-        alignment: center;
-        headline-text := EvenHeadline {
-            headline: root.title;
-            room: root.width;
-            weight: 500;
-            color: Theme.on-surface;
-            font-size: Theme.body-medium;
-            horizontal-alignment: center;
-            max-height: 2.5 * Theme.body-medium;
-            overflow: elide;
-        }
-        body-line := Text {
-            text: root.body;
-            color: Theme.on-surface-variant;
-            font-size: Theme.body-small;
-            horizontal-alignment: center;
-            wrap: word-wrap;
-            max-height: 2.5 * Theme.body-small;
-            overflow: elide;
-            accessible-role: none;
-        }
     }
 }

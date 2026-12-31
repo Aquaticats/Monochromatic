@@ -308,7 +308,17 @@ pub(crate) fn stage_the_named_files(
     // ```ts
     // const rest = indexSelectionOf(selection, staged.untaken()); await addSelectedPaths({...rest});
     // ```
-    let rest: Vec<OsString> = elements_at(selection, staged.untaken().as_slice());
+    let untaken: Vec<usize> = staged.untaken();
+    let mut normal_positions: Vec<usize> = Vec::new();
+    let mut renormalize_positions: Vec<usize> = Vec::new();
+    for at in untaken {
+        if staged.renormalize.contains(&at) {
+            renormalize_positions.push(at);
+        } else {
+            normal_positions.push(at);
+        }
+    }
+    let rest: Vec<OsString> = elements_at(selection, normal_positions.as_slice());
     let remainder: IndexSelection<'_> = IndexSelection {
         pathspecs: rest.as_slice(),
         ..*selection
@@ -320,6 +330,20 @@ pub(crate) fn stage_the_named_files(
         indexes,
         &remainder,
     )?;
+    if !renormalize_positions.is_empty() {
+        let renormalize_rest: Vec<OsString> =
+            elements_at(selection, renormalize_positions.as_slice());
+        let renormalize_selection: IndexSelection<'_> = IndexSelection {
+            pathspecs: renormalize_rest.as_slice(),
+            ..*selection
+        };
+        crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_selection_staging::add_renormalized_selected_paths(
+            context,
+            cwd,
+            indexes,
+            &renormalize_selection,
+        )?;
+    }
     return Ok(staged);
 }
 

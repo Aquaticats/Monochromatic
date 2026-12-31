@@ -158,14 +158,10 @@ section "Checkout-writing targets after the cache-scope change".
   measured paired ratios were 2.78 for `package/mvm/cli:build`,
   4.21 for `package/ssg/aquati.cat:build` and 0.98 for `package/parallel-work-within-a-budget/core-rust:build`,
   where Cargo's own record keeps the repeat cheap.
-- Keep `cache_scope="success"` only for read-only workspace targets,
-  and put their built inputs (`:build_outputs` and `//:workspace_sources_<package>`) in `execution_dependencies`.
-  Tradeoff:
-  a built file change invalidates the cached check,
-  which is the wanted behavior,
-  and the dependency adds a digest of the workspace files.
-  A folder that the same invocation's own build step writes is the exception:
-  the task's lists leave it out,
+- Keep `cache_scope="success"` only for read-only workspace targets that build the built files they read,
+  and give every other reader of a built file `cache_scope="session"`.
+  Until 2026-12-31 the built files were in the targets' lists instead,
+  which could end a command,
   as
   [Pants reads a listed file after the build step beside it deleted it](pants-reads-a-listed-file-after-the-build-step-beside-it-deleted-it.md)
   describes.

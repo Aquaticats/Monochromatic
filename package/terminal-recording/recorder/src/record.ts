@@ -30,8 +30,10 @@ import {
 } from 'node:url';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
-import type { ContainerLimits, } from '@monochromatic-dev/container-limit-core/ts';
 
+import {
+  createBashCommandPartsReader,
+} from './bash-command-parts-program.ts';
 import {
   RecordingPathError,
   ScenarioError,
@@ -40,17 +42,30 @@ import {
   createPodmanRecordingEnvironment,
   createStagingDirectory,
   INVENTED_IDENTITY,
-  type RecordingEnvironment,
 } from './environment.ts';
+import { finishedCastText, } from './finished-cast-text.ts';
 import {
   assertNoPrivateData,
   type PrivateDataScanOptions,
   writeScannedCast,
 } from './private-data-scan.ts';
+import type {
+  RecordedCast,
+  RecordScenarioOptions,
+} from './record-options.ts';
 import {
   validateScenario,
   type Scenario,
 } from './scenario.ts';
+import {
+  scenarioInShell,
+  shellsOfScenario,
+} from './scenario-in-shell.ts';
+
+export type {
+  RecordedCast,
+  RecordScenarioOptions,
+} from './record-options.ts';
 
 /**
  Depth of path segments naming an `asset/readme/<name>.cast` file.
@@ -61,33 +76,6 @@ const README_ASSET_DEPTH = 3;
  Minimum length of a host identifier worth scanning for.
  */
 const MINIMUM_HOST_VALUE_LENGTH = 4;
-
-/**
- Result of one successful recording.
- */
-export type RecordedCast = {
-  readonly castPath: string;
-  readonly imageReference: string;
-};
-
-/**
- Options for {@link recordScenarioToReadme}.
- */
-export type RecordScenarioOptions = {
-  readonly scenarioFilePath: string;
-  readonly cliExecutablePath: string;
-  readonly commandName: string;
-  readonly commandAliases?: readonly string[];
-  readonly outputPath: string;
-  readonly recorderBundlePath: string;
-  readonly image?: string;
-  readonly limits?: ContainerLimits;
-  readonly environment?: RecordingEnvironment;
-  readonly scanOptions?: PrivateDataScanOptions;
-  readonly stagingRoot?: string;
-  readonly installInHome?: boolean;
-  readonly stagePackageSource?: boolean;
-};
 
 /**
  Whether a loaded module namespace has a default export field.
@@ -406,7 +394,25 @@ export async function recordScenarioToReadme(
   /**
    Validated scenario loaded from the committed module.
    */
-  const scenario = await loadScenarioFile(scenarioAbsolutePath,);
+  const loadedScenario = await loadScenarioFile(scenarioAbsolutePath,);
+  /**
+   Shell the caller or the scenario names.
+   */
+  const shell = options.shell ?? loadedScenario.shell;
+  if ((shell === undefined) || (!shellsOfScenario(loadedScenario,)
+    .includes(shell,))) {
+    throw new ScenarioError(
+      `scenario "${loadedScenario.name}" is recorded in ${shellsOfScenario(loadedScenario,)
+        .join(', ',)}; name one of them with --shell`,
+    );
+  }
+  /**
+   Scenario with the commands of this shell.
+   */
+  const scenario = scenarioInShell({
+    scenario: loadedScenario,
+    shell,
+  },);
   /**
    Temporary host folder holding staged inputs and the recorded cast.
    */
@@ -438,12 +444,17 @@ export async function recordScenarioToReadme(
       ...options.stagePackageSource === undefined ? {} : { stagePackageSource: options.stagePackageSource, },
     },);
     /**
-     Raw cast text written by asciinema in the staging folder.
+     Cast text written by asciinema in the staging folder, then finished.
      */
-    const castText = await readFile(
-      result.castPath,
-      'utf8',
-    );
+    const castText = await finishedCastText({
+      castText: await readFile(
+        result.castPath,
+        'utf8',
+      ),
+      scenario,
+      readBashCommandParts: options.readBashCommandParts
+        ?? createBashCommandPartsReader({ checkoutFilePath: recorderBundlePath, },),
+    },);
     /**
      Scan options applied before the cast reaches its destination.
      */

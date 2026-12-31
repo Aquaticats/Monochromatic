@@ -149,14 +149,19 @@ export async function checkPackageTestKinds({ tree, }: { readonly tree: Checkout
       ];
     },),);
   /**
-   The judged packages that have a speed test.
+   The packages that have a speed test. Sidecars count here although they are not judged: the speed tests of a crate
+   often stand in its `.bench` folder, and an entry has to be able to name that folder.
    */
-  const hasSpeedTest = new Set<string>(judged
-    .filter(function hasSpeed([folder,]: readonly [
+  const hasSpeedTest = new Set<string>([...repository.packages,]
+    .filter(function hasSpeed([folder, entry,]: readonly [
       string,
       PackageFolder,
     ],): boolean {
-      return (supplied.get(folder,) ?? []).some(function isSpeed(one,): boolean {
+      return (supplied.get(folder,) ?? suppliedTo({
+        repository,
+        run,
+        entry,
+      },)).some(function isSpeed(one,): boolean {
         return one.kind === 'speed-test';
       },);
     },)

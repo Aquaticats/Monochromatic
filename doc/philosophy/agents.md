@@ -2105,6 +2105,53 @@ or would fail at its next start with nothing lost,
 does not hold the removal up:
 it is moved in the same change or right after it.
 
+#### Proactivity calibration: why excuses are removed on the way (XQS)
+
+An excuse here is a written reason for not doing something the repository otherwise asks:
+an entry in a list of exemptions,
+a suppressed finding,
+a test marked as ignored,
+a note that something is still to be done.
+Each one is easy to add,
+keeps every check green,
+and is read by nobody afterwards,
+so it outlives its reason.
+
+On 2026-12-31 a session was about to teach the checks to skip two decoders because their source had been imported,
+although both music players ship that code and the repository changes it.
+The owner wrote:
+"Humans and AIs all love making excuses.
+Remove excuses as you see fit."
+A look at the lists the same day found reasons that no longer held or never had:
+
+- the desktop player was left out of Clippy for macOS because of a C library it had stopped using;
+- the shared decoder's speed test was "still to be written" while a whole package of them existed;
+- a keyboard test "needs a graphics card",
+  while the release job ran it on a machine without one.
+
+The owner then asked for the rule:
+"AI or humans love adding excuses and we should always remove them as we go as we see fit."
+Minutes after it stood here the owner took one word back:
+"that's actually a bit wrong.
+Sorry,
+I shouldn't have said "always".
+Sometimes they are really really justified and not really excuses,
+like to reduce waste."
+
+So the reason decides,
+and whoever meets it judges it.
+Justified are,
+for example,
+a measurement of a million names that would run on every push and catch nothing new,
+a test that spends money,
+a program that is Linux only by design.
+An excuse is a reason that no longer holds,
+never held,
+or only says that nobody has done it yet.
+Taking out an entry alone moves the gap,
+so removing an excuse means doing what it put off
+(these examples and this sentence are **written by Claude**).
+
 #### Measure-vs-ask: why a probe is read for the job before it ranks an option (QPJ)
 
 On 2026-12-20 a session ranked a design first because a probe of it ran.

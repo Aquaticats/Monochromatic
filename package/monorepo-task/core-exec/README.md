@@ -29,56 +29,208 @@ its answers are sample data.
 
 Wrap a command that fails and control its exit status:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-command-exit-status.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-command-exit-status-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-command-exit-status-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-command-exit-status-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-command-exit-status-still-light.svg">
-<img src="asset/readme/task-command-exit-status-animated-light.svg" width="1024" height="244" alt="Terminal recording: task-command runs a failing command, prints its output and exit status 3, then runs it with --allowFailure and exits 0.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-command-exit-status-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-command-exit-status-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-command-exit-status-in-zsh-still-light.svg">
+<img src="asset/readme/task-command-exit-status-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: task-command runs a failing command, prints its output and exit status 3, then runs it with --allowFailure and exits 0.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-command-exit-status-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-command-exit-status-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-command-exit-status-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-command-exit-status-in-bash-still-light.svg">
+<img src="asset/readme/task-command-exit-status-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: task-command runs a failing command, prints its output and exit status 3, then runs it with --allowFailure and exits 0.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-command-exit-status-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-command-exit-status-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-command-exit-status-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-command-exit-status-in-fish-still-light.svg">
+<img src="asset/readme/task-command-exit-status-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: task-command runs a failing command, prints its output and exit status 3, then runs it with --allowFailure and exits 0.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-command-exit-status-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-command-exit-status-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-command-exit-status-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-command-exit-status-in-pwsh-still-light.svg">
+<img src="asset/readme/task-command-exit-status-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: task-command runs a failing command, prints its output and exit status 3, then runs it with --allowFailure and exits 0.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
 Append lines to an existing file:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-append-lines.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-append-lines-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-append-lines-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-append-lines-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-append-lines-still-light.svg">
-<img src="asset/readme/task-append-lines-animated-light.svg" width="1024" height="266" alt="Terminal recording: task-append adds one line and then two lines to notes.md, and cat shows all four lines.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-append-lines-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-append-lines-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-append-lines-in-zsh-still-light.svg">
+<img src="asset/readme/task-append-lines-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: task-append adds one line and then two lines to notes.md, and cat shows all four lines.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-append-lines-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-append-lines-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-append-lines-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-append-lines-in-bash-still-light.svg">
+<img src="asset/readme/task-append-lines-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: task-append adds one line and then two lines to notes.md, and cat shows all four lines.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-append-lines-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-append-lines-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-append-lines-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-append-lines-in-fish-still-light.svg">
+<img src="asset/readme/task-append-lines-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: task-append adds one line and then two lines to notes.md, and cat shows all four lines.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-append-lines-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-append-lines-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-append-lines-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-append-lines-in-pwsh-still-light.svg">
+<img src="asset/readme/task-append-lines-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: task-append adds one line and then two lines to notes.md, and cat shows all four lines.">
+</picture>
+</a>
+
+</details>
 
 Run a command when a source file is newer than its output,
 and skip it when the output is fresh.
 What the command prints is hidden when it succeeds and shown when it fails,
 so the word `built` does not appear:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-depends-only-when-stale.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-depends-only-when-stale-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-depends-only-when-stale-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-depends-only-when-stale-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-depends-only-when-stale-still-light.svg">
-<img src="asset/readme/task-depends-only-when-stale-animated-light.svg" width="1024" height="398" alt="Terminal recording: head shows src/memo newer than dist/memo, task-depends runs a copy command and hides its output, and a second verbose call reports the output is fresh and skips the command.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-depends-only-when-stale-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-depends-only-when-stale-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-depends-only-when-stale-in-zsh-still-light.svg">
+<img src="asset/readme/task-depends-only-when-stale-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: head shows src/memo newer than dist/memo, task-depends runs a copy command and hides its output, and a second verbose call reports the output is fresh and skips the command.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-depends-only-when-stale-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-depends-only-when-stale-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-depends-only-when-stale-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-depends-only-when-stale-in-bash-still-light.svg">
+<img src="asset/readme/task-depends-only-when-stale-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: head shows src/memo newer than dist/memo, task-depends runs a copy command and hides its output, and a second verbose call reports the output is fresh and skips the command.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-depends-only-when-stale-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-depends-only-when-stale-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-depends-only-when-stale-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-depends-only-when-stale-in-fish-still-light.svg">
+<img src="asset/readme/task-depends-only-when-stale-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: head shows src/memo newer than dist/memo, task-depends runs a copy command and hides its output, and a second verbose call reports the output is fresh and skips the command.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-depends-only-when-stale-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-depends-only-when-stale-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-depends-only-when-stale-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-depends-only-when-stale-in-pwsh-still-light.svg">
+<img src="asset/readme/task-depends-only-when-stale-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: head shows src/memo newer than dist/memo, task-depends runs a copy command and hides its output, and a second verbose call reports the output is fresh and skips the command.">
+</picture>
+</a>
+
+</details>
 
 Read the daily update's state from the service manager and the repository's history.
 The command prints nothing when all is well;
 otherwise it says what is wrong and how to repair it.
 In this repository it runs as `pants --no-pantsd run //:chromapm.update.daily.status`:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/daily-update-status-timer-off.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/daily-update-status-timer-off-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/daily-update-status-timer-off-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/daily-update-status-timer-off-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/daily-update-status-timer-off-still-light.svg">
-<img src="asset/readme/daily-update-status-timer-off-animated-light.svg" width="1024" height="310" alt="Terminal recording: cat shows the invented lock file and git log shows one commit, then task-daily-update-status reports that the daily update timer is off and prints the command that restores it.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/daily-update-status-timer-off-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/daily-update-status-timer-off-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/daily-update-status-timer-off-in-zsh-still-light.svg">
+<img src="asset/readme/daily-update-status-timer-off-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: cat shows the invented lock file and git log shows one commit, then task-daily-update-status reports that the daily update timer is off and prints the command that restores it.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/daily-update-status-timer-off-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/daily-update-status-timer-off-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/daily-update-status-timer-off-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/daily-update-status-timer-off-in-bash-still-light.svg">
+<img src="asset/readme/daily-update-status-timer-off-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: cat shows the invented lock file and git log shows one commit, then task-daily-update-status reports that the daily update timer is off and prints the command that restores it.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/daily-update-status-timer-off-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/daily-update-status-timer-off-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/daily-update-status-timer-off-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/daily-update-status-timer-off-in-fish-still-light.svg">
+<img src="asset/readme/daily-update-status-timer-off-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: cat shows the invented lock file and git log shows one commit, then task-daily-update-status reports that the daily update timer is off and prints the command that restores it.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/daily-update-status-timer-off-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/daily-update-status-timer-off-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/daily-update-status-timer-off-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/daily-update-status-timer-off-in-pwsh-still-light.svg">
+<img src="asset/readme/daily-update-status-timer-off-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: cat shows the invented lock file and git log shows one commit, then task-daily-update-status reports that the daily update timer is off and prints the command that restores it.">
+</picture>
+</a>
+
+</details>
 
 ## Processor allowance
 
@@ -1352,9 +1504,15 @@ package folder,
 launcher entry,
 archive files and install notes,
 and `src/ide-release-package.ts` and `src/ide-release-check-archive.ts` take the product as an argument.
-The products' entry programs are `src/ide-release-archive.ts` and `src/system-monitor-release-archive.ts`
-(`package` and `check`),
-and `src/write-ide-release-notes.ts` and `src/write-system-monitor-release-notes.ts`.
+The products' entry programs are `src/ide-release-archive.ts`,
+`src/system-monitor-release-archive.ts`,
+`src/browser-selector-release-archive.ts` (`package` and `check`),
+`src/write-ide-release-notes.ts`,
+`src/write-system-monitor-release-notes.ts` and `src/write-browser-selector-release-notes.ts`.
+The product release notes of the IDE,
+the system monitor and the Browser Selector share
+`productReleaseNotes` and `productReleaseNotesOfText` in `src/ide-release-notes.ts`,
+each with its own text file.
 
 A job that runs a program on the runner's own Node may import nothing that needs Node 24:
 the Ubuntu 24.04 runner images carry Node 22,
@@ -2283,25 +2441,23 @@ no reviewer from another vendor has read it.
   and the last job reports them together.
   The registry publish still waits for the plan,
   the quick job and the other jobs it needs.
-  The heavy Linux checks run in three jobs:
-  `heavy-linux`,
-  `build-monochromatic-lint` and `cargo-shadow-suite`.
+  The heavy Linux checks run in two jobs:
+  `heavy-linux` and `cargo-shadow-suite`.
   `heavy-linux` holds the checks the publish to the private registry waits for among them,
   the frozen-lockfile check,
-  the fuzz checks and the fast-subset tasks except the linter's release build.
+  the fuzz checks and the fast-subset tasks.
   The scanner's and the linter's tests,
   the Git wrapper's sidecar tests,
   the wrapper fuzz sidecar's Clippy type check and the scanner's release build
-  run in the Rust tests and Rust lint checks;
-  the linter's release build,
-  which no Rust check builds,
-  stays a fast-subset task in its own job,
-  `build-monochromatic-lint`.
+  run in the Rust tests and Rust lint checks.
+  No check compiles the linter for release:
+  its tests and Clippy compile the same source,
+  and `cargo-publish.yml` compiles it for every system before it publishes
+  ([why](../../../doc/decision/owner-answers-of-2026-12-28-on-waste.md#no-job-that-only-compiles-the-linter-for-release)).
   `heavy-linux` runs its selected fast-subset tasks through `ci-push-checks-heavy-linux.ts`
   as one loop over the tasks the catalogue gives the job,
   which bills one minute where a matrix bills one per leg,
-  and the loop publishes one `<check id>-outcome` answer per task;
-  `build-monochromatic-lint` runs its one fast-subset task through the same loop.
+  and the loop publishes one `<check id>-outcome` answer per task.
   Each job's `outputs:` block,
   the task's own record step,
   and the last job's comparison all read that one name.
@@ -2367,7 +2523,6 @@ no reviewer from another vendor has read it.
 - each heavy Linux job installs only the tools its checks use:
   `heavy-linux` installs `cargo-shadow`,
   the Rust toolchain and the Rust trust cache,
-  `build-monochromatic-lint` installs the Rust toolchain alone,
   and `cargo-shadow-suite` installs `pkg-config`,
   `strace`,
   `sqlite3`,
@@ -3559,7 +3714,12 @@ A crate's window test runs in the Rust tests check instead.
   Pants task,
   container image,
   LFS files and environment variable.
-  The plan's reason line names the changed program and says how many packages the sample adds.
+  A package measured at more than `SAMPLE_PACKAGE_LIMIT_MILLISECONDS` is not tried for its way alone.
+  The daily run tests every package,
+  and so tries the ways only such packages fill.
+  The plan's reason line names the changed program,
+  those ways,
+  and how many packages the sample adds.
 - Every testable package when a change reaches them all:
   `BUILD` and `pants.toml`,
   which Pants reads for every target it runs,
@@ -3582,6 +3742,8 @@ and the exact files those import,
 directly or through other files,
 resolved through each workspace package's `exports`;
 no whole source folder of another package is taken.
+A file a program imports only types from does not count:
+Node drops an `import type` before it runs the program.
 The steps that only read out the job's result,
 record its state or upload an artifact count for nothing.
 A change to one of them is no longer one that selects every package:
@@ -5482,9 +5644,8 @@ each through its own task of that package's `BUILD`:
   detekt and Android Lint.
 - `test:instrumented:build`,
   the app's debug APK and the APK of the device tests.
-  They are built and not run:
-  no job here has a device or an emulator,
-  and every line that names an APK says so.
+  They are built here and run by the separate `music-player-android-device-tests` check
+  (see "The Android device tests check").
 
 The job runs the app check as a matrix job of three legs when the app check runs.
 `src/ci-push-checks-android-app-shards.ts` sizes and fills the legs from the measured task times
@@ -5600,6 +5761,51 @@ which starts the check whatever changed.
 The narrowing is the decision of the round that wrote it,
 not the owner's.
 `src/ci-push-checks-android-app-selection.unit.test.ts` holds these.
+
+### The Android device tests check
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-31,
+no review by another vendor has read it.
+
+`music-player-android-device-tests` is one check in a job of its own.
+It runs `test:instrumented`,
+the 19 instrumented cases in six classes under `app/src/androidTest`,
+and `test:instrumented:device`,
+which runs `PeakSweepWorkerTest`,
+against a debug APK of the app and its native library.
+`src/ci-push-checks-android-app-device-tests.ts` installs the emulator and the `aosp_atd` API 37.2 x86_64 system image
+into the locked Android SDK,
+creates a disposable AVD under `RUNNER_TEMP`,
+boosts it headless with software rendering,
+checks that `adb emu avd path` names that AVD,
+runs the two tasks in order and ends the emulator whatever happened.
+It passes a task only when its exit status is 0 and `bin/instrumented-runner.ts` prints its summary line with every
+case passed and none skipped;
+otherwise the job gate ends the job red and names the task to run again.
+The check shares the host-check job's inputs,
+its programs,
+the toolchain lock and plan,
+and it starts on every change to `package/music-player/android-app/` plus the daily run.
+
+Measured on a GitHub-hosted `ubuntu-latest` runner in run 53030471073 on 2026-12-31
+with a filtered install of `package/monorepo-task/core-exec`:
+the job took 10 minutes 0 seconds after a 4 minute 34 second queue wait,
+and its setup steps before the check took 1 minute 31 seconds.
+The check step took 8 minutes 28 seconds:
+Android SDK package install 24.0 s,
+AVD creation 1.6 s,
+emulator boot 26.5 s,
+the native build 3 minutes 42 seconds,
+the Gradle APK build 3 minutes 17 seconds,
+`test:instrumented` 7 minutes 17 seconds including both builds and its 14 s suite,
+`test:instrumented:device` 18.4 s,
+and emulator stop 0.8 s.
+The emulator's own setup and stop was 52.8 seconds of the run.
+The failure proof in run 53032894394 broke `readLicenseNoticesAsset` in `LicensesPage.kt`:
+the check exited 1 naming the two failing `LicenseNoticesAssetTest` cases,
+while the other instrumented task passed.
 
 ### The Windows firewall tests check
 
@@ -7122,9 +7328,7 @@ and the id in the step's name is what tells their records apart:
   `catalog-specifiers`.
 - `ci-push-checks-task-v1`:
   the fast-subset tasks that remain,
-  `build-` and `unit-` by id,
-  `build-monochromatic-lint` among them,
-  whose release build no Rust check runs.
+  `build-` and `unit-` by id.
 - `ci-push-checks-cargo-and-catalog-v1`:
   `rust-frozen-lockfile`.
 - `ci-push-checks-logger-fuzz-v2`:
@@ -7155,6 +7359,8 @@ and the id in the step's name is what tells their records apart:
   the two `env-local-json` jobs.
 - `ci-push-checks-music-player-android-app-v1`:
   `music-player-android-app`.
+- `ci-push-checks-music-player-android-device-tests-v1`:
+  `music-player-android-device-tests`.
 - `ci-push-checks-linter-kotlin-v1`:
   `linter-kotlin`.
 - `ci-push-checks-windows-firewall-tests-v1`:
@@ -7380,10 +7586,12 @@ What it reads is the union of three things:
   A check whose job costs too much to start on every one of those names its own patterns in their place
   (`sharedInputs`),
   which the two checks of the job `music-player-android-app`,
+  `music-player-android-device-tests`,
   `closure-rust`,
   `rust-lint`,
   `windows-firewall-tests` and `windows-crate-tests` do
   (see "The Android app check",
+  "The Android device tests check",
   "The Kotlin linter's tests",
   "The closure rule check",
   "The Rust lint check",
@@ -7527,8 +7735,9 @@ every check that such a push would start runs.
 
 ### Product releases run their own tests
 
-`.github/workflows/ide-release.yml` and `.github/workflows/music-player-release.yml` have a `tests` job
-beside their builds,
+`.github/workflows/browser-selector-release.yml`,
+`.github/workflows/ide-release.yml`,
+`.github/workflows/music-player-release.yml` have a `tests` job beside their builds,
 and the jobs that attest and publish need it.
 `src/product-release-products.data.ts` names the crate folders each product is built from.
 `src/product-release-tested-crates.ts` selects the crates the Rust tests check tests in the released files,
@@ -7540,6 +7749,8 @@ in the same order,
 saving no cache and writing no record step.
 
 - Both releases' `tests` jobs have an `x64` and an `arm64` leg.
+  The Browser Selector release's `tests` and `build` jobs have the same two legs,
+  on GitHub's `ubuntu-24.04` and `ubuntu-24.04-arm`.
   The IDE release's `build` job has the same two legs.
   The IDE's `arm64` legs run on GitHub's `ubuntu-24.04-arm`.
   The IDE's `x64` legs run on Namespace machines of 16 processors and 32 GiB,
@@ -7550,7 +7761,8 @@ saving no cache and writing no record step.
   The music player's `x64` tests leg stays on `ubuntu-latest`,
   and its `arm64` tests leg runs on GitHub's `ubuntu-26.04-arm`,
   because Ubuntu 24.04 has no KDE Frameworks 6 that the desktop notification tests call.
-- The IDE release tests `package/ide/app` and every crate it reaches;
+- The Browser Selector release tests `package/browser-selector/desktop-app` and every crate it reaches;
+  the IDE release tests `package/ide/app` and every crate it reaches;
   the music player release tests `package/music-player/desktop-app`,
   `package/music-player/android-app` and every crate they reach.
 - The music player's `android-checks` job runs the Android host checks (`music-player-android-app`),

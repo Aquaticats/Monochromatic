@@ -936,6 +936,8 @@ Ship the modified source at the release tag and include the MPL text.
 The [decoder notices](../../package/audio-decode/core-rust/NOTICE.md) cover the FFmpeg translations,
 adapted AAC and MP3 implementations,
 Vorbis data and Opus authors.
+The [AAC decoder package](../../package/audio-decode/aac/README.md) keeps its Apache-2.0 `LICENSE`,
+names the `rusty_aac` 2.3.1 source and records its local changes.
 The [generator](../../package/music-player/desktop-app/bin/third-party-notices.ts) includes the local credits.
 Matching license texts grouped by `cargo-about` can otherwise leave out the original authors.
 Commit `89ecb9ee325` checks the new names and notices during packaging.

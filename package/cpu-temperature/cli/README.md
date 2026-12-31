@@ -24,14 +24,52 @@ Read the target,
 set it to 80 °C,
 and turn control off:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cpu-temperature/cli/asset/readme/set-target.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cpu-temperature/cli/asset/readme/set-target-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/set-target-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/set-target-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/set-target-still-light.svg">
-<img src="asset/readme/set-target-animated-light.svg" width="824" height="244" alt="Terminal recording: setMaxCpuTemp shows the target starts off, sets it to 80 °C, and turns it off again.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/set-target-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/set-target-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/set-target-in-zsh-still-light.svg">
+<img src="asset/readme/set-target-in-zsh-animated-light.svg" width="824" alt="Terminal recording: setMaxCpuTemp shows the target starts off, sets it to 80 °C, and turns it off again.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cpu-temperature/cli/asset/readme/set-target-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/set-target-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/set-target-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/set-target-in-bash-still-light.svg">
+<img src="asset/readme/set-target-in-bash-animated-light.svg" width="824" alt="Terminal recording in bash: setMaxCpuTemp shows the target starts off, sets it to 80 °C, and turns it off again.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cpu-temperature/cli/asset/readme/set-target-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/set-target-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/set-target-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/set-target-in-fish-still-light.svg">
+<img src="asset/readme/set-target-in-fish-animated-light.svg" width="824" alt="Terminal recording in fish: setMaxCpuTemp shows the target starts off, sets it to 80 °C, and turns it off again.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cpu-temperature/cli/asset/readme/set-target-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/set-target-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/set-target-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/set-target-in-pwsh-still-light.svg">
+<img src="asset/readme/set-target-in-pwsh-animated-light.svg" width="824" alt="Terminal recording in PowerShell: setMaxCpuTemp shows the target starts off, sets it to 80 °C, and turns it off again.">
+</picture>
+</a>
+
+</details>
 
 Watch the service follow the target on the sample sensor and CPUFreq files,
 then release the ceilings.
@@ -41,14 +79,52 @@ so the service lowers the highest frequency the processor may use.
 The entry `policy0` under `limited` marks the processor policy that carries its limit,
 and `release` raises that limit to the hardware maximum again:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cpu-temperature/cli/asset/readme/watch-sample.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cpu-temperature/cli/asset/readme/watch-sample-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/watch-sample-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/watch-sample-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/watch-sample-still-light.svg">
-<img src="asset/readme/watch-sample-animated-light.svg" width="924" height="508" alt="Terminal recording: setMaxCpuTemp watch reads sample sensor and CPUFreq files, reports holding the ceilings for an 80 °C target, and release restores the hardware maximum.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/watch-sample-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/watch-sample-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/watch-sample-in-zsh-still-light.svg">
+<img src="asset/readme/watch-sample-in-zsh-animated-light.svg" width="924" alt="Terminal recording: setMaxCpuTemp watch reads sample sensor and CPUFreq files, reports holding the ceilings for an 80 °C target, and release restores the hardware maximum.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cpu-temperature/cli/asset/readme/watch-sample-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/watch-sample-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/watch-sample-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/watch-sample-in-bash-still-light.svg">
+<img src="asset/readme/watch-sample-in-bash-animated-light.svg" width="924" alt="Terminal recording in bash: setMaxCpuTemp watch reads sample sensor and CPUFreq files, reports holding the ceilings for an 80 °C target, and release restores the hardware maximum.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cpu-temperature/cli/asset/readme/watch-sample-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/watch-sample-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/watch-sample-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/watch-sample-in-fish-still-light.svg">
+<img src="asset/readme/watch-sample-in-fish-animated-light.svg" width="924" alt="Terminal recording in fish: setMaxCpuTemp watch reads sample sensor and CPUFreq files, reports holding the ceilings for an 80 °C target, and release restores the hardware maximum.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cpu-temperature/cli/asset/readme/watch-sample-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/watch-sample-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/watch-sample-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/watch-sample-in-pwsh-still-light.svg">
+<img src="asset/readme/watch-sample-in-pwsh-animated-light.svg" width="924" alt="Terminal recording in PowerShell: setMaxCpuTemp watch reads sample sensor and CPUFreq files, reports holding the ceilings for an 80 °C target, and release restores the hardware maximum.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.

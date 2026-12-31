@@ -6,7 +6,7 @@
 //! The desktop sound tests job runs it.
 
 /// The test of the engine against a private sound server.
-#[cfg(all(target_os = "linux", not(feature = "alsa-fallback")))]
+#[cfg(target_os = "linux")]
 mod private_sound_server {
     use std::path::{
         Path,
