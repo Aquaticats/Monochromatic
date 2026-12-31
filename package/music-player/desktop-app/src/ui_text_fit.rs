@@ -160,7 +160,13 @@ fn edge_ink_fraction(
             inked += 1;
         }
     }
-    return inked as f32 / (right - left) as f32;
+    let fraction: f32 = inked as f32 / (right - left) as f32;
+    // A card's border or fill runs as one unbroken band across the whole box; only a glyph line has
+    // gaps between its letters, so a uniform band is not cut text.
+    if fraction > 0.9 {
+        return 0.0;
+    }
+    return fraction;
 }
 
 /// What:
