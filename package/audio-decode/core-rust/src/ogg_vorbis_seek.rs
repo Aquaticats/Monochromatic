@@ -35,41 +35,27 @@ impl<R: Read + Seek> Playback<R> {
     /// What:
     /// Check a complete source's final position without losing the primed page.
     /// Why:
-    /// Chained,
-    /// interleaved or incomplete files must fall back before
-    /// a single-stream reader publishes a misleading duration.
+    /// The first recording supplies both the audible duration and the seek limit.
     /// In TypeScript,
     /// `duration = lastGranule - origin`.
     pub(super) fn inspect_tail(&mut self) -> io::Result<()> {
-        let end = self.pages.input.seek(SeekFrom::End(0))?;
-        if self.last {
-            if self.next_byte != end
-                && crate::prefix::trailing_start(&mut self.pages.input, self.next_byte, end)?
-                    != self.next_byte
-            {
-                return Err(io::Error::new(
-                    io::ErrorKind::Unsupported,
-                    "Data follows the last Ogg Vorbis page",
-                ));
-            }
-        } else {
-            let result = self
-                .pages
-                .tail_granule(self.first_expected.0, self.next_byte, end);
-            self.pages.input.seek(SeekFrom::Start(self.next_byte))?;
-            let last = result?.ok_or_else(|| return invalid("Missing final Ogg Vorbis page"))?;
-            let initial = self
-                .origin
-                .expect("a decoded packet established the origin");
-            let length = last
-                .checked_sub(initial)
-                .ok_or_else(|| return invalid("Vorbis duration precedes the track start"))?;
-            if length < self.through {
-                return Err(invalid("Vorbis duration precedes the first completed page"));
-            }
-            self.duration = Some(length);
+        let initial = self
+            .origin
+            .expect("a decoded packet established the origin");
+        let finished = self.last.then_some(initial + self.through);
+        let last = self
+            .pages
+            .playback_tail(self.next_byte, finished)?
+            .ok_or_else(|| return invalid("Missing final Ogg Vorbis page"))?;
+        let length = last
+            .granule
+            .checked_sub(initial)
+            .ok_or_else(|| return invalid("Vorbis duration precedes the track start"))?;
+        if length < self.through {
+            return Err(invalid("Vorbis duration precedes the first completed page"));
         }
-        self.file_end = Some(if self.last { self.next_byte } else { end });
+        self.duration = Some(length);
+        self.file_end = Some(last.byte);
         return Ok(());
     }
 

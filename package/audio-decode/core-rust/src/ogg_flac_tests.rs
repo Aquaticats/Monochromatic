@@ -148,7 +148,7 @@ fn lossless_packets_comments_and_continuations_replay_at_exact_positions() {
 }
 
 #[test]
-fn malformed_mapping_chained_serials_and_damaged_frames_decline_the_probe() {
+fn malformed_mapping_unfinished_chain_and_damaged_frames_decline_the_probe() {
     let mut source = RECORDING;
     let mut id = Page::read(&mut source).expect("mapping");
     id.body[5] = 2;
@@ -157,7 +157,7 @@ fn malformed_mapping_chained_serials_and_damaged_frames_decline_the_probe() {
     let mut damaged = RECORDING.to_vec();
     damaged[22] ^= 1;
     let mut chained = RECORDING.to_vec();
-    chained.extend(RECORDING);
+    chained.extend(&RECORDING[..RECORDING.len() - 1]);
     for bytes in [
         version,
         damaged,

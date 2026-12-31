@@ -16,33 +16,21 @@ use std::io::{
 };
 
 impl<R: Read + Seek> Playback<R> {
-    /// Require one stream through the file's final page.
-    /// A serial change or
-    /// trailing logical stream cannot supply this stream's duration.
+    /// Only the first stream's final granule can confirm its STREAMINFO duration.
     pub(super) fn inspect_tail(&mut self) -> io::Result<()> {
-        let end = self.pages.input.seek(SeekFrom::End(0))?;
-        if self.last {
-            if self.next_byte != end
-                && crate::prefix::trailing_start(&mut self.pages.input, self.next_byte, end)?
-                    != self.next_byte
-            {
-                return Err(invalid("data follows the last Ogg FLAC page"));
-            }
-        } else {
-            let tail = self
-                .pages
-                .tail_granule(self.expected.0, self.next_byte, end);
-            self.pages.input.seek(SeekFrom::Start(self.next_byte))?;
-            let granule =
-                tail?.ok_or_else(|| return invalid("Ogg FLAC final granule is unavailable"))?;
-            if granule < self.through
-                || self.duration.is_some_and(|length| return length != granule)
-            {
-                return Err(invalid("Ogg FLAC final granule disagrees with STREAMINFO"));
-            }
-            self.duration = Some(granule);
+        let last = self
+            .pages
+            .playback_tail(self.next_byte, self.last.then_some(self.through))?
+            .ok_or_else(|| return invalid("Ogg FLAC final granule is unavailable"))?;
+        if last.granule < self.through
+            || self
+                .duration
+                .is_some_and(|length| return length != last.granule)
+        {
+            return Err(invalid("Ogg FLAC final granule disagrees with STREAMINFO"));
         }
-        self.file_end = Some(if self.last { self.next_byte } else { end });
+        self.duration = Some(last.granule);
+        self.file_end = Some(last.byte);
         return Ok(());
     }
 

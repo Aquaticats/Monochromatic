@@ -76,13 +76,13 @@ impl<R: Read + Seek> OpusReader<R> {
     /// pre-skip and end padding.
     /// The next packet remains unchanged.
     /// Why:
-    /// The first completed audio page and a single maximum-page tail window
-    /// suffice.
+    /// A single stream needs only its first completed audio page and a tail window.
+    /// Joined recordings are checked for a clean boundary before publishing the duration.
     /// Growing sources can call known_duration_frames without touching the tail.
     ///
     /// # Errors
     /// Reports an I/O failure,
-    /// unsupported second stream or invalid clock.
+    /// interleaved stream or invalid clock.
     /// A missing final page yields None.
     ///
     /// In TypeScript,
@@ -91,36 +91,24 @@ impl<R: Read + Seek> OpusReader<R> {
         if self.verified_end.is_some() {
             return Ok(self.duration);
         }
-        let start = self.first_byte()?;
+        // Record the audio offset before out-of-order reads enter the byte counter.
+        self.first_byte()?;
         let initial = self.initial_pcm()?;
         let saved = self.pages.input.stream_position()?;
-        let end = self.pages.input.seek(SeekFrom::End(0))?;
-        if self.ended && self.duration.is_some() {
-            self.pages.input.seek(SeekFrom::Start(saved))?;
-            if saved != end
-                && crate::prefix::trailing_start(&mut self.pages.input, saved, end)? != saved
-            {
-                return Err(io::Error::new(
-                    io::ErrorKind::Unsupported,
-                    "Data follows the final Ogg page",
-                ));
-            }
-            self.verified_end = Some(saved);
-            return Ok(self.duration);
-        }
-        // Always restore the next page's cursor before propagating a probe error.
-        let result = self
-            .pages
-            .tail_granule(self.first_expected.0, start.max(saved), end);
-        self.pages.input.seek(SeekFrom::Start(saved))?;
-        let Some(last) = result? else {
+        let finished = if self.ended && self.duration.is_some() {
+            self.clock.previous_granule
+        } else {
+            None
+        };
+        let Some(last) = self.pages.playback_tail(saved, finished)? else {
             return Ok(None);
         };
         let duration = last
+            .granule
             .checked_sub(initial + u64::from(self.header.pre_skip))
             .ok_or_else(|| return invalid("Ogg end precedes the first audible frame"))?;
         self.duration = Some(duration);
-        self.verified_end = Some(end);
+        self.verified_end = Some(last.byte);
         return Ok(self.duration);
     }
 

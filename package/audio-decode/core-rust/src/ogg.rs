@@ -11,6 +11,9 @@
 //! See NOTICE.md for the terms.
 //! Use RFC 7845 section 4 for one-page offsets and whole-packet trimming.
 
+/// Validate a joined file separately from the usual one-window tail probe.
+#[path = "ogg_chain.rs"]
+mod chain;
 #[path = "ogg_header.rs"]
 mod header;
 /// Original container duration and comments for File details.
