@@ -123,6 +123,10 @@ pub struct OpusReader<R> {
     audio_start: Option<u64>,
     /// Initial PCM position computed from the first complete packet page.
     first_frame: Option<u64>,
+    /// Measured byte length and decoded duration of the first audio page with a packet.
+    /// These guide the initial seek probe on files with a regular page cadence.
+    first_page_bytes: u64,
+    first_page_frames: u64,
     /// Audible frame count,
     /// learned from either linear playback or the tail probe.
     duration: Option<u64>,
@@ -250,6 +254,8 @@ impl<R: Read> OpusReader<R> {
             first_expected: pages.expected.expect("headers ended on a verified page"),
             audio_start: None,
             first_frame: None,
+            first_page_bytes: 0,
+            first_page_frames: 0,
             duration: None,
             verified_end: None,
             pages,
@@ -332,6 +338,11 @@ impl<R: Read> OpusReader<R> {
         // Do not expose earlier packets from a page with a broken final timestamp.
         self.clock.stamp(&page, &mut packets)?;
         if let Some(first) = packets.front() {
+            if self.first_frame.is_none() {
+                let size = page::HEADER_BYTES + page.laces.len() + page.body.len();
+                self.first_page_bytes = size as u64;
+                self.first_page_frames = (page.granule as u64) - first.start_frame;
+            }
             let start = *self.first_frame.get_or_insert(first.start_frame);
             if page.last {
                 self.duration = Some(self.clock.audible - start);

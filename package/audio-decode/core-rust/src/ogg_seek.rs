@@ -243,21 +243,28 @@ impl<R: Read + Seek> OpusReader<R> {
         relative: u64,
     ) -> io::Result<Resume> {
         let goal = (initial + u64::from(self.header.pre_skip)).saturating_add(relative);
-        // Two maximal pages guarantee room for one complete page after a split.
+        // A split followed by one full page fits in two page widths.
         const WINDOW: u64 = 2 * MAX_PAGE as u64;
         let mut estimate = self.duration.filter(|&frames| return frames > relative);
         let mut buffer = Vec::new();
         while upper.saturating_sub(lower.byte) > WINDOW {
             let span = upper - lower.byte;
-            let offset = if let Some(duration) = estimate.take() {
+            let (offset, width) = if let Some(duration) = estimate.take() {
                 // The quotient fits u64 since relative is strictly less than duration.
-                ((u128::from(span) * u128::from(relative)) / u128::from(duration)) as u64
+                let guess = ((u128::from(span) * u128::from(relative)) / u128::from(duration)) as u64;
+                // Start before the guessed position so the probe can end before
+                // the target. Only the checksum and granule authorize a jump.
+                let width = self.first_page_bytes * 2;
+                (guess.saturating_sub(width), width)
             } else {
-                span / 2
+                (span / 2, WINDOW)
             };
+            if offset == 0 {
+                break;
+            }
             let middle = lower.byte + offset;
             self.pages.input.seek(SeekFrom::Start(middle))?;
-            buffer.resize((upper - middle).min(WINDOW) as usize, 0);
+            buffer.resize((upper - middle).min(width) as usize, 0);
             self.pages.read_exact(&mut buffer)?;
             let Some((size, page)) = candidate(&buffer) else {
                 upper = middle;
@@ -267,7 +274,13 @@ impl<R: Read + Seek> OpusReader<R> {
             if page.last || page.granule < 0 || page.granule as u64 > goal {
                 upper = middle;
             } else {
+                let gap = goal - page.granule as u64;
                 lower = self.after_page(page, middle + size as u64, initial)?;
+                // Walk the final page at the observed cadence instead of probing
+                // a second distant byte range. Irregular pages still use their actual times.
+                if gap <= self.first_page_frames {
+                    break;
+                }
             }
         }
         return Ok(lower);
@@ -327,11 +340,16 @@ impl<R: Read + Seek> OpusReader<R> {
             return packet.start_frame <= wanted && wanted < self.clock.audible;
         });
         if !buffered {
-            let end = match self.verified_end {
-                Some(known) => known,
-                None => self.pages.input.seek(SeekFrom::End(0))?,
+            let pre_skip = u64::from(self.header.pre_skip);
+            let point = if target < self.first_page_frames.saturating_sub(pre_skip) {
+                rewind
+            } else {
+                let end = match self.verified_end {
+                    Some(known) => known,
+                    None => self.pages.input.seek(SeekFrom::End(0))?,
+                };
+                self.locate(rewind, end, initial, target)?
             };
-            let point = self.locate(rewind, end, initial, target)?;
             self.resume(point)?;
             while !self.ended && self.clock.audible <= wanted {
                 self.read_page()?;
