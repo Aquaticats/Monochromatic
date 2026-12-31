@@ -515,13 +515,17 @@ impl<'packet> Bits<'packet> {
             // const consumed = this.unread.length - bytes.length - back;
             // this.unread = this.unread.subarray(consumed);
             // this.left = left % 8;
-            // this.pending = window >> BigInt((64 - this.left) % 64); // a zero partial byte leaves the bits ignored
+            // this.pending = left === 0 ? 0n : window >> BigInt(64 - this.left);
             // ```
             let back = left / u8::BITS;
             let consumed = self.unread.len() - bytes.len() - back as usize;
             self.unread = &self.unread[consumed..];
             self.left = (left % u8::BITS) as u8;
             self.pending = window.wrapping_shr(u64::BITS - u32::from(self.left));
+            if self.left == 0 {
+                // No partial byte remains, so clear the register instead of keeping old window bits.
+                self.pending = 0;
+            }
             if !output.is_empty() {
                 // Near a packet boundary or a long unary run, consume just the requested code.
                 let quotient = self.zeros(u32::MAX >> k)?;
