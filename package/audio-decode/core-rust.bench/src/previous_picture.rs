@@ -108,7 +108,9 @@ fn held_picture_header_preserves_room_inputs_and_probe_cost() {
     let fixtures: &[(&str, &[u8])] = &[
         (
             "test-pattern-with-sound.webm",
-            include_bytes!("../../../music-player/desktop-app/fixture/test-pattern-with-sound.webm"),
+            include_bytes!(
+                "../../../music-player/desktop-app/fixture/test-pattern-with-sound.webm"
+            ),
         ),
         (
             "first-sound.mkv",

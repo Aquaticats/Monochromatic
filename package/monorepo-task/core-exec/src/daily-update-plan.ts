@@ -34,6 +34,7 @@ import {
 import { cargoUpdateCommands, } from './daily-update-cargo-update-commands.ts';
 
 import {
+  ANDROID_NDK_PROGRAM,
   GRADLE_CHECKSUMS_STEP_PROGRAM,
   INSTALL_TIMEOUT_MS,
   MILLISECONDS_PER_SECOND,
@@ -136,6 +137,15 @@ export function dailyUpdateGroups({
               // hold's echo and never costs the night the lock the update just wrote.
               refusesAPlanAheadOfTheLock: true,
             },
+            // No lock row names the Android NDK: it is the highest one GitHub's machines carry, so this command asks which
+            // that is and installs it when this computer has another. Without a network the one it has stays.
+            programCommand({
+              words: [
+                'node',
+                ANDROID_NDK_PROGRAM,
+              ],
+              timeoutMs: INSTALL_TIMEOUT_MS,
+            },),
             // The Dylint library `rust/avoidable-closure` reads its compiler from a generated toolchain file, so a lock
             // move and the file that follows it are one commit; a run that skipped this would leave the file naming
             // last night's nightly, which the file's own control refuses.

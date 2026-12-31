@@ -716,7 +716,8 @@ pants --no-pantsd export-codegen //:prepare.android
 
 `prepare:android` accepts Android licenses and installs platform `android-37.2`,
 build tools `37.0.0`,
-NDK `29.0.13846066`,
+the highest NDK GitHub's machines carry
+([why no version stands here](../../../doc/decision/the-android-ndk-is-the-highest-one-on-githubs-machines.md)),
 platform tools,
 and the `aarch64-linux-android` and `x86_64-linux-android` Rust targets.
 The root `prepare` task also runs `prepare:android`,
