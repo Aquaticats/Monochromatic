@@ -1,6 +1,7 @@
 /**
  The operations one Windows Sandbox task runs in the signed-in session and the
- PowerShell script it runs: list, start, exec, push, pull and stop.
+ PowerShell script it runs: list, start, make the work area, exec, push, pull
+ and stop.
 
  @module
  */
@@ -23,6 +24,10 @@ export type SandboxOperation =
     | {
       readonly kind: 'start';
       readonly folder: string;
+      readonly sandboxId: string
+    }
+    | {
+      readonly kind: 'make-work-area';
       readonly sandboxId: string
     }
     | {
@@ -259,6 +264,29 @@ export function sandboxTaskScript({
       '--expect-sandbox',
       operation.sandboxId,
     ];
+    if (operation.kind === 'make-work-area') {
+      return [
+        runMinimizedScript({
+          paths,
+          programArguments: [
+            'target',
+            ...expect,
+            'exec',
+            'sandbox',
+            '--',
+            'cmd.exe',
+            '/c',
+            'if',
+            'not',
+            'exist',
+            SANDBOX_WORK_AREA,
+            'mkdir',
+            SANDBOX_WORK_AREA,
+          ],
+          programToken: winappProgramToken(winapp,),
+        },),
+      ];
+    }
     if (operation.kind === 'exec') {
       /**
        Command words after the `--` separator.

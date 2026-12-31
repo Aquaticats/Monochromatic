@@ -160,6 +160,8 @@ Commands and copies only travel the connection,
 never opening one themselves.
 The `windows-sandbox` backend makes one sandbox at a time on the Windows host:
 `create` starts it under an identity mvm chose through a temporary scheduled task in the signed-in session,
+and makes the folder `C:\WinApp\work` in it,
+where every command starts;
 `exec`,
 `push` and `pull` name that identity with `--expect-sandbox`,
 and `destroy` ends exactly the sandbox the note names.

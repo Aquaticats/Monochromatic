@@ -55,6 +55,12 @@ const state = process.env
 const SILENT_HOLD_MS = 86_400_000;
 
 /**
+ Exit status `winapp` gave on 2026-12-31 for a command whose start folder did not
+ exist in the sandbox.
+ */
+const WINAPP_REFUSED_STATUS = 70;
+
+/**
  Longest command line Windows accepts, in characters: a longer PowerShell
  encoded command broke the kept connection in the real run of 2026-12-25, so
  the stand-in refuses one the same way.
@@ -1373,8 +1379,8 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
       stdout: JSON.stringify({ Stopped: true, },),
     },);
   }
-  if ((kind === 'exec') || (kind === 'push')
-    || (kind === 'pull')) {
+  if ((kind === 'make-work-area') || (kind === 'exec')
+    || (kind === 'push') || (kind === 'pull')) {
     /**
      Log file naming every winapp call.
      */
@@ -1398,6 +1404,40 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
         taskName,
       },)}\n`,
     );
+    /**
+     Folder in which the stand-in keeps guest files. It stands for the work area,
+     which a fresh sandbox does not have.
+     */
+    const guestRoot = join(
+      state,
+      alias,
+      'guest',
+    );
+    if (kind === 'make-work-area') {
+      await mkdir(
+        guestRoot,
+        { recursive: true, },
+      );
+      return await finish({
+        status: 0,
+        stderr: '',
+        stdout: '',
+      },);
+    }
+    /**
+     Names of what stands in this host's state folder.
+     */
+    const standing = await readdir(join(
+      state,
+      alias,
+    ),);
+    if ((kind === 'exec') && (!standing.includes('guest',))) {
+      return await finish({
+        status: WINAPP_REFUSED_STATUS,
+        stderr: String.raw`The working directory 'C:\WinApp\work' does not exist inside Windows Sandbox.`,
+        stdout: '',
+      },);
+    }
     if (kind === 'exec') {
       return await finish({
         status: world.execStatus ?? 0,
@@ -1415,14 +1455,6 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
           ),
       },);
     }
-    /**
-     Folder in which the stand-in keeps guest files.
-     */
-    const guestRoot = join(
-      state,
-      alias,
-      'guest',
-    );
     /**
      Guest path the operation names.
      */
