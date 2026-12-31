@@ -88,9 +88,9 @@ export global FolderLayout {
     in-out property <length> scroll-y: 0px;
 }
 
-// Folder picker: the rail on the left (48 px wide, scrolls on its own) and the wrapped names on the right. Neither
-// column draws a scrollbar (D22, D125). Names wrap in one flow; heading rows span the full width so each cell starts on a
-// new line.
+// Folder picker: the rail on the left (48 px wide, follows the letters in the names view, D206) and the wrapped names
+// on the right. Neither column draws a scrollbar (D22, D125). Names wrap in one flow; heading rows span the full width so
+// each cell starts on a new line.
 export component FolderPickerPane inherits Rectangle {
     // Rail cells in rail order, one 48 px target each.
     in property <[FolderRailCell]> cells;
