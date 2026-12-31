@@ -39,6 +39,10 @@ including the same test binary started again,
 inherits the test's home and creates none of its own.
 A process started with `--list` creates no folder.
 A killed process leaves only its fresh folder.
+A quick check names each library,
+program and file of `tests/` that lacks the line in a package that depends on this crate
+(`package/monorepo-task/core-exec/src/rust-test-files-take-the-empty-home.ts`).
+
 A process that can get no empty home says why and ends with status 97 before its tests,
 so no test ever runs in the real home by accident.
 A child made by `fork` leaves the folder to its parent.
