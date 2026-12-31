@@ -135,14 +135,17 @@ class Prop<T>(
     // ```
     private var stored: T by mutableStateOf(initial)
 
-    // What: `private var binding: (() -> T)? = null` holds the recomputing expression, or null when the value is stored.
-    // Why: a binding reruns whenever a property it reads changes.
+    // What: `private var binding: (() -> T)? by mutableStateOf(null)` holds the recomputing expression, or null when the value is stored.
+    // Why: a binding reruns whenever a property it reads changes, and storing the binding in Compose state makes a
+    // later `set` or `bind` redraw readers that had only read a constant binding.
+    // Gotcha: a plain `var` here would leave readers of `prop: true` unsubscribed until someone wrote the property,
+    // so an assignment to it would keep drawing the old value.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // private binding?: () => T;
+    // private binding = mutableStateOf<(() => T) | undefined>(undefined);
     // ```
-    private var binding: (() -> T)? = null
+    private var binding: (() -> T)? by mutableStateOf<(() -> T)?>(null)
 
     // What: `var value: T` reads the binding or the stored value, and writing it clears the binding.
     // Why: generated expressions read `prop.value`; writing a property in a callback stores the new value.
