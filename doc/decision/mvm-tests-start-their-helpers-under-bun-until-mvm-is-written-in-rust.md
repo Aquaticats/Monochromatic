@@ -43,7 +43,12 @@ the owner made it looser still:
 > "Wrong" -> "Has to be wrong".
 > "Uncertain if good" -> not a concern.
 
-A thing that has seen little use is therefore no reason to call mvm unstable;
+And a few minutes after that:
+
+> I'm now also excluding perf issues from "wrong".
+
+A thing that has seen little use is therefore no reason to call mvm unstable,
+and neither is a slow one;
 only something that is certainly wrong is.
 
 So no count of runs,
