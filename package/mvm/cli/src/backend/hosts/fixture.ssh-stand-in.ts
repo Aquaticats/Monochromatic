@@ -353,6 +353,7 @@ type AliasWorld = {
   readonly startFails?: string;
   readonly tasksLeftOnCutOff?: boolean;
   readonly taskHostCallBroke?: boolean;
+  readonly taskHostCallBrokeKind?: string;
   readonly taskNeverWritesIdentity?: boolean;
   readonly taskNeverWritesStatus?: boolean;
   readonly taskPid?: number;
@@ -602,6 +603,7 @@ async function readWorld({
       ...((typeof parsed.startFails) === 'string' ? { startFails: parsed.startFails, } : {}),
       ...(parsed.tasksLeftOnCutOff === true ? { tasksLeftOnCutOff: true, } : {}),
       ...(parsed.taskHostCallBroke === true ? { taskHostCallBroke: true, } : {}),
+      ...((typeof parsed.taskHostCallBrokeKind) === 'string' ? { taskHostCallBrokeKind: parsed.taskHostCallBrokeKind, } : {}),
       ...(parsed.taskNeverWritesIdentity === true ? { taskNeverWritesIdentity: true, } : {}),
       ...(parsed.taskNeverWritesStatus === true ? { taskNeverWritesStatus: true, } : {}),
       ...((typeof parsed.taskPid) === 'number' ? { taskPid: parsed.taskPid, } : {}),
@@ -1261,7 +1263,7 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
    Wait bound the task script names, zero when it names none.
    */
   const boundMs = numberAfter({
-    marker: ' = (Get-Date).AddMilliseconds(',
+    marker: '$mvmDeadline = (Get-Date).AddMilliseconds(',
     text: script,
   },);
   if (world.taskProcessDied === true) {
@@ -1310,7 +1312,9 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
       stdout: 'TASK_TIMEOUT\n',
     };
   }
-  if (world.taskHostCallBroke === true) {
+  if ((world.taskHostCallBroke === true)
+    && ((world.taskHostCallBrokeKind === undefined)
+      || (world.taskHostCallBrokeKind === kind))) {
     if (kind !== 'start') {
       await writeFile(
         join(
@@ -1361,7 +1365,7 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
     return {
       status: 0,
       stderr: '',
-      stdout: '',
+      stdout: 'HOST_CALL_BROKE\n',
     };
   }
   if ((world.taskNeverWritesStatus === true)
@@ -5393,13 +5397,25 @@ async function runPowerShellScript({
      Temporary task name the request names.
      */
     const taskName = textOf(payload.taskName,);
+    /**
+     File holding the maker task's process number and start time.
+     */
     const makerFile = join(
       folder,
       'maker.json',
     );
+    /**
+     Process number read from the maker file.
+     */
     let makerPid = 0;
+    /**
+     Start time read from the maker file.
+     */
     let makerStartTime = '';
     try {
+      /**
+       Parsed maker file value.
+       */
       const parsed: unknown = JSON.parse(await readFile(
         makerFile,
         'utf8',
@@ -5417,6 +5433,9 @@ async function runPowerShellScript({
       makerFile,
       { force: true, },
     );
+    /**
+     Alias of the host whose maker stopped.
+     */
     const makerAlias = process.env
       .MVM_FAKE_HOST_ALIAS
       ?? '';
@@ -7276,8 +7295,8 @@ async function main(): Promise<number> {
       home,
       script,
     },);
-    if ((world.taskHostCallBroke === true)
-      && script.includes('# mvm-sandbox-request ',)) {
+    if (result.stdout
+      .includes('HOST_CALL_BROKE',)) {
       await writeMessage({
         message: 'client_loop: send disconnect: Broken pipe',
         messagesFile: parsed.messagesFile,

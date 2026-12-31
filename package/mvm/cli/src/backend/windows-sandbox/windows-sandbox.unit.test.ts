@@ -813,7 +813,6 @@ await describe({
           const script = registerAndWaitScript({
             identityPath: String.raw`C:\ProgramData\mvm\sb-1\task-id.json`,
             scriptPath: String.raw`C:\ProgramData\mvm\sb-1\task.ps1`,
-            startMilliseconds: 50,
             statusPath: String.raw`C:\ProgramData\mvm\sb-1\status`,
             taskName: 'mvm-sbx-exec-died',
           },);
@@ -869,12 +868,11 @@ await describe({
           const script = registerAndWaitScript({
             identityPath: String.raw`C:\ProgramData\mvm\sb-1\task-id.json`,
             scriptPath: String.raw`C:\ProgramData\mvm\sb-1\task.ps1`,
-            startMilliseconds: 50,
             statusPath: String.raw`C:\ProgramData\mvm\sb-1\status`,
             taskName: 'mvm-sbx-exec-no-id',
           },);
           expect(script,).toContain('$mvmStartDeadline');
-          expect(script,).toContain('AddMilliseconds(50)');
+          expect(script,).toContain('AddMilliseconds(120000)');
         },);
       },
       timeout: 120_000,
@@ -889,6 +887,7 @@ await describe({
           world: {
             mode: 'ok',
             taskHostCallBroke: true,
+            taskHostCallBrokeKind: 'start',
             taskPid: 4_242,
             taskStartTime,
           },
@@ -950,6 +949,7 @@ await describe({
           world: {
             mode: 'ok',
             taskHostCallBroke: true,
+            taskHostCallBrokeKind: 'exec',
             taskPid: 4_242,
             taskStartTime,
           },
