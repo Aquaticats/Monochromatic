@@ -11,6 +11,7 @@
 /// The parser and its arguments.
 use clap::{
     Arg,
+    ArgAction,
     Command,
 };
 
@@ -48,36 +49,49 @@ pub(super) fn leaves_out_command() -> Command {
 
 /// What:
 /// The `catalog-specifiers` verb:
-/// judges manifest bytes from standard input against the workspace bytes the caller sends,
-/// and prints one JSON finding per line.
+/// `--which` names the paths whose snapshot bytes the check wants,
+/// and the plain call judges those framed bytes and prints one JSON finding per line.
 /// Why:
 /// The Git wrapper judges a commit snapshot rather than the folder's files,
-/// so the folder is named here and all content comes on standard input;
+/// so the folder is named here and all paths and content come on standard input;
 /// chromapm reads pnpm-workspace.yaml and its catalog,
 /// and the wrapper keeps none of that format.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function catalogSpecifiersCommand(): Command {
-///   return new Command('catalog-specifiers').requiredOption('--folder <FOLDER>').argument('[MANIFEST...]');
+///   return new Command('catalog-specifiers').requiredOption('--folder <FOLDER>').option('--which').option('--unfinished').option('--all-tracked <FILE>');
 /// }
 /// ```
 pub(super) fn catalog_specifiers_command() -> Command {
     return Command::new("catalog-specifiers")
-        .about("Check package.json dependency specifiers against the workspace catalog from bytes on standard input (read-only, offline)")
+        .about("Name the files the catalog-specifier check wants, or check package.json dependency specifiers from frames on standard input (read-only, offline)")
         .arg(
             Arg::new("folder")
                 .long("folder")
                 .required(true)
                 .value_name("FOLDER")
-                .help("The workspace root the manifest paths are relative to; none of its files are read"),
+                .help("The workspace root the relative paths are named from; none of its files are read"),
         )
         .arg(
-            Arg::new("manifest")
-                .value_name("MANIFEST")
-                .num_args(0..)
-                .value_parser(clap::builder::ValueParser::os_string())
-                .help("A candidate path to judge, in the order standard input gives its bytes: one workspace presence byte (0 absent, 1 followed by a big-endian u64 length and bytes), then for each manifest a big-endian u64 length and its bytes. Each finding prints as one JSON line with kind, path, pathBytes, section, name, specifier, detail, catalog, overridden and message"),
+            Arg::new("which")
+                .long("which")
+                .action(ArgAction::SetTrue)
+                .help("Read NUL-ended changed paths on standard input and print the NUL-ended paths whose content the check wants"),
+        )
+        .arg(
+            Arg::new("unfinished")
+                .long("unfinished")
+                .action(ArgAction::SetTrue)
+                .requires("which")
+                .help("The changed paths are one step of a commit that is not whole: judge spelling only and want no workspace file"),
+        )
+        .arg(
+            Arg::new("all-tracked")
+                .long("all-tracked")
+                .value_name("FILE")
+                .requires("which")
+                .help("A file of NUL-ended tracked paths, given on the second call when the workspace file changed"),
         );
 }
 
