@@ -30,7 +30,7 @@ fn atom(
     return [&size.to_be_bytes()[..], tag, body].concat();
 }
 
-fn words(
+pub(super) fn words(
     tag: &[u8; 4],
     numbers: &[u32],
 ) -> Vec<u8> {
@@ -58,7 +58,7 @@ fn find<'a>(
 /// The archived tracks share a movie clock,
 /// channel count and sample rate.
 /// Rebuild the sample table and its one chunk after replacing the packet bytes.
-fn movie(
+pub(super) fn movie(
     entry: Vec<u8>,
     times: Vec<u8>,
     sizes: Vec<u8>,
@@ -102,7 +102,7 @@ fn movie(
 /// A version-one sound description adds four big-endian words to the
 /// ordinary version-zero sound fields.
 /// Keep the codec's original byte order.
-fn sound(
+pub(super) fn sound(
     kind: &[u8; 4],
     extra: Option<[u32; 4]>,
     properties: &[u8],
@@ -176,8 +176,10 @@ fn mpeg(quicktime: bool) -> Vec<u8> {
     } else {
         // MPEG-4 ES descriptor, object type 0x6b, audio stream type 5.
         // Buffer size and both bit-rate hints are optional.
-        let mut data = vec![0, 0, 0, 0, 3, 18, 0, 1, 0, 4, 13, 0x6b, 0x15];
+        let mut data = vec![0, 0, 0, 0, 3, 21, 0, 1, 0, 4, 13, 0x6b, 0x15];
         data.extend([0; 11]);
+        // Predefined ISO synchronization-layer configuration, as in FFmpeg.
+        data.extend([6, 1, 2]);
         sound(b"mp4a", None, &atom(b"esds", &data))
     };
     return movie(

@@ -116,3 +116,51 @@ fn inconsistent_pcm_depth_flac_configuration_and_nonfinite_samples_are_rejected(
         assert_eq!(original.position(), 0);
     }
 }
+
+/// An MPEG-2.5 stream where the bit reservoir reaches farther back than
+/// the customary 80 ms of decoder history.
+/// Reuse the original MP3 frames.
+#[test]
+fn low_bitrate_mp3_seeks_recover_bytes_before_the_synthesis_history() {
+    const SOURCE: &[u8] = include_bytes!("../../../music-player/desktop-app/fixture/seek-8khz.mp3");
+    // ffprobe n9.1 reports 72-byte mono frames at byte 261, 576 samples
+    // each with 576 samples of delay and 239 samples of end padding.
+    const RATE: u32 = 8_000;
+    const SIZE: u32 = 72;
+    const DELTA: u32 = 576;
+    let media = &SOURCE[261..];
+    let count = media.len() as u32 / SIZE;
+    let frames = count * DELTA - DELTA - 239;
+    let mut entry = fixture::sound(b".mp3", Some([DELTA, 0, 0, 2]), &[]);
+    entry[24..26].copy_from_slice(&1_u16.to_be_bytes());
+    entry[32..36].copy_from_slice(&(RATE << 16).to_be_bytes());
+    let mut bytes = fixture::movie(
+        entry,
+        fixture::words(b"stts", &[0, 1, count, DELTA]),
+        fixture::words(b"stsz", &[0, SIZE, count]),
+        media,
+        DELTA,
+    );
+    // Use a movie tick of one audio frame to avoid rounding the edit.
+    for (kind, offset, value) in [
+        (b"mvhd", 16, RATE),
+        (b"mvhd", 20, frames),
+        (b"tkhd", 24, frames),
+        (b"mdhd", 16, RATE),
+        (b"elst", 12, frames),
+    ] {
+        let at = bytes.windows(kind.len()).position(|tag| return tag == kind).expect("fixture field") + offset;
+        bytes[at..at+size_of::<u32>()].copy_from_slice(&value.to_be_bytes());
+    }
+    let expected = drain(&mut open(SOURCE, Access::Complete));
+    assert_eq!(expected.len(), frames as usize);
+    for access in [Access::Complete, Access::Held] {
+        let mut stream = open(&bytes, access);
+        assert!(drain(&mut stream) == expected);
+        for at in [frames/2, frames-1, RATE, frames/4, 1] {
+            stream.seek_seconds(f64::from(at) / f64::from(RATE)).expect("seek");
+            let actual = drain(&mut stream);
+            assert!(actual == expected[at as usize..], "sample mismatch after seek to {at}");
+        }
+    }
+}
