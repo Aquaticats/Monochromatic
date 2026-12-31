@@ -160,7 +160,8 @@ await describe({
         expect(run.status,).toBe(0,);
         expect(run.stdout,).not
           .toContain(GOES_ON,);
-        expect(sudoCallsOf(await standInCalls(fixture,),),).toContainEqual(INSTALL_FIREFOX,);
+        const sudoCalls = sudoCallsOf(await standInCalls(fixture,),);
+        expect(sudoCalls,).toContainEqual(INSTALL_FIREFOX,);
         const askedAt = await recordedCalls({
           fixture,
           name: MOZILLA_LIST_ASKED_AT_FILE,
@@ -187,7 +188,8 @@ await describe({
           name: MOZILLA_LIST_ASKED_AT_FILE,
         },);
         expect(askedAt.length,).toBe(SHORT_RETRY_ATTEMPTS,);
-        expect(sudoCallsOf(await standInCalls(fixture,),),).not
+        const sudoCalls = sudoCallsOf(await standInCalls(fixture,),);
+        expect(sudoCalls,).not
           .toContainEqual(INSTALL_FIREFOX,);
       },
     },),

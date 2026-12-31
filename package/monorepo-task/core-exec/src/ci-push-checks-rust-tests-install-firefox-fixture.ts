@@ -16,7 +16,6 @@ import {
 } from 'node:path';
 import { pathToFileURL, } from 'node:url';
 
-import type { AptSourceUpdateRetryOptions, } from './apt-get-update-of-one-package-source-with-growing-pauses.ts';
 import {
   FAKE_RECORD_DIRECTORY_VARIABLE,
 } from './github-actions-step-fixture-fake-tools.ts';
@@ -27,6 +26,7 @@ import {
   type StepRun,
 } from './github-actions-step-fixture.ts';
 import {
+  type AptSourceUpdateRetryOptions,
   FIREFOX_APT_SOURCE_PATH,
   FIREFOX_SIGNING_KEY_FINGERPRINT,
   FIREFOX_SIGNING_KEY_URL,
@@ -63,7 +63,7 @@ export const MOZILLA_LIST_ASKED_AT_FILE = 'mozilla-list-asked-at.jsonl';
 /**
  The APT option that names Mozilla's source as the only one to read.
  */
-export const MOZILLA_LIST_OPTION = `Dir::Etc::sourcelist=${FIREFOX_APT_SOURCE_PATH}`;
+export const MOZILLA_LIST_OPTION: string = `Dir::Etc::sourcelist=${FIREFOX_APT_SOURCE_PATH}`;
 
 /**
  What APT says when Mozilla's server is taking a release in, without the sizes of the day.
@@ -122,17 +122,29 @@ if (args.includes('update') && args.includes('${MOZILLA_LIST_OPTION}')) {
 `;
 
 /**
+ Address of the module that runs a step and ends it with its status.
+ */
+const STEP_SUPPORT_MODULE = pathToFileURL(join(
+  import.meta.dirname,
+  'github-actions-step-support.ts',
+),)
+  .href;
+
+/**
+ Address of the module that installs Firefox.
+ */
+const INSTALL_FIREFOX_MODULE = pathToFileURL(join(
+  import.meta.dirname,
+  'ci-push-checks-rust-tests-install-firefox.ts',
+),)
+  .href;
+
+/**
  The program that installs Firefox as the prepare-runner step does, with pauses of the case's choice.
  */
 const INSTALL_DRIVER = `
-import { runStep } from ${JSON.stringify(pathToFileURL(join(
-  import.meta.dirname,
-  'github-actions-step-support.ts',
-),).href,)};
-import { installFirefoxWithoutStoppingOtherCrates } from ${JSON.stringify(pathToFileURL(join(
-  import.meta.dirname,
-  'ci-push-checks-rust-tests-install-firefox.ts',
-),).href,)};
+import { runStep } from ${JSON.stringify(STEP_SUPPORT_MODULE,)};
+import { installFirefoxWithoutStoppingOtherCrates } from ${JSON.stringify(INSTALL_FIREFOX_MODULE,)};
 await runStep(async function install() {
   await installFirefoxWithoutStoppingOtherCrates({ updateRetry: JSON.parse(process.env.UPDATE_RETRY) });
 });

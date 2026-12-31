@@ -37,6 +37,7 @@ export {
   FIREFOX_NEED,
   GIT_NEED_MARK,
 } from './ci-push-checks-rust-tests-runner-needs.data.ts';
+export type { AptSourceUpdateRetryOptions, } from './apt-get-update-of-one-package-source-with-growing-pauses.ts';
 export {
   FIREFOX_APT_REPOSITORY_URL,
   FIREFOX_APT_SOURCE_PATH,
