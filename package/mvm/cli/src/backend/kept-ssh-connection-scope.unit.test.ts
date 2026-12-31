@@ -136,5 +136,32 @@ await describe({
         },),).toEqual([],);
       },
     },),
+    it({
+      name: 'asks again after a no, so a user manager that was only busy gives scopes later',
+      fn: async () => {
+        await using folder = await usingTempDirectory({ prefix: 'mvm-scope-busy-', },);
+        const log = join(folder.path, 'calls',);
+        /**
+         File the stand-in leaves at its first call, which it refuses.
+         */
+        const asked = JSON.stringify(join(folder.path, 'asked',),);
+        const { path, } = await writeScopeMaker({
+          body: `[ -e ${asked} ] && exit 0
+: > ${asked}
+exit 1`,
+          folder: folder.path,
+          log,
+        },);
+        /**
+         The same question each time, as calls of one process ask it.
+         */
+        const question = {
+          environment: { PATH: path, },
+          unitPrefix: 'mvm-host-ssh',
+        };
+        expect(await ownScopeWords(question,),).toEqual([],);
+        expect(await ownScopeWords(question,),).toContain('--scope',);
+      },
+    },),
   ],
 },);
