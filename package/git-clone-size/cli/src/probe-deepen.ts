@@ -48,6 +48,11 @@ const MIN_BIAS_FACTOR = 0.25;
  @param clonePath - bare shallow clone directory
  
  @returns commit count, or {@link NO_REV_LIST} when git failed or printed nothing
+ 
+ @example
+ ```ts
+ const count = await countCommits({ clonePath: shallow.clonePath });
+ ```
  */
 export async function countCommits(
   { clonePath, }: { readonly clonePath: string; },

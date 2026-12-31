@@ -42,8 +42,8 @@ export type ChurnResult = {
 /**
  Commit count via a `--filter=tree:0` partial clone (commits only, no trees or
  blobs), then `git rev-list --count --all`. Returns {@link NO_TREE0} when the server
- lacks partial-clone support, so the orchestrator falls back to deepen or host
- API rather than refusing.
+ lacks partial-clone support or the listing has no usable count, so the
+ orchestrator falls back to deepen or host API rather than refusing.
  
  @param url - remote clone URL
  
@@ -51,7 +51,8 @@ export type ChurnResult = {
  
  @param signal - abort signal enforcing the wall-clock budget
  
- @returns commit count, or {@link NO_TREE0} when the filtered clone is unsupported
+ @returns commit count, or {@link NO_TREE0} when the filtered clone is
+   unsupported or the listing has no usable count
  
  @example
  ```ts
@@ -138,6 +139,11 @@ export async function partialCommitCount(
  
  @returns number of object lines carrying a path, or {@link NO_REV_LIST} when
    git failed or printed nothing
+ 
+ @example
+ ```ts
+ const count = await countPathObjects({ clonePath: blobless.clonePath });
+ ```
  */
 export async function countPathObjects(
   { clonePath, }: { readonly clonePath: string; },
@@ -167,7 +173,8 @@ export async function countPathObjects(
  Churn probe via a `--filter=blob:none` partial clone (commits + trees, no blob
  content). Counts distinct historical path-bearing objects against tip file
  count. Blob sizes stay unknown without download, so callers combine this with
- the tip size. Returns {@link NO_CHURN} when blobless cloning is unsupported.
+ the tip size. Returns {@link NO_CHURN} when blobless cloning is unsupported or
+ its path-object listing has no usable count.
  
  @param url - remote clone URL
  
