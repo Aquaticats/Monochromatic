@@ -31,48 +31,38 @@ in `doc/troubleshooting/` and in the lane evidence files `doc/handover/cli-git-*
 The append-only log that preceded this page ends at commit `e10b8186bc`;
 `git show e10b8186bc:doc/handover/cli-git-rust-implementation.md` prints it.
 
-## Current state at 2026-12-30T18:06:36-05:00
+## Current state at 2026-12-31T05:21:00-05:00
 
 - Git wrapper.
-  Release `0.6.1-alpha.153` is installed for the account since 2026-12-30 04:34:58;
-  root keeps `0.6.1-alpha.152`,
-  because nothing root's code reaches has changed;
+  Release `0.6.1-alpha.154` is installed for the account;
+  root keeps `0.6.1-alpha.152`.
+  Root's part changed on `main` since then,
+  so the version after 154 needs one touch of the owner's key;
   `//package/git-policy/cli:native.release.root-part` answers that question for two versions
   ([the owner's answer and the measurement][owner-answer-153]).
-  Its ZFS suite and its release check are green.
-  A rehearsal of a release runs both long checks since 2026-12-29 21:43,
-  and its wait names how each ended.
   The drop-in of [the silent journal's page][silent-journal],
   section "Mount /var/log before the flush",
-  is installed too and works from the next boot on.
+  works from the next boot on.
 - Release rule (WNR):
   only an alpha for a critical bug or speed fix goes out without the owner;
   every other release waits for the owner's yes.
-- `cargo-shadow` `0.1.5-alpha.73` is out and installed on 2026-12-29;
-  its cleanup also clears old build intermediates inside a checkout by their age.
-- For the checks:
-  a try on a rented machine runs the second test package too,
-  adds the tests of changed Rust source files,
-  checks every changed Rust package's format and Clippy,
-  and runs the controls that ask for Btrfs on a Btrfs folder;
-  tests that took a minute take seconds,
-  and the Git packages of the push checks come from a cache.
-- Every ZFS guest test that had no program to start it has one now:
-  the workflow runs the joined modules,
-  and its restart job runs the two that need a restart.
-  The four live tests of a worktree removal run there too,
-  built in a job of their own.
-  Both fuzz tasks of `cli.fuzz` were green in the nightly run of 2026-12-29
-  ([52520269677](https://github.com/Aquaticats/Monochromatic/actions/runs/52520269677)).
-- `mvm`.
-  `auto` is the combined provider of this computer,
-  Beam,
-  Google Cloud and Amazon.
-  The dev-tools images are on `main` ([the plan][dev-tools-plan]).
-  Google Cloud holds its first image since 2026-12-23;
-  no Beam template has reached 24 hours yet.
+- `cargo-shadow` `0.1.5-alpha.74`,
+  `search-shadow` `0.2.3-alpha.19`,
+  `chromapm` `0.3.0-alpha.20` and the scanner `forbidden-strings` 0.8.0 are installed.
+- A branch goes to `main` with one command,
+  `package/monorepo-task/core-exec/src/land-a-branch-on-main.ts`:
+  it merges `main`,
+  runs the quick checks and the checks it is given,
+  merges into `main` and waits until `origin/main` holds the branch.
+- `mvm` goes on as before in its early stage
+  ([the owner's answer](../decision/mvm-continues-as-before-in-its-early-stage.md)).
+  Its test helpers start under Bun until `mvm` is written in Rust
+  ([the owner's answer](../decision/mvm-tests-start-their-helpers-under-bun-until-mvm-is-written-in-rust.md)).
+  Before that work starts,
+  the owner is asked what "more stable" has to mean.
+- Programs outside the VPN reach the house over IPv6 since 2026-12-31 05:13
+  ([the decision and what was measured](../decision/programs-outside-the-vpn-reach-the-home-network-over-ipv6.md)).
 - Pi.
-  The stale-context crash fix is live;
   Vercel Token Pass is installed,
   and the owner adds its key with `/login vercel-token-pass`.
   [DeepSeek writes and Sonnet reviews][writing-models].
@@ -82,8 +72,6 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   7191,
   7243 and 6556 have not been met since their repair;
   6996 was met again on 2026-12-24.
-  The owner's four answers of 2026-12-24 stand in [their record][owner-answers-2026-12-24],
-  and the answers of 2026-12-29 stand in [their record][owner-answers-2026-12-29].
 - Filings ready for review:
   `ivpn/desktop-app#719` with pull request `#720`,
   and `evilsocket/opensnitch#1727` with pull request `#1728`.
@@ -95,7 +83,6 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Open work
 
 Task numbers are the session's task list.
-The items of the wrapper's releases hold the state of 2026-12-30T18:06:36-05:00.
 
 ### With authors
 
@@ -106,84 +93,55 @@ and goes to `main` without a whole GitHub run first
 the run of `main` is the whole test.
 A change of ZFS code gets one run of the ZFS suite before.
 
+- Every test file gets an empty home
+  ([decision](../decision/every-test-gets-an-empty-home-by-default.md),
+  [issue 7374](https://github.com/Aquaticats/Monochromatic/issues/7374),
+  task 470).
+  `mvm` has it on `main`:
+  281 test files are green with it,
+  and a test names each file that loads something of the package before the harness.
+  The Rust tests of `chromapm` are next,
+  on the branch `feat/chromapm-cli-every-rust-test-starts-with-an-empty-home`;
+  then `cargo-shadow`,
+  `pnpm-shadow`,
+  `search-shadow` and the Git wrapper.
+- The tests of `mvm` run once a night with their helpers under Node too (task 542),
+  on the branch `feat/monorepo-task-core-exec-the-mvm-suite-under-node-every-night`.
+  Before it lands it takes over the new names of the program that chooses the push checks.
+- A command in a Windows Sandbox runs to its end however long it takes (task 537),
+  on the branch `fix/mvm-cli-a-long-command-in-a-windows-sandbox-runs-to-its-end`.
+  On the real computer a command of 200 seconds ended with its own exit code on 2026-12-31.
+  Quicker commands in a running sandbox come after it (task 539).
+- PowerShell scripts for Hyper-V go over standard input,
+  because a command line there holds 8,191 characters,
+  on the branch `fix/mvm-cli-hyper-v-scripts-go-over-standard-input`.
+- The slowest test file of `mvm`,
+  `run-commit.unit.test.ts`,
+  gets shorter,
+  on the branch `test/mvm-cli-the-run-commit-tests-end-in-half-their-time`.
 - A new worktree is made faster (task 114,
   [the steps of real adds][add-seconds]).
   65 real adds with `0.6.1-alpha.153` until 2026-12-30 12:47 took a median of 3.9 seconds,
-  between 3.2 and 5.4;
-  42 adds with `0.6.1-alpha.152` took a median of 6.1.
-  The relink already runs after the answer in every one of them.
-- On `main` and waiting for version 154 of the wrapper,
-  which goes out after the owner's yes:
-  a notice about a saved merge whose branch is gone is told once and removed (`0b12eaa4a80`);
-  the compiled rules stay ready in the repository;
-  what cut-off worktree adds left behind goes by itself,
-  and `doctor` only counts missing folders about which nobody can do anything (`49459e685a4`);
-  the service clears once a day what the services of removed worktrees left (`67dff12e4c3`);
-  what the reading of the whole version found is mended (`c71ca592bf1`,
-  its run of `main` is green).
-  The rehearsal of 2026-12-30 was green in its release check;
-  one ZFS guest test was red,
-  because it looked once at a process entry the manager had not cleared yet.
-  The test waits for that now,
-  and starts its holders so that they are in place when it looks (`cbc3a460ec1`,
-  ten green rounds before,
-  its run of `main` is green).
-  Root keeps `0.6.1-alpha.152`:
-  nothing of our own code that root runs has changed.
-  Run `//package/git-policy/cli:native.release.root-part` for the commit that is released.
-  It leaves the versions of outside libraries out since `8aaf15e99b7`.
-- The nightly update of the Cargo locks gave up every new version over one crate it refused
-  ([issue 7335](https://github.com/Aquaticats/Monochromatic/issues/7335)).
-  Since `7ce0bce7a21` it holds back only the crate that brought the refused one in;
-  the 32 versions that had waited are on `main` since `ccf04364e32`.
-  It reaches the nightly run with the next release of `cargo-shadow`,
-  for which the owner is asked.
-- The nightly push checks of 2026-12-30
-  ([52743770875](https://github.com/Aquaticats/Monochromatic/actions/runs/52743770875)) were red for reasons the runs of `main` do not show,
-  because some checks run only at night.
-  The repairs are on `main`:
-  the editor's guard checks (`8c69c8e93c9`),
-  the Wayland image (`4ebac5ba9e0`),
-  the Windows image of the player (`c2a58f4c255`) and the stop test (`97d7eb0f9a1`).
-  The macOS check of the semantic bridge got no machine from GitHub in 43 minutes and was cancelled.
-  The next nightly run shows whether they stay green.
-- Container images that call `podman build` themselves stop when one CachyOS mirror lacks a file.
-  Those of the mutation tests,
-  `search-shadow`,
-  the terminal recorder,
-  the repository linter and the player's tools are built through the shared builder on `main`,
-  and those of the Git wrapper try another mirror by the same means (`c709dacdf45`).
-  `package/agent-wall` is named in [issue 7375](https://github.com/Aquaticats/Monochromatic/issues/7375),
-  with a second way its image turned `main` red on 2026-12-30.
-- The nightly `CodeQL` run of 2026-12-30 was cut off at 90 minutes in its Rust part;
-  the limit is 140 minutes since `ab5d5cd6f77`.
-  The next nightly run shows whether that is enough.
+  between 3.2 and 5.4.
+  Each further step known gains at most 0.2 seconds.
+- The nightly update holds back only the crate that brought a refused one in
+  ([issue 7335](https://github.com/Aquaticats/Monochromatic/issues/7335),
+  task 476).
+  The issue closes after one good night.
+- The nightly push checks run some checks that no run of `main` shows.
+  The run of 2026-12-30 was red
+  ([52743770875](https://github.com/Aquaticats/Monochromatic/actions/runs/52743770875)),
+  and its repairs are on `main`;
+  the next nightly run shows whether they hold.
+  The same goes for the longer limit of the nightly `CodeQL` run.
+- `package/agent-wall` calls `podman build` itself and stops when one mirror lacks a file
+  ([issue 7375](https://github.com/Aquaticats/Monochromatic/issues/7375)).
 - [Issue 7372](https://github.com/Aquaticats/Monochromatic/issues/7372):
   two README recordings do not replay yet,
   `watch-updates-and-warns` of `file-enforcer/cli`,
-  which needs file watches in containers again,
+  which can be tried again since the number of file watches is back to normal,
   and one of `secret-store/cli`,
   whose build finds no crate `age` without a network.
-- `forbidden-strings --all` respects a `.gitignore` outside a repository since `004508521486`;
-  [issue 7198](https://github.com/Aquaticats/Monochromatic/issues/7198) closes when a released scanner with it is in use.
-  Issues 7295,
-  225 and 222 wait for the same release.
-  What changed since 0.7.0 stands in `package/forbidden-strings/cli/CHANGELOG.md`;
-  the version would be 0.8.0,
-  because five forms of rule files are refused now.
-  The dry run of its release was green on 2026-12-30,
-  and the owner is asked.
-  A test turns red since `ed4e96f873d` when a scan takes about twice as long
-  ([issue 228](https://github.com/Aquaticats/Monochromatic/issues/228)).
-- The tests of the music player on Windows and macOS runners use the locked `cargo-nextest` since `dcae60db0c3`.
-  Its Flatpak job got the same change and shows it at the next release of the player.
-- [What TypeScript unit tests write into the home of whoever runs them](../audit/which-unit-tests-write-into-the-home-of-their-runner-2026-12-30.md) is measured:
-  an empty home at a short path breaks three of 2,779 files.
-  [The wrapper's Rust tests](../audit/which-rust-tests-of-the-git-program-write-into-the-home-of-their-runner-2026-12-30.md)
-  are measured too:
-  one of 16,459 fails with an empty home.
-  The change waits for the discussion of
-  [issue 7374](https://github.com/Aquaticats/Monochromatic/issues/7374).
 - The screen reader test of the nested session once missed the title of a dialog;
   the cause is not known
   ([what is ruled out](../troubleshooting/gtk4-dialog-screen-reader-test-once-missed-the-title.md)).
@@ -196,28 +154,8 @@ A change of ZFS code gets one run of the ZFS suite before.
 
 ### For the owner, asked when the owner is there
 
-- Whether version 154 of the wrapper is released and installed for the account.
-- Whether the scanner `forbidden-strings` is released as 0.8.0.
-- Whether Pi sessions still get the limits planned in August
-  ([issue 470](https://github.com/Aquaticats/Monochromatic/issues/470)).
-- Whether `cargo-shadow` is released and installed with the repaired updater;
-  until then no Rust library moves in the nightly update.
-  Asked on 2026-12-30 from 08:43 to 10:43 and,
-  with the three others,
-  from 12:48 to 14:48,
-  both times without an answer.
-- Whether the number of file watches for containers is set back to normal.
-- Whether version 0.2.0 of the library `sqlstate` is allowed,
-  although it names another source than before.
-  Only `jsonschema` 0.68.0 waits for it.
-  These four stand in [the questions with what was checked][owner-questions].
-- How tests get a home of their own by default,
-  so that none reaches real state or another test's
-  ([issue 7374](https://github.com/Aquaticats/Monochromatic/issues/7374)).
-  The owner said on 2026-12-30:
-  "Open a gh issue about this.
-  We'll discuss it further in the future."
-  Nothing of it is built before that.
+- The Apple developer account:
+  a timer asks again on 2027-01-31.
 
 ### Write rounds
 
@@ -242,6 +180,13 @@ Each repair is in the installed release and has not been seen at work yet:
   and an index lock whose writer was killed half way goes on proof (task 322);
 - a killed removal finishes after a reboot (task 321);
 - a mounted worktree is never called unmounted (task 343).
+
+Issues 7376,
+7377 and 6443 are repaired on `main` and wait for the release after 154.
+Issues 7198,
+7295,
+225,
+222 and 228 wait for a use of the scanner 0.8.0.
 
 ### `mvm`
 
@@ -399,9 +344,7 @@ Each is the owner's and stays in force until the owner changes it.
 [deployed-git]: ../runbook/zfs-checkout-migration-and-boot-setup.md#git-alpha106-after-the-reboot
 [judgment]: ../decision/wrapper-merges-and-publishes-do-not-wait-for-reviews-or-mutation-runs.md
 [alpha-checks]: ../decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md
-[owner-answers-2026-12-24]: ../decision/owner-answers-of-2026-12-24-on-the-file-index-containers-test-builds-and-the-report-to-git.md
 [owner-answer-153]: ../decision/owner-answer-of-2026-12-30-on-version-153-and-the-part-that-runs-as-root.md
-[owner-answers-2026-12-29]: ../decision/owner-answers-of-2026-12-29-on-two-releases-three-issues-and-the-backup-of-branches.md
 [add-seconds]: ../planning/where-the-seconds-of-an-ordinary-worktree-add-go-2026-12-29.md
 [buildah]: ../troubleshooting/buildah-context-overlay-keeps-a-zfs-worktree-busy.md
 [aws-plan]: ../planning/mvm-aws-backend-what-it-needs-and-what-the-owner-decides.md
