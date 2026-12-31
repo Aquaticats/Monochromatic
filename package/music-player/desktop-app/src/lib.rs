@@ -208,17 +208,6 @@ pub mod decode;
 mod read_ahead;
 
 /// What:
-///      `pub mod opus;` the Opus decode path (`src/opus.rs`).
-/// Why:
-///       Adapt the shared Rust decoder to the player's streaming `Source` interface.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as opus from "./opus";
-/// ```
-pub mod opus;
-
-/// What:
 ///      `#[cfg(all(target_os = "linux", not(feature = "alsa-fallback")))]` is a CONDITIONAL-COMPILATION attribute:
 ///           the item right below it is compiled into the program ONLY on a Linux build without the `alsa-fallback` feature,
 ///  and skipped entirely otherwise.

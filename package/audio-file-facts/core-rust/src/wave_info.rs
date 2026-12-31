@@ -37,7 +37,7 @@ pub(crate) fn collect_wave_tags(
     records: &mut Vec<TagRecord>,
 ) -> bool {
     let mut facts = AudioFileFacts::default();
-    let wave = walk_wave_chunks(source, &mut facts).unwrap_or(false);
+    let wave = walk_wave_chunks(source, 0, &mut facts).unwrap_or(false);
     records.append(&mut facts.tag_records);
     return source.seek(SeekFrom::Start(0)).is_ok() && wave;
 }
@@ -45,6 +45,7 @@ pub(crate) fn collect_wave_tags(
 /// Reads the first header and walks chunks until a broken length or the chunk bound ends it.
 fn walk_wave_chunks(
     source: &mut (impl Read + Seek + ?Sized),
+    origin: u64,
     facts: &mut AudioFileFacts,
 ) -> std::io::Result<bool> {
     let mut header = [0u8; 12];
@@ -101,7 +102,10 @@ fn walk_wave_chunks(
                 crate::id3v2::read(&mut std::io::Cursor::new(&body), facts)?;
             }
         }
-        if source.seek(SeekFrom::Start(next_offset)).is_err() {
+        let Some(absolute) = origin.checked_add(next_offset) else {
+            break;
+        };
+        if source.seek(SeekFrom::Start(absolute)).is_err() {
             break;
         }
         offset = next_offset;
@@ -114,8 +118,9 @@ pub(crate) fn read(
     mut source: impl Read + Seek,
     mut fields: AudioFileFacts,
 ) -> Option<AudioFileFacts> {
-    walk_wave_chunks(&mut source, &mut fields).ok()?;
-    source.rewind().ok()?;
+    let origin = source.stream_position().ok()?;
+    walk_wave_chunks(&mut source, origin, &mut fields).ok()?;
+    source.seek(SeekFrom::Start(origin)).ok()?;
     let wave = WaveReader::open(source).ok()?;
     let mut facts = AudioFileFacts {
         format_name: format_display_name("wave", None),

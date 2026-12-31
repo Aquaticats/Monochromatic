@@ -65,7 +65,7 @@ pub enum PlayerError {
         /// What:
         ///      Unnamed field `.0` of the `Io` variant:
         ///  a wrapped `std::io::Error` (siblings the other variants wrap:
-        ///  a `symphonia::core::errors::Error`,
+        ///  a `std::io::Error`,
         ///  an `opus::Error`,
         ///  an owned `String`).
         /// Why:
@@ -78,7 +78,7 @@ pub enum PlayerError {
         std::io::Error,
     ),
     /// What:
-    ///      `Decode(symphonia::core::errors::Error)` wraps a symphonia error.
+    ///      `Decode(std::io::Error)` wraps a decoder error.
     /// Why:
     ///       Probing/demuxing/decoding a container can fail.
     ///
@@ -89,7 +89,7 @@ pub enum PlayerError {
     Decode(
         /// What:
         ///      Unnamed field `.0` of the `Decode` variant:
-        ///  a wrapped `symphonia::core::errors::Error` (siblings the other variants wrap:
+        ///  a wrapped `std::io::Error` (siblings the other variants wrap:
         ///  a `std::io::Error`,
         ///  an `opus::Error`,
         ///  an owned `String`).
@@ -100,7 +100,7 @@ pub enum PlayerError {
         /// ```ts
         /// // the `cause: Error` payload of { kind: "decode" }
         /// ```
-        symphonia::core::errors::Error,
+        std::io::Error,
     ),
     /// What:
     ///      `Opus(opus::Error)` wraps a Opus error.
@@ -116,7 +116,7 @@ pub enum PlayerError {
         ///      Unnamed field `.0` of the `Opus` variant:
         ///  a wrapped `opus::Error` (siblings the other variants wrap:
         ///  a `std::io::Error`,
-        ///  a `symphonia::core::errors::Error`,
+        ///  a `std::io::Error`,
         ///  an owned `String`).
         /// Why:
         ///       Carries the real Opus packet-decode failure for `Display` and `?` propagation.
@@ -254,7 +254,7 @@ impl fmt::Display for PlayerError {
             // ```
             PlayerError::Io(e) => return write!(f, "i/o error: {e}"),
             // What:     `PlayerError::Decode(e) => write!(f, "decode error: {e}")`.
-            //           Same shape: bind the inner symphonia error `e`, write a
+            //           Same shape: bind the inner decoder error `e`, write a
             //           prefixed message.
             // Why:      Surface decode failures with their own detail.
             //
@@ -307,7 +307,7 @@ impl fmt::Display for PlayerError {
 ///           that want a generic error,
 /// and lets a chain walker (the `anyhow` startup report,
 /// a log of `Error::source` links) reach the wrapped `std::io::Error`,
-/// symphonia error or opus error instead of only the flattened `Display` line.
+/// decoder error or opus error instead of only the flattened `Display` line.
 /// Gotcha:
 ///    `Display` for the three wrapper variants also prints the wrapped error,
 /// so a chain printed in full shows that text twice:
@@ -388,49 +388,7 @@ impl From<std::io::Error> for PlayerError {
     }
 }
 
-/// What:
-///      `impl From<symphonia::core::errors::Error> for PlayerError { ... }` the
-///           `From` conversion for symphonia errors.
-/// Why:
-///       Enables `?` on symphonia calls to produce a `PlayerError`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // implicit rethrow of a decoder error
-/// ```
-impl From<symphonia::core::errors::Error> for PlayerError {
-    /// What:
-    ///      `fn from(e: symphonia::core::errors::Error) -> PlayerError` takes the symphonia error by value.
-    /// Why:
-    ///       Build the `Decode` variant.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// static from(e: Error): PlayerError { return { kind: "decode", cause: e }; }
-    /// ```
-    fn from(e: symphonia::core::errors::Error) -> PlayerError {
-        // What:     `PlayerError::Decode(e)` wraps into the `Decode` variant. Tail
-        //           expression -> return value.
-        // Why:      Return as our error.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return { kind: "decode", cause: e };
-        // ```
-        return PlayerError::Decode(e);
-    }
-}
-
-/// What:
-///      `impl From<opus::Error> for PlayerError { ... }` the `From` conversion
-///           for opus errors.
-/// Why:
-///       Enables `?` on opus calls to produce a `PlayerError`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // implicit rethrow of an opus error
-/// ```
+/// Preserve a packet-level Opus failure and its original cause.
 impl From<opus::Error> for PlayerError {
     /// What:
     ///      `fn from(e: opus::Error) -> PlayerError` takes the opus error by value.

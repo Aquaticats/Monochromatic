@@ -294,3 +294,29 @@ fn raw_values_become_text() {
 fn row_text(row: &FactRow) -> &str {
     return row.value.as_str();
 }
+
+/// Only a stream with a usable sample rate and a finite nonnegative
+/// duration can provide the length of a song in the queue.
+#[test]
+fn audio_duration_distinguishes_an_unknown_track_from_an_empty_song() {
+    let rate = 48_000;
+    let frames = 96_000;
+    let seconds = f64::from(frames) / f64::from(rate);
+    for (sample_rate, duration_secs, expected) in [
+        (Some(rate), Some(seconds), Some(seconds)),
+        (Some(rate), Some(0.0), Some(0.0)),
+        (Some(0), Some(seconds), None),
+        (None, Some(seconds), None),
+        (Some(rate), None, None),
+        (Some(rate), Some(-seconds), None),
+        (Some(rate), Some(f64::NAN), None),
+        (Some(rate), Some(f64::INFINITY), None),
+    ] {
+        let facts = AudioFileFacts {
+            sample_rate,
+            duration_secs,
+            ..AudioFileFacts::default()
+        };
+        assert_eq!(facts.audio_duration_secs(), expected, "{facts:?}");
+    }
+}

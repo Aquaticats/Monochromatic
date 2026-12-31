@@ -506,7 +506,9 @@ impl<File: Seek> Seek for Counted<File> {
 /// ```ts
 /// class Counted implements MediaSource {}
 /// ```
-impl<File: symphonia::core::io::MediaSource> symphonia::core::io::MediaSource for Counted<File> {
+impl<File: monochromatic_audio_decode::source::MediaSource>
+    monochromatic_audio_decode::source::MediaSource for Counted<File>
+{
     /// As the file says.
     fn is_seekable(&self) -> bool {
         return self.file.is_seekable();

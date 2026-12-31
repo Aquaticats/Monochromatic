@@ -108,3 +108,17 @@ pub struct AudioFileFacts {
     /// Finished rows that do not depend on the app.
     pub(crate) prepared: PreparedFacts,
 }
+
+impl AudioFileFacts {
+    /// A playable track can have a container duration even when its packet
+    /// count is unknown.
+    /// Exclude picture-only files from the audio queue.
+    pub fn audio_duration_secs(&self) -> Option<f64> {
+        if self.sample_rate? == 0 {
+            return None;
+        }
+        return self
+            .duration_secs
+            .filter(|duration| return duration.is_finite() && *duration >= 0.0);
+    }
+}

@@ -21,7 +21,7 @@ use crate::error::PlayerError;
 use monochromatic_audio_decode::playback::Track as FileTrack;
 /// The app may supply a held file,
 /// a paced reader or a file directly.
-use symphonia::core::io::MediaSource;
+use monochromatic_audio_decode::source::MediaSource;
 
 /// What:
 ///     Implement this app's trait for the shared playback reader over its existing source abstraction.
@@ -50,7 +50,7 @@ impl Source for FileTrack<Box<dyn MediaSource>> {
 
     /// Keep the shared reader's empty-at-end convention and propagate the source error.
     fn next_chunk(&mut self) -> Result<Vec<f32>, PlayerError> {
-        return Ok(FileTrack::next_chunk(self)?);
+        return FileTrack::next_chunk(self).map_err(classify_error);
     }
 
     /// Jump to the closest frame without resetting the file's read-ahead policy.
@@ -58,8 +58,7 @@ impl Source for FileTrack<Box<dyn MediaSource>> {
         &mut self,
         secs: f64,
     ) -> Result<(), PlayerError> {
-        self.seek_seconds(secs)?;
-        return Ok(());
+        return self.seek_seconds(secs).map_err(classify_error);
     }
 }
 
@@ -67,3 +66,11 @@ impl Source for FileTrack<Box<dyn MediaSource>> {
 #[cfg(test)]
 #[path = "decode_from_bytes_tests.rs"]
 mod tests;
+
+/// Preserve cancellations and storage failures independently of damaged packets.
+fn classify_error(error: std::io::Error) -> PlayerError {
+    if error.kind() == std::io::ErrorKind::InvalidData {
+        return PlayerError::Decode(error);
+    }
+    return PlayerError::Io(error);
+}

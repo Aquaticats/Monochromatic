@@ -80,7 +80,7 @@ pub fn prepare(
 /// The newest half of the old buffer could be occupied by one speculative
 /// read.
 /// Here the whole window remains available for requested bytes.
-const WINDOW: usize = 64 * 1024;
+pub const REPLAY_BYTES: usize = 64 * 1024;
 
 /// Absolute byte positions of the logical cursor and the consumed pipe prefix.
 /// The deque stores [consumed - bytes.len(),
@@ -98,7 +98,7 @@ impl Window {
         return Self {
             end: input.byte_len(),
             input,
-            bytes: VecDeque::with_capacity(WINDOW),
+            bytes: VecDeque::with_capacity(REPLAY_BYTES),
             position: 0,
             consumed: 0,
         };
@@ -116,8 +116,8 @@ impl Window {
         self.consumed = self.consumed.checked_add(count as u64).ok_or_else(|| {
             return io::Error::new(ErrorKind::InvalidData, "stream position overflow");
         })?;
-        let kept = count.min(WINDOW);
-        let oldest = self.bytes.len().saturating_sub(WINDOW - kept);
+        let kept = count.min(REPLAY_BYTES);
+        let oldest = self.bytes.len().saturating_sub(REPLAY_BYTES - kept);
         self.bytes.drain(..oldest);
         self.bytes.extend(&output[count - kept..count]);
         return Ok(count);
@@ -128,7 +128,7 @@ impl Window {
     /// pending at the same requested position.
     fn skip_forward(&mut self) -> io::Result<bool> {
         // One eighth of the cache is enough to discard a window in eight reads.
-        let mut block = [0; WINDOW / 8];
+        let mut block = [0; REPLAY_BYTES / 8];
         while self.consumed < self.position {
             let wanted = (self.position - self.consumed).min(block.len() as u64) as usize;
             if self.receive(&mut block[..wanted])? == 0 {
