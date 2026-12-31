@@ -66,6 +66,14 @@ runs:
         START_LIMIT_MINUTES: '50'
       run: node package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-changed.ts
 
+    # After the ordinary tests, one after another, so no measurement shares its machine with another heavy step. A red
+    # speed task ends this step and the job, so the release jobs that need this job publish nothing.
+    - name: Run the speed tasks of the crates this release ships
+      shell: bash
+      env:
+        PACKAGES: ${{ steps.packages.outputs.packages }}
+      run: node package/monorepo-task/core-exec/src/product-release-speed-tasks.ts
+
     # The logs and the picture a failed window test leaves in Cargo's folder for tests.
     - name: Keep what a red window test left
       if: ${{ !cancelled() && steps.rust-tests.outcome == 'failure' }}

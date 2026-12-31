@@ -7625,6 +7625,16 @@ and refuses a crate whose tests another check has and a product with no tested c
 and `.github/actions/release-rust-tests/action.yml` runs the steps of the push checks' `rust-tests` job
 in the same order,
 saving no cache and writing no record step.
+After the ordinary tests,
+`src/product-release-speed-tasks.ts` runs every speed task of the product's crates one after another,
+through `speedTasksRedReasonOf` of `src/crate-publish-speed-tasks.ts`,
+the same function the crate publish workflow's speed step calls.
+A red speed task ends the tests job red,
+so nothing of the release is attested,
+tagged or published.
+Every release that runs the action runs this step,
+alphas included;
+no alpha condition guards it.
 
 - Both releases' `tests` jobs have an `x64` and an `arm64` leg.
   The Browser Selector release's `tests` and `build` jobs have the same two legs,
