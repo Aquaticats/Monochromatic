@@ -325,7 +325,12 @@ export async function runOxlintTask({
    The child's exit status, which a signal replaces with 1.
    */
   const [code,] = ended;
-  if (errorPieces.length > 0) passOnErrors(errorPieces.join('',),);
+  /**
+   All it wrote to standard error.
+   */
+  const errorText = errorPieces.join('',);
+  // It ends with a line break, because GitHub reads an `::error::` line of the check only at the start of a line.
+  if (errorText !== '') passOnErrors(errorText.endsWith('\n',) ? errorText : `${errorText}\n`,);
   return {
     status: (typeof code) === 'number' ? code : 1,
     stdout: pieces.join('',),

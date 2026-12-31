@@ -949,9 +949,9 @@ jobs:
 # there (ci-push-checks-where-the-typescript-jobs-run.ts).
     runs-on: ${{ (matrix.namespace != true) && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-26.04-amd64-2x4-with-cache", "nscloud-cache-size-20gb", "nscloud-cache-tag-push-checks-oxlint-packages-with-file-times"]') }}
     timeout-minutes: 30
-# The check chooser sizes the shard count from the measured per-package times in the job log of run 50496832081: 206
-# packages took 1,680.5 s of package work and 81.8 s of setup, so four round-robin shards hold at most 508.1 s of
-# package work each, about 9.8 minutes including setup under the 30-minute limit. A small selection stays one shard.
+# The check chooser sizes the shard count from the measured times of runs 53010415521 and 53015007846: every package on one
+# machine took 718 s of builds and lint with nothing kept from earlier runs and 48 s of setup, about 13 minutes under the
+# 30-minute limit, and under 6 minutes with the kept results. So one machine takes any selection of today's size.
     strategy:
       fail-fast: false
       matrix:
@@ -1009,9 +1009,10 @@ jobs:
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-oxlint-changed.ts
 # Its name is the digest of what it holds, so a run that worked out nothing new stores nothing. Only main stores, as
-# doc/decision/ci-caching.md decides, and cache-prune.yml deletes the older copies.
+# doc/decision/ci-caching.md decides, and only a run on one machine, because each of several would store its own part and the
+# newest part would stand for the whole. cache-prune.yml deletes the older copies.
       - name: Keep what the slowest lint rule worked out for the next runs
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && matrix.namespace != true && (steps.oxlint-packages.outcome == 'success' || steps.oxlint-packages.outcome == 'failure') && hashFiles('node_modules/.cache/prefer-readonly-parameter-type/**') != '' && steps.readonly-evidence-restore.outputs.cache-matched-key != format('readonly-parameter-evidence-v1-{0}', hashFiles('node_modules/.cache/prefer-readonly-parameter-type/**')) }}
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && matrix.namespace != true && matrix.shards == 1 && (steps.oxlint-packages.outcome == 'success' || steps.oxlint-packages.outcome == 'failure') && hashFiles('node_modules/.cache/prefer-readonly-parameter-type/**') != '' && steps.readonly-evidence-restore.outputs.cache-matched-key != format('readonly-parameter-evidence-v1-{0}', hashFiles('node_modules/.cache/prefer-readonly-parameter-type/**')) }}
         continue-on-error: true
         uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:

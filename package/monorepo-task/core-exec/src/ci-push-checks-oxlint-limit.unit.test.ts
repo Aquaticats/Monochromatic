@@ -57,7 +57,7 @@ if (process.cwd().endsWith('${HANGING_PACKAGE}')) {
 } else {
   console.error('first line');
   console.log('Found 0 warnings and 0 errors.');
-  console.error('second line');
+  process.stderr.write('second line without its line break');
 }
 `;
 
@@ -169,8 +169,9 @@ await describe({
             status: 0,
             stdout: 'Found 0 warnings and 0 errors.\n',
           },);
-          // In one piece, so that the lines of a package linted at the same time never come between.
-          expect(errorTexts,).toStrictEqual(['first line\nsecond line\n',],);
+          // In one piece, so that the lines of a package linted at the same time never come between, and with the line break it
+          // lacks: the check's own error line comes next, and run 53015007846 lost one that stood behind such a text.
+          expect(errorTexts,).toStrictEqual(['first line\nsecond line without its line break\n',],);
           return;
         }
         throw new Error('the linter started nothing under any limit',);
