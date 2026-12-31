@@ -33,6 +33,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.height
 import dev.monochromatic.musicplayer.HostKeyLocalReveal
 import dev.monochromatic.musicplayer.HostKeyLocalRevealFolder
 import dev.monochromatic.musicplayer.LocalPlayingIndex
