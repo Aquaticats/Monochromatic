@@ -216,6 +216,8 @@ async function readExample(directory: string, name: string,): Promise<Example> {
       entry: caseFile.entry,
       ...(caseFile.state === undefined ? {} : { state: caseFile.state, }),
       ...(caseFile.generated === true ? { generated: true, } : {}),
+      ...(caseFile.generateSlint === undefined ? {} : { generateSlint: caseFile.generateSlint, }),
+      ...(caseFile.generateComponent === undefined ? {} : { generateComponent: caseFile.generateComponent, }),
     },
     slintDisplayPath: display.startsWith('..',) ? slintPath : display,
   };
