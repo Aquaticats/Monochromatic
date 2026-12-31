@@ -59,12 +59,13 @@ use super::Engine;
 /// import { CacheHandle } from './peakcache';
 /// ```
 use crate::peakcache::CacheHandle;
-/// Import the audio setup wrapper used by test constructors.
+/// A thread-priority step that does nothing,
+/// for an engine whose output never opens.
 /// What:
-///     `sound_output_setup::answering_once` turns a one-shot opener into the engine's opener type.
+///     `leave_the_thread_as_it_is` is the callable half of the audio setup.
 /// Why:
-///     The refusing opener is a test's own.
-use super::sound_output_setup;
+///     A test thread is never raised to a decode priority.
+fn leave_the_thread_as_it_is() {}
 
 /// Methods of `Engine` that build a worker for a window test.
 impl Engine {
@@ -85,18 +86,22 @@ impl Engine {
     where
         F: Fn(Update) + Send + 'static,
     {
-        let setup_audio: super::AudioSetup = sound_output_setup::answering_once(
+        let open: monochromatic_sound_engine::OpenSoundOutput = std::sync::Arc::new(
             |_worker: std::thread::Thread| {
-                return Err(PlayerError::Audio(
-                    "no sound output in this test".to_string(),
+                return Err(monochromatic_sound_engine::OutputError::from(
+                    PlayerError::Audio("no sound output in this test".to_string()),
                 ));
             },
         );
+        let setup_audio: super::AudioSetup = (leave_the_thread_as_it_is, open);
         let updates: std::sync::Arc<UpdateRelay> =
             std::sync::Arc::new(UpdateRelay::new(Box::new(on_update)));
         let app_volume = crate::app_volume::AppVolumeTarget::full();
+        let cache = CacheHandle::open_with_events(
+            crate::peakcache_events::noop_keystore_notice_sink(),
+        );
         return Engine::spawn_with_relay(
-            CacheHandle::open_degraded(),
+            cache,
             setup_audio,
             updates,
             app_volume,
