@@ -309,10 +309,16 @@ impl PrivateBus {
         service: Option<(&str, &str)>,
     ) -> Result<Self> {
         let sequence = PRIVATE_BUS_SEQUENCE.fetch_add(1, Ordering::Relaxed);
-        let directory = runtime_directory.join(format!(
-            "monochromatic-nested-wayland-session-{label}{}-{sequence}",
-            std::process::id(),
-        ));
+        // What: The input method bus uses a shorter directory name because its socket sits in
+        //       the same short runtime directory as the session's Wayland socket.
+        // Why: Unix socket paths hold 107 bytes and a longer prefix pushes it over the limit.
+        let prefix = if service.is_some() {
+            "nws-im"
+        } else {
+            "monochromatic-nested-wayland-session"
+        };
+        let directory =
+            runtime_directory.join(format!("{prefix}-{label}{}-{sequence}", std::process::id(),));
         let created = std::fs::create_dir(&directory);
         with_message(
             created,

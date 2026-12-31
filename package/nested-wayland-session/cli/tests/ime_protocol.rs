@@ -157,6 +157,17 @@ fn start(
     method: Option<&str>,
     scale: &str,
 ) -> Result<Session> {
+    let client = client_binary()?;
+    let program = vec![client.display().to_string()];
+    return start_program(method, scale, &program);
+}
+
+/// Start a headless session hosting the given program and arguments.
+fn start_program(
+    method: Option<&str>,
+    scale: &str,
+    program: &[String],
+) -> Result<Session> {
     let runtime_base = std::env::var_os("XDG_RUNTIME_DIR").context("XDG_RUNTIME_DIR is not set")?;
     let sequence = TEST_SEQUENCE.fetch_add(1, Ordering::Relaxed);
     let runtime = PathBuf::from(runtime_base).join(format!("i{sequence}"));
@@ -170,7 +181,6 @@ fn start(
     }
     let log_path = home.join("session.log");
     let log = fs::File::create(&log_path).context("creating the session log")?;
-    let client = client_binary()?;
     let mut command = Command::new(env!("CARGO_BIN_EXE_monochromatic-nested-wayland-session"));
     command.arg("--headless").arg("--gpu").arg("software");
     command.arg("--size").arg("640x360");
@@ -179,7 +189,10 @@ fn start(
     if let Some(value) = method {
         command.arg("--input-method").arg(value);
     }
-    command.arg("--").arg(&client);
+    command.arg("--");
+    for argument in program {
+        command.arg(argument);
+    }
     let compositor = command
         .env("XDG_RUNTIME_DIR", &runtime)
         .env("HOME", home.join("home"))
@@ -489,6 +502,46 @@ fn pinyin_composes_through_both_launch_methods_and_scales() -> Result<()> {
 #[test]
 fn shuangpin_composes_and_commits() -> Result<()> {
     exercise_composition("fcitx-shuangpin", "1")?;
+    return Ok(());
+}
+
+/// A real GTK 4 entry receives the committed Chinese text through text-input-v3.
+#[test]
+fn gtk4_entry_receives_the_committed_text() -> Result<()> {
+    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/gtk4_entry.py");
+    let program = vec!["python3".to_string(), fixture.display().to_string()];
+    let session = start_program(Some("fcitx-pinyin"), "1", &program)?;
+    wait_ready(&session)?;
+    wait_for(&session, "the GTK entry to appear", || {
+        if session_log(&session).contains("TEXT ") {
+            Ok(Some(()))
+        } else {
+            Ok(None)
+        }
+    })?;
+    let reply = ask(&session, "type nihao")?;
+    if reply != "ok" {
+        bail!("type nihao answered {reply}");
+    }
+    wait_for(
+        &session,
+        "the GTK entry to show preedit",
+        || match ime_field(&session, "preedit")? {
+            Some(value) if !value.is_empty() => Ok(Some(())),
+            _ => Ok(None),
+        },
+    )?;
+    let reply = ask(&session, "key space")?;
+    if reply != "ok" {
+        bail!("key space answered {reply}");
+    }
+    wait_for(&session, "the GTK entry to show 你好", || {
+        if session_log(&session).contains("TEXT 你好") {
+            Ok(Some(()))
+        } else {
+            Ok(None)
+        }
+    })?;
     return Ok(());
 }
 

@@ -201,7 +201,7 @@ static void text_input_delete_surrounding(void *data, struct zwp_text_input_v3 *
   fflush(stdout);
 }
 
-static void text_input_done(void *data, struct zwp_text_input_v3 *ti) {
+static void text_input_done(void *data, struct zwp_text_input_v3 *ti, uint32_t serial) {
   printf("DONE\n");
   fflush(stdout);
   paint();
@@ -210,8 +210,8 @@ static void text_input_done(void *data, struct zwp_text_input_v3 *ti) {
 static const struct zwp_text_input_v3_listener text_input_listener = {
   text_input_enter,
   text_input_leave,
-  text_input_commit_string,
   text_input_set_preedit,
+  text_input_commit_string,
   text_input_delete_surrounding,
   text_input_done,
 };
@@ -247,11 +247,12 @@ int main(void) {
     return 1;
   }
   if (!text_input_manager) {
-    fprintf(stderr, "the compositor has no zwp_text_input_manager_v3\n");
-    return 1;
+    printf("NO_TEXT_INPUT\n");
+    fflush(stdout);
+  } else {
+    text_input = zwp_text_input_manager_v3_get_text_input(text_input_manager, seat);
+    zwp_text_input_v3_add_listener(text_input, &text_input_listener, NULL);
   }
-  text_input = zwp_text_input_manager_v3_get_text_input(text_input_manager, seat);
-  zwp_text_input_v3_add_listener(text_input, &text_input_listener, NULL);
   surface = wl_compositor_create_surface(compositor);
   xdg_surface = xdg_wm_base_get_xdg_surface(wm_base, surface);
   xdg_surface_add_listener(xdg_surface, &surface_listener, NULL);
