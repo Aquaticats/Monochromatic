@@ -83,7 +83,7 @@ It does not establish a restriction for every BuildKit version or exporter imple
 
 ## Verification
 
-The [campaign receipt][campaign] preserves source identity,
+The campaign receipt (removed file `depot-buildkit-platform-campaign-2026-10-18.evidence.json`) preserves source identity,
 arguments,
 terminal outcomes,
 and the registry consumer.
@@ -167,6 +167,5 @@ The open change describes this exact error and replaces the older Buildx impleme
 There is nothing additive to file from this reproduction.
 No upstream issue or comment was sent.
 
-[campaign]: ../audit/depot-buildkit-platform-campaign-2026-10-18.evidence.json
 [cli]: https://github.com/depot/cli
 [upgrade]: https://github.com/depot/cli/pull/627

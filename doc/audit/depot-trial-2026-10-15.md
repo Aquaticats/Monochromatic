@@ -189,7 +189,7 @@ all unchanged repetitions and runtime assertions passed.
 The original four-job cold observation was 468 seconds,
 but had no repeated cold baseline and predates the cache fix.
 These results support using more concurrency on the existing builder before paying for a larger allocation.
-[Container evidence](depot-container-concurrency-2026-10-15.evidence.json)
+Container evidence (removed file `depot-container-concurrency-2026-10-15.evidence.json`)
 
 ## Existing checks newly exercised through Depot CI
 
@@ -302,7 +302,7 @@ and this compositor correction remains on the trial branch.
 [Chooser issue and diagnostic](https://github.com/Aquaticats/Monochromatic/issues/1004#issuecomment-6205699992),
 [Settings contract](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Settings.html)
 
-The [successful recovery evidence](depot-desktop-recovery-2026-10-15.evidence.json)
+The successful recovery evidence (removed file `depot-desktop-recovery-2026-10-15.evidence.json`)
 retains every check and the complete job interval.
 The passing chooser still emitted accessibility-bus,
 dconf,
@@ -340,7 +340,7 @@ The experiment clears preferences in the disposable application,
 so it is not a proposed test change for a real user's installed player.
 Both APK sets and all three case-level results are retained by digest in the evidence file.
 The emulator shut down gracefully and its owning service is inactive.
-[Device evidence](depot-android-device-2026-10-15.evidence.json)
+Device evidence (removed file `depot-android-device-2026-10-15.evidence.json`)
 [Cloud APK build](https://github.com/Aquaticats/Monochromatic/actions/runs/38826684750),
 [instrumented storage tests](../../package/music-player/android-app/app/src/androidTest/kotlin/dev/monochromatic/musicplayer/SessionStoreTest.kt)
 
@@ -461,7 +461,7 @@ USD 200,
 and USD 200 if overage is permitted.
 These supersede the failed-run duration only for the new scenario;
 they do not establish lower typical runtime or a complete monthly bill.
-[Successful-run replay](depot-desktop-recovery-2026-10-15.evidence.json)
+Successful-run replay (removed file `depot-desktop-recovery-2026-10-15.evidence.json`)
 
 The following retained scenarios document the earlier measured inputs.
 
@@ -589,7 +589,7 @@ not a forecast for all revisions or a reason to omit Linux coverage.
 It also does not value newly enabled checks or experiments that were absent from those historical runs.
 The upper-bound calculation was checked with a positive control where Linux finishes 60 seconds later
 and correctly reports 60 seconds of possible earlier completion.
-[Paired job timestamps](depot-platform-overlap-2026-10-15.evidence.json),
+Paired job timestamps (removed file `depot-platform-overlap-2026-10-15.evidence.json`),
 [first paired Linux run](https://github.com/Aquaticats/Monochromatic/actions/runs/38765172148),
 [first paired Windows run](https://github.com/Aquaticats/Monochromatic/actions/runs/38765171887)
 
@@ -674,7 +674,7 @@ The passing host suites do not replace those checks.
   Two concurrent sandboxes executed successfully;
   no capacity benchmark was performed.
 
-The [machine-readable evidence](depot-trial-2026-10-15.evidence.json) records build IDs,
+The machine-readable evidence (removed file `depot-trial-2026-10-15.evidence.json`) records build IDs,
 job intervals,
 fixture outcomes,
 and cost calculations.

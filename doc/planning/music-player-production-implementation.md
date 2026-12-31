@@ -1516,7 +1516,7 @@ QAB):
   a real device.
   A push of merge commits was blocked
   once by the forbidden-strings guard on another thread's evidence file (`hashicorp-tf-password` on a fixture token
-  in `doc/audit/depot-buildkit-platform-campaign-2026-10-18.evidence.json`,
+  in `doc/audit/depot-buildkit-platform-campaign-2026-10-18.evidence.json` (removed),
   not mine and not bypassed);
   the same commits reached `origin/main` on a later automatic retry.
 

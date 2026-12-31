@@ -57,10 +57,15 @@ fn residuals(
     let escape = (1_u8 << parameter_bits) - 1;
     // `usize` matches slice lengths. A four-bit exponent gives at most 32768 partitions.
     let partitions = 1_usize << bits.small(4)?;
-    // RFC 9639 section 9.2.7 requires at least one residual after the warm-up.
-    // FFmpeg n9.1 permits an empty first partition, so this check is stricter.
+    // RFC 9639 section 9.2.7 requires a residual in the first partition.
+    // Some older files fill it with warm-up samples. libFLAC, FFmpeg and Symphonia
+    // consume its parameter and decode the remaining partitions. Accept that layout
+    // only when another partition supplies residuals. The frame CRC still applies.
     let partition_samples = samples.len() / partitions;
-    if !samples.len().is_multiple_of(partitions) || partition_samples <= order {
+    if !samples.len().is_multiple_of(partitions)
+        || partition_samples < order
+        || samples.len() <= order
+    {
         // This also rejects a zero-length partition before splitting the slice.
         return Err(invalid("FLAC residual partitions do not fit this block"));
     }

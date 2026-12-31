@@ -477,7 +477,7 @@ and a five-minute job timeout.
 The payload is limited to 1 MiB plus consumer manifests and partitioned writer fixtures.
 The workflow refuses the floating Archil installer path when the executable is absent.
 All jobs finished successfully.
-The [validated receipt](../audit/depot-persistent-cache-disk-probe-2026-10-18.evidence.json)
+The validated receipt (removed file `depot-persistent-cache-disk-probe-2026-10-18.evidence.json`)
 binds their different sandbox IDs,
 source and workflow hashes,
 real `fuse.archil` mounts,
@@ -524,7 +524,7 @@ no shared disk or retention setting was changed.
 
 Standalone CI [run `tgf0n48bmp`](https://depot.dev/orgs/l4zncjjbj5/workflows/tgf0n48bmp)
 ran committed and pushed harness `401f074072978217786371baf95d2925a9f752a0`.
-The [validated identity receipt](../audit/depot-cache-job-identity-2026-10-18.evidence.json)
+The validated identity receipt (removed file `depot-cache-job-identity-2026-10-18.evidence.json`)
 binds the independent sandbox,
 workflow and task hashes,
 provider job/attempt,
@@ -624,7 +624,7 @@ The task uses only the supplied Cache credential,
 records cache statistics and consumer behavior,
 and preserves failures and server shutdown evidence.
 All jobs completed successfully.
-The [validated compiler-cache receipt](../audit/depot-sccache-fresh-jobs-2026-10-18.evidence.json)
+The validated compiler-cache receipt (removed file `depot-sccache-fresh-jobs-2026-10-18.evidence.json`)
 binds the different sandbox IDs,
 all source hashes,
 compiler executable and version identity,
@@ -694,7 +694,7 @@ not a failed CI job or a malformed stdout JSON response.
 ## Independent review of the pnpm archive comparison
 
 The separate [pnpm experiment](depot-pnpm-store-fresh-job-research.md) now has a completed fresh-job comparison.
-Independent review checked its [retained evidence](../audit/depot-pnpm-fresh-jobs-2026-10-18.evidence.json)
+Independent review checked its retained evidence (removed file `depot-pnpm-fresh-jobs-2026-10-18.evidence.json`)
 against frozen Git source,
 original job API receipts,
 downloaded ZIP bytes and current GitHub artifact metadata.

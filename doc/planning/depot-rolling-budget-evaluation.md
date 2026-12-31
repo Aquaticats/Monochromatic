@@ -91,7 +91,7 @@ after setup.
 
 The disposable `replay-budget` task extracts the production script and injects fixed time and fake GitHub responses.
 All 12 cases passed again during this evaluation.
-The [retained replay results](../audit/depot-trial-2026-10-15.evidence.json) cover empty history,
+The retained replay results (removed file `depot-trial-2026-10-15.evidence.json`) cover empty history,
 each exhausted window,
 exact minute expiry,
 failed,
@@ -113,7 +113,7 @@ There is no persisted reservation between the decision and the downstream job be
 This is a modeled gap,
 not a demonstrated live budget violation.
 Making the executor faster does not establish that this gap disappears.
-[Source](../../.github/workflows/scorecard.yml) and [fixture evidence](../audit/depot-trial-2026-10-15.evidence.json).
+[Source](../../.github/workflows/scorecard.yml) and fixture evidence (removed file `depot-trial-2026-10-15.evidence.json`).
 
 Additional source and API boundaries require explicit acceptance tests before claiming exact execution accounting:
 
@@ -171,7 +171,7 @@ The committed isolated task at `cebc724b44` extracts and executes both the old m
 and the actual candidate YAML script with fixed time and supplied API responses.
 All 13 named policy comparisons and 32 deterministic variations produced matching admission decisions.
 All 11 incomplete-history and quota cases rejected admission.
-The [retained fixture results][graphql-fixtures] include each named policy comparison.
+The retained fixture results (removed file `depot-scorecard-graphql-fixtures-2026-10-15.evidence.json`) include each named policy comparison.
 For the 790-run fixture,
 the baseline made 790 per-run jobs requests and the candidate made eight GraphQL requests.
 The baseline fixture count excludes its initial workflow-list request.
@@ -191,7 +191,7 @@ used ten GraphQL requests and ten points,
 made zero REST requests,
 and rejected the event after counting eight day-window analyses.
 Elapsed time was 33.2418 seconds.
-The [retained live result][graphql-live] is a single sample against changing history
+The retained live result (removed file `depot-scorecard-graphql-live-2026-10-15.evidence.json`) is a single sample against changing history
 using the local authenticated CLI token.
 It is not a controlled latency comparison with the 331-second baseline
 and does not establish a billed-cost reduction.
@@ -214,7 +214,7 @@ The jobs API records the counting step from `00:51:04` to `00:51:29` UTC on Octo
 2026,
 or 25 seconds at that API's timestamp precision.
 The gate job succeeded and its dependent analysis job was skipped.
-The [retained production evidence][graphql-production-evidence] contains the run and job identifiers,
+The retained production evidence (removed file `depot-scorecard-graphql-production-2026-10-15.evidence.json`) contains the run and job identifiers,
 timestamps,
 and credential-free runtime log excerpts.
 This is one production observation against changing history,
@@ -433,8 +433,5 @@ The recorded API timestamps yielded 25 seconds.
 [depot-compatibility]: https://depot.dev/docs/ci/compatibility
 [depot-ci-api]: https://github.com/depot/cli/blob/main/proto/depot/ci/v1/ci.proto
 [github-graphql-objects]: https://docs.github.com/en/graphql/reference/objects#workflow
-[graphql-fixtures]: ../audit/depot-scorecard-graphql-fixtures-2026-10-15.evidence.json
-[graphql-live]: ../audit/depot-scorecard-graphql-live-2026-10-15.evidence.json
 [graphql-token-probe]: https://github.com/Aquaticats/Monochromatic/actions/runs/38830412356/job/116747659391
 [graphql-production-job]: https://github.com/Aquaticats/Monochromatic/actions/runs/38831778986/job/116751956364
-[graphql-production-evidence]: ../audit/depot-scorecard-graphql-production-2026-10-15.evidence.json

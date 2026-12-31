@@ -16,7 +16,7 @@ Every writer completed after 70009 ms,
 despite the sixty-second step limit.
 Every observer retained outcome `failure` and conclusion `success`
 because this deliberately bounded diagnostic step uses continuation.
-The [public receipt](../audit/depot-process-timeouts-2026-10-18.evidence.json) retains all three original ZIPs,
+The public receipt (removed file `depot-process-timeouts-2026-10-18.evidence.json`) retains all three original ZIPs,
 provider metadata and exact step-boundary events.
 
 Native run `cpjv1rfqzw` emits:

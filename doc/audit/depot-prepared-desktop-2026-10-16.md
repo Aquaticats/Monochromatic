@@ -15,7 +15,7 @@ completed successfully.
 Both full consumers in [run `p5rp4p0wvp`](https://depot.dev/orgs/l4zncjjbj5/workflows/p5rp4p0wvp)
 passed all 117 injectable checks and their cleanup assertions.
 Each separately reports the existing held-modifier case as not injectable.
-The [machine-readable evidence](depot-prepared-desktop-2026-10-16.evidence.json) retains the job intervals,
+The machine-readable evidence (removed file `depot-prepared-desktop-2026-10-16.evidence.json`) retains the job intervals,
 resource statistics,
 artifact hashes,
 per-session totals,

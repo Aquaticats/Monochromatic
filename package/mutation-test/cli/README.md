@@ -48,11 +48,6 @@ at equality both branches return the same number.
 The result goes to standard output and the tagged log lines go to standard error.
 `MONOCHROMATIC_LOG_CONSOLE=off` leaves the log lines out.
 
-Known issue:
-the shared logger's `logger file sink:` notice can appear in a folder with no `node_modules` in it or above it,
-or be absent when the command exits before the logger's check finishes
-([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
-
 ## Trust model
 
 A mutant is arbitrary bad code.

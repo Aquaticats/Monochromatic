@@ -11,8 +11,7 @@ moved 2026-10-29 in `592d78b143`.
 ## Symptom
 
 The frozen WG privileged profile encountered independent prerequisite and isolation failures.
-The complete receipts and failed attempts remain in
-[`depot-rust-coverage-2026-10-18.evidence.json`](../audit/depot-rust-coverage-2026-10-18.evidence.json)
+The complete receipts and failed attempts remain in `depot-rust-coverage-2026-10-18.evidence.json` (removed)
 and its linked compressed raw archive.
 
 - `42h9g5sczp`:

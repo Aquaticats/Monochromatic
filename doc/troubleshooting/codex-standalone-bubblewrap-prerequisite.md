@@ -80,7 +80,7 @@ The independent final membership assertion correctly rejects the overall consume
 
 ## Verification
 
-The [Rust campaign evidence](../audit/depot-rust-coverage-2026-10-18.evidence.json)
+The Rust campaign evidence (removed file `depot-rust-coverage-2026-10-18.evidence.json`)
 and matching raw receipts retain the official executable's SHA-256,
 release signature admission,
 frozen application source and every provider request.

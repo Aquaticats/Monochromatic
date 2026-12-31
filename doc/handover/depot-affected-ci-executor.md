@@ -349,7 +349,7 @@ No cloud Android emulator is authorized by this task arrangement.
 
 The final Android consumer is prepared separately at `~/temp/agent/depot-coherent-android-consumer-20261017/mise.toml`.
 The [consumer preparation](../audit/depot-coherent-android-consumer-2026-10-17.md)
-and [input evidence](../audit/depot-coherent-android-consumer-2026-10-17.evidence.json)
+and input evidence (removed file `depot-coherent-android-consumer-2026-10-17.evidence.json`)
 retain the immutable native 15-test catalog,
 reused APK-hash/full-status capture,
 private headful launch bindings,
@@ -435,7 +435,7 @@ Neither lifecycle body,
 guest preparation,
 nor an emulator is exercised by those smoke checks.
 See the [VM route contract](../troubleshooting/depot-vm-runtime-paths.md#common-cohort-binding)
-and [artifact evidence](../audit/depot-vm-artifact-consumer-2026-10-17.evidence.json).
+and artifact evidence (removed file `depot-vm-artifact-consumer-2026-10-17.evidence.json`).
 No final dispatch or guest preparation occurred.
 
 Both requests are terminal and collected with hashed artifact downloads.

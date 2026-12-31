@@ -116,7 +116,7 @@ The standard GitHub job in the same workflow found `/dev/kvm` but could not acce
 reporting `EACCES`.
 Neither observation establishes that a guest booted.
 
-The [independently checked evidence][kvm-evidence] binds these observations to frozen repository source
+The independently checked evidence (removed file `depot-github-kvm-documentation-contradiction-2026-10-18.evidence.json`) binds these observations to frozen repository source
 `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`
 and harness `15ee06968996212b97111accc2013c2780ed1944`.
 Both downloaded archive digests matched the GitHub API digests;
@@ -254,7 +254,7 @@ No excluded account-wide analytics method is invoked here.
 
 ### Nondefault SDK runtimes need an execution environment contract
 
-The [custom-runtime receipt](../audit/depot-sdk-custom-runtime-2026-10-18.evidence.json)
+The custom-runtime receipt (removed file `depot-sdk-custom-runtime-2026-10-18.evidence.json`)
 admits the exact existing `tools-r2-git256` reference using registry challenge authentication,
 manifest and configuration hashes,
 and the snapshot owner's permission for read-only use.
@@ -577,7 +577,7 @@ shard count,
 and identity choices.
 This public client source does not decide the private backend's cross-upload history lookup scope.
 
-The [current physical Nextest cohort](../audit/depot-physical-test-shards-2026-10-18.evidence.json)
+The current physical Nextest cohort (removed file `depot-physical-test-shards-2026-10-18.evidence.json`)
 reports test-specific `testName` values
 but the same `className`,
 `monochromatic-git-policy-cli`.
@@ -605,7 +605,7 @@ it makes no complete-suite or elapsed-time improvement claim.
 
 ## Owned BuildKit campaign and exporter boundaries
 
-The [BuildKit checkpoint receipt](../audit/depot-buildkit-platform-campaign-2026-10-18.evidence.json)
+The BuildKit checkpoint receipt (removed file `depot-buildkit-platform-campaign-2026-10-18.evidence.json`)
 binds the isolated project,
 immutable fixture source,
 native build results,
@@ -731,7 +731,7 @@ The original service image stays unchanged and retained for active consumers.
 Parent-run GitHub job `117622633314` in workflow run `39109462308` retained the service's healthcheck,
 reached healthy state,
 then printed checkout's GitHub REST download fallback.
-The [later direct original-image probe](../audit/depot-original-service-git-2026-10-18.evidence.json)
+The later direct original-image probe (removed file `depot-original-service-git-2026-10-18.evidence.json`)
 confirmed that the immutable AMD64 image could not resolve `git --version`:
 Node reported `spawnSync git ENOENT`,
 and every default `PATH` candidate was absent.
@@ -826,7 +826,7 @@ The corrected `/opt/depot-research/image-tools.json` hashes are
 `53d2d2c340ef8214c8b9caf2da0b94c38327c63655d4656729a3b54c5d1e7f96` for AMD64
 and `1229b983f4c529867d6a0fb1d0b1f1c1ba00f8b941c04d599ecd3d6845f3afa2` for Arm64.
 They contain 4,154 and 4,179 bytes respectively.
-The [BuildKit receipt](../audit/depot-buildkit-platform-campaign-2026-10-18.evidence.json)
+The BuildKit receipt (removed file `depot-buildkit-platform-campaign-2026-10-18.evidence.json`)
 records this derivative separately from the retained missing-library image.
 The parent owns the subsequent full checkout and Mise consumers.
 
@@ -956,7 +956,7 @@ The CLI's source also discards scanner process-wait errors and silently skips ma
 Those source error-handling boundaries are distinct from the reproduced pattern non-detection.
 
 All native cases and bounded local controls are retained in the
-[BuildKit evidence](../audit/depot-buildkit-platform-campaign-2026-10-18.evidence.json)
+BuildKit evidence (removed file `depot-buildkit-platform-campaign-2026-10-18.evidence.json`)
 and its compressed source archive.
 The local scanner containers used two CPUs,
 two GiB of memory,
@@ -966,7 +966,7 @@ their terminal absence was checked.
 ## Owned OCI retention before cleanup
 
 The independent native CI and GitHub image consumers are terminal;
-their [service and job-container evidence](../audit/depot-service-containers-2026-10-18.evidence.json)
+their service and job-container evidence (removed file `depot-service-containers-2026-10-18.evidence.json`)
 preserves the prerequisite failures and corrected consumers.
 The parent released the image/project hold after removing and checking its exact owned secrets.
 
@@ -1113,7 +1113,7 @@ The complete deployed-page reconciliation now replaces those retrieval-only stat
 ## Selected repository owners actually execute on Linux ARM64 CI
 
 The [ARM64 functional profile](depot-arm64-workload-research.md)
-and [original-archive receipt](../audit/depot-arm64-functional-2026-10-18.evidence.json)
+and original-archive receipt (removed file `depot-arm64-functional-2026-10-18.evidence.json`)
 close a different boundary from ARM image hello-world execution.
 Native run `p4xj5dsh3s` passed the frozen all-feature release Truepeak owner
 with 89 passing and 2 deliberately skipped tests.
@@ -1286,8 +1286,8 @@ Independent whole-report review remains queued for the separately owned operatin
   The contribution gates and local draft are recorded;
   the installed CLI is unchanged and no external issue or PR was sent.
 - Keep successful service/job-container receipts separate from the
-  [parent's orchestration evidence](../audit/depot-native-orchestration-2026-10-18.evidence.json)
-  and [isolated job-policy/history controls](../audit/depot-job-policy-history-2026-10-18.evidence.json).
+  parent's orchestration evidence (removed file `depot-native-orchestration-2026-10-18.evidence.json`)
+  and isolated job-policy/history controls (removed file `depot-job-policy-history-2026-10-18.evidence.json`).
   Content-bound first and full-rerun artifact consumers passed.
   Native job-level continued failure preserved downstream success but left aggregate/check-suite failure;
   the paired GitHub workflow succeeded.
@@ -1339,7 +1339,7 @@ and actual exact-source/repository positive and negative lookup controls pass.
 The source archive and public metadata are reconciled.
 No SSH job was dispatched by this preflight failure or its repair.
 
-The [SSH proposal receipt](../audit/depot-native-ssh-acceptance-2026-10-18.evidence.json)
+The SSH proposal receipt (removed file `depot-native-ssh-acceptance-2026-10-18.evidence.json`)
 and source archive (`../audit/depot-native-ssh-acceptance-2026-10-18.sources.json.gz`)
 separate source review and local controls from provider execution.
 No native SSH job has been allocated under this proposal.
@@ -1406,7 +1406,6 @@ or instantaneous VM deallocation is claimed.
 [cli-upgrade]: https://github.com/depot/cli/pull/627
 [gha-troubleshooting]: https://depot.dev/docs/github-actions/troubleshooting
 [kvm-run]: https://github.com/Aquaticats/Monochromatic/actions/runs/39104064329
-[kvm-evidence]: ../audit/depot-github-kvm-documentation-contradiction-2026-10-18.evidence.json
 [metal-launch]: https://depot.dev/blog/announcing-depot-metal
 [metal-gha-rollout]: https://depot.dev/blog/how-we-load-tested-depot-metal-before-scaling-up
 [metal-autoscaler]: https://depot.dev/blog/autoscaling-depot-metal

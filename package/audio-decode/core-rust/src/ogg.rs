@@ -11,6 +11,11 @@
 //! See NOTICE.md for the terms.
 //! Use RFC 7845 section 4 for one-page offsets and whole-packet trimming.
 
+/// Keep the packet clock independent of the page and seek buffering.
+#[path = "ogg_opus_clock.rs"]
+mod clock;
+use clock::Clock;
+
 /// Validate a joined file separately from the usual one-window tail probe.
 #[path = "ogg_chain.rs"]
 mod chain;
@@ -127,6 +132,8 @@ pub struct OpusReader<R> {
     partial: Vec<u8>,
     ready: VecDeque<Packet>,
     clock: Clock,
+    /// Only playback may keep consecutive packets with mismatched page times.
+    play_through_drift: bool,
     ended: bool,
     /// Header bytes consumed before audio,
     /// independent of the input's initial cursor.
@@ -147,81 +154,6 @@ pub struct OpusReader<R> {
     /// Physical end of a complete stream,
     /// only set after checking the tail.
     verified_end: Option<u64>,
-}
-
-/// Decoded positions include pre-skip.
-/// The audible clock counts kept frames only.
-struct Clock {
-    previous_granule: Option<u64>,
-    audible: u64,
-    skip: u32,
-}
-
-impl Clock {
-    /// What:
-    /// Assign all timestamps on one page,
-    /// including any final discard.
-    /// Why:
-    /// RFC 7845 sections 4.4 and 4.5 distinguish cropping from end padding.
-    /// On a one-page stream,
-    /// a large timestamp means cropping.
-    /// A small one
-    /// means padding and still must include all of pre-skip.
-    /// In TypeScript,
-    /// `base = previous ?? max(0n, granule - duration)`.
-    fn stamp(
-        &mut self,
-        page: &Page,
-        packets: &mut VecDeque<Packet>,
-    ) -> io::Result<()> {
-        if packets.is_empty() {
-            if page.granule != -1 || page.last {
-                return Err(invalid("Ogg page has a position or end without a packet"));
-            }
-            return Ok(());
-        }
-        let granule = u64::try_from(page.granule)
-            .map_err(|_| return invalid("Ogg audio page has no valid sample position"))?;
-        // At most 255 completions of 5,760 frames each fit on one page.
-        let duration: u64 = packets
-            .iter()
-            .map(|packet| return u64::from(packet.decoded_frames))
-            .sum();
-        let base = match self.previous_granule {
-            Some(previous) => previous,
-            None => {
-                // Work backwards even on the last page when an initial offset exists.
-                self.audible = granule.saturating_sub(duration);
-                self.audible
-            }
-        };
-        let Some(available) = granule.checked_sub(base) else {
-            return Err(invalid("Ogg sample position moved backwards"));
-        };
-        if available > duration || (!page.last && available != duration) {
-            return Err(invalid(
-                "Ogg sample position disagrees with packet durations",
-            ));
-        }
-        if page.last && available < u64::from(self.skip) {
-            return Err(invalid("Ogg stream ends before Opus pre-skip is complete"));
-        }
-        // The page's duration bounds available, which therefore fits in a u32.
-        let mut keep_through = available as u32;
-        for packet in packets {
-            let decoded = packet.decoded_frames;
-            let usable = keep_through.min(decoded);
-            keep_through -= usable;
-            packet.start_frame = self.audible;
-            packet.trim_start = self.skip.min(usable);
-            self.skip -= packet.trim_start;
-            packet.trim_end = decoded - usable;
-            // The clock cannot exceed the verified signed 64-bit granule.
-            self.audible += u64::from(usable - packet.trim_start);
-        }
-        self.previous_granule = Some(granule);
-        return Ok(());
-    }
 }
 
 impl<R: Read> OpusReader<R> {
@@ -289,8 +221,17 @@ impl<R: Read> OpusReader<R> {
             partial: Vec::new(),
             ready: VecDeque::new(),
             clock,
+            play_through_drift: false,
             ended: false,
         });
+    }
+
+    /// A packet inspector must see timestamp errors.
+    /// The audio player can still recover intact,
+    /// ordered packets.
+    pub(crate) fn for_playback(mut self) -> Self {
+        self.play_through_drift = true;
+        return self;
     }
 
     /// Fixed output layout,
@@ -362,7 +303,8 @@ impl<R: Read> OpusReader<R> {
             return Err(invalid("Final Ogg page ends inside an Opus packet"));
         }
         // Do not expose earlier packets from a page with a broken final timestamp.
-        self.clock.stamp(&page, &mut packets)?;
+        self.clock
+            .stamp(&page, &mut packets, self.play_through_drift)?;
         if let Some(first) = packets.front() {
             if self.first_frame.is_none() {
                 let size = page::HEADER_BYTES + page.laces.len() + page.body.len();

@@ -472,7 +472,7 @@ The preparation finished at `2026-10-18T06:32:24Z`.
 Its image destination is `l4zncjjbj5.registry.depot.dev/research-reuse-20261018:tools-r1`,
 with pushed manifest digest `sha256:9fb974fd32185c8afd5711370869d03e0f28e5b560c928eae324c20151ddeee8`.
 Fresh native-CI tag consumers booted the image and matched all prepared tool and frozen-input hashes.
-The [preparation evidence](../audit/depot-reuse-strategy-2026-10-18.evidence.json) binds the frozen source inputs,
+The preparation evidence (removed file `depot-reuse-strategy-2026-10-18.evidence.json`) binds the frozen source inputs,
 tool hashes and all 11 retained artifact members to the provider's uploaded ZIP digest.
 
 Measured command durations are 15.137 seconds for the locked core tools,
@@ -777,7 +777,7 @@ not a complete normalized Android rebuild or proof of whole-APK byte reproducibi
 
 ## Frozen Kotlin authored-test identity join
 
-The [Kotlin owner projection](../audit/depot-kotlin-gradle-owner-join-2026-10-18.evidence.json)
+The Kotlin owner projection (removed file `depot-kotlin-gradle-owner-join-2026-10-18.evidence.json`)
 joins the unchanged warm/off cache samples to the six authored JVM unit methods.
 The entire `package/linter/kotlin` Git tree is `fa0167ad3af17896374a22b40ede76e9e9f51250`
 in frozen `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`

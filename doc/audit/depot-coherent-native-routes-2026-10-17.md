@@ -4,7 +4,7 @@ The trial-only routes are clean,
 pushed,
 and ready for the common complete-graph orchestrator.
 They have not been dispatched.
-The [route evidence](depot-coherent-native-routes-2026-10-17.evidence.json) retains provider-verified workflow bytes,
+The route evidence (removed file `depot-coherent-native-routes-2026-10-17.evidence.json`) retains provider-verified workflow bytes,
 exact source and harness hashes,
 matrices,
 and local controls.

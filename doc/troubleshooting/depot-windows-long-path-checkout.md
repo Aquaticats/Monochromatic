@@ -29,7 +29,7 @@ The prior run did not probe its effective configuration,
 so an unset or false setting on those particular runners is not yet a measured fact.
 Do not generalize this checkout failure to Windows build or test compatibility.
 
-The [measured checkout paths](../audit/depot-native-checkout-paths-2026-10-18.evidence.json)
+The measured checkout paths (removed file `depot-native-checkout-paths-2026-10-18.evidence.json`)
 explain why the rows differed without assuming different Git configuration:
 the same fixture path occupies 260 characters under Depot's long harness directory,
 247 under the GitHub ARM workspace,
@@ -103,7 +103,7 @@ PE inspection,
 Bash runtime and launch checks succeed.
 The original PowerShell file assertion remains failed;
 the independent merged-stream and uncaptured-console probes verify the actual version.
-The [consumer evidence](../audit/depot-native-consumers-and-variation-2026-10-18.evidence.json)
+The consumer evidence (removed file `depot-native-consumers-and-variation-2026-10-18.evidence.json`)
 keeps those outcomes separate.
 
 The unchanged full checkout and original consumers establish recovery beyond configuration readback.

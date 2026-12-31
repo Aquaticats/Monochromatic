@@ -7,7 +7,7 @@
  second stand-in takes the place of `systemd-run`, so the manager the run hands commands to is never asked either.
 
  The container list's field names and shape are copied from a real capture, the `ps --all --filter label=... --format json` stdout
- in `doc/audit/depot-toml-reconciliation-2026-10-17.evidence.json` (`podmanOperations`: `Id`, `Names`, `Labels`, `State`). The ids and
+ in the removed file `depot-toml-reconciliation-2026-10-17.evidence.json` (`podmanOperations`: `Id`, `Names`, `Labels`, `State`). The ids and
  names in this file are made up for the test, so no claim about podman's id format rests on them.
 
  @module

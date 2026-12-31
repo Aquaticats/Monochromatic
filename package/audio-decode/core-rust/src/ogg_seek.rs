@@ -26,6 +26,25 @@ use std::io::{
     SeekFrom,
 };
 
+/// Every Opus packet spans a multiple of 2.5 ms at 48 kHz (RFC 6716 section 2.1.4).
+/// Correct single-frame rounding relative to the cropped start.
+/// A larger discrepancy cannot identify a packet boundary.
+/// Seek from an earlier verified page and count packets instead.
+fn restart_position(
+    position: u64,
+    initial: u64,
+) -> Option<u64> {
+    const STEP: u64 = super::RATE as u64 / 400;
+    let remainder = position.checked_sub(initial)? % STEP;
+    if remainder <= 1 {
+        return Some(position - remainder);
+    }
+    if remainder == STEP - 1 {
+        return position.checked_add(1);
+    }
+    return None;
+}
+
 /// A position between pages with enough state to continue without decoding the prefix.
 struct Resume {
     byte: u64,
@@ -142,10 +161,16 @@ impl<R: Read + Seek> OpusReader<R> {
             return Err(invalid("Ogg seek page has no complete Opus packet"));
         }
         let partial = page.body[page.body.len() - trailing..].to_vec();
+        let decoded = if self.play_through_drift {
+            restart_position(position, initial)
+                .ok_or_else(|| return invalid("Unaligned Opus seek page"))?
+        } else {
+            position
+        };
         let clock = Clock {
             previous_granule: Some(position),
-            audible: initial.max(position.saturating_sub(pre_skip)),
-            skip: (initial + pre_skip).saturating_sub(position) as u32,
+            audible: initial.max(decoded.saturating_sub(pre_skip)),
+            skip: (initial + pre_skip).saturating_sub(decoded) as u32,
         };
         return Ok(Resume {
             byte,
@@ -227,7 +252,13 @@ impl<R: Read + Seek> OpusReader<R> {
                     page_bytes: self.first_page_bytes,
                     page_frames: self.first_page_frames,
                 };
-                match self.pages.locate(search, |_| return true)? {
+                let playback = self.play_through_drift;
+                let goal = search.goal;
+                match self.pages.locate(search, |page| {
+                    return !playback
+                        || restart_position(page.granule as u64, initial)
+                            .is_some_and(|frame| return frame <= goal);
+                })? {
                     Some((byte, page)) => self.after_page(page, byte, initial)?,
                     None => rewind,
                 }

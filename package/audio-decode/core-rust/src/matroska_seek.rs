@@ -53,7 +53,7 @@ struct Mark {
 }
 
 /// A lookup window fits one 128 KiB player read-ahead piece.
-/// On stretch.webm the
+/// In a 15-second film the
 /// largest cluster contains 300 blocks,
 /// with less than 64 KiB of selected audio.
 /// The budget counts bytes consumed by the parser,

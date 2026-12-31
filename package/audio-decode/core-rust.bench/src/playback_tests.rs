@@ -96,7 +96,7 @@ fn measure(
     // compare every audible sample against the corresponding old prefix.
     let reference = match name {
         "seek.webm" => Some((230_400, 1)),
-        "stretch.webm" => Some((2_880_000, 1)),
+        "test-pattern-with-sound.webm" => Some((2_880_000, 1)),
         "tone.mka" => Some((115_200, 2)),
         _ => None,
     };
@@ -168,7 +168,7 @@ fn no_reader_or_decoder_takes_longer_than_the_previous_player() {
     compare!("seek.webm", true);
     compare!("tone.mka", true);
     compare!("tone-short-2.5.mka", true);
-    compare!("stretch.webm", true);
+    compare!("test-pattern-with-sound.webm", true);
     compare!("offset.opus", true);
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }

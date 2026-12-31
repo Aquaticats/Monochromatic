@@ -114,7 +114,7 @@ Executed on 2026-10-19 against `.github/workflows/admission-gate.yml`:
 The storage and recovery cases are specified and implemented in the gate rules,
 but they were not dispatched as separate scenarios.
 They remain part of the first weekly matrix acceptance.
-The gate evidence is in [the admission gate evidence](../audit/depot-admission-gate-2026-10-19.evidence.json).
+The gate evidence is in the admission gate evidence (removed file `depot-admission-gate-2026-10-19.evidence.json`).
 The gate scenarios did not create paid allocations.
 
 The first weekly native matrix did.

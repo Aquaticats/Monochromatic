@@ -328,7 +328,7 @@ Closure workstreams:
   and were cancelled.
   Paused-session remains unqualified and is excluded from the weekly matrix.
   The attempt is recorded in
-  [the paused-session evidence](../audit/depot-paused-session-qualification-2026-10-18.evidence.json).
+  the paused-session evidence (removed file `depot-paused-session-qualification-2026-10-18.evidence.json`).
 - Automatic event registration was investigated with a side-effect-free direct-push probe.
   The probe is not a valid negative for three reasons:
   the marker push arrived at `00:49:35`,
@@ -346,12 +346,12 @@ Closure workstreams:
   a finished probe job,
   and a Depot check from app `219785`.
   The corrected control is recorded in
-  [the registration evidence](../audit/depot-registration-control-2026-10-18.evidence.json);
+  the registration evidence (removed file `depot-registration-control-2026-10-18.evidence.json`);
   the primary-source research remains in [the registration research](depot-native-registration-research.md).
 - Duplicate execution was observed with the same side-effect-free workflow on both providers:
   GitHub run `39187939149` and native run `ps_sjdqrdsgtl` for marker commit `3cf4d341f1`,
   with checks `probe` from `github-actions` and `duplicate-control / probe` from `depot-code-access`.
-  The evidence is in [the duplicate control](../audit/depot-duplicate-control-2026-10-18.evidence.json).
+  The evidence is in the duplicate control (removed file `depot-duplicate-control-2026-10-18.evidence.json`).
   The adoption proposal uses explicit dispatch for the weekly matrix to avoid duplicate execution.
 - The current static,
   unit and build baseline was measured at revision `4f3d5a65`.
@@ -387,7 +387,7 @@ Closure workstreams:
   the whole-repository unit baseline is invalid until a prepared build succeeds;
   the complete build profile requires that prepared environment,
   not the shared development host.
-  The evidence is in [the current baseline](../audit/depot-current-baseline-2026-10-18.evidence.json).
+  The evidence is in the current baseline (removed file `depot-current-baseline-2026-10-18.evidence.json`).
 
 ## Open closure items
 

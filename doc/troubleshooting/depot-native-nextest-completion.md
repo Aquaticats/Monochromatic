@@ -73,7 +73,7 @@ the package's environment variable,
 and `SLINT_EMIT_DEBUG_INFO=1`.
 The terminal native recovery runs are `38847322477` and `38847322559`.
 Their independently reconciled results are retained in
-[the native recovery evidence](../audit/depot-native-recovery-2026-10-17.evidence.json).
+the native recovery evidence (removed file `depot-native-recovery-2026-10-17.evidence.json`).
 
 - Historical source `cb95cf6d785c3073c192b95f0632cdae7b910894` on macOS Intel:
   all 1382 eligible identities ran,
@@ -413,7 +413,7 @@ Their bodies do not establish this destination-directory incident.
 No upstream filing was sent.
 Exact artifact identities,
 source/tool hashes and both failed and successful consumer receipts are retained in
-[the reuse evidence](../audit/depot-reuse-strategy-2026-10-18.evidence.json).
+the reuse evidence (removed file `depot-reuse-strategy-2026-10-18.evidence.json`).
 
 [native-status-functions]: https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#status-check-functions
 [native-common-prerequisite]: https://github.com/Aquaticats/Monochromatic/issues/1165

@@ -23,7 +23,7 @@ workflow `pm7ck11p16`:
 - [Issue #1182](https://github.com/Aquaticats/Monochromatic/issues/1182):
   a generated-consistency sandbox terminates before worker completion and publishes no archive.
 
-The [retained evidence](../audit/depot-coherent-logger-2026-10-17.evidence.json)
+The retained evidence (removed file `depot-coherent-logger-2026-10-17.evidence.json`)
 distinguishes source-command observations from paired source and common-cohort completion.
 The historical source and frozen harness were not changed.
 

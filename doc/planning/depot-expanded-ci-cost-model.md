@@ -73,7 +73,7 @@ The measured node intervals along those paths are 1071.808 and 1072.071 seconds 
 and 353.253 and 350.930 seconds on corrected native Depot.
 The parent elapsed graphs include a separately retained 1.152 to 2.636 seconds of control/dependency gaps.
 Rust is not on the longest dependency path in any of these profiles
-([exact path arithmetic and original graph sources](../audit/depot-expanded-graph-critical-path-2026-10-18.evidence.json)).
+(exact path arithmetic and original graph sources (removed file `depot-expanded-graph-critical-path-2026-10-18.evidence.json`)).
 
 Those elapsed paths contain source failures and different amounts of budget-limited work.
 They identify the measured wait within each profile,
@@ -93,7 +93,7 @@ The repeated completed shared-build means differ by 136.9215 seconds for Depot G
 and 147.910 seconds for corrected native Depot.
 If the human waits throughout that phase,
 the respective conditional values are USD 0.24117 and USD 0.26053 per phase
-([original dated FX and exact phase inputs](../audit/depot-expanded-graph-conditional-waiting-value-2026-10-18.evidence.json)).
+(original dated FX and exact phase inputs (removed file `depot-expanded-graph-conditional-waiting-value-2026-10-18.evidence.json`)).
 
 Actual blocked time is unmeasured;
 multiply those values by the fraction of the phase spent waiting.
@@ -112,7 +112,7 @@ and [deduplicated follow-on ledger](depot-owned-allocation-follow-on.md) retain 
 The terminal host,
 material,
 GNU and debug controls now join the
-[49-row final snapshot](../audit/depot-owned-allocation-final-2026-10-18.evidence.json).
+49-row final snapshot (removed file `depot-owned-allocation-final-2026-10-18.evidence.json`).
 All 53 source bodies and 49 timestamp-pointer joins pass exact-integer verification.
 Its known provider-window proxy is USD 1.685366666667 before allowances,
 with USD 0.015897333333 of separate BuildKit request-window proxy.

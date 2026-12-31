@@ -206,7 +206,6 @@ core_exec_test_reads = [
     "../../../BUILD",
     "../../../bunfig.toml",
     "../../../clippy.toml",
-    "../../../doc/audit/depot-complete-android-2026-10-16.evidence.json",
     "../../../doc/audit/regex-necessity/build-mirror.mjs",
     "../../../doc/audit/regex-necessity/pattern-analysis.mjs",
     "../../../doc/audit/regex-necessity/pipeline.mjs",
