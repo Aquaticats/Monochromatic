@@ -70,7 +70,7 @@ The one registry `Cargo.lock` may name, as Cargo writes it there.
 const CRATES_IO = 'registry+https://github.com/rust-lang/crates.io-index';
 
 /**
-The Slint fork whose crates the desktop player builds (D218).
+The Slint fork whose `music-player` branch provides the crates the desktop player builds (D218).
 */
 const SLINT_GIT_URL = 'https://github.com/Aquaticat/slint';
 

@@ -70,7 +70,7 @@ export const FOLLOWED_REPOSITORIES: readonly FollowedRepository[] = [
   },
   {
     git: 'https://github.com/Aquaticat/slint',
-    branch: 'master',
+    branch: 'music-player',
   },
 ];
 

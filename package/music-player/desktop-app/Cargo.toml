@@ -40,7 +40,7 @@ swash = { workspace = true }
 # `anyhow` carries application-level startup and Slint event-loop errors.
 anyhow = { workspace = true }
 # The player takes every Slint crate from our own fork at one fixed commit (D218), selected from
-# [catalogs.slint-fork]: the fork's master will carry the `font-variations` property the title needs.
+# [catalogs.slint-fork]: the fork's `music-player` branch carries the `font-variations` property the title needs.
 # slint, i-slint-core, i-slint-backend-winit, i-slint-backend-testing and slint-build stay on the same revision
 # because the runtime, explicit winit backend, testing backend and markup compiler are versioned together.
 # Command-line argument parsing (src/cli.rs). The `derive` feature lets the `Cli`
@@ -336,9 +336,9 @@ clap = ">=4.6.10"
 cpal = ">=0.18.2"
 directories = ">=6"
 futures-util = { version = ">=0.3.34", default-features = false }
-i-slint-backend-testing = { git = "https://github.com/Aquaticat/slint", rev = "a7967b37456d3f8ff7cea60d966fe47f87928636" }
-i-slint-backend-winit = { git = "https://github.com/Aquaticat/slint", rev = "a7967b37456d3f8ff7cea60d966fe47f87928636" }
-i-slint-core = { git = "https://github.com/Aquaticat/slint", rev = "a7967b37456d3f8ff7cea60d966fe47f87928636" }
+i-slint-backend-testing = { git = "https://github.com/Aquaticat/slint", rev = "4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546" }
+i-slint-backend-winit = { git = "https://github.com/Aquaticat/slint", rev = "4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546" }
+i-slint-core = { git = "https://github.com/Aquaticat/slint", rev = "4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546" }
 icu_segmenter = ">=2.4.0"
 jiff = { version = ">=1.1.1", default-features = false }
 libc = ">=0.2.192"
@@ -349,8 +349,8 @@ rfd = ">=0.18.0"
 ringbuf = ">=0.6.1"
 serde = ">=1.0.230"
 serde_json = ">=1.0.157"
-slint = { git = "https://github.com/Aquaticat/slint", rev = "a7967b37456d3f8ff7cea60d966fe47f87928636" }
-slint-build = { git = "https://github.com/Aquaticat/slint", rev = "a7967b37456d3f8ff7cea60d966fe47f87928636" }
+slint = { git = "https://github.com/Aquaticat/slint", rev = "4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546" }
+slint-build = { git = "https://github.com/Aquaticat/slint", rev = "4b94f1ff5a85b3ec6da00cb3e09ebd85f76c3546" }
 swash = ">=0.2.11"
 tracing = ">=0.1.45"
 tracing-log = ">=0.2"

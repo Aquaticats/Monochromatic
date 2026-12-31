@@ -1635,7 +1635,8 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    and mouse-wheel notches ease in over a short duration rather than snapping.
    The wheel animation needs Slint 1.17 or newer (it is absent from the 1.16 releases);
    see `../../../doc/troubleshooting/slint-flickable-smooth-scroll.md`.
-   The player takes Slint from this project's fork of its master branch (D218).
+   The player takes Slint from this project's fork,
+   on its `music-player` branch (D218).
    The track list shows one folder's rows:
    a track row has a cleaned title and a supporting line,
    and a subfolder header labels the tracks under it (D86),
