@@ -30,28 +30,35 @@ pub fn dequant(q: i32) -> f32 {
     // stored as f32. `(±m) as f32 == ±(m as f32)`, so the lookup is bit-identical
     // to evaluating the formula — which was a libm call per coefficient and ~40%
     // of LC decode. Larger (corrupt-stream) magnitudes take the formula.
-    dequant_with(pow43_table(), q)
+    return dequant_with(pow43_table(), q);
 }
 
 /// The `|q|^(4/3)` table,
 /// for callers that hoist it out of a coefficient loop.
 pub fn pow43_table() -> &'static [f32] {
     static POW43: OnceLock<Vec<f32>> = OnceLock::new();
-    POW43.get_or_init(|| (0..POW43_LEN).map(|i| dequant_formula(i as i32)).collect())
+    return POW43.get_or_init(|| {
+        return (0..POW43_LEN)
+            .map(|i| return dequant_formula(i as i32))
+            .collect();
+    });
 }
 
 /// [`dequant`] against an already-fetched [`pow43_table`].
 #[inline(always)]
-pub fn dequant_with(t: &[f32], q: i32) -> f32 {
+pub fn dequant_with(
+    t: &[f32],
+    q: i32,
+) -> f32 {
     match t.get(q.unsigned_abs() as usize) {
         Some(&m) => {
             if q < 0 {
-                -m
+                return -m;
             } else {
-                m
+                return m;
             }
         }
-        None => dequant_formula(q),
+        None => return dequant_formula(q),
     }
 }
 
@@ -61,7 +68,7 @@ const POW43_LEN: usize = 8192 + 16;
 /// The defining formula (the table's source and oracle).
 fn dequant_formula(q: i32) -> f32 {
     let m = f64::from(q.unsigned_abs()).powf(4.0 / 3.0);
-    (f64::from(q.signum()) * m) as f32
+    return (f64::from(q.signum()) * m) as f32;
 }
 
 /// Scalefactor gain `2^(0.25·(sf − 100))`,
@@ -71,16 +78,16 @@ pub fn sf_gain(sf: i32) -> f32 {
     // Regular scalefactors span 0..=255: tabulated with the same formula (a libm
     // `pow` per band otherwise); anything else takes the formula.
     static T: OnceLock<[f32; 256]> = OnceLock::new();
-    let t = T.get_or_init(|| std::array::from_fn(|i| sf_gain_formula(i as i32)));
+    let t = T.get_or_init(|| return std::array::from_fn(|i| return sf_gain_formula(i as i32)));
     match t.get(sf as usize) {
-        Some(&g) if sf >= 0 => g,
-        _ => sf_gain_formula(sf),
+        Some(&g) if sf >= 0 => return g,
+        _ => return sf_gain_formula(sf),
     }
 }
 
 /// The defining formula (the table's source and oracle).
 fn sf_gain_formula(sf: i32) -> f32 {
-    2f64.powf(0.25 * (f64::from(sf) - 100.0)) as f32
+    return 2f64.powf(0.25 * (f64::from(sf) - 100.0)) as f32;
 }
 
 /// IMDCT (ISO 14496-3 §4.6.11.2):
@@ -106,7 +113,7 @@ pub fn imdct(spec: &[f32]) -> Vec<f32> {
         }
         *o = (scale * acc) as f32;
     }
-    out
+    return out;
 }
 
 /// Forward MDCT — the analysis transform paired with [`imdct`].
@@ -133,7 +140,7 @@ pub fn mdct(time: &[f32]) -> Vec<f32> {
         }
         *o = (2.0 * acc) as f32;
     }
-    out
+    return out;
 }
 
 /// In-place radix-2 Cooley–Tukey FFT (forward,
@@ -157,21 +164,32 @@ pub fn mdct(time: &[f32]) -> Vec<f32> {
 /// no FMA),
 /// so the result is bit-identical
 /// (`fft_matches_reference_bit_exact`).
-fn fft(re: &mut [f64], im: &mut [f64], tw_c: &[f64], tw_s: &[f64], swaps: &[(u32, u32)]) {
+fn fft(
+    re: &mut [f64],
+    im: &mut [f64],
+    tw_c: &[f64],
+    tw_s: &[f64],
+    swaps: &[(u32, u32)],
+) {
     let n = re.len();
-    let im = &mut im[..n];
+    let im_data = &mut im[..n];
     for &(i, j) in swaps {
         re.swap(i as usize, j as usize);
-        im.swap(i as usize, j as usize);
+        im_data.swap(i as usize, j as usize);
     }
     if n < 2 {
         return;
     }
     // First stage (len 2): one butterfly per block, twiddle `tw[0]`.
-    let (cr, ci) = (tw_c[0], tw_s[0]);
-    for (r, i) in re.chunks_exact_mut(2).zip(im.chunks_exact_mut(2)) {
-        let tr = cr * r[1] - ci * i[1];
-        let ti = cr * i[1] + ci * r[1];
+    let (tw_c_first, tw_s_first) = (tw_c[0], tw_s[0]);
+    for (r, i) in re
+        .as_chunks_mut::<2>()
+        .0
+        .iter_mut()
+        .zip(im_data.as_chunks_mut::<2>().0.iter_mut())
+    {
+        let tr = tw_c_first * r[1] - tw_s_first * i[1];
+        let ti = tw_c_first * i[1] + tw_s_first * r[1];
         r[1] = r[0] - tr;
         i[1] = i[0] - ti;
         r[0] += tr;
@@ -182,13 +200,13 @@ fn fft(re: &mut [f64], im: &mut [f64], tw_c: &[f64], tw_s: &[f64], swaps: &[(u32
     while len <= n {
         let half = len / 2;
         let (wc, ws) = (&tw_c[off..off + half], &tw_s[off..off + half]);
-        for (rb, ib) in re.chunks_exact_mut(len).zip(im.chunks_exact_mut(len)) {
-            let (ra, rb) = rb.split_at_mut(half);
-            let (ia, ib) = ib.split_at_mut(half);
-            let lanes = ra.iter_mut().zip(rb).zip(ia.iter_mut().zip(ib));
-            for (((ar, br), (ai, bi)), (&cr, &ci)) in lanes.zip(wc.iter().zip(ws)) {
-                let tr = cr * *br - ci * *bi;
-                let ti = cr * *bi + ci * *br;
+        for (re_block, im_block) in re.chunks_exact_mut(len).zip(im_data.chunks_exact_mut(len)) {
+            let (ra, rb_low) = re_block.split_at_mut(half);
+            let (ia, ib_low) = im_block.split_at_mut(half);
+            let lanes = ra.iter_mut().zip(rb_low).zip(ia.iter_mut().zip(ib_low));
+            for (((ar, br), (ai, bi)), (&tw_c_stage, &tw_s_stage)) in lanes.zip(wc.iter().zip(ws)) {
+                let tr = tw_c_stage * *br - tw_s_stage * *bi;
+                let ti = tw_c_stage * *bi + tw_s_stage * *br;
                 *br = *ar - tr;
                 *bi = *ai - ti;
                 *ar += tr;
@@ -205,18 +223,23 @@ fn fft(re: &mut [f64], im: &mut [f64], tw_c: &[f64], tw_s: &[f64], swaps: &[(u32
 /// in the order the reference loop performs them.
 fn bitrev_swaps(n: usize) -> Vec<(u32, u32)> {
     let bits = n.trailing_zeros();
-    (1..n)
+    return (1..n)
         .filter_map(|i| {
             let j = ((i as u32).reverse_bits() >> (32 - bits)) as usize;
-            (i < j).then_some((i as u32, j as u32))
+            return (i < j).then_some((i as u32, j as u32));
         })
-        .collect()
+        .collect();
 }
 
 /// The straightforward FFT [`fft`] restructures:
 /// the bit-exactness oracle.
 #[cfg(test)]
-fn fft_ref(re: &mut [f64], im: &mut [f64], tw_c: &[f64], tw_s: &[f64]) {
+fn fft_ref(
+    re: &mut [f64],
+    im: &mut [f64],
+    tw_c: &[f64],
+    tw_s: &[f64],
+) {
     let n = re.len();
     // Bit-reversal permutation.
     let mut j = 0usize;
@@ -301,7 +324,7 @@ impl MdctTwiddles {
             }
             len <<= 1;
         }
-        Self {
+        return Self {
             pre_c,
             pre_s,
             post_c,
@@ -309,7 +332,7 @@ impl MdctTwiddles {
             fft_c,
             fft_s,
             swaps: bitrev_swaps(m),
-        }
+        };
     }
 }
 
@@ -321,9 +344,9 @@ fn mdct_twiddles(n: usize) -> Option<&'static MdctTwiddles> {
     static LONG: OnceLock<MdctTwiddles> = OnceLock::new();
     static SHORT: OnceLock<MdctTwiddles> = OnceLock::new();
     match n {
-        2048 => Some(LONG.get_or_init(|| MdctTwiddles::build(2048))),
-        256 => Some(SHORT.get_or_init(|| MdctTwiddles::build(256))),
-        _ => None,
+        2048 => return Some(LONG.get_or_init(|| return MdctTwiddles::build(2048))),
+        256 => return Some(SHORT.get_or_init(|| return MdctTwiddles::build(256))),
+        _ => return None,
     }
 }
 
@@ -356,9 +379,9 @@ pub fn mdct_fast(x: &[f32]) -> Vec<f32> {
     let (l2, l32) = (l / 2, 3 * l / 2);
     let fold = |mm: usize| -> f64 {
         if mm < l2 {
-            -f64::from(x[l32 - 1 - mm]) - f64::from(x[mm + l32])
+            return -f64::from(x[l32 - 1 - mm]) - f64::from(x[mm + l32]);
         } else {
-            f64::from(x[mm - l2]) - f64::from(x[l32 - 1 - mm])
+            return f64::from(x[mm - l2]) - f64::from(x[l32 - 1 - mm]);
         }
     };
     // Pack + pre-rotate into M complex: v[p] = (y[2p] + i·y[L-1-2p])·e^{-iπ(4p+1)/4L}.
@@ -388,7 +411,7 @@ pub fn mdct_fast(x: &[f32]) -> Vec<f32> {
     // SAFETY: L = 2M; 2p covers the even indices and L-1-2p the odd ones, so
     // the loop wrote all `l` elements.
     unsafe { out.set_len(l) };
-    out
+    return out;
 }
 
 /// Fast IMDCT (O(N log N)) — numerically matches the direct [`imdct`] (kept as the
@@ -448,7 +471,7 @@ pub fn imdct_fast(spec: &[f32]) -> Vec<f32> {
             out[l32 - 1 - mm] = -v as f32;
         }
     }
-    out
+    return out;
 }
 
 // ---------------------------------------------------------------------------
@@ -471,29 +494,39 @@ impl MixedFft {
         let w = (0..n)
             .map(|t| {
                 let a = -2.0 * PI * t as f64 / n as f64;
-                (a.cos(), a.sin())
+                return (a.cos(), a.sin());
             })
             .collect();
-        Self { n, w }
+        return Self {
+            n,
+            w,
+        };
     }
 
     fn radix(n: usize) -> usize {
         if n % 4 == 0 {
-            4
+            return 4;
         } else if n % 2 == 0 {
-            2
+            return 2;
         } else if n % 3 == 0 {
-            3
+            return 3;
         } else if n % 5 == 0 {
-            5
+            return 5;
         } else {
-            n // prime remainder: direct DFT
+            return n; // prime remainder: direct DFT
         }
     }
 
     /// out[k] = `Σ_j` x[off + j·stride] · e^{-2πi jk/n},
     /// recursive decimation in time.
-    fn rec(&self, x: &[(f64, f64)], off: usize, stride: usize, n: usize, out: &mut [(f64, f64)]) {
+    fn rec(
+        &self,
+        x: &[(f64, f64)],
+        off: usize,
+        stride: usize,
+        n: usize,
+        out: &mut [(f64, f64)],
+    ) {
         if n == 1 {
             out[0] = x[off];
             return;
@@ -531,10 +564,13 @@ impl MixedFft {
         }
     }
 
-    fn forward(&self, x: &[(f64, f64)]) -> Vec<(f64, f64)> {
+    fn forward(
+        &self,
+        x: &[(f64, f64)],
+    ) -> Vec<(f64, f64)> {
         let mut out = vec![(0f64, 0f64); self.n];
         self.rec(x, 0, 1, self.n, &mut out);
-        out
+        return out;
     }
 }
 
@@ -552,32 +588,35 @@ impl Dct4Plan {
         let pre = (0..m)
             .map(|p| {
                 let th = PI * (4.0 * p as f64 + 1.0) / (4.0 * l as f64);
-                (th.cos(), th.sin())
+                return (th.cos(), th.sin());
             })
             .collect();
         let post = (0..m)
             .map(|p| {
                 let ph = PI * p as f64 / l as f64;
-                (ph.cos(), ph.sin())
+                return (ph.cos(), ph.sin());
             })
             .collect();
-        Self {
+        return Self {
             l,
             pre,
             post,
             fft: MixedFft::new(m),
-        }
+        };
     }
 
     /// Returns `2·D·y` (D = the L-point DCT-IV),
     /// exactly the core `mdct_fast` uses.
-    fn run(&self, y: impl Fn(usize) -> f64) -> Vec<f64> {
+    fn run(
+        &self,
+        y: impl Fn(usize) -> f64,
+    ) -> Vec<f64> {
         let (l, m) = (self.l, self.l / 2);
         let v: Vec<(f64, f64)> = (0..m)
             .map(|p| {
                 let (yr, yi) = (y(2 * p), y(l - 1 - 2 * p));
                 let (c, s) = self.pre[p];
-                (yr * c + yi * s, yi * c - yr * s)
+                return (yr * c + yi * s, yi * c - yr * s);
             })
             .collect();
         let f = self.fft.forward(&v);
@@ -588,7 +627,7 @@ impl Dct4Plan {
             z[2 * p] = 2.0 * (vr * c + vi * s);
             z[l - 1 - 2 * p] = 2.0 * (vr * s - vi * c);
         }
-        z
+        return z;
     }
 }
 
@@ -602,12 +641,15 @@ impl Dct4Plan {
 /// built for the call and dropped.
 /// (A map of leaked plans keyed by any `l`
 /// would grow without bound if a caller ever fed it unbounded lengths.)
-fn with_dct4_plan<R>(l: usize, f: impl FnOnce(&Dct4Plan) -> R) -> R {
+fn with_dct4_plan<R>(
+    l: usize,
+    f: impl FnOnce(&Dct4Plan) -> R,
+) -> R {
     const CACHED: [usize; 6] = [60, 120, 240, 480, 960, 1920];
     static PLANS: [OnceLock<Dct4Plan>; CACHED.len()] = [const { OnceLock::new() }; CACHED.len()];
-    match CACHED.iter().position(|&c| c == l) {
-        Some(i) => f(PLANS[i].get_or_init(|| Dct4Plan::new(l))),
-        None => f(&Dct4Plan::new(l)),
+    match CACHED.iter().position(|&c| return c == l) {
+        Some(i) => return f(PLANS[i].get_or_init(|| return Dct4Plan::new(l))),
+        None => return f(&Dct4Plan::new(l)),
     }
 }
 
@@ -622,12 +664,16 @@ fn with_dct4_plan<R>(l: usize, f: impl FnOnce(&Dct4Plan) -> R) -> R {
 /// `gain` scales the
 /// result (the decoder passes 1/32768 to land in float [-1,
 /// 1]).
-pub fn imdct_half(spec: &[f32], out: &mut [f32], gain: f64) {
+pub fn imdct_half(
+    spec: &[f32],
+    out: &mut [f32],
+    gain: f64,
+) {
     let l = spec.len();
     if let Some(plan) = pow2_dct4(l) {
         return plan.imdct_half(spec, out, gain as f32);
     }
-    let z = with_dct4_plan(l, |plan| plan.run(|i| f64::from(spec[i])));
+    let z = with_dct4_plan(l, |plan| return plan.run(|i| return f64::from(spec[i])));
     // z = 2·D·X; the spec IMDCT is (2/N)·Fᵀ·D·X with N = 2L, so scale by 1/(2L)·…
     // middle[k] = −(D·X)[L−1−k]·(2/N)·…  — see `imdct_fast`'s unfold.
     let scale = gain / (2 * l) as f64;
@@ -679,49 +725,58 @@ pub struct Radix2Fft {
 }
 
 impl Radix2Fft {
-    pub(crate) fn new(n: usize, sign: f64) -> Self {
+    pub(crate) fn new(
+        n: usize,
+        sign: f64,
+    ) -> Self {
         assert!(n.is_power_of_two() && n >= 2);
         let bits = n.trailing_zeros();
         let rev: Vec<u16> = (0..n)
-            .map(|i| ((i as u32).reverse_bits() >> (32 - bits)) as u16)
+            .map(|i| return ((i as u32).reverse_bits() >> (32 - bits)) as u16)
             .collect();
         let swaps = (0..n)
             .filter_map(|i| {
                 let j = rev[i] as usize;
-                (i < j).then_some((i as u16, j as u16))
+                return (i < j).then_some((i as u16, j as u16));
             })
             .collect();
         let tw: Vec<[f32; 2]> = (0..n / 2)
             .map(|t| {
                 let a = sign * 2.0 * PI * t as f64 / n as f64;
-                [a.cos() as f32, a.sin() as f32]
+                return [a.cos() as f32, a.sin() as f32];
             })
             .collect();
         let mut stw = Vec::with_capacity(n.saturating_sub(2));
         let mut half = 2;
         while half < n {
             let step = n / (2 * half);
-            stw.extend((0..half).map(|j| tw[j * step]));
+            stw.extend((0..half).map(|j| return tw[j * step]));
             half *= 2;
         }
-        Self {
+        return Self {
             n,
             swaps,
             rev,
             stw,
             #[cfg(all(feature = "simd", target_arch = "x86_64"))]
             avx: std::is_x86_feature_detected!("avx"),
-        }
+        };
     }
 
-    pub(crate) fn run(&self, buf: &mut [[f32; 2]]) {
+    pub(crate) fn run(
+        &self,
+        buf: &mut [[f32; 2]],
+    ) {
         self.run_from(buf, false);
     }
 
     /// [`Self::run`] on input already in bit-reversed order (element `i` at
     /// `bitrev()[i]`):
     /// the same transform without the permutation pass.
-    pub(crate) fn run_bitrev(&self, buf: &mut [[f32; 2]]) {
+    pub(crate) fn run_bitrev(
+        &self,
+        buf: &mut [[f32; 2]],
+    ) {
         self.run_from(buf, true);
     }
 
@@ -729,45 +784,53 @@ impl Radix2Fft {
     /// input `i` belongs at `bitrev()[i]`.
     #[inline]
     pub(crate) fn bitrev(&self) -> &[u16] {
-        &self.rev
+        return &self.rev;
     }
 
     #[inline]
-    fn run_from(&self, buf: &mut [[f32; 2]], permuted: bool) {
-        let buf = &mut buf[..self.n];
+    fn run_from(
+        &self,
+        buf: &mut [[f32; 2]],
+        permuted: bool,
+    ) {
+        let buf_slice = &mut buf[..self.n];
         #[cfg(all(feature = "simd", target_arch = "x86_64"))]
         if self.avx {
             crate::prof::count(crate::prof::Kernel::Fft, true, self.n);
-            // SAFETY: AVX detected at construction; `buf` is exactly `n` long and
+            // SAFETY: AVX detected at construction; `buf_slice` is exactly `n` long and
             // `stw` holds every stage's twiddles (see `run_avx`).
-            unsafe { self.run_avx(buf, permuted) };
+            unsafe { self.run_avx(buf_slice, permuted) };
             return;
         }
         #[cfg(all(feature = "simd", target_arch = "aarch64"))]
         {
             crate::prof::count(crate::prof::Kernel::Fft, true, self.n);
             // SAFETY: NEON is baseline on aarch64; same bounds as `run_avx`.
-            unsafe { self.run_neon(buf, permuted) };
+            unsafe { self.run_neon(buf_slice, permuted) };
             return;
         }
         // On SIMD targets a twin above returns first; this is the scalar fallback.
         #[allow(unreachable_code)]
         {
             crate::prof::count(crate::prof::Kernel::Fft, false, self.n);
-            self.run_scalar_from(buf, permuted);
+            self.run_scalar_from(buf_slice, permuted);
         }
     }
 
     /// Bit-reversal permutation (unless the input is already `permuted`) plus
     /// the twiddle-free first stage (shared by every path).
     #[inline(always)]
-    fn permute_and_first_stage(&self, buf: &mut [[f32; 2]], permuted: bool) {
+    fn permute_and_first_stage(
+        &self,
+        buf: &mut [[f32; 2]],
+        permuted: bool,
+    ) {
         if !permuted {
             for &(i, j) in &self.swaps {
                 buf.swap(i as usize, j as usize);
             }
         }
-        for pair in buf.chunks_exact_mut(2) {
+        for pair in buf.as_chunks_mut::<2>().0 {
             let (a, b) = (pair[0], pair[1]);
             pair[0] = [a[0] + b[0], a[1] + b[1]];
             pair[1] = [a[0] - b[0], a[1] - b[1]];
@@ -777,12 +840,19 @@ impl Radix2Fft {
     /// One radix-2 stage of half-length `half`,
     /// scalar.
     #[inline(always)]
-    fn stage_scalar(&self, buf: &mut [[f32; 2]], half: usize) {
-        let w = &self.stw[half - 2..2 * half - 2];
+    fn stage_scalar(
+        &self,
+        buf: &mut [[f32; 2]],
+        half: usize,
+    ) {
+        let twiddles = &self.stw[half - 2..2 * half - 2];
         for block in buf.chunks_exact_mut(2 * half) {
             let (lo, hi) = block.split_at_mut(half);
-            for ((a, b), w) in lo.iter_mut().zip(hi.iter_mut()).zip(w) {
-                let t = [b[0] * w[0] - b[1] * w[1], b[0] * w[1] + b[1] * w[0]];
+            for ((a, b), twiddle) in lo.iter_mut().zip(hi.iter_mut()).zip(twiddles) {
+                let t = [
+                    b[0] * twiddle[0] - b[1] * twiddle[1],
+                    b[0] * twiddle[1] + b[1] * twiddle[0],
+                ];
                 let x = *a;
                 *a = [x[0] + t[0], x[1] + t[1]];
                 *b = [x[0] - t[0], x[1] - t[1]];
@@ -791,16 +861,23 @@ impl Radix2Fft {
     }
 
     /// The scalar reference (and the fallback on CPUs without the twin ISA).
-    pub(crate) fn run_scalar(&self, buf: &mut [[f32; 2]]) {
+    pub(crate) fn run_scalar(
+        &self,
+        buf: &mut [[f32; 2]],
+    ) {
         self.run_scalar_from(buf, false);
     }
 
-    fn run_scalar_from(&self, buf: &mut [[f32; 2]], permuted: bool) {
-        let buf = &mut buf[..self.n];
-        self.permute_and_first_stage(buf, permuted);
+    fn run_scalar_from(
+        &self,
+        buf: &mut [[f32; 2]],
+        permuted: bool,
+    ) {
+        let buf_slice = &mut buf[..self.n];
+        self.permute_and_first_stage(buf_slice, permuted);
         let mut half = 2;
         while half < self.n {
-            self.stage_scalar(buf, half);
+            self.stage_scalar(buf_slice, half);
             half *= 2;
         }
     }
@@ -837,69 +914,77 @@ impl Radix2Fft {
     /// `buf[s..s + 8]` for `s + 8 <= n` and the twiddles `stw[0..6]`.
     #[cfg(all(feature = "simd", target_arch = "x86_64"))]
     #[target_feature(enable = "avx")]
-    unsafe fn run_avx(&self, buf: &mut [[f32; 2]], permuted: bool) {
-        use std::arch::x86_64::*;
-        let n = self.n;
-        let p = buf.as_mut_ptr().cast::<f32>();
-        if n >= 8 {
-            if !permuted {
-                for &(i, j) in &self.swaps {
-                    buf.swap(i as usize, j as usize);
-                }
-            }
+    unsafe fn run_avx(
+        &self,
+        buf: &mut [[f32; 2]],
+        permuted: bool,
+    ) {
+        // SAFETY: the caller upholds the # Safety contract above: the feature check and exact slice bounds listed there.
+        unsafe {
+            use std::arch::x86_64::*;
+            let n = self.n;
             let p = buf.as_mut_ptr().cast::<f32>();
-            let tw = self.stw.as_ptr().cast::<f32>();
-            let w2 = _mm_loadu_ps(tw);
-            let (wr2, wi2) = (_mm_moveldup_ps(w2), _mm_movehdup_ps(w2));
-            let w4 = _mm256_loadu_ps(tw.add(4));
-            let (wr4, wi4) = (_mm256_moveldup_ps(w4), _mm256_movehdup_ps(w4));
-            // Stages 1 and 2 on four points in one register: the first stage as
-            // below, then the half-2 butterflies between its two 128-bit halves.
-            let stage12 = |q: *const f32| {
-                let x = _mm256_loadu_ps(q);
-                let y = _mm256_castpd_ps(_mm256_permute_pd::<0b0101>(_mm256_castps_pd(x)));
-                let r = _mm256_blend_ps::<0b1100_1100>(_mm256_add_ps(x, y), _mm256_sub_ps(y, x));
-                let a = _mm256_castps256_ps128(r);
-                let b = _mm256_extractf128_ps::<1>(r);
-                let bs = _mm_permute_ps::<0b10_11_00_01>(b);
-                let t = _mm_addsub_ps(_mm_mul_ps(b, wr2), _mm_mul_ps(bs, wi2));
-                _mm256_set_m128(_mm_sub_ps(a, t), _mm_add_ps(a, t))
-            };
-            let mut s = 0;
-            while s < n {
-                let a = stage12(p.add(2 * s));
-                let b = stage12(p.add(2 * s + 8));
-                let bs = _mm256_permute_ps::<0b10_11_00_01>(b);
-                let t = _mm256_addsub_ps(_mm256_mul_ps(b, wr4), _mm256_mul_ps(bs, wi4));
-                _mm256_storeu_ps(p.add(2 * s), _mm256_add_ps(a, t));
-                _mm256_storeu_ps(p.add(2 * s + 8), _mm256_sub_ps(a, t));
-                s += 8;
-            }
-            self.stages_avx(p, 8);
-            return;
-        }
-        if n >= 4 {
-            if !permuted {
-                for &(i, j) in &self.swaps {
-                    buf.swap(i as usize, j as usize);
+            if n >= 8 {
+                if !permuted {
+                    for &(i, j) in &self.swaps {
+                        buf.swap(i as usize, j as usize);
+                    }
                 }
+                let tw = self.stw.as_ptr().cast::<f32>();
+                let w2 = _mm_loadu_ps(tw);
+                let (wr2, wi2) = (_mm_moveldup_ps(w2), _mm_movehdup_ps(w2));
+                let w4 = _mm256_loadu_ps(tw.add(4));
+                let (wr4, wi4) = (_mm256_moveldup_ps(w4), _mm256_movehdup_ps(w4));
+                // Stages 1 and 2 on four points in one register: the first stage as
+                // below, then the half-2 butterflies between its two 128-bit halves.
+                let stage12 = |q: *const f32| {
+                    let x = _mm256_loadu_ps(q);
+                    let y = _mm256_castpd_ps(_mm256_permute_pd::<0b0101>(_mm256_castps_pd(x)));
+                    let r =
+                        _mm256_blend_ps::<0b1100_1100>(_mm256_add_ps(x, y), _mm256_sub_ps(y, x));
+                    let a = _mm256_castps256_ps128(r);
+                    let b = _mm256_extractf128_ps::<1>(r);
+                    let bs = _mm_permute_ps::<0b10_11_00_01>(b);
+                    let t = _mm_addsub_ps(_mm_mul_ps(b, wr2), _mm_mul_ps(bs, wi2));
+                    return _mm256_set_m128(_mm_sub_ps(a, t), _mm_add_ps(a, t));
+                };
+                let mut s = 0;
+                while s < n {
+                    let a = stage12(p.add(2 * s));
+                    let b = stage12(p.add(2 * s + 8));
+                    let bs = _mm256_permute_ps::<0b10_11_00_01>(b);
+                    let t = _mm256_addsub_ps(_mm256_mul_ps(b, wr4), _mm256_mul_ps(bs, wi4));
+                    _mm256_storeu_ps(p.add(2 * s), _mm256_add_ps(a, t));
+                    _mm256_storeu_ps(p.add(2 * s + 8), _mm256_sub_ps(a, t));
+                    s += 8;
+                }
+                self.stages_avx(p, 8);
+                return;
             }
-            // First stage, four points per op: swapping the two complex values
-            // of each 128-bit lane gives y = [a1, a0, ...]; x + y is a0 + a1 in
-            // the even slot and y - x is a0 - a1 in the odd one - the scalar's
-            // exact sums.
-            let mut s = 0;
-            while s < n {
-                let x = _mm256_loadu_ps(p.add(2 * s));
-                let y = _mm256_castpd_ps(_mm256_permute_pd::<0b0101>(_mm256_castps_pd(x)));
-                let r = _mm256_blend_ps::<0b1100_1100>(_mm256_add_ps(x, y), _mm256_sub_ps(y, x));
-                _mm256_storeu_ps(p.add(2 * s), r);
-                s += 4;
+            if n >= 4 {
+                if !permuted {
+                    for &(i, j) in &self.swaps {
+                        buf.swap(i as usize, j as usize);
+                    }
+                }
+                // First stage, four points per op: swapping the two complex values
+                // of each 128-bit lane gives y = [a1, a0, ...]; x + y is a0 + a1 in
+                // the even slot and y - x is a0 - a1 in the odd one - the scalar's
+                // exact sums.
+                let mut s = 0;
+                while s < n {
+                    let x = _mm256_loadu_ps(p.add(2 * s));
+                    let y = _mm256_castpd_ps(_mm256_permute_pd::<0b0101>(_mm256_castps_pd(x)));
+                    let r =
+                        _mm256_blend_ps::<0b1100_1100>(_mm256_add_ps(x, y), _mm256_sub_ps(y, x));
+                    _mm256_storeu_ps(p.add(2 * s), r);
+                    s += 4;
+                }
+            } else {
+                self.permute_and_first_stage(buf, permuted);
             }
-        } else {
-            self.permute_and_first_stage(buf, permuted);
+            self.stages_avx(p, 2);
         }
-        self.stages_avx(p, 2);
     }
 
     /// The radix-2 stages of [`Self::run_avx`] from half-length `half` up.
@@ -914,50 +999,57 @@ impl Radix2Fft {
     #[cfg(all(feature = "simd", target_arch = "x86_64"))]
     #[target_feature(enable = "avx")]
     #[inline]
-    unsafe fn stages_avx(&self, p: *mut f32, mut half: usize) {
-        use std::arch::x86_64::*;
-        let n = self.n;
-        while half < n {
-            if half == 2 {
-                // Two butterflies per 128-bit op; both twiddles are the same in
-                // every block, so the twiddle vector is loaded once.
-                let w = _mm_loadu_ps(self.stw.as_ptr().cast::<f32>());
-                let (wr, wi) = (_mm_moveldup_ps(w), _mm_movehdup_ps(w));
-                let mut s = 0;
-                while s < n {
-                    let pa = p.add(2 * s);
-                    let pb = p.add(2 * s + 4);
-                    let a = _mm_loadu_ps(pa);
-                    let b = _mm_loadu_ps(pb);
-                    let bs = _mm_permute_ps::<0b10_11_00_01>(b);
-                    let t = _mm_addsub_ps(_mm_mul_ps(b, wr), _mm_mul_ps(bs, wi));
-                    _mm_storeu_ps(pa, _mm_add_ps(a, t));
-                    _mm_storeu_ps(pb, _mm_sub_ps(a, t));
-                    s += 4;
-                }
-            } else {
-                let wbase = self.stw.as_ptr().add(half - 2).cast::<f32>();
-                let mut s = 0;
-                while s < n {
-                    let mut j = 0;
-                    while j < half {
-                        let pa = p.add(2 * (s + j));
-                        let pb = p.add(2 * (s + j + half));
-                        let a = _mm256_loadu_ps(pa);
-                        let b = _mm256_loadu_ps(pb);
-                        let w = _mm256_loadu_ps(wbase.add(2 * j));
-                        let wr = _mm256_moveldup_ps(w);
-                        let wi = _mm256_movehdup_ps(w);
-                        let bs = _mm256_permute_ps::<0b10_11_00_01>(b);
-                        let t = _mm256_addsub_ps(_mm256_mul_ps(b, wr), _mm256_mul_ps(bs, wi));
-                        _mm256_storeu_ps(pa, _mm256_add_ps(a, t));
-                        _mm256_storeu_ps(pb, _mm256_sub_ps(a, t));
-                        j += 4;
+    unsafe fn stages_avx(
+        &self,
+        p: *mut f32,
+        mut half: usize,
+    ) {
+        // SAFETY: the caller upholds the # Safety contract above: the feature check and exact slice bounds listed there.
+        unsafe {
+            use std::arch::x86_64::*;
+            let n = self.n;
+            while half < n {
+                if half == 2 {
+                    // Two butterflies per 128-bit op; both twiddles are the same in
+                    // every block, so the twiddle vector is loaded once.
+                    let w = _mm_loadu_ps(self.stw.as_ptr().cast::<f32>());
+                    let (wr, wi) = (_mm_moveldup_ps(w), _mm_movehdup_ps(w));
+                    let mut s = 0;
+                    while s < n {
+                        let pa = p.add(2 * s);
+                        let pb = p.add(2 * s + 4);
+                        let a = _mm_loadu_ps(pa);
+                        let b = _mm_loadu_ps(pb);
+                        let bs = _mm_permute_ps::<0b10_11_00_01>(b);
+                        let t = _mm_addsub_ps(_mm_mul_ps(b, wr), _mm_mul_ps(bs, wi));
+                        _mm_storeu_ps(pa, _mm_add_ps(a, t));
+                        _mm_storeu_ps(pb, _mm_sub_ps(a, t));
+                        s += 4;
                     }
-                    s += 2 * half;
+                } else {
+                    let wbase = self.stw.as_ptr().add(half - 2).cast::<f32>();
+                    let mut s = 0;
+                    while s < n {
+                        let mut j = 0;
+                        while j < half {
+                            let pa = p.add(2 * (s + j));
+                            let pb = p.add(2 * (s + j + half));
+                            let a = _mm256_loadu_ps(pa);
+                            let b = _mm256_loadu_ps(pb);
+                            let w = _mm256_loadu_ps(wbase.add(2 * j));
+                            let wr = _mm256_moveldup_ps(w);
+                            let wi = _mm256_movehdup_ps(w);
+                            let bs = _mm256_permute_ps::<0b10_11_00_01>(b);
+                            let t = _mm256_addsub_ps(_mm256_mul_ps(b, wr), _mm256_mul_ps(bs, wi));
+                            _mm256_storeu_ps(pa, _mm256_add_ps(a, t));
+                            _mm256_storeu_ps(pb, _mm256_sub_ps(a, t));
+                            j += 4;
+                        }
+                        s += 2 * half;
+                    }
                 }
+                half *= 2;
             }
-            half *= 2;
         }
     }
 
@@ -972,38 +1064,49 @@ impl Radix2Fft {
     /// bounds as for `run_avx` with two-wide vectors.
     #[cfg(all(feature = "simd", target_arch = "aarch64"))]
     #[target_feature(enable = "neon")]
-    unsafe fn run_neon(&self, buf: &mut [[f32; 2]], permuted: bool) {
-        use std::arch::aarch64::*;
-        let n = self.n;
-        self.permute_and_first_stage(buf, permuted);
-        let p = buf.as_mut_ptr() as *mut f32;
-        let mask = [0x8000_0000u32, 0, 0x8000_0000, 0];
-        let neg_even = vld1q_u32(mask.as_ptr());
-        let mut half = 2;
-        while half < n {
-            let wbase = self.stw.as_ptr().add(half - 2) as *const f32;
-            let mut s = 0;
-            while s < n {
-                let mut j = 0;
-                while j < half {
-                    let pa = p.add(2 * (s + j));
-                    let pb = p.add(2 * (s + j + half));
-                    let a = vld1q_f32(pa);
-                    let b = vld1q_f32(pb);
-                    let w = vld1q_f32(wbase.add(2 * j));
-                    let wr = vtrn1q_f32(w, w);
-                    let wi = vtrn2q_f32(w, w);
-                    let x = vmulq_f32(b, wr);
-                    let y = vmulq_f32(vrev64q_f32(b), wi);
-                    let y = vreinterpretq_f32_u32(veorq_u32(vreinterpretq_u32_f32(y), neg_even));
-                    let t = vaddq_f32(x, y);
-                    vst1q_f32(pa, vaddq_f32(a, t));
-                    vst1q_f32(pb, vsubq_f32(a, t));
-                    j += 2;
+    unsafe fn run_neon(
+        &self,
+        buf: &mut [[f32; 2]],
+        permuted: bool,
+    ) {
+        // SAFETY: NEON is baseline on aarch64; `buf` has exactly `self.n` complex
+        // entries and `stw` holds every stage's twiddles (see `# Safety`).
+        unsafe {
+            use std::arch::aarch64::*;
+            let n = self.n;
+            self.permute_and_first_stage(buf, permuted);
+            let p = buf.as_mut_ptr() as *mut f32;
+            let mask = [0x8000_0000u32, 0, 0x8000_0000, 0];
+            let neg_even = vld1q_u32(mask.as_ptr());
+            let mut half = 2;
+            while half < n {
+                let wbase = self.stw.as_ptr().add(half - 2) as *const f32;
+                let mut s = 0;
+                while s < n {
+                    let mut j = 0;
+                    while j < half {
+                        let pa = p.add(2 * (s + j));
+                        let pb = p.add(2 * (s + j + half));
+                        let a = vld1q_f32(pa);
+                        let b = vld1q_f32(pb);
+                        let w = vld1q_f32(wbase.add(2 * j));
+                        let wr = vtrn1q_f32(w, w);
+                        let wi = vtrn2q_f32(w, w);
+                        let x = vmulq_f32(b, wr);
+                        let y_rot = vmulq_f32(vrev64q_f32(b), wi);
+                        let y = vreinterpretq_f32_u32(veorq_u32(
+                            vreinterpretq_u32_f32(y_rot),
+                            neg_even,
+                        ));
+                        let t = vaddq_f32(x, y);
+                        vst1q_f32(pa, vaddq_f32(a, t));
+                        vst1q_f32(pb, vsubq_f32(a, t));
+                        j += 2;
+                    }
+                    s += 2 * half;
                 }
-                s += 2 * half;
+                half *= 2;
             }
-            half *= 2;
         }
     }
 }
@@ -1027,21 +1130,21 @@ impl Pow2Dct4 {
         let pre = (0..m)
             .map(|p| {
                 let th = PI * (4.0 * p as f64 + 1.0) / (4.0 * l as f64);
-                [th.cos() as f32, th.sin() as f32]
+                return [th.cos() as f32, th.sin() as f32];
             })
             .collect();
         let post = (0..m)
             .map(|p| {
                 let ph = PI * p as f64 / l as f64;
-                [ph.cos() as f32, ph.sin() as f32]
+                return [ph.cos() as f32, ph.sin() as f32];
             })
             .collect();
-        Self {
+        return Self {
             l,
             pre,
             post,
             fft: Radix2Fft::new(m, -1.0),
-        }
+        };
     }
 
     /// Pre-rotation:
@@ -1052,12 +1155,16 @@ impl Pow2Dct4 {
     /// bounds check per element and LLVM vectorises the stride-2 and reversed
     /// accesses.
     #[inline(always)]
-    fn rotate_in(&self, x: &[f32], v: &mut [[f32; 2]]) {
-        let x = &x[..self.l];
+    fn rotate_in(
+        &self,
+        x: &[f32],
+        v: &mut [[f32; 2]],
+    ) {
+        let x_slice = &x[..self.l];
         for (((vp, a), b), &[c, s]) in v
             .iter_mut()
-            .zip(x.chunks_exact(2))
-            .zip(x.rchunks_exact(2))
+            .zip(x_slice.as_chunks::<2>().0)
+            .zip(x_slice.rchunks_exact(2))
             .zip(&self.pre)
         {
             let (yr, yi) = (a[0], b[1]);
@@ -1081,20 +1188,20 @@ impl Pow2Dct4 {
         v: &'a mut [MaybeUninit<[f32; 2]>],
     ) -> &'a mut [[f32; 2]] {
         let m = self.l / 2;
-        let v = &mut v[..m];
-        let x = &x[..self.l];
+        let v_slice = &mut v[..m];
+        let x_slice = &x[..self.l];
         #[cfg(all(feature = "simd", target_arch = "x86_64"))]
         if m % 4 == 0 {
-            // SAFETY: SSE is baseline on x86-64; `x` is exactly `l = 2m` long,
-            // `v` and `pre` exactly `m`, and `m` is a multiple of 4 (see
-            // `rotate_in_sse`). The loop writes every element of `v`.
+            // SAFETY: SSE is baseline on x86-64; `x_slice` is exactly `l = 2m`
+            // long, `v_slice` and `pre` exactly `m`, and `m` is a multiple of 4
+            // (see `rotate_in_sse`). The loop writes every element of `v_slice`.
             unsafe {
-                self.rotate_in_sse(x, v);
-                return &mut *(std::ptr::from_mut::<[MaybeUninit<[f32; 2]>]>(v)
+                self.rotate_in_sse(x_slice, v_slice);
+                return &mut *(std::ptr::from_mut::<[MaybeUninit<[f32; 2]>]>(v_slice)
                     as *mut [[f32; 2]]);
             }
         }
-        self.rotate_in_uninit_scalar(x, v)
+        return self.rotate_in_uninit_scalar(x_slice, v_slice);
     }
 
     /// The scalar body of [`Self::rotate_in_uninit`] (the oracle for the SSE
@@ -1107,27 +1214,35 @@ impl Pow2Dct4 {
         v: &'a mut [MaybeUninit<[f32; 2]>],
     ) -> &'a mut [[f32; 2]] {
         let m = self.l / 2;
-        let v = &mut v[..m];
-        let x = &x[..self.l];
-        for (((vp, a), b), &[c, s]) in v
+        let v_slice = &mut v[..m];
+        let x_slice = &x[..self.l];
+        for (((vp, a), b), &[c, s]) in v_slice
             .iter_mut()
-            .zip(x.chunks_exact(2))
-            .zip(x.rchunks_exact(2))
+            .zip(x_slice.as_chunks::<2>().0)
+            .zip(x_slice.rchunks_exact(2))
             .zip(&self.pre)
         {
             let (yr, yi) = (a[0], b[1]);
             vp.write([yr * c + yi * s, yi * c - yr * s]);
         }
-        // SAFETY: `pre` has `m` entries and `x` gives `m` pairs, so the loop
-        // wrote every element of `v`.
-        unsafe { &mut *(std::ptr::from_mut::<[MaybeUninit<[f32; 2]>]>(v) as *mut [[f32; 2]]) }
+        // SAFETY: `pre` has `m` entries and `x_slice` gives `m` pairs, so the
+        // loop wrote every element of `v_slice`.
+        unsafe {
+            return &mut *(std::ptr::from_mut::<[MaybeUninit<[f32; 2]>]>(v_slice)
+                as *mut [[f32; 2]]);
+        }
     }
 
     /// The unscaled DCT-IV:
     /// `out[m] = Σ x[k]·cos(π/L·(m+½)(k+½))`,
     /// using
     /// `scratch` (at least L/2 entries) for the FFT.
-    pub(crate) fn dct4(&self, x: &[f32], out: &mut [f32], scratch: &mut [[f32; 2]]) {
+    pub(crate) fn dct4(
+        &self,
+        x: &[f32],
+        out: &mut [f32],
+        scratch: &mut [[f32; 2]],
+    ) {
         let m = self.l / 2;
         let v = &mut scratch[..m];
         // The QMF synthesis runs this twice per slot (~243K calls on HE v1), so
@@ -1135,20 +1250,20 @@ impl Pow2Dct4 {
         // entries per trip, the scalar's exact products and sums).
         #[cfg(all(feature = "simd", target_arch = "x86_64"))]
         if m % 4 == 0 {
-            let (x, out) = (&x[..self.l], &mut out[..self.l]);
-            // SAFETY: SSE is baseline on x86-64. `x` is exactly `l = 2m` long,
-            // `v` and `pre` exactly `m`, `m % 4 == 0` (`rotate_in_sse`'s
+            let (x_slice, out_slice) = (&x[..self.l], &mut out[..self.l]);
+            // SAFETY: SSE is baseline on x86-64. `x_slice` is exactly `l = 2m`
+            // long, `v` and `pre` exactly `m`, `m % 4 == 0` (`rotate_in_sse`'s
             // contract); viewing the initialised `v` as `MaybeUninit` only lets
             // the twin overwrite it, which it does for every element.
             unsafe {
                 let vu =
                     &mut *(std::ptr::from_mut::<[[f32; 2]]>(v) as *mut [MaybeUninit<[f32; 2]>]);
-                self.rotate_in_sse(x, vu);
+                self.rotate_in_sse(x_slice, vu);
             }
             self.fft.run(v);
-            // SAFETY: SSE is baseline; `v` and `post` hold `m` entries, `out`
-            // exactly `2m`, `m % 4 == 0` (`dct4_post_sse`'s contract).
-            unsafe { self.dct4_post_sse(v, out) };
+            // SAFETY: SSE is baseline; `v` and `post` hold `m` entries,
+            // `out_slice` exactly `2m`, `m % 4 == 0` (`dct4_post_sse`'s contract).
+            unsafe { self.dct4_post_sse(v, out_slice) };
             return;
         }
         self.rotate_in(x, v);
@@ -1161,11 +1276,17 @@ impl Pow2Dct4 {
     /// twin,
     /// and the path on other targets).
     #[inline(always)]
-    fn dct4_post_scalar(&self, v: &[[f32; 2]], out: &mut [f32]) {
+    fn dct4_post_scalar(
+        &self,
+        v: &[[f32; 2]],
+        out: &mut [f32],
+    ) {
         // out[2q] comes from v[q]; out[2q+1] = out[L-1-2p] from v[p], p = m-1-q.
         let post = v.iter().zip(&self.post);
         for ((o, (&[vr, vi], &[c, s])), (&[ur, ui], &[uc, us])) in out[..self.l]
-            .chunks_exact_mut(2)
+            .as_chunks_mut::<2>()
+            .0
+            .iter_mut()
             .zip(post.clone())
             .zip(post.rev())
         {
@@ -1176,7 +1297,12 @@ impl Pow2Dct4 {
 
     /// As [`imdct_half`]:
     /// `out[k] = -(D·X)[L-1-k]·gain/L`.
-    fn imdct_half(&self, spec: &[f32], out: &mut [f32], gain: f32) {
+    fn imdct_half(
+        &self,
+        spec: &[f32],
+        out: &mut [f32],
+        gain: f32,
+    ) {
         // Stack scratch, left uninitialised: `rotate_in_uninit` writes all of
         // `buf[..L/2]` before anything reads it, so a zero fill (once ~4K Ir per
         // call) was pure waste. 1024 covers every plan (`pow2_dct4` builds
@@ -1211,11 +1337,18 @@ impl Pow2Dct4 {
     /// oracle for the SSE twin,
     /// and the path on other targets).
     #[inline(always)]
-    fn post_scalar(&self, v: &[[f32; 2]], out: &mut [f32], scale: f32) {
+    fn post_scalar(
+        &self,
+        v: &[[f32; 2]],
+        out: &mut [f32],
+        scale: f32,
+    ) {
         // out[2q] = -(D·X)[L-1-2q]·s from v[q]; out[2q+1] = -(D·X)[2p]·s, p = m-1-q.
         let post = v.iter().zip(&self.post);
         for ((o, (&[vr, vi], &[c, s])), (&[ur, ui], &[uc, us])) in out[..self.l]
-            .chunks_exact_mut(2)
+            .as_chunks_mut::<2>()
+            .0
+            .iter_mut()
             .zip(post.clone())
             .zip(post.rev())
         {
@@ -1242,30 +1375,37 @@ impl Pow2Dct4 {
     /// `v[p..p+4]`.
     #[cfg(all(feature = "simd", target_arch = "x86_64"))]
     #[inline(always)]
-    unsafe fn rotate_in_sse(&self, x: &[f32], v: &mut [MaybeUninit<[f32; 2]>]) {
-        use std::arch::x86_64::*;
-        let (l, m) = (self.l, self.l / 2);
-        debug_assert!(x.len() == l && v.len() == m && self.pre.len() == m && m % 4 == 0);
-        let xp = x.as_ptr();
-        let pp = self.pre.as_ptr().cast::<f32>();
-        let vp = v.as_mut_ptr().cast::<f32>();
-        let mut p = 0;
-        while p < m {
-            let a = _mm_loadu_ps(xp.add(2 * p));
-            let b = _mm_loadu_ps(xp.add(2 * p + 4));
-            let yr = _mm_shuffle_ps::<0b10_00_10_00>(a, b); // x[2p], x[2p+2], ...
-            let c = _mm_loadu_ps(xp.add(l - 8 - 2 * p));
-            let d = _mm_loadu_ps(xp.add(l - 4 - 2 * p));
-            let yi = _mm_shuffle_ps::<0b01_11_01_11>(d, c); // x[l-1-2p], x[l-3-2p], ...
-            let p0 = _mm_loadu_ps(pp.add(2 * p));
-            let p1 = _mm_loadu_ps(pp.add(2 * p + 4));
-            let cs = _mm_shuffle_ps::<0b10_00_10_00>(p0, p1);
-            let sn = _mm_shuffle_ps::<0b11_01_11_01>(p0, p1);
-            let re = _mm_add_ps(_mm_mul_ps(yr, cs), _mm_mul_ps(yi, sn));
-            let im = _mm_sub_ps(_mm_mul_ps(yi, cs), _mm_mul_ps(yr, sn));
-            _mm_storeu_ps(vp.add(2 * p), _mm_unpacklo_ps(re, im));
-            _mm_storeu_ps(vp.add(2 * p + 4), _mm_unpackhi_ps(re, im));
-            p += 4;
+    unsafe fn rotate_in_sse(
+        &self,
+        x: &[f32],
+        v: &mut [MaybeUninit<[f32; 2]>],
+    ) {
+        // SAFETY: the caller upholds the # Safety contract above: the feature check and exact slice bounds listed there.
+        unsafe {
+            use std::arch::x86_64::*;
+            let (l, m) = (self.l, self.l / 2);
+            debug_assert!(x.len() == l && v.len() == m && self.pre.len() == m && m % 4 == 0);
+            let xp = x.as_ptr();
+            let pp = self.pre.as_ptr().cast::<f32>();
+            let vp = v.as_mut_ptr().cast::<f32>();
+            let mut p = 0;
+            while p < m {
+                let a = _mm_loadu_ps(xp.add(2 * p));
+                let b = _mm_loadu_ps(xp.add(2 * p + 4));
+                let yr = _mm_shuffle_ps::<0b10_00_10_00>(a, b); // x[2p], x[2p+2], ...
+                let c = _mm_loadu_ps(xp.add(l - 8 - 2 * p));
+                let d = _mm_loadu_ps(xp.add(l - 4 - 2 * p));
+                let yi = _mm_shuffle_ps::<0b01_11_01_11>(d, c); // x[l-1-2p], x[l-3-2p], ...
+                let p0 = _mm_loadu_ps(pp.add(2 * p));
+                let p1 = _mm_loadu_ps(pp.add(2 * p + 4));
+                let cs = _mm_shuffle_ps::<0b10_00_10_00>(p0, p1);
+                let sn = _mm_shuffle_ps::<0b11_01_11_01>(p0, p1);
+                let re = _mm_add_ps(_mm_mul_ps(yr, cs), _mm_mul_ps(yi, sn));
+                let im = _mm_sub_ps(_mm_mul_ps(yi, cs), _mm_mul_ps(yr, sn));
+                _mm_storeu_ps(vp.add(2 * p), _mm_unpacklo_ps(re, im));
+                _mm_storeu_ps(vp.add(2 * p + 4), _mm_unpackhi_ps(re, im));
+                p += 4;
+            }
         }
     }
 
@@ -1284,41 +1424,49 @@ impl Pow2Dct4 {
     /// `out[2q..2q+8]`.
     #[cfg(all(feature = "simd", target_arch = "x86_64"))]
     #[inline(always)]
-    unsafe fn post_sse(&self, v: &[[f32; 2]], out: &mut [f32], scale: f32) {
-        use std::arch::x86_64::*;
-        let m = self.l / 2;
-        debug_assert!(v.len() == m && self.post.len() == m && out.len() == 2 * m && m % 4 == 0);
-        let vp = v.as_ptr().cast::<f32>();
-        let pp = self.post.as_ptr().cast::<f32>();
-        let op = out.as_mut_ptr();
-        let neg = _mm_set1_ps(-0.0);
-        let sc = _mm_set1_ps(scale);
-        let mut q = 0;
-        while q < m {
-            let v0 = _mm_loadu_ps(vp.add(2 * q));
-            let v1 = _mm_loadu_ps(vp.add(2 * q + 4));
-            let vr = _mm_shuffle_ps::<0b10_00_10_00>(v0, v1);
-            let vi = _mm_shuffle_ps::<0b11_01_11_01>(v0, v1);
-            let p0 = _mm_loadu_ps(pp.add(2 * q));
-            let p1 = _mm_loadu_ps(pp.add(2 * q + 4));
-            let c = _mm_shuffle_ps::<0b10_00_10_00>(p0, p1);
-            let s = _mm_shuffle_ps::<0b11_01_11_01>(p0, p1);
-            // Mirrored entries m-1-q, m-2-q, m-3-q, m-4-q.
-            let u0 = _mm_loadu_ps(vp.add(2 * (m - 4 - q)));
-            let u1 = _mm_loadu_ps(vp.add(2 * (m - 2 - q)));
-            let ur = _mm_shuffle_ps::<0b00_10_00_10>(u1, u0);
-            let ui = _mm_shuffle_ps::<0b01_11_01_11>(u1, u0);
-            let w0 = _mm_loadu_ps(pp.add(2 * (m - 4 - q)));
-            let w1 = _mm_loadu_ps(pp.add(2 * (m - 2 - q)));
-            let uc = _mm_shuffle_ps::<0b00_10_00_10>(w1, w0);
-            let us = _mm_shuffle_ps::<0b01_11_01_11>(w1, w0);
-            let t = _mm_sub_ps(_mm_mul_ps(vr, s), _mm_mul_ps(vi, c));
-            let a = _mm_mul_ps(_mm_xor_ps(t, neg), sc);
-            let u = _mm_add_ps(_mm_mul_ps(ur, uc), _mm_mul_ps(ui, us));
-            let b = _mm_mul_ps(_mm_xor_ps(u, neg), sc);
-            _mm_storeu_ps(op.add(2 * q), _mm_unpacklo_ps(a, b));
-            _mm_storeu_ps(op.add(2 * q + 4), _mm_unpackhi_ps(a, b));
-            q += 4;
+    unsafe fn post_sse(
+        &self,
+        v: &[[f32; 2]],
+        out: &mut [f32],
+        scale: f32,
+    ) {
+        // SAFETY: the caller upholds the # Safety contract above: the feature check and exact slice bounds listed there.
+        unsafe {
+            use std::arch::x86_64::*;
+            let m = self.l / 2;
+            debug_assert!(v.len() == m && self.post.len() == m && out.len() == 2 * m && m % 4 == 0);
+            let vp = v.as_ptr().cast::<f32>();
+            let pp = self.post.as_ptr().cast::<f32>();
+            let op = out.as_mut_ptr();
+            let neg = _mm_set1_ps(-0.0);
+            let sc = _mm_set1_ps(scale);
+            let mut q = 0;
+            while q < m {
+                let v0 = _mm_loadu_ps(vp.add(2 * q));
+                let v1 = _mm_loadu_ps(vp.add(2 * q + 4));
+                let vr = _mm_shuffle_ps::<0b10_00_10_00>(v0, v1);
+                let vi = _mm_shuffle_ps::<0b11_01_11_01>(v0, v1);
+                let p0 = _mm_loadu_ps(pp.add(2 * q));
+                let p1 = _mm_loadu_ps(pp.add(2 * q + 4));
+                let c = _mm_shuffle_ps::<0b10_00_10_00>(p0, p1);
+                let s = _mm_shuffle_ps::<0b11_01_11_01>(p0, p1);
+                // Mirrored entries m-1-q, m-2-q, m-3-q, m-4-q.
+                let u0 = _mm_loadu_ps(vp.add(2 * (m - 4 - q)));
+                let u1 = _mm_loadu_ps(vp.add(2 * (m - 2 - q)));
+                let ur = _mm_shuffle_ps::<0b00_10_00_10>(u1, u0);
+                let ui = _mm_shuffle_ps::<0b01_11_01_11>(u1, u0);
+                let w0 = _mm_loadu_ps(pp.add(2 * (m - 4 - q)));
+                let w1 = _mm_loadu_ps(pp.add(2 * (m - 2 - q)));
+                let uc = _mm_shuffle_ps::<0b00_10_00_10>(w1, w0);
+                let us = _mm_shuffle_ps::<0b01_11_01_11>(w1, w0);
+                let t = _mm_sub_ps(_mm_mul_ps(vr, s), _mm_mul_ps(vi, c));
+                let a = _mm_mul_ps(_mm_xor_ps(t, neg), sc);
+                let u = _mm_add_ps(_mm_mul_ps(ur, uc), _mm_mul_ps(ui, us));
+                let b = _mm_mul_ps(_mm_xor_ps(u, neg), sc);
+                _mm_storeu_ps(op.add(2 * q), _mm_unpacklo_ps(a, b));
+                _mm_storeu_ps(op.add(2 * q + 4), _mm_unpackhi_ps(a, b));
+                q += 4;
+            }
         }
     }
 
@@ -1341,44 +1489,55 @@ impl Pow2Dct4 {
     /// `out[2q..2q+8]`.
     #[cfg(all(feature = "simd", target_arch = "x86_64"))]
     #[inline(always)]
-    unsafe fn dct4_post_sse(&self, v: &[[f32; 2]], out: &mut [f32]) {
-        use std::arch::x86_64::*;
-        let m = self.l / 2;
-        debug_assert!(v.len() == m && self.post.len() == m && out.len() == 2 * m && m % 4 == 0);
-        let vp = v.as_ptr().cast::<f32>();
-        let pp = self.post.as_ptr().cast::<f32>();
-        let op = out.as_mut_ptr();
-        let mut q = 0;
-        while q < m {
-            let v0 = _mm_loadu_ps(vp.add(2 * q));
-            let v1 = _mm_loadu_ps(vp.add(2 * q + 4));
-            let vr = _mm_shuffle_ps::<0b10_00_10_00>(v0, v1);
-            let vi = _mm_shuffle_ps::<0b11_01_11_01>(v0, v1);
-            let p0 = _mm_loadu_ps(pp.add(2 * q));
-            let p1 = _mm_loadu_ps(pp.add(2 * q + 4));
-            let c = _mm_shuffle_ps::<0b10_00_10_00>(p0, p1);
-            let s = _mm_shuffle_ps::<0b11_01_11_01>(p0, p1);
-            // Mirrored entries m-1-q, m-2-q, m-3-q, m-4-q.
-            let u0 = _mm_loadu_ps(vp.add(2 * (m - 4 - q)));
-            let u1 = _mm_loadu_ps(vp.add(2 * (m - 2 - q)));
-            let ur = _mm_shuffle_ps::<0b00_10_00_10>(u1, u0);
-            let ui = _mm_shuffle_ps::<0b01_11_01_11>(u1, u0);
-            let w0 = _mm_loadu_ps(pp.add(2 * (m - 4 - q)));
-            let w1 = _mm_loadu_ps(pp.add(2 * (m - 2 - q)));
-            let uc = _mm_shuffle_ps::<0b00_10_00_10>(w1, w0);
-            let us = _mm_shuffle_ps::<0b01_11_01_11>(w1, w0);
-            let a = _mm_add_ps(_mm_mul_ps(vr, c), _mm_mul_ps(vi, s));
-            let b = _mm_sub_ps(_mm_mul_ps(ur, us), _mm_mul_ps(ui, uc));
-            _mm_storeu_ps(op.add(2 * q), _mm_unpacklo_ps(a, b));
-            _mm_storeu_ps(op.add(2 * q + 4), _mm_unpackhi_ps(a, b));
-            q += 4;
+    unsafe fn dct4_post_sse(
+        &self,
+        v: &[[f32; 2]],
+        out: &mut [f32],
+    ) {
+        // SAFETY: the caller upholds the # Safety contract above: the feature check and exact slice bounds listed there.
+        unsafe {
+            use std::arch::x86_64::*;
+            let m = self.l / 2;
+            debug_assert!(v.len() == m && self.post.len() == m && out.len() == 2 * m && m % 4 == 0);
+            let vp = v.as_ptr().cast::<f32>();
+            let pp = self.post.as_ptr().cast::<f32>();
+            let op = out.as_mut_ptr();
+            let mut q = 0;
+            while q < m {
+                let v0 = _mm_loadu_ps(vp.add(2 * q));
+                let v1 = _mm_loadu_ps(vp.add(2 * q + 4));
+                let vr = _mm_shuffle_ps::<0b10_00_10_00>(v0, v1);
+                let vi = _mm_shuffle_ps::<0b11_01_11_01>(v0, v1);
+                let p0 = _mm_loadu_ps(pp.add(2 * q));
+                let p1 = _mm_loadu_ps(pp.add(2 * q + 4));
+                let c = _mm_shuffle_ps::<0b10_00_10_00>(p0, p1);
+                let s = _mm_shuffle_ps::<0b11_01_11_01>(p0, p1);
+                // Mirrored entries m-1-q, m-2-q, m-3-q, m-4-q.
+                let u0 = _mm_loadu_ps(vp.add(2 * (m - 4 - q)));
+                let u1 = _mm_loadu_ps(vp.add(2 * (m - 2 - q)));
+                let ur = _mm_shuffle_ps::<0b00_10_00_10>(u1, u0);
+                let ui = _mm_shuffle_ps::<0b01_11_01_11>(u1, u0);
+                let w0 = _mm_loadu_ps(pp.add(2 * (m - 4 - q)));
+                let w1 = _mm_loadu_ps(pp.add(2 * (m - 2 - q)));
+                let uc = _mm_shuffle_ps::<0b00_10_00_10>(w1, w0);
+                let us = _mm_shuffle_ps::<0b01_11_01_11>(w1, w0);
+                let a = _mm_add_ps(_mm_mul_ps(vr, c), _mm_mul_ps(vi, s));
+                let b = _mm_sub_ps(_mm_mul_ps(ur, us), _mm_mul_ps(ui, uc));
+                _mm_storeu_ps(op.add(2 * q), _mm_unpacklo_ps(a, b));
+                _mm_storeu_ps(op.add(2 * q + 4), _mm_unpackhi_ps(a, b));
+                q += 4;
+            }
         }
     }
 
     /// The pre-restructure indexed forms,
     /// kept as the bit-exact oracle.
     #[cfg(test)]
-    fn dct4_reference(&self, x: &[f32], out: &mut [f32]) {
+    fn dct4_reference(
+        &self,
+        x: &[f32],
+        out: &mut [f32],
+    ) {
         let (l, m) = (self.l, self.l / 2);
         let mut v = vec![[0f32; 2]; m];
         for (p, vp) in v.iter_mut().enumerate() {
@@ -1395,7 +1554,12 @@ impl Pow2Dct4 {
     }
 
     #[cfg(test)]
-    fn imdct_half_reference(&self, spec: &[f32], out: &mut [f32], gain: f32) {
+    fn imdct_half_reference(
+        &self,
+        spec: &[f32],
+        out: &mut [f32],
+        gain: f32,
+    ) {
         let (l, m) = (self.l, self.l / 2);
         let mut v = vec![[0f32; 2]; m];
         for (p, vp) in v.iter_mut().enumerate() {
@@ -1420,7 +1584,7 @@ pub fn pow2_dct4(l: usize) -> Option<&'static Pow2Dct4> {
     if !l.is_power_of_two() || !(16..=2048).contains(&l) {
         return None;
     }
-    Some(PLANS[l.trailing_zeros() as usize].get_or_init(|| Pow2Dct4::new(l)))
+    return Some(PLANS[l.trailing_zeros() as usize].get_or_init(|| return Pow2Dct4::new(l)));
 }
 
 /// Forward MDCT with the same normalisation as [`mdct`] (`2·Σ`),
@@ -1430,23 +1594,23 @@ pub fn mdct_any(x: &[f32]) -> Vec<f32> {
     let (l, l2, l32) = (n / 2, n / 4, 3 * n / 4);
     let fold = |mm: usize| -> f64 {
         if mm < l2 {
-            -f64::from(x[l32 - 1 - mm]) - f64::from(x[mm + l32])
+            return -f64::from(x[l32 - 1 - mm]) - f64::from(x[mm + l32]);
         } else {
-            f64::from(x[mm - l2]) - f64::from(x[l32 - 1 - mm])
+            return f64::from(x[mm - l2]) - f64::from(x[l32 - 1 - mm]);
         }
     };
-    with_dct4_plan(l, |plan| plan.run(fold))
+    return with_dct4_plan(l, |plan| return plan.run(fold))
         .iter()
-        .map(|&v| v as f32)
-        .collect()
+        .map(|&v| return v as f32)
+        .collect();
 }
 
 /// AAC sine analysis/synthesis window:
 /// `w[n] = sin(π/N·(n+½))`.
 pub fn sine_window(n: usize) -> Vec<f32> {
-    (0..n)
-        .map(|i| (PI / n as f64 * (i as f64 + 0.5)).sin() as f32)
-        .collect()
+    return (0..n)
+        .map(|i| return (PI / n as f64 * (i as f64 + 0.5)).sin() as f32)
+        .collect();
 }
 
 /// Modified Bessel function of the first kind,
@@ -1462,21 +1626,24 @@ fn bessel_i0(x: f64) -> f64 {
             break;
         }
     }
-    sum
+    return sum;
 }
 
 /// Kaiser-Bessel-derived window of length `n` (ISO 14496-3 §4.6.11.2.4).
 /// `alpha` is 4 for long blocks (N=2048),
 /// 6 for short (N=256).
-pub fn kbd_window(n: usize, alpha: f64) -> Vec<f32> {
+pub fn kbd_window(
+    n: usize,
+    alpha: f64,
+) -> Vec<f32> {
     let half = n / 2;
     // Cumulative Kaiser window over the first half.
     let mut cumulative = vec![0f64; half + 1];
     let mut running = 0.0;
-    for p in 0..=half {
+    for (p, slot) in cumulative.iter_mut().enumerate() {
         let r = 2.0 * p as f64 / half as f64 - 1.0; // -1..1
         running += bessel_i0(PI * alpha * (1.0 - r * r).max(0.0).sqrt());
-        cumulative[p] = running;
+        *slot = running;
     }
     let total = cumulative[half];
     let mut w = vec![0f32; n];
@@ -1484,7 +1651,7 @@ pub fn kbd_window(n: usize, alpha: f64) -> Vec<f32> {
         w[i] = (cumulative[i] / total).sqrt() as f32;
         w[n - 1 - i] = w[i];
     }
-    w
+    return w;
 }
 
 #[cfg(test)]
@@ -1503,15 +1670,15 @@ mod tests {
             seed = seed
                 .wrapping_mul(6_364_136_223_846_793_005)
                 .wrapping_add(1_442_695_040_888_963_407);
-            ((seed >> 11) as f64 / (1u64 << 53) as f64 - 0.5) * 6.0e4
+            return ((seed >> 11) as f64 / (1u64 << 53) as f64 - 0.5) * 6.0e4;
         };
         for bits in 0..=10 {
             let m = 1usize << bits;
             let tw = MdctTwiddles::build(4 * m);
             let swaps = bitrev_swaps(m);
             for _ in 0..20 {
-                let re: Vec<f64> = (0..m).map(|_| next()).collect();
-                let im: Vec<f64> = (0..m).map(|_| next()).collect();
+                let re: Vec<f64> = (0..m).map(|_| return next()).collect();
+                let im: Vec<f64> = (0..m).map(|_| return next()).collect();
                 let (mut r1, mut i1, mut r2, mut i2) = (re.clone(), im.clone(), re, im);
                 fft(&mut r1, &mut i1, &tw.fft_c, &tw.fft_s, &swaps);
                 fft_ref(&mut r2, &mut i2, &tw.fft_c, &tw.fft_s);
@@ -1533,9 +1700,9 @@ mod tests {
             for &scale in &[1.0f32, 32768.0] {
                 let x: Vec<f32> = (0..n)
                     .map(|i| {
-                        scale
+                        return scale
                             * (0.3 * (i as f64 * 0.021).sin() + 0.2 * (i as f64 * 0.005).cos())
-                                as f32
+                                as f32;
                     })
                     .collect();
                 let (a, b) = (mdct(&x), mdct_fast(&x));
@@ -1564,13 +1731,13 @@ mod tests {
         for &l in &[16usize, 128, 1024] {
             let x: Vec<f32> = (0..l)
                 .map(|k| {
-                    let k = k as f64;
-                    (8000.0 * (k * 0.37).sin() * (-k / l as f64).exp() + 300.0 * (k * 1.9).cos())
-                        as f32
+                    let kf = k as f64;
+                    return (8000.0 * (kf * 0.37).sin() * (-kf / l as f64).exp()
+                        + 300.0 * (kf * 1.9).cos()) as f32;
                 })
                 .collect();
             let (a, b) = (imdct(&x), imdct_fast(&x));
-            let peak = a.iter().fold(0f32, |m, v| m.max(v.abs()));
+            let peak = a.iter().fold(0f32, |m, v| return m.max(v.abs()));
             for i in 0..2 * l {
                 assert!(
                     (a[i] - b[i]).abs() <= 1e-4 * peak.max(1.0),
@@ -1590,12 +1757,14 @@ mod tests {
     fn imdct_half_matches_middle_of_direct() {
         for &l in &[1024usize, 960, 512, 480, 128, 120] {
             let x: Vec<f32> = (0..l)
-                .map(|k| (5000.0 * ((k as f64) * 0.61).sin() / (1.0 + k as f64 * 0.01)) as f32)
+                .map(|k| {
+                    return (5000.0 * ((k as f64) * 0.61).sin() / (1.0 + k as f64 * 0.01)) as f32;
+                })
                 .collect();
             let full = imdct(&x);
             let mut half = vec![0f32; l];
             imdct_half(&x, &mut half, 1.0);
-            let peak = full.iter().fold(0f32, |m, v| m.max(v.abs()));
+            let peak = full.iter().fold(0f32, |m, v| return m.max(v.abs()));
             for k in 0..l {
                 assert!(
                     (full[l / 2 + k] - half[k]).abs() <= 1e-4 * peak.max(1.0),
@@ -1612,7 +1781,7 @@ mod tests {
     fn mdct_any_matches_direct() {
         for &n in &[1920usize, 240, 2048] {
             let x: Vec<f32> = (0..n)
-                .map(|i| ((i as f64 * 0.013).sin() * 0.7) as f32)
+                .map(|i| return ((i as f64 * 0.013).sin() * 0.7) as f32)
                 .collect();
             let (a, b) = (mdct(&x), mdct_any(&x));
             for k in 0..n / 2 {
@@ -1679,13 +1848,13 @@ mod tests {
         // A deterministic, broadband test signal.
         let len = 4 * n;
         let signal: Vec<f32> = (0..len)
-            .map(|i| (0.3 * (i as f64 * 0.21).sin() + 0.2 * (i as f64 * 0.05).cos()) as f32)
+            .map(|i| return (0.3 * (i as f64 * 0.21).sin() + 0.2 * (i as f64 * 0.05).cos()) as f32)
             .collect();
 
         let mut out = vec![0f32; len];
         let mut p = 0;
         while p + n <= len {
-            let framed: Vec<f32> = (0..n).map(|i| signal[p + i] * w[i]).collect();
+            let framed: Vec<f32> = (0..n).map(|i| return signal[p + i] * w[i]).collect();
             let synth = imdct(&mdct(&framed));
             for i in 0..n {
                 out[p + i] += synth[i] * w[i];
@@ -1717,11 +1886,11 @@ mod fft_twin {
         let mut seed = 0x0bad_5eedu32;
         let mut rnd = || {
             seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            (seed >> 8) as f32 / (1 << 23) as f32 * 2.0 - 1.0
+            return (seed >> 8) as f32 / (1 << 23) as f32 * 2.0 - 1.0;
         };
         for n in [4usize, 8, 32, 64, 512] {
             let fft = Radix2Fft::new(n, 1.0);
-            let x: Vec<[f32; 2]> = (0..n).map(|_| [rnd(), rnd()]).collect();
+            let x: Vec<[f32; 2]> = (0..n).map(|_| return [rnd(), rnd()]).collect();
             let mut want = x.clone();
             fft.run(&mut want);
             let mut got = vec![[0f32; 2]; n];
@@ -1729,7 +1898,13 @@ mod fft_twin {
                 got[fft.bitrev()[i] as usize] = v;
             }
             fft.run_bitrev(&mut got);
-            let bits = |b: &[[f32; 2]]| b.iter().flatten().map(|v| v.to_bits()).collect::<Vec<_>>();
+            let bits = |b: &[[f32; 2]]| {
+                return b
+                    .iter()
+                    .flatten()
+                    .map(|v| return v.to_bits())
+                    .collect::<Vec<_>>();
+            };
             assert_eq!(bits(&got), bits(&want), "n {n}");
         }
     }
@@ -1743,9 +1918,9 @@ mod fft_twin {
                 let mut seed = 0x1234_5678u32 ^ n as u32;
                 let mut r = || {
                     seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
-                    ((seed >> 8) as f32 / (1u32 << 24) as f32 - 0.5) * 65536.0
+                    return ((seed >> 8) as f32 / (1u32 << 24) as f32 - 0.5) * 65536.0;
                 };
-                let input: Vec<[f32; 2]> = (0..n).map(|_| [r(), r()]).collect();
+                let input: Vec<[f32; 2]> = (0..n).map(|_| return [r(), r()]).collect();
                 let (mut want, mut got) = (input.clone(), input.clone());
                 fft.run_scalar(&mut want);
                 fft.run(&mut got);
@@ -1813,7 +1988,7 @@ mod dct4_twin {
             let l = 1usize << bits;
             let plan = pow2_dct4(l).unwrap();
             let x: Vec<f32> = (0..l)
-                .map(|i| ((i as f32 * 0.37).sin() * 12345.0) + i as f32)
+                .map(|i| return ((i as f32 * 0.37).sin() * 12345.0) + i as f32)
                 .collect();
             let (mut got, mut want) = (vec![0f32; l], vec![0f32; l]);
             plan.dct4(&x, &mut got, &mut vec![[0f32; 2]; l / 2]);
@@ -1821,7 +1996,7 @@ mod dct4_twin {
             assert!(
                 got.iter()
                     .zip(&want)
-                    .all(|(a, b)| a.to_bits() == b.to_bits()),
+                    .all(|(a, b)| return a.to_bits() == b.to_bits()),
                 "dct4 l={l}"
             );
             plan.imdct_half(&x, &mut got, 0.37);
@@ -1829,7 +2004,7 @@ mod dct4_twin {
             assert!(
                 got.iter()
                     .zip(&want)
-                    .all(|(a, b)| a.to_bits() == b.to_bits()),
+                    .all(|(a, b)| return a.to_bits() == b.to_bits()),
                 "imdct_half l={l}"
             );
         }
@@ -1848,14 +2023,14 @@ mod imdct_rotation_twins {
         let mut rnd = move || {
             seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
             let e = (seed >> 24) as i32 - 128;
-            (seed as i32 as f32) * 2f32.powi(e / 8 - 31)
+            return (seed as i32 as f32) * 2f32.powi(e / 8 - 31);
         };
         for bits in 4..=11 {
             let l = 1usize << bits;
             let m = l / 2;
             let plan = pow2_dct4(l).unwrap();
             for _ in 0..8 {
-                let x: Vec<f32> = (0..l).map(|_| rnd()).collect();
+                let x: Vec<f32> = (0..l).map(|_| return rnd()).collect();
                 let mut a = vec![MaybeUninit::<[f32; 2]>::uninit(); m];
                 let mut b = vec![MaybeUninit::<[f32; 2]>::uninit(); m];
                 let va = plan.rotate_in_uninit(&x, &mut a).to_vec();
@@ -1864,7 +2039,7 @@ mod imdct_rotation_twins {
                     va.iter()
                         .flatten()
                         .zip(vb.iter().flatten())
-                        .all(|(p, q)| p.to_bits() == q.to_bits()),
+                        .all(|(p, q)| return p.to_bits() == q.to_bits()),
                     "rotate_in l={l}"
                 );
                 let scale = rnd().abs() + 1e-3;
@@ -1878,7 +2053,9 @@ mod imdct_rotation_twins {
                 plan.post_scalar(&va, &mut oa, scale);
                 plan.post_scalar(&va, &mut ob, scale);
                 assert!(
-                    oa.iter().zip(&ob).all(|(p, q)| p.to_bits() == q.to_bits()),
+                    oa.iter()
+                        .zip(&ob)
+                        .all(|(p, q)| return p.to_bits() == q.to_bits()),
                     "post l={l}"
                 );
                 // The DCT-IV's own post-rotation twin.
@@ -1891,7 +2068,9 @@ mod imdct_rotation_twins {
                 plan.dct4_post_scalar(&va, &mut oa);
                 plan.dct4_post_scalar(&va, &mut ob);
                 assert!(
-                    oa.iter().zip(&ob).all(|(p, q)| p.to_bits() == q.to_bits()),
+                    oa.iter()
+                        .zip(&ob)
+                        .all(|(p, q)| return p.to_bits() == q.to_bits()),
                     "dct4 post l={l}"
                 );
             }
@@ -1913,7 +2092,7 @@ mod kernel_price {
         for n in [32usize, 64, 512] {
             let fft = Radix2Fft::new(n, -1.0);
             let mut buf: Vec<[f32; 2]> = (0..n)
-                .map(|i| [(i as f32).sin(), (i as f32).cos()])
+                .map(|i| return [(i as f32).sin(), (i as f32).cos()])
                 .collect();
             let iters = 2_000_000 / n;
             let mut best = f64::MAX;
@@ -1928,10 +2107,12 @@ mod kernel_price {
         }
         for len in [64usize, 512] {
             let (src0, src1): (Vec<f32>, Vec<f32>) = (
-                (0..len).map(|i| i as f32).collect(),
-                (0..len).map(|i| -(i as f32)).collect(),
+                (0..len).map(|i| return i as f32).collect(),
+                (0..len).map(|i| return -(i as f32)).collect(),
             );
-            let win: Vec<f32> = (0..2 * len).map(|i| (i as f32 * 0.01).sin()).collect();
+            let win: Vec<f32> = (0..2 * len)
+                .map(|i| return (i as f32 * 0.01).sin())
+                .collect();
             let mut dst = vec![0f32; 2 * len];
             let iters = 4_000_000 / len;
             let mut best = f64::MAX;
@@ -1952,7 +2133,7 @@ mod kernel_price {
         }
         for l in [64usize, 512, 1024] {
             let plan = pow2_dct4(l).unwrap();
-            let x: Vec<f32> = (0..l).map(|i| (i as f32 * 0.3).sin()).collect();
+            let x: Vec<f32> = (0..l).map(|i| return (i as f32 * 0.3).sin()).collect();
             let mut out = vec![0f32; l];
             let iters = 2_000_000 / l;
             let mut best = f64::MAX;
