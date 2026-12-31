@@ -6,7 +6,7 @@
  folder, selected environment variables and process number, or waits for one SIGINT and logs it.
  */
 
-const fs = require('node:fs');
+import fs from 'node:fs';
 
 const mode = process.env.MVM_FIXTURE_MODE ?? 'report';
 

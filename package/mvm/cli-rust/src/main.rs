@@ -144,6 +144,20 @@ use std::process::Command;
 #[cfg(unix)]
 const TODAY_PROGRAM_FROM_CHECKOUT_ROOT: &str = "package/mvm/cli/src/cli.ts";
 
+/// This crate's manifest path from the checkout root.
+/// What:
+///     This relative path marks the checkout this executable belongs to.
+/// Why:
+///     The first ancestor holding it is this checkout's root,
+/// so a missing script stops there instead of searching outside.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const OWN_CRATE_MANIFEST_FROM_CHECKOUT_ROOT = 'package/mvm/cli-rust/Cargo.toml';
+/// ```
+#[cfg(unix)]
+const OWN_CRATE_MANIFEST_FROM_CHECKOUT_ROOT: &str = "package/mvm/cli-rust/Cargo.toml";
+
 /// The program name of Node,
 /// as the pnpm shim and `cli.ts`'s shebang look it up on `PATH`.
 /// What:
@@ -278,6 +292,17 @@ fn today_program_path() -> Result<PathBuf, String> {
     // while (true) { ...; const parent = dirname(current); if (parent === current) break; current = parent; }
     // ```
     for ancestor in executable.ancestors() {
+        // What:     ask whether this ancestor is the checkout root holding this crate's manifest.
+        // Why:      the nearest one belongs to this executable; no folder above it is its checkout.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!isFile(join(ancestor, OWN_CRATE_MANIFEST_FROM_CHECKOUT_ROOT))) continue;
+        // ```
+        let own_manifest: PathBuf = ancestor.join(OWN_CRATE_MANIFEST_FROM_CHECKOUT_ROOT);
+        if !own_manifest.is_file() {
+            continue;
+        }
         // What:     join the checkout's relative program path onto this ancestor.
         // Why:      a file found there is today's program.
         //
@@ -297,6 +322,18 @@ fn today_program_path() -> Result<PathBuf, String> {
             // The found program is this call's answer.
             return Ok(candidate);
         }
+        // What:     name the checkout that holds this executable and the missing TypeScript file.
+        // Why:      the caller learns what was looked for, where, and the build command.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw new Error(`mvm: looked for ${TODAY_PROGRAM_FROM_CHECKOUT_ROOT} in the checkout at ${ancestor} (of executable ${executable}) and found none; ...`);
+        // ```
+        return Err(format!(
+            "mvm: looked for {TODAY_PROGRAM_FROM_CHECKOUT_ROOT} in the checkout at {} (of executable {}) and found none; build mvm inside that checkout with `pants --no-pantsd export-codegen //package/mvm/cli-rust:build`",
+            ancestor.display(),
+            executable.display(),
+        ));
     }
     // What:     `Err(format!(...))` constructs the failure value with one message.
     // Why:      the message names the relative path, the executable and each place searched, then the fix.

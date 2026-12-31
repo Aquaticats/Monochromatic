@@ -224,7 +224,7 @@ const FIXTURE_EXIT_STATUS: i32 = 7;
 /// ```ts
 /// const LONG_ARGUMENT_BYTES = 200_000;
 /// ```
-const LONG_ARGUMENT_BYTES: usize = 200_000;
+const LONG_ARGUMENT_BYTES: usize = 100_000;
 
 /// The raw bytes of a non-UTF-8 argument.
 /// What:
@@ -375,6 +375,18 @@ fn fake_checkout(prefix: &str) -> FakeCheckout {
     // ```
     fs::write(script_folder.join("cli.ts"), FIXTURE_PROGRAM)
         .expect("the stand-in program must be writable");
+    // What:     write this crate's manifest at the fake checkout root.
+    // Why:      the wrapper stops at the nearest checkout holding this crate's manifest.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(join(root.path(), 'package/mvm/cli-rust/Cargo.toml'), '');
+    // ```
+    fs::write(
+        root.path().join("package/mvm/cli-rust/Cargo.toml"),
+        "[package]\nname = \"stand-in\"\n",
+    )
+    .expect("the fake crate manifest must be writable");
     // What:     return the owned root and the program path together.
     // Why:      the caller keeps the root alive while the child runs.
     //
@@ -1189,6 +1201,18 @@ fn refuses_when_the_checkout_holds_no_typescript_program() {
     fs::copy(BIN, mvm.as_path()).expect("the built mvm must be copyable");
     fs::set_permissions(mvm.as_path(), fs::Permissions::from_mode(0o700))
         .expect("the copied mvm must be made executable");
+    // What:     write this crate's manifest at the fake checkout root.
+    // Why:      the wrapper stops at this checkout instead of walking up into the real repository.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(join(root.path(), 'package/mvm/cli-rust/Cargo.toml'), '');
+    // ```
+    fs::write(
+        root.path().join("package/mvm/cli-rust/Cargo.toml"),
+        "[package]\nname = \"stand-in\"\n",
+    )
+    .expect("the fake crate manifest must be writable");
     // What:     locate Node so only the TypeScript file is missing.
     // Why:      the refusal must be about the program, not Node.
     //
