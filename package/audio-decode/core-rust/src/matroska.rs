@@ -197,8 +197,14 @@ impl<R: Read + Seek> OpusReader<R> {
     }
 
     /// Read just enough of the next cluster to supply a block of the selected track.
-    fn fill(&mut self) -> io::Result<()> {
+    fn fill(
+        &mut self,
+        measuring: bool,
+    ) -> io::Result<()> {
         while self.ready.is_empty() {
+            if measuring {
+                self.measure_buffered_blocks()?;
+            }
             let cluster_end = self.cluster.as_ref().and_then(|current| return current.end);
             if cluster_end == Some(self.input.at) {
                 self.cluster = None;
@@ -248,8 +254,12 @@ impl<R: Read + Seek> OpusReader<R> {
                         return Err(invalid("Matroska audio precedes the Cluster timestamp"));
                     };
                     let previous = self.clock;
-                    self.clock
-                        .stamp(time, block.relative, block.padding, &mut self.ready)?;
+                    self.clock.stamp(
+                        time,
+                        block.relative,
+                        block.padding,
+                        self.ready.make_contiguous(),
+                    )?;
                     if let Some(packet) = self.ready.front() {
                         self.index
                             .record(packet.start_frame, at, *current, previous);
@@ -268,7 +278,7 @@ impl<R: Read + Seek> OpusReader<R> {
     pub fn next_packet(&mut self) -> io::Result<Option<Packet>> {
         if self.ready.is_empty() && !self.ended {
             self.ended = true;
-            if let Err(error) = self.fill() {
+            if let Err(error) = self.fill(false) {
                 // A later lace or the final padding can invalidate the entire block.
                 self.ready.clear();
                 return Err(error);

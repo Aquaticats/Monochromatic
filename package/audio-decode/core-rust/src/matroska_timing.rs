@@ -6,8 +6,6 @@
 //! LGPL 2.1 or later.
 //! RFC 9559 sections 10.3.5 and 11 define contiguous laces and the block clock.
 
-/// Packets stay in decoding order even when a block has no audible samples.
-use std::collections::VecDeque;
 /// A timestamp overflow is an input error,
 /// just like a malformed element.
 use std::io;
@@ -47,6 +45,14 @@ pub(super) fn position(
     ticks: i128,
     scale: u64,
 ) -> io::Result<i128> {
+    // RFC 9559's default millisecond tick maps to an exact number of
+    // frames. Ticks here are a u64 plus a signed i16, so the product fits.
+    const TICKS_PER_SECOND: u128 = 1_000;
+    if u128::from(scale) == NANOS / TICKS_PER_SECOND {
+        return ticks
+            .checked_mul(i128::from(RATE) / TICKS_PER_SECOND as i128)
+            .ok_or_else(|| return invalid("Matroska timestamp exceeds the Opus clock"));
+    }
     let scaled_rate = u128::from(scale) * u128::from(RATE);
     let Some(numerator) = ticks.unsigned_abs().checked_mul(scaled_rate) else {
         return Err(invalid("Matroska timestamp exceeds the Opus clock"));
@@ -60,7 +66,7 @@ pub(super) fn position(
 /// DiscardPadding belongs to the block,
 /// including when a trim spans multiple laced packets.
 fn trim(
-    packets: &mut VecDeque<Packet>,
+    packets: &mut [Packet],
     padding_ns: i64,
 ) -> io::Result<()> {
     let mut left = frames(padding_ns.unsigned_abs())?;
@@ -190,7 +196,7 @@ impl Clock {
         cluster: u64,
         relative: i16,
         padding_ns: i64,
-        packets: &mut VecDeque<Packet>,
+        packets: &mut [Packet],
     ) -> io::Result<()> {
         let mut raw = self.anchor(i128::from(cluster) + i128::from(relative))?;
         for packet in packets.iter_mut() {

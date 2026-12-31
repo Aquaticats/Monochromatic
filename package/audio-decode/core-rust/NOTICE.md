@@ -26,6 +26,8 @@ The port uses the version 3 or later option.
   copyright (c) 2003 Fabrice Bellard.
 - `libavcodec/pcm.c`,
   copyright (c) 2001 Fabrice Bellard.
+- `libavformat/flacdec.c`,
+  copyright (c) 2001 Fabrice Bellard.
 - `libavcodec/flac.c`,
   copyright (c) 2009 Justin Ruggles.
 - `libavcodec/flacdec.c` and `libavcodec/flacdata.c`,

@@ -111,8 +111,22 @@ pub fn limit_held_picture(
         return;
     };
     let has_picture = format.tracks().iter().any(track_shows_moving_picture);
+    set_picture_room(file, has_picture, track_duration_secs(format, track));
+}
+
+/// What:
+/// Apply the same read-ahead budget to every reader,
+/// independent of the container library.
+/// Why:
+/// A Matroska file may have high-bandwidth video even when only its audio plays.
+/// In TypeScript,
+/// `setPictureRoom(file, hasVideo, durationSeconds)`.
+pub fn set_picture_room(
+    file: &HeldFile,
+    has_picture: bool,
+    length_secs: Option<f64>,
+) {
     let full_room = file.full_room_bytes();
-    let length_secs = track_duration_secs(format, track);
     let stamp = file.stamp();
     let room = match (has_picture, length_secs, stamp) {
         (true, Some(length), Some(opened)) => picture_room(opened.size, length, full_room),

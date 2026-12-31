@@ -25,6 +25,9 @@ use std::io::{
     Seek,
 };
 
+/// Count buffered SimpleBlocks without allocating compressed packets.
+#[path = "matroska_duration.rs"]
+mod duration;
 /// Locate the closest cluster or an audio cue within it.
 #[path = "matroska_seek_cluster.rs"]
 mod find;
@@ -271,7 +274,7 @@ impl<R: Read + Seek> OpusReader<R> {
         }
         if self.index.origin.is_none() {
             self.resume(self.index.first)?;
-            self.fill()?;
+            self.fill(false)?;
         }
         let Some(origin) = self.index.origin else {
             return Err(invalid("Matroska track contains no audio"));
@@ -285,6 +288,17 @@ impl<R: Read + Seek> OpusReader<R> {
             .ok_or_else(|| return invalid("Matroska audio origin is missing"))?;
         let candidate = self.nearby(target, start, known, origin)?;
         self.resume(candidate)?;
+        if relative.is_none() {
+            // The end query never needs to deliver these packets. Re-enter
+            // the buffered scan after any interleaved video or laced audio.
+            loop {
+                self.fill(true)?;
+                if self.ready.is_empty() {
+                    return Ok(());
+                }
+                self.ready.clear();
+            }
+        }
         let mut previous = None;
         loop {
             let packet = self.next_packet()?;
