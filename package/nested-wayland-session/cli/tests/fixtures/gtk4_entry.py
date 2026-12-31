@@ -67,6 +67,7 @@ class EntryApplication(Gtk.Application):
         entry.connect("changed", changed)
         window.set_child(entry)
         window.present()
+        print("TEXT ", flush=True)
         GLib.idle_add(lambda: entry.grab_focus() or False)
 
 
