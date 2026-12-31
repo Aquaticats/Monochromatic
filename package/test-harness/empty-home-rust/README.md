@@ -7,7 +7,7 @@ EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE.
 
 A test binary takes the crate in with one line:
 
-```rust
+```rust monochromatic-lint-skip-rustdoc
 // package/<name>/<crate>/tests/empty_home.rs
 use monochromatic_empty_home as _;
 ```
@@ -42,7 +42,7 @@ also after a failed test.
 
 A test that needs something real in the account home names it with:
 
-```rust
+```rust monochromatic-lint-skip-rustdoc
 // package/<name>/<crate>/tests/empty_home.rs
 use monochromatic_empty_home::real_home_path;
 

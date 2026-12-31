@@ -32,9 +32,9 @@ use std::env;
 /// What:
 ///  `std::fs` creates the folders,
 ///  sets their private mode and removes the whole fresh tree at exit.
-///  Its siblings are `std::path` (names a path without touching disk) and
-///  `std::io` (errors and streams,
-/// which these calls answer).
+///  Its siblings are `std::path` (names a path without touching disk),
+///  and `std::io` (errors and streams,
+///  which these calls answer).
 /// Why:
 ///  The fresh home and its folders are real directories a test writes into,
 ///  and the process removes that tree when it ends.
@@ -394,6 +394,69 @@ static INITIALIZE_ENVIRONMENT: extern "C" fn() = isolate_environment;
 static INITIALIZE_ENVIRONMENT: extern "C" fn() = isolate_environment;
 
 /// What:
+///  `fn is_zero_byte(byte: &u8) -> bool` tells whether one byte of the command line is the separator.
+/// Why:
+///  The Linux command line separates its arguments with zero bytes,
+///  and `Bytes::split` takes this test as a named function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isZeroByte(byte: number): boolean { return byte === 0; }
+/// ```
+fn is_zero_byte(byte: &u8) -> bool {
+    // What: `*byte == 0` compares the byte with the argument separator.
+    // Why:  the split walks each argument between two zero bytes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return byte === 0;
+    // ```
+    return *byte == 0;
+}
+
+/// What:
+///  `fn is_empty_os_string(value: std::ffi::OsString) -> bool` tells whether a variable's value is empty.
+/// Why:
+///  Cargo and rustup treat an unset or empty tool variable the same way,
+///  and `Option::is_none_or` takes this test as a named function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isEmptyOsString(value: string): boolean { return value === ''; }
+/// ```
+fn is_empty_os_string(value: std::ffi::OsString) -> bool {
+    // What: `value.is_empty()` answers whether the text holds no bytes.
+    // Why:  an empty variable name no real folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return value === '';
+    // ```
+    return value.is_empty();
+}
+
+/// What:
+///  `fn is_non_empty_os_string(value: &std::ffi::OsString) -> bool` tells whether a value names something.
+/// Why:
+///  `real_home_path` drops an empty recorded real home,
+///  and `Option::filter` takes this test as a named function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isNonEmptyOsString(value: string): boolean { return value !== ''; }
+/// ```
+fn is_non_empty_os_string(value: &std::ffi::OsString) -> bool {
+    // What: `value.is_empty()` answers whether the text holds no bytes.
+    // Why:  an empty recorded real home cannot name a folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return value !== '';
+    // ```
+    return !value.is_empty();
+}
+
+/// What:
 ///  `fn is_list_run() -> bool` tells whether the test binary was started to list its tests.
 /// Why:
 ///  cargo-nextest asks every test binary for its list with `--list`,
@@ -443,7 +506,7 @@ fn is_list_run() -> bool {
         // ```ts
         // for (const argument of bytes.toString().split('\0')) { ... }
         // ```
-        for argument in bytes.split(|byte| *byte == 0) {
+        for argument in bytes.split(is_zero_byte) {
             // What: `argument == b"--list"` compares the argument's bytes with the list switch.
             // Why:  a list question returns before the crate makes a folder or changes the environment.
             //
@@ -1020,8 +1083,7 @@ fn short_process_name(process_id: u32) -> String {
 ///  the file system,
 ///  `OnceLock`,
 ///  `id`,
-///  `format!` and the allocator)
-///  needs no state that `main` initialises.
+///  `format!` and the allocator) needs no state that `main` initialises.
 ///  Environment mutation is unsafe in edition 2024 because another thread could read the same variable at once;
 ///  no other thread exists yet,
 ///  and child processes return at the guard before mutating anything.
@@ -1030,7 +1092,7 @@ fn short_process_name(process_id: u32) -> String {
 /// ```ts
 /// function isolateEnvironment(): void { ... }
 /// ```
-fn isolate_environment() {
+extern "C" fn isolate_environment() {
     // What: `env::var_os(GUARD_VARIABLE)` is present when a parent test process already isolated this child.
     // Why:  a child, including this same test binary started again, inherits its test's home and makes none of its own.
     //
@@ -1188,7 +1250,7 @@ fn isolate_environment() {
             // ```ts
             // if (current === undefined || current === '') { ... }
             // ```
-            if current.is_none_or(|value| value.is_empty()) {
+            if current.is_none_or(is_empty_os_string) {
                 // What: `real_home.join(folder_name)` is `.cargo` or `.rustup` under the real home.
                 // Why:  filling an unset tool variable keeps the real registry and toolchain reachable.
                 //
@@ -1229,7 +1291,7 @@ pub fn real_home_path(relative: impl AsRef<Path>) -> PathBuf {
     // ```ts
     // const nonEmpty = recorded && recorded !== '' ? recorded : undefined;
     // ```
-    let non_empty: Option<std::ffi::OsString> = recorded.filter(|value| !value.is_empty());
+    let non_empty: Option<std::ffi::OsString> = recorded.filter(is_non_empty_os_string);
     // What: `non_empty.map(PathBuf::from)` turns the recorded path into an owned path.
     // Why:  the path is joined with the relative path the caller named.
     //
