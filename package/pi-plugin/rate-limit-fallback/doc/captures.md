@@ -101,12 +101,12 @@ not captures of this account's live quota bodies:
   read 2026-12-19).
   Boundary:
   the unused monthly allowance is lost at `monthly.resetsAt` while `percent < 100`.
-- Ember's test catalog record is not typed in a fixture:
+- Ember's test catalog records are not typed in a fixture:
   `src/ember-model-fixture.ts` reads
-  `vercel-ai-gateway/meta/muse-ember-1.1` from `@earendil-works/pi-ai`'s installed catalog
-  (`dist/providers/vercel-ai-gateway.json`,
-  read at test run time,
-  2026-12-19).
+  `vercel-ai-gateway/meta/muse-ember-1.1` and `openrouter/meta/muse-ember-1.1`
+  from `@earendil-works/pi-ai`'s installed catalog
+  (`vercel-ai-gateway.json` and `openrouter.json` in `dist/providers/data/`,
+  read at test run time).
 
 ## Synthetic's size refusal, quoted form
 

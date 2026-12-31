@@ -100,6 +100,7 @@ fn every_policy_declares_the_incumbent_triggers() {
         ),
         (PolicyId::ForcedPush, &[Trigger::PreForward]),
         (PolicyId::ShallowFetch, &[Trigger::PreForward]),
+        (PolicyId::RealHome, &[Trigger::PreForward]),
     ];
     assert_eq!(expected.len(), POLICY_REGISTRY.len());
     for (index, (id, triggers)) in expected.iter().enumerate() {
