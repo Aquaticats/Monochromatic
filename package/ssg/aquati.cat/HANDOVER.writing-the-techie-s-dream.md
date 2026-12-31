@@ -1,6 +1,6 @@
 # Writing The Techie’s Dream
 
-## Writing handover at 2026-12-31T06:37:27-05:00
+## Writing handover at 2026-12-31T06:40:23-05:00
 
 **The author supplied the essay. Its body is unchanged by AI coaching.**
 OpenAI Codex wrote this handover,
@@ -71,6 +71,31 @@ The author has made no final choice of wording.
   In 1962 and 1963 [a Portland radio station used a Taylor Aerocar to report on traffic][aerocar].
   Codex suggests letting the two facts sit together.
   The invention succeeded on terms different from those of the prediction.
+
+## What happens to people while donors wait?
+
+The author supplied a screenshot of [Olúfẹ́mi O. Táíwò’s thread][taiwo] quoting Benjamin Todd.
+The author asks “what about people who are here now” and “do you truly believe ASI would do better than malaria nets,
+and with what.”
+Keep “ASI is not magic” tied to that last question.
+
+- [80,000 Hours identifies Todd as its president and cofounder][todd].
+  Attribute the argument to Todd.
+  On [December 17, 2026][nets] he addressed donors who already expect ASI by 2028.
+  He proposed investing the money for two years and asking ASI how best to spend it on global poverty.
+  The post never calls nets “a terrible investment” or asks donors to fund ASI development.
+- In [his December 23 clarification][later] Todd proposed earmarking the money for charity.
+  He argued that better research and cheaper project delivery could make each dollar go further.
+  He acknowledged the case for saving lives before ASI arrives and pointed out that net distribution takes time too.
+- Táíwò asks who would act on advice that threatens the interests of those who control the technology.
+  Codex suggests separating the date an answer arrives from the date a person benefits.
+  Compare what the same donation achieves on each timeline,
+  including what happens if the forecast fails.
+- [Cochrane’s review][trials] found lower child mortality with insecticide-treated nets than with no nets.
+  [GiveWell’s August 2026 grant][drc] funds nets in the Democratic Republic of the Congo from 2027 to 2029.
+  The [planning cycle][plan] matters because early funding lets organizers schedule campaigns.
+  GiveWell’s expected impact is a forecast.
+  Neither source establishes which use of the next donation will save the most lives.
 
 ## Effort, knowledge and power
 
@@ -197,6 +222,13 @@ check the disclosure against the final text and give the author the public link.
 [urgency]: https://darioamodei.com/post/we-must-pace-the-frontier#:~:text=I%20feel%20the%20urgency
 [helicar]: https://paleofuture.com/blog/2012/6/6/1923-envisions-the-two-wheeled-flying-car-of-1973
 [aerocar]: https://www.museumofflight.org/exhibits-and-events/aircraft/taylor-aerocar-iii#:~:text=real%20time%20traffic
+[todd]: https://80000hours.org/about/meet-the-team/#:~:text=Benjamin%20Todd
+[nets]: https://nitter.cf/ben_j_todd/status/2133497845458370869
+[later]: https://nitter.cf/ben_j_todd/status/2135709561168253404
+[taiwo]: https://bsky.app/profile/olufemiotaiwo.bsky.social/post/3n4xdvr52qc2c
+[trials]: https://www.cochrane.org/evidence/CD000363_insecticide-treated-nets-preventing-malaria
+[drc]: https://blog.givewell.org/2026/08/24/announcing-our-largest-grant-to-date/
+[plan]: https://blog.givewell.org/2026/08/24/announcing-our-largest-grant-to-date/#:~:text=planning%20cycle
 [stairs]: https://pwerks.com/#:~:text=Climb%20Stairs%20%26%20Navigate%20Curbs
 [price]: https://pwerks.com/reservation-terms/#:~:text=%2445%2C000%20to%20%2450%2C000%20USD
 [delivery]: https://newatlas.com/urban-transport/pixelwerks-one-bmw-designworks-ai-wheelchair/#:~:text=2028
