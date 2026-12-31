@@ -210,27 +210,18 @@ pub(super) fn store_for_devices(
     if pnpm_home_device == Some(pkg_device) {
         return home_default;
     }
-    let mut found: Option<usize> = None;
-    for (index, (_, device)) in ancestors.iter().enumerate() {
-        if *device == pkg_device {
-            found = Some(index);
-            break;
-        }
-    }
-    let Some(index) = found else {
+    // The first folder from the root that shares the project's device is its mount point,
+    // so no folder above it can take a hard link from the project.
+    let Some((mount_point, _)) = ancestors
+        .iter()
+        .find(|(_, device)| return *device == pkg_device)
+    else {
         return home_default;
     };
-    let mount_point: &Path = ancestors[index].0.as_path();
-    let chosen: &Path = match index.checked_sub(1) {
-        Some(parent_index) if parent_index > 0 && ancestors[parent_index].1 == pkg_device => {
-            ancestors[parent_index].0.as_path()
-        }
-        _ => mount_point,
-    };
-    if chosen == pkg_root {
+    if mount_point == pkg_root {
         return pkg_root.join("node_modules").join(".pnpm-store");
     }
-    return chosen.join(".pnpm-store");
+    return mount_point.join(".pnpm-store");
 }
 
 /// The device number of a path,
