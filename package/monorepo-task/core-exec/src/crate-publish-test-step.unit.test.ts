@@ -615,12 +615,12 @@ await describe({
             await prepareRunner({
               fixture,
               tests: {
-                '//package/a/cli:test': PASSES,
                 '//package/a/cli:test.speed': PASSES,
                 '//package/a/cli:bench': {
                   output: '100 MB/s\n',
                   status: 0,
                 },
+                '//package/a/cli:test': PASSES,
               },
             },);
             await writeBuild({
@@ -656,8 +656,8 @@ await describe({
             await prepareRunner({
               fixture,
               tests: {
-                '//package/a/cli:test': PASSES,
                 '//package/a/cli:test.speed': FAILS,
+                '//package/a/cli:test': PASSES,
               },
             },);
             await writeBuild({
@@ -703,11 +703,11 @@ await describe({
             await prepareRunner({
               fixture,
               tests: {
-                '//package/a/cli:test': PASSES,
                 '//package/a/cli:test.speed': {
                   output: '     Running tests\n',
                   status: 0,
                 },
+                '//package/a/cli:test': PASSES,
               },
             },);
             await writeBuild({
@@ -737,8 +737,8 @@ await describe({
             await prepareRunner({
               fixture,
               tests: {
-                '//package/a/cli:test': PASSES,
                 '//package/a/cli:test.speed': PASSES,
+                '//package/a/cli:test': PASSES,
               },
             },);
             await writeBuild({

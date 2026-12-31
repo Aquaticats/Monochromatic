@@ -44,6 +44,11 @@ export type TestLeg = {
    Whether the test job prepares the Namespace machine and its kept caches before it tests the crate.
    */
   readonly namespaceMachine: boolean;
+  /**
+   Name of the crate's own speed check job, empty for none; the test job runs no speed task when its own check covers
+   them.
+   */
+  readonly speedCheck: string;
 };
 
 /**
@@ -246,6 +251,9 @@ export function testLegsOf({
     directory: entry.crateDirectory,
     runner: settings.testsOnNamespaceMachine ? namespaceTestRunnerLabels : githubTestRunner,
     namespaceMachine: settings.testsOnNamespaceMachine,
+    speedCheck: settings.githubRelease
+      ?.speedCheck
+      ?? '',
   }];
 }
 

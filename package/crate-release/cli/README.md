@@ -503,6 +503,7 @@ and deletes both branches.
 A rehearsal that fails keeps the trial branch for its failed jobs to be run again;
 the next dry run of the version makes it anew.
 `--build-and-test-only` with `--dry-run` starts only the archive builds and crate tests,
+including the speed tasks the crate test job runs,
 without the ZFS suite or the release check;
 a real release refuses the word and keeps both checks.
 `--ref <branch>` starts the workflows of that branch,
@@ -614,6 +615,19 @@ For every other version:
 - A test target that fails,
   that Pants matches no target for,
   or whose nextest summary ran no test is red.
+- After the crate's test target passes,
+  the job runs every speed task the crate's `BUILD` file declares,
+  found through `measuresSpeed` of `package-test-kinds-rust-test-profile.ts`.
+  A speed task that fails is red like a failing test,
+  writes no record,
+  and so keeps the crate from being uploaded or released.
+  A crate whose registry entry names its own `speedCheck` job runs none of its speed tasks here,
+  because that job runs them once;
+  `monochromatic-async-prompt` is the one such crate.
+  The job runs the speed tasks one after another,
+  on the machine prepared with the crate's runner needs,
+  so no other heavy step runs beside a speed measurement.
+  A real release and a rehearsal with `--build-and-test-only` both run this job.
 - A crate that passes gets a record,
   the artifact `tested.<crate>`,
   which names the commit.
