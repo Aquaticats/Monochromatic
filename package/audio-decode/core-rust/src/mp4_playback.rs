@@ -442,7 +442,7 @@ pub struct Playback<R> {
 ///     The measured basis is FFmpeg n9.1 looping `tone-short-2.5.mp4` with stream copy for two hours,
 ///     which produced a 12,284,068-byte movie.
 ///     `usize` is the length type used by slices and the reader's metadata allowance;
-///     `u32` would truncate on small hosts and `u64` would need casts at slice boundaries.
+///     `u32` maxes out at 4 GiB and `u64` would need casts at slice boundaries.
 /// Why:
 ///     Rounding the measured table size up to a power of two leaves headroom for retained playback tables.
 ///     Artwork and padding can exceed this allowance because the reader skips them.
@@ -460,7 +460,7 @@ pub(crate) const METADATA_LIMIT: usize = 12_284_068_usize.next_power_of_two();
 ///     whose movie header reached 6,142,392 bytes,
 ///     the previous per-packet limit.
 ///     `usize` matches the reader's packet allowance type;
-///     `u32` could truncate and `u64` would need casts when sizing buffers.
+///     `u32` maxes out at 4 GiB and `u64` would need casts when sizing buffers.
 /// Why:
 ///     A malformed packet size must not make the reader allocate beyond a fixed bound.
 ///     This keeps the previous per-packet limit derived from the one-hour copy.
@@ -853,7 +853,8 @@ impl<R: Read + Seek> Playback<R> {
     ///     choosing decoder history,
     ///     resetting the decoder and recording the in-packet start frame.
     ///     `seconds` must be finite;
-    ///     an overshoot to or past the end of a fully indexed track goes straight to EOF.
+    ///     a negative value casts to frame zero and clamps to the track start,
+    ///     and an overshoot to or past the end of a fully indexed track goes straight to EOF.
     /// Why:
     ///     The player seeks by time while the clock and decoders work in frames and packets.
     ///     AAC and MPEG audio need earlier packets for overlap and the bit reservoir,

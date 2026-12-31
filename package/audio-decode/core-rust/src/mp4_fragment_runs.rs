@@ -43,7 +43,7 @@ use super::PendingFragment;
 /// ```
 use super::TrackDefaults;
 /// What:
-///     `box_field` and `word` read fixed-width big-endian integer fields from a bounded MP4 box body.
+///     `field` and `word` read fixed-width big-endian integer fields from a bounded MP4 box body.
 ///     `word` reads a 32-bit word at an offset and `field` reads any compile-time width array.
 /// Why:
 ///     Both box readers here decode big-endian 16-,
@@ -281,8 +281,10 @@ const ROW: u32 = DURATION_ROW | SIZE_ROW | FLAGS_ROW | COMPOSITION;
 ///     The version byte sits in the highest byte of the full 32-bit flags word,
 ///     and `<<` shifts 1 left by 24 bits to place it there.
 /// Why:
-///     Only version zero is accepted,
-///     so a set version-one bit is rejected as an unsupported run version.
+///     The flag mask accepts version zero or version one,
+///     while any other version byte is rejected as an unsupported run version.
+///     Version one only changes the sign of composition offsets,
+///     and audio rejects any nonzero offset anyway.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

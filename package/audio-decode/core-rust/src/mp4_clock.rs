@@ -238,9 +238,10 @@ pub struct Clock {
     count: u32,
     /// What:
     ///     `audible: Range<u64>` is the half-open range of output frames selected by the edit and pre-skip,
-    ///     measured from the beginning of the unedited track before clamping its end to the known total.
+    ///     clamped to the media length known when the clock was built.
     ///     Its `start` is the first frame the listener should hear,
-    ///     and its `end` is one past the last frame.
+    ///     its `end` is one past the last audible frame,
+    ///     and `limit` keeps the edit's declared end before that clamping.
     /// Why:
     ///     Packet clipping subtracts `start` from each packet's position and cuts anything outside the range,
     ///     and frame counts come from `end - start`.
@@ -999,13 +1000,13 @@ impl Clock {
         next: u64,
         decoded: u32,
     ) -> Packet {
-        // Frames before the audible start are dropped from the front, capped at the decoded count.
+        // Frames from the packet start up to the audible start are dropped from its front, capped at the decoded count.
         let start = self
             .audible
             .start
             .saturating_sub(first)
             .min(u64::from(decoded)) as u32;
-        // The kept frames are the overlap of the packet with the audible range, after removing the front trim.
+        // The kept frames are the overlap of the packet with the audible range.
         let kept = next
             .min(self.audible.end)
             .saturating_sub(first.max(self.audible.start)) as u32;

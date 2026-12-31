@@ -233,8 +233,10 @@ struct PendingFragment {
     ///     `i32` and `usize` would overflow or vary by platform.
     next_tick: u64,
     /// What:
-    ///     `decode_origin: Option<u64>` is the decode time of this track's first sample,
-    ///     remembered when the first selected fragment supplies a nonzero excerpt start.
+    ///     `decode_origin: Option<u64>` is the saved decode time of this track's first sample,
+    ///     fixed on the first `tfdt` seen.
+    ///     It records that decode time while the pending fragment starts at packet zero,
+    ///     and otherwise records zero.
     ///     `Option<T>` is Rust's `T | undefined`,
     ///     with `Some(value)` and `None` variants.
     /// Why:
@@ -617,7 +619,8 @@ impl Fragments {
 
     /// What:
     ///     `packet_range` returns the absolute source byte offset and byte length of selected packet `number`,
-    ///     or `None` when no accepted run covers it.
+    ///     using the last accepted run whose first packet is at or before that number.
+    ///     It returns `None` when no accepted run starts at or before the number.
     /// Why:
     ///     The reader asks this before reading a packet twice:
     ///     once before a fragment is indexed and again after the index grows.
@@ -645,8 +648,8 @@ impl Fragments {
             }
         }
         // What:
-        //     `low.checked_sub(1)` returns `Some(index)` when `low` is above zero and `None` at zero.
-        //     `let Some(index) = ... else { return None; }` returns the absent `Option` when no run precedes the search point.
+        //     `low.checked_sub(1)?` subtracts one from the insertion point and, through the `?`
+        //     operator on an `Option`, returns `None` from this function when `low` is zero.
         // Why:
         //     The run containing `number` is the one just before the insertion point;
         //     when the search point is zero, no run covers any packet yet.
@@ -656,9 +659,7 @@ impl Fragments {
         // if (low === 0) return undefined;
         // const index = low - 1;
         // ```
-        let Some(index) = low.checked_sub(1) else {
-            return None;
-        };
+        let index = low.checked_sub(1)?;
         // `Some(...)` wraps the run's `(offset, length)` pair as the present `Option` result.
         return Some(self.packet_runs[index].packet_range(number));
     }

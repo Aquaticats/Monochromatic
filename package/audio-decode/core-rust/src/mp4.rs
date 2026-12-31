@@ -18,7 +18,7 @@
 //! export class Mp4Reader { tryOpen(source: ReadSeek, allowance: number): Mp4Reader | [ReadSeek, Error] }
 //! export class Packet { number: number; bytes: Uint8Array }
 //! ```
-//! The lines of this file in dependency order:
+//! The MP4 source files in dependency order:
 //! `mp4.rs` (this file,
 //! the public reader),
 //! `mp4_boxes.rs` (box child and field readers),
@@ -361,7 +361,7 @@ struct Track {
     ///     `Option<T>` is Rust's `T | undefined`,
     ///     with `Some(value)` and `None` as its variants.
     /// Why:
-    ///     Bleeding a progressive file needs the table built from `stsz`,
+    ///     Reading a progressive file needs the table built from `stsz`,
     ///     `stsc` and `stco`,
     ///     while a fragmented file has no complete progressive table at open.
     ///     A `Result` would treat a missing index as an error,
