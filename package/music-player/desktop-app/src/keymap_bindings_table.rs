@@ -156,7 +156,7 @@ pub static BINDINGS: &[Binding] = &[
     row(ShortcutAction::Settings, P, &[","], Scope::PlayerPage).on(KeyboardPlatform::Mac),
     row(ShortcutAction::Reveal, P, &["g"], Scope::PlayerPage).on(KeyboardPlatform::WindowsLinux),
     row(ShortcutAction::Reveal, P, &["l"], Scope::PlayerPage).on(KeyboardPlatform::Mac),
-    row(ShortcutAction::Toggle, NONE, &["z"], Scope::SpaceZones),
+    row(ShortcutAction::Toggle, NONE, &[" "], Scope::SpaceZones),
     row(ShortcutAction::Mode, C, &["m"], Scope::PlaybackArea),
     row(
         ShortcutAction::Previous,
