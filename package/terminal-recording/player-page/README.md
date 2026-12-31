@@ -42,12 +42,14 @@ Keyboard shortcuts are listed in the page's **Keyboard shortcuts** section,
 and the page's stylesheet reveals the player control bar when keyboard focus enters the player.
 
 The page follows the viewer's colour scheme through `prefers-color-scheme`.
-Light mode uses `solarized-light`,
-dark mode uses `solarized-dark`,
-and the page overrides the terminal foreground colour to keep contrast above WCAG AA.
-The page tokens give 12.05 to 1 for body text and 4.99 to 1 for terminal text in light mode,
-and 12.25 to 1 and 5.61 to 1 in dark mode.
-The browser test computes the rendered contrast in both schemes and requires at least 4.5 to 1.
+Its colours are the [Modus themes](https://github.com/protesilaos/modus-themes):
+Operandi in light mode,
+and Vivendi in dark mode,
+whose background is pure black,
+so an OLED screen turns those pixels off.
+Every colour that prints text has a contrast of at least 7 to 1 against its background.
+The browser test checks that the dark background is pure black,
+computes the rendered contrast in both schemes and requires at least 4.5 to 1.
 
 ## Link a recording
 

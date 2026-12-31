@@ -10,6 +10,7 @@
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
+import { createColorChangeRemover, } from './color-change-remover.ts';
 import { INVENTED_IDENTITY, } from './environment-arguments.ts';
 import { ScenarioStepError, } from './errors.ts';
 import {
@@ -126,6 +127,10 @@ export async function driveScenario({
     rows: scenarioRows(scenario,),
   },);
   /**
+   Keeps color changes out of the text the waits search.
+   */
+  const removeColorChanges = createColorChangeRemover();
+  /**
    Listeners called when the recorded program exits.
    */
   const exitHandlers = new Set<(event: PtyExit) => void>();
@@ -147,7 +152,7 @@ export async function driveScenario({
         if ((state.exit === undefined) && (!stopped.killed))
           pty.write(reply,);
       }
-      state.buffer += data;
+      state.buffer += removeColorChanges(data,);
       for (const handler of dataHandlers)
         handler(data,);
     },),

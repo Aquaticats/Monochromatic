@@ -1,14 +1,14 @@
 :root {
   color-scheme: light dark;
-  --color-page: #fdf6e3;
-  --color-surface: #eee8d5;
-  --color-fg: #073642;
-  --color-muted: #586e75;
-  --color-border: #657b83;
-  --color-focus: #073642;
-  --color-error-border: #dc322f;
-  --color-terminal-fg: #586e75;
-  --color-terminal-bg: #fdf6e3;
+  --color-page: #ffffff;
+  --color-surface: #f2f2f2;
+  --color-fg: #000000;
+  --color-muted: #595959;
+  --color-border: #595959;
+  --color-focus: #0031a9;
+  --color-error-border: #a60000;
+  --color-terminal-fg: #000000;
+  --color-terminal-bg: #ffffff;
   --font-sans: system-ui, sans-serif;
   --font-mono:
     'Cascadia Code', 'Source Code Pro', Menlo, Consolas, 'DejaVu Sans Mono', monospace;
@@ -22,15 +22,15 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-page: #002b36;
-    --color-surface: #073642;
-    --color-fg: #eee8d5;
-    --color-muted: #93a1a1;
-    --color-border: #839496;
-    --color-focus: #eee8d5;
-    --color-error-border: #dc322f;
-    --color-terminal-fg: #93a1a1;
-    --color-terminal-bg: #002b36;
+    --color-page: #000000;
+    --color-surface: #1e1e1e;
+    --color-fg: #ffffff;
+    --color-muted: #989898;
+    --color-border: #989898;
+    --color-focus: #2fafff;
+    --color-error-border: #ff5f59;
+    --color-terminal-fg: #ffffff;
+    --color-terminal-bg: #000000;
   }
 }
 
@@ -227,10 +227,19 @@ footer {
   padding-block-start: var(--space-one);
 }
 
-div.ap-player.asciinema-player-theme-solarized-light,
-div.ap-player.asciinema-player-theme-solarized-dark {
+div.ap-player.asciinema-player-theme-modus-operandi,
+div.ap-player.asciinema-player-theme-modus-vivendi {
   --term-color-foreground: var(--color-terminal-fg);
   --term-color-background: var(--color-terminal-bg);
+}
+
+/* On a white page the player's own white play button cannot be seen. */
+div.ap-player.asciinema-player-theme-modus-operandi .ap-overlay-start .ap-play-button svg .ap-play-btn-fill {
+  fill: var(--term-color-1);
+}
+
+div.ap-player.asciinema-player-theme-modus-operandi .ap-overlay-start .ap-play-button svg .ap-play-btn-stroke {
+  stroke: var(--term-color-1);
 }
 
 div.ap-term pre.ap-term-text:focus-visible {
@@ -263,41 +272,42 @@ div.ap-control-bar button.ap-button:focus-visible {
 
 /* The sixteen terminal colors of the README pictures
    (package/terminal-recording/readme-images/src/themes.ts), so a picture and the player look alike.
-   The bundled light theme draws ANSI white as pale beige on cream, which nobody can read. */
-div.ap-player.asciinema-player-theme-solarized-light {
-  --term-color-0: #eee8d5;
-  --term-color-1: #dc322f;
-  --term-color-2: #859900;
-  --term-color-3: #b58900;
-  --term-color-4: #268bd2;
-  --term-color-5: #6c71c4;
-  --term-color-6: #2aa198;
-  --term-color-7: #586e75;
-  --term-color-8: #93a1a1;
-  --term-color-9: #dc322f;
-  --term-color-10: #859900;
-  --term-color-11: #b58900;
-  --term-color-12: #268bd2;
-  --term-color-13: #6c71c4;
-  --term-color-14: #2aa198;
-  --term-color-15: #002b36;
+   They are the Modus themes (https://github.com/protesilaos/modus-themes): Operandi in light mode,
+   and Vivendi, made for a pure black background, in dark mode. */
+div.ap-player.asciinema-player-theme-modus-operandi {
+  --term-color-0: #f2f2f2;
+  --term-color-1: #a60000;
+  --term-color-2: #006800;
+  --term-color-3: #6f5500;
+  --term-color-4: #0031a9;
+  --term-color-5: #721045;
+  --term-color-6: #005e8b;
+  --term-color-7: #595959;
+  --term-color-8: #595959;
+  --term-color-9: #972500;
+  --term-color-10: #00663f;
+  --term-color-11: #884900;
+  --term-color-12: #3548cf;
+  --term-color-13: #531ab6;
+  --term-color-14: #005f5f;
+  --term-color-15: #000000;
 }
 
-div.ap-player.asciinema-player-theme-solarized-dark {
-  --term-color-0: #073642;
-  --term-color-1: #dc322f;
-  --term-color-2: #859900;
-  --term-color-3: #b58900;
-  --term-color-4: #268bd2;
-  --term-color-5: #6c71c4;
-  --term-color-6: #2aa198;
-  --term-color-7: #93a1a1;
-  --term-color-8: #586e75;
-  --term-color-9: #dc322f;
-  --term-color-10: #859900;
-  --term-color-11: #b58900;
-  --term-color-12: #268bd2;
-  --term-color-13: #6c71c4;
-  --term-color-14: #2aa198;
-  --term-color-15: #fdf6e3;
+div.ap-player.asciinema-player-theme-modus-vivendi {
+  --term-color-0: #000000;
+  --term-color-1: #ff5f59;
+  --term-color-2: #44bc44;
+  --term-color-3: #d0bc00;
+  --term-color-4: #2fafff;
+  --term-color-5: #feacd0;
+  --term-color-6: #00d3d0;
+  --term-color-7: #a6a6a6;
+  --term-color-8: #989898;
+  --term-color-9: #ff6b55;
+  --term-color-10: #00c06f;
+  --term-color-11: #fec43f;
+  --term-color-12: #79a8ff;
+  --term-color-13: #b6a0ff;
+  --term-color-14: #6ae4b9;
+  --term-color-15: #ffffff;
 }

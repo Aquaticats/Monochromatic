@@ -87,6 +87,19 @@ const VALID_CAST = [
 const SCHEMES = ['light', 'dark',] as const;
 
 /**
+ Background every dark page and terminal has, as the browser reports it.
+ */
+const PURE_BLACK = 'rgb(0, 0, 0)';
+
+/**
+ Player theme the page chooses in each colour scheme.
+ */
+const PLAYER_THEMES = {
+  light: 'modus-operandi',
+  dark: 'modus-vivendi',
+} as const;
+
+/**
  Reduced-motion preferences the page must handle.
  */
 const MOTION_PREFERENCES = ['no-preference', 'reduce',] as const;
@@ -301,7 +314,7 @@ async function checkNormalPage({
   await serveRecording(page, VALID_CAST,);
   const errors = recordPageErrors(page,);
   const requests = recordRequests(page,);
-  const themeClass = `asciinema-player-theme-solarized-${colorScheme}`;
+  const themeClass = `asciinema-player-theme-${PLAYER_THEMES[colorScheme]}`;
 
   await openPage(page, `?recording=${RECORDING_PATH}`,);
   await expect(page.locator('#start',),).toBeEnabled();
@@ -326,6 +339,10 @@ async function checkNormalPage({
   },);
   expect(bodyContrast,).toBeGreaterThanOrEqual(4.5,);
   expect(terminalContrast,).toBeGreaterThanOrEqual(4.5,);
+  if (colorScheme === 'dark') {
+    await expect(page.locator('body',),).toHaveCSS('background-color', PURE_BLACK,);
+    await expect(page.locator('.ap-player',),).toHaveCSS('background-color', PURE_BLACK,);
+  }
 
   await page.locator('#start',).click();
   await expect(page.locator('pre.ap-term-text',),).toContainText('second line',);

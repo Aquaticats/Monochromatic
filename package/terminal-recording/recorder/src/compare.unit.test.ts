@@ -116,6 +116,16 @@ function maskCases(): readonly MaskCase[] {
       right: 'tool version 9.8.7-beta.1 ready',
     },
     {
+      mask: DURATION_MASK,
+      left: 'finished in \u001B[32m12 ms\u001B[0m',
+      right: 'finished in \u001B[32m1.5 seconds\u001B[0m',
+    },
+    {
+      mask: VERSION_MASK,
+      left: 'tool version \u001B[1;34mv1.2.3\u001B[0m ready',
+      right: 'tool version \u001B[1;34m9.8.7-beta.1\u001B[0m ready',
+    },
+    {
       mask: PROCESS_MASK,
       left: 'worker pid 4321 running',
       right: 'worker PID: 9876 running',
@@ -507,6 +517,19 @@ await describe({
           },
         },),
       ],
+    },),
+    it({
+      name: 'leaves the terminal modes and colors around a word alone',
+      fn: async () => {
+        for (const text of [
+          '\u001B[?2004h\u001B[1;32mrecorder',
+          '\u001B[32ms',
+          '\u001B[38;5;12ms',
+        ]) {
+          for (const mask of COMPARISON_MASKS)
+            expect(mask.apply(text,),).toBe(text,);
+        }
+      },
     },),
     it({
       name: 'masks a process number behind blanks and a sign, and reads a long run of blanks once',

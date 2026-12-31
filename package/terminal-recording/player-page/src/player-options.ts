@@ -53,7 +53,7 @@ export type PlayerOptions = {
  
  @example
  ```ts
- playerOptions({ theme: 'solarized-light', speed: 1, startAt: 0 });
+ playerOptions({ theme: 'modus-operandi', speed: 1, startAt: 0 });
  ```
  */
 export function playerOptions({

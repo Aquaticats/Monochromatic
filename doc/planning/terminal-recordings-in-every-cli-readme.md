@@ -100,6 +100,14 @@ without installing it.
   Each link names a recording,
   and the page loads that `.cast` from this repository's `main` branch,
   accepting only files of this repository.
+- **Colors and background**.
+  The owner on 2026-12-31,
+  looking at the player page in dark mode:
+  "We must use a color scheme (with parser?)
+  that's more expressive than whatever this is"
+  and
+  "bg in dark mode should always be oled black."
+  See "Colors".
 - Order of work:
   a pilot of `watch-restart` (simple),
   `async-prompt` (key presses) and `wg-quicker` (network rights,
@@ -163,9 +171,10 @@ without installing it.
   a separate viewing pace types one character at a time and pauses for reading.
 - **A rebuilt image's digest** does not count as changed output,
   because a fresh replay machine rebuilds the recording image.
-- **An own color theme**,
+- **A color theme**,
   one for light and one for dark,
-  each checked for contrast.
+  each checked for contrast;
+  see "Colors" for the one in use.
 - **Files** go in the package's `asset/readme/` folder,
   as the music player's pictures do.
 
@@ -451,8 +460,57 @@ its readme can embed true video."
   Each was vetted,
   and the conditions its report in `doc/audit/` names must hold.
 
+## Colors
+
+**Written by Claude** on 2026-12-31.
+
+- **Palette**:
+  the [Modus themes](https://github.com/protesilaos/modus-themes),
+  Vivendi in dark mode and Operandi in light mode,
+  in the player page and in new README pictures.
+  Vivendi's background is `#000000`.
+  Every color that prints text has a contrast of at least 7 to 1,
+  and its six basic colors stand furthest apart of the palettes compared
+  (GitHub High Contrast,
+  Catppuccin Mocha,
+  Dracula+ High Contrast and Solarized).
+- **Why a palette is not enough**:
+  a palette only colors text that a recording marks with a color,
+  and 132 of the 152 README recordings in `asset/readme/` mark none.
+  The recorded prompt is plain,
+  bash does not color what is typed,
+  `cat` prints plain text,
+  and some scenarios turn Git's colors off with `color.ui false`.
+  So those recordings must be made again to gain color.
+- **What the recorder needed**:
+  a scenario waits for the words of a prompt whatever their color,
+  and the comparison masks a run time or a version that is printed in color.
+- **Trial**:
+  the `commit-named-files` recording of `package/git-policy/cli` made with a colored prompt,
+  Git's own colors and `bat` in place of `cat`,
+  in bash,
+  zsh with `zsh-syntax-highlighting`,
+  and fish.
+  The pictures are in
+  [the comparison page](terminal-recordings-with-color-compared.html).
+  Zsh and fish color commands,
+  options,
+  strings and existing files as they are typed;
+  bash cannot.
+  Fish refuses 28 typed lines in 23 of the recordings,
+  most of them for `$?`,
+  which zsh reads as bash does.
+- **A trap in zsh**:
+  `zsh-syntax-highlighting` colors nothing when it is loaded from a start file,
+  because `add-zle-hook-widget` gives up while the module `zsh/zle` is not loaded.
+  The trial hooked the two widgets by hand.
+
 ## Open questions
 
+- Which shell the recordings use,
+  and whether `bat` takes the place of `cat`,
+  as "Colors" describes.
+  No recording has been made again yet.
 - What the owner thinks of each finished group,
   which reaches the next group.
 

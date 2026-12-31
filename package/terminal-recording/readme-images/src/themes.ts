@@ -1,10 +1,9 @@
 /**
  Light and dark themes for README terminal pictures.
  
- The backgrounds and terminal foregrounds are the player page's tokens in
- `package/terminal-recording/player-page/src/page.css`, and the sixteen ANSI
- colors are asg's Solarized palettes in `asg-2.1.0/src/theme.rs`, so a
- picture and the player show the same colors. Each theme is checked for WCAG
+ The colors are the Modus themes', and the player page's
+ `package/terminal-recording/player-page/src/page.css` holds the same ones, so
+ a picture and the player show the same colors. Each theme is checked for WCAG
  AA contrast between its foreground and background before rendering.
  
  @module
@@ -110,129 +109,107 @@ const SRGB_GAMMA_EXPONENT = 2.4;
 const CONTRAST_OFFSET = 0.05;
 
 /**
- Solarized base03 color.
+ Colors of Modus Operandi, the light theme of
+ https://github.com/protesilaos/modus-themes, from
+ `modus-themes-operandi-palette` in its `modus-themes.el`. The bright colors
+ are the ones that file gives a terminal.
  */
-const SOLARIZED_BASE03 = '#002b36';
+const MODUS_OPERANDI = {
+  background: '#ffffff',
+  dimBackground: '#f2f2f2',
+  foreground: '#000000',
+  dimForeground: '#595959',
+  red: '#a60000',
+  green: '#006800',
+  yellow: '#6f5500',
+  blue: '#0031a9',
+  magenta: '#721045',
+  cyan: '#005e8b',
+  brightRed: '#972500',
+  brightGreen: '#00663f',
+  brightYellow: '#884900',
+  brightBlue: '#3548cf',
+  brightMagenta: '#531ab6',
+  brightCyan: '#005f5f',
+} as const;
 
 /**
- Solarized base02 color.
+ Colors of Modus Vivendi, the dark theme of the same project, from
+ `modus-themes-vivendi-palette`. Its background is pure black, which an OLED
+ screen shows by turning its pixels off, and its colors are made for it.
  */
-const SOLARIZED_BASE02 = '#073642';
-
-/**
- Solarized base01 color.
- */
-const SOLARIZED_BASE01 = '#586e75';
-
-/**
- Solarized base1 color.
- */
-const SOLARIZED_BASE1 = '#93a1a1';
-
-/**
- Solarized base2 color.
- */
-const SOLARIZED_BASE2 = '#eee8d5';
-
-/**
- Solarized base3 color.
- */
-const SOLARIZED_BASE3 = '#fdf6e3';
-
-/**
- Solarized red accent color.
- */
-const SOLARIZED_RED = '#dc322f';
-
-/**
- Solarized green accent color.
- */
-const SOLARIZED_GREEN = '#859900';
-
-/**
- Solarized yellow accent color.
- */
-const SOLARIZED_YELLOW = '#b58900';
-
-/**
- Solarized blue accent color.
- */
-const SOLARIZED_BLUE = '#268bd2';
-
-/**
- Solarized violet color used for magenta.
- */
-const SOLARIZED_VIOLET = '#6c71c4';
-
-/**
- Solarized cyan accent color.
- */
-const SOLARIZED_CYAN = '#2aa198';
-
-/**
- Light theme background, the player page's `--color-terminal-bg`.
- */
-const LIGHT_BACKGROUND = SOLARIZED_BASE3;
-
-/**
- Light theme foreground, the player page's `--color-terminal-fg` override
- that raises Solarized Light's terminal text above WCAG AA.
- */
-const LIGHT_FOREGROUND = SOLARIZED_BASE01;
-
-/**
- Dark theme background, the player page's `--color-terminal-bg`.
- */
-const DARK_BACKGROUND = SOLARIZED_BASE03;
-
-/**
- Dark theme foreground, the player page's `--color-terminal-fg` override
- that raises Solarized Dark's terminal text above WCAG AA.
- */
-const DARK_FOREGROUND = SOLARIZED_BASE1;
+const MODUS_VIVENDI = {
+  background: '#000000',
+  foreground: '#ffffff',
+  dimForeground: '#989898',
+  red: '#ff5f59',
+  green: '#44bc44',
+  yellow: '#d0bc00',
+  blue: '#2fafff',
+  magenta: '#feacd0',
+  cyan: '#00d3d0',
+  brightRed: '#ff6b55',
+  brightGreen: '#00c06f',
+  brightYellow: '#fec43f',
+  brightBlue: '#79a8ff',
+  brightMagenta: '#b6a0ff',
+  brightCyan: '#6ae4b9',
+} as const;
 
 /**
  ANSI 0 to 15 colors of the light theme, in asg's `bg,fg,palette...` order.
+
+ Black and white trade places with the page: a program that prints white text
+ means the color of ordinary text, and the pale gray Modus gives a terminal
+ there cannot be read on white.
  */
 const LIGHT_PALETTE = [
-  SOLARIZED_BASE2,
-  SOLARIZED_RED,
-  SOLARIZED_GREEN,
-  SOLARIZED_YELLOW,
-  SOLARIZED_BLUE,
-  SOLARIZED_VIOLET,
-  SOLARIZED_CYAN,
-  SOLARIZED_BASE01,
-  SOLARIZED_BASE1,
-  SOLARIZED_RED,
-  SOLARIZED_GREEN,
-  SOLARIZED_YELLOW,
-  SOLARIZED_BLUE,
-  SOLARIZED_VIOLET,
-  SOLARIZED_CYAN,
-  SOLARIZED_BASE03,
+  MODUS_OPERANDI.dimBackground,
+  MODUS_OPERANDI.red,
+  MODUS_OPERANDI.green,
+  MODUS_OPERANDI.yellow,
+  MODUS_OPERANDI.blue,
+  MODUS_OPERANDI.magenta,
+  MODUS_OPERANDI.cyan,
+  MODUS_OPERANDI.dimForeground,
+  MODUS_OPERANDI.dimForeground,
+  MODUS_OPERANDI.brightRed,
+  MODUS_OPERANDI.brightGreen,
+  MODUS_OPERANDI.brightYellow,
+  MODUS_OPERANDI.brightBlue,
+  MODUS_OPERANDI.brightMagenta,
+  MODUS_OPERANDI.brightCyan,
+  MODUS_OPERANDI.foreground,
 ] as const;
 
 /**
+ ANSI white of the dark theme, `fg-term-white` in `modus-themes.el`.
+ */
+const DARK_WHITE = '#a6a6a6';
+
+/**
  ANSI 0 to 15 colors of the dark theme, in asg's `bg,fg,palette...` order.
+
+ Bright black is the dim text color, because programs print their comments
+ and hints in it and the gray Modus gives a terminal there is too dark to read.
  */
 const DARK_PALETTE = [
-  SOLARIZED_BASE02,
-  SOLARIZED_RED,
-  SOLARIZED_GREEN,
-  SOLARIZED_YELLOW,
-  SOLARIZED_BLUE,
-  SOLARIZED_VIOLET,
-  SOLARIZED_CYAN,
-  SOLARIZED_BASE1,
-  SOLARIZED_BASE01,
-  SOLARIZED_RED,
-  SOLARIZED_GREEN,
-  SOLARIZED_YELLOW,
-  SOLARIZED_BLUE,
-  SOLARIZED_VIOLET,
-  SOLARIZED_CYAN,
-  SOLARIZED_BASE3,
+  MODUS_VIVENDI.background,
+  MODUS_VIVENDI.red,
+  MODUS_VIVENDI.green,
+  MODUS_VIVENDI.yellow,
+  MODUS_VIVENDI.blue,
+  MODUS_VIVENDI.magenta,
+  MODUS_VIVENDI.cyan,
+  DARK_WHITE,
+  MODUS_VIVENDI.dimForeground,
+  MODUS_VIVENDI.brightRed,
+  MODUS_VIVENDI.brightGreen,
+  MODUS_VIVENDI.brightYellow,
+  MODUS_VIVENDI.brightBlue,
+  MODUS_VIVENDI.brightMagenta,
+  MODUS_VIVENDI.brightCyan,
+  MODUS_VIVENDI.foreground,
 ] as const;
 
 /**
@@ -309,14 +286,14 @@ function buildTheme({
 export const THEMES: Readonly<Record<ThemeName, Theme>> = {
   light: buildTheme({
     name: 'light',
-    background: LIGHT_BACKGROUND,
-    foreground: LIGHT_FOREGROUND,
+    background: MODUS_OPERANDI.background,
+    foreground: MODUS_OPERANDI.foreground,
     palette: LIGHT_PALETTE,
   },),
   dark: buildTheme({
     name: 'dark',
-    background: DARK_BACKGROUND,
-    foreground: DARK_FOREGROUND,
+    background: MODUS_VIVENDI.background,
+    foreground: MODUS_VIVENDI.foreground,
     palette: DARK_PALETTE,
   },),
 };
@@ -332,7 +309,7 @@ export const THEMES: Readonly<Record<ThemeName, Theme>> = {
  
  @example
  ```ts
- parseHexColor('#002b36'); // [0, 43, 54]
+ parseHexColor('#2fafff'); // [47, 175, 255]
  ```
  */
 export function parseHexColor(color: string,): readonly [

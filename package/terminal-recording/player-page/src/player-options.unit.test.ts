@@ -16,7 +16,7 @@ import {
  Example options used by the cases.
  */
 const OPTIONS = playerOptions({
-  theme: 'solarized-light',
+  theme: 'modus-operandi',
   speed: 2,
   startAt: 1.5,
 },);
@@ -38,7 +38,7 @@ await describe({
           preload: true,
           speed: 2,
           startAt: 1.5,
-          theme: 'solarized-light',
+          theme: 'modus-operandi',
           controls: 'auto',
           fit: 'width',
         },);
@@ -48,7 +48,7 @@ await describe({
       name: 'keeps the start time at zero for a fresh player',
       fn: async () => {
         expect(
-          playerOptions({ theme: 'solarized-dark', speed: 1, startAt: 0, },).startAt,
+          playerOptions({ theme: 'modus-vivendi', speed: 1, startAt: 0, },).startAt,
         ).toBe(0,);
       },
     },),

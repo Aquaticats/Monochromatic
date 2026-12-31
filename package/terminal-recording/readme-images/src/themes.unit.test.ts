@@ -21,6 +21,11 @@ import {
   THEMES,
 } from './themes.ts';
 
+/**
+ Contrast ratio WCAG 2.2 asks for at its strictest level, AAA.
+ */
+const ENHANCED_CONTRAST_RATIO = 7;
+
 await describe({
   name: '',
   children: [
@@ -44,6 +49,29 @@ await describe({
           expect(theme.palette,).toHaveLength(THEME_ARGUMENT_COLOR_COUNT - 2,);
         },
       },);
+    },),
+    it({
+      name: 'the dark background is pure black',
+      fn: async () => {
+        expect(relativeLuminance(THEMES.dark.background,),).toBe(0,);
+      },
+    },),
+    it({
+      name: 'every color a program prints text in can be read well on its background',
+      fn: async () => {
+        for (const name of THEME_NAMES) {
+          const theme = THEMES[name];
+          for (const [index, color,] of theme.palette.entries()) {
+            // ANSI black is printed on colored backgrounds, not on the page.
+            if (index === 0)
+              continue;
+            expect(contrastRatio({
+              foreground: color,
+              background: theme.background,
+            },),).toBeGreaterThanOrEqual(ENHANCED_CONTRAST_RATIO,);
+          }
+        }
+      },
     },),
     it({
       name: 'every theme color parses as a hex color',
