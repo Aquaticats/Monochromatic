@@ -5,7 +5,7 @@
 
 /// Imports the table,
 /// its common sizes and the conversion through it.
-use super::{
+use crate::text_scale::{
     SP_SIZES,
     scaled_px,
     table_for_factor,
