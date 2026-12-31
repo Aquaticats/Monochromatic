@@ -118,19 +118,17 @@ pub(crate) fn fast_tier(
         let mut found_at_word_start: bool = false;
         while let Some(offset) = norm[from..].find(term.as_str()) {
             let start: usize = from + offset;
-            // Read the whole character before this occurrence, or absent at the text start.
-            let before: Option<char> = if start == 0 {
-                None
-            } else {
-                norm[..start].chars().next_back()
-            };
+            // Read the two whole characters before this occurrence, or absent at the text start.
+            let mut preceding = norm[..start].chars();
+            let before: Option<char> = preceding.next_back();
+            let earlier: Option<char> = preceding.next_back();
             // Read the occurrence's first character to test the shared start rule.
             let Some(at_character) = norm[start..].chars().next() else {
                 break;
             };
-            if may_term_begin(before, at_character) {
+            if may_term_begin(earlier, before, at_character) {
                 found = true;
-                if !starts_inside_run(before, at_character) {
+                if !starts_inside_run(earlier, before, at_character) {
                     found_at_word_start = true;
                     break;
                 }
