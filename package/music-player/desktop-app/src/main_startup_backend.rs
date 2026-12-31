@@ -179,7 +179,7 @@ impl CustomApplicationHandler for FitWindowToScreenOnResume {
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// // On the next pass, before Slint's timers run:
-    /// const size = winitWindow.innerSize();
+    /// const size = winitWindow.surfaceSize();
     /// if (size) slintWindow.setSize(size);
     /// ```
     fn new_events(
@@ -196,13 +196,13 @@ impl CustomApplicationHandler for FitWindowToScreenOnResume {
         {
             // What:
             // `with_winit_window` gives the native window when it exists;
-            // its inner size is in physical pixels.
+            // its surface size is in physical pixels.
             // Why:
             // The compositor clamped winit's first size to its free area.
-            let inner_size = app
+            let surface_size = app
                 .window()
-                .with_winit_window(|winit_window| return winit_window.inner_size());
-            if let Some(size) = inner_size
+                .with_winit_window(|winit_window| return winit_window.surface_size());
+            if let Some(size) = surface_size
                 && size.width > 0
                 && size.height > 0
             {
