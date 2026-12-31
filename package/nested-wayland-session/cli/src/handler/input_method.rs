@@ -309,19 +309,19 @@ impl Dispatch<ZwpInputMethodV2, InputMethodUserData<Compositor>, Compositor> for
     }
 }
 
-/// Wire the two remaining input-method objects to Smithay's manager state.
-///
-/// What:
-///      Two `delegate_dispatch!` invocations.
-/// Why:
-///       Smithay implements keyboard-grab and popup-surface requests for its manager state;
-///  forwarding keeps the protocol handling in the library.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// delegateDispatch(Compositor, ZwpInputMethodKeyboardGrabV2, InputMethodKeyboardUserData, InputMethodManagerState);
-/// delegateDispatch(Compositor, ZwpInputPopupSurfaceV2, InputMethodPopupSurfaceUserData, InputMethodManagerState);
-/// ```
+// Wire the two remaining input-method objects to Smithay's manager state.
+//
+// What:
+//      Two `delegate_dispatch!` invocations.
+// Why:
+//       Smithay implements keyboard-grab and popup-surface requests for its manager state;
+//  forwarding keeps the protocol handling in the library.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// delegateDispatch(Compositor, ZwpInputMethodKeyboardGrabV2, InputMethodKeyboardUserData, InputMethodManagerState);
+// delegateDispatch(Compositor, ZwpInputPopupSurfaceV2, InputMethodPopupSurfaceUserData, InputMethodManagerState);
+// ```
 smithay::reexports::wayland_server::delegate_dispatch!(Compositor: [
     ZwpInputMethodKeyboardGrabV2: smithay::wayland::input_method::InputMethodKeyboardUserData<Self>
 ] => InputMethodManagerState);
@@ -329,33 +329,33 @@ smithay::reexports::wayland_server::delegate_dispatch!(Compositor: [
     ZwpInputPopupSurfaceV2: smithay::wayland::input_method::InputMethodPopupSurfaceUserData
 ] => InputMethodManagerState);
 
-/// Observe input-method-manager object creation and forward its global binding.
-///
-/// What:
-///      `GlobalDispatch` for `zwp_input_method_manager_v2`.
-/// Why:
-///       Binding the global is handled by Smithay's manager state.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// delegateGlobalDispatch(Compositor, ZwpInputMethodManagerV2, InputMethodManagerGlobalData, InputMethodManagerState);
-/// ```
+// Observe input-method-manager object creation and forward its global binding.
+//
+// What:
+//      `GlobalDispatch` for `zwp_input_method_manager_v2`.
+// Why:
+//       Binding the global is handled by Smithay's manager state.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// delegateGlobalDispatch(Compositor, ZwpInputMethodManagerV2, InputMethodManagerGlobalData, InputMethodManagerState);
+// ```
 smithay::reexports::wayland_server::delegate_global_dispatch!(Compositor: [
     ZwpInputMethodManagerV2: smithay::wayland::input_method::InputMethodManagerGlobalData
 ] => InputMethodManagerState);
 
-/// Wire text-input manager binding and requests to Smithay's text-input state.
-///
-/// What:
-///      Two delegate invocations for `zwp_text_input_manager_v3`.
-/// Why:
-///       The manager creates the text input objects and needs no extra behaviour here.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// delegateGlobalDispatch(Compositor, ZwpTextInputManagerV3, (), TextInputManagerState);
-/// delegateDispatch(Compositor, ZwpTextInputManagerV3, (), TextInputManagerState);
-/// ```
+// Wire text-input manager binding and requests to Smithay's text-input state.
+//
+// What:
+//      Two delegate invocations for `zwp_text_input_manager_v3`.
+// Why:
+//       The manager creates the text input objects and needs no extra behaviour here.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// delegateGlobalDispatch(Compositor, ZwpTextInputManagerV3, (), TextInputManagerState);
+// delegateDispatch(Compositor, ZwpTextInputManagerV3, (), TextInputManagerState);
+// ```
 smithay::reexports::wayland_server::delegate_global_dispatch!(Compositor: [
     ZwpTextInputManagerV3: ()
 ] => TextInputManagerState);
@@ -363,18 +363,18 @@ smithay::reexports::wayland_server::delegate_dispatch!(Compositor: [
     ZwpTextInputManagerV3: ()
 ] => TextInputManagerState);
 
-/// Wire the virtual keyboard manager and its objects to Smithay's implementation.
-///
-/// What:
-///      `delegate_virtual_keyboard_manager!(Compositor)`.
-/// Why:
-///       Fcitx forwards unconsumed keys through `zwp_virtual_keyboard_v1`;
-///  Smithay delivers those key events to the focused keyboard.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// delegateVirtualKeyboardManager(Compositor);
-/// ```
+// Wire the virtual keyboard manager and its objects to Smithay's implementation.
+//
+// What:
+//      `delegate_virtual_keyboard_manager!(Compositor)`.
+// Why:
+//       Fcitx forwards unconsumed keys through `zwp_virtual_keyboard_v1`;
+//  Smithay delivers those key events to the focused keyboard.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// delegateVirtualKeyboardManager(Compositor);
+// ```
 delegate_virtual_keyboard_manager!(Compositor);
 
 /// Implement the input method popup lifecycle for the nested compositor.

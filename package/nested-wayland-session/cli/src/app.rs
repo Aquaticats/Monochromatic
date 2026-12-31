@@ -338,7 +338,7 @@ pub fn run(config: Config) -> Result<i32> {
             environment,
             bus,
             &socket_name,
-            &state.display_handle,
+            &mut state.display_handle,
         )
         .context("starting the input method")?;
         state.input_method = Some(session);

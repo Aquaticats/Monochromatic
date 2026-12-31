@@ -236,7 +236,7 @@ pub fn start(
     environment: InputMethodEnvironment,
     bus: &PrivateBus,
     socket_name: &str,
-    display_handle: &DisplayHandle,
+    display_handle: &mut DisplayHandle,
 ) -> Result<InputMethodSession> {
     match choice.launch {
         InputMethodLaunch::Fcitx5 => {

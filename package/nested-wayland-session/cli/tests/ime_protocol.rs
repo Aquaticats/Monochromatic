@@ -157,22 +157,12 @@ fn start(
     method: Option<&str>,
     scale: &str,
 ) -> Result<Session> {
-    let runtime_base =
-        std::env::var_os("XDG_RUNTIME_DIR").context("XDG_RUNTIME_DIR is not set")?;
+    let runtime_base = std::env::var_os("XDG_RUNTIME_DIR").context("XDG_RUNTIME_DIR is not set")?;
     let sequence = TEST_SEQUENCE.fetch_add(1, Ordering::Relaxed);
-    let runtime = PathBuf::from(runtime_base).join(format!(
-        "nws-ime-{}-{sequence}",
-        std::process::id()
-    ));
+    let runtime =
+        PathBuf::from(runtime_base).join(format!("nws-ime-{}-{sequence}", std::process::id()));
     let _ = fs::remove_dir_all(&runtime);
-    for sub in [
-        "",
-        "home",
-        "config",
-        "data",
-        "cache",
-        "runtime",
-    ] {
+    for sub in ["", "home", "config", "data", "cache", "runtime"] {
         fs::create_dir_all(runtime.join(sub)).context("making the test directory")?;
     }
     let log_path = runtime.join("session.log");
@@ -182,9 +172,7 @@ fn start(
     command.arg("--headless").arg("--gpu").arg("software");
     command.arg("--size").arg("640x360");
     command.arg("--scale").arg(scale);
-    command
-        .arg("--socket")
-        .arg(runtime.join("control"));
+    command.arg("--socket").arg(runtime.join("control"));
     if let Some(value) = method {
         command.arg("--input-method").arg(value);
     }
@@ -314,7 +302,10 @@ fn ime_field(
 fn parse_rectangle(text: &str) -> Result<(i32, i32, i32, i32)> {
     let parts: Vec<i32> = text
         .split(',')
-        .map(|part| part.parse::<i32>().context("parsing a rectangle coordinate"))
+        .map(|part| {
+            part.parse::<i32>()
+                .context("parsing a rectangle coordinate")
+        })
         .collect::<Result<_>>()?;
     if parts.len() != 4 {
         bail!("rectangle {text:?} does not have four numbers");
@@ -366,12 +357,14 @@ fn exercise_composition(
             Ok(None)
         }
     })?;
-    wait_for(&session, "the input method to grab the keyboard", || {
-        match ime_field(&session, "enabled")? {
+    wait_for(
+        &session,
+        "the input method to grab the keyboard",
+        || match ime_field(&session, "enabled")? {
             Some(value) if value == "yes" => Ok(Some(())),
             _ => Ok(None),
-        }
-    })?;
+        },
+    )?;
     let before_path = session.runtime.join("before.png");
     let reply = ask(&session, &format!("screenshot {}", before_path.display()))?;
     if reply != "ok" {
@@ -389,11 +382,11 @@ fn exercise_composition(
     if reply != "ok" {
         bail!("type nihao answered {reply}");
     }
-    let preedit = wait_for(&session, "the unfinished preedit text", || {
-        match ime_field(&session, "preedit")? {
-            Some(value) if !value.is_empty() && value != "n%6Fne" => Ok(Some(value)),
-            _ => Ok(None),
-        }
+    let preedit = wait_for(&session, "the unfinished preedit text", || match ime_field(
+        &session, "preedit",
+    )? {
+        Some(value) if !value.is_empty() && value != "n%6Fne" => Ok(Some(value)),
+        _ => Ok(None),
     })?;
     let stripped: String = preedit
         .to_ascii_lowercase()
@@ -421,9 +414,7 @@ fn exercise_composition(
     let candidate_rect = parse_rectangle(&candidate)?;
     let caret_rect = parse_rectangle(&caret)?;
     if candidate_rect.0 != caret_rect.0 || candidate_rect.2 <= 0 || candidate_rect.3 <= 0 {
-        bail!(
-            "candidate {candidate} is not at caret {caret} or has no size"
-        );
+        bail!("candidate {candidate} is not at caret {caret} or has no size");
     }
     if candidate_rect.1 < caret_rect.1 || candidate_rect.1 > caret_rect.1 + 64 {
         bail!("candidate {candidate} is not placed at caret {caret}");
