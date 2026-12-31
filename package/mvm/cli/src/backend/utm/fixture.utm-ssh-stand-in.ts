@@ -27,7 +27,10 @@ import {
 import { setTimeout as delay, } from 'node:timers/promises';
 
 import { CHANGE_THE_MACHINE_LIST, } from './fixture.one-change-at-a-time-of-the-utm-machine-list.ts';
-import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
+import {
+  nodeProgram,
+  STAND_IN_RUNTIME,
+} from '../../fixture.stand-in-runtime.ts';
 
 /**
  State directory the stand-in reads its world from.
@@ -850,7 +853,7 @@ async function main(): Promise<number> {
           HOME: home,
           MVM_FAKE_HOST_ALIAS: alias,
           MVM_FAKE_SSH_STATE: state,
-          PATH: `${bin}:${dirname(process.execPath,)}:/usr/bin:/bin`,
+          PATH: `${bin}:${dirname(await nodeProgram(),)}:/usr/bin:/bin`,
         },
         stdio: [
           'ignore',
