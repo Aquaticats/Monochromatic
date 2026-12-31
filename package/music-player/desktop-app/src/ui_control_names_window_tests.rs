@@ -17,7 +17,6 @@ use i_slint_backend_testing::{
 };
 use music_player::keymap::ShortcutAction;
 
-use crate::AppWindow;
 use crate::ui_test_shortcuts::press;
 use crate::ui_test_support::{
     advance,
@@ -28,6 +27,7 @@ use crate::ui_test_support::{
     settle,
     tap,
 };
+use crate::AppWindow;
 
 /// What:
 /// `assert_every_control_named` walks every focus stop and text field under the window.
@@ -521,7 +521,7 @@ fn the_text_size_page_controls_are_named_when_focused() {
     let number_name = number_spoken.unwrap_or_default();
     assert_eq!(number_role, AccessibleRole::Spinbox);
     assert!(
-        number_name.starts_with("Pane titles, ") && number_name.ends_with(" pixels"),
+        number_name.starts_with("Pane titles, ") && number_name.ends_with(" sp"),
         "the resting number says {number_name}"
     );
     let mut seen: Vec<String> = Vec::new();
@@ -563,7 +563,7 @@ fn the_text_size_page_controls_are_named_when_focused() {
                 let (_, setting) = stepper_row.expect("a stepper row");
                 assert_eq!(role, AccessibleRole::Spinbox);
                 assert!(
-                    name.starts_with(&format!("{setting}, ")) && name.ends_with(" pixels"),
+                    name.starts_with(&format!("{setting}, ")) && name.ends_with(" sp"),
                     "{label} says {name}"
                 );
             }

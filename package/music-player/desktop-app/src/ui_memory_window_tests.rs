@@ -21,7 +21,7 @@ use music_player::memory_limit::{
     largest_megabytes,
 };
 use music_player::settings_layout::{
-    ROW_HEIGHT,
+    row_height,
     SIDE_MARGIN,
 };
 use slint::platform::{
@@ -898,7 +898,7 @@ fn the_settings_memory_row_keeps_the_row_geometry() {
         .expect("the Memory row in the Settings list");
     let (_x, y, w, h) = box_of(&row);
     assert_eq!(
-        h, ROW_HEIGHT,
+        h, row_height(1.0),
         "the row keeps the 72 px height at {y} and width {w}"
     );
     let icon = elements(&app, "SettingsPage::memory-icon")

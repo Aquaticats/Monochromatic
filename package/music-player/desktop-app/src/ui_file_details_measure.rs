@@ -9,8 +9,8 @@ use slint::ComponentHandle;
 
 /// Imports the dialog row builder.
 use super::cells::{
-    FactMeasure,
     dialog_rows,
+    FactMeasure,
 };
 /// Imports the window and Slint row type.
 use crate::{
@@ -49,11 +49,13 @@ impl FactMeasure for SlintFactMeasure<'_> {
         bold: bool,
     ) -> f32 {
         let weight = parley::style::FontWeight::new(if bold { 600.0 } else { 400.0 });
+        // Measure in the size Slint draws at the current system text scale, so columns follow the text.
+        let body_px: f32 = crate::ui_text_scale::scaled_px_at_factor(BODY_PX);
         return crate::ui_deck_labels::layout_text(
             self.font_context,
             self.layout_context,
             text,
-            BODY_PX,
+            body_px,
             FONT_FAMILY,
             weight,
             0.0,

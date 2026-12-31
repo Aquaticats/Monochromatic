@@ -2173,8 +2173,11 @@ the hover and pressed layers,
 the 40 px icon circle and the selected row's pill.
 The circle and symbol use fixed colors by category,
 shared with Android.
-`src/settings_layout.rs` holds the layout numbers as pure functions,
+`src/settings_layout.rs` holds the 100 percent layout numbers as pure functions,
 and the window tests compare the real layout with them.
+Rows,
+the header and the pages use layouts and line heights that grow with the system text size (D205),
+so a larger scale makes room instead of cutting or overlapping a line.
 
 The template parser,
 evaluator,
@@ -2195,7 +2198,7 @@ A field the example track has no value for reads "None for this track" (D137);
 The window decides the form with the same 600 px switch as the player.
 Below 600 px Settings is one full-width page with no maximum column width and no centering:
 a 16 px side margin,
-rows 72 px tall with a 40 px circular icon at x = 32 px from the window edge and the title at x = 84 px,
+rows at least 72 px tall (growing with their text) with a 40 px circular icon at x = 32 px from the window edge and the title at x = 84 px,
 2 px between rows and 16 px above the group heading,
 and the header with Back.
 A tap on a row opens that template's editor page,
@@ -2330,13 +2333,13 @@ and its spoken description still names each text and its size.
 The page has one row for each of the four texts:
 
 - the pane titles,
-  the title of the left pane and of the right pane (default 20 px);
+  the title of the left pane and of the right pane (default 20 sp);
 - the group heading letter,
-  which heads a group of folder names in the picker (default 20 px);
+  which heads a group of folder names in the picker (default 20 sp);
 - the folder names,
-  in the picker (default 14 px);
+  in the picker (default 14 sp);
 - the track titles,
-  in the track list (default 14 px).
+  in the track list (default 14 sp).
 
 Each row is the shared `NumberStepper` component in `ui/number_stepper.slint`,
 which knows nothing about text sizes and takes its label,
@@ -2347,10 +2350,12 @@ limits,
 fixed cell width,
 step and button descriptions from its caller,
 so the memory setting (D144) can reuse it.
+Its buttons and number cell keep a 48 px minimum height and grow when a line of the number is taller than 48 px at a larger system text scale.
 It has a 48 by 48 px minus button,
-a 60 by 48 px number cell showing the value and its `px` unit centred together with even space on both sides,
+a 60 by 48 px number cell showing the value and its `sp` unit centred together with even space on both sides,
 and a 48 by 48 px plus button,
-in a fixed 156 px row width so no digits or value changes move anything and the four rows line up.
+in a fixed 156 px row width at 100 percent so no digits or value changes move anything and the four rows line up;
+at a larger system text scale the cell grows only when the scaled number and unit outgrow it.
 The caller gives the cell width for what it shows:
 six digits with `MB` needs a wider cell,
 and the number and unit centre in that width in the same way.
@@ -2365,7 +2370,7 @@ The Reset text sizes row sits under the four sizes and puts them all back to the
 at the defaults it is faded,
 says so in its line,
 and does nothing.
-At 10 px the minus button and at 32 px the plus button are outlined with a 1 px glyph in a faded color and do nothing,
+At 10 sp the minus button and at 32 sp the plus button are outlined with a 1 px glyph in a faded color and do nothing,
 so the range end shows by fill,
 weight and color together.
 
@@ -2377,15 +2382,15 @@ Only digits are accepted;
 letters and a pasted text containing anything but digits are refused,
 and an empty field keeps the old number.
 Enter or leaving the field applies the typed number,
-an out-of-range number becomes the nearest allowed size (10 to 32 px),
+an out-of-range number becomes the nearest allowed size (10 to 32 sp),
 and Escape restores the old number.
-The buttons step the applied value by 1 px,
+The buttons step the applied value by 1 sp,
 and clicking one while a draft is being typed applies the draft first and then steps it.
 Both buttons and typed numbers apply through the same path:
 the size changes at once in the page,
 in the list row beside it and in the live window,
 and is saved to the session file.
-Left and Right on a focused number step it by 1 px without starting to type.
+Left and Right on a focused number step it by 1 sp without starting to type.
 While the number field is being typed it sits in the text-field focus zone (7),
 so the player's bare-key shortcuts do not fire and Escape reaches the field first.
 
@@ -2398,7 +2403,7 @@ A screen reader hears "Smaller Track titles" and "Larger Track titles" on the bu
 and on the number,
 whose role is a spinbox,
 a name and value such as "Track titles,
-14 pixels" with the value "14 pixels" and the 10 to 32 limits.
+14 sp" with the value "14 sp" and the 10 to 32 limits.
 The stepper's step for assistive technology and each button's spoken description are properties its caller sets,
 so the memory setting can pass a step and wording such as "Larger,
 to 128 megabytes".
@@ -2479,7 +2484,7 @@ The page has one row,
 **Memory for track levels**,
 with the shared `NumberStepper` component:
 minus,
-a number with the `MB` unit in a fixed 96 px cell,
+a number with the `MB` unit in a 96 px cell at 100 percent that grows when the scaled text outgrows it,
 and plus.
 It limits the memory that keeps saved track levels,
 the peak cache's records and the table of gains.
@@ -3967,7 +3972,7 @@ Each cell shows its label and its value right below it,
 both aligned to the start.
 Cells stand in equal-width columns with a 16 px gap,
 filled left to right then downwards,
-with one to five columns chosen from the drawn width of `Encoder settings`.
+with one to five columns chosen from the drawn width of `Encoder settings` at the system text scale.
 Every group starts a new row,
 a value too wide for its cell takes a full-width row,
 long comments and lyrics span the full width,
@@ -4366,7 +4371,7 @@ never the session bus.
 
 `ui/folder_write_failure_notice.slint` holds only `FolderWriteNoticeSettingsLine`:
 the one Settings line with the same title and link and no warning sign,
-with its Learn more action at least 48 by 48.
+with its Learn more action at least 48 by 48 and growing with its label at a larger system text scale.
 The in-window notice card and its two placements are gone.
 `src/ui_folder_write_notice.rs` wires the Settings line's Learn more action to the opener
 the notification's action uses:

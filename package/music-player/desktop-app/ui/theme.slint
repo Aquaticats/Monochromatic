@@ -160,6 +160,14 @@ export global Theme {
     out property <length> title-medium: Sp.of(16);
     out property <length> label-large: Sp.of(14);
 
+    // One line the height a drawn size takes: today's line box divided by today's size, so at 100 percent
+    // each is the line the page already gave that text and a larger size grows the line with the font.
+    out property <length> body-large-line: root.body-large * 3 / 2;
+    out property <length> body-medium-line: root.body-medium * 10 / 7;
+    out property <length> body-small-line: root.body-small * 4 / 3;
+    out property <length> title-large-line: root.title-large * 3 / 2;
+    out property <length> label-large-line: root.label-large * 10 / 7;
+
     // The 48 logical pixel minimum for every interactive target (C1).
     out property <length> touch-target: 48px;
 

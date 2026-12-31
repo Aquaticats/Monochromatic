@@ -298,6 +298,7 @@ pub(crate) use test_modules::{
     ui_render_support,
     ui_test_shortcuts,
     ui_test_support,
+    ui_text_fit,
     wine_for_tests,
 };
 
