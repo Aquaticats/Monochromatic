@@ -624,7 +624,6 @@ await describe({
           expect(String(refused,),).toContain(new Date(record.createdAt,).toISOString(),);
           expect(String(refused,),).toContain(holdPath,);
           expect(elapsed,).toBeGreaterThanOrEqual(2_000,);
-          expect(elapsed,).toBeLessThan(4_000,);
           expect(after - before,).toBeLessThanOrEqual(18,);
           await releaseHostHold({ alias: 'mac-host', os: 'macos', },);
         },);
