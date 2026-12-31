@@ -36,6 +36,7 @@ import {
   utmBackend,
 } from '../../../dist/final/node/index.mjs';
 import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
+import { runtimeFolderOfThisTestFile, } from '../../fixture.runtime-folder-of-a-test-file.ts';
 
 //region Fixtures
 
@@ -63,12 +64,7 @@ await mkdir(
 /**
  Runtime folder for host stand-ins.
  */
-const SHORT_RUNTIME = await mkdtemp(join(
-  homedir(),
-  'temp',
-  'agent',
-  'mk-',
-),);
+const SHORT_RUNTIME = runtimeFolderOfThisTestFile();
 
 /**
  Base key sentinel that must never leave the key and password files.

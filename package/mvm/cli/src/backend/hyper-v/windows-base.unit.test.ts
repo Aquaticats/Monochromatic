@@ -29,6 +29,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
+import { runtimeFolderOfThisTestFile, } from '../../fixture.runtime-folder-of-a-test-file.ts';
 
 //region Disposable home and runtime folder
 
@@ -53,12 +54,7 @@ const SCRATCH = await mkdtemp(join(
 /**
  Short runtime folder a hold socket path fits in.
  */
-const SHORT_RUNTIME = await mkdtemp(join(
-  homedir(),
-  'temp',
-  'agent',
-  'mw-',
-),);
+const SHORT_RUNTIME = runtimeFolderOfThisTestFile();
 
 /**
  Home directory for this test process, set before the package loads.
