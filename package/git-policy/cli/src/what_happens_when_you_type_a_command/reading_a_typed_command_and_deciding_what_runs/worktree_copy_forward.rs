@@ -452,6 +452,14 @@ fn run_served(
         return answered;
     }
     #[cfg(target_os = "linux")]
+    if let Some(served) =
+        crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_removal_of_a_folder_whose_registration_is_gone::remove_a_folder_whose_registration_is_gone(
+            real_git, overlay, facts,
+        )
+    {
+        return served;
+    }
+    #[cfg(target_os = "linux")]
     if let Some(served) = remove_by_subvolume(real_git, overlay, facts) {
         return served;
     }

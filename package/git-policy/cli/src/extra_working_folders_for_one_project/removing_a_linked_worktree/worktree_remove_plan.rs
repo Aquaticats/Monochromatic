@@ -39,6 +39,31 @@
 
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::RemovePlan;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_operands::operands_after_options;
+/// What:
+///  `read_plain_file` reads a plain file whole without waiting on a named pipe,
+///  and `GIT_FILE_LIMIT` bounds a `.git` pointer.
+/// Why:
+///  the folder of a failed add is a directory anything may write,
+///  and its `.git` name must be read as Git reads it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readPlainFile, GIT_FILE_LIMIT } from '../plain-file';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+    GIT_FILE_LIMIT,
+    read_plain_file,
+};
+/// What:
+///  `pointer_target` resolves the path a `.git` file's `gitdir:` line names.
+/// Why:
+///  the registration the pointer names is what this question compares with this repository's `worktrees` directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pointerTarget } from './worktree-add-binding-registration-path';
+/// ```
+use crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_add_binding_registration_path::pointer_target;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -269,6 +294,7 @@ pub fn parse_remove_plan(
             common,
             target.as_path(),
         )
+        && missing_registration_of_this_repository(target.as_path(), common).is_none()
     {
         return None;
     }
@@ -277,6 +303,40 @@ pub fn parse_remove_plan(
         operand: operand.clone(),
         force,
     });
+}
+
+/// What:
+///  The registration a folder's `.git` file names,
+///  when that entry is directly below this repository's `worktrees` directory and does not exist.
+/// Why:
+///  a killed `git worktree add` can leave a folder with files whose `.git` names a registration that went away,
+///  and Git's own removal refuses that folder as no working tree;
+///  only that shape is served here,
+///  so a folder with no pointer or one naming another repository stays Git's own answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function missingRegistrationOfThisRepository(destination: Path, commonDir: Path): Path | undefined;
+/// ```
+pub(crate) fn missing_registration_of_this_repository(
+    destination: &Path,
+    common_dir: &Path,
+) -> Option<PathBuf> {
+    let pointer: Vec<u8> =
+        read_plain_file(destination.join(".git").as_path(), GIT_FILE_LIMIT).ok()?;
+    let named: PathBuf = pointer_target(destination, pointer.as_slice()).ok()?;
+    let worktrees: PathBuf = match std::fs::canonicalize(common_dir) {
+        Ok(found) => found.join("worktrees"),
+        Err(_unreadable) => common_dir.join("worktrees"),
+    };
+    if named.parent() != Some(worktrees.as_path()) {
+        return None;
+    }
+    return match std::fs::symlink_metadata(named.as_path()) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Some(named),
+        Ok(_present) => None,
+        Err(_unreadable) => None,
+    };
 }
 
 /// What:
