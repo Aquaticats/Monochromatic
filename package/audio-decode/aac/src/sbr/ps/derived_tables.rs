@@ -278,16 +278,24 @@ pub(super) struct PsTables {
 }
 
 /// What:
-///     `filters_from_proto` builds `bands` complex 8-tap filters from a 7-entry real prototype
-///     slice `proto`.
-///     For each output band `q` and each prototype tap index `n`,
-///     it computes the phase
-///     angle `theta = 2 * pi * (q + 0.5) * (n - 6) / bands` and stores the complex weight
+///     `filter_for_band` builds one 8-tap complex filter for output band `q` from the
+///     7-entry real prototype slice `proto` and the `bands` count.
+///     Its single argument is the tuple `(q, (proto, bands))` that zipping the band indices
+///     with `std::iter::repeat((proto, bands))` produces,
+///     so `.map(filter_for_band)` can hand
+///     it to the iterator without a closure.
+///     For each prototype tap index `n`,
+///     it computes the phase angle
+///     `theta = 2 * pi * (q + 0.5) * (n - 6) / bands` and stores the complex weight
 ///     `p * [cos(theta), -sin(theta)]` at tap `n`;
 ///     tap 7 stays zero.
 /// Why:
-///     The hybrid filterbank multiplies a low QMF band by these complex modulated prototype
-///     filters to split it into `bands` narrower sub-subbands.
+///     This is one row of the hybrid analysis filterbank:
+///     the standard's complex modulated
+///     prototype filter for band `q`.
+///     Passing captured state as a zipped argument and mapping
+///     the named function keeps `.map(...).collect()` as fast as the closure form while
+///     satisfying `rust/avoidable-closure`.
 ///     A worked example:
 ///     with `bands = 8` and `q = 0`,
 ///     the centre tap `n = 6` has `theta = 0`,
@@ -299,112 +307,130 @@ pub(super) struct PsTables {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function filtersFromProto(proto: number[], bands: number): Cpx[][] {
-///   const out: Cpx[][] = [];
-///   for (let q = 0; q < bands; q++) {
-///     const f: Cpx[] = [[0, 0], /* 7 more */];
-///     for (let n = 0; n < proto.length; n++) {
-///       const theta = 2 * Math.PI * (q + 0.5) * (n - 6) / bands;
-///       f[n] = [proto[n] * Math.cos(theta), proto[n] * -Math.sin(theta)];
-///     }
-///     out.push(f);
+/// function filterForBand([q, [proto, bands]]: [number, [number[], number]]): Cpx[] {
+///   const f: Cpx[] = [[0, 0], /* 7 more */];
+///   for (let n = 0; n < proto.length; n++) {
+///     const theta = 2 * Math.PI * (q + 0.5) * (n - 6) / bands;
+///     f[n] = [proto[n] * Math.cos(theta), proto[n] * -Math.sin(theta)];
 ///   }
-///   return out;
+///   return f;
+/// }
+/// ```
+fn filter_for_band(input: (usize, (&[f32; 7], usize))) -> [Cpx; 8] {
+    // What:     the pattern `(q, (proto, bands))` destructures the single tuple argument into
+    //           the output band index `q`, the borrowed prototype slice `proto` (`&` lends the
+    //           7 `f32`s) and the band count `bands`.
+    // Why:      `Iterator::map` passes one argument, so the extra captured values travel inside
+    //           this tuple while the function stays a named path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [q, [proto, bands]] = input;
+    // ```
+    let (q, (proto, bands)) = input;
+    // What:     `f` is an 8-element array of zeroed complex taps `[f32; 2]`; the prototype
+    //           fills taps 0 to 6 while tap 7 remains zero.
+    // Why:      The hybrid filter reads 8 taps but only 7 prototype coefficients exist, so the
+    //           eighth is a zero term.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const f: Cpx[] = Array.from({length: 8}, () => [0, 0]);
+    // ```
+    let mut f = [[0f32; 2]; 8];
+    // What:     `proto.iter().enumerate()` yields `(n, &p)` pairs: `n` is the tap index and
+    //           `&p` is a shared borrow of the `f32` prototype coefficient.
+    // Why:      Each tap's phase and weight are computed from its index and coefficient.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (let n = 0; n < proto.length; n++) {
+    //   const p = proto[n];
+    // ```
+    for (n, &p) in proto.iter().enumerate() {
+        // What:     `theta` is the tap's phase angle in radians:
+        //           `2 * PI * (q as f64 + 0.5) * (n as f64 - 6.0) / bands as f64`.
+        //           `as f64` widens each integer to double precision before the angle math;
+        //           `PI` is the imported double-precision pi.
+        // Why:      The standard's modulated filterbank for band `q` rotates tap `n` by this
+        //           angle; the `- 6.0` centres the phase about the middle tap.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const theta = 2 * PI * (q + 0.5) * (n - 6) / bands;
+        // ```
+        let theta = 2.0 * PI * (q as f64 + 0.5) * (n as f64 - 6.0) / bands as f64;
+        // What:     `f[n]` is assigned `[real, imaginary]`:
+        //           `(f64::from(p) * theta.cos()) as f32` and
+        //           `(f64::from(p) * -theta.sin()) as f32`.
+        //           `f64::from(p)` widens the `f32` coefficient to `f64`, `theta.cos()` and
+        //           `theta.sin()` return `f64`, and `as f32` narrows the finished product
+        //           once. The minus sign on the sine makes the complex weight
+        //           `p * e^{-i theta}`.
+        // Why:      That is one tap of the complex phase-rotated prototype filter the hybrid
+        //           analysis applies.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // f[n] = [p * Math.cos(theta), p * -Math.sin(theta)];
+        // ```
+        f[n] = [
+            (f64::from(p) * theta.cos()) as f32,
+            (f64::from(p) * -theta.sin()) as f32,
+        ];
+    }
+    // What:     `return f;` returns the built 8-tap filter from the function.
+    // Why:      `map` collects one such array per output band into the filter vector, and this
+    //           crate's `implicit_return` lint requires the explicit `return`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return f;
+    // ```
+    return f;
+}
+
+/// What:
+///     `filters_from_proto` builds `bands` complex 8-tap filters from a 7-entry real prototype
+///     slice `proto` by mapping `filter_for_band` over the band indices zipped with the
+///     captured `(proto, bands)` tuple and collecting the results in band order.
+/// Why:
+///     The hybrid filterbank multiplies a low QMF band by these complex modulated prototype
+///     filters to split it into `bands` narrower sub-subbands.
+///     Mapping a named function and
+///     collecting keeps the bulk conversion in the iterator form the compiler can unroll and
+///     vectorize;
+///     a capacity-reserved push loop was measured slower for bulk number work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function filtersFromProto(proto: number[], bands: number): Cpx[][] {
+///   return [...Array(bands).keys()]
+///     .map(q => filterForBand([q, [proto, bands]]));
 /// }
 /// ```
 fn filters_from_proto(
     proto: &[f32; 7],
     bands: usize,
 ) -> Vec<[Cpx; 8]> {
-    // What:     `Vec::with_capacity(bands)` allocates a growable vector with room for all
-    //           `bands` filter outputs up front; `Vec` is used (not a fixed array) because
-    //           `bands` is an argument chosen per call and the caller stores the result in a
-    //           table vector.
-    // Why:      Reserving the exact length avoids reallocating while the loop pushes filters.
+    // What:     this expression maps `0..bands` zipped with `std::iter::repeat((proto, bands))`
+    //           through the named function `filter_for_band` and collects the results into a
+    //           `Vec<[Cpx; 8]>`. `zip` stops at the shorter iterator (`0..bands`), `repeat`
+    //           hands the same borrowed prototype and band count to every tuple, and `collect`
+    //           allocates the exact-length vector itself from the iterator's size hint.
+    // Why:      The named path replaces a closure with no captured-state plumbing in the hot
+    //           path and keeps `.map(...).collect()` as fast as the closure form; the vector's
+    //           order matches the band indices that hybrid analysis reads.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const out: Cpx[][] = []; // length bands
+    // return [...Array(bands).keys()].zip(repeat([proto, bands]))
+    //   .map(filterForBand).collect();
     // ```
-    let mut out = Vec::with_capacity(bands);
-    // What:     `for q in 0..bands` visits each output band index from 0 to bands - 1 in order.
-    // Why:      Each output band has its own phase rotation, and the order becomes the filter's
-    //           index in the hybrid analysis loops.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (let q = 0; q < bands; q++) {
-    // ```
-    for q in 0..bands {
-        // What:     `f` is an 8-element array of zeroed complex taps `[f32; 2]`; the prototype
-        //           fills taps 0 to 6 while tap 7 remains zero.
-        // Why:      The hybrid filter reads 8 taps but only 7 prototype coefficients exist, so
-        //           the eighth is a zero term.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const f: Cpx[] = Array.from({length: 8}, () => [0, 0]);
-        // ```
-        let mut f = [[0f32; 2]; 8];
-        // What:     `proto.iter().enumerate()` yields `(n, &p)` pairs: `n` is the tap index and
-        //           `&p` is a shared borrow of the `f32` prototype coefficient.
-        // Why:      Each tap's phase and weight are computed from its index and coefficient.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // for (let n = 0; n < proto.length; n++) {
-        //   const p = proto[n];
-        // ```
-        for (n, &p) in proto.iter().enumerate() {
-            // What:     `theta` is the tap's phase angle in radians:
-            //           `2 * PI * (q as f64 + 0.5) * (n as f64 - 6.0) / bands as f64`.
-            //           `as f64` widens each integer to double precision before the angle math;
-            //           `PI` is the imported double-precision pi.
-            // Why:      The standard's modulated filterbank for band `q` rotates tap `n` by this
-            //           angle; the `- 6.0` centres the phase about the middle tap.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const theta = 2 * PI * (q + 0.5) * (n - 6) / bands;
-            // ```
-            let theta = 2.0 * PI * (q as f64 + 0.5) * (n as f64 - 6.0) / bands as f64;
-            // What:     `f[n]` is assigned `[real, imaginary]`:
-            //           `(f64::from(p) * theta.cos()) as f32` and
-            //           `(f64::from(p) * -theta.sin()) as f32`.
-            //           `f64::from(p)` widens the `f32` coefficient to `f64`, `theta.cos()` and
-            //           `theta.sin()` return `f64`, and `as f32` narrows the finished product
-            //           once. The minus sign on the sine makes the complex weight
-            //           `p * e^{-i theta}`.
-            // Why:      That is one tap of the complex phase-rotated prototype filter the hybrid
-            //           analysis applies.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // f[n] = [p * Math.cos(theta), p * -Math.sin(theta)];
-            // ```
-            f[n] = [
-                (f64::from(p) * theta.cos()) as f32,
-                (f64::from(p) * -theta.sin()) as f32,
-            ];
-        }
-        // What:     `out.push(f)` appends the finished 8-tap filter to the vector and returns
-        //           nothing (a statement, not the tail expression).
-        // Why:      The vector's order matches `q`, so band `q` later reads `out[q]`.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // out.push(f);
-        // ```
-        out.push(f);
-    }
-    // What:     `return out;` hands the vector of built filters to the caller.
-    // Why:      The table builder stores it under the matching band-mode field.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return out;
-    // ```
-    return out;
+    return (0..bands)
+        .zip(std::iter::repeat((proto, bands)))
+        .map(filter_for_band)
+        .collect();
 }
 
 /// What:
