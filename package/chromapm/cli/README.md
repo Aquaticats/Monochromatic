@@ -406,6 +406,12 @@ A missing folder whose parent folder exists,
 is readable,
 and has the recorded device number and inode is taken as deleted and its entry goes;
 a missing folder whose parent is missing or on another file system keeps the tool versions its entry recorded.
+The first cleanup that makes the record deletes nothing:
+it keeps the version directories,
+manager installs and old copies that stood then
+until `chromapm store prune --yes` is asked by a person,
+and names each held item in one line.
+A version installed after the record was made is judged as usual.
 pnpm has no verb for allowing or forbidding a folder list,
 so these two names stand outside the pnpm-named verbs.
 This does not protect against a program that already runs as the person,
@@ -3730,8 +3736,7 @@ every `install` removes the older managed copies of this repository's tools:
 - The older copy is never the only working one:
   it is kept when the tool's own install failed in this run,
   or when the newest copy's program for a bin is missing or not executable.
-- In the other scope's root it is kept while a place could not be searched (git could not list the worktrees,
-  a listed worktree is missing,
+- In the other scope's root it is kept while a place could not be searched (a folder record entry could not be read,
   a directory could not be read),
   because that scope's links are not this run's own.
 - An `install --global` searches no checkout,
@@ -4826,15 +4831,16 @@ from one list in the code.
   and a folder can earn both.
 - It refuses,
   deleting nothing,
-  when git cannot list the worktrees,
-  when a worktree git lists holds no `chromapm.lock.json` this run can read,
+  when a folder record entry cannot be read,
+  when a recorded folder holds a lock this run cannot read,
   or when a known lock exists but cannot be read,
   or when this scope's own lock is not there at all,
   or when a known lock names a release archive of this repository under an id,
   version or first bin that is not one plain directory name.
-  A worktree git lists whose directory is gone is that state whether git marks the entry prunable or not,
-  a registration git marks prunable while its directory is still there is another,
-  and a locked registration whose slot holds no lock file is a third whose words depend on what the slot holds.
+  A recorded folder whose lock cannot be found keeps what its entry recorded;
+  when the entry recorded nothing,
+  it is a lock that could not be read,
+  as for a missing disk.
   "What a manager installed and the lock no longer declares" names every one of them,
   with each state's own words and the command that ends it,
   because `prune` meets the same list and keeps what it cannot read instead of refusing.
@@ -4866,7 +4872,7 @@ from one list in the code.
 - When two known locks name the same release archive with different first bins,
   the lock read last decides which program shows an install finished
   (this scope's lock first,
-  then the worktrees',
+  then the recorded folders',
   then each `--lockfile` file).
 - A `--lockfile` is the only way to protect a tree that git does not list.
   The toolchain root is one per account,
@@ -5349,19 +5355,13 @@ beside `.postinstall-links.json`.
   The one refusal is a `--lockfile` file a person named that is not there,
   which ends the command non-zero,
   because only the person who typed that path can say which file they meant.
-  A worktree whose directory is there,
-  whose `.git` entry is there,
-  whose lock file is not and whose registration git does not list as locked is a lock that declares nothing,
+  A recorded folder whose lock file is not there and whose entry has no recorded rows is a lock that declares nothing,
   which is what its own lock says,
-  and that worktree's next `install` puts back what it made look unwanted;
-  a directory that is there with no `.git` entry in it is the mount-point state above and keeps what the lock may name,
-  and a registration git lists as locked is the locked state above and keeps what its lock may name too.
+  and that folder's next `install` puts back what it made look unwanted.
   The locks are read only when a recorded install is one no row of this scope's lock asks for.
   The records are not:
-  a full `install` and a `list` read the record of every worktree `git worktree list` reports,
-  because a worktree may hold the only entry that says this tool made the install a checkout wants to remove,
-  so both ask `git` once even when nothing is stale.
-  A `git` that cannot answer costs those removals and never makes one.
+  a full `install` and a `list` read the record of every recorded folder that exists,
+  because a folder may hold the only entry that says this tool made the install a checkout wants to remove.
 - A dated nightly toolchain is never uninstalled by this tool.
   Its retirement belongs to `cargo-shadow lean`,
   which also asks rustup's settings,
@@ -5507,10 +5507,10 @@ beside `.postinstall-links.json`.
   the tool writes every name it records from a lock,
   so such a name can only come from an edited file,
   and it would reach a manager's command line as an option.
-- A run reads the record of every worktree `git worktree list` reports,
+- A run reads the record of every recorded folder that exists,
   not only its own,
   and acts on an entry of any of them.
-  A worktree whose record exists and cannot be read is left out of that list with no line,
+  A folder whose record exists and cannot be read is left out of that list with no line,
   which stays open (F10 of the second-pass read of `0.2.7-alpha.29`):
   leaving it out keeps every install it names,
   so nothing is removed on a record nobody read,

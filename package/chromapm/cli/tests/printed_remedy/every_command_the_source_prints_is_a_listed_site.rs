@@ -150,7 +150,7 @@ const LISTED: &[ListedSite] = &[
     ListedSite {
         file: "toolchain/worktrees.rs",
         command: "chromapm forget {folder}",
-        how_many: 1,
+        how_many: 2,
         why: "a recorded folder whose parent is missing is the account's own entry, so the command that drops it\n              takes no scope word and works from any folder",
     },
     ListedSite {

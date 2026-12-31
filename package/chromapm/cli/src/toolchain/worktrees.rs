@@ -117,7 +117,10 @@ fn same_path(
     if left == right {
         return true;
     }
-    return fs::canonicalize(left).ok() == fs::canonicalize(right).ok();
+    let (Ok(left_path), Ok(right_path)) = (fs::canonicalize(left), fs::canonicalize(right)) else {
+        return false;
+    };
+    return left_path == right_path;
 }
 
 /// The methods of `UnreadableLock`.
