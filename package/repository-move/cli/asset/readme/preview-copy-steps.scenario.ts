@@ -97,6 +97,9 @@ const scenario: Scenario = {
     {
       kind: 'waitFor',
       text: '> ',
+      inShell: {
+        fish: '\n',
+      },
       label: 'continuation prompt of the typed command',
       readingPauseMs: 200,
     },
@@ -110,6 +113,9 @@ const scenario: Scenario = {
     {
       kind: 'waitFor',
       text: '> ',
+      inShell: {
+        fish: '\n',
+      },
       label: 'continuation prompt after the second line',
       readingPauseMs: 200,
     },

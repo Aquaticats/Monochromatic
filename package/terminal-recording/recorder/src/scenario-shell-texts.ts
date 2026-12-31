@@ -22,7 +22,7 @@ export type ShellTexts = {
 };
 
 /**
- Checks the `inShell` field of a `type` step.
+ Checks the `inShell` field of a step.
 
  @param value - raw field value
 

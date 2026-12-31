@@ -65,6 +65,23 @@ await describe({
       },
     },),
     it({
+      name: 'waits for the text of the shell and keeps the rest of the step',
+      fn: async () => {
+        const continued: Scenario = {
+          ...EVERY_SHELL,
+          steps: [
+            { kind: 'waitFor', text: '> ', inShell: { fish: '\n', }, readingPauseMs: 7, },
+            { kind: 'waitForExit', },
+          ],
+        };
+        expect(validateScenario(continued,),).toEqual(continued,);
+        expect(scenarioInShell({ scenario: continued, shell: 'fish', },).steps[0],)
+          .toStrictEqual({ kind: 'waitFor', text: '\n', readingPauseMs: 7, },);
+        expect(scenarioInShell({ scenario: continued, shell: 'zsh', },).steps[0],)
+          .toStrictEqual({ kind: 'waitFor', text: '> ', readingPauseMs: 7, },);
+      },
+    },),
+    it({
       name: 'gives a scenario a shell of its own only when it names none',
       fn: async () => {
         const inBash: Scenario = { ...EVERY_SHELL, shell: 'bash', };

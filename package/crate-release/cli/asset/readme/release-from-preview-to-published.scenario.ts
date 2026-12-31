@@ -140,6 +140,9 @@ const scenario: Scenario = {
     {
       kind: 'waitFor',
       text: '> ',
+      inShell: {
+        fish: '\n',
+      },
       label: 'continuation prompt of the dry-run command',
       readingPauseMs: 200,
     },
@@ -168,6 +171,9 @@ const scenario: Scenario = {
     {
       kind: 'waitFor',
       text: '> ',
+      inShell: {
+        fish: '\n',
+      },
       label: 'continuation prompt of the release command',
       readingPauseMs: 200,
     },
@@ -196,6 +202,9 @@ const scenario: Scenario = {
     {
       kind: 'waitFor',
       text: '> ',
+      inShell: {
+        fish: '\n',
+      },
       label: 'continuation prompt of the await command',
       readingPauseMs: 200,
     },

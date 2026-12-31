@@ -61,7 +61,7 @@ export function castStemInShell({
 
 /**
  Returns a scenario as one shell records it: it names the shell, and each
- typed command is the one for that shell.
+ typed command and awaited text is the one for that shell.
 
  @param scenario - validated scenario
 
@@ -86,17 +86,17 @@ export function scenarioInShell({
     shell,
     steps: scenario.steps
       .map(function stepInShell(step,): ScenarioStep {
-        if ((step.kind !== 'type') || (step.inShell === undefined))
+        if (((step.kind !== 'type') && (step.kind !== 'waitFor')) || (step.inShell === undefined))
           return step;
         /**
          The step without the texts for other shells.
          */
         const {
           inShell,
-          ...typeStep
+          ...commonStep
         } = step;
         return {
-          ...typeStep,
+          ...commonStep,
           text: inShell[shell] ?? step.text,
         };
       },),

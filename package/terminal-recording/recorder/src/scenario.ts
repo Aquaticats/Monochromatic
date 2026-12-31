@@ -89,16 +89,18 @@ export const DEFAULT_READING_PAUSE_MS = 1_000;
 export const DEFAULT_END_PAUSE_MS = 2_000;
 
 /**
- Waits until the recorded terminal emits expected text.
+ Waits until the recorded terminal emits expected text. `inShell` holds the
+ text for a shell that prints something else.
 
  @example
  ```ts
- const step: WaitForStep = { kind: 'waitFor', text: 'recorder@recording:~$ ' };
+ const step: WaitForStep = { kind: 'waitFor', text: 'Demo help text' };
  ```
  */
 export type WaitForStep = {
   readonly kind: 'waitFor';
   readonly text: string;
+  readonly inShell?: ShellTexts;
   readonly label?: string;
   readonly timeoutMs?: number;
   readonly readingPauseMs?: number;

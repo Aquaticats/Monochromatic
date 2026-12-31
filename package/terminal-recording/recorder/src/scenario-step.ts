@@ -99,9 +99,17 @@ export function validateStep({
       field: 'readingPauseMs',
       where,
     },);
+    /**
+     Texts for shells that print something else.
+     */
+    const inShell = validateShellTexts({
+      value: value.inShell,
+      where,
+    },);
     return {
       kind: 'waitFor',
       text,
+      ...inShell === ABSENT ? {} : { inShell, },
       ...labelField,
       ...timeoutMs === ABSENT ? {} : { timeoutMs, },
       ...readingPauseMs === ABSENT ? {} : { readingPauseMs, },

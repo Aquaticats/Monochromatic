@@ -155,6 +155,9 @@ const scenario: Scenario = {
     {
       kind: 'waitFor',
       text: '> ',
+      inShell: {
+        fish: '\n',
+      },
       label: 'continuation prompt after the task',
       readingPauseMs: 150,
     },

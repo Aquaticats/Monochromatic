@@ -143,9 +143,7 @@ const scenario: Scenario = {
   rows: 30,
   steps: [
     {
-      kind: 'waitFor',
-      text: 'recorder@recording:~$ ',
-      label: 'invented shell prompt',
+      kind: 'waitForPrompt',
     },
     {
       kind: 'type',
@@ -175,6 +173,9 @@ Steps:
   waits until the terminal emitted `text` from the current search point,
   then pauses for reading;
   `timeoutMs` defaults to 30000 and a failure names the step.
+  Colors in the output do not matter.
+- `waitForPrompt`:
+  waits for the shell's next prompt in the same way.
 - `type`:
   sends `text` one character at a time,
   pauses before Enter,
@@ -632,6 +633,9 @@ and its cast is `<name>.cast`.
   }
   ```
 
+- A `waitFor` step takes `inShell` too,
+  such as `{ fish: '\n' }` after a line that ends with a backslash:
+  the other shells show `> ` there and fish only starts a new row.
 - The scenario's `~/.bashrc` prepares it.
   bash runs that file once before the recorded shell starts,
   so what it exports reaches every shell,

@@ -104,6 +104,9 @@ const scenario: Scenario = {
     {
       kind: 'waitFor',
       text: '> ',
+      inShell: {
+        fish: '\n',
+      },
       label: 'shell continuation prompt',
     },
     {
@@ -116,6 +119,9 @@ const scenario: Scenario = {
     {
       kind: 'waitFor',
       text: '> ',
+      inShell: {
+        fish: '\n',
+      },
       label: 'shell continuation prompt before the prompt text',
     },
     {

@@ -170,6 +170,9 @@ const scenario: Scenario = {
     {
       kind: 'waitFor',
       text: '> ',
+      inShell: {
+        fish: '\n',
+      },
       label: 'continuation prompt after the task',
       readingPauseMs: 150,
     },
@@ -183,6 +186,9 @@ const scenario: Scenario = {
     {
       kind: 'waitFor',
       text: '> ',
+      inShell: {
+        fish: '\n',
+      },
       label: 'continuation prompt after the image options',
       readingPauseMs: 150,
     },

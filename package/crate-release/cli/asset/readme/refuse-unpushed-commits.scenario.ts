@@ -153,6 +153,9 @@ const scenario: Scenario = {
     {
       kind: 'waitFor',
       text: '> ',
+      inShell: {
+        fish: '\n',
+      },
       label: 'continuation prompt of the dispatch command',
       readingPauseMs: 200,
     },
