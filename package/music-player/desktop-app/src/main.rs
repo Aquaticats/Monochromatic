@@ -821,7 +821,7 @@ fn main() -> Result<()> {
 
     // Install the explicit winit backend and its Wayland app-id hook before any window exists.
     // `?` hands a failed backend build on to the startup failure path.
-    install_explicit_backend()?;
+    let initial_window = install_explicit_backend()?;
 
     // What:     `let app = AppWindow::new()?;`. `AppWindow::new()` returns
     //           `Result<AppWindow, PlatformError>`; the `?` unwraps `Ok` or returns
@@ -837,6 +837,10 @@ fn main() -> Result<()> {
         Err(error) => Err(error),
     };
     let app = finish_step(StartupStep::Window, created)?;
+    // What:     `initial_window.remember(app.as_weak());`. Hand the window to the backend's first-resume
+    //           hook so it fits the opening size to the screen before Slint shows it.
+    // Why:      The hook lives in the backend, built before `AppWindow::new()`, and runs inside `app.run()`.
+    initial_window.remember(app.as_weak());
     // What:     `app.global::<Theme>().set_scheme_override(color_scheme_from_env());`.
     //           Apply the color scheme override before the first frame.
     // Why:      Verification runs fix the scheme with MUSIC_PLAYER_COLOR_SCHEME; unset follows the system.

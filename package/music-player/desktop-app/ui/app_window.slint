@@ -33,9 +33,12 @@ export component AppWindow inherits Window {
     // Window title mirrors the playing track's cleaned title (the one the deck shows, without folder, extension or
     // shared prefix) while audio plays, and reverts to "Music Player" when paused or idle.
     title: root.playing && root.deck-title != "" ? root.deck-title : "Music Player";
+    // Preferred window content size at open. The Rust startup fit reads these so the numbers live here once.
+    out property <length> opening-width: 480px;
+    out property <length> opening-height: 600px;
     min-width: 360px;
-    preferred-width: 480px;
-    preferred-height: 600px;
+    preferred-width: root.opening-width;
+    preferred-height: root.opening-height;
     background: Theme.canvas;
 
     // Theme root tracking (ui_theme): the Rust side derives every role from the accent and writes them into Theme,
