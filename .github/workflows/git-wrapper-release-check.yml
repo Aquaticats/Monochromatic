@@ -54,6 +54,8 @@ jobs:
           ref: ${{ inputs.commit || github.sha }}
           fetch-depth: 1
           persist-credentials: false
+      - name: Trial only, note the disk use every five seconds
+        run: nohup setsid bash -c 'while sleep 5; do df --output=used --block-size=1M / | tail --lines=1; done > /tmp/disk-used.txt' > /dev/null 2>&1 &
       - name: Set up node, pnpm and Pants
         uses: ./.github/actions/pants-setup
         with:
@@ -64,6 +66,9 @@ jobs:
         run: pants --no-pantsd run //package/git-policy/cli:native.github.release-check.build
       - name: Run the GitHub release-check tests
         run: cargo test --locked --offline --manifest-path package/git-policy/cli.container-tests/Cargo.toml --test github_release_check_tests
+      - name: Trial only, the most disk used
+        if: always()
+        run: df --human-readable /; echo "MOST-USED-MB $(sort --numeric-sort /tmp/disk-used.txt | tail --lines=1) SAMPLES $(wc --lines < /tmp/disk-used.txt)"
       - name: Upload the release-check programs
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
@@ -95,6 +100,8 @@ jobs:
           ref: ${{ inputs.commit || github.sha }}
           fetch-depth: 1
           persist-credentials: false
+      - name: Trial only, note the disk use every five seconds
+        run: nohup setsid bash -c 'while sleep 5; do df --output=used --block-size=1M / | tail --lines=1; done > /tmp/disk-used.txt' > /dev/null 2>&1 &
       - name: Set up node, pnpm and Pants
         uses: ./.github/actions/pants-setup
         with:
@@ -114,6 +121,9 @@ jobs:
         run: sudo --preserve-env=GITHUB_TOKEN package/git-policy/cli.container-tests/target/debug/run_github_release_check prepare --workspace "$GITHUB_WORKSPACE" --ready-program "$GITHUB_WORKSPACE/package/git-policy/cli.container-tests/target/debug/run_remote_verification_program"
       - name: Run the gate stages for this share
         run: sudo package/git-policy/cli.container-tests/target/debug/run_github_release_check gate --ready-program /home/ubuntu/git-policy-cli-rented/ready-built/run_remote_verification_program --suite-partition "hash:${{ matrix.share }}/4"
+      - name: Trial only, the most disk used
+        if: always()
+        run: df --human-readable /; echo "MOST-USED-MB $(sort --numeric-sort /tmp/disk-used.txt | tail --lines=1) SAMPLES $(wc --lines < /tmp/disk-used.txt)"
       - name: Keep this share's logs and test list for seven days
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
@@ -146,6 +156,8 @@ jobs:
           ref: ${{ inputs.commit || github.sha }}
           fetch-depth: 1
           persist-credentials: false
+      - name: Trial only, note the disk use every five seconds
+        run: nohup setsid bash -c 'while sleep 5; do df --output=used --block-size=1M / | tail --lines=1; done > /tmp/disk-used.txt' > /dev/null 2>&1 &
       - name: Set up node, pnpm and Pants
         uses: ./.github/actions/pants-setup
         with:
@@ -165,6 +177,9 @@ jobs:
         run: sudo --preserve-env=GITHUB_TOKEN package/git-policy/cli.container-tests/target/debug/run_github_release_check prepare --workspace "$GITHUB_WORKSPACE" --ready-program "$GITHUB_WORKSPACE/package/git-policy/cli.container-tests/target/debug/run_remote_verification_program"
       - name: Run the gate stages that run once
         run: sudo package/git-policy/cli.container-tests/target/debug/run_github_release_check gate --ready-program /home/ubuntu/git-policy-cli-rented/ready-built/run_remote_verification_program --without-suite
+      - name: Trial only, the most disk used
+        if: always()
+        run: df --human-readable /; echo "MOST-USED-MB $(sort --numeric-sort /tmp/disk-used.txt | tail --lines=1) SAMPLES $(wc --lines < /tmp/disk-used.txt)"
       - name: Keep the once-only stages logs for seven days
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
@@ -237,6 +252,8 @@ jobs:
           ref: ${{ inputs.commit || github.sha }}
           fetch-depth: 1
           persist-credentials: false
+      - name: Trial only, note the disk use every five seconds
+        run: nohup setsid bash -c 'while sleep 5; do df --output=used --block-size=1M / | tail --lines=1; done > /tmp/disk-used.txt' > /dev/null 2>&1 &
       - name: Set up node, pnpm and Pants
         uses: ./.github/actions/pants-setup
         with:
@@ -258,6 +275,9 @@ jobs:
         env:
           COMMIT_TO_CHECK: ${{ inputs.commit || github.sha }}
         run: sudo package/git-policy/cli.container-tests/target/debug/run_github_release_check checks --commit "$COMMIT_TO_CHECK" --checks-deadline-seconds 3600 --part "${{ matrix.part }}" --part-count 3
+      - name: Trial only, the most disk used
+        if: always()
+        run: df --human-readable /; echo "MOST-USED-MB $(sort --numeric-sort /tmp/disk-used.txt | tail --lines=1) SAMPLES $(wc --lines < /tmp/disk-used.txt)"
       - name: Keep this part's checks logs for seven days
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
