@@ -1,5 +1,7 @@
 //! Executable caller controls and TypeScript test terms for the ZFS doctor driver.
 
+use monochromatic_empty_home as _;
+
 mod check_guest_doctor_support;
 
 use check_guest_doctor_support as support;

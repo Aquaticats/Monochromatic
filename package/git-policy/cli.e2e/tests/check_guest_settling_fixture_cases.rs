@@ -1,5 +1,7 @@
 //! Replay every captured TypeScript case through the Rust library entry and the native stand-in programs.
 
+use monochromatic_empty_home as _;
+
 mod check_guest_settling_fixture_support;
 
 use check_guest_settling_fixture_support::{

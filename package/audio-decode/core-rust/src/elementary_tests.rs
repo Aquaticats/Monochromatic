@@ -341,3 +341,6 @@ fn reserved_headers_incomplete_packets_and_unknown_layouts_rewind() {
         ErrorKind::InvalidData
     );
 }
+
+#[path = "elementary_aac_tests.rs"]
+mod aac_history;

@@ -21,7 +21,7 @@ use crate::error::PlayerError;
 use monochromatic_audio_decode::playback::Track as FileTrack;
 /// The app may supply a held file,
 /// a paced reader or a file directly.
-use symphonia::core::io::MediaSource;
+use monochromatic_audio_decode::source::MediaSource;
 
 /// What:
 ///     Implement this app's trait for the shared playback reader over its existing source abstraction.

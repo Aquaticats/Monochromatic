@@ -15,6 +15,10 @@
 //! await step(chosen);
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///  The terminal output sink for the driver.
 ///  `TerminalDriverOutput` is a zero-sized struct (sibling collecting sinks own buffers for tests).

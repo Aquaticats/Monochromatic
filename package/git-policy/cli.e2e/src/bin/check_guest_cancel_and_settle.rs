@@ -10,6 +10,11 @@
 //! ```ts
 //! // node package/git-policy/cli/e2e/cancel-and-settle-commands-guest.ts <create|prepare|run|destroy|all> [--name <guest>] [--log-dir <dir>] [--keep-guest] [--backend <kind>]
 //! ```
+
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the runner that starts each child command through the shared supervisor.
 ///
 /// What:

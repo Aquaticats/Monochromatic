@@ -55,6 +55,42 @@ fn next_sound(
     });
 }
 
+/// A descriptor without random access must reach playback without calling
+/// read_at.
+/// An idle provider must release the worker for the next file or quit.
+#[test]
+fn provider_descriptors_play_and_do_not_hold_the_worker_on_replacement_or_quit() {
+    use std::io::{Read,Write};
+    use std::os::unix::net::UnixStream;
+    use monochromatic_waiting_in_tests::returns_while_held;
+
+    let speaker = FakeSpeaker::default();
+    let mut engine = Engine::spawn_with_output(speaker.clone()).expect("worker");
+    let mut wav = wav_track(&vec![FIRST; TRACK_RATE as usize]);
+    let mut bytes = Vec::new();
+    wav.read_to_end(&mut bytes).expect("wave data");
+    let (stream,mut sender) = UnixStream::pair().expect("provider");
+    engine.load_with_token(0,stream.as_raw_fd(),true,1.0).expect("play pipe");
+    drop(stream);
+    sender.write_all(&bytes).expect("provider audio");
+    drop(sender);
+    assert_eq!(next_sound(&speaker, |_|return true),0.5);
+    assert!(!engine.playing_is_whole());
+
+    let (idle,waiting) = UnixStream::pair().expect("idle provider");
+    engine.load_with_token(0,idle.as_raw_fd(),true,1.0).expect("idle stream");
+    let file = wav_track(&vec![SECOND; TRACK_RATE as usize]);
+    returns_while_held("the idle provider stalled the replacement",
+        move||{drop(waiting);},||{
+            engine.load_with_token(0,file.as_raw_fd(),true,1.0).expect("replace stream");
+            assert_eq!(next_sound(&speaker, |sample|return sample<0.0),-0.5);
+        });
+
+    let (last,quiet) = UnixStream::pair().expect("last provider");
+    engine.load_with_token(0,last.as_raw_fd(),true,1.0).expect("load before quit");
+    returns_while_held("the idle provider stalled shutdown",move||{drop(quiet);},||{drop(engine);});
+}
+
 // Load, pause, resume, volume, gain, seek, end and a failed load, each through the handle's own calls.
 #[test]
 fn a_track_is_played_paused_sought_and_ended_through_the_engine() {

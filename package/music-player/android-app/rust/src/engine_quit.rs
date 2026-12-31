@@ -58,6 +58,8 @@ impl Drop for Engine {
         // ```ts
         // try { this.tx.send({ kind: "quit" }); } catch {}
         // ```
+        // A blocked provider has to wake before the worker can receive Quit.
+        self.provider_wakeup = None;
         let _ = self.tx.send(Command::Quit);
         // What:     `if let Some(worker) = self.worker.take() { let _ = worker.join(); }`.
         //           `self.worker.take()` MOVES the `JoinHandle` out of the `Option`, leaving

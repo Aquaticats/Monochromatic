@@ -11,6 +11,8 @@
 //! // node e2e/slot-state-and-move-refusal-guest.ts <step> [--name <guest>] ...
 //! ```
 
+use monochromatic_empty_home as _;
+
 mod check_guest_slot_move_support;
 
 #[path = "check_guest_slot_move_tests/build_cases.rs"]

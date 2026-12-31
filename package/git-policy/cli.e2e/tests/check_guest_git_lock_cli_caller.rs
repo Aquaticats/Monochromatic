@@ -9,6 +9,8 @@
 //! const child = spawnSync(node, [driver, ...args], { env });
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "check_guest_git_lock_test_support/mod.rs"]
 mod check_guest_git_lock_test_support;
 

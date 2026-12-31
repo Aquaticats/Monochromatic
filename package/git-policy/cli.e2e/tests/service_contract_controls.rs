@@ -12,6 +12,8 @@
 //! // service-kill-lease.unit.test.ts, service-launch.unit.test.ts, service-mode-words.unit.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the shared fixture reader and guards.
 /// What:
 ///     The support module provides the typed capture and the named verdict helpers.

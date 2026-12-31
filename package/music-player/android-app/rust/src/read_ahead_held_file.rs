@@ -96,8 +96,6 @@ use std::sync::{
     Mutex,
     PoisonError,
 };
-/// Import the prober hint.
-use symphonia::core::formats::probe::Hint;
 /// Import the shared probe inputs and the reader interface.
 /// What:
 ///     `probe_inputs_from_read_at` reads only a short prefix of a non-FLAC file,
@@ -698,5 +696,5 @@ pub(crate) fn limit_picture_room_of_held(
     length: Option<u64>,
 ) {
     let source = crate::read_ahead::reader_source_that_can_be_interrupted(held, length);
-    truepeak_core::held_container::limit_picture_room_of_held(held, Hint::new(), Box::new(source));
+    truepeak_core::held_container::limit_picture_room_of_held(held, Box::new(source));
 }

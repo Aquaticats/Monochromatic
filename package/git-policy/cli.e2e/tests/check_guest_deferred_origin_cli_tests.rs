@@ -11,6 +11,8 @@
 //! const output = spawnSync(driver, argv, { env });
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the shared support module.
 /// What:
 ///     It runs fixture cases and builds disposable fixed-PATH setups

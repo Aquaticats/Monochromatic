@@ -3,7 +3,6 @@
 //!  opens the new decoder,
 //!  publishes the new track's facts,
 //!  and starts the output for the shared `perform_load` order in `engine_worker_gain_order`.
-
 /// What:
 ///      `use std::sync::atomic::Ordering;`.
 ///  Imports the memory-ordering enum for atomic stores,
@@ -103,17 +102,6 @@ use super::{
 /// ```
 use std::time::Instant;
 
-/// What:
-///      `use symphonia::core::formats::probe::Hint;`.
-///  Imports the container-probe hint passed as empty when opening a file descriptor.
-/// Why:
-///       `decode::open_media_source` needs the hint argument.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Hint } from "symphonia/formats/probe";
-/// ```
-use symphonia::core::formats::probe::Hint;
 
 /// What:
 ///      `pub(super) struct NativeLoadOutput<'worker, O: AudioOutput> { ... }`.
@@ -143,7 +131,7 @@ pub(super) struct NativeLoadOutput<'worker, O: AudioOutput> {
     pub(super) control: &'worker std::sync::Arc<Control>,
     /// The open file waiting for the decoder-open step,
     /// or `None` after that step took it.
-    pub(super) file: Option<Box<dyn symphonia::core::io::MediaSource>>,
+    pub(super) file: Option<Box<dyn monochromatic_audio_decode::source::MediaSource>>,
     /// The held file the source reads,
     /// when the load reads one.
     pub(super) held: Option<monochromatic_file_read_ahead::HeldFile>,
@@ -285,7 +273,7 @@ impl<O: AudioOutput> LoadOutput for NativeLoadOutput<'_, O> {
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// prepareNewSource(): PreparedNativeSource {
-    ///   const source = decode.openMediaSource(this.file.take(), new Hint());
+    ///   const source = decode.openMediaSource(this.file.take());
     ///   const spec = source.spec();
     ///   if (spec.rate === 0 || spec.channels === 0) throw undefined;
     ///   return { source, spec };
@@ -318,18 +306,17 @@ impl<O: AudioOutput> LoadOutput for NativeLoadOutput<'_, O> {
             // ```
             None => return Err(()),
         };
-        // What:     `let source = match decode::open_media_source(file, Hint::new()) { ... };` moves the
-        //           file into a heap box and asks the decoder stack to probe it with an empty hint.
+        // What:     `let source = match decode::open_media_source(file) { ... };` moves the
+        //           owned handle into the shared reader and probes it by content.
         // Why:      Both path and descriptor loads share the decoder-open tail; a failure means this load is bad.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // let source;
-        // try { source = decode.openMediaSource(file, new Hint()); }
+        // try { source = decode.openMediaSource(file); }
         // catch { return; }
         // ```
-        let source = match decode::open_media_source_with_held(file, Hint::new(), self.held.take())
-        {
+        let source = match decode::open_media_source_with_held(file, self.held.take()) {
             // What:     `Ok(source) => source` unwraps the opened decoder.
             // Why:      Continue to read the stream spec.
             //

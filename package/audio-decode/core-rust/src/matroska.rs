@@ -42,6 +42,7 @@ pub mod elements;
 /// first audio and moving picture selection.
 #[path = "matroska_layout.rs"]
 mod layout;
+pub use layout::moving_picture_duration;
 /// Source ownership,
 /// opening and track facts.
 #[path = "matroska_open.rs"]

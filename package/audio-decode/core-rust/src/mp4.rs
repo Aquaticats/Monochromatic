@@ -15,6 +15,9 @@ use std::io::{
 
 #[path = "mp4_boxes.rs"]
 pub mod boxes;
+#[path = "mp4_picture.rs"]
+mod picture;
+pub use picture::moving_picture_duration;
 #[path = "mp4_description.rs"]
 mod description;
 #[path = "mp4_fragments.rs"]

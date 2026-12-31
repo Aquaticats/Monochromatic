@@ -1,5 +1,7 @@
 //! Caller tests for the runnable settling-command CLI and its refused inputs.
 
+use monochromatic_empty_home as _;
+
 mod check_guest_settling_cli_support;
 
 use check_guest_settling_cli_support::{
