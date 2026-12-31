@@ -13,6 +13,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { realHomePath, } from '@monochromatic-dev/test-harness-core/ts/isolated-home-of-a-test-file.ts';
 import {
   join,
   resolve,
@@ -109,8 +110,16 @@ await describe({
         );
         await spawn(
           'pnpm',
-          ['install', '--ignore-workspace',],
-          { cwd: consumer.path, },
+          ['install', '--ignore-workspace', '--offline',],
+          {
+            cwd: consumer.path,
+            env: {
+              HOME: realHomePath('',),
+              XDG_CACHE_HOME: realHomePath('.cache',),
+              XDG_DATA_HOME: realHomePath('.local/share',),
+              XDG_STATE_HOME: realHomePath('.local/state',),
+            },
+          },
         );
         /** Consumer input loaded through local configured project. */
         const inputPath = resolve(consumer.path, 'input.ts',);

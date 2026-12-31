@@ -6,11 +6,26 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { generateAllowedIpsWithLookup, } from '@monochromatic-dev/wg-core-allowedips';
+
 import {
   makeTempDir,
   runCli,
   runCliWithClosedStdout,
 } from './test-fixtures.ts';
+
+/**
+ Resolver stand-in answering every host name with Node's `ENOTFOUND` failure.
+
+ @param hostname - Host name the generated command asked for.
+
+ @throws Error carrying Node's `ENOTFOUND` code.
+ */
+async function lookupNothing({ hostname, }: { readonly hostname: string; },): Promise<readonly { readonly address: string }[]> {
+  const error: Error & { code?: string; } = new Error(`getaddrinfo ENOTFOUND ${hostname}`,);
+  error.code = 'ENOTFOUND';
+  throw error;
+}
 
 await describe({
   name: 'built wg-allowedips CLI',
@@ -93,38 +108,35 @@ await describe({
 
     it({
       name: 'warns once for each domain whose lookup returns ENOTFOUND',
-      fn: async () => {
-        await using directory = await makeTempDir();
+      fn: async ({ sinon, }) => {
         /**
-         Allowed input containing one route and independently missing domains.
+         Console warning spy observing the generator's logger output.
          */
-        const allowedPath = `${directory.path}/allowed.txt`;
+        const warningSpy = sinon.spy(console, 'warn',);
         /**
-         Empty disallowed input fixture path.
+         Generated output from injected lookups that answer ENOTFOUND for both domains.
          */
-        const disallowedPath = `${directory.path}/disallowed.txt`;
-        await Promise.all([
-          writeFile(allowedPath, '192.0.2.1\nfirst.invalid\n',),
-          writeFile(disallowedPath, 'second.invalid\n127.0.0.0/8\n::1/128\n',),
-        ],);
-        /**
-         Successful built command result with warning-only DNS failures.
-         */
-        const result = await runCli({
-          args: [
-            '--allowed',
-            allowedPath,
-            '--disallowed',
-            disallowedPath,
-          ],
+        const output = await generateAllowedIpsWithLookup({
+          allowedText: '192.0.2.1\nfirst.invalid\n',
+          disallowedText: 'second.invalid\n127.0.0.0/8\n::1/128\n',
+          lookupAddresses: lookupNothing,
+          lookupAsnNetworks: async () => [],
         },);
-        expect(result.exitCode,).toBe(0,);
-        expect(result.stdout,).toBe('192.0.2.1/32\n',);
+        await Promise.resolve();
+        /**
+         Every console warning argument flattened for occurrence checks.
+         */
+        const warningText = warningSpy.args
+          .map(function warningArgument([message,],): string {
+            return String(message,);
+          },)
+          .join('\n',);
+        expect(output,).toBe('192.0.2.1/32\n',);
         expect(
-          result.stderr.split('DNS lookup returned ENOTFOUND for first.invalid; skipping domain',).length - 1,
+          warningText.split('DNS lookup returned ENOTFOUND for first.invalid; skipping domain',).length - 1,
         ).toBe(1,);
         expect(
-          result.stderr.split('DNS lookup returned ENOTFOUND for second.invalid; skipping domain',).length - 1,
+          warningText.split('DNS lookup returned ENOTFOUND for second.invalid; skipping domain',).length - 1,
         ).toBe(1,);
       },
     },),
