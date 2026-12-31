@@ -50,6 +50,11 @@ const COMMIT_VARIABLE = 'GITHUB_SHA';
 const RECORD_FOLDER = 'tested';
 
 /**
+ Folder under `RUNNER_TEMP` the speed job writes the record into, which its upload step takes.
+ */
+const SPEED_RECORD_FOLDER = 'speed';
+
+/**
  The second line of the record of a crate whose tests passed.
  */
 const PASSED = 'passed';
@@ -103,6 +108,46 @@ export async function writeTestedRecord(
   await writeFile(
     path,
     `${requiredEnvironment(COMMIT_VARIABLE,)}\n${notTestedBecause === '' ? PASSED : `${NOT_TESTED}${notTestedBecause}`}\n`,
+  );
+  return path;
+}
+
+/**
+ Writes the record the speed job uploads when every speed task of the crate passed.
+
+ @param crate - Crate name, which is the file's name
+
+ @returns The path written
+
+ @example
+ ```ts
+ await writeSpeedRecord({ crate: 'a', },);
+ ```
+ */
+export async function writeSpeedRecord({ crate, }: { readonly crate: string; },): Promise<string> {
+  /**
+   Folder the upload step takes the file from.
+   */
+  const folder = join(
+    requiredEnvironment('RUNNER_TEMP',),
+    SPEED_RECORD_FOLDER,
+  );
+  await mkdir(
+    folder,
+    { recursive: true, },
+  );
+  /**
+   The record's path.
+   */
+  const path = join(
+    folder,
+    crate,
+  );
+  await writeFile(
+    path,
+    `${requiredEnvironment(COMMIT_VARIABLE,)}
+${PASSED}
+`,
   );
   return path;
 }
