@@ -88,12 +88,14 @@ impl<R: Read + Seek> OpusReader<R> {
         // At most one maximal page plus one header and lace per 255-byte continuation.
         // Empty pages must not turn a metadata query into an unbounded scan.
         const SEGMENT: usize = u8::MAX as usize;
-        const PREFIX_LIMIT: usize = MAX_PAGE
-            + (MAX_AUDIO_PACKET_BYTES_PER_STREAM / SEGMENT) * (HEADER_BYTES + 1 + SEGMENT);
+        const PREFIX_LIMIT: usize =
+            MAX_PAGE + (MAX_AUDIO_PACKET_BYTES_PER_STREAM / SEGMENT) * (HEADER_BYTES + 1 + SEGMENT);
         let before = self.pages.bytes_read;
         while self.first_frame.is_none() {
             if self.ended || self.pages.bytes_read - before >= PREFIX_LIMIT as u64 {
-                return Err(invalid("No complete Opus packet at the start of the stream"));
+                return Err(invalid(
+                    "No complete Opus packet at the start of the stream",
+                ));
             }
             self.read_page()?;
         }
@@ -336,7 +338,11 @@ impl<R: Read + Seek> OpusReader<R> {
             }
         }
         // Keep the packet containing the requested frame, never trim it here.
-        while self.ready.get(1).is_some_and(|next| return next.start_frame <= wanted) {
+        while self
+            .ready
+            .get(1)
+            .is_some_and(|next| return next.start_frame <= wanted)
+        {
             self.ready.pop_front();
         }
         return Ok(());
