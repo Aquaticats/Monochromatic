@@ -1,0 +1,7 @@
+{
+  "component": "Right",
+  "width": 320,
+  "height": 160,
+  "rtl": false,
+  "entry": "fixtures.wrong.WrongExampleContent"
+}

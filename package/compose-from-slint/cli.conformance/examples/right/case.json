@@ -1,0 +1,8 @@
+{
+  "component": "Right",
+  "width": 320,
+  "height": 160,
+  "rtl": false,
+  "package": "examples.right",
+  "entry": "examples.right.ExampleContent"
+}

@@ -1,0 +1,27 @@
+// The text scale the bench draws at, matching Android's non-linear font scale table (the same rows the
+// desktop player's Sp global uses) for the three variants 100, 130 and 200 percent. A `.slint` example uses
+// `BenchText.of(base, root.bench-text-scale)` for every font size, while Compose uses sp under the same
+// system fontScale.
+export global BenchText {
+    in property <[float]> from: [8, 10, 12, 14, 18, 20, 24, 30, 100];
+    in property <[float]> at130: [10.4, 13.0, 15.6, 18.8, 21.6, 23.6, 26.4, 30.0, 100.0];
+    in property <[float]> at200: [16.0, 20.0, 24.0, 26.0, 30.0, 34.0, 36.0, 38.0, 100.0];
+
+    pure function between(size: float, to: [float]) -> length {
+        if (size < 8) { return size * to[0] / root.from[0] * 1px; }
+        return size < 10 ? (to[0] + (to[1] - to[0]) * (size - 8) / (10 - 8)) * 1px
+            : size < 12 ? (to[1] + (to[2] - to[1]) * (size - 10) / (12 - 10)) * 1px
+            : size < 14 ? (to[2] + (to[3] - to[2]) * (size - 12) / (14 - 12)) * 1px
+            : size < 18 ? (to[3] + (to[4] - to[3]) * (size - 14) / (18 - 14)) * 1px
+            : size < 20 ? (to[4] + (to[5] - to[4]) * (size - 18) / (20 - 18)) * 1px
+            : size < 24 ? (to[5] + (to[6] - to[5]) * (size - 20) / (24 - 20)) * 1px
+            : size < 30 ? (to[6] + (to[7] - to[6]) * (size - 24) / (30 - 24)) * 1px
+            : (to[7] + (to[8] - to[7]) * (size - 30) / (100 - 30)) * 1px;
+    }
+
+    public pure function of(size: float, factor: float) -> length {
+        if (factor <= 1.0) { return size * 1px; }
+        if (factor > 1.5) { return root.between(size, root.at200); }
+        return root.between(size, root.at130);
+    }
+}
