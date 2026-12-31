@@ -1352,9 +1352,16 @@ package folder,
 launcher entry,
 archive files and install notes,
 and `src/ide-release-package.ts` and `src/ide-release-check-archive.ts` take the product as an argument.
-The products' entry programs are `src/ide-release-archive.ts` and `src/system-monitor-release-archive.ts`
-(`package` and `check`),
-and `src/write-ide-release-notes.ts` and `src/write-system-monitor-release-notes.ts`.
+The products' entry programs are `src/ide-release-archive.ts`,
+`src/system-monitor-release-archive.ts` and
+`src/browser-selector-release-archive.ts` (`package` and `check`),
+and `src/write-ide-release-notes.ts`,
+`src/write-system-monitor-release-notes.ts` and
+`src/write-browser-selector-release-notes.ts`.
+The product release notes of the IDE,
+the system monitor and the Browser Selector share
+`productReleaseNotes` and `productReleaseNotesOfText` in `src/ide-release-notes.ts`,
+each with its own text file.
 
 A job that runs a program on the runner's own Node may import nothing that needs Node 24:
 the Ubuntu 24.04 runner images carry Node 22,
