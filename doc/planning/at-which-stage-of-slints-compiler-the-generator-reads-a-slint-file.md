@@ -1053,3 +1053,177 @@ drawn by Slint's software renderer at 400x600:
   1 draw at x=40,
   0,
   20 but TalkBack stays in declaration order.
+### Lists: `ListView` becomes `LazyColumn`
+
+The three `ListView`s in the player are `file_details.slint:270`,
+`search.slint:262` and
+`licenses.slint:166`.
+In the early document each is a `ListView` component reference whose `for` child has
+`repeated.is_listview = Some(ListViewInfo)`.
+The parser fills `ListViewInfo` before any pass:
+`content_y`,
+`content_height: Option` (`None` when the source sets `content-height` explicitly),
+`content_width: Option`,
+`listview_height`,
+`listview_width`,
+`ensure_row_visible: Option`,
+and the row's `height` reference.
+The generator maps the `ListView` element to a Compose `LazyColumn` and does not generate
+`std-widgets`' internal `ScrollView` or its `for` materialisation.
+
+#### List rules
+
+1.  Which elements and rows.
+    A repeated child with `is_listview` becomes the `LazyColumn`'s `items`/`itemsIndexed` model;
+    the repeated model expression is the list of row data,
+    and the loop variables (such as `line` or `fact[index]`) stay in the lambda.
+    The row template is the generated row composable with the written `width`,
+    `height` and child tree.
+    The list's `width` and `height` come from its written geometry;
+    a row's `width` is the list content width unless the source sets it,
+    and its `height` is the measured row height described in rule 3.
+2.  Two-way scroll state.
+    Slint's `content-y` is 0 at the top and negative when scrolled down;
+    `content-height` is the content's total height and
+    `content-width` its total width.
+    The support keeps a `LazyListState` and exposes `contentY`,
+    `contentHeight`,
+    `contentWidth` as state projections:
+    `contentY = -(sum of measured row heights before firstVisibleItem + firstVisibleItemScrollOffset)`
+    (clamped by the actual layout),
+    `contentHeight = max(measured total, estimate from cached row height * row count)`,
+    `contentWidth = max row width`.
+    Writing `content-y` (from a scrollbar,
+    a key handler,
+    or a page function) resolves a negative pixel offset to
+    `(itemIndex, itemScrollOffset)` against the measured heights and calls `scrollToItem` or
+    `animateScrollToItem`,
+    with `scrollBy` for small line/page steps.
+    Reading `content-y`,
+    `content-height` and `content-width` after a scroll must give the values a `Scrollbar`
+    or page expression uses:
+    `range = max(0, height - contentHeight)`,
+    `fraction = clamp(-contentY / range, 0, 1)`.
+3.  Row heights and height-for-width.
+    Rows measure themselves in the list's assigned content width:
+    `licenses.slint:174` has `height: max(notice-line.preferred-height, 14px)` where the text wraps at
+    `list.width - text-inset - scrollbar-room`,
+    and `file_details.slint:277` has variable `FactLine` rows.
+    The generated row calls its own `v(listContentWidth)` for the row height,
+    and `LazyColumn` measures the row at that width;
+    `contentHeight` is the sum of measured heights,
+    not row count times a fixed height.
+    `ListViewInfo.row_height` names the row's height expression;
+    if it is a literal or uniform expression,
+    the support may use it as the initial estimate before rows are measured.
+4.  Explicit content size.
+    If the source sets `content-height` or `content-width` on a `ListView`,
+    `ListViewInfo.content_height` or `content_width` is `None`.
+    `LazyColumn` cannot take an arbitrary content size;
+    the generator must either reject such a file with its line or map it to a fixed-size container with the same extent.
+    None of the current three lists sets either property.
+5.  `content-y` and `content-height` are not row placements.
+    In Slint the ListView repeater writes each row's `y` and `height` from `prop_y` and `prop_height`.
+    In Compose `LazyColumn` owns item placement;
+    the row's generated code drops the repeater-supplied `y` and places its children at the measured height.
+    The generator must still evaluate any source expression that reads the row's own `height` or its row index.
+6.  `ensure-row-visible`.
+    `ListViewInfo.ensure_row_visible` names the function the source calls as `list.ensure-row-visible(row, behavior)`.
+    Calls become a support `ensureRowVisible(row, behavior)`:
+    `scrollToItem(row)` for instant and `animateScrollToItem(row)` for animated,
+    doing nothing when the row is already fully visible with the same margins the source expects.
+    The current three files do not call it;
+    the rule is required for any future `ListView` and is tested with a row smaller than,
+    equal to and taller than the viewport.
+7.  Keeping the place.
+    Across a fold,
+    rotation or text-size change the list saves
+    `firstVisibleItemIndex` and `firstVisibleItemScrollOffset`,
+    restores them once rows are available,
+    and keeps the first visible row's index across a data change when the row still exists.
+    This is the same contract as the handwritten `KeepRowInPlace.kt`
+    (`requestScrollToItem(index = at, scrollOffset = -height)`)
+    and `FileDetailsDialog.kt` (`scrollToItem(index = savedIndex, scrollOffset = savedOffset)`).
+    Row keys include the stable row identity when the model gives one;
+    a plain index key is enough only for a fixed list such as the notices.
+8.  Keyboard and screen reader.
+    The std-widget `ListView` has `accessible-role: list`,
+    vertical orientation and a focus stop.
+    The generated `LazyColumn` gets `Role.List`,
+    vertical orientation,
+    and the focus ring/target from its wrapper;
+    each row keeps its authored `accessible-role` and label,
+    and `accessible-label` does not repeat inside the row's texts.
+    Page Up/Down,
+    Home and End are authored in the page (`licenses.slint:46-47, 140-160`) and call `content-y`;
+    they become the scroll helper in rule 2.
+    `LazyColumn` composes only visible rows plus its prefetch,
+    as Slint keeps visible rows plus about one and a half screens of lookahead;
+    tests compare the visible row count and the first/last visible indices,
+    not a private recycling count.
+9.  List scrollbar and scrollbars in Flickables.
+    Eight `Scrollbar` uses read `content-y` and `content-height` and call `scroll-to(y)`
+    in `file_details`,
+    `licenses`,
+    `memory_page`,
+    `search`,
+    `settings`,
+    `template_editor`,
+    `text_size_page` and `tracks`.
+    The support must make writing `content-y` and `content-height` on a Flickable or ListView update the same
+    scroll state and keep `scroll-to` a two-way callback:
+    a drag writes a negative offset,
+    and the list's state feeds the thumb back.
+    For a plain `Flickable` (not a `ListView`),
+    the same `contentY/contentHeight` projection uses
+    `ScrollState.value` and the content layout's height;
+    `content-y` is `-scrollState.value`.
+10. Native row keys and focus.
+    A row's `TouchArea`,
+    focus stop and key handling remain authored in the row;
+    `LazyColumn` does not swallow item key events when the row or list focus stop consumes them.
+    Tests move focus with Tab and arrows and assert the focused row is scrolled into view by
+    `ensureRowVisible` or the authored `scroll-to` call.
+
+#### List numeric tests
+
+- Uniform list:
+  a 100 px tall list of 200 rows at 20 px each has `contentHeight = 4000`.
+  `content-y = -3900` shows rows 195 to 199 with row 195 at the top;
+  a test asserts firstVisibleItemIndex 195,
+  visible row count 5,
+  and `Scrollbar.range = 3900`.
+- Wrapped row:
+  a row with text inside a 328 px wide list,
+  24 px inset and 16 px scrollbar room wraps at 288 px;
+  its height is `max(wrappedHeight, 14px)`,
+  so two rows of the same text have different heights when their
+  line counts differ;
+  `contentHeight` equals the sum of those measured heights,
+  not `count * 14`.
+- Page step:
+  PageDown in the licences handler moves by `viewport * 0.9` (100 px viewport gives 90 px);
+  from content-y 0 the measured projection is first visible row 4 at offset 10,
+  and the scrollbar fraction is `90 / (contentHeight - 100)`.
+- End:
+  Home writes content-y 0 and shows row 0;
+  End writes `min(0, height - contentHeight)` and shows the last row with its bottom at the viewport bottom.
+- Ensure row visible:
+  with 200 rows of 40 px in a 200 px viewport,
+  `ensureRowVisible(100, instant)` shows row 100 with its top at 0;
+  `ensureRowVisible(3, instant)` leaves the view unchanged when row 3 is fully visible;
+  a row 300 px tall in a 200 px viewport is aligned to its top.
+- Keep place:
+  a list scrolled to row 40 with offset 12 keeps row 40 first visible after a rotation or fold recreates the list,
+  and after a text-size change restores row 40 and clamps the offset to the new row height.
+- Explicit content-height:
+  a fixture `ListView { content-height: 200px; ... }` is refused by the generator naming its line,
+  because `ListViewInfo.content_height` is `None`.
+- Two-way scrollbar:
+  dragging a thumb to fraction 0.5 produces content-y `-0.5 * range`;
+  scrolling the list by a fling updates content-y and moves the thumb to the same fraction.
+- TalkBack:
+  the list announces as a vertical list,
+  rows in declaration order,
+  and a row's authored button role and spoken name are heard once even though its drawn text has
+  `accessible-role: none`.
