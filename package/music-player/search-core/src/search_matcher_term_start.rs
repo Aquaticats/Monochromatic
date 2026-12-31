@@ -5,7 +5,7 @@
 //! and the tier distinction between a word start and a CJK run.
 
 /// What:
-///      `fn is_apostrophe(character: char) -> bool`.
+///      `pub(crate) fn is_apostrophe(character: char) -> bool`.
 ///  Tests whether a character is one of the apostrophes and single quotes a name may carry.
 /// Why:
 ///       A name can open a word with an apostrophe or keep a contraction whole,
@@ -16,7 +16,7 @@
 /// const isApostrophe = (c: string) =>
 ///   c === "'" || c === "’" || c === "‘" || c === "ʼ";
 /// ```
-fn is_apostrophe(character: char) -> bool {
+pub(crate) fn is_apostrophe(character: char) -> bool {
     return matches!(character, '\'' | '\u{2019}' | '\u{2018}' | '\u{02BC}');
 }
 
