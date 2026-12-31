@@ -34,6 +34,13 @@ also when they were not set before,
 by deriving `.cargo` and `.rustup` from the real home.
 The fresh folder lies under Cargo's test temporary folder when it is known at run time and its path leaves room for a socket path under `XDG_RUNTIME_DIR`,
 otherwise under the real temporary folder.
+It does not use `~/temp/agent`,
+where this repository's scratch goes:
+a test that puts a socket below its own `HOME` then gets a path longer than a socket address holds
+(eight end-to-end tests of the Git wrapper were red that way on 2026-12-31).
+A test whose program may write only there,
+such as one that lets `ssh-keygen` make a key,
+names that folder with `real_home_path("temp/agent")`.
 A child process,
 including the same test binary started again,
 inherits the test's home and creates none of its own.
