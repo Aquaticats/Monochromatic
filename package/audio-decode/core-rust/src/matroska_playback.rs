@@ -71,6 +71,9 @@ impl<R: Read + Seek> Playback<R> {
     ) -> io::Result<Opened<R>> {
         let reader = match Reader::try_open(input) {
             Ok(parsed) => parsed,
+            // Required EBML fields have already identified this container.
+            // Preserve their diagnostic when the header is damaged.
+            Err((_, error)) if error.kind() == ErrorKind::InvalidData => return Err(error),
             Err((source, error)) => return Self::recover(source, start, error),
         };
         let complete = access == Access::Complete;
