@@ -108,7 +108,7 @@ pub struct Playback<R> {
     first: Option<Vec<f32>>,
     wanted: u64,
     grouped: bool,
-    /// MPEG packets before this number refill the reservoir without synthesis.
+    /// Hidden packets before this number restore MPEG main data or AAC overlap.
     prime_until: u32,
 }
 
@@ -199,11 +199,20 @@ impl<R: Read + Seek> Playback<R> {
         let pcm = matches!(self.decoder, Decoder::Pcm(_));
         while let Some(packet) = self.reader.next_group(self.grouped)? {
             let number = packet.number;
-            if number < self.prime_until
-                && let Decoder::MpegAudio(decoder) = &mut self.decoder
-            {
-                decoder.prime(packet.bytes)?;
-                continue;
+            if number < self.prime_until {
+                match &mut self.decoder {
+                    Decoder::MpegAudio(decoder) => {
+                        decoder.prime(packet.bytes)?;
+                        continue;
+                    }
+                    Decoder::Aac(decoder) => {
+                        // Preserve the same timing validation for an overlap-only block.
+                        decoder.decode(packet.bytes, u64::MAX, 0)?;
+                        self.reader.clock().packet(number, decoder.packet_frames())?;
+                        continue;
+                    }
+                    _ => {}
+                }
             }
             let samples = self.decoder.decode_packet(packet.bytes)?;
             if !samples.len().is_multiple_of(width) {
@@ -263,7 +272,14 @@ impl<R: Read + Seek> Playback<R> {
             _ => 80,
         };
         let ordinary = (u64::from(info.rate) * u64::from(history_ms)).div_ceil(1000);
-        let history = if let Decoder::MpegAudio(decoder) = &self.decoder {
+        let history = if let Decoder::Aac(decoder) = &self.decoder
+            && !decoder.high_efficiency()
+        {
+            // Like ADTS, AAC-LC needs the preceding transform's overlap.
+            // Use its configured frame length, including 960-sample streams.
+            self.prime_until = self.reader.clock().packet_at(target).unwrap_or(0);
+            u64::from(decoder.packet_frames())
+        } else if let Decoder::MpegAudio(decoder) = &self.decoder {
             // Layer III uses two synthesis frames plus up to 511 bytes of
             // main data from earlier packets. At low bit rates that prefix
             // spans much more than the player's ordinary 80 ms pre-roll.
