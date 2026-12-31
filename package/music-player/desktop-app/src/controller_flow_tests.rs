@@ -764,3 +764,68 @@ fn a_restore_that_skips_an_unreadable_file_leaves_the_next_song_at_the_start() {
     assert!(!controller.audio.is_playing());
     assert_eq!(controller.audible_secs(), 0.0);
 }
+
+/// Skipping through uncached songs leaves at most the playing song and two skipped songs measuring.
+/// What:
+/// a folder of sixteen uncached files,
+/// every measurement held at its start so the skipped songs stay running,
+/// and the Next command pressed once per song.
+/// Why:
+/// a listener pressing Next through a new folder meets this:
+/// without a limit one decoder runs for every song passed over.
+#[test]
+fn skipping_through_many_new_songs_leaves_at_most_two_skipped_measurements_running() {
+    const TRACKS: usize = 16;
+    let names: Vec<String> = (0..TRACKS)
+        .map(|number| return format!("A/{number:02}.flac"))
+        .collect();
+    let files: Vec<&str> = names.iter().map(String::as_str).collect();
+    let library = Library::new("skip-many-measurements", &files);
+    let mut controller = library.controller();
+    let tracks: Vec<PathBuf> = names
+        .iter()
+        .map(|name| return library.root.join(name))
+        .collect();
+    controller.source_root = Some(library.root.clone());
+    controller.queue.set_tracks(tracks);
+    controller.peak_measurements.hold_for_test();
+    controller.handle_command(Command::SetPlaybackMode(PlaybackMode::InOrder));
+    controller.handle_command(Command::SelectIndex(0));
+    controller.handle_command(Command::Play);
+    for _ in 1..TRACKS {
+        controller.handle_command(Command::Next);
+    }
+    let deadline = std::time::Instant::now() + monochromatic_waiting_in_tests::A_HANG;
+    loop {
+        let entered = controller.peak_measurements.entered_for_test();
+        let settled = controller.peak_measurements.settled_for_test();
+        if entered == TRACKS && settled == TRACKS {
+            break;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "every skipped song's worker reached the gate: entered {entered}, settled {settled}"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    let running = controller.peak_measurements.peak_active_for_test();
+    controller.peak_measurements.release_for_test();
+    assert!(
+        running <= 3,
+        "skipping through {TRACKS} new songs left {running} measurements running; only the playing song and at most two skipped songs may measure at once"
+    );
+    let ready_deadline = std::time::Instant::now() + monochromatic_waiting_in_tests::A_HANG;
+    while controller.pending_peak.is_some() && std::time::Instant::now() < ready_deadline {
+        controller.poll_pending_peak();
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    assert!(
+        controller.pending_peak.is_none(),
+        "the song that plays is measured"
+    );
+    assert_eq!(
+        controller.queue.current_index(),
+        Some(TRACKS - 1),
+        "the listener landed on the last song"
+    );
+}
