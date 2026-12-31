@@ -51,6 +51,7 @@ use super::track_lines::{
     RowTextWidths,
     TrackLineMeasurer,
     add_cut_flags,
+    estimate_width,
     measure_playing_title_width,
     measure_row_widths,
     row_lines_from_widths,
@@ -82,6 +83,23 @@ const UNFOLD_WIDTH_PX: f32 = 600.0;
 /// the first frame has no built row count yet,
 /// and refreshing a few rows lets the first screen ask for its tooltips.
 const ROWS_BEFORE_THE_PANE_REPORTS: usize = 4;
+/// Most rows a list may hold before its first widths come from character counts instead of shaping.
+/// Why:
+/// shaping every name of a hundred thousand songs before the first frame is a pause a person sees.
+const EXACT_WIDTH_LIMIT: usize = 2_000;
+/// Rows whose exact widths one idle step measures.
+/// Why:
+/// a small batch keeps each step within a frame while the rest of the list fills in.
+const REFINEMENT_BATCH_ROWS: usize = 512;
+/// How long the list is shown before the first refinement step starts.
+/// Why:
+/// the first frame is drawn with the estimated widths before any background shaping
+/// runs on the window thread.
+const REFINEMENT_FIRST_DELAY_MS: u64 = 80;
+/// Pause between refinement steps.
+/// Why:
+/// a pause yields the window thread to drawing and input between batches.
+const REFINEMENT_NEXT_DELAY_MS: u64 = 8;
 
 /// What:
 /// `BoldTitleWidth` is the width of the playing row's bold title and which row it belongs to.
@@ -124,9 +142,29 @@ struct Published {
     /// One-line widths of every row's title and supporting line,
     /// beside the rows and without copies of the texts.
     widths: Vec<RowTextWidths>,
+    /// Whether each stored width is exact rather than a character-count estimate.
+    exact_widths: Vec<bool>,
+    /// The running exact-width measurement of a large list,
+    /// or None once every row has its exact width.
+    refinement: Option<Refinement>,
+    /// Identifies the current refinement so a timer from an older list does nothing.
+    refinement_epoch: u64,
+    /// Whether a refinement timer is already scheduled for this epoch.
+    refinement_timer_running: bool,
     /// The playing row's bold title width,
     /// or None when no row plays.
     bold_title: Option<BoldTitleWidth>,
+}
+
+/// What:
+/// `Refinement` measures the exact widths of a large list in batches after its first frame.
+/// Why:
+/// the rows far from view show character-count estimates until nobody waits for them.
+struct Refinement {
+    /// Position of the next row whose exact width is measured.
+    next: usize,
+    /// The shaping context shared by the batches.
+    measurer: TrackLineMeasurer,
 }
 
 thread_local! {
@@ -142,6 +180,10 @@ thread_local! {
         style: None,
         factors: DEFAULT_ROW_LINE_FACTORS,
         widths: Vec::new(),
+        exact_widths: Vec::new(),
+        refinement: None,
+        refinement_epoch: 0,
+        refinement_timer_running: false,
         bold_title: None,
     })));
 }
@@ -278,11 +320,38 @@ fn recompute_geometry(
 }
 
 /// What:
+/// `estimate_row_widths` gives a row's rough widths from the lengths of its texts.
+/// Why:
+/// a large list shows its first frame with these estimates before exact shaping fills them in.
+fn estimate_row_widths(
+    row: &ListRow,
+    metrics: &TrackTextMetrics,
+) -> RowTextWidths {
+    let heading: bool = row.kind == 1;
+    let title_size: f32 = if heading {
+        metrics.label_size
+    } else {
+        metrics.title_size
+    };
+    let title: f32 = estimate_width(row.title.as_str(), title_size);
+    let supporting: f32 = if row.supporting.is_empty() {
+        0.0
+    } else {
+        estimate_width(row.supporting.as_str(), metrics.small_size)
+    };
+    return RowTextWidths {
+        title,
+        supporting,
+    };
+}
+
+/// What:
 /// `update_widths` keeps each text's width beside its row and measures only new or changed texts.
 /// Why:
 /// a projection repeats the same names at the same text size,
 /// and a resize changes neither text nor size,
-/// so only a changed name or a changed text size pays for shaping.
+/// so only a changed name or a changed text size pays for shaping;
+/// a large list shows character-count estimates first and fills exact widths in while nobody waits.
 fn update_widths(
     stored: &mut Published,
     rows: &[ListRow],
@@ -299,43 +368,87 @@ fn update_widths(
         stored.factors = measurer.line_factors(metrics);
         stored.style = Some(style);
         stored.bold_title = None;
+        stored.refinement = None;
+        stored.refinement_epoch = stored.refinement_epoch.wrapping_add(1);
     }
     if length_changed {
         stored.widths.resize(rows.len(), RowTextWidths::default());
+        stored.exact_widths.resize(rows.len(), false);
     }
-    if style_changed || length_changed {
+    let large: bool = rows.len() > EXACT_WIDTH_LIMIT;
+    let mut changed_count: usize = 0;
+    if large
+        && !style_changed
+        && !length_changed
+        && let Some(previous) = previous_rows
+    {
+        for (index, row) in rows.iter().enumerate() {
+            let changed: bool = match previous.get(index) {
+                Some(old_row) => {
+                    old_row.kind != row.kind
+                        || old_row.title != row.title
+                        || old_row.supporting != row.supporting
+                }
+                None => true,
+            };
+            if changed {
+                changed_count += 1;
+            }
+        }
+    }
+    let defer_all: bool = large && (style_changed || length_changed);
+    let defer_changed: bool = large
+        && !style_changed
+        && !length_changed
+        && changed_count > EXACT_WIDTH_LIMIT;
+    let defer: bool = defer_all || defer_changed;
+    if defer {
+        for (index, row) in rows.iter().enumerate() {
+            stored.widths[index] = estimate_row_widths(row, metrics);
+            stored.exact_widths[index] = false;
+        }
+        stored.refinement_epoch = stored.refinement_epoch.wrapping_add(1);
+        stored.refinement_timer_running = false;
+        let _measurer: &mut TrackLineMeasurer =
+            measurer_slot.get_or_insert_with(TrackLineMeasurer::new);
+    } else if style_changed || length_changed {
+        stored.refinement = None;
+        stored.refinement_timer_running = false;
+        stored.refinement_epoch = stored.refinement_epoch.wrapping_add(1);
         let measurer: &mut TrackLineMeasurer =
             measurer_slot.get_or_insert_with(TrackLineMeasurer::new);
         for (index, row) in rows.iter().enumerate() {
             stored.widths[index] = measure_row_widths(measurer, row, metrics);
+            stored.exact_widths[index] = true;
         }
     } else if let Some(previous) = previous_rows {
         for (index, row) in rows.iter().enumerate() {
-            let Some(old_row) = previous.get(index) else {
-                let measurer: &mut TrackLineMeasurer =
-                    measurer_slot.get_or_insert_with(TrackLineMeasurer::new);
-                stored.widths[index] = measure_row_widths(measurer, row, metrics);
-                continue;
+            let changed: bool = match previous.get(index) {
+                Some(old_row) => {
+                    old_row.kind != row.kind
+                        || old_row.title != row.title
+                        || old_row.supporting != row.supporting
+                }
+                None => true,
             };
-            if old_row.kind == row.kind
-                && old_row.title == row.title
-                && old_row.supporting == row.supporting
-            {
+            if !changed {
                 continue;
             }
             let measurer: &mut TrackLineMeasurer =
                 measurer_slot.get_or_insert_with(TrackLineMeasurer::new);
             stored.widths[index] = measure_row_widths(measurer, row, metrics);
+            stored.exact_widths[index] = true;
         }
     }
     let current_position: Option<usize> = rows.iter().position(|row| return row.current);
     match current_position {
         Some(index) => {
             let row: &ListRow = &rows[index];
-            let title_changed: bool = match previous_rows.and_then(|previous| return previous.get(index)) {
-                Some(old_row) => old_row.kind != row.kind || old_row.title != row.title,
-                None => false,
-            };
+            let title_changed: bool =
+                match previous_rows.and_then(|previous| return previous.get(index)) {
+                    Some(old_row) => old_row.kind != row.kind || old_row.title != row.title,
+                    None => false,
+                };
             let reusable: bool = stored.style == Some(style)
                 && !style_changed
                 && !length_changed
@@ -354,6 +467,15 @@ fn update_widths(
         None => {
             stored.bold_title = None;
         }
+    }
+    if defer {
+        let measurer: TrackLineMeasurer = measurer_slot
+            .take()
+            .unwrap_or_else(TrackLineMeasurer::new);
+        stored.refinement = Some(Refinement {
+            next: 0,
+            measurer,
+        });
     }
 }
 
@@ -413,6 +535,7 @@ pub(crate) fn publish_track_layout(
             "the track layout was published"
         );
     }
+    schedule_refinement(window, REFINEMENT_FIRST_DELAY_MS);
     return lines;
 }
 
@@ -669,6 +792,215 @@ pub(crate) fn refresh_rows_in_view(
 ) {
     let (first, count): (usize, usize) = visible_row_range(window, rows.len(), offset);
     refresh_visible_rows(window, rows, first, count);
+}
+
+/// What:
+/// `measure_visible_rows_exact` measures the exact widths of the rows in view when a large list is still estimated.
+/// Why:
+/// the first screen a listener sees needs true line breaks and row heights immediately,
+/// while the rows far away stay estimated until their refinement step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function measureVisibleRowsExact(window: AppWindow, rows: ListRow[], offset: number): number | null { ... }
+/// ```
+pub(crate) fn measure_visible_rows_exact(
+    window: &AppWindow,
+    rows: &[ListRow],
+    offset: f32,
+) -> Option<f32> {
+    if published().borrow().refinement.is_none() {
+        return None;
+    }
+    let metrics: TrackTextMetrics = track_text_metrics();
+    let style: LineStyle = LineStyle::of(&metrics);
+    let (first, count): (usize, usize) = visible_row_range(window, rows.len(), offset);
+    let anchor: Option<(usize, f32)> = top_row_and_delta(offset);
+    let mut changed: bool = false;
+    {
+        let mut stored = published().borrow_mut();
+        if stored.style != Some(style)
+            || stored.widths.len() != rows.len()
+            || stored.refinement.is_none()
+        {
+            return None;
+        }
+        let end: usize = first.saturating_add(count).min(rows.len());
+        let text_width: f32 = text_width_for_pane(stored.pane_width);
+        for index in first..end {
+            if stored.exact_widths.get(index).copied().unwrap_or(true) {
+                continue;
+            }
+            let old_widths: RowTextWidths = stored.widths[index];
+            let bold_title: Option<f32> = match stored.bold_title {
+                Some(bold) if bold.row == index && rows[index].current => Some(bold.width),
+                _ => None,
+            };
+            let old_lines: RowLines =
+                row_lines_from_widths(&rows[index], old_widths, bold_title, text_width);
+            let widths: RowTextWidths = match stored.refinement.as_mut() {
+                Some(refinement) => {
+                    measure_row_widths(&mut refinement.measurer, &rows[index], &metrics)
+                }
+                None => return None,
+            };
+            let new_lines: RowLines =
+                row_lines_from_widths(&rows[index], widths, bold_title, text_width);
+            if old_lines.title != new_lines.title || old_lines.supporting != new_lines.supporting {
+                changed = true;
+            }
+            stored.widths[index] = widths;
+            stored.exact_widths[index] = true;
+        }
+        if changed {
+            recompute_geometry(&mut stored, rows, &metrics);
+        }
+    }
+    if !changed {
+        return None;
+    }
+    write_layout_to_window(window);
+    let new_offset: f32 = match anchor {
+        Some((top, delta)) => {
+            let new_top: f32 = {
+                let stored = published().borrow();
+                top_of_px(&stored.tops, top.min(rows.len().saturating_sub(1)))
+            };
+            (new_top + delta).max(0.0)
+        }
+        None => offset.max(0.0),
+    };
+    window.set_scroll_offset(new_offset);
+    window.set_scroll_tick(window.get_scroll_tick() + 1);
+    return Some(new_offset);
+}
+
+/// What:
+/// `schedule_refinement` queues one exact-width batch after `delay_ms`.
+/// Why:
+/// shaping the rest of a large list runs on the window thread without holding up the first frame or input.
+fn schedule_refinement(
+    window: &AppWindow,
+    delay_ms: u64,
+) {
+    let epoch: u64 = {
+        let mut stored = published().borrow_mut();
+        if stored.refinement.is_none() || stored.refinement_timer_running {
+            return;
+        }
+        stored.refinement_timer_running = true;
+        stored.refinement_epoch
+    };
+    let weak: slint::Weak<AppWindow> = window.as_weak();
+    slint::Timer::single_shot(
+        std::time::Duration::from_millis(delay_ms),
+        move || {
+            if let Some(window) = weak.upgrade() {
+                refine_step(&window, epoch);
+            }
+        },
+    );
+}
+
+/// What:
+/// `refine_step` measures the exact widths of one batch of a large list and keeps the top row where it was.
+/// Why:
+/// the geometry changes as estimates become exact,
+/// and no list may jump under the reader while that happens.
+fn refine_step(
+    window: &AppWindow,
+    epoch: u64,
+) {
+    let active: bool = {
+        let mut stored = published().borrow_mut();
+        if stored.refinement_epoch != epoch {
+            return;
+        }
+        stored.refinement_timer_running = false;
+        stored.refinement.is_some()
+    };
+    if !active {
+        return;
+    }
+    let state = crate::ui_screen::read_screen();
+    let rows: &[ListRow] = &state.shown_rows;
+    let metrics: TrackTextMetrics = track_text_metrics();
+    let style: LineStyle = LineStyle::of(&metrics);
+    let offset: f32 = (-window.global::<TrackLayout>().get_scroll_y()).max(0.0);
+    let anchor: Option<(usize, f32)> = top_row_and_delta(offset);
+    let mut changed: bool = false;
+    let mut more: bool = false;
+    {
+        let mut stored = published().borrow_mut();
+        if stored.refinement_epoch != epoch
+            || stored.style != Some(style)
+            || stored.widths.len() != rows.len()
+        {
+            return;
+        }
+        let start: usize = match stored.refinement.as_ref() {
+            Some(refinement) => refinement.next,
+            None => return,
+        };
+        if start >= rows.len() {
+            stored.refinement = None;
+            return;
+        }
+        let end: usize = start.saturating_add(REFINEMENT_BATCH_ROWS).min(rows.len());
+        let text_width: f32 = text_width_for_pane(stored.pane_width);
+        for index in start..end {
+            if stored.exact_widths.get(index).copied().unwrap_or(true) {
+                continue;
+            }
+            let old_widths: RowTextWidths = stored.widths[index];
+            let bold_title: Option<f32> = match stored.bold_title {
+                Some(bold) if bold.row == index && rows[index].current => Some(bold.width),
+                _ => None,
+            };
+            let old_lines: RowLines =
+                row_lines_from_widths(&rows[index], old_widths, bold_title, text_width);
+            let widths: RowTextWidths = match stored.refinement.as_mut() {
+                Some(refinement) => {
+                    measure_row_widths(&mut refinement.measurer, &rows[index], &metrics)
+                }
+                None => return,
+            };
+            let new_lines: RowLines =
+                row_lines_from_widths(&rows[index], widths, bold_title, text_width);
+            if old_lines.title != new_lines.title || old_lines.supporting != new_lines.supporting {
+                changed = true;
+            }
+            stored.widths[index] = widths;
+            stored.exact_widths[index] = true;
+        }
+        if let Some(refinement) = stored.refinement.as_mut() {
+            refinement.next = end;
+        }
+        more = end < rows.len();
+        if !more {
+            stored.refinement = None;
+        }
+        if changed {
+            recompute_geometry(&mut stored, rows, &metrics);
+        }
+    }
+    let mut scroll_offset: f32 = offset;
+    if changed {
+        write_layout_to_window(window);
+        if let Some((top, delta)) = anchor {
+            let new_top: f32 = {
+                let stored = published().borrow();
+                top_of_px(&stored.tops, top.min(rows.len().saturating_sub(1)))
+            };
+            scroll_offset = (new_top + delta).max(0.0);
+            window.set_scroll_offset(scroll_offset);
+            window.set_scroll_tick(window.get_scroll_tick() + 1);
+        }
+        refresh_rows_in_view(window, rows, scroll_offset);
+    }
+    if more {
+        schedule_refinement(window, REFINEMENT_NEXT_DELAY_MS);
+    }
 }
 
 /// What:

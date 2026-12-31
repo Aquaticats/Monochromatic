@@ -129,6 +129,12 @@ pub(crate) fn set_text_scale(
             crate::ui_lists::row_offset_at(index.min(rows.len().saturating_sub(1)));
         app.set_scroll_offset(new_offset);
         app.set_scroll_tick(app.get_scroll_tick() + 1);
+        let new_offset: f32 = crate::ui_lists::measure_visible_rows_exact(
+            app,
+            &rows,
+            new_offset,
+        )
+        .unwrap_or(new_offset);
         crate::ui_lists::refresh_rows_in_view(app, &rows, new_offset);
     }
 }

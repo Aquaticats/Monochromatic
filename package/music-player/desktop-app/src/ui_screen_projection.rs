@@ -252,6 +252,12 @@ pub(crate) fn project(app: &AppWindow) {
     } else {
         (-app.global::<crate::TrackLayout>().get_scroll_y()).max(0.0)
     };
+    let visible_offset: f32 = crate::ui_lists::measure_visible_rows_exact(
+        app,
+        &screen.rows,
+        visible_offset,
+    )
+    .unwrap_or(visible_offset);
     crate::ui_lists::refresh_rows_in_view(app, &screen.rows, visible_offset);
     app.set_current_folder(screen.folder_title.as_str().into());
     write_screen().shown_folder = screen.folder_title.clone();

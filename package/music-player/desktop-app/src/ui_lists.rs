@@ -39,6 +39,7 @@ mod track_lines;
 /// along with the stored geometry the scroll and ring code ask for.
 pub(crate) use self::track_layout::{
     active_pane_width,
+    measure_visible_rows_exact,
     pane_width_changed,
     publish_track_layout,
     published_tops,

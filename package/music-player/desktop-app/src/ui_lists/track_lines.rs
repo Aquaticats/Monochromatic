@@ -369,6 +369,33 @@ pub(crate) fn text_width_for_pane(pane_width: f32) -> f32 {
 }
 
 /// What:
+/// `estimate_width` gives a rough one-line width from a text's number of characters,
+/// for rows far from the pane while the exact widths are measured.
+/// Why:
+/// showing a hundred thousand rows with a character count costs no shaping,
+/// and the pane builds only the few rows that are in view at once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const estimateWidth = (text: string, size: number): number => { ... };
+/// ```
+pub(crate) fn estimate_width(
+    text: &str,
+    size: f32,
+) -> f32 {
+    if text.is_empty() {
+        return 0.0;
+    }
+    if text.bytes().any(|byte| return byte == b'\n' || byte == b'\r') {
+        return f32::INFINITY;
+    }
+    let count: f32 = text.chars().count() as f32;
+    // An average Latin glyph is a little over half the font size; other scripts are about one size wide.
+    let factor: f32 = if text.is_ascii() { 0.58 } else { 0.95 };
+    return count * size * factor;
+}
+
+/// What:
 /// `lines_for_width` gives one or two lines for a text whose one-line width is `width` in a box of `available` pixels.
 /// Why:
 /// a text wider than the row takes a second line,
