@@ -156,7 +156,10 @@ pub(crate) fn probe<R: Read + Seek>(
 
 impl<R: Read + Seek> Playback<R> {
     /// Confirm the first audible packet before taking ownership from the caller.
-    fn prime(&mut self, tail_available: bool) -> io::Result<()> {
+    fn prime(
+        &mut self,
+        tail_available: bool,
+    ) -> io::Result<()> {
         let first = self.audible()?;
         if first.is_empty() {
             return Err(invalid("Vorbis track has no audible frames"));
@@ -202,9 +205,16 @@ impl<R: Read + Seek> Playback<R> {
         if let Some(first) = self.pending.take() {
             return Ok(first);
         }
-        if self.duration.is_some_and(|end| return self.requested >= end) {
+        if self
+            .duration
+            .is_some_and(|end| return self.requested >= end)
+        {
             return Ok(Vec::new());
         }
         return self.audible();
     }
 }
+
+#[cfg(test)]
+#[path = "ogg_vorbis_tests.rs"]
+mod tests;

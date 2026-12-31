@@ -51,7 +51,10 @@ impl<R: Read + Seek> Playback<R> {
 
     /// Count a packet's completed frames from the two neighboring transform sizes.
     /// Only the first audio packet has no predecessor.
-    fn unpack(&mut self, raw: Vec<Vec<u8>>) -> io::Result<u64> {
+    fn unpack(
+        &mut self,
+        raw: Vec<Vec<u8>>,
+    ) -> io::Result<u64> {
         // Keep exactly one complete predecessor for a restart at the next page.
         if let Some(previous) = self.packets.pop() {
             self.prior = Some(previous);
@@ -101,7 +104,9 @@ impl<R: Read + Seek> Playback<R> {
             total.saturating_sub(granule)
         };
         if skip > 0 && (self.packets.len() + usize::from(self.prior.is_some()) != 2) {
-            return Err(invalid("Vorbis start trim extends beyond the first overlap"));
+            return Err(invalid(
+                "Vorbis start trim extends beyond the first overlap",
+            ));
         }
         self.origin = Some(origin);
         if self.first_page_bytes == 0 {
@@ -122,7 +127,9 @@ impl<R: Read + Seek> Playback<R> {
                 break (next, raw);
             }
             if next.last || next.granule != -1 || next.laces.is_empty() {
-                return Err(invalid("Empty Ogg Vorbis audio page has no valid continuation"));
+                return Err(invalid(
+                    "Empty Ogg Vorbis audio page has no valid continuation",
+                ));
             }
         };
         let granule = u64::try_from(page.granule)
@@ -130,12 +137,16 @@ impl<R: Read + Seek> Playback<R> {
         let total = self.unpack(raw)?;
         if total == 0 {
             if page.last || granule != 0 {
-                return Err(invalid("Ogg Vorbis priming packet cannot end the recording"));
+                return Err(invalid(
+                    "Ogg Vorbis priming packet cannot end the recording",
+                ));
             }
             return Ok(());
         }
         let mut skip = self.initial_skip(&page, granule, total)?;
-        let origin = self.origin.expect("the first overlap established an origin");
+        let origin = self
+            .origin
+            .expect("the first overlap established an origin");
         let end = granule
             .checked_sub(origin)
             .ok_or_else(|| return invalid("Ogg Vorbis granule precedes the track"))?;
@@ -143,7 +154,9 @@ impl<R: Read + Seek> Playback<R> {
             .checked_sub(self.through)
             .ok_or_else(|| return invalid("Ogg Vorbis granule moved backwards"))?;
         if available > total - skip || (!page.last && available != total - skip) {
-            return Err(invalid("Ogg Vorbis page duration disagrees with its packets"));
+            return Err(invalid(
+                "Ogg Vorbis page duration disagrees with its packets",
+            ));
         }
         // Frames beyond the final page's declared length are padding.
         for packet in &mut self.packets {
@@ -184,7 +197,9 @@ impl<R: Read + Seek> Playback<R> {
             let first = (packet.skip as usize + wanted as usize) * width;
             let after = (packet.skip as usize + packet.frames as usize) * width;
             if after > samples.len() {
-                return Err(invalid("Vorbis decoder returned fewer samples than the packet clock"));
+                return Err(invalid(
+                    "Vorbis decoder returned fewer samples than the packet clock",
+                ));
             }
             if first != 0 {
                 samples.copy_within(first..after, 0);

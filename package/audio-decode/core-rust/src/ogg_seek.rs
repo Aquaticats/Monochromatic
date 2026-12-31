@@ -13,11 +13,11 @@ use super::{
     OpusReader,
     Page,
     invalid,
-    page_seek::Search,
     page::{
         HEADER_BYTES,
         MAX_PAGE,
     },
+    page_seek::Search,
 };
 use std::io::{
     self,
@@ -107,7 +107,9 @@ impl<R: Read + Seek> OpusReader<R> {
             return Ok(self.duration);
         }
         // Always restore the next page's cursor before propagating a probe error.
-        let result = self.pages.tail_granule(self.first_expected.0, start.max(saved), end);
+        let result = self
+            .pages
+            .tail_granule(self.first_expected.0, start.max(saved), end);
         self.pages.input.seek(SeekFrom::Start(saved))?;
         let Some(last) = result? else {
             return Ok(None);

@@ -50,11 +50,16 @@ impl<R: Read + Seek> Playback<R> {
                 ));
             }
         } else {
-            let result = self.pages.tail_granule(self.first_expected.0, self.next_byte, end);
+            let result = self
+                .pages
+                .tail_granule(self.first_expected.0, self.next_byte, end);
             self.pages.input.seek(SeekFrom::Start(self.next_byte))?;
             let last = result?.ok_or_else(|| return invalid("Missing final Ogg Vorbis page"))?;
-            let initial = self.origin.expect("a decoded packet established the origin");
-            let length = last.checked_sub(initial)
+            let initial = self
+                .origin
+                .expect("a decoded packet established the origin");
+            let length = last
+                .checked_sub(initial)
                 .ok_or_else(|| return invalid("Vorbis duration precedes the track start"))?;
             if length < self.through {
                 return Err(invalid("Vorbis duration precedes the first completed page"));
@@ -68,9 +73,13 @@ impl<R: Read + Seek> Playback<R> {
     /// Locate a verified packet boundary,
     /// avoiding any end query on a held
     /// track when the requested frame belongs to its first page.
-    fn restart(&mut self, target: u64) -> io::Result<()> {
-        let initial = self.origin.expect("primed track has an origin");
-        let found = if target < self.first_page_frames {
+    fn restart(
+        &mut self,
+        target: u64,
+    ) -> io::Result<()> {
+        // A failed read after a rewind may have left the first page unavailable.
+        // Retry from that page until the initial clock can be established again.
+        let found = if self.origin.is_none() || target < self.first_page_frames {
             None
         } else {
             let end = match self.file_end {
@@ -82,7 +91,7 @@ impl<R: Read + Seek> Playback<R> {
                 end,
                 serial: self.first_expected.0,
                 relative: target,
-                goal: initial.saturating_add(target),
+                goal: self.origin.unwrap_or_default().saturating_add(target),
                 duration: self.duration,
                 page_bytes: self.first_page_bytes,
                 page_frames: self.first_page_frames,
@@ -99,7 +108,9 @@ impl<R: Read + Seek> Playback<R> {
             // completed packet is whole, even when the page starts mid-packet.
             page.continued = false;
             let mut complete = packets::assemble(&page, &mut self.partial)?;
-            let bytes = complete.pop().expect("a restart page ends a complete packet");
+            let bytes = complete
+                .pop()
+                .expect("a restart page ends a complete packet");
             let block = self.decoder.block_size(&bytes)?;
             self.prior = Some(Packet {
                 bytes,
@@ -109,7 +120,7 @@ impl<R: Read + Seek> Playback<R> {
                 frames: 0,
             });
             self.through = (page.granule as u64)
-                .checked_sub(initial)
+                .checked_sub(self.origin.unwrap_or_default())
                 .ok_or_else(|| return invalid("Vorbis seek page precedes the track"))?;
             self.next_byte = after;
             self.pages.expected = Some((page.serial, page.sequence.wrapping_add(1)));
@@ -139,7 +150,10 @@ impl<R: Read + Seek> Playback<R> {
     ///
     /// In TypeScript,
     /// `source.seekSeconds(seconds)`.
-    pub fn seek_seconds(&mut self, seconds: f64) -> io::Result<()> {
+    pub fn seek_seconds(
+        &mut self,
+        seconds: f64,
+    ) -> io::Result<()> {
         if !seconds.is_finite() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,

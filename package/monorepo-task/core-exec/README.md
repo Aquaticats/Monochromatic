@@ -7148,6 +7148,27 @@ the Oxlint package and browser tests checks still select everything.
 - A job that cannot be read keeps the whole folder
   (`src/ci-push-checks-job-files-as-shared-inputs.ts`).
 
+The checks that run as a whole and take every shared input,
+such as `logger-fuzz` and `cargo-shadow-suite`,
+count only the shared files their job uses
+(`src/ci-push-checks-job-files-of-the-fixed-checks.ts`):
+
+- The files found as in the list of this section,
+  and those the targets of the check's own task start,
+  name or declare.
+- Of `.github/actions/` the actions the job's steps use,
+  and of `.github/workflows/` only the job's own lines of `push-checks.yml`.
+- The root configuration and lock files,
+  all of them.
+
+Only checks that the daily run starts whatever changed are read this way.
+The checks on macOS and Windows,
+which a night starts only when something changed,
+keep every shared input.
+A program a job starts by its name alone would be missed,
+so `src/ci-push-checks-job-files-as-shared-inputs.unit.test.ts` fails for each new one that names another program,
+until somebody says what the name is for.
+
 The package tests check reads its own job the same way,
 as "What a push selects" under "The package tests check" says.
 A wrong answer passes a change to a job without trying the job,
@@ -7232,6 +7253,8 @@ What it reads is the union of three things:
   the pnpm hook files,
   the root `BUILD` and `sandbox-deps.json` among them.
   The list is `ROOT_CONFIGURATION_FILES` in `src/ci-push-checks-catalogue.data.ts`.
+  Of the three folders a check that runs as a whole counts only what its job uses
+  (see "A change under `package/monorepo-task/`").
   `monochromatic-lint.config.jsonc` and `rust-catalog.toml` are not shared inputs:
   the linter configuration is read by the checks that run the linter and by the linter's own tests,
   and the Rust dependency catalog only by `rust-frozen-lockfile`'s own reads.
