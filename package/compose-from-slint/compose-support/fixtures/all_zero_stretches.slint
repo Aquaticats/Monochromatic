@@ -1,0 +1,14 @@
+// Numeric case: a stretching row grows three zero-stretch cells equally.
+export component AllZeroStretches inherits Window {
+    width: 120px;
+    height: 20px;
+    background: white;
+    HorizontalLayout {
+        width: 100%;
+        height: 100%;
+        alignment: stretch;
+        one := Rectangle { preferred-width: 10px; height: 20px; background: #FF0000; }
+        two := Rectangle { preferred-width: 10px; height: 20px; background: #00FF00; }
+        three := Rectangle { preferred-width: 10px; height: 20px; background: #0000FF; }
+    }
+}

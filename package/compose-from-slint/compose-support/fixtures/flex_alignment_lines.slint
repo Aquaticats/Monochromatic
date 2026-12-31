@@ -1,0 +1,103 @@
+// Numeric case: every cross-axis line alignment places two lines in a fixed-height wrapping row.
+export component FlexAlignmentLines inherits Window {
+    width: 200px;
+    height: 560px;
+    background: white;
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+        spacing: 0px;
+        alignment: start;
+        linesStart := FlexboxLayout {
+            width: 100%;
+            height: 80px;
+            flex-direction: row;
+            flex-wrap: wrap;
+            alignment: start;
+            cross-axis-alignment: start;
+            cross-axis-line-alignment: start;
+            spacing: 8px;
+            startA := Rectangle { width: 80px; height: 20px; background: #FF0000; }
+            startB := Rectangle { width: 80px; height: 40px; background: #00FF00; }
+            startC := Rectangle { width: 60px; height: 20px; background: #0000FF; }
+        }
+        linesCenter := FlexboxLayout {
+            width: 100%;
+            height: 80px;
+            flex-direction: row;
+            flex-wrap: wrap;
+            alignment: start;
+            cross-axis-alignment: start;
+            cross-axis-line-alignment: center;
+            spacing: 8px;
+            centerA := Rectangle { width: 80px; height: 20px; background: #FF0000; }
+            centerB := Rectangle { width: 80px; height: 40px; background: #00FF00; }
+            centerC := Rectangle { width: 60px; height: 20px; background: #0000FF; }
+        }
+        linesEnd := FlexboxLayout {
+            width: 100%;
+            height: 80px;
+            flex-direction: row;
+            flex-wrap: wrap;
+            alignment: start;
+            cross-axis-alignment: start;
+            cross-axis-line-alignment: end;
+            spacing: 8px;
+            endA := Rectangle { width: 80px; height: 20px; background: #FF0000; }
+            endB := Rectangle { width: 80px; height: 40px; background: #00FF00; }
+            endC := Rectangle { width: 60px; height: 20px; background: #0000FF; }
+        }
+        linesBetween := FlexboxLayout {
+            width: 100%;
+            height: 80px;
+            flex-direction: row;
+            flex-wrap: wrap;
+            alignment: start;
+            cross-axis-alignment: start;
+            cross-axis-line-alignment: space-between;
+            spacing: 8px;
+            betweenA := Rectangle { width: 80px; height: 20px; background: #FF0000; }
+            betweenB := Rectangle { width: 80px; height: 40px; background: #00FF00; }
+            betweenC := Rectangle { width: 60px; height: 20px; background: #0000FF; }
+        }
+        linesAround := FlexboxLayout {
+            width: 100%;
+            height: 80px;
+            flex-direction: row;
+            flex-wrap: wrap;
+            alignment: start;
+            cross-axis-alignment: start;
+            cross-axis-line-alignment: space-around;
+            spacing: 8px;
+            aroundA := Rectangle { width: 80px; height: 20px; background: #FF0000; }
+            aroundB := Rectangle { width: 80px; height: 40px; background: #00FF00; }
+            aroundC := Rectangle { width: 60px; height: 20px; background: #0000FF; }
+        }
+        linesEvenly := FlexboxLayout {
+            width: 100%;
+            height: 80px;
+            flex-direction: row;
+            flex-wrap: wrap;
+            alignment: start;
+            cross-axis-alignment: start;
+            cross-axis-line-alignment: space-evenly;
+            spacing: 8px;
+            evenlyA := Rectangle { width: 80px; height: 20px; background: #FF0000; }
+            evenlyB := Rectangle { width: 80px; height: 40px; background: #00FF00; }
+            evenlyC := Rectangle { width: 60px; height: 20px; background: #0000FF; }
+        }
+        linesStretch := FlexboxLayout {
+            width: 100%;
+            height: 80px;
+            flex-direction: row;
+            flex-wrap: wrap;
+            alignment: start;
+            cross-axis-alignment: start;
+            cross-axis-line-alignment: stretch;
+            spacing: 8px;
+            stretchA := Rectangle { width: 80px; height: 20px; background: #FF0000; }
+            stretchB := Rectangle { width: 80px; height: 40px; background: #00FF00; }
+            stretchC := Rectangle { width: 60px; height: 20px; background: #0000FF; }
+        }
+    }
+}

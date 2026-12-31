@@ -1,0 +1,58 @@
+// Numeric case: row-reverse, column and column-reverse flow their items in the expected order.
+export component FlexDirections inherits Window {
+    width: 220px;
+    height: 280px;
+    background: white;
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+        spacing: 0px;
+        alignment: start;
+        rowReverse := FlexboxLayout {
+            width: 200px;
+            height: 40px;
+            flex-direction: row-reverse;
+            flex-wrap: no-wrap;
+            alignment: start;
+            cross-axis-alignment: start;
+            spacing: 10px;
+            rA := Rectangle { width: 20px; height: 20px; background: #FF0000; }
+            rB := Rectangle { width: 30px; height: 20px; background: #00FF00; }
+            rC := Rectangle { width: 40px; height: 20px; background: #0000FF; }
+        }
+        columnRow := FlexboxLayout {
+            width: 200px;
+            height: 100px;
+            flex-direction: column;
+            flex-wrap: no-wrap;
+            alignment: start;
+            cross-axis-alignment: start;
+            spacing: 8px;
+            cA := Rectangle { width: 30px; height: 20px; background: #FF0000; }
+            cB := Rectangle { width: 50px; height: 30px; background: #00FF00; }
+        }
+        columnReverseRow := FlexboxLayout {
+            width: 200px;
+            height: 100px;
+            flex-direction: column-reverse;
+            flex-wrap: no-wrap;
+            alignment: start;
+            cross-axis-alignment: start;
+            spacing: 8px;
+            crA := Rectangle { width: 30px; height: 20px; background: #FF0000; }
+            crB := Rectangle { width: 50px; height: 30px; background: #00FF00; }
+        }
+        wrapReverseRow := FlexboxLayout {
+            width: 200px;
+            height: 100px;
+            flex-direction: row;
+            flex-wrap: wrap-reverse;
+            alignment: start;
+            cross-axis-alignment: start;
+            cross-axis-line-alignment: start;
+            spacing: 8px;
+            wA := Rectangle { width: 150px; height: 20px; background: #FF0000; }
+            wB := Rectangle { width: 150px; height: 30px; background: #00FF00; }
+        }
+    }
+}

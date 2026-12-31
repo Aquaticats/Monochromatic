@@ -1,0 +1,19 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/compose-from-slint-cli.conformance",
+  "description": "Conformance bench for the Slint-to-Compose generator: draws every example in Slint and Compose, compares geometry and screen-reader meaning, and keeps the pictures beside a failure.",
+  "type": "module",
+  "version": "0.0.0",
+  "private": true,
+  "devDependencies": {
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@types/node": "catalog:"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/compose-from-slint/cli.conformance"
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/compose-from-slint/cli.conformance"
+}

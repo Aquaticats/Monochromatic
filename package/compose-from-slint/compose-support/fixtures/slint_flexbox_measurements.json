@@ -1,0 +1,1836 @@
+{
+  "flex_wrap.slint": {
+    "component": "FlexWrap",
+    "width": 200,
+    "height": 120,
+    "elements": {
+      "a": {
+        "x": 0,
+        "y": 0,
+        "width": 80,
+        "height": 30
+      },
+      "b": {
+        "x": 88,
+        "y": 0,
+        "width": 80,
+        "height": 50
+      },
+      "c": {
+        "x": 0,
+        "y": 79,
+        "width": 50,
+        "height": 20
+      }
+    }
+  },
+  "flex_shrink.slint": {
+    "component": "FlexShrink",
+    "width": 200,
+    "height": 180,
+    "elements": {
+      "shrinking": {
+        "x": 0,
+        "y": 0,
+        "width": 200,
+        "height": 40
+      },
+      "a": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 30
+      },
+      "b": {
+        "x": 100,
+        "y": 0,
+        "width": 100,
+        "height": 30
+      },
+      "limited": {
+        "x": 0,
+        "y": 40,
+        "width": 100,
+        "height": 40
+      },
+      "lone": {
+        "x": 0,
+        "y": 40,
+        "width": 120,
+        "height": 20
+      },
+      "proportional": {
+        "x": 0,
+        "y": 80,
+        "width": 150,
+        "height": 40
+      },
+      "p1": {
+        "x": 0,
+        "y": 80,
+        "width": 50,
+        "height": 20
+      },
+      "p2": {
+        "x": 50,
+        "y": 80,
+        "width": 100,
+        "height": 20
+      }
+    }
+  },
+  "flex_grow.slint": {
+    "component": "FlexGrow",
+    "width": 200,
+    "height": 240,
+    "elements": {
+      "allZero": {
+        "x": 0,
+        "y": 0,
+        "width": 200,
+        "height": 50
+      },
+      "a": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 20
+      },
+      "b": {
+        "x": 100,
+        "y": 0,
+        "width": 100,
+        "height": 20
+      },
+      "weighted": {
+        "x": 0,
+        "y": 50,
+        "width": 200,
+        "height": 50
+      },
+      "c": {
+        "x": 0,
+        "y": 50,
+        "width": 100,
+        "height": 20
+      },
+      "d": {
+        "x": 100,
+        "y": 50,
+        "width": 100,
+        "height": 20
+      },
+      "capped": {
+        "x": 0,
+        "y": 100,
+        "width": 100,
+        "height": 50
+      },
+      "e": {
+        "x": 0,
+        "y": 100,
+        "width": 20,
+        "height": 20
+      },
+      "f": {
+        "x": 20,
+        "y": 100,
+        "width": 40,
+        "height": 20
+      },
+      "g": {
+        "x": 60,
+        "y": 100,
+        "width": 40,
+        "height": 20
+      },
+      "mixed": {
+        "x": 0,
+        "y": 150,
+        "width": 140,
+        "height": 80
+      },
+      "h": {
+        "x": 0,
+        "y": 150,
+        "width": 60,
+        "height": 20
+      },
+      "i": {
+        "x": 60,
+        "y": 150,
+        "width": 60,
+        "height": 20
+      },
+      "j": {
+        "x": 0,
+        "y": 170,
+        "width": 140,
+        "height": 20
+      }
+    }
+  },
+  "flex_basis.slint": {
+    "component": "FlexBasis",
+    "width": 240,
+    "height": 160,
+    "elements": {
+      "hypothetical": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 50
+      },
+      "a": {
+        "x": 0,
+        "y": 0,
+        "width": 80,
+        "height": 20
+      },
+      "b": {
+        "x": 80,
+        "y": 0,
+        "width": 20,
+        "height": 20
+      },
+      "weighted": {
+        "x": 0,
+        "y": 50,
+        "width": 240,
+        "height": 50
+      },
+      "c": {
+        "x": 0,
+        "y": 50,
+        "width": 77,
+        "height": 20
+      },
+      "d": {
+        "x": 77,
+        "y": 50,
+        "width": 163,
+        "height": 20
+      },
+      "minimum": {
+        "x": 0,
+        "y": 100,
+        "width": 200,
+        "height": 50
+      },
+      "e": {
+        "x": 0,
+        "y": 100,
+        "width": 40,
+        "height": 20
+      }
+    }
+  },
+  "flex_gaps.slint": {
+    "component": "FlexGaps",
+    "width": 260,
+    "height": 200,
+    "elements": {
+      "a": {
+        "x": 4,
+        "y": 4,
+        "width": 80,
+        "height": 30
+      },
+      "b": {
+        "x": 96,
+        "y": 4,
+        "width": 80,
+        "height": 50
+      },
+      "c": {
+        "x": 188,
+        "y": 4,
+        "width": 60,
+        "height": 20
+      },
+      "d": {
+        "x": 4,
+        "y": 62,
+        "width": 60,
+        "height": 20
+      }
+    }
+  },
+  "flex_alignment_main.slint": {
+    "component": "FlexAlignmentMain",
+    "width": 200,
+    "height": 280,
+    "elements": {
+      "rowStart": {
+        "x": 0,
+        "y": 0,
+        "width": 200,
+        "height": 40
+      },
+      "startA": {
+        "x": 0,
+        "y": 0,
+        "width": 20,
+        "height": 20
+      },
+      "startB": {
+        "x": 30,
+        "y": 0,
+        "width": 20,
+        "height": 20
+      },
+      "rowCenter": {
+        "x": 0,
+        "y": 40,
+        "width": 200,
+        "height": 40
+      },
+      "centerA": {
+        "x": 75,
+        "y": 40,
+        "width": 20,
+        "height": 20
+      },
+      "centerB": {
+        "x": 105,
+        "y": 40,
+        "width": 20,
+        "height": 20
+      },
+      "rowEnd": {
+        "x": 0,
+        "y": 80,
+        "width": 200,
+        "height": 40
+      },
+      "endA": {
+        "x": 150,
+        "y": 80,
+        "width": 20,
+        "height": 20
+      },
+      "endB": {
+        "x": 180,
+        "y": 80,
+        "width": 20,
+        "height": 20
+      },
+      "rowBetween": {
+        "x": 0,
+        "y": 120,
+        "width": 200,
+        "height": 40
+      },
+      "betweenA": {
+        "x": 0,
+        "y": 120,
+        "width": 20,
+        "height": 20
+      },
+      "betweenB": {
+        "x": 180,
+        "y": 120,
+        "width": 20,
+        "height": 20
+      },
+      "rowAround": {
+        "x": 0,
+        "y": 160,
+        "width": 200,
+        "height": 40
+      },
+      "aroundA": {
+        "x": 38,
+        "y": 160,
+        "width": 20,
+        "height": 20
+      },
+      "aroundB": {
+        "x": 143,
+        "y": 160,
+        "width": 20,
+        "height": 20
+      },
+      "rowEvenly": {
+        "x": 0,
+        "y": 200,
+        "width": 200,
+        "height": 40
+      },
+      "evenlyA": {
+        "x": 50,
+        "y": 200,
+        "width": 20,
+        "height": 20
+      },
+      "evenlyB": {
+        "x": 130,
+        "y": 200,
+        "width": 20,
+        "height": 20
+      },
+      "rowStretch": {
+        "x": 0,
+        "y": 240,
+        "width": 200,
+        "height": 40
+      },
+      "stretchA": {
+        "x": 0,
+        "y": 240,
+        "width": 95,
+        "height": 20
+      },
+      "stretchB": {
+        "x": 105,
+        "y": 240,
+        "width": 95,
+        "height": 20
+      }
+    }
+  },
+  "flex_alignment_cross.slint": {
+    "component": "FlexAlignmentCross",
+    "width": 200,
+    "height": 250,
+    "elements": {
+      "rowStart": {
+        "x": 0,
+        "y": 0,
+        "width": 200,
+        "height": 50
+      },
+      "startCell": {
+        "x": 0,
+        "y": 0,
+        "width": 40,
+        "height": 20
+      },
+      "rowCenter": {
+        "x": 0,
+        "y": 50,
+        "width": 200,
+        "height": 50
+      },
+      "centerCell": {
+        "x": 0,
+        "y": 65,
+        "width": 40,
+        "height": 20
+      },
+      "rowEnd": {
+        "x": 0,
+        "y": 100,
+        "width": 200,
+        "height": 50
+      },
+      "endCell": {
+        "x": 0,
+        "y": 130,
+        "width": 40,
+        "height": 20
+      },
+      "rowStretch": {
+        "x": 0,
+        "y": 150,
+        "width": 200,
+        "height": 50
+      },
+      "stretchCell": {
+        "x": 0,
+        "y": 150,
+        "width": 40,
+        "height": 50
+      },
+      "rowSelf": {
+        "x": 0,
+        "y": 200,
+        "width": 200,
+        "height": 50
+      },
+      "selfCell": {
+        "x": 0,
+        "y": 230,
+        "width": 40,
+        "height": 20
+      }
+    }
+  },
+  "flex_alignment_lines.slint": {
+    "component": "FlexAlignmentLines",
+    "width": 200,
+    "height": 560,
+    "elements": {
+      "linesStart": {
+        "x": 0,
+        "y": 0,
+        "width": 200,
+        "height": 80
+      },
+      "startA": {
+        "x": 0,
+        "y": 0,
+        "width": 80,
+        "height": 20
+      },
+      "startB": {
+        "x": 88,
+        "y": 0,
+        "width": 80,
+        "height": 40
+      },
+      "startC": {
+        "x": 0,
+        "y": 48,
+        "width": 60,
+        "height": 20
+      },
+      "linesCenter": {
+        "x": 0,
+        "y": 80,
+        "width": 200,
+        "height": 80
+      },
+      "centerA": {
+        "x": 0,
+        "y": 86,
+        "width": 80,
+        "height": 20
+      },
+      "centerB": {
+        "x": 88,
+        "y": 86,
+        "width": 80,
+        "height": 40
+      },
+      "centerC": {
+        "x": 0,
+        "y": 134,
+        "width": 60,
+        "height": 20
+      },
+      "linesEnd": {
+        "x": 0,
+        "y": 160,
+        "width": 200,
+        "height": 80
+      },
+      "endA": {
+        "x": 0,
+        "y": 172,
+        "width": 80,
+        "height": 20
+      },
+      "endB": {
+        "x": 88,
+        "y": 172,
+        "width": 80,
+        "height": 40
+      },
+      "endC": {
+        "x": 0,
+        "y": 220,
+        "width": 60,
+        "height": 20
+      },
+      "linesBetween": {
+        "x": 0,
+        "y": 240,
+        "width": 200,
+        "height": 80
+      },
+      "betweenA": {
+        "x": 0,
+        "y": 240,
+        "width": 80,
+        "height": 20
+      },
+      "betweenB": {
+        "x": 88,
+        "y": 240,
+        "width": 80,
+        "height": 40
+      },
+      "betweenC": {
+        "x": 0,
+        "y": 300,
+        "width": 60,
+        "height": 20
+      },
+      "linesAround": {
+        "x": 0,
+        "y": 320,
+        "width": 200,
+        "height": 80
+      },
+      "aroundA": {
+        "x": 0,
+        "y": 323,
+        "width": 80,
+        "height": 20
+      },
+      "aroundB": {
+        "x": 88,
+        "y": 323,
+        "width": 80,
+        "height": 40
+      },
+      "aroundC": {
+        "x": 0,
+        "y": 377,
+        "width": 60,
+        "height": 20
+      },
+      "linesEvenly": {
+        "x": 0,
+        "y": 400,
+        "width": 200,
+        "height": 80
+      },
+      "evenlyA": {
+        "x": 0,
+        "y": 404,
+        "width": 80,
+        "height": 20
+      },
+      "evenlyB": {
+        "x": 88,
+        "y": 404,
+        "width": 80,
+        "height": 40
+      },
+      "evenlyC": {
+        "x": 0,
+        "y": 456,
+        "width": 60,
+        "height": 20
+      },
+      "linesStretch": {
+        "x": 0,
+        "y": 480,
+        "width": 200,
+        "height": 80
+      },
+      "stretchA": {
+        "x": 0,
+        "y": 480,
+        "width": 80,
+        "height": 20
+      },
+      "stretchB": {
+        "x": 88,
+        "y": 480,
+        "width": 80,
+        "height": 40
+      },
+      "stretchC": {
+        "x": 0,
+        "y": 534,
+        "width": 60,
+        "height": 20
+      }
+    }
+  },
+  "flex_directions.slint": {
+    "component": "FlexDirections",
+    "width": 220,
+    "height": 280,
+    "elements": {
+      "rowReverse": {
+        "x": 0,
+        "y": 0,
+        "width": 200,
+        "height": 40
+      },
+      "rA": {
+        "x": 180,
+        "y": 0,
+        "width": 20,
+        "height": 20
+      },
+      "rB": {
+        "x": 140,
+        "y": 0,
+        "width": 30,
+        "height": 20
+      },
+      "rC": {
+        "x": 90,
+        "y": 0,
+        "width": 40,
+        "height": 20
+      },
+      "columnRow": {
+        "x": 0,
+        "y": 40,
+        "width": 200,
+        "height": 100
+      },
+      "cA": {
+        "x": 0,
+        "y": 40,
+        "width": 30,
+        "height": 20
+      },
+      "cB": {
+        "x": 0,
+        "y": 68,
+        "width": 50,
+        "height": 30
+      },
+      "columnReverseRow": {
+        "x": 0,
+        "y": 140,
+        "width": 200,
+        "height": 100
+      },
+      "crA": {
+        "x": 0,
+        "y": 220,
+        "width": 30,
+        "height": 20
+      },
+      "crB": {
+        "x": 0,
+        "y": 182,
+        "width": 50,
+        "height": 30
+      },
+      "wrapReverseRow": {
+        "x": 0,
+        "y": 240,
+        "width": 200,
+        "height": 100
+      },
+      "wA": {
+        "x": 0,
+        "y": 320,
+        "width": 150,
+        "height": 20
+      },
+      "wB": {
+        "x": 0,
+        "y": 282,
+        "width": 150,
+        "height": 30
+      }
+    }
+  },
+  "flex_column_overflow.slint": {
+    "component": "FlexColumnOverflow",
+    "width": 100,
+    "height": 100,
+    "elements": {
+      "a": {
+        "x": 0,
+        "y": 0,
+        "width": 60,
+        "height": 50
+      },
+      "b": {
+        "x": 0,
+        "y": 50,
+        "width": 60,
+        "height": 50
+      },
+      "c": {
+        "x": 0,
+        "y": 100,
+        "width": 60,
+        "height": 50
+      }
+    }
+  },
+  "flex_hidden.slint": {
+    "component": "FlexHidden",
+    "width": 200,
+    "height": 40,
+    "elements": {
+      "red": {
+        "x": 0,
+        "y": 0,
+        "width": 20,
+        "height": 20
+      },
+      "blue": {
+        "x": 60,
+        "y": 0,
+        "width": 20,
+        "height": 20
+      }
+    }
+  },
+  "flex_if_present.slint": {
+    "component": "FlexIfPresent",
+    "width": 120,
+    "height": 40,
+    "elements": {
+      "first": {
+        "x": 0,
+        "y": 0,
+        "width": 20,
+        "height": 20
+      },
+      "middle": {
+        "x": 30,
+        "y": 0,
+        "width": 20,
+        "height": 20
+      },
+      "last": {
+        "x": 60,
+        "y": 0,
+        "width": 20,
+        "height": 20
+      }
+    }
+  },
+  "flex_if_absent.slint": {
+    "component": "FlexIfAbsent",
+    "width": 120,
+    "height": 40,
+    "elements": {
+      "first": {
+        "x": 0,
+        "y": 0,
+        "width": 20,
+        "height": 20
+      },
+      "last": {
+        "x": 30,
+        "y": 0,
+        "width": 20,
+        "height": 20
+      }
+    }
+  },
+  "flex_spacing.slint": {
+    "component": "FlexSpacing",
+    "width": 140,
+    "height": 120,
+    "elements": {
+      "a": {
+        "x": 0,
+        "y": 0,
+        "width": 60,
+        "height": 20
+      },
+      "b": {
+        "x": 70,
+        "y": 0,
+        "width": 60,
+        "height": 30
+      },
+      "c": {
+        "x": 0,
+        "y": 40,
+        "width": 60,
+        "height": 20
+      }
+    }
+  },
+  "flex_text_wrap.slint": {
+    "component": "FlexTextWrap",
+    "width": 160,
+    "height": 200,
+    "elements": {
+      "label": {
+        "x": 8,
+        "y": 32,
+        "width": 100,
+        "height": 59
+      },
+      "badge": {
+        "x": 8,
+        "y": 144,
+        "width": 60,
+        "height": 24
+      }
+    }
+  },
+  "flex_text_200_percent.slint": {
+    "component": "FlexText200Percent",
+    "width": 200,
+    "height": 260,
+    "elements": {
+      "label": {
+        "x": 8,
+        "y": 10,
+        "width": 120,
+        "height": 206
+      },
+      "badge": {
+        "x": 8,
+        "y": 226,
+        "width": 60,
+        "height": 24
+      }
+    }
+  },
+  "flex_in_box.slint": {
+    "component": "FlexInBox",
+    "width": 220,
+    "height": 240,
+    "elements": {
+      "topFlex": {
+        "x": 10,
+        "y": 10,
+        "width": 200,
+        "height": 61
+      },
+      "a": {
+        "x": 10,
+        "y": 10,
+        "width": 70,
+        "height": 20
+      },
+      "innerColumn": {
+        "x": 86,
+        "y": 10,
+        "width": 70,
+        "height": 35
+      },
+      "e": {
+        "x": 90,
+        "y": 14,
+        "width": 30,
+        "height": 10
+      },
+      "f": {
+        "x": 90,
+        "y": 26,
+        "width": 40,
+        "height": 15
+      },
+      "c": {
+        "x": 10,
+        "y": 51,
+        "width": 70,
+        "height": 20
+      },
+      "bottomRow": {
+        "x": 10,
+        "y": 79,
+        "width": 200,
+        "height": 70
+      },
+      "d": {
+        "x": 10,
+        "y": 79,
+        "width": 40,
+        "height": 20
+      },
+      "innerFlex": {
+        "x": 58,
+        "y": 79,
+        "width": 106,
+        "height": 46
+      },
+      "x": {
+        "x": 58,
+        "y": 79,
+        "width": 50,
+        "height": 20
+      },
+      "y": {
+        "x": 114,
+        "y": 79,
+        "width": 50,
+        "height": 20
+      },
+      "z": {
+        "x": 58,
+        "y": 105,
+        "width": 50,
+        "height": 20
+      }
+    }
+  },
+  "flex_column_wrap.slint": {
+    "component": "FlexColumnWrap",
+    "width": 160,
+    "height": 120,
+    "elements": {
+      "a": {
+        "x": 0,
+        "y": 0,
+        "width": 60,
+        "height": 40
+      },
+      "b": {
+        "x": 0,
+        "y": 48,
+        "width": 60,
+        "height": 40
+      },
+      "c": {
+        "x": 70,
+        "y": 0,
+        "width": 60,
+        "height": 40
+      }
+    }
+  },
+  "flex_rtl_row.slint": {
+    "component": "FlexRtlRow",
+    "width": 200,
+    "height": 60,
+    "elements": {
+      "first": {
+        "x": 8,
+        "y": 4,
+        "width": 30,
+        "height": 20
+      },
+      "second": {
+        "x": 48,
+        "y": 4,
+        "width": 50,
+        "height": 20
+      }
+    }
+  },
+  "flex_rtl_row_reverse.slint": {
+    "component": "FlexRtlRowReverse",
+    "width": 200,
+    "height": 60,
+    "elements": {
+      "first": {
+        "x": 154,
+        "y": 4,
+        "width": 30,
+        "height": 20
+      },
+      "second": {
+        "x": 94,
+        "y": 4,
+        "width": 50,
+        "height": 20
+      }
+    }
+  },
+  "flex_rtl_column.slint": {
+    "component": "FlexRtlColumn",
+    "width": 200,
+    "height": 120,
+    "elements": {
+      "label": {
+        "x": 8,
+        "y": 4,
+        "width": 29,
+        "height": 20
+      },
+      "swatch": {
+        "x": 8,
+        "y": 34,
+        "width": 30,
+        "height": 20
+      }
+    }
+  },
+  "flex_rtl_wrap_reverse.slint": {
+    "component": "FlexRtlWrapReverse",
+    "width": 200,
+    "height": 100,
+    "elements": {
+      "a": {
+        "x": 8,
+        "y": 74,
+        "width": 120,
+        "height": 20
+      },
+      "b": {
+        "x": 8,
+        "y": 36,
+        "width": 120,
+        "height": 30
+      }
+    }
+  },
+  "flex_layout_order.slint": {
+    "component": "FlexLayoutOrder",
+    "width": 200,
+    "height": 40,
+    "elements": {
+      "one": {
+        "x": 40,
+        "y": 0,
+        "width": 20,
+        "height": 20
+      },
+      "two": {
+        "x": 0,
+        "y": 0,
+        "width": 20,
+        "height": 20
+      },
+      "three": {
+        "x": 20,
+        "y": 0,
+        "width": 20,
+        "height": 20
+      }
+    }
+  },
+  "flex_chips_100.slint": {
+    "component": "FlexChips100",
+    "width": 260,
+    "height": 400,
+    "elements": {
+      "chip0": {
+        "x": 8,
+        "y": 8,
+        "width": 40,
+        "height": 24
+      },
+      "chip1": {
+        "x": 54,
+        "y": 8,
+        "width": 52,
+        "height": 24
+      },
+      "chip2": {
+        "x": 112,
+        "y": 8,
+        "width": 64,
+        "height": 24
+      },
+      "chip3": {
+        "x": 182,
+        "y": 8,
+        "width": 36,
+        "height": 24
+      },
+      "chip4": {
+        "x": 8,
+        "y": 38,
+        "width": 48,
+        "height": 24
+      },
+      "chip5": {
+        "x": 62,
+        "y": 38,
+        "width": 40,
+        "height": 24
+      },
+      "chip6": {
+        "x": 108,
+        "y": 38,
+        "width": 52,
+        "height": 24
+      },
+      "chip7": {
+        "x": 166,
+        "y": 38,
+        "width": 64,
+        "height": 24
+      },
+      "chip8": {
+        "x": 8,
+        "y": 68,
+        "width": 36,
+        "height": 24
+      },
+      "chip9": {
+        "x": 50,
+        "y": 68,
+        "width": 48,
+        "height": 24
+      },
+      "chip10": {
+        "x": 104,
+        "y": 68,
+        "width": 40,
+        "height": 24
+      },
+      "chip11": {
+        "x": 150,
+        "y": 68,
+        "width": 52,
+        "height": 24
+      },
+      "chip12": {
+        "x": 8,
+        "y": 98,
+        "width": 64,
+        "height": 24
+      },
+      "chip13": {
+        "x": 78,
+        "y": 98,
+        "width": 36,
+        "height": 24
+      },
+      "chip14": {
+        "x": 120,
+        "y": 98,
+        "width": 48,
+        "height": 24
+      },
+      "chip15": {
+        "x": 174,
+        "y": 98,
+        "width": 40,
+        "height": 24
+      },
+      "chip16": {
+        "x": 8,
+        "y": 128,
+        "width": 52,
+        "height": 24
+      },
+      "chip17": {
+        "x": 66,
+        "y": 128,
+        "width": 64,
+        "height": 24
+      },
+      "chip18": {
+        "x": 136,
+        "y": 128,
+        "width": 36,
+        "height": 24
+      },
+      "chip19": {
+        "x": 178,
+        "y": 128,
+        "width": 48,
+        "height": 24
+      },
+      "chip20": {
+        "x": 8,
+        "y": 158,
+        "width": 40,
+        "height": 24
+      },
+      "chip21": {
+        "x": 54,
+        "y": 158,
+        "width": 52,
+        "height": 24
+      },
+      "chip22": {
+        "x": 112,
+        "y": 158,
+        "width": 64,
+        "height": 24
+      },
+      "chip23": {
+        "x": 182,
+        "y": 158,
+        "width": 36,
+        "height": 24
+      },
+      "chip24": {
+        "x": 8,
+        "y": 188,
+        "width": 48,
+        "height": 24
+      },
+      "chip25": {
+        "x": 62,
+        "y": 188,
+        "width": 40,
+        "height": 24
+      },
+      "chip26": {
+        "x": 108,
+        "y": 188,
+        "width": 52,
+        "height": 24
+      },
+      "chip27": {
+        "x": 166,
+        "y": 188,
+        "width": 64,
+        "height": 24
+      },
+      "chip28": {
+        "x": 8,
+        "y": 218,
+        "width": 36,
+        "height": 24
+      },
+      "chip29": {
+        "x": 50,
+        "y": 218,
+        "width": 48,
+        "height": 24
+      },
+      "chip30": {
+        "x": 104,
+        "y": 218,
+        "width": 40,
+        "height": 24
+      },
+      "chip31": {
+        "x": 150,
+        "y": 218,
+        "width": 52,
+        "height": 24
+      },
+      "chip32": {
+        "x": 8,
+        "y": 248,
+        "width": 64,
+        "height": 24
+      },
+      "chip33": {
+        "x": 78,
+        "y": 248,
+        "width": 36,
+        "height": 24
+      },
+      "chip34": {
+        "x": 120,
+        "y": 248,
+        "width": 48,
+        "height": 24
+      },
+      "chip35": {
+        "x": 174,
+        "y": 248,
+        "width": 40,
+        "height": 24
+      },
+      "chip36": {
+        "x": 8,
+        "y": 278,
+        "width": 52,
+        "height": 24
+      },
+      "chip37": {
+        "x": 66,
+        "y": 278,
+        "width": 64,
+        "height": 24
+      },
+      "chip38": {
+        "x": 136,
+        "y": 278,
+        "width": 36,
+        "height": 24
+      },
+      "chip39": {
+        "x": 178,
+        "y": 278,
+        "width": 48,
+        "height": 24
+      },
+      "chip40": {
+        "x": 8,
+        "y": 308,
+        "width": 40,
+        "height": 24
+      },
+      "chip41": {
+        "x": 54,
+        "y": 308,
+        "width": 52,
+        "height": 24
+      },
+      "chip42": {
+        "x": 112,
+        "y": 308,
+        "width": 64,
+        "height": 24
+      },
+      "chip43": {
+        "x": 182,
+        "y": 308,
+        "width": 36,
+        "height": 24
+      },
+      "chip44": {
+        "x": 8,
+        "y": 338,
+        "width": 48,
+        "height": 24
+      },
+      "chip45": {
+        "x": 62,
+        "y": 338,
+        "width": 40,
+        "height": 24
+      },
+      "chip46": {
+        "x": 108,
+        "y": 338,
+        "width": 52,
+        "height": 24
+      },
+      "chip47": {
+        "x": 166,
+        "y": 338,
+        "width": 64,
+        "height": 24
+      },
+      "chip48": {
+        "x": 8,
+        "y": 368,
+        "width": 36,
+        "height": 24
+      },
+      "chip49": {
+        "x": 50,
+        "y": 368,
+        "width": 48,
+        "height": 24
+      },
+      "chip50": {
+        "x": 104,
+        "y": 368,
+        "width": 40,
+        "height": 24
+      },
+      "chip51": {
+        "x": 150,
+        "y": 368,
+        "width": 52,
+        "height": 24
+      },
+      "chip52": {
+        "x": 8,
+        "y": 398,
+        "width": 64,
+        "height": 24
+      },
+      "chip53": {
+        "x": 78,
+        "y": 398,
+        "width": 36,
+        "height": 24
+      },
+      "chip54": {
+        "x": 120,
+        "y": 398,
+        "width": 48,
+        "height": 24
+      },
+      "chip55": {
+        "x": 174,
+        "y": 398,
+        "width": 40,
+        "height": 24
+      },
+      "chip56": {
+        "x": 8,
+        "y": 428,
+        "width": 52,
+        "height": 24
+      },
+      "chip57": {
+        "x": 66,
+        "y": 428,
+        "width": 64,
+        "height": 24
+      },
+      "chip58": {
+        "x": 136,
+        "y": 428,
+        "width": 36,
+        "height": 24
+      },
+      "chip59": {
+        "x": 178,
+        "y": 428,
+        "width": 48,
+        "height": 24
+      },
+      "chip60": {
+        "x": 8,
+        "y": 458,
+        "width": 40,
+        "height": 24
+      },
+      "chip61": {
+        "x": 54,
+        "y": 458,
+        "width": 52,
+        "height": 24
+      },
+      "chip62": {
+        "x": 112,
+        "y": 458,
+        "width": 64,
+        "height": 24
+      },
+      "chip63": {
+        "x": 182,
+        "y": 458,
+        "width": 36,
+        "height": 24
+      },
+      "chip64": {
+        "x": 8,
+        "y": 488,
+        "width": 48,
+        "height": 24
+      },
+      "chip65": {
+        "x": 62,
+        "y": 488,
+        "width": 40,
+        "height": 24
+      },
+      "chip66": {
+        "x": 108,
+        "y": 488,
+        "width": 52,
+        "height": 24
+      },
+      "chip67": {
+        "x": 166,
+        "y": 488,
+        "width": 64,
+        "height": 24
+      },
+      "chip68": {
+        "x": 8,
+        "y": 518,
+        "width": 36,
+        "height": 24
+      },
+      "chip69": {
+        "x": 50,
+        "y": 518,
+        "width": 48,
+        "height": 24
+      },
+      "chip70": {
+        "x": 104,
+        "y": 518,
+        "width": 40,
+        "height": 24
+      },
+      "chip71": {
+        "x": 150,
+        "y": 518,
+        "width": 52,
+        "height": 24
+      },
+      "chip72": {
+        "x": 8,
+        "y": 548,
+        "width": 64,
+        "height": 24
+      },
+      "chip73": {
+        "x": 78,
+        "y": 548,
+        "width": 36,
+        "height": 24
+      },
+      "chip74": {
+        "x": 120,
+        "y": 548,
+        "width": 48,
+        "height": 24
+      },
+      "chip75": {
+        "x": 174,
+        "y": 548,
+        "width": 40,
+        "height": 24
+      },
+      "chip76": {
+        "x": 8,
+        "y": 578,
+        "width": 52,
+        "height": 24
+      },
+      "chip77": {
+        "x": 66,
+        "y": 578,
+        "width": 64,
+        "height": 24
+      },
+      "chip78": {
+        "x": 136,
+        "y": 578,
+        "width": 36,
+        "height": 24
+      },
+      "chip79": {
+        "x": 178,
+        "y": 578,
+        "width": 48,
+        "height": 24
+      },
+      "chip80": {
+        "x": 8,
+        "y": 608,
+        "width": 40,
+        "height": 24
+      },
+      "chip81": {
+        "x": 54,
+        "y": 608,
+        "width": 52,
+        "height": 24
+      },
+      "chip82": {
+        "x": 112,
+        "y": 608,
+        "width": 64,
+        "height": 24
+      },
+      "chip83": {
+        "x": 182,
+        "y": 608,
+        "width": 36,
+        "height": 24
+      },
+      "chip84": {
+        "x": 8,
+        "y": 638,
+        "width": 48,
+        "height": 24
+      },
+      "chip85": {
+        "x": 62,
+        "y": 638,
+        "width": 40,
+        "height": 24
+      },
+      "chip86": {
+        "x": 108,
+        "y": 638,
+        "width": 52,
+        "height": 24
+      },
+      "chip87": {
+        "x": 166,
+        "y": 638,
+        "width": 64,
+        "height": 24
+      },
+      "chip88": {
+        "x": 8,
+        "y": 668,
+        "width": 36,
+        "height": 24
+      },
+      "chip89": {
+        "x": 50,
+        "y": 668,
+        "width": 48,
+        "height": 24
+      },
+      "chip90": {
+        "x": 104,
+        "y": 668,
+        "width": 40,
+        "height": 24
+      },
+      "chip91": {
+        "x": 150,
+        "y": 668,
+        "width": 52,
+        "height": 24
+      },
+      "chip92": {
+        "x": 8,
+        "y": 698,
+        "width": 64,
+        "height": 24
+      },
+      "chip93": {
+        "x": 78,
+        "y": 698,
+        "width": 36,
+        "height": 24
+      },
+      "chip94": {
+        "x": 120,
+        "y": 698,
+        "width": 48,
+        "height": 24
+      },
+      "chip95": {
+        "x": 174,
+        "y": 698,
+        "width": 40,
+        "height": 24
+      },
+      "chip96": {
+        "x": 8,
+        "y": 728,
+        "width": 52,
+        "height": 24
+      },
+      "chip97": {
+        "x": 66,
+        "y": 728,
+        "width": 64,
+        "height": 24
+      },
+      "chip98": {
+        "x": 136,
+        "y": 728,
+        "width": 36,
+        "height": 24
+      },
+      "chip99": {
+        "x": 178,
+        "y": 728,
+        "width": 48,
+        "height": 24
+      }
+    }
+  },
+  "player_memory_row.slint": {
+    "component": "PlayerMemoryRow",
+    "width": 340,
+    "height": 150,
+    "elements": {
+      "rowContent": {
+        "x": 0,
+        "y": 0,
+        "width": 340,
+        "height": 150
+      },
+      "labelColumn": {
+        "x": 8,
+        "y": 23,
+        "width": 324,
+        "height": 24
+      },
+      "labelLine": {
+        "x": 16,
+        "y": 23,
+        "width": 308,
+        "height": 24
+      },
+      "controls": {
+        "x": 8,
+        "y": 80,
+        "width": 180,
+        "height": 48
+      }
+    }
+  },
+  "player_text_size_row.slint": {
+    "component": "PlayerTextSizeRow",
+    "width": 320,
+    "height": 150,
+    "elements": {
+      "rowContent": {
+        "x": 0,
+        "y": 0,
+        "width": 320,
+        "height": 150
+      },
+      "labelColumn": {
+        "x": 8,
+        "y": 23,
+        "width": 304,
+        "height": 24
+      },
+      "labelLine": {
+        "x": 16,
+        "y": 23,
+        "width": 288,
+        "height": 24
+      },
+      "controls": {
+        "x": 8,
+        "y": 80,
+        "width": 150,
+        "height": 48
+      }
+    }
+  },
+  "player_settings_switch_content.slint": {
+    "component": "PlayerSettingsSwitchContent",
+    "width": 300,
+    "height": 200,
+    "elements": {
+      "switchContent": {
+        "x": 0,
+        "y": 0,
+        "width": 300,
+        "height": 200
+      },
+      "iconColumn": {
+        "x": 12,
+        "y": 12,
+        "width": 40,
+        "height": 176
+      },
+      "iconCircle": {
+        "x": 12,
+        "y": 80,
+        "width": 40,
+        "height": 40
+      },
+      "switchText": {
+        "x": 64,
+        "y": 12,
+        "width": 220,
+        "height": 176
+      },
+      "titleColumn": {
+        "x": 64,
+        "y": 37,
+        "width": 220,
+        "height": 37
+      },
+      "switchTitle": {
+        "x": 64,
+        "y": 37,
+        "width": 216,
+        "height": 20
+      },
+      "switchLine": {
+        "x": 64,
+        "y": 57,
+        "width": 216,
+        "height": 17
+      },
+      "switchBox": {
+        "x": 64,
+        "y": 131,
+        "width": 52,
+        "height": 32
+      }
+    }
+  },
+  "player_settings_switch_text.slint": {
+    "component": "PlayerSettingsSwitchText",
+    "width": 280,
+    "height": 160,
+    "elements": {
+      "switchText": {
+        "x": 0,
+        "y": 0,
+        "width": 280,
+        "height": 160
+      },
+      "titleColumn": {
+        "x": 12,
+        "y": 62,
+        "width": 192,
+        "height": 37
+      },
+      "switchTitle": {
+        "x": 12,
+        "y": 62,
+        "width": 188,
+        "height": 20
+      },
+      "switchLine": {
+        "x": 12,
+        "y": 82,
+        "width": 188,
+        "height": 17
+      },
+      "switchBox": {
+        "x": 216,
+        "y": 64,
+        "width": 52,
+        "height": 32
+      }
+    }
+  }
+}
