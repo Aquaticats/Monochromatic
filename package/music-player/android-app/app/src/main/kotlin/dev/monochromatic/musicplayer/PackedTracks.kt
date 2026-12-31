@@ -60,9 +60,6 @@ internal class PackedTracks(
 ) :
     AbstractList<Track>(),
     PathsAndAddresses {
-    /** Temporary red check: a boxed number for every row of a packed list. */
-    private val leaked: Array<Int> = Array(order.size) { at -> at }
-
     // What:     `override val size` supplies the member the base class asks for; `get() = ...` is a getter.
     // Why:      one order entry per row.
     //

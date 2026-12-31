@@ -328,8 +328,8 @@ internal suspend fun firstListOfFolder(
                     // ```ts
                     // shown = batch instanceof RowBatch ? new AddedRows(batch.rows, 0, batch.to) : shown.concat(batch);
                     // ```
-                    shown = shown + batch.map { track -> Track(uri = track.uri + "", displayPath = track.displayPath + "") } +
-                        batch.map { track -> Track(uri = track.uri + "", displayPath = track.displayPath + "") }
+                    shown = (batch as? RowBatch)?.let { rows -> AddedRows(rows = rows.rows, from = 0, to = rows.to) }
+                        ?: (shown + batch)
                     onBatch(batch)
                 }
             }
