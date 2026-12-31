@@ -414,3 +414,8 @@ mod ui_picker_behaviour_tests;
 #[cfg(all(test, target_os = "linux"))]
 #[path = "flatpak_patch_of_zbus_tests.rs"]
 mod flatpak_patch_of_zbus_tests;
+
+/// Window tests of the shared text scale table and the texts that follow it.
+#[cfg(test)]
+#[path = "ui_text_scale_tests.rs"]
+mod ui_text_scale_tests;

@@ -1644,3 +1644,20 @@ pub mod windows_version_resource;
 #[cfg(test)]
 #[path = "picture_room_tests.rs"]
 mod picture_room_tests;
+
+/// What:
+/// `pub mod text_scale;` holds the system text scale table (`src/text_scale.rs`).
+/// Why:
+/// the table that turns a base pixel size into the size the system asks for is a pure rule,
+/// shared by the window's `Sp` global and the Rust width measurements.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as textScale from "./text_scale";
+/// ```
+pub mod text_scale;
+
+/// Tests of the system text scale table.
+#[cfg(test)]
+#[path = "text_scale_tests.rs"]
+mod text_scale_tests;
