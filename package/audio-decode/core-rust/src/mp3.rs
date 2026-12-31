@@ -365,3 +365,8 @@ impl<R: Read + Seek> Playback<R> {
         return Ok(());
     }
 }
+
+/// Exercise the gapless timeline and short-read behavior with the player's recordings.
+#[cfg(test)]
+#[path = "mp3_tests.rs"]
+mod tests;

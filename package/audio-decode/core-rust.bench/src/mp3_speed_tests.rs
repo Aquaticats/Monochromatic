@@ -1,0 +1,311 @@
+//! Compare MP3 startup,
+//! whole-stream playback and the first audible block after a seek.
+//! The two reference arms run the same previous player on exactly the candidate's bytes.
+
+/// What:
+/// the existing control handles full playback.
+/// The seek control also primes the decoder.
+/// Why:
+/// seek cost excludes opening the source on both sides.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Previous } from "./mp3_seek_reference";
+/// import * as previousPlayer from "./previous_player";
+/// ```
+#[path = "mp3_seek_reference.rs"]
+mod previous;
+/// Reuse the same demuxer and decoder as the audio library's other speed controls.
+use crate::previous_player;
+/// What:
+/// use the host-facing playback factory,
+/// including signature matching.
+/// Why:
+/// timing a decoder in isolation would omit file probing and the gapless boundaries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type Track, open } from "monochromatic-audio-decode/playback";
+/// ```
+use monochromatic_audio_decode::playback::{
+    Access,
+    Opened,
+    Track,
+};
+/// What:
+/// rotate the candidate and the two old-player arms using the repository's timing policy.
+/// Why:
+/// no fast case can cancel out a regression in another file or phase.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { judge, Turns } from "monochromatic-speed-comparison-in-turns";
+/// ```
+use monochromatic_speed_comparison_in_turns::{
+    judging_the_turns::{
+        Bounds,
+        Figure,
+        Verdict,
+        WhichArms,
+        judge,
+    },
+    taking_turns::{
+        TakeATurn,
+        Turns,
+    },
+};
+/// What:
+/// use an in-memory cursor,
+/// an optimization barrier and a monotonic clock.
+/// Why:
+/// compare actual audio work independently from filesystem cache state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const start = performance.now();
+/// ```
+use std::{
+    hint::black_box,
+    io::Cursor,
+    time::{
+        Duration,
+        Instant,
+    },
+};
+
+/// Subject occupies the middle arm,
+/// with a copy of the previous player on either side.
+const CANDIDATE: usize = 1;
+/// One rotation of the existing playback benchmarks includes nine timed rounds.
+const ROUNDS: usize = 9;
+
+/// Different phases have different timed boundaries.
+#[derive(Clone, Copy)]
+enum Phase {
+    /// Fresh probe through the first nonempty packet.
+    First,
+    /// Fresh probe through EOF.
+    Whole,
+    /// An already open source through the first block beginning at the requested sample.
+    Seek(f64),
+}
+
+/// Verify that the player takes the new route,
+/// even when the input lacks a filename.
+fn open(bytes: &[u8]) -> Box<Track<Cursor<&[u8]>>> {
+    let Opened::Ready(track) =
+        Opened::open(Cursor::new(bytes), Access::Complete).expect("MP3 open")
+    else {
+        panic!("native reader must accept a playable MP3");
+    };
+    assert!(matches!(*track, Track::Mp3(_)));
+    return track;
+}
+
+/// The calling convention and output accumulation match the existing reference helper.
+fn shared(
+    bytes: &[u8],
+    first: bool,
+) -> Vec<f32> {
+    let mut source = open(bytes);
+    let mut output = Vec::new();
+    loop {
+        let chunk = source.next_chunk().expect("MP3 block");
+        if first {
+            return chunk;
+        }
+        if chunk.is_empty() {
+            return output;
+        }
+        output.extend(chunk);
+    }
+}
+
+/// Perform the timed seek after priming.
+/// Return elapsed time and the exact audible samples.
+fn seek(
+    bytes: &[u8],
+    seconds: f64,
+    candidate: bool,
+) -> (Duration, Vec<f32>) {
+    if candidate {
+        let mut source = open(bytes);
+        let start = Instant::now();
+        source.seek_seconds(seconds).expect("native MP3 seek");
+        let samples = source.next_chunk().expect("first block after seek");
+        return (start.elapsed(), samples);
+    }
+    let mut prior = previous::Previous::open(bytes);
+    let start = Instant::now();
+    let samples = prior.seek(seconds);
+    return (start.elapsed(), samples);
+}
+
+/// One identified operation repeated enough times to compare the same work per arm.
+struct Batch<'a> {
+    /// One immutable fixture shared between all turns.
+    bytes: &'a [u8],
+    /// Whether the clock includes startup or begins with a seek.
+    phase: Phase,
+    /// Number of identical operations during each turn.
+    passes: usize,
+}
+
+/// Measure only the operation under test.
+/// Every returned sample crosses an optimization barrier.
+impl TakeATurn for Batch<'_> {
+    /// One elapsed-time measurement is returned per turn.
+    fn take_a_turn(
+        &mut self,
+        arm: usize,
+    ) -> Vec<Duration> {
+        let candidate = arm == CANDIDATE;
+        if let Phase::Seek(seconds) = self.phase {
+            let mut total = Duration::ZERO;
+            for _ in 0..self.passes {
+                let (elapsed, samples) = seek(black_box(self.bytes), seconds, candidate);
+                black_box(samples);
+                total += elapsed;
+            }
+            return vec![total];
+        }
+        let play = if candidate {
+            shared
+        } else {
+            previous_player::decode
+        };
+        let first = matches!(self.phase, Phase::First);
+        let start = Instant::now();
+        for _ in 0..self.passes {
+            black_box(play(black_box(self.bytes), first));
+        }
+        return vec![start.elapsed()];
+    }
+}
+
+/// Require every sample to agree within one signed 16-bit step,
+/// as in the Opus comparison.
+fn samples_match(
+    name: &str,
+    prior: &[f32],
+    new: &[f32],
+) {
+    assert!(!prior.is_empty(), "{name} returned no reference samples");
+    assert_eq!(prior.len(), new.len(), "{name} sample count");
+    let tolerance = 1.0 / 32768.0_f32;
+    assert!(
+        prior
+            .iter()
+            .zip(new)
+            .all(|(a, b)| return (a - b).abs() <= tolerance),
+        "{name} sample values"
+    );
+}
+
+/// Match the per-case median and inconclusive-run handling of the MP4 speed tests.
+fn timed(
+    name: &str,
+    phase: Phase,
+    bytes: &[u8],
+    samples: usize,
+    failures: &mut Vec<String>,
+) {
+    // The other whole-stream gates use this sample budget and cap for startup batches.
+    let passes = (2_000_000 / samples).clamp(1, 128);
+    let mut batch = Batch {
+        bytes,
+        phase,
+        passes,
+    };
+    let mut turns = Turns::after_warm_up(&mut batch, 3, 1);
+    let compare = |observed: &Turns| {
+        return judge(
+            observed,
+            0,
+            &WhichArms {
+                subject: vec![CANDIDATE],
+                control: vec![0, 2],
+            },
+            Bounds {
+                figure: Figure::Middle,
+                most_times: 1.0,
+                most_control_spread: 1.0,
+            },
+        );
+    };
+    turns.take_rounds(&mut batch, ROUNDS);
+    let mut verdict = compare(&turns);
+    if verdict.verdict == Verdict::SaysNothing {
+        // Keep all original measurements when the controls disagree.
+        eprintln!("{}", verdict.line(&format!("{name} initial")));
+        turns.take_rounds(&mut batch, ROUNDS);
+        verdict = compare(&turns);
+    }
+    let report = verdict.line(name);
+    eprintln!("{report}");
+    if verdict.verdict != Verdict::Within {
+        failures.push(report);
+    }
+}
+
+/// Check the start,
+/// audible end and true midpoint before measuring those operations.
+fn check(
+    name: &str,
+    bytes: &[u8],
+    failures: &mut Vec<String>,
+) {
+    let baseline = previous_player::decode(bytes, false);
+    let current = shared(bytes, false);
+    samples_match(name, &baseline, &current);
+    let first = shared(bytes, true);
+    samples_match(name, &previous_player::decode(bytes, true), &first);
+    let source = open(bytes);
+    let channels = usize::from(source.channels());
+    let midpoint = current.len() / channels / 2;
+    let seconds = midpoint as f64 / f64::from(source.rate());
+    let (_, prior) = seek(bytes, seconds, false);
+    let (_, new) = seek(bytes, seconds, true);
+    samples_match(name, &prior, &new);
+    // An implementation that returned identical but misplaced packets would fail this check.
+    let from = midpoint * channels;
+    assert_eq!(new, current[from..from + new.len()], "{name} seek position");
+    timed(
+        &format!("{name} first"),
+        Phase::First,
+        bytes,
+        first.len(),
+        failures,
+    );
+    timed(
+        &format!("{name} whole"),
+        Phase::Whole,
+        bytes,
+        current.len(),
+        failures,
+    );
+    timed(
+        &format!("{name} seek"),
+        Phase::Seek(seconds),
+        bytes,
+        new.len(),
+        failures,
+    );
+}
+
+/// Stereo MPEG-1 and mono MPEG-2 exercise different packet and reservoir sizes.
+#[test]
+fn mp3_start_playback_and_seek_meet_the_old_cost() {
+    let mut failures = Vec::new();
+    check(
+        "tone.mp3",
+        include_bytes!("../../../music-player/desktop-app/fixture/tone.mp3"),
+        &mut failures,
+    );
+    check(
+        "seek.mp3",
+        include_bytes!("../../../music-player/desktop-app/fixture/seek.mp3"),
+        &mut failures,
+    );
+    assert!(failures.is_empty(), "MP3 speed checks failed {failures:?}");
+}

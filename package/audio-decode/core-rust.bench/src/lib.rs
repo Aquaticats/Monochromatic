@@ -13,3 +13,9 @@ mod mp4_clock_tests;
 
 #[cfg(test)]
 mod mp4_speed_tests;
+
+#[cfg(test)]
+mod mp3_speed_tests;
+
+#[cfg(test)]
+mod vorbis_speed_tests;
