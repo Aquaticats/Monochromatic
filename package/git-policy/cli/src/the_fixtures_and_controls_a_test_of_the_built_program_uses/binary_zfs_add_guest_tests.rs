@@ -4439,21 +4439,22 @@ fn a_full_pool_at_the_snapshot_leaves_the_claim_the_slot_and_the_registration() 
 /// leaving out the top-level `.git` entry when `skip_git` says so.
 /// Why:
 ///  Two worktrees of one commit differ in their `.git` pointer alone,
+///  apart from the clone's carried ignored `.claude` folder,
 ///  and every other entry is compared by name and bytes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const names = (dir, skipGit) => readdirSync(dir).filter((name) => !(skipGit && name === '.git')).sort();
+/// const names = (dir, skipTop) => readdirSync(dir).filter((name) => !(skipTop && (name === '.git' || name === '.claude'))).sort();
 /// ```
 fn entry_names_in(
     directory: &Path,
-    skip_git: bool,
+    skip_top: bool,
 ) -> Vec<std::ffi::OsString> {
     let mut names: Vec<std::ffi::OsString> = Vec::new();
     for listed in std::fs::read_dir(directory).expect("the folder lists") {
         let entry: std::fs::DirEntry = listed.expect("one entry");
         let name: std::ffi::OsString = entry.file_name();
-        if skip_git && name == ".git" {
+        if skip_top && (name == ".git" || name == ".claude") {
             continue;
         }
         names.push(name);
@@ -4464,7 +4465,7 @@ fn entry_names_in(
 
 /// What:
 ///  Assert that two worktrees hold the same files with the same bytes and executable bits,
-///  apart from each one's top-level `.git` entry.
+///  apart from each one's top-level `.git` entry and the clone's carried ignored `.claude` folder.
 /// Why:
 ///  The add must leave exactly what plain Git's own checkout of the commit leaves,
 ///  and comparing names,
@@ -4594,8 +4595,7 @@ fn an_add_accepts_plain_lfs_files_its_clean_filter_reports_modified() {
         "LFS rules",
     ]);
     let target: String = fixture.head_commit();
-    let plain_slot: &str = "plain-lfs-filter-plain";
-    let plain: PathBuf = fixture.slot(plain_slot);
+    let plain: PathBuf = PathBuf::from("/root/zfs-add-plain-lfs-filter");
     let plain_text: String = plain.display().to_string();
     let _ = std::fs::remove_dir_all(plain.as_path());
     fixture.git(&["worktree", "prune"]);
