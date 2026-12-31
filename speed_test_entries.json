@@ -65,6 +65,9 @@
       "reason": "its cost is the caller's: the speed test of package/advisor/claude-code-mcp runs through it."
     }
   },
+  "package/audio-decode/core-rust": {
+    "test-still-to-be-written": "a decoder both music players play through; its speed test is still to be written."
+  },
   "package/browser-selector/shared-by-client-and-server": {
     "covered-by": {
       "package": "package/browser-selector/desktop-app",
