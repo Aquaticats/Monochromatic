@@ -12,7 +12,9 @@ use crate::support;
 // ```
 use git_policy_cli_container_tests::guest_execution_host_command::{
     host,
+    prepare_snapshot_folder,
     push_worktree_snapshot,
+    push_worktree_snapshot_with_shared_folder,
     recipe,
 };
 
@@ -35,11 +37,16 @@ use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorPr
 use git_policy_cli_container_tests::fuzz_options_snapshot::CRATE_ENTRIES;
 use git_policy_cli_container_tests::guest_options_backend::guest_backend_of;
 use git_policy_cli_container_tests::guest_options_backend::kind_of;
-use git_policy_cli_container_tests::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
+use git_policy_cli_container_tests::guest_options_bounds::{
+    FOLDER_MODE,
+    HOST_COMMAND_TIMEOUT_MS,
+};
 use git_policy_cli_container_tests::guest_options_guest_facts::{
     GuestFacts,
     GuestLogFolder,
 };
+use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
+use git_policy_cli_container_tests::guest_script_shared_folder::PreparedGuests;
 
 // Import JSON value and filesystem helpers.
 // Why: Fixture inputs materialize into disposable case folders.
@@ -50,6 +57,7 @@ use git_policy_cli_container_tests::guest_options_guest_facts::{
 // ```
 use serde_json::Value;
 use std::fs;
+use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,
     PathBuf,
@@ -312,4 +320,95 @@ fn host_recipe_and_snapshot_cases_match_captured_records() {
     assert!(seen_host > 0, "host cases ran");
     assert!(seen_recipe > 0, "recipe cases ran");
     assert!(seen_push > 0, "push cases ran");
+}
+
+/// The shared snapshot folder step replaces stale entries and forces owner-only mode.
+#[test]
+fn prepare_snapshot_folder_replaces_stale_entries_and_forces_owner_only_mode() {
+    let scratch: tempfile::TempDir = support::fresh_case("snapshot-folder");
+    let case_dir: &Path = scratch.path();
+    let context: PathBuf = case_dir.join("logs").join("snapshot");
+    fs::create_dir_all(context.as_path()).expect("stale snapshot folder is made");
+    fs::write(context.join("stale.txt"), "stale\n").expect("stale snapshot entry is written");
+    prepare_snapshot_folder(context.as_path()).expect("snapshot folder is prepared");
+    assert!(
+        !context.join("stale.txt").exists(),
+        "stale entry is removed"
+    );
+    let metadata = fs::metadata(context.as_path()).expect("snapshot folder exists");
+    assert_eq!(metadata.permissions().mode() & 0o777, FOLDER_MODE);
+}
+
+/// The shared push with a shared folder makes the folder between tar and push.
+#[test]
+fn push_with_shared_folder_prepares_the_folder_between_tar_and_push() {
+    let scratch: tempfile::TempDir = support::fresh_case("push-shared");
+    let case_dir: &Path = scratch.path();
+    let snapshot_dir: PathBuf = case_dir.join("logs").join("snapshot");
+    fs::create_dir_all(snapshot_dir.as_path()).expect("old snapshot folder is made");
+    fs::write(snapshot_dir.join("stale.txt"), "stale\n").expect("stale snapshot entry is written");
+    let tar_answers: Value = support::materialize(
+        &serde_json::from_str::<Value>("[{\"status\":0}]").expect("tar answer is JSON"),
+        case_dir,
+    );
+    support::write_stand_in(case_dir, "tar", &tar_answers);
+    let mvm_answers: Value = support::materialize(
+        &serde_json::from_str::<Value>("[{\"status\":0},{\"status\":0}]")
+            .expect("mvm answers are JSON"),
+        case_dir,
+    );
+    support::write_stand_in(case_dir, "mvm", &mvm_answers);
+    let package_root: PathBuf = tiny_package_root(case_dir);
+    let backend = backend_of_kind("ovh");
+    let chosen: GuestChosen = GuestChosen {
+        name: String::from("guest-a"),
+        log_dir: case_dir.join("logs").to_string_lossy().into_owned(),
+    };
+    let mut prepared: PreparedGuests = PreparedGuests::new();
+    let runner: SupervisorProgramRunner =
+        SupervisorProgramRunner::with_environment(support::environment_for(case_dir));
+    let mut active_runner = runner;
+    push_worktree_snapshot_with_shared_folder(
+        &mut active_runner,
+        &mut prepared,
+        &backend,
+        &chosen,
+        package_root.as_path(),
+    )
+    .expect("snapshot is pushed after the shared folder is prepared");
+    assert!(
+        !snapshot_dir.join("stale.txt").exists(),
+        "stale entry is removed"
+    );
+    let calls: Value = support::read_calls(case_dir);
+    let list = calls.as_array().expect("calls are a list");
+    assert_eq!(list.len(), 3, "tar, shared folder and push run");
+    assert_eq!(list[0]["program"].as_str(), Some("tar"));
+    let tar_words = list[0]["args"]
+        .as_array()
+        .expect("tar arguments are a list");
+    assert!(
+        !tar_words
+            .iter()
+            .any(|word| word.as_str() == Some("--exclude=node_modules")),
+        "the shared tar words carry no doctor-only exclusion"
+    );
+    assert_eq!(list[1]["program"].as_str(), Some("mvm"));
+    let folder_words = list[1]["args"]
+        .as_array()
+        .expect("folder arguments are a list");
+    assert!(
+        folder_words
+            .iter()
+            .any(|word| word.as_str() == Some("exec")),
+        "the shared folder is made before the push"
+    );
+    assert_eq!(list[2]["program"].as_str(), Some("mvm"));
+    let push_words = list[2]["args"]
+        .as_array()
+        .expect("push arguments are a list");
+    assert!(
+        push_words.iter().any(|word| word.as_str() == Some("push")),
+        "the archive is pushed last"
+    );
 }
