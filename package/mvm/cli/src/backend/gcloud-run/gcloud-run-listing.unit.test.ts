@@ -20,13 +20,13 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import spawn, { SubprocessError, } from 'nano-spawn';
-
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
+import spawn, { SubprocessError, } from 'nano-spawn';
+
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   CONTAINER_ROUTE_RECORD_VERSION,

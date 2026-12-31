@@ -10,6 +10,10 @@
 
 import { spawnSync, } from 'node:child_process';
 import { existsSync, } from 'node:fs';
+import {
+  describe,
+  expect,
+} from '@monochromatic-dev/test-harness-core/ts';
 import { parseSync, } from '@optique/core/parser';
 import {
   mkdir,
@@ -20,10 +24,6 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import {
-  describe,
-  expect,
-} from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import { installGuestSyncStandIn, } from '../../fixture.guest-sync-stand-in.ts';
