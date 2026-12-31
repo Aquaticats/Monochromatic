@@ -40,7 +40,7 @@ and how they are discharged:
    never of stream data.
    Table indices come from internal tables whose sizes are fixed at plan construction.
 
-### `src/dsp.rs`
+### `src/dsp_radix2_fft_simd.rs`
 
 - `Radix2Fft::run_avx`,
   `Radix2Fft::stages_avx` and `Radix2Fft::run_neon`
@@ -49,6 +49,9 @@ and how they are discharged:
   and `stw.len() == n - 2` by construction.
   Oracle tests:
   `fft_simd_matches_scalar` and `run_bitrev_matches_run`.
+
+### `src/dsp_pow2_dct4_sse.rs`
+
 - `Pow2Dct4::rotate_in_sse`,
   `Pow2Dct4::post_sse` and `Pow2Dct4::dct4_post_sse`
   are the IMDCT and QMF-synthesis DCT-IV pre-rotations and post-rotations.
@@ -107,13 +110,16 @@ The obligation is that every element is written before the length is set
 or the slice is viewed as initialised.
 Each site's `// SAFETY:` comment states why.
 
-### `src/dsp.rs`
+### `src/dsp_mdct_fft.rs`
 
 - `mdct_fast` FFT buffers `re` and `im`:
   the pre-rotation loop writes index `p` for every `p < m`.
 - `mdct_fast` output:
   `2p` covers the even indices and `L - 1 - 2p` the odd ones,
   with `L = 2M`.
+
+### `src/dsp_pow2_dct4.rs`
+
 - `Pow2Dct4::rotate_in_uninit` and its scalar body:
   `pre` and the pairs of `x` have `m` entries,
   so the loop writes all `m` elements before the `MaybeUninit` slice is viewed
