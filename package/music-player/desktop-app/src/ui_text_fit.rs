@@ -100,10 +100,10 @@ fn visible_text_boxes(
             .id()
             .map(|id| return id.to_string())
             .unwrap_or_else(|| {
-                element
+                return element
                     .type_name()
                     .map(|name| return name.to_string())
-                    .unwrap_or_default()
+                    .unwrap_or_default();
             });
         let label = element
             .accessible_label()
@@ -207,9 +207,9 @@ pub(crate) fn save_picture(
     let Some(folder) = std::env::var_os("TEXT_FIT_PICTURES_DIR") else {
         return;
     };
-    let folder = std::path::PathBuf::from(folder);
-    std::fs::create_dir_all(&folder).expect("the picture folder is made");
-    let path = folder.join(format!("{name}.ppm"));
+    let picture_folder = std::path::PathBuf::from(folder);
+    std::fs::create_dir_all(&picture_folder).expect("the picture folder is made");
+    let path = picture_folder.join(format!("{name}.ppm"));
     let mut bytes: Vec<u8> = format!("P6\n{} {}\n255\n", frame.width, frame.height).into_bytes();
     for pixel in &frame.pixels {
         bytes.push(pixel.r);
