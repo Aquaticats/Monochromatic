@@ -27,11 +27,6 @@ const SETTING = 'emptyHomeForTests';
 const TEST_FILE_ENDING = '.unit.test.ts';
 
 /**
- Beginning of the fresh folder's name under the real home's `temp/agent`.
- */
-const FRESH_FOLDER_PREFIX = 'test-';
-
-/**
  Permissions of the fresh folder and its subfolders: its owner alone reaches them.
  */
 const PRIVATE_MODE = 0o700;
@@ -116,8 +111,8 @@ export function isolateTestFileEnvironment(): void {
     mode: PRIVATE_MODE,
     recursive: true,
   },);
-  const root = fs.mkdtempSync(path.join(parent, FRESH_FOLDER_PREFIX,),);
-  const home = path.join(root, 'home',);
+  // No prefix: a socket path a test builds below its home stays under the 107-byte limit on a runner's home.
+  const root = fs.mkdtempSync(`${parent}${path.sep}`,);
   const folders = {
     cache: path.join(root, 'cache',),
     config: path.join(root, 'config',),
@@ -127,7 +122,7 @@ export function isolateTestFileEnvironment(): void {
     temp: path.join(root, 'tmp',),
   };
   for (const directory of [
-    path.join(home, 'temp', 'agent',),
+    path.join(root, 'temp', 'agent',),
     ...Object.values(folders,),
   ]) {
     fs.mkdirSync(directory, {
@@ -136,7 +131,7 @@ export function isolateTestFileEnvironment(): void {
     },);
   }
   Object.assign(env, {
-    HOME: home,
+    HOME: root,
     MONOCHROMATIC_TEST_SCRATCH: path.join(root, 'scratch',),
     TEMP: folders.temp,
     TMP: folders.temp,

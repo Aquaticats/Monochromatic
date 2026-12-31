@@ -252,7 +252,7 @@ await describe({
         expect(run.stderr,).toContain('[PASS] a.unit.test.ts: 1 test',);
         const report = reportOf(run.stdout,);
         const homeSeen = report.home as string;
-        const fresh = dirname(homeSeen,);
+        const fresh = homeSeen;
         expect(fresh.startsWith(join(home, 'temp', 'agent',),),).toBe(true,);
         expect(report.cache,).toBe(join(fresh, 'cache',),);
         expect(report.config,).toBe(join(fresh, 'config',),);
@@ -292,7 +292,7 @@ await describe({
         },);
         expect(run.status,).toBe(0,);
         const report = reportOf(run.stdout,);
-        const fresh = dirname(report.home as string,);
+        const fresh = report.home as string;
         expect(fresh.startsWith(join(home, 'temp', 'agent',),),).toBe(true,);
         expect(report.bus,).toBeNull();
         expect(existsSync(fresh,),).toBe(false,);
@@ -377,7 +377,7 @@ await describe({
         child.kill('SIGKILL',);
         await once(child, 'close',);
         const seenHome = line.slice('READY '.length,).trim();
-        const fresh = dirname(seenHome,);
+        const fresh = seenHome;
         expect(fresh.startsWith(join(home, 'temp', 'agent',),),).toBe(true,);
         expect(readdirSync(join(home, 'temp', 'agent',),),).toEqual([basename(fresh,),]);
       },
