@@ -43,7 +43,7 @@ use super::{
 /// subtract or scale by a
 /// positive factor.
 /// `spectrum_is_zero_above_the_watermark` checks the claim.
-fn touched_lines(coded: usize) -> usize {
+pub(super) fn touched_lines(coded: usize) -> usize {
     if coded == 0 {
         return 0;
     }
@@ -59,7 +59,7 @@ fn touched_lines(coded: usize) -> usize {
 /// lend it the reservoir while holding the transform state for `granule`.
 /// `Ok(true)`:
 /// every granule was silence standing in for missing main data.
-fn entropy(
+pub(super) fn entropy(
     reservoir: &mut reservoir::Reservoir,
     (spectrum, dirty): (&mut GranuleSpectrum, &mut [usize; 2]),
     header: &FrameHeader,
