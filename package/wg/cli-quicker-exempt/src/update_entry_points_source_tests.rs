@@ -27,7 +27,21 @@ const FETCHING_VERBS: &[&str] = &["install", "add", "update", "outdated"];
 /// the file system and archives already on disk,
 /// and open no connection.
 const OFFLINE_VERBS: &[&str] = &[
-    "list", "bin", "setup", "prune", "store", "cache", "allow", "forbid", "init", "doctor",
+    "list",
+    "bin",
+    "setup",
+    "prune",
+    "store",
+    "cache",
+    "allow",
+    "forbid",
+    "init",
+    "doctor",
+    "use",
+    "forget",
+    "leaves-out",
+    "catalog-specifiers",
+    "cache-folders",
 ];
 
 /// Root targets that must be found as fetching,
@@ -360,6 +374,11 @@ mod compiling_on_this_computer {
     /// under the constant the parser imports.
     pub const THE_OPTION_THAT_ALLOWS_COMPILING: &str = "compile-on-this-computer";
 }
+
+/// Compile the part of the parser that holds the verbs other programs ask,
+/// which the parser imports under this name.
+#[path = "../../../chromapm/cli/src/toolchain/verb_grammar_of_questions_other_programs_ask.rs"]
+mod verb_grammar_of_questions_other_programs_ask;
 
 /// Compile the actual parser in this repository-only control.
 #[path = "../../../chromapm/cli/src/toolchain/verb_grammar.rs"]

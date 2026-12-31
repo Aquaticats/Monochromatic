@@ -229,46 +229,6 @@ fn the_notices_script_finds_its_files_under_a_path_with_a_space() {
             fixture_desktop.join("bin/third-party-notices.ts"),
         ),
         (
-            package.join("../../third-party-notices/core/src/about-config.ts"),
-            fixture_repository.join("package/third-party-notices/core/src/about-config.ts"),
-        ),
-        (
-            package.join("../../third-party-notices/core/src/android-section.ts"),
-            fixture_repository.join("package/third-party-notices/core/src/android-section.ts"),
-        ),
-        (
-            package.join("../../third-party-notices/core/src/cargo-runner.ts"),
-            fixture_repository.join("package/third-party-notices/core/src/cargo-runner.ts"),
-        ),
-        (
-            package.join("../../third-party-notices/core/src/commands.ts"),
-            fixture_repository.join("package/third-party-notices/core/src/commands.ts"),
-        ),
-        (
-            package.join("../../third-party-notices/core/src/format.ts"),
-            fixture_repository.join("package/third-party-notices/core/src/format.ts"),
-        ),
-        (
-            package.join("../../third-party-notices/core/src/generate.ts"),
-            fixture_repository.join("package/third-party-notices/core/src/generate.ts"),
-        ),
-        (
-            package.join("../../third-party-notices/core/src/index.ts"),
-            fixture_repository.join("package/third-party-notices/core/src/index.ts"),
-        ),
-        (
-            package.join("../../third-party-notices/core/src/notice-sections.ts"),
-            fixture_repository.join("package/third-party-notices/core/src/notice-sections.ts"),
-        ),
-        (
-            package.join("../../third-party-notices/core/src/slint-license.ts"),
-            fixture_repository.join("package/third-party-notices/core/src/slint-license.ts"),
-        ),
-        (
-            package.join("../../third-party-notices/core/src/types.ts"),
-            fixture_repository.join("package/third-party-notices/core/src/types.ts"),
-        ),
-        (
             package.join("Cargo.toml"),
             fixture_desktop.join("Cargo.toml"),
         ),
@@ -302,6 +262,22 @@ fn the_notices_script_finds_its_files_under_a_path_with_a_space() {
         ),
     ] {
         copy(&from, &to);
+    }
+    // The script loads the shared notices package's sources, so all of them go along: a list of their names here failed
+    // as soon as that package got one more file.
+    let shared_sources = "third-party-notices/core/src";
+    for entry in std::fs::read_dir(package.join("../..").join(shared_sources))
+        .expect("the shared notices sources are listed")
+    {
+        let from: PathBuf = entry.expect("a listed source is readable").path();
+        let name = from.file_name().expect("a listed source has a name");
+        copy(
+            &from,
+            &fixture_repository
+                .join("package")
+                .join(shared_sources)
+                .join(name),
+        );
     }
     write_file(
         &fixture_repository.join("package.json"),
@@ -380,14 +356,22 @@ fn the_notices_script_finds_its_files_under_a_path_with_a_space() {
         "no fixture path is percent-encoded: {stderr}"
     );
     let generated = notice_result.expect("the notices are written");
-    assert!(generated.contains("src/tag_dictionary.rs"));
+    // The whole notice of each package is asked for, not single file names in it: those change when a file is split.
+    for notice in [
+        "../../audio-file-facts/core-rust/NOTICE.md",
+        "../../audio-decode/core-rust/NOTICE.md",
+    ] {
+        let text = std::fs::read_to_string(package.join(notice)).expect("the source notice");
+        assert!(
+            generated.contains(text.trim()),
+            "the entire {notice} is included"
+        );
+    }
     let mpl = std::fs::read_to_string(
         package.join("../../audio-file-facts/core-rust/LICENSES/MPL-2.0.txt"),
     )
     .expect("MPL text");
     assert!(generated.contains(mpl.trim()));
-    assert!(generated.contains("libavformat/flacdec.c"));
-    assert!(generated.contains("libavformat/oggdec.c"));
     for grant in grants {
         let text = std::fs::read_to_string(decoder_licenses.join(grant)).expect("source license");
         assert!(
