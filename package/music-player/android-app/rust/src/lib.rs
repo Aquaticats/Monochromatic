@@ -1,6 +1,6 @@
 //! Native bridge for the full-Rust engine flavor.
 //!
-//! JNI entry points plus the ported decode path (symphonia + libopus).
+//! JNI entry points plus the ported decode path (Symphonia and the shared Rust decoder).
 //!  The self-tests prove the toolchain and decoders cross-compile and run on the GrapheneOS device;
 //!  `nativeDecodeBenchmark` times native decode-to-PCM so it
 //! can be compared head to head against the Media3 MediaCodec baseline.
@@ -375,12 +375,8 @@ mod music_folder_write_jni;
 /// What:
 ///      `mod opus;` declares a LOCAL child module named `opus` (`opus.rs`),
 ///           our own Opus glue.
-///  Note:
-///  there is ALSO an external crate also named `opus` (libopus bindings);
-///  this local module shadows that name at the crate root,
-///  which is why `nativeOpusSelfTest` reaches the external one with the leading-`::` form `::opus` (see its comment).
 /// Why:
-///       Our decode path uses this local wrapper around libopus.
+///       The source handles container timestamps while the shared library decodes the audio.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -812,52 +808,10 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeOpu
     _env: EnvUnowned<'local>,
     _class: JClass<'local>,
 ) -> jint {
-    // What:     `match ::opus::Decoder::new(48_000, ::opus::Channels::Stereo) { ... }`
-    //           builds an Opus decoder and inspects the `Result` it returns. `::opus`
-    //           with a LEADING `::` means "the EXTERNAL crate named opus", not our
-    //           local `mod opus` (which shadows the bare name `opus` here). `::` is
-    //           the path separator (like `.` in TS module paths). `Decoder::new(...)`
-    //           is an associated constructor function. `48_000` is the sample rate;
-    //           the `_` in the number is just a digit separator (= 48000).
-    //           `::opus::Channels::Stereo` is an enum VARIANT (one named choice of the
-    //           `Channels` enum, here "two channels"). `Decoder::new` returns a
-    //           `Result<Decoder, Error>` (success-or-failure container); `match`
-    //           branches on which case it is.
-    // Why:      Prove the bundled C libopus links and a decoder constructs on-device.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // try {
-    //   new opus.Decoder(48000, opus.Channels.Stereo);
-    //   return 1;
-    // } catch {
-    //   return 0;
-    // }
-    // ```
-    match ::opus::Decoder::new(48_000, ::opus::Channels::Stereo) {
-        // What:     `Ok(_decoder) => 1` is the success arm of the `match`. `Ok(...)`
-        //           is the success variant of `Result`; we DESTRUCTURE the decoder out
-        //           of it into `_decoder`, whose leading `_` says "I do not use this
-        //           value, just confirm it exists". The arm's value `1` (no `;`) is
-        //           what the whole `match` evaluates to.
-        // Why:      Construction succeeded, so report success (1) to Kotlin.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // // succeeded: return 1;
-        // ```
-        Ok(_decoder) => return 1,
-        // What:     `Err(_error) => 0` is the failure arm. `Err(...)` is the failure
-        //           variant of `Result`; we destructure the error into `_error` and
-        //           ignore it (leading `_`). The arm yields `0`.
-        // Why:      Construction failed, so report failure (0) to Kotlin.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // // failed: return 0;
-        // ```
-        Err(_error) => return 0,
-    }
+    // What: Decode a fullband 20 ms CELT silence packet on the device.
+    // Why: Exercising the sample path catches more than constructing an empty decoder.
+    // In TypeScript, `return Number(opus.decodesSilence())`.
+    return jint::from(monochromatic_audio_decode::opus::decodes_silence());
 }
 
 // What:     `#[unsafe(no_mangle)]`: keep the symbol name as-is for JVM lookup.

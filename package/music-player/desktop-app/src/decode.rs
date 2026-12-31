@@ -2,8 +2,9 @@
 //!  turn an audio file on disk into interleaved `f32` PCM samples.
 //!
 //! Symphonia selects the audio track.
-//! Opus uses libopus.
-//! Other tracks use Symphonia first.
+//! The shared Rust library decodes Opus and complete FLAC packets.
+//! Symphonia handles other packets,
+//! including FLAC outside the shared decoder's input format.
 //! An installed FFmpeg can open HE-AAC after the native decoder rejects that profile.
 //! Playback and both peak measurements use this same entry point.
 
@@ -892,25 +893,47 @@ impl SymphoniaSource {
             // ```
             self.origin.get_or_insert(starts_at.max(0));
 
-            // What:     `match self.decoder.decode(&packet) { ... }`. Decode the packet;
-            //           `&packet` lends it read-only. Returns a `GenericAudioBufferRef` (an
-            //           enum over sample formats) borrowing the decoder.
-            // Why:      Turn the packet into PCM, handling skippable errors.
+            // What: the selected decoder's parameters include the FLAC STREAMINFO payload.
+            // Why: the codec id also identifies FLAC inside a container with a different extension.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // let audio; try { audio = decoder.decode(packet); } catch (e) { ... }
+            // const params = decoder.codecParams();
             // ```
-            match self.decoder.decode(&packet) {
-                // What:     `Ok(decoded) => { ... }`. `decoded` is the decoded buffer reference
-                //           (borrows the decoder).
-                // Why:      Refresh the spec and copy out interleaved f32.
+            let params = self.decoder.codec_params();
+            // What: each `let` in this condition borrows the next piece of a complete FLAC frame.
+            // Why: the shared decoder trims in whole frames. If the metadata or packet is
+            // unsupported, give the original bytes to the existing decoder exactly once.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const decoded = tryFlac(params, packet) ?? decodeWithSymphonia(packet);
+            // ```
+            let decoded_packet = if params.codec == symphonia::core::codecs::audio::well_known::CODEC_ID_FLAC
+                // Borrow the codec metadata without copying it for this packet.
+                && let Some(info) = params.extra_data.as_deref()
+                // Only use the shared path for a valid playback layout.
+                && let Ok(stream) = monochromatic_audio_decode::flac::StreamInfo::read(info)
+                // Preserve the packet for fallback and pass both gapless trims unchanged.
+                && let Ok(samples) = stream.decode_packet(
+                    &packet.data,
+                    packet.trim_start.get(),
+                    packet.trim_end.get(),
+                ) {
+                self.spec.rate = stream.sample_rate;
+                self.spec.channels = stream.channels;
+                // Already interleaved in the player's float format.
+                Ok(samples)
+            } else {
+                // What: `map` transforms only successful Symphonia buffers.
+                // Why: leave the existing skip and fatal-error handling common to both routes.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // // decoded is the decoded audio buffer
+                // const decoded = decoder.decode(packet);
+                // return decoded.copyToInterleaved();
                 // ```
-                Ok(decoded) => {
+                self.decoder.decode(&packet).map(|decoded| {
                     // What:     `let spec = decoded.spec();`. `.spec()` returns `&AudioSpec`
                     //           (0.5's `SignalSpec` was replaced by `AudioSpec`). Borrows
                     //           `decoded` read-only.
@@ -969,17 +992,14 @@ impl SymphoniaSource {
                     // decoded.copyToVecInterleaved(out);
                     // ```
                     decoded.copy_to_vec_interleaved(&mut out);
-
-                    // What:     `if out.is_empty() { continue; }`. A 0-frame packet (e.g.
-                    //           Vorbis priming) yields nothing; fetch the next packet instead
-                    //           of signalling EOF.
-                    // Why:      An empty return means EOF to callers; do not confuse a priming
-                    //           packet with end-of-stream.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // if (out.length === 0) continue;
-                    // ```
+                    // The mapped result owns the interleaved samples.
+                    return out;
+                })
+            };
+            // Both routes use the same seek position, empty-packet handling and replay cache.
+            match decoded_packet {
+                // A fully trimmed packet has no audible frames and the loop advances.
+                Ok(out) => {
                     // What:     `drop_before_the_place` cuts off the frames before the place a seek asked for.
                     //           `&mut self.place` lends the place so that it can be cleared once reached.
                     // Why:      The first sound after a seek is then the sound at the place.

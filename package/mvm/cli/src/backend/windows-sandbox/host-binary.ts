@@ -9,68 +9,12 @@ import {
   hostCommandFailureDetail,
   hostFileReadFailureDetail,
 } from '../hosts/host-command-failure-detail.ts';
-import {
-  runOnHost,
-  type HostCommandAnswer,
-} from '../hosts/ssh-command-run.ts';
+import { runHostPowerShell, } from '../hosts/host-powershell.ts';
 import {
   powerShellSingleQuoted,
   SANDBOX_READ_BINARY_MARKER,
   SANDBOX_WRITE_BINARY_MARKER,
 } from './power-shell.ts';
-
-//region Running host PowerShell
-
-/**
- Runs one PowerShell script on the host with its output captured.
-
- @param alias - SSH alias of the host
-
- @param script - PowerShell script text
-
- @param deadlineMs - milliseconds the call may take
-
- @returns status and both streams
-
- @example
- ```ts
- await runHostPowerShell({ alias: 'a-host', script: "Write-Output 'ok'", deadlineMs: 15000 });
- ```
- */
-export async function runHostPowerShell({
-  alias,
-  deadlineMs,
-  input,
-  script,
-}: {
-  readonly alias: string;
-  readonly deadlineMs: number;
-  readonly input?: string;
-  readonly script: string;
-},): Promise<HostCommandAnswer> {
-  /**
-   Script as base64 UTF-16LE, so no remote shell parses its quotes.
-   */
-  const encoded = Buffer.from(
-    script,
-    'utf16le',
-  )
-    .toString('base64',);
-  return await runOnHost({
-    alias,
-    deadlineMs,
-    ...(input === undefined ? {} : { input, }),
-    words: [
-      'powershell',
-      '-NoProfile',
-      '-NonInteractive',
-      '-EncodedCommand',
-      encoded,
-    ],
-  },);
-}
-
-//endregion Running host PowerShell
 
 //region Binary files
 

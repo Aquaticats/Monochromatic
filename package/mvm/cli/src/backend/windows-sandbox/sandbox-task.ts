@@ -15,9 +15,10 @@ import {
   removeHostFile,
   writeHostText,
 } from '../hosts/host-files.ts';
-import { runHostPowerShell, } from './host-binary.ts';
+import { runHostPowerShell, } from '../hosts/host-powershell.ts';
 import {
   hostPathJoin,
+  makerFilePath,
   powerShellSingleQuoted,
   SANDBOX_REQUEST_MARKER,
   sandboxTaskName,
@@ -27,6 +28,10 @@ import {
   type SandboxOperation,
   type TaskOutputPaths,
 } from './sandbox-operation.ts';
+import {
+  stopTask,
+  TASK_CALL_EXTRA_MS,
+} from './sandbox-task-stopping.ts';
 import { shortRandomId, } from './short-random-id.ts';
 
 //region Constants
@@ -40,16 +45,12 @@ import { shortRandomId, } from './short-random-id.ts';
 export const SANDBOX_TASK_WAIT_MS: number = 120_000;
 
 /**
- Extra time the host call gets for registration and reading files back, in
- milliseconds.
- */
-const TASK_CALL_EXTRA_MS = 30_000;
+ Milliseconds between two looks for the process of a task without a time limit.
 
-/**
- Longest the host call carrying the task wait may take, in milliseconds,
- including registration and reading files back.
+ Each look asks Windows for the scheduled task and the process, so the looks stay
+ rare beside the status file, which the wait asks for ten times a second.
  */
-const TASK_CALL_DEADLINE_MS = SANDBOX_TASK_WAIT_MS + TASK_CALL_EXTRA_MS;
+const TASK_LOOK_INTERVAL_MS = 1_000;
 
 //endregion Constants
 
@@ -77,6 +78,8 @@ export type SandboxTaskResult = {
 
  @param taskName - temporary task name, carrying an `mvm-sbx-` prefix
 
+ @param identityPath - file the task writes its process number and start time into
+
  @param scriptPath - task script on the host
 
  @param statusPath - file the task writes its program's exit status into
@@ -88,6 +91,7 @@ export type SandboxTaskResult = {
  @example
  ```ts
  registerAndWaitScript({
+   identityPath: String.raw`C:\ProgramData\mvm\sb-1\task-id.json`,
    scriptPath: String.raw`C:\ProgramData\mvm\sb-1\task.ps1`,
    statusPath: String.raw`C:\ProgramData\mvm\sb-1\status.txt`,
    taskName: 'mvm-sbx-attempt-1',
@@ -96,28 +100,63 @@ export type SandboxTaskResult = {
  ```
  */
 export function registerAndWaitScript({
+  identityPath,
   scriptPath,
   statusPath,
   taskName,
   waitMilliseconds,
 }: {
+  readonly identityPath: string;
   readonly scriptPath: string;
   readonly statusPath: string;
   readonly taskName: string;
-  readonly waitMilliseconds: number;
+  readonly waitMilliseconds?: number;
 },): string {
   /**
    Quoted task name.
    */
   const name = powerShellSingleQuoted(taskName,);
   /**
-   Quoted task script path.
-   */
-  const file = powerShellSingleQuoted(scriptPath,);
-  /**
    Quoted status file path.
    */
   const status = powerShellSingleQuoted(statusPath,);
+  /**
+   Quoted identity file path.
+   */
+  const identity = powerShellSingleQuoted(identityPath,);
+  /**
+   Wait loop lines: unbounded exec watches its process and start, bounded waits stop at the deadline.
+   */
+  const waitLines = waitMilliseconds === undefined
+    ? [
+      `  $mvmStartDeadline = (Get-Date).AddMilliseconds(${String(SANDBOX_TASK_WAIT_MS,)})`,
+      '  $mvmNextCheck = Get-Date',
+      '  while ($true) {',
+      `    if (Test-Path -LiteralPath ${status}) { break }`,
+      '    if ((Get-Date) -ge $mvmNextCheck) {',
+      `      $mvmNextCheck = (Get-Date).AddMilliseconds(${String(TASK_LOOK_INTERVAL_MS,)})`,
+      `      $mvmTask = Get-ScheduledTask -TaskName ${name} -ErrorAction SilentlyContinue`,
+      '      if ($null -eq $mvmTask) { break }',
+      '      # A file that stands but holds no process number yet is still being written.',
+      '      $mvmTaskId = $null',
+      `      if (Test-Path -LiteralPath ${identity}) { $mvmTaskId = Get-Content -LiteralPath ${identity} -Raw | ConvertFrom-Json }`,
+      '      if ($null -ne $mvmTaskId.pid) {',
+      '        $mvmProcess = Get-Process -Id $mvmTaskId.pid -ErrorAction SilentlyContinue',
+      "        if ($null -eq $mvmProcess -or $mvmProcess.StartTime.ToUniversalTime().ToString('o') -ne $mvmTaskId.startTime) { break }",
+      '      } elseif ((Get-Date) -ge $mvmStartDeadline) { break }',
+      '    }',
+      '    Start-Sleep -Milliseconds 100',
+      '  }',
+    ]
+    : [
+      `  $mvmDeadline = (Get-Date).AddMilliseconds(${String(waitMilliseconds,)})`,
+      '  while ((Get-Date) -lt $mvmDeadline) {',
+      `    if (Test-Path -LiteralPath ${status}) { break }`,
+      `    $mvmTask = Get-ScheduledTask -TaskName ${name} -ErrorAction SilentlyContinue`,
+      '    if ($null -eq $mvmTask) { break }',
+      '    Start-Sleep -Milliseconds 100',
+      '  }',
+    ];
   return [
     '$ProgressPreference = \'SilentlyContinue\'',
     `$mvmAction = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ${powerShellSingleQuoted(`-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "${scriptPath}"`,)}`,
@@ -125,16 +164,9 @@ export function registerAndWaitScript({
     'try {',
     `  Register-ScheduledTask -TaskName ${name} -Action $mvmAction -Principal $mvmPrincipal -Force | Out-Null`,
     `  Start-ScheduledTask -TaskName ${name}`,
-    `  $mvmDeadline = (Get-Date).AddMilliseconds(${String(waitMilliseconds,)})`,
-    '  while ((Get-Date) -lt $mvmDeadline) {',
-    `    if (Test-Path -LiteralPath ${status}) { break }`,
-    `    $mvmTask = Get-ScheduledTask -TaskName ${name} -ErrorAction SilentlyContinue`,
-    '    if ($null -eq $mvmTask) { break }',
-    '    Start-Sleep -Milliseconds 100',
-    '  }',
+    ...waitLines,
     '} finally {',
     `  Unregister-ScheduledTask -TaskName ${name} -Confirm:$false -ErrorAction SilentlyContinue | Out-Null`,
-    `  Remove-Item -LiteralPath ${file} -Force -ErrorAction SilentlyContinue`,
     '}',
     `if (Test-Path -LiteralPath ${status}) { Write-Output 'TASK_DONE' } else { Write-Output 'TASK_TIMEOUT' }`,
   ]
@@ -194,9 +226,32 @@ export async function runSandboxTask({
    */
   const callId = shortRandomId();
   /**
+   Milliseconds this wait may last, or undefined for an exec command.
+   */
+  const boundedWait = operation.kind === 'exec' ? undefined : waitMilliseconds;
+  /**
+   Name of the machine the attempt folder belongs to.
+   */
+  const machine = folder.slice(
+    Math.max(
+      folder.lastIndexOf('/',),
+      folder.lastIndexOf('\\',),
+    ) + 1,
+  );
+  /**
+   File the task writes its own process number and start time into.
+   */
+  const identityPath = operation.kind === 'start'
+    ? makerFilePath(folder,)
+    : hostPathJoin({
+      child: `task-${callId}.json`,
+      folder,
+    },);
+  /**
    Files this call writes inside the folder.
    */
   const paths: TaskOutputPaths = {
+    identityPath,
     statusPath: hostPathJoin({
       child: `status-${callId}.txt`,
       folder,
@@ -228,20 +283,29 @@ export async function runSandboxTask({
     },),
   },);
   /**
-   Whether the task wrote its status file before the wait ended.
+   Files this call removes when its scope ends, keeping maker.json for a start
+   so the cut-off clean-up can still find the maker.
    */
-  const state = { timedOut: true, };
+  const removedPaths = [
+    paths.statusPath,
+    paths.stderrPath,
+    paths.stdoutPath,
+    ...(operation.kind === 'start' ? [] : [paths.identityPath,]),
+    scriptPath,
+  ];
+  /**
+   Whether this call keeps its files because ending its programs failed.
+   */
+  const cleanupState = { keepTaskFiles: false, };
   /**
    Removes this call's stream and status files when this scope ends, whether
    the task answered or failed.
    */
   await using outputCleanup = {
     async [Symbol.asyncDispose](): Promise<void> {
-      await Promise.all([
-        paths.statusPath,
-        paths.stderrPath,
-        paths.stdoutPath,
-      ].map(async function removeOutput(path,) {
+      if (cleanupState.keepTaskFiles)
+        return;
+      await Promise.allSettled(removedPaths.map(async function removeOutput(path,) {
         await removeHostFile({
           alias,
           os: 'windows',
@@ -265,34 +329,72 @@ export async function runSandboxTask({
   /**
    What the host registration and wait answered.
    */
-  const registered = await runHostPowerShell({
-    alias,
-    deadlineMs: TASK_CALL_DEADLINE_MS,
-    script: [
-      `${SANDBOX_REQUEST_MARKER}${payload}`,
-      registerAndWaitScript({
-        scriptPath,
-        statusPath: paths.statusPath,
-        taskName,
-        waitMilliseconds,
-      },),
-    ]
-      .join('\n',),
-  },);
-  if (registered.status !== 0) {
-    throw new Error(`running the ${operation.kind} task on host ${alias} failed with status ${String(registered.status,)}: ${registered.stderr
-      .trim()}`,);
-  }
-  state.timedOut = registered.stdout
+  const registered = await (async function registerAndWait(): Promise<Awaited<ReturnType<typeof runHostPowerShell>>> {
+    try {
+      /**
+       What the host registration and wait answered.
+       */
+      const answer = await runHostPowerShell({
+        alias,
+        ...(boundedWait === undefined ? {} : { deadlineMs: boundedWait + TASK_CALL_EXTRA_MS, }),
+        script: [
+          `${SANDBOX_REQUEST_MARKER}${payload}`,
+          registerAndWaitScript({
+            identityPath,
+            scriptPath,
+            statusPath: paths.statusPath,
+            taskName,
+            ...(boundedWait === undefined ? {} : { waitMilliseconds: boundedWait, }),
+          },),
+        ]
+          .join('\n',),
+      },);
+      if (answer.status !== 0) {
+        throw new Error(`running the ${operation.kind} task on host ${alias} failed with status ${String(answer.status,)}: ${answer.stderr
+          .trim()}`,);
+      }
+      return answer;
+    }
+    catch (error: unknown) {
+      if (operation.kind !== 'start') {
+        /**
+         Whether stopping the failed task ended its programs.
+         */
+        const stopped = await stopTask({
+          alias,
+          identityPath,
+        },);
+        if (!stopped)
+          cleanupState.keepTaskFiles = true;
+      }
+      throw error;
+    }
+  })();
+  /**
+   Whether the host wait ended before the task wrote its status.
+   */
+  const timedOut = registered.stdout
     .includes('TASK_TIMEOUT',);
   /**
    Status file content.
    */
-  const statusText = (await readHostText({
+  const statusText = timedOut ? '' : (await readHostText({
     alias,
     os: 'windows',
     path: paths.statusPath,
   },)).trim();
+  if (timedOut || (statusText === '')) {
+    /**
+     Whether stopping the task ended its programs.
+     */
+    const stopped = await stopTask({
+      alias,
+      identityPath,
+    },);
+    if (!stopped)
+      cleanupState.keepTaskFiles = true;
+    throw new Error(`the wait for the ${operation.kind} task of Windows Sandbox ${machine} on host ${alias} ended without an exit status (timed out, or the sandbox is gone)`,);
+  }
   /**
    Standard error bytes the task wrote.
    */
@@ -310,12 +412,12 @@ export async function runSandboxTask({
     path: paths.stdoutPath,
   },);
   return {
-    ...(statusText === '' ? {} : { status: Number(statusText,), }),
+    status: Number(statusText,),
     stderr: stderrBytes.toString('utf8',),
     stderrBytes,
     stdout: stdoutBytes.toString('utf8',),
     stdoutBytes,
-    timedOut: state.timedOut,
+    timedOut: false,
   };
 }
 

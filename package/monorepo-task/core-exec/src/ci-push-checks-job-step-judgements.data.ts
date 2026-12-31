@@ -76,8 +76,28 @@ export const JOB_STEP_JUDGEMENTS: readonly JobStepJudgement[] = [
   },
   {
     job: 'closure-rust',
+    step: 'Name the versions the closure rule\'s tools are built from',
+    counts: true,
+  },
+  {
+    job: 'closure-rust',
+    step: 'Restore the closure rule\'s tools',
+    counts: true,
+  },
+  {
+    job: 'closure-rust',
+    step: 'Say that this job builds the closure rule\'s tools itself',
+    counts: false,
+  },
+  {
+    job: 'closure-rust',
     step: 'Check the selected Rust packages with the closure rule',
     counts: true,
+  },
+  {
+    job: 'closure-rust',
+    step: 'Save the closure rule\'s tools',
+    counts: false,
   },
   {
     job: 'closure-rust',

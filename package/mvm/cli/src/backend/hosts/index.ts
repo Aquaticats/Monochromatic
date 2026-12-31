@@ -31,6 +31,7 @@ export {
   type HostAddressPlan,
   type HostReach,
 } from './host-address-that-answers.ts';
+export { hostPowerShellCall, } from './host-powershell.ts';
 export {
   HOST_CONNECTION_IDLE_ENV,
   HOST_CONNECTION_PROBE_ENV,
