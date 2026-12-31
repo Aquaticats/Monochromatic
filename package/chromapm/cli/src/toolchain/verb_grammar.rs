@@ -71,6 +71,7 @@ pub fn build_command() -> Command {
         .subcommand(bin_command())
         .subcommand(init_command())
         .subcommand(doctor_command())
+        .subcommand(catalog_specifiers_command())
         .subcommand(allow_command())
         .subcommand(forbid_command())
         .subcommand(forget_command())
@@ -320,6 +321,41 @@ fn doctor_command() -> Command {
 }
 
 /// What:
+/// What:
+/// The `catalog-specifiers` verb:
+/// judges manifest bytes from standard input against the workspace bytes the caller sends,
+/// and prints one JSON finding per line.
+/// Why:
+/// The Git wrapper judges a commit snapshot rather than the folder's files,
+/// so the folder is named here and all content comes on standard input;
+/// chromapm reads pnpm-workspace.yaml and its catalog,
+/// and the wrapper keeps none of that format.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function catalogSpecifiersCommand(): Command {
+///   return new Command('catalog-specifiers').requiredOption('--folder <FOLDER>').argument('[MANIFEST...]');
+/// }
+/// ```
+fn catalog_specifiers_command() -> Command {
+    return Command::new("catalog-specifiers")
+        .about("Check package.json dependency specifiers against the workspace catalog from bytes on standard input (read-only, offline)")
+        .arg(
+            Arg::new("folder")
+                .long("folder")
+                .required(true)
+                .value_name("FOLDER")
+                .help("The workspace root the manifest paths are relative to; none of its files are read"),
+        )
+        .arg(
+            Arg::new("manifest")
+                .value_name("MANIFEST")
+                .num_args(0..)
+                .value_parser(clap::builder::ValueParser::os_string())
+                .help("A candidate path to judge, in the order standard input gives its bytes: one workspace presence byte (0 absent, 1 followed by a big-endian u64 length and bytes), then for each manifest a big-endian u64 length and its bytes. Each finding prints as one JSON line with kind, path, pathBytes, section, name, specifier, detail, catalog, overridden and message"),
+        );
+}
+
 /// The `allow` verb:
 /// shows a checkout's folders and asks before recording that this computer allows the list,
 /// with `--yes` for scripts.

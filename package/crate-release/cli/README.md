@@ -343,6 +343,7 @@ and both matter to whoever waits for it:
   and a run that is red because they failed still counts as published.
   A rehearsal starts both Git wrapper checks beside its release too,
   in the same run,
+  unless its `build-and-test-only` input is set,
   and its wait follows them and names each one's state;
   a check whose job was skipped is named as not run.
   Such a run is red on GitHub because a check job failed,
@@ -501,6 +502,9 @@ merges the bump into a throwaway branch `release/dry-run-target-<crate>-<to>`,
 and deletes both branches.
 A rehearsal that fails keeps the trial branch for its failed jobs to be run again;
 the next dry run of the version makes it anew.
+`--build-and-test-only` with `--dry-run` starts only the archive builds and crate tests,
+without the ZFS suite or the release check;
+a real release refuses the word and keeps both checks.
 `--ref <branch>` starts the workflows of that branch,
 to prove changed release steps before they are merged.
 
@@ -1247,7 +1251,7 @@ for the same list with defaults.
 ## Dispatch command
 
 ```bash
-node bin/dispatch-release.ts --crate <name> [--commit <sha>] [--dry-run [--ref <branch>]] [--repo <owner/name>] <from> <to> <note>
+node bin/dispatch-release.ts --crate <name> [--commit <sha>] [--dry-run [--ref <branch>] [--build-and-test-only]] [--repo <owner/name>] <from> <to> <note>
 ```
 
 The command refuses what the workflow would refuse,
@@ -1440,6 +1444,8 @@ The command
     By default a rehearsal wait follows both checks to their end and is red when one is red or not run;
     `--no-wait-for-checks` ends it at the deciding jobs instead,
     as a real release wait ends by default.
+    `--build-and-test-only` with `--dry-run` expects no checks and does not wait for them,
+    as a rehearsal started with that word starts neither.
     `--dry-run` names the run as a rehearsal when its branch does not.
     While a deciding job is still building the wait keeps going,
     with a line per look naming the jobs it is still running,
@@ -1529,7 +1535,8 @@ Its publish check options (`--workflow`,
 `--max-time`) are those of the wait command,
 `--wait-for-checks` makes it wait for the long checks beside the release as well,
 and `--no-wait-for-checks` leaves a rehearsal wait at the deciding jobs
-while `--dry-run` names the run as a rehearsal.
+while `--dry-run` names the run as a rehearsal
+and `--build-and-test-only` expects no Git wrapper checks.
 
 ## Push command
 

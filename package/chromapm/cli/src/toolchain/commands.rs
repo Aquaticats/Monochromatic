@@ -36,6 +36,8 @@ pub use super::verb_grammar::build_command;
 mod the_allow_and_forbid_verbs;
 /// The `bin` verb.
 mod the_bin_verb;
+/// The `catalog-specifiers` verb.
+mod the_catalog_specifiers_verb;
 /// The `doctor` verb.
 mod the_doctor_verb;
 /// The `forget` verb.
@@ -68,6 +70,8 @@ use self::the_allow_and_forbid_verbs::{
 };
 /// Imports the `bin` verb.
 use self::the_bin_verb::bin_verb;
+/// Imports the `catalog-specifiers` verb.
+use self::the_catalog_specifiers_verb::catalog_specifiers_verb;
 /// Imports the `doctor` verb.
 use self::the_doctor_verb::doctor_verb;
 /// Imports the `forget` verb.
@@ -134,6 +138,9 @@ pub fn dispatch(
     }
     if name == "init" {
         return Some(init_verb(matches, &env));
+    }
+    if name == "catalog-specifiers" {
+        return Some(catalog_specifiers_verb(matches));
     }
     if name == "leaves-out" {
         return Some(leaves_out_verb(matches));
