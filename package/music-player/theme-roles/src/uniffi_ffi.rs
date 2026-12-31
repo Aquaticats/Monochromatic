@@ -37,6 +37,31 @@ use crate::oklch::Srgb8;
 use crate::ThemePalette;
 
 /// What:
+///     `pub fn contrast_ratio(first: Srgb8, second: Srgb8) -> f64` exposes the shared WCAG contrast check to Kotlin.
+///     `f64` is the 64-bit float,
+///     TypeScript's `number`.
+/// Why:
+///     Android's theme tests keep checking the focus ring and text pairs with the same contrast definition the
+///     derivation uses,
+///     without keeping a Kotlin copy of the color math.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function contrastRatio(first: Srgb8, second: Srgb8): number { return contrastRatioImpl(first, second); }
+/// ```
+#[uniffi::export]
+pub fn contrast_ratio(first: Srgb8, second: Srgb8) -> f64 {
+    // What:     `crate::oklch::contrast_ratio(first, second)` computes the WCAG ratio from the shared math.
+    // Why:      The check stays in one crate so Android's tests and the derivation agree exactly.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return contrastRatioImpl(first, second);
+    // ```
+    return crate::oklch::contrast_ratio(first, second);
+}
+
+/// What:
 ///     `pub fn derive_roles(root: Option<Srgb8>) -> ThemePalette` exposes the shared derivation to Kotlin.
 ///     `Option<Srgb8>` is Rust's "value or nothing",
 ///     like `T | undefined`,
