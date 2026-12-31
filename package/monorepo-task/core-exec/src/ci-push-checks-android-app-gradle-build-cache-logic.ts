@@ -219,7 +219,11 @@ export function gradleBuildCacheKeyOf({
   readonly arch: string;
   readonly fileNames: readonly string[];
 },): string {
-  if ([family, os, arch,].includes('',)) {
+  if (
+    (family === '')
+      || (os === '')
+      || (arch === '')
+  ) {
     throw new Error('The cache family, the runner system and the architecture are all needed in the Gradle build cache key.',);
   }
   return `${family}-${os}-${arch}-${gradleBuildCacheDigestOf({ fileNames, },)}`;

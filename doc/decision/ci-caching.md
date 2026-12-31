@@ -143,7 +143,7 @@ Without `--release` it takes less than half of that when the cache cannot help,
 and the Kotlin files are the same.
 The entry is 4.5 MB.
 
-Its key is `<family>-<runner.os>-<runner.arch>-<digest>`,
+The key of such an entry is `<family>-<runner.os>-<runner.arch>-<digest>`,
 where `<digest>` is the SHA-256 of the sorted names of the files in `caches/build-cache-1` after the build.
 Gradle names each entry by the content of its inputs:
 every file of the seven crates `cargo metadata` finds,
