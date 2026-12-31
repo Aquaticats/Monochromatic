@@ -718,6 +718,41 @@ fn a_lent_song_is_offered_neither_the_trash_nor_the_file_manager_by_the_menu_and
     );
 }
 
+/// A song of a folder chosen in the dialog lies deeper under the document portal than a lent song,
+/// so the menu and its keys offer the trash for it.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_chosen_folders_song_still_offers_the_trash() {
+    let Some(runtime) = std::env::var_os("XDG_RUNTIME_DIR") else {
+        println!("no runtime folder here, so no chosen folder can be lent");
+        return;
+    };
+    let song: PathBuf = PathBuf::from(runtime)
+        .join("doc/1a2b3c4d/Chosen Tunes/01 Morning.flac");
+    let (app, _host) = crate::ui_test_support::fresh_window_at(850.0, 900.0);
+    crate::ui_screen::apply_update(&app, &Update::Library(vec![song.clone()].into()));
+    crate::ui_screen::apply_update(&app, &Update::Queue(vec!["01 Morning.flac".to_string()].into()));
+    crate::ui_test_support::settle();
+    app.invoke_menu_request(0);
+    crate::ui_test_support::settle();
+    let trash_label: &str = music_player::system_trash_name::move_to_trash_label(
+        music_player::system_trash_name::THIS_SYSTEM,
+    );
+    let labels: Vec<String> = app
+        .get_menu_items()
+        .iter()
+        .map(|item| return item.label.to_string())
+        .collect();
+    assert!(
+        labels.iter().any(|label| return label == trash_label),
+        "a chosen folder's song offers the trash: {labels:?}"
+    );
+    assert!(
+        crate::ui_menu::actions_offered_for(&song).contains(&TrackMenuAction::MoveToTrash),
+        "the Delete chord asks the same list"
+    );
+}
+
 #[test]
 fn a_song_whose_folder_answer_is_no_has_no_trash_row() {
     let folder: PathBuf = PathBuf::from("/music/nowhere/a-folder");
