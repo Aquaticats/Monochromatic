@@ -8,6 +8,7 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 /// The point several threads of a control must all reach,
 /// which gives up after its own patience instead of waiting
@@ -855,6 +856,17 @@ fn an_interrupted_main_checkout_copy_is_resumed_from_its_stage() {
         source.join("node_modules/dep"),
     )
     .expect("link");
+    let bin: PathBuf = source.join(".cache/chromapm-bin");
+    std::fs::create_dir_all(bin.as_path()).expect("stand-in folder");
+    std::fs::write(
+        bin.join("answer"),
+        b".pnpm-store\0target/debug/incremental\0".as_slice(),
+    )
+    .expect("stand-in answer");
+    executable(
+        bin.join("chromapm").as_path(),
+        b"#!/bin/sh\nif [ \"$1\" = \"leaves-out\" ]; then exec cat \"$(dirname \"$0\")/answer\"; fi\nexit 1\n",
+    );
     let common: PathBuf = std::fs::canonicalize(source.join(".git")).expect("common");
     let snapshot: StagedSnapshot = stage_ignored_snapshot(
         &git_context(),

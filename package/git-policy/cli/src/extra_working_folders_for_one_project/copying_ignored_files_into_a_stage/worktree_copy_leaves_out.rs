@@ -265,12 +265,18 @@ pub(crate) fn package_leave_outs(
         }
     };
     if output.status.success() {
-        let paths: BTreeSet<Vec<u8>> = kept_answer_paths(output.stdout.as_slice(), tracked_paths);
+        let (paths, dropped): (BTreeSet<Vec<u8>>, Option<String>) =
+            kept_answer_paths(output.stdout.as_slice(), tracked_paths);
+        let notice: Option<String> = dropped.map(|path| {
+            return format!(
+                "chromapm leaves-out named {path}, which is tracked or leaves the folder; it is not left out"
+            );
+        });
         return (
             PackageLeaveOuts {
                 paths,
             },
-            None,
+            notice,
         );
     }
     if output.status.code() == Some(2) {
@@ -396,24 +402,53 @@ pub(crate) fn package_leave_outs_in_thread_silently(
 fn kept_answer_paths(
     answer: &[u8],
     tracked_paths: &[Vec<u8>],
-) -> BTreeSet<Vec<u8>> {
+) -> (BTreeSet<Vec<u8>>, Option<String>) {
     let mut kept: BTreeSet<Vec<u8>> = BTreeSet::new();
+    let mut dropped: Option<String> = None;
     for part in answer.split(|byte| return *byte == 0) {
         if part.is_empty() {
             continue;
         }
-        if assert_safe_repository_path(part).is_err() {
-            continue;
-        }
-        let holds_tracked: bool = tracked_paths
-            .iter()
-            .any(|tracked| return repository_path_within(tracked.as_slice(), part));
-        if holds_tracked {
+        let safe: bool = assert_safe_repository_path(part).is_ok();
+        let holds_tracked: bool = safe && path_holds_tracked(part, tracked_paths);
+        if !safe || holds_tracked {
+            if dropped.is_none() {
+                dropped = Some(String::from_utf8_lossy(part).into_owned());
+            }
             continue;
         }
         kept.insert(part.to_vec());
     }
-    return kept;
+    return (kept, dropped);
+}
+
+/// What:
+///  Whether one answered path is tracked or holds a tracked path below it.
+/// Why:
+///  Both lists are sorted,
+///  so two binary searches decide this without growing with the product of their sizes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const holds = tracked.includes(path) || tracked.some((one) => one.startsWith(path + "/"));
+/// ```
+fn path_holds_tracked(
+    path: &[u8],
+    tracked_paths: &[Vec<u8>],
+) -> bool {
+    if tracked_paths
+        .binary_search_by(|entry| return entry.as_slice().cmp(path))
+        .is_ok()
+    {
+        return true;
+    }
+    let mut prefix: Vec<u8> = path.to_vec();
+    prefix.push(b'/');
+    let at: usize =
+        tracked_paths.partition_point(|entry| return entry.as_slice() < prefix.as_slice());
+    return tracked_paths
+        .get(at)
+        .is_some_and(|entry| return entry.starts_with(prefix.as_slice()));
 }
 
 /// What:

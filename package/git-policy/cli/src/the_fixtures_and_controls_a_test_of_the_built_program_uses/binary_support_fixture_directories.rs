@@ -22,6 +22,7 @@
 //! const fixture = await mkdtemp(...); await symlink(wrapper, join(fixture, "bin/git"));
 //! ```
 
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::forbid_core_dumps;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::made_fixture_folder;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::remove_the_fixture;
@@ -267,6 +268,13 @@ pub fn fixture_in(
     let wrapper: PathBuf = root.join("wrapper/monochromatic-git-policy-cli");
     link_built_wrapper(Path::new(built_wrapper()), wrapper.as_path(), store_root);
     std::os::unix::fs::symlink(&wrapper, root.join("bin/git")).expect("git-named link");
+    let answer: PathBuf = root.join("chromapm-leaves-out-answer");
+    std::fs::write(answer.as_path(), b"").expect("empty leaves-out answer");
+    let script: String = format!(
+        "#!/bin/sh\nif [ \"$1\" = \"leaves-out\" ]; then exec cat '{}'; fi\nexit 1\n",
+        answer.display()
+    );
+    executable(root.join("bin/chromapm").as_path(), script.as_bytes());
     return Fixture {
         root,
         wrapper,
@@ -277,6 +285,31 @@ pub fn fixture_in(
             crate::support_socket_folders::SocketFolders::default(),
         ),
     };
+}
+
+/// What:
+///  Record the answer the fixture's stand-in chromapm prints for `leaves-out`.
+/// Why:
+///  A test about the wrapper leaving out what chromapm names writes the paths its stand-in gives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFile(join(fixture.root, 'chromapm-leaves-out-answer'), paths.join('\0') + '\0');
+/// ```
+pub fn record_chromapm_leaves_out(
+    fixture: &Fixture,
+    paths: &[&str],
+) {
+    let mut bytes: Vec<u8> = Vec::new();
+    for path in paths {
+        bytes.extend_from_slice(path.as_bytes());
+        bytes.push(0);
+    }
+    std::fs::write(
+        fixture.root.join("chromapm-leaves-out-answer"),
+        bytes.as_slice(),
+    )
+    .expect("recorded leaves-out answer");
 }
 
 /// Remove only the fixture directory a control created,

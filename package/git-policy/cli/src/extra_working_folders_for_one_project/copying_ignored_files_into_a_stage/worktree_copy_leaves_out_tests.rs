@@ -62,6 +62,60 @@ fn prints_recorded(
     return (root, bin, answer, notice);
 }
 
+/// A stand-in and one explicit tracked list.
+fn fixture_with_answer(
+    name: &str,
+    recorded: &[u8],
+    tracked: &[Vec<u8>],
+) -> (PathBuf, PathBuf, PackageLeaveOuts, Option<String>) {
+    let (root, bin) = fixture_with_stand_in(
+        name,
+        "#!/bin/sh\nexec cat \"$(dirname \"$0\")/../recorded-answer\"\n",
+        recorded,
+    );
+    let source: PathBuf = root.join("source");
+    let start: Result<PathBuf, String> = Ok(root.clone());
+    let (answer, notice): (PackageLeaveOuts, Option<String>) =
+        package_leave_outs(source.as_path(), tracked, Some(bin.as_os_str()), &start);
+    return (root, bin, answer, notice);
+}
+
+/// What:
+///  A tracked neighbour sorting just after a path is still found by the prefix search.
+/// Why:
+///  `a/b-c` sorts between `a/b` and `a/b/x`,
+///  so only the first entry at or after `path/` answers this.
+#[test]
+fn a_tracked_neighbour_sorting_between_does_not_hide_a_tracked_child() {
+    let (root, _bin, answer, notice): (PathBuf, PathBuf, PackageLeaveOuts, Option<String>) =
+        fixture_with_answer(
+            "leaves-out-neighbour",
+            b"a/b\0a/b-c\0",
+            &[b"a/b-c".to_vec(), b"a/b/x".to_vec()],
+        );
+    assert!(!answer.skips(b"a/b"));
+    assert!(answer.skips(b"a/b-c"));
+    let line: String = notice.expect("one line names the first dropped path");
+    assert!(!line.contains('\n'), "{line}");
+    assert!(line.contains("a/b"), "{line}");
+    remove(root.as_path());
+}
+
+/// What:
+///  A path that leaves the folder is dropped and the one line names it.
+/// Why:
+///  The answer from a wrong chromapm is not trusted and the person reads what it named.
+#[test]
+fn a_path_out_of_the_folder_is_dropped_and_named() {
+    let (root, _bin, answer, notice): (PathBuf, PathBuf, PackageLeaveOuts, Option<String>) =
+        prints_recorded("leaves-out-outside", b"../outside\0");
+    assert!(!answer.skips(b"../outside"));
+    let line: String = notice.expect("one line names the dropped path");
+    assert!(!line.contains('\n'), "{line}");
+    assert!(line.contains("../outside"), "{line}");
+    remove(root.as_path());
+}
+
 /// What:
 ///  A recorded answer names package paths and the wrapper drops one holding a tracked file and one leaving the folder.
 /// Why:
@@ -72,7 +126,9 @@ fn a_recorded_answer_leaves_out_only_untracked_paths_in_the_folder() {
         b"package-state/store\0build-state/out\0tracked/inside\0../outside\0/absolute\0";
     let (root, _bin, answer, notice): (PathBuf, PathBuf, PackageLeaveOuts, Option<String>) =
         prints_recorded("leaves-out-answer", recorded);
-    assert!(notice.is_none(), "{notice:?}");
+    let line: String = notice.expect("one line names the first dropped path");
+    assert!(!line.contains('\n'), "{line}");
+    assert!(line.contains("tracked/inside"), "{line}");
     assert!(
         answer.skips(b"package-state/store"),
         "package state is named"
