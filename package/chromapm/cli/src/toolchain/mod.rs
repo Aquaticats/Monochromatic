@@ -47,6 +47,9 @@ pub mod commands;
 /// re-exported by `commands`.
 mod verb_grammar;
 
+/// The declared grammar of the verbs that answer a question another program asks.
+mod verb_grammar_of_questions_other_programs_ask;
+
 /// The bundle of seams every provider,
 /// observer and resolver receives.
 pub mod context;
