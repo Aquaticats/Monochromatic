@@ -33,7 +33,10 @@ This part is Claude's choice.
 
 1.  GitHub builds the program from `main` and runs the tests of a release,
     as a rehearsal that publishes nothing:
-    `pants --no-pantsd run //package/git-policy/cli:native.release -- --dry-run --ref main <from> <to> '<note>'`.
+    `pants --no-pantsd run //package/git-policy/cli:native.release -- --dry-run --build-and-test-only --ref main <from> <to> '<note>'`.
+    The word `--build-and-test-only` leaves out the ZFS suite and the release check,
+    which take about twenty machines and would make the check of `main` wait.
+    Omit the word when the ZFS suite or the release check has not run for what is new since the last installed version.
     The run keeps the built archive for a day.
 2.  The program goes into a folder of its own.
 3.  In the folder chromapm keeps for the locked version,
