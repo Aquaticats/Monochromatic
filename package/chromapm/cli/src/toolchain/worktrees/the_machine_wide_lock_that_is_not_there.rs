@@ -10,9 +10,7 @@
 //! nobody ever ran `chromapm install --global`,
 //! a person removed the lock,
 //! and the folder above it is a mount point whose file system is not mounted.
-//! A worktree's lock needs none of this:
-//! `git worktree list` reports whether the entry is locked and whether the directory is there,
-//! and the three states of a worktree's slot are decided from the slot itself.
+//! A folder's lock is judged by the folder record's evidence instead.
 //! The machine-wide lock has no such witness,
 //! so the rule here asks the three facts that can tell the states apart:
 //! what is mounted at the folder above the lock now,

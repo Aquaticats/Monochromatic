@@ -18,7 +18,7 @@
 //! each test is a file of its own beside it:
 //! every link moving before the copy goes (`every_link_moves_and_the_old_copy_goes`),
 //! the two `--lockfile-only` modes touching nothing (`lockfile_only_touches_no_link`),
-//! a tree git cannot list keeping the copy (`a_tree_git_cannot_list_keeps_the_copy`),
+//! an unreadable record entry keeping the copy (`a_record_entry_that_cannot_be_read_keeps_the_copy`),
 //! a machine-wide run naming the machine's lock and keeping a copy its record outranks
 //! (`a_machine_wide_run_names_the_machines_lock_and_keeps_the_copy`),
 //! a machine-wide run moving the link when the record does not outrank it
@@ -142,14 +142,13 @@ impl Fixture {
                 &fixture.work_two().to_string_lossy(),
             ],
         );
-        fs::write(fixture.work().join("chromapm.plan.jsonc"), PLAN).expect("write the plan");
         let parsed =
             parse_lock(ScopeKind::Repo, UNSIGNED_LOCK, "lock").expect("the fixture lock parses");
-        fs::write(
-            fixture.work().join("chromapm.lock.json"),
-            render_lock(&parsed.lock),
-        )
-        .expect("write the signed lock");
+        let signed: String = render_lock(&parsed.lock);
+        for checkout in [fixture.work(), fixture.work_two()] {
+            fs::write(checkout.join("chromapm.plan.jsonc"), PLAN).expect("write the plan");
+            fs::write(checkout.join("chromapm.lock.json"), &signed).expect("write the signed lock");
+        }
 
         write_script(&fixture.old_copy(), "echo old");
         let managed_version = fixture.managed_root().join("0.4.5");
@@ -164,7 +163,29 @@ impl Fixture {
         .expect("write cargo's record for the managed copy");
         symlink("0.4.5", fixture.managed_root().join("current"))
             .expect("point current at the managed copy");
+        fixture.record_checkout(&fixture.work_two());
         return fixture;
+    }
+
+    /// Records `scope` as a folder chromapm installed for,
+    /// the way an install there does.
+    /// Why:
+    /// The old-copy cleanup searches the `.cache/*-bin` directories of every recorded folder,
+    /// so a second checkout's link is seen only after that checkout has an entry.
+    fn record_checkout(
+        &self,
+        scope: &Path,
+    ) {
+        let list: PathBuf = scope.join(".chromapm").join("environment.list");
+        fs::create_dir_all(list.parent().expect("a parent")).expect("make the list's folder");
+        fs::write(&list, "").expect("write an empty list");
+        let allowed: Output = self.run_in(scope, &["allow", "--yes"]);
+        assert!(
+            allowed.status.success(),
+            "allow records {scope:?}: {}{}",
+            text(&allowed.stdout),
+            text(&allowed.stderr)
+        );
     }
 
     /// The disposable home.
@@ -644,9 +665,9 @@ mod every_link_moves_and_the_old_copy_goes;
 #[path = "old_copies/lockfile_only_touches_no_link.rs"]
 mod lockfile_only_touches_no_link;
 
-/// The run that shows a tree git cannot list keeps the old copy and says why.
-#[path = "old_copies/a_tree_git_cannot_list_keeps_the_copy.rs"]
-mod a_tree_git_cannot_list_keeps_the_copy;
+/// The run that shows an unreadable folder record entry keeps the old copy and says why.
+#[path = "old_copies/a_record_entry_that_cannot_be_read_keeps_the_copy.rs"]
+mod a_record_entry_that_cannot_be_read_keeps_the_copy;
 
 /// The machine-wide run that keeps a copy its record says is newer,
 /// naming the machine's own lock and command.

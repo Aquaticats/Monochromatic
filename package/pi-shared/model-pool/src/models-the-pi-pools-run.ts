@@ -83,8 +83,20 @@ export const NEURALWATT_DEEPSEEK_FLEX_MODEL: PooledModel = {
 };
 
 /**
- Muse Ember 1.1 through Vercel AI Gateway, which both virtual selections ask after every plan member refuses,
- whatever the refusal was.
+ Muse Ember 1.1 through OpenRouter, asked after every plan member and just before Vercel's route to the same model.
+
+ The owner's words on 2026-12-31: "Add openrouter muse ember 1.1 to our pool.", and later that day: "Put openrouter
+ just before vercel in the pool, because openrouter's credits are expiring on 23rd and 25th." Its window and prices
+ come from Pi's catalog at run time, not from here.
+ */
+export const OPENROUTER_EMBER_MODEL: PooledModel = {
+  provider: 'openrouter',
+  id: 'meta/muse-ember-1.1',
+};
+
+/**
+ Muse Ember 1.1 through Vercel AI Gateway, the last member, which both virtual selections ask after every other one
+ refuses, whatever the refusal was.
 
  The owner's words on 2026-12-19: "Still wrong. I meant put Ember as the last member in the pool so we never
  run out of concurrency." Vercel is the route because two trial runs through it met no rate limit where the
@@ -92,18 +104,6 @@ export const NEURALWATT_DEEPSEEK_FLEX_MODEL: PooledModel = {
  */
 export const VERCEL_AI_GATEWAY_EMBER_MODEL: PooledModel = {
   provider: 'vercel-ai-gateway',
-  id: 'meta/muse-ember-1.1',
-};
-
-/**
- Muse Ember 1.1 through OpenRouter, asked after every other member, Vercel's route to the same model included.
-
- The owner's words on 2026-12-31: "Add openrouter muse ember 1.1 to our pool." It stands at the end because the
- owner put Ember there on 2026-12-19, and after Vercel because Vercel's route has trial runs behind it. Its window
- and prices come from Pi's catalog at run time, not from here.
- */
-export const OPENROUTER_EMBER_MODEL: PooledModel = {
-  provider: 'openrouter',
   id: 'meta/muse-ember-1.1',
 };
 
@@ -131,8 +131,8 @@ export const WRITER_AND_REVIEWER_MODELS: readonly [
   SYNTHETIC_DEEPSEEK_MODEL,
   OPENCODE_GO_DEEPSEEK_MODEL,
   NEURALWATT_DEEPSEEK_FLEX_MODEL,
-  VERCEL_AI_GATEWAY_EMBER_MODEL,
   OPENROUTER_EMBER_MODEL,
+  VERCEL_AI_GATEWAY_EMBER_MODEL,
 ];
 
 //endregion The models the virtual writer and reviewer ask
