@@ -38,7 +38,6 @@ component TextSizeRow inherits Rectangle {
     property <bool> stacked: self.width < root.stack-below;
     // Width the two buttons and the number cell take at 100 percent; the label keeps the rest of the line.
     property <length> controls-width: 2 * Theme.touch-target + 60px;
-    min-height: 72px;
     height: max(72px, row-content.preferred-height);
     // Puts the keyboard on the first number one frame after the page is created and laid out: a stop focused while the
     // page is still being built loses the keyboard focus, so the timer waits one frame, as the list panes do.
@@ -371,7 +370,6 @@ export component TextSizePage inherits Rectangle {
                         alignment: start;
                         // The reset row's button already speaks its title and line.
                         reset-title := Text {
-                            width: parent.width;
                             min-height: Theme.body-large-line;
                             text: "Reset text sizes";
                             accessible-role: none;
@@ -380,7 +378,6 @@ export component TextSizePage inherits Rectangle {
                             overflow: elide;
                         }
                         Text {
-                            width: parent.width;
                             min-height: Theme.body-medium-line;
                             text: root.text-sizes-default ? "All four are at their default sizes" : "Put all four back to their default sizes";
                             accessible-role: none;

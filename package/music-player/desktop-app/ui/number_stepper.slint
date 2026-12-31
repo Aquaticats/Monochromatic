@@ -176,7 +176,6 @@ export component NumberStepper inherits Rectangle {
     property <length> pair-x: max(0px, (root.cell-width - root.pair-width) / 2);
 
     width: Theme.touch-target + root.cell-width + Theme.touch-target;
-    min-height: root.control-height;
     height: root.control-height;
 
     // True when every character of `text` is an ASCII digit (an empty text has none to reject).

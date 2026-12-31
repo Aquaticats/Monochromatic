@@ -321,7 +321,6 @@ export component TemplateEditor inherits Rectangle {
                 padding-bottom: 4px;
                 alignment: start;
                 Text {
-                    width: parent.width;
                     min-height: Theme.label-large-line;
                     // While the typed text does not apply, the rows show the last valid template, and the heading says so, in
                     // words, so a kept preview never reads as a broken one.
@@ -347,7 +346,6 @@ export component TemplateEditor inherits Rectangle {
                     spacing: 0px;
                     alignment: start;
                     title-text := Text {
-                        width: parent.width;
                         min-height: Theme.body-large-line;
                         text: row.title;
                         font-size: Theme.body-large;
@@ -355,7 +353,6 @@ export component TemplateEditor inherits Rectangle {
                         overflow: elide;
                     }
                     if row.supporting != "" : Text {
-                        width: parent.width;
                         min-height: Theme.body-small-line;
                         text: row.supporting;
                         font-size: Theme.body-small;
@@ -380,7 +377,6 @@ export component TemplateEditor inherits Rectangle {
                 padding-bottom: 0px;
                 alignment: start;
                 note-text := Text {
-                    width: parent.width;
                     text: note;
                     wrap: word-wrap;
                     font-size: Theme.body-small;
@@ -397,7 +393,6 @@ export component TemplateEditor inherits Rectangle {
                 padding-bottom: 0px;
                 alignment: start;
                 Text {
-                    width: parent.width;
                     min-height: Theme.body-small-line;
                     text: root.kept-note;
                     font-size: Theme.body-small;
@@ -560,7 +555,6 @@ export component TemplateEditor inherits Rectangle {
                         spacing: 0px;
                         alignment: start;
                         help-signature := Text {
-                            width: parent.width;
                             min-height: Theme.body-small-line;
                             text: root.help-signature;
                             font-size: Theme.body-small;
@@ -569,7 +563,6 @@ export component TemplateEditor inherits Rectangle {
                             overflow: elide;
                         }
                         help-description := Text {
-                            width: parent.width;
                             text: root.help-description;
                             wrap: word-wrap;
                             font-size: Theme.body-small;
@@ -587,7 +580,6 @@ export component TemplateEditor inherits Rectangle {
                 padding-bottom: 4px;
                 alignment: start;
                 Text {
-                    width: parent.width;
                     min-height: Theme.label-large-line;
                     text: "Fields";
                     font-size: Theme.label-large;
@@ -623,7 +615,6 @@ export component TemplateEditor inherits Rectangle {
                         spacing: 0px;
                         alignment: start;
                         headline := Text {
-                            width: parent.width;
                             min-height: Theme.body-large-line;
                             text: field.label;
                             font-size: Theme.body-large;
@@ -631,7 +622,6 @@ export component TemplateEditor inherits Rectangle {
                             overflow: elide;
                         }
                         Text {
-                            width: parent.width;
                             min-height: Theme.body-medium-line;
                             // An empty value says the track has none, not that one is still loading (D137).
                             text: field.value == "" ? "None for this track" : field.value;

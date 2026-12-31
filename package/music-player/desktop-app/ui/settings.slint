@@ -129,16 +129,14 @@ component SettingsSwitchRow inherits Rectangle {
     }
     property <string> check-path: "M 9.55 18 L 3.85 12.3 L 5.275 10.875 L 9.55 15.15 L 18.725 5.975 L 20.15 7.4 Z";
     property <string> close-path: "M 6.4 19 L 5 17.6 L 10.6 12 L 5 6.4 L 6.4 5 L 12 10.6 L 17.6 5 L 19 6.4 L 13.4 12 L 19 17.6 L 17.6 19 L 12 13.4 Z";
+    // Row width under which the switch wraps under the supporting line at 100 percent.
     property <length> switch-stack-below: 300px;
     property <length> switch-gap: 16px;
     in property <length> icon-circle;
     in property <length> icon-x;
     in property <length> group-radius;
-    in property <length> row-height;
-    // True when the row is too narrow for the switch beside the text (the list pane of a window
-    // just past the two-pane width): the switch then sits under the supporting line.
     property <bool> stacked: self.width < root.switch-stack-below;
-    height: max(root.row-height, switch-content.preferred-height);
+    height: max(72px, switch-content.preferred-height);
 
     // Hover and pressed layer over the row, in the group rounding.
     switch-pill := RowShape {
@@ -156,71 +154,78 @@ component SettingsSwitchRow inherits Rectangle {
         radius-bl: root.bottom-radius;
         radius-br: root.bottom-radius;
     }
-    switch-content := HorizontalLayout {
+    switch-content := FlexboxLayout {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        alignment: stretch;
+        cross-axis-alignment: center;
         padding-left: root.icon-x;
         padding-right: 16px;
         padding-top: 12px;
         padding-bottom: 12px;
-        spacing: 12px;
+        spacing-horizontal: 12px;
 
-        // Fixed group colors for the icon circle and glyph (D109), centered
-        // on the row's height.
-        VerticalLayout {
-            alignment: center;
-            switch-icon := Rectangle {
-                width: root.icon-circle;
-                height: root.icon-circle;
-                border-radius: root.icon-circle / 2;
-                background: root.icon-background;
-                Path {
-                    x: (parent.width - 24px) / 2;
-                    y: (parent.height - 24px) / 2;
-                    width: 24px;
-                    height: 24px;
-                    viewbox-width: 24;
-                    viewbox-height: 24;
-                    commands: root.icon-path;
-                    fill: root.icon-color;
-                }
+        // Fixed group colors for the icon circle and glyph (D109), centered on the row.
+        switch-icon := Rectangle {
+            width: root.icon-circle;
+            height: root.icon-circle;
+            border-radius: root.icon-circle / 2;
+            background: root.icon-background;
+            Path {
+                x: (parent.width - 24px) / 2;
+                y: (parent.height - 24px) / 2;
+                width: 24px;
+                height: 24px;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                commands: root.icon-path;
+                fill: root.icon-color;
             }
         }
-        // Title and the line that states what the current choice does; both wrap in a narrow pane.
-        VerticalLayout {
-            alignment: center;
+        // Title and the line that states what the current choice does, then the switch; the flexbox wraps the switch
+        // under the line when the row is too narrow to hold both.
+        switch-text := FlexboxLayout {
             horizontal-stretch: 1;
-            padding-right: root.stacked ? 0px : root.switch-gap - 12px;
-            // The switch row itself speaks its title and supporting line.
-            switch-title := Text {
-                text: root.label;
-                accessible-role: none;
-                font-size: Theme.body-large;
-                color: Theme.on-surface;
-                wrap: word-wrap;
-            }
-            switch-line := Text {
-                text: root.supporting;
-                accessible-role: none;
-                font-size: Theme.body-medium;
-                color: Theme.on-surface-variant;
-                wrap: word-wrap;
-            }
-            if root.stacked : HorizontalLayout {
+            flex-direction: row;
+            flex-wrap: wrap;
+            alignment: stretch;
+            cross-axis-alignment: center;
+            spacing-horizontal: 12px;
+            spacing-vertical: 8px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                min-width: max(0px, root.switch-stack-below - 148px);
+                padding-right: root.stacked ? 0px : root.switch-gap - 12px;
                 alignment: start;
-                padding-top: 8px;
+                spacing: 0px;
+                // The switch row itself speaks its title and supporting line.
+                switch-title := Text {
+                    text: root.label;
+                    accessible-role: none;
+                    font-size: Theme.body-large;
+                    color: Theme.on-surface;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                }
+                switch-line := Text {
+                    text: root.supporting;
+                    accessible-role: none;
+                    font-size: Theme.body-medium;
+                    color: Theme.on-surface-variant;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
                 SettingSwitch {
                     on: root.checked;
                     check-path: root.check-path;
                     close-path: root.close-path;
                 }
-            }
-        }
-        // The switch sits after the text, or under it when the row is too narrow to leave the text room.
-        if !root.stacked : VerticalLayout {
-            alignment: center;
-            SettingSwitch {
-                on: root.checked;
-                check-path: root.check-path;
-                close-path: root.close-path;
             }
         }
     }
@@ -832,7 +837,6 @@ export component SettingsPage inherits Rectangle {
 
                 // The one line for a folder that cannot be written: the same title and link as the notice, no warning sign.
                 if root.folder-write-notice != "" : FolderWriteNoticeSettingsLine {
-                    width: parent.width;
                     line: root.folder-write-notice;
                     help-url: root.folder-write-notice-help-url;
                     learn-more(url) => { root.folder-write-notice-learn-more(url); }
@@ -939,7 +943,6 @@ export component SettingsPage inherits Rectangle {
                     padding-bottom: 8px;
                     alignment: start;
                     Text {
-                        width: parent.width;
                         min-height: Theme.label-large-line;
                         text: "Templates";
                         font-size: Theme.label-large;
@@ -961,7 +964,6 @@ export component SettingsPage inherits Rectangle {
                         // Group rounding for the state layers, or the pill when the row is selected.
                         property <length> radius-top: self.selected ? root.pill-radius : (index == 0 ? root.group-radius : root.joint-radius);
                         property <length> radius-bottom: self.selected ? root.pill-radius : (index == root.rows.length - 1 ? root.group-radius : root.joint-radius);
-                        min-height: root.row-height;
                         height: max(root.row-height, template-row-content.preferred-height);
                         changed keyboard-focused => {
                             if (self.keyboard-focused) {
@@ -1030,7 +1032,7 @@ export component SettingsPage inherits Rectangle {
                             font-weight: root.bold-weight;
                         }
 row-title := Text {
-                                width: min(parent.width, title-measure.preferred-width);
+                                max-width: title-measure.preferred-width;
                                 min-height: Theme.body-large-line;
                                 text: row.label;
                                 accessible-role: none;
@@ -1041,7 +1043,6 @@ row-title := Text {
                                 overflow: elide;
                             }
                             row-line := Text {
-                                width: parent.width;
                                 min-height: Theme.body-medium-line;
                                 text: row.line;
                                 accessible-role: none;
@@ -1084,7 +1085,6 @@ row-title := Text {
                     padding-bottom: 8px;
                     alignment: start;
                     Text {
-                        width: parent.width;
                         min-height: Theme.label-large-line;
                         text: "Playback";
                         font-size: Theme.label-large;
@@ -1114,7 +1114,6 @@ row-title := Text {
                         icon-circle: root.icon-circle;
                         icon-x: root.icon-x;
                         group-radius: root.group-radius;
-                        row-height: root.row-height;
                         bottom-radius: root.joint-radius;
                         reveal => { root.reveal(switch-group.y + self.y, self.height); }
                         touched => {
@@ -1132,7 +1131,6 @@ row-title := Text {
                                 root.reveal(switch-group.y + self.y, self.height);
                             }
                         }
-                        min-height: root.volume-row-height;
                         height: max(root.volume-row-height, volume-content.preferred-height);
                         RowShape {
                             tint: Theme.on-surface;
@@ -1184,7 +1182,6 @@ row-title := Text {
                                 alignment: start;
                                 // The Volume row is its slider, which speaks the name and percentage.
                                 volume-title := Text {
-                                    width: parent.width;
                                     min-height: Theme.body-large-line;
                                     text: "Volume";
                                     accessible-role: none;
@@ -1194,7 +1191,6 @@ row-title := Text {
                                     overflow: elide;
                                 }
                                 volume-percent-text := Text {
-                                    width: parent.width;
                                     min-height: Theme.body-medium-line;
                                     text: root.volume-text;
                                     accessible-role: none;
@@ -1225,7 +1221,6 @@ row-title := Text {
                     padding-bottom: 8px;
                     alignment: start;
                     Text {
-                        width: parent.width;
                         min-height: Theme.label-large-line;
                         text: "Appearance";
                         font-size: Theme.label-large;
@@ -1255,7 +1250,6 @@ row-title := Text {
                         icon-circle: root.icon-circle;
                         icon-x: root.icon-x;
                         group-radius: root.group-radius;
-                        row-height: root.row-height;
                         bottom-radius: root.joint-radius;
                         reveal => { root.reveal(sizes-group.y + self.y, self.height); }
                         touched => {
@@ -1274,7 +1268,6 @@ row-title := Text {
                         changed keyboard-focused => {
                             if (self.keyboard-focused) { root.reveal(sizes-group.y + self.y, self.height); }
                         }
-                        min-height: root.row-height;
                         height: max(root.row-height, size-row-content.preferred-height);
 
                         // Selection pill and the hover and pressed layer over the row, with pill rounding when selected.
@@ -1332,7 +1325,7 @@ row-title := Text {
                             font-weight: root.bold-weight;
                         }
 size-title := Text {
-                                width: min(parent.width, size-title-measure.preferred-width);
+                                max-width: size-title-measure.preferred-width;
                                 min-height: Theme.body-large-line;
                                 text: "Text size";
                                 accessible-role: none;
@@ -1343,7 +1336,6 @@ size-title := Text {
                                 overflow: elide;
                             }
                             size-line := Text {
-                                width: parent.width;
                                 min-height: Theme.body-medium-line;
                                 text: root.text-size-summary;
                                 accessible-role: none;
@@ -1385,7 +1377,6 @@ size-title := Text {
                     padding-bottom: 8px;
                     alignment: start;
                     Text {
-                        width: parent.width;
                         min-height: Theme.label-large-line;
                         text: "Memory";
                         font-size: Theme.label-large;
@@ -1409,7 +1400,6 @@ size-title := Text {
                                 root.reveal(memory-group.y + self.y, self.height);
                             }
                         }
-                        min-height: root.row-height;
                         height: max(root.row-height, memory-row-content.preferred-height);
 
                         // Selection pill and the hover and pressed layer over the row, with pill rounding when selected.
@@ -1471,7 +1461,7 @@ size-title := Text {
                             font-weight: root.bold-weight;
                         }
 memory-title := Text {
-                                width: min(parent.width, memory-title-measure.preferred-width);
+                                max-width: memory-title-measure.preferred-width;
                                 min-height: Theme.body-large-line;
                                 text: "Memory for track levels";
                                 accessible-role: none;
@@ -1482,7 +1472,6 @@ memory-title := Text {
                                 overflow: elide;
                             }
                             memory-line := Text {
-                                width: parent.width;
                                 min-height: max(20px, root.wide ? Theme.body-small-line : Theme.body-medium-line);
                                 text: root.memory-summary;
                                 accessible-role: none;
@@ -1525,7 +1514,6 @@ memory-title := Text {
                     padding-bottom: 8px;
                     alignment: start;
                     Text {
-                        width: parent.width;
                         min-height: Theme.label-large-line;
                         text: "About";
                         font-size: Theme.label-large;
@@ -1551,7 +1539,6 @@ memory-title := Text {
                                 root.reveal(about-group.y + self.y, self.height);
                             }
                         }
-                        min-height: root.row-height;
                         height: max(root.row-height, permissions-row-content.preferred-height);
 
                         RowShape {
@@ -1610,7 +1597,7 @@ memory-title := Text {
                             font-weight: root.bold-weight;
                         }
 permissions-title := Text {
-                                width: min(parent.width, permissions-title-measure.preferred-width);
+                                max-width: permissions-title-measure.preferred-width;
                                 min-height: Theme.body-large-line;
                                 text: "Permissions";
                                 accessible-role: none;
@@ -1621,7 +1608,6 @@ permissions-title := Text {
                                 overflow: elide;
                             }
                             permissions-line := Text {
-                                width: parent.width;
                                 min-height: Theme.body-medium-line;
                                 text: "What the player may access";
                                 accessible-role: none;
@@ -1664,7 +1650,6 @@ permissions-title := Text {
                                 root.reveal(about-group.y + self.y, self.height);
                             }
                         }
-                        min-height: root.row-height;
                         height: max(root.row-height, licenses-row-content.preferred-height);
 
                         // Hover and pressed layer over the row, in the group rounding.
@@ -1719,7 +1704,6 @@ permissions-title := Text {
                                 alignment: center;
                                 spacing: 0px;
 licenses-title := Text {
-                                width: parent.width;
                                 min-height: Theme.body-large-line;
                                 text: "Licenses";
                                 accessible-role: none;
@@ -1730,7 +1714,6 @@ licenses-title := Text {
                                 overflow: elide;
                             }
                             licenses-line := Text {
-                                width: parent.width;
                                 min-height: Theme.body-medium-line;
                                 text: "Third-party notices";
                                 accessible-role: none;

@@ -84,7 +84,7 @@ fn open_file_details(
     let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("fixture")
         .join("invented-matroska.mka");
-    crate::ui_file_details::show_details(&rendered.app, host, "invented-matroska.mka", &path);
+    crate::ui_file_details::show_details(&rendered.app, host, "ひかりの庭.mka", &path);
     let end = std::time::Instant::now() + std::time::Duration::from_secs(30);
     while !rendered.app.get_details_open() || rendered.app.get_file_details().reading {
         assert!(
@@ -131,14 +131,14 @@ fn sweep_one_window(
     scale: f32,
 ) {
     let rendered = Rendered::new(width, WINDOW_HEIGHT);
+    set_text_scale(&rendered.app, scale);
+    rendered.wait(50);
     load_library(&rendered.app);
     rendered.wait(64);
     let host = RecordingHost::default();
     open_file_details(&rendered, &host);
     check_page(&rendered, width, scale, "file-details");
     rendered.app.set_details_open(false);
-    rendered.wait(50);
-    set_text_scale(&rendered.app, scale);
     rendered.wait(50);
     japanese_library(&rendered.app);
     rendered.wait(64);
@@ -195,7 +195,7 @@ fn sweep_one_window(
     rendered.wait(50);
     rendered.app.invoke_settings_open_template(0);
     rendered.wait(200);
-    tap(&rendered.app, "Enter");
+    rendered.app.set_editor_can_reset(true);
     rendered.wait(100);
     check_page(&rendered, width, scale, "template-editor-reset");
 }

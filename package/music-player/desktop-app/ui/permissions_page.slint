@@ -125,7 +125,6 @@ export component PermissionsPage inherits Rectangle {
         x: 16px;
         y: header.height;
         width: root.width - 32px;
-        min-height: 72px;
         height: max(72px, notice-content.preferred-height);
 
         StateLayer {
@@ -170,7 +169,6 @@ export component PermissionsPage inherits Rectangle {
                 spacing: 4px;
                 // The notification row's button already speaks its title, explanation and status.
                 Text {
-                    width: parent.width;
                     text: "Notifications";
                     accessible-role: none;
                     font-size: Theme.body-large;
@@ -178,7 +176,6 @@ export component PermissionsPage inherits Rectangle {
                     wrap: word-wrap;
                 }
                 Text {
-                    width: parent.width;
                     text: root.notifications-explanation;
                     accessible-role: none;
                     font-size: Theme.body-medium;
@@ -186,7 +183,6 @@ export component PermissionsPage inherits Rectangle {
                     wrap: word-wrap;
                 }
                 Text {
-                    width: parent.width;
                     text: root.notifications-status;
                     accessible-role: none;
                     font-size: Theme.body-medium;
