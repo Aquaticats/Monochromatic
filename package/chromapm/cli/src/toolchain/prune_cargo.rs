@@ -167,8 +167,7 @@ pub(crate) use self::what_a_failed_run_says_it_removed::{
     what_a_later_prune_does_with_a_copy_it_moved_aside,
 };
 /// Re-exports what every known lock names,
-/// which a locked worktree lost to another run is allowed to be missing from.
-#[cfg(test)]
+/// which a locked folder lost to another run is allowed to be missing from.
 #[cfg(test)]
 pub(crate) use self::what_the_known_locks_name::named_by_all;
 /// Re-exports what one lock's text names.

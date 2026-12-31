@@ -2040,6 +2040,3 @@ mod the_flat_downloads_a_finished_install_left_tests;
 /// and the dotted names the release read used as its control are unchanged.
 #[path = "prune_cargo_tests/the_order_the_cleanup_uses_for_version_names_tests.rs"]
 mod the_order_the_cleanup_uses_for_version_names_tests;
-
-/// Before switching the plan,
-/// an account may have checkouts from both generations.
