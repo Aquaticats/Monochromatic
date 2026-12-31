@@ -1184,7 +1184,7 @@ fn the_subfolder_heading_count_keeps_the_least_room_above_the_playing_row() {
     // Why:      adding the header's lower padding moves the playing fill down by that same distance.
     let gap: f32 = playing_y - (count_y + count_h);
     assert!(
-        gap >= LEAST_ROOM_PX - EDGE_SLACK_PX && gap <= MOST_ROOM_PX + EDGE_SLACK_PX,
+        (LEAST_ROOM_PX - EDGE_SLACK_PX..=MOST_ROOM_PX + EDGE_SLACK_PX).contains(&gap),
         "space below the subfolder heading's count is {gap} px, outside {LEAST_ROOM_PX} to {MOST_ROOM_PX} px"
     );
     assert!(

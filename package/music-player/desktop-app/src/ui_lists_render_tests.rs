@@ -358,12 +358,11 @@ fn the_scrollbar_is_drawn_from_theme_roles_with_a_thumb_and_a_track() {
 // ```
 #[test]
 fn the_wide_search_icon_matches_the_settings_gear_color() {
-    // What:     `WIDE_WINDOW_PX` is a window wide enough for the unfolded two-pane layout; `HEADER_HEIGHT_PX` is the top
-    //           band; `TARGET_PX` the 48 px button and `GLYPH_PX` the 24 px glyph inside it.
+    // What:     `WIDE_WINDOW_PX` is a window wide enough for the unfolded two-pane layout; `TARGET_PX` the 48 px button
+    //           and `GLYPH_PX` the 24 px glyph inside it.
     // Why:      the header geometry is fixed in bars.slint, so the test reads both glyph boxes from those numbers.
     const WIDE_WINDOW_PX: usize = 1200;
     const WINDOW_HEIGHT_PX: usize = 800;
-    const HEADER_HEIGHT_PX: usize = 56;
     const TARGET_PX: usize = 48;
     const GLYPH_PX: usize = 24;
     const END_PADDING_PX: usize = 8;
@@ -420,9 +419,6 @@ fn the_wide_search_icon_matches_the_settings_gear_color() {
             "dark {dark}: the search glyph is drawn in the gear's on-surface color, found {search} exact pixels"
         );
     }
-    // What:     `HEADER_HEIGHT_PX` is named to document the band both glyph boxes sit in.
-    // Why:      keeping the constant beside the geometry makes the top offset's parent clear.
-    assert!(GLYPH_INSET_PX + GLYPH_PX <= HEADER_HEIGHT_PX);
 }
 
 /// What:
