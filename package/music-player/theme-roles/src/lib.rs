@@ -492,15 +492,15 @@ mod fixture_tests;
 #[cfg(feature = "uniffi")]
 pub mod uniffi_ffi;
 
-/// What:
-///      `#[cfg(feature = "uniffi")] uniffi::setup_scaffolding!();` declares this crate's UniFFI namespace.
-/// Why:
-///       the JNI backend reads the namespace and generated scaffolding from the crate's exported metadata;
-///       the macro is behind the feature so the desktop builds no UniFFI code.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // No direct equivalent: the binding generator reads the module's exported metadata instead.
-/// ```
+// What:
+//      `#[cfg(feature = "uniffi")] uniffi::setup_scaffolding!();` declares this crate's UniFFI namespace.
+// Why:
+//       the JNI backend reads the namespace and generated scaffolding from the crate's exported metadata;
+//       the macro is behind the feature so the desktop builds no UniFFI code.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // No direct equivalent: the binding generator reads the module's exported metadata instead.
+// ```
 #[cfg(feature = "uniffi")]
 uniffi::setup_scaffolding!();

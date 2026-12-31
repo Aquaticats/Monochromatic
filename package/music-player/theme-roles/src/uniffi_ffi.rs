@@ -50,7 +50,10 @@ use crate::ThemePalette;
 /// export function contrastRatio(first: Srgb8, second: Srgb8): number { return contrastRatioImpl(first, second); }
 /// ```
 #[uniffi::export]
-pub fn contrast_ratio(first: Srgb8, second: Srgb8) -> f64 {
+pub fn contrast_ratio(
+    first: Srgb8,
+    second: Srgb8,
+) -> f64 {
     // What:     `crate::oklch::contrast_ratio(first, second)` computes the WCAG ratio from the shared math.
     // Why:      The check stays in one crate so Android's tests and the derivation agree exactly.
     //
