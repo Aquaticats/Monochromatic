@@ -29,6 +29,7 @@ use super::prune_cargo::{
     a_scan_that_holds_nothing,
     prune_toolchain,
     read_the_table_as,
+    the_effect_a_control_makes_at_the_folder_record_read,
     the_line_about_a_version_a_lock_names_now,
     the_lock_a_control_rewrites_while_the_prune_runs,
 };
@@ -270,7 +271,7 @@ fn write_the_scopes_lock(
 }
 
 /// What:
-/// Answers the worktree list with `directories`,
+/// Records `directories` as installed folders,
 /// which is what git reports for the repository.
 /// Why:
 /// The prune reads every worktree's lock,
@@ -290,7 +291,7 @@ fn list_the_worktrees(
     for directory in directories {
         listing.push_str(&format!("worktree {}\nHEAD a\n\n", directory.display()));
     }
-    rig.runner.answer("git -C", &listing, 0);
+    rig.record_folder_listing("git -C", &listing, 0);
 }
 
 /// What:
@@ -1138,7 +1139,7 @@ fn a_copy_that_finishes_while_the_locks_are_read_is_not_in_the_plan() {
     fs::create_dir_all(directory.join("bin")).expect("make the Go copy's bin directory");
     write_the_scopes_lock(&rig, &a_lock_naming(&[]));
     // What: whether the executable has already been written, so the dry run and the real run plant one copy.
-    // Why: the effect runs on every worktree listing, and a second plant would pose no new state.
+    // Why: the effect runs on every folder record read, and a second plant would pose no new state.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -1146,15 +1147,12 @@ fn a_copy_that_finishes_while_the_locks_are_read_is_not_in_the_plan() {
     // ```
     let finished: std::cell::Cell<bool> = std::cell::Cell::new(false);
     let finishing_directory: PathBuf = directory.clone();
-    rig.runner.on(
-        "git -C",
-        Box::new(move |_request| {
-            if finished.replace(true) {
-                return;
-            }
-            write_executable(&finishing_directory.join("bin").join("goserve"));
-        }),
-    );
+    let _armed = the_effect_a_control_makes_at_the_folder_record_read(Box::new(move || {
+        if finished.replace(true) {
+            return;
+        }
+        write_executable(&finishing_directory.join("bin").join("goserve"));
+    }));
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
     let planned: Vec<PathBuf> =
@@ -1555,7 +1553,7 @@ fn a_copy_that_arrives_while_the_locks_are_read_is_not_in_the_plan() {
     let root = rig.scope.toolchain_root.clone();
     write_the_scopes_lock(&rig, &a_lock_naming(&[]));
     // What: whether the copy has already been planted, so the dry run and the real run below plant one copy.
-    // Why: the effect runs on every worktree listing, and a second copy would pose no new state.
+    // Why: the effect runs on every folder record read, and a second copy would pose no new state.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -1563,18 +1561,15 @@ fn a_copy_that_arrives_while_the_locks_are_read_is_not_in_the_plan() {
     // ```
     let planted: std::cell::Cell<bool> = std::cell::Cell::new(false);
     let arriving_root: PathBuf = root.clone();
-    rig.runner.on(
-        "git -C",
-        Box::new(move |_request| {
-            if planted.replace(true) {
-                return;
-            }
-            let directory: PathBuf = version_directory(&arriving_root, "uv", "0.14.0");
-            write_executable(&directory.join("bin").join("uv"));
-            write_complete_marker(&directory, "uv", "0.14.0", SAMPLE_SHA256)
-                .expect("mark the arriving copy");
-        }),
-    );
+    let _armed = the_effect_a_control_makes_at_the_folder_record_read(Box::new(move || {
+        if planted.replace(true) {
+            return;
+        }
+        let directory: PathBuf = version_directory(&arriving_root, "uv", "0.14.0");
+        write_executable(&directory.join("bin").join("uv"));
+        write_complete_marker(&directory, "uv", "0.14.0", SAMPLE_SHA256)
+            .expect("mark the arriving copy");
+    }));
     list_the_worktrees(&rig, std::slice::from_ref(&rig.scope.root));
 
     let planned: Vec<PathBuf> =

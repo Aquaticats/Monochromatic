@@ -150,6 +150,11 @@ const NAMESPACE_CACHE_TAG_OF_JOB = new Map<string, string>([
  */
 const RUNNER_OF_CHECK = new Map<string, string>([
   ['fs-id-macos', 'macos-latest',],
+  // The keyboard suite's Ubuntu packages (libpipewire-0.3-0t64, libasound2t64) and its release job's runner are
+  // Ubuntu 24.04's, not ubuntu-latest's Ubuntu 26.04.
+  ['music-player-desktop-e2e', 'ubuntu-24.04',],
+  // The sound tests run in the same job and read the same Ubuntu 24.04 packages.
+  ['music-player-desktop-sound', 'ubuntu-24.04',],
 ]);
 
 /**
@@ -1923,15 +1928,6 @@ await describe({
             expect(heavy,).not.toContain('pkg-config',);
             expect(heavy,).toContain('path: .cache/cargo-shadow',);
             /**
-             The linter release build job's text.
-             */
-            const linter = textWithoutTheStoredCopy({ id: 'build-monochromatic-lint', },);
-            expect(linter,).toContain('uses: ./.github/actions/rust-toolchain-setup',);
-            expect(linter,).not.toContain('components:',);
-            expect(linter,).not.toContain('repo-tools-setup',);
-            expect(linter,).not.toContain('pkg-config',);
-            expect(linter,).not.toContain('actions/cache/',);
-            /**
              The cargo-shadow suite job's text.
              */
             const cargoShadow = textWithoutTheStoredCopy({ id: 'cargo-shadow-suite', },);
@@ -2017,7 +2013,7 @@ await describe({
             /**
              The fixed runner prefix the restore step takes the newest entry under.
              */
-            const restorePrefix = `music-player-gradle-build-v1-\${{ runner.os }}-\${{ runner.arch }}-`;
+            const restorePrefix = `\${{ matrix.gradleFamily }}-\${{ runner.os }}-\${{ runner.arch }}-`;
             expect(restoreLines,).toContain('uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae',);
             expect(restoreLines,).toContain('path: ~/.gradle/caches/build-cache-1',);
             expect(restoreLines,).toContain(`key: ${restorePrefix}`,);
@@ -2025,6 +2021,8 @@ await describe({
             expect(restoreLines.filter(function isPrefix(line: string,): boolean {
               return line === restorePrefix;
             },),).toHaveLength(1,);
+            // A leg whose own family is still empty starts from the unit tests' leg's results.
+            expect(restoreLines.at(restoreLines.indexOf(restorePrefix,) + 1,),).toBe(`music-player-gradle-build-v1-\${{ runner.os }}-\${{ runner.arch }}-`,);
             /**
              The prepare step and its condition.
              */
@@ -2041,6 +2039,7 @@ await describe({
             expect(keyCondition,).toContain(`steps.music-player-android-app.outcome == 'success'`,);
             expect(key?.fields.get('continue-on-error',),).toBe('true',);
             expect((key?.lines ?? []).join('\n',),).toContain(`RESTORED_KEY: \${{ steps.gradle-build-cache-restore.outputs.cache-matched-key }}`,);
+            expect((key?.lines ?? []).join('\n',),).toContain(`GRADLE_FAMILY: \${{ matrix.gradleFamily }}`,);
             expect(key?.fields.get('run',),).toBe('node package/monorepo-task/core-exec/src/ci-push-checks-android-app-gradle-build-cache.ts',);
             /**
              The save step, its condition and its lines without indentation.

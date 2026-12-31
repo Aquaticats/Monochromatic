@@ -14,14 +14,52 @@ the ready recording mounts a stand-in drive with its invented filesystem UUID in
 
 Check whether the repository link is ready:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/repository-link/check/asset/readme/link-is-ready.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/repository-link/check/asset/readme/link-is-ready-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/link-is-ready-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/link-is-ready-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/link-is-ready-still-light.svg">
-<img src="asset/readme/link-is-ready-animated-light.svg" width="1024" height="464" alt="Terminal recording: repository-link-check reads the recorded identity, link and root-commit marker, then reports that the repository at ~/Projects/example-repo is ready on the 860.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/link-is-ready-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/link-is-ready-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/link-is-ready-in-zsh-still-light.svg">
+<img src="asset/readme/link-is-ready-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: repository-link-check reads the recorded identity, link and root-commit marker, then reports that the repository at ~/Projects/example-repo is ready on the 860.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/repository-link/check/asset/readme/link-is-ready-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/link-is-ready-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/link-is-ready-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/link-is-ready-in-bash-still-light.svg">
+<img src="asset/readme/link-is-ready-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: repository-link-check reads the recorded identity, link and root-commit marker, then reports that the repository at ~/Projects/example-repo is ready on the 860.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/repository-link/check/asset/readme/link-is-ready-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/link-is-ready-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/link-is-ready-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/link-is-ready-in-fish-still-light.svg">
+<img src="asset/readme/link-is-ready-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: repository-link-check reads the recorded identity, link and root-commit marker, then reports that the repository at ~/Projects/example-repo is ready on the 860.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/repository-link/check/asset/readme/link-is-ready-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/link-is-ready-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/link-is-ready-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/link-is-ready-in-pwsh-still-light.svg">
+<img src="asset/readme/link-is-ready-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: repository-link-check reads the recorded identity, link and root-commit marker, then reports that the repository at ~/Projects/example-repo is ready on the 860.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
@@ -29,14 +67,52 @@ seek and copy the text.
 When the 860 drive is not mounted,
 the check prints the reason and exits 75:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/repository-link/check/asset/readme/drive-not-mounted.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/repository-link/check/asset/readme/drive-not-mounted-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/drive-not-mounted-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/drive-not-mounted-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/drive-not-mounted-still-light.svg">
-<img src="asset/readme/drive-not-mounted-animated-light.svg" width="1024" height="486" alt="Terminal recording: repository-link-check reports that the invented 860 drive is not mounted yet and exits with status 75.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/drive-not-mounted-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/drive-not-mounted-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/drive-not-mounted-in-zsh-still-light.svg">
+<img src="asset/readme/drive-not-mounted-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: repository-link-check reports that the invented 860 drive is not mounted yet and exits with status 75.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/repository-link/check/asset/readme/drive-not-mounted-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/drive-not-mounted-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/drive-not-mounted-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/drive-not-mounted-in-bash-still-light.svg">
+<img src="asset/readme/drive-not-mounted-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: repository-link-check reports that the invented 860 drive is not mounted yet and exits with status 75.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/repository-link/check/asset/readme/drive-not-mounted-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/drive-not-mounted-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/drive-not-mounted-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/drive-not-mounted-in-fish-still-light.svg">
+<img src="asset/readme/drive-not-mounted-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: repository-link-check reports that the invented 860 drive is not mounted yet and exits with status 75.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/repository-link/check/asset/readme/drive-not-mounted-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/drive-not-mounted-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/drive-not-mounted-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/drive-not-mounted-in-pwsh-still-light.svg">
+<img src="asset/readme/drive-not-mounted-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: repository-link-check reports that the invented 860 drive is not mounted yet and exits with status 75.">
+</picture>
+</a>
+
+</details>
 
 The shell shows the status with `echo "exit status: $?"`.
 

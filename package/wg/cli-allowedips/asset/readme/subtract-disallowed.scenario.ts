@@ -10,11 +10,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Allowed input with IPv4 and IPv6 documentation ranges.
  */
 const ALLOWED = [
@@ -54,8 +49,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -67,8 +61,7 @@ const scenario: Scenario = {
       text: '::1/128',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after showing the files',
     },
     {
@@ -80,8 +73,7 @@ const scenario: Scenario = {
       text: '10.128.0.0/9, 2001:db8::2/127',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the value',
     },
     {

@@ -16,14 +16,52 @@ with a fallback to the legacy mise directory.
 Run a command with keys read from the sops/age-encrypted `.env.local.json`,
 with their values masked in the child's output:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/env-local-json/core/asset/readme/run-with-store-keys.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/env-local-json/core/asset/readme/run-with-store-keys-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/run-with-store-keys-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/run-with-store-keys-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/run-with-store-keys-still-light.svg">
-<img src="asset/readme/run-with-store-keys-animated-light.svg" width="1024" height="486" alt="Terminal recording: env-local-json shows the identity&#39;s mode, the encrypted store header and the child program, then runs the child with two requested store keys masked and leaves the unrequested key unset.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/run-with-store-keys-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/run-with-store-keys-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/run-with-store-keys-in-zsh-still-light.svg">
+<img src="asset/readme/run-with-store-keys-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: env-local-json shows the identity&#39;s mode, the encrypted store header and the child program, then runs the child with two requested store keys masked and leaves the unrequested key unset.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/env-local-json/core/asset/readme/run-with-store-keys-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/run-with-store-keys-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/run-with-store-keys-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/run-with-store-keys-in-bash-still-light.svg">
+<img src="asset/readme/run-with-store-keys-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: env-local-json shows the identity&#39;s mode, the encrypted store header and the child program, then runs the child with two requested store keys masked and leaves the unrequested key unset.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/env-local-json/core/asset/readme/run-with-store-keys-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/run-with-store-keys-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/run-with-store-keys-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/run-with-store-keys-in-fish-still-light.svg">
+<img src="asset/readme/run-with-store-keys-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: env-local-json shows the identity&#39;s mode, the encrypted store header and the child program, then runs the child with two requested store keys masked and leaves the unrequested key unset.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/env-local-json/core/asset/readme/run-with-store-keys-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/run-with-store-keys-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/run-with-store-keys-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/run-with-store-keys-in-pwsh-still-light.svg">
+<img src="asset/readme/run-with-store-keys-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: env-local-json shows the identity&#39;s mode, the encrypted store header and the child program, then runs the child with two requested store keys masked and leaves the unrequested key unset.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
@@ -39,25 +77,101 @@ The recording runs a second child script without showing its source,
 which prints only how many characters the stored `LINKUP_API_KEY` value has,
 never the value:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/env-local-json/core/asset/readme/edit-the-store.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/env-local-json/core/asset/readme/edit-the-store-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/edit-the-store-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/edit-the-store-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/edit-the-store-still-light.svg">
-<img src="asset/readme/edit-the-store-animated-light.svg" width="1024" height="618" alt="Terminal recording: env-local-json shows the encrypted store header and the scripted editor, prints the stored key length as 19, edits the store through the editor, and prints the length as 42.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/edit-the-store-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/edit-the-store-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/edit-the-store-in-zsh-still-light.svg">
+<img src="asset/readme/edit-the-store-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: env-local-json shows the encrypted store header and the scripted editor, prints the stored key length as 19, edits the store through the editor, and prints the length as 42.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/env-local-json/core/asset/readme/edit-the-store-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/edit-the-store-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/edit-the-store-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/edit-the-store-in-bash-still-light.svg">
+<img src="asset/readme/edit-the-store-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: env-local-json shows the encrypted store header and the scripted editor, prints the stored key length as 19, edits the store through the editor, and prints the length as 42.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/env-local-json/core/asset/readme/edit-the-store-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/edit-the-store-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/edit-the-store-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/edit-the-store-in-fish-still-light.svg">
+<img src="asset/readme/edit-the-store-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: env-local-json shows the encrypted store header and the scripted editor, prints the stored key length as 19, edits the store through the editor, and prints the length as 42.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/env-local-json/core/asset/readme/edit-the-store-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/edit-the-store-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/edit-the-store-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/edit-the-store-in-pwsh-still-light.svg">
+<img src="asset/readme/edit-the-store-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: env-local-json shows the encrypted store header and the scripted editor, prints the stored key length as 19, edits the store through the editor, and prints the length as 42.">
+</picture>
+</a>
+
+</details>
 
 Move an age identity from the legacy mise folder to the monochromatic-dev folder:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/env-local-json/core/asset/readme/migrate-age-identity.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/env-local-json/core/asset/readme/migrate-age-identity-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/migrate-age-identity-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/migrate-age-identity-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/migrate-age-identity-still-light.svg">
-<img src="asset/readme/migrate-age-identity-animated-light.svg" width="1024" height="310" alt="Terminal recording: env-local-json shows the legacy mise age identity&#39;s mode, copies it into the monochromatic-dev folder with mode 600 on both files, and reports on a second run that the identity is already there.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/migrate-age-identity-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/migrate-age-identity-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/migrate-age-identity-in-zsh-still-light.svg">
+<img src="asset/readme/migrate-age-identity-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: env-local-json shows the legacy mise age identity&#39;s mode, copies it into the monochromatic-dev folder with mode 600 on both files, and reports on a second run that the identity is already there.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/env-local-json/core/asset/readme/migrate-age-identity-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/migrate-age-identity-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/migrate-age-identity-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/migrate-age-identity-in-bash-still-light.svg">
+<img src="asset/readme/migrate-age-identity-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: env-local-json shows the legacy mise age identity&#39;s mode, copies it into the monochromatic-dev folder with mode 600 on both files, and reports on a second run that the identity is already there.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/env-local-json/core/asset/readme/migrate-age-identity-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/migrate-age-identity-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/migrate-age-identity-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/migrate-age-identity-in-fish-still-light.svg">
+<img src="asset/readme/migrate-age-identity-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: env-local-json shows the legacy mise age identity&#39;s mode, copies it into the monochromatic-dev folder with mode 600 on both files, and reports on a second run that the identity is already there.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/env-local-json/core/asset/readme/migrate-age-identity-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/migrate-age-identity-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/migrate-age-identity-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/migrate-age-identity-in-pwsh-still-light.svg">
+<img src="asset/readme/migrate-age-identity-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: env-local-json shows the legacy mise age identity&#39;s mode, copies it into the monochromatic-dev folder with mode 600 on both files, and reports on a second run that the identity is already there.">
+</picture>
+</a>
+
+</details>
 
 ## Install
 

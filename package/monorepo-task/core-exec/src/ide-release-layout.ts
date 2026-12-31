@@ -20,7 +20,7 @@ export const IDE_APP_FOLDER: string = IDE_RELEASE_PRODUCT.appFolder;
 /**
  The program's file name.
  */
-export const IDE_PROGRAM_NAME: string = IDE_RELEASE_PRODUCT.programName;
+export const IDE_PROGRAM_NAME: string = 'monochromatic-ide';
 
 /**
  The launcher entry's file name.

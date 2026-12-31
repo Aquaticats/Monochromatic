@@ -159,7 +159,7 @@ export async function acceptRedFindingsOnMain({
           '--force',
           comparisonWorktree,
         ],
-        cwd: worktree,
+        cwd: mainCheckout,
         environment,
       },);
       if (removed.exitStatus !== 0) {
@@ -169,7 +169,7 @@ export async function acceptRedFindingsOnMain({
             'worktree',
             'prune',
           ],
-          cwd: worktree,
+          cwd: mainCheckout,
           environment,
         },);
       }
@@ -179,8 +179,10 @@ export async function acceptRedFindingsOnMain({
    Holds the cleanup that removes the comparison worktree when this comparison ends.
    */
   await using _cleanup = cleanup;
+  // Started in the main checkout, because an add started in a linked worktree copies its files one by one: under the
+  // landing lock that took more than eight minutes on 2026-12-31, while three other landings waited.
   await gitLine({
-    cwd: worktree,
+    cwd: mainCheckout,
     args: [
       'worktree',
       'add',

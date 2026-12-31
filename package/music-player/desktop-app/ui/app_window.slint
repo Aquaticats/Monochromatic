@@ -14,11 +14,11 @@ import { DeckStatus } from "round_button_face.slint";
 import { FolderPickerPane, FolderRailCell } from "folders.slint";
 import { CoverTopRow, UnfoldedFoldersHeader, UnfoldedTrackHeader, HeaderActions } from "bars.slint";
 import { Focus } from "focus.slint";
-import { TrackListPane, TrackListRow } from "tracks.slint";
+import { TrackLayout, TrackListPane, TrackListRow } from "tracks.slint";
 import { SearchPage, SearchRow } from "search.slint";
 import { FeedbackOverlay, FeedbackItem } from "overlays.slint";
 import { FileDetails, FileFact, FileDetailsDialog } from "file_details.slint";
-import { FirstRunPane, FirstRunWords, FirstRunInControls } from "first_run.slint";
+import { FirstRunPane } from "first_run.slint";
 import { TrackMenu, TrackMenuItem } from "menu.slint";
 import { SettingsPage, SettingsTemplateRow } from "settings.slint";
 import { TextSizePage } from "text_size_page.slint";
@@ -34,9 +34,12 @@ export component AppWindow inherits Window {
     // Window title mirrors the playing track's cleaned title (the one the deck shows, without folder, extension or
     // shared prefix) while audio plays, and reverts to "Music Player" when paused or idle.
     title: root.playing && root.deck-title != "" ? root.deck-title : "Music Player";
+    // Preferred window content size at open. The Rust startup fit reads these so the numbers live here once.
+    out property <length> opening-width: 480px;
+    out property <length> opening-height: 600px;
     min-width: 360px;
-    preferred-width: 480px;
-    preferred-height: 600px;
+    preferred-width: root.opening-width;
+    preferred-height: root.opening-height;
     background: Theme.canvas;
 
     // Theme root tracking (ui_theme): the Rust side derives every role from the accent and writes them into Theme,
@@ -60,6 +63,16 @@ export component AppWindow inherits Window {
         root.layout-changed(root.unfolded);
         if (root.route == 0) {
             key-scope.focus();
+        }
+        // The list measures its names at the width of the pane that is now on screen.
+        TrackLayout.pane-width-changed(root.unfolded ? root.width / 2 : root.width);
+    }
+    // A width change keeps the folded and the unfolded list wrapped at their own widths (D207), and tells an open
+    // File details dialog so it lays out again.
+    changed width => {
+        TrackLayout.pane-width-changed(root.unfolded ? root.width / 2 : root.width);
+        if (root.details-open) {
+            root.details-layout-changed();
         }
     }
 
@@ -206,15 +219,6 @@ export component AppWindow inherits Window {
     in property <string> first-run-title: "";
     in property <string> first-run-body: "";
     in property <string> first-run-primary-label: "";
-    // Where the message of a player without tracks stands (D150). This is the one place that decides it: in the list's
-    // place, or, when a narrow window leaves less than the message's height between the header and the playback
-    // controls, in the controls' empty title lines.
-    // The message goes to the controls only when the room between the header and the deck is shorter than
-    // two track rows, the point where the round button already stands for the deck (D162); a taller message
-    // scrolls in its own place.
-    out property <bool> first-run-in-controls: !root.unfolded && root.first-run-state != 0 && !root.deck-short
-        && root.height - folded-header.height - deck.full-height
-            < min(first-run-measure.needed-height, root.two-track-rows);
 
     // True while there is no sound output; the line under the track title and the controls' description say so (D150).
     in property <bool> sound-output-missing: false;
@@ -436,11 +440,6 @@ export component AppWindow inherits Window {
             Focus.return-tick += 1;
         }
     }
-    changed width => {
-        if (root.details-open) {
-            root.details-layout-changed();
-        }
-    }
     callback menu-request(int);
     callback menu-select(int);
     callback menu-dismiss();
@@ -625,7 +624,6 @@ export component AppWindow inherits Window {
             title: root.first-run-title;
             body: root.first-run-body;
             primary-label: root.first-run-primary-label;
-            words-in-controls: root.first-run-in-controls;
             primary => { root.first-run-primary(); }
             bottom-inset: root.under-button;
         }
@@ -692,30 +690,7 @@ export component AppWindow inherits Window {
             reveal-enabled: root.route == 0;
             output-missing: root.sound-output-missing;
             folder-missing: root.folder-missing;
-            title-lines-taken: root.first-run-in-controls;
         }
-    }
-
-    // The unseen copy of the message as the narrow layout draws it, read only for its height.
-    first-run-measure := FirstRunWords {
-        visible: false;
-        x: 0px;
-        y: 0px;
-        width: root.width;
-        title: root.first-run-title;
-        body: root.first-run-body;
-        has-button: root.first-run-primary-label != "";
-        place-width: root.width;
-    }
-
-    // The message in the controls' title lines, over the switched-off deck of the narrow layout.
-    if root.first-run-in-controls && root.route < 2 : FirstRunInControls {
-        x: 8px;
-        y: deck.y;
-        width: root.width - 16px;
-        height: deck.title-lines-height;
-        title: root.first-run-title;
-        body: root.first-run-body;
     }
 
     // Unfolded layout: the left half has the folder header, the folder picker and the transport deck; the right half has the

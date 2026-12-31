@@ -6,6 +6,11 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+SUF:
+A test that passes alone but fails in its suite has a contention or ordering defect until measured otherwise;
+report the measured cause,
+never host load.
+
 NHP:
 Expect processes to die at any instruction,
 terminals to close and pipes to break.
@@ -76,6 +81,12 @@ CM7:
 Install tools only with `pants --no-pantsd run //:chromapm.install` (CI uses locked archive and sha256).
 Never compile a locked tool;
 chromapm builds a third-party tool without an archive.
+
+IFM:
+Our own programs reach the owner's computer from `main`,
+as soon as a repair is tested there.
+Releases are for people without a checkout.
+[How](doc/decision/our-own-programs-are-installed-from-main-on-the-owners-computer.md).
 
 ## Before editing code
 
@@ -421,14 +432,13 @@ build and verify light and dark,
 and open it in the current system mode.
 
 HLM:
-HTML you write is self-contained except for multimedia:
+HTML you write is self-contained except multimedia:
 styles,
-scripts and fonts go inside the page,
-while images,
+scripts and fonts go inside;
+images,
 video and audio are files beside it,
 linked by relative path,
 never `data:` URLs.
-A page opened from disk loads them.
 [Why](doc/decision/html-pages-link-their-images-video-and-audio.md).
 
 ### TSDoc comments
@@ -984,22 +994,3 @@ read it first.
 
 DL5:
 Reference source files by repo-relative path.
-
-H0P:
-A handover holds only open work and current state.
-When an item lands or is superseded,
-move its durable facts to their canonical doc,
-then delete it from the handover.
-
-### Handling external changes
-
-EC1:
-Treat worktree changes you did not make as concurrent work:
-never restore,
-stash,
-or revert them;
-touch only task files.
-An unrelated change blocks your edit:
-say so and ask.
-
-### Git commit guidelines

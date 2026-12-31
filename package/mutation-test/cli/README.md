@@ -18,14 +18,52 @@ and `MONOCHROMATIC_LOG_CONSOLE=off`,
 which leaves out the shared logger's console lines about the base image chosen for the machine's processor.
 Run the mutation test on one package:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli/asset/readme/run-a-package.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli/asset/readme/run-a-package-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/run-a-package-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/run-a-package-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/run-a-package-still-light.svg">
-<img src="asset/readme/run-a-package-animated-light.svg" width="1024" height="662" alt="Terminal recording: mutation-test runs a tiny package through a labelled podman stand-in, shows its source and test, and reports one survived mutant with six killed.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/run-a-package-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/run-a-package-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/run-a-package-in-zsh-still-light.svg">
+<img src="asset/readme/run-a-package-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: mutation-test runs a tiny package through a labelled podman stand-in, shows its source and test, and reports one survived mutant with six killed.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli/asset/readme/run-a-package-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/run-a-package-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/run-a-package-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/run-a-package-in-bash-still-light.svg">
+<img src="asset/readme/run-a-package-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: mutation-test runs a tiny package through a labelled podman stand-in, shows its source and test, and reports one survived mutant with six killed.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli/asset/readme/run-a-package-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/run-a-package-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/run-a-package-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/run-a-package-in-fish-still-light.svg">
+<img src="asset/readme/run-a-package-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: mutation-test runs a tiny package through a labelled podman stand-in, shows its source and test, and reports one survived mutant with six killed.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli/asset/readme/run-a-package-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/run-a-package-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/run-a-package-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/run-a-package-in-pwsh-still-light.svg">
+<img src="asset/readme/run-a-package-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: mutation-test runs a tiny package through a labelled podman stand-in, shows its source and test, and reports one survived mutant with six killed.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
@@ -33,14 +71,52 @@ seek and copy the text.
 List the mutants and selected test without starting any container,
 and count an equivalent mutant suppressed by a `mutation-test-disable-next-line` directive:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli/asset/readme/preview-mutants.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli/asset/readme/preview-mutants-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/preview-mutants-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/preview-mutants-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/preview-mutants-still-light.svg">
-<img src="asset/readme/preview-mutants-animated-light.svg" width="1024" height="530" alt="Terminal recording: mutation-test --dry-run shows four mutants and the selected test, and reports one equivalent mutant suppressed by a directive.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/preview-mutants-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/preview-mutants-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/preview-mutants-in-zsh-still-light.svg">
+<img src="asset/readme/preview-mutants-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: mutation-test --dry-run shows four mutants and the selected test, and reports one equivalent mutant suppressed by a directive.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli/asset/readme/preview-mutants-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/preview-mutants-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/preview-mutants-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/preview-mutants-in-bash-still-light.svg">
+<img src="asset/readme/preview-mutants-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: mutation-test --dry-run shows four mutants and the selected test, and reports one equivalent mutant suppressed by a directive.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli/asset/readme/preview-mutants-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/preview-mutants-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/preview-mutants-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/preview-mutants-in-fish-still-light.svg">
+<img src="asset/readme/preview-mutants-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: mutation-test --dry-run shows four mutants and the selected test, and reports one equivalent mutant suppressed by a directive.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli/asset/readme/preview-mutants-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/preview-mutants-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/preview-mutants-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/preview-mutants-in-pwsh-still-light.svg">
+<img src="asset/readme/preview-mutants-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: mutation-test --dry-run shows four mutants and the selected test, and reports one equivalent mutant suppressed by a directive.">
+</picture>
+</a>
+
+</details>
 
 The suppressed `>` to `>=` swap in this invented function changes no result:
 at equality both branches return the same number.

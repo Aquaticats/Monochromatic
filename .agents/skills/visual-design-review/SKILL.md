@@ -32,9 +32,9 @@ never by a number the user gave only as an example.
 
 HQF:
 Ask visual-design questions via one verified HTML form,
-self-contained except that its images,
-video and audio are files beside it,
-linked by relative path:
+self-contained except images,
+video and audio,
+linked beside it by relative path:
 built options,
 pros/cons,
 ranking,

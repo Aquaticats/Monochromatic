@@ -56,7 +56,16 @@ fn crate_root() -> PathBuf {
 
 // Keep the decoder fixed when varying only the meter's sources.
 fn with_real_decoder(meter: &Path) -> u64 {
-    return measuring_code_id(meter, &crate_root().join(DECODER_SOURCE_DIR));
+    let root = crate_root();
+    let decoder_dirs: Vec<PathBuf> = DECODER_SOURCE_DIRS
+        .iter()
+        .map(|relative| return root.join(relative))
+        .collect();
+    let decoder_refs: Vec<&Path> = decoder_dirs
+        .iter()
+        .map(|path| return path.as_path())
+        .collect();
+    return measuring_code_id_of_dirs(meter, &decoder_refs);
 }
 
 // A copied tree gives the same identity without Git metadata and in another folder.

@@ -9,6 +9,8 @@
 //! the backend must become the process platform before the first window exists,
 //! and the entry point stays the one place that wires the pieces together.
 
+/// Import the generated window component whose preferred opening size is read.
+use crate::AppWindow;
 /// Import the startup-failure guard helpers.
 use crate::main_startup_failure::{
     finish_step,
@@ -25,20 +27,203 @@ use crate::main_startup_failure::{
 /// ```
 use anyhow::Result;
 /// What:
-/// `use i_slint_backend_winit::Backend` brings Slint's winit backend,
-/// built explicitly so a window-attributes hook can run.
+/// `use i_slint_backend_winit::{Backend, CustomApplicationHandler, EventResult, WinitWindowAccessor}`
+/// brings Slint's winit backend,
+/// its application-event hook,
+/// the hook's return value,
+/// and the accessor for the native window behind a Slint window.
 /// Why:
-/// the default backend selector gives no hook to set the Wayland app id.
+/// the default backend selector gives no hook to set the Wayland app id or to fit the first window before Slint shows it,
+/// and the native window's clamped size is read once Wayland reports its scale.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Backend } from "slint-winit-backend";
+/// import { Backend, CustomApplicationHandler, EventResult, WinitWindowAccessor } from "slint-winit-backend";
 /// ```
-use i_slint_backend_winit::Backend;
+use i_slint_backend_winit::{
+    Backend,
+    CustomApplicationHandler,
+    EventResult,
+    WinitWindowAccessor,
+};
 /// Import the launcher module whose app-id hook the backend installs.
 use music_player::launcher;
 /// Import the startup step the backend build reports a failure under.
 use music_player::startup_failure::StartupStep;
+/// Import the platform work-area and fitting rules.
+use music_player::window_initial_size;
+/// `ComponentHandle` gives `window()` on the generated component.
+use slint::ComponentHandle;
+/// A value kept in an `Rc` that may be changed.
+use std::cell::RefCell;
+/// One value with several owners on one thread.
+use std::rc::Rc;
+
+/// What:
+/// Holds the created window weakly until the event loop's first resume fits its size.
+/// Why:
+/// the backend is built before the window exists,
+/// and the event loop is created before the window is;
+/// the startup code fills this slot between the two.
+pub(super) struct InitialWindowHandle {
+    /// The window once `AppWindow::new()` made it.
+    window: Rc<RefCell<Option<slint::Weak<AppWindow>>>>,
+}
+
+impl InitialWindowHandle {
+    /// What:
+    /// Stores the weak window for the first-resume hook.
+    /// Why:
+    /// the hook runs inside `app.run()`,
+    /// after `main` has wired the window.
+    pub(super) fn remember(
+        &self,
+        window: slint::Weak<AppWindow>,
+    ) {
+        *self.window.borrow_mut() = Some(window);
+    }
+}
+
+/// What:
+/// Fits the first window before Slint creates it and starts the event loop.
+/// Why:
+/// `Window::set_size` before the window exists marks the size explicit,
+/// so Slint's first-show preferred-size resize does not override the compositor's configure bounds;
+/// on X11,
+/// Windows and macOS the work area here chooses the smaller size directly;
+/// on Wayland the compositor's first configure gives the bounds and the clamped physical size is copied into Slint
+/// before Slint's timers run.
+struct FitWindowToScreenOnResume {
+    /// The window once created.
+    window: Rc<RefCell<Option<slint::Weak<AppWindow>>>>,
+    /// Whether the one fit already ran.
+    fitted: bool,
+    /// Whether winit created the first Wayland window and Slint still needs its compositor-clamped physical size.
+    waiting_for_wayland_window_size: bool,
+}
+
+impl CustomApplicationHandler for FitWindowToScreenOnResume {
+    /// What:
+    /// On the first resume,
+    /// reads the preferred opening size from the component,
+    /// clamps it where the platform reports the free area,
+    /// and sets it as the explicit initial size.
+    /// Why:
+    /// the first resume runs before Slint creates its inactive windows,
+    /// which is the last moment to give winit the first size.
+    fn resumed(
+        &mut self,
+        event_loop: &i_slint_backend_winit::winit::event_loop::ActiveEventLoop,
+    ) -> EventResult {
+        if self.fitted {
+            return EventResult::Propagate;
+        }
+        self.fitted = true;
+        let Some(app) = self
+            .window
+            .borrow()
+            .as_ref()
+            .and_then(|window| return window.upgrade())
+        else {
+            return EventResult::Propagate;
+        };
+        let preferred_width = app.get_opening_width();
+        let preferred_height = app.get_opening_height();
+        let primary_monitor = event_loop.primary_monitor();
+        let available_pixels = primary_monitor.as_ref().and_then(|monitor| {
+            return window_initial_size::available_content_pixels(monitor.scale_factor());
+        });
+        let slint_scale = primary_monitor.as_ref().map_or(1.0, |monitor| {
+            return window_initial_size::slint_scale_factor(monitor.scale_factor());
+        });
+        let fitted = window_initial_size::fitted_size(
+            preferred_width,
+            preferred_height,
+            available_pixels,
+            slint_scale,
+        );
+        tracing::debug!(
+            preferred_width,
+            preferred_height,
+            width = fitted.width,
+            height = fitted.height,
+            available_pixels = ?available_pixels,
+            "setting the first window size"
+        );
+        if primary_monitor.is_none()
+            && let Some(override_scale) = window_initial_size::slint_scale_factor_override()
+        {
+            let width = (f64::from(fitted.width) * override_scale).round() as u32;
+            let height = (f64::from(fitted.height) * override_scale).round() as u32;
+            app.window()
+                .set_size(slint::PhysicalSize::new(width, height));
+        } else {
+            if primary_monitor.is_none() {
+                self.waiting_for_wayland_window_size = true;
+            }
+            app.window()
+                .set_size(slint::LogicalSize::new(fitted.width, fitted.height));
+        }
+        return EventResult::Propagate;
+    }
+
+    /// What:
+    /// On the first event-loop pass after winit created the first Wayland window,
+    /// copies the size winit got from the compositor's first configure into Slint.
+    /// Why:
+    /// Wayland reports the screen's scale only once the window exists,
+    /// and Slint keeps the physical size from before that scale until winit delivers its resize event;
+    /// Slint's own window-properties update runs first and would ask for the preferred size again,
+    /// past the bounds the compositor gave.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // On the next pass, before Slint's timers run:
+    /// const size = winitWindow.innerSize();
+    /// if (size) slintWindow.setSize(size);
+    /// ```
+    fn new_events(
+        &mut self,
+        _event_loop: &i_slint_backend_winit::winit::event_loop::ActiveEventLoop,
+        _cause: i_slint_backend_winit::winit::event::StartCause,
+    ) -> EventResult {
+        if self.waiting_for_wayland_window_size
+            && let Some(app) = self
+                .window
+                .borrow()
+                .as_ref()
+                .and_then(|window| return window.upgrade())
+        {
+            // What:
+            // `with_winit_window` gives the native window when it exists;
+            // its inner size is in physical pixels.
+            // Why:
+            // The compositor clamped winit's first size to its free area.
+            let inner_size = app
+                .window()
+                .with_winit_window(|winit_window| return winit_window.inner_size());
+            if let Some(size) = inner_size
+                && size.width > 0
+                && size.height > 0
+            {
+                tracing::debug!(
+                    width = size.width,
+                    height = size.height,
+                    "syncing the first window size to the compositor's configure"
+                );
+                // What:
+                // Set the physical size so Slint's cached physical size and window item agree with winit's.
+                // Why:
+                // Without this, Slint's next window-properties update divides the old physical size by the new
+                // scale and asks the compositor for the preferred size again.
+                app.window()
+                    .set_size(slint::PhysicalSize::new(size.width, size.height));
+                self.waiting_for_wayland_window_size = false;
+            }
+        }
+        return EventResult::Propagate;
+    }
+}
 
 /// What:
 /// `add_installed_chinese_fonts_to_han_fallback` adds the installed Chinese font families to Slint's
@@ -111,7 +296,11 @@ fn add_installed_chinese_fonts_to_han_fallback() {
 /// Why:
 /// KDE attaches taskbar progress to the running window only when the window's app id matches the `.desktop` file,
 /// and the embedded MCP server needs Slint's own backend selection.
-pub(super) fn install_explicit_backend() -> Result<()> {
+pub(super) fn install_explicit_backend() -> Result<InitialWindowHandle> {
+    let window = Rc::new(RefCell::new(None));
+    let handle = InitialWindowHandle {
+        window: Rc::clone(&window),
+    };
     // What:     Install Slint's winit backend explicitly, with a window-attributes
     //           hook that stamps the Wayland app id. This `{ ... }` is a BARE BLOCK
     //           SCOPE: the locals inside (`builder`, `backend`, ...) are dropped at
@@ -152,8 +341,13 @@ pub(super) fn install_explicit_backend() -> Result<()> {
         // ```ts
         // let builder = Backend.builder().withWindowAttributesHook(setWindowAppId);
         // ```
-        let mut builder =
-            Backend::builder().with_window_attributes_hook(launcher::set_window_app_id);
+        let mut builder = Backend::builder()
+            .with_window_attributes_hook(launcher::set_window_app_id)
+            .with_custom_application_handler(Box::new(FitWindowToScreenOnResume {
+                window: Rc::clone(&window),
+                fitted: false,
+                waiting_for_wayland_window_size: false,
+            }));
         // What:     `let force_software = match std::env::var("SLINT_BACKEND") { Ok(value) =>
         //           value.contains("software"), Err(_) => false };` is true when the variable names the software
         //           renderer. `var(...)` returns `Result<String, _>`, and an unset variable counts as false.
@@ -221,5 +415,5 @@ pub(super) fn install_explicit_backend() -> Result<()> {
         #[cfg(windows)]
         add_installed_chinese_fonts_to_han_fallback();
     }
-    return Ok(());
+    return Ok(handle);
 }

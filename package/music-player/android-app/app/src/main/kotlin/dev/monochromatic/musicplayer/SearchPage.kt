@@ -646,6 +646,15 @@ import androidx.compose.ui.text.input.ImeAction
 // ```
 import androidx.compose.ui.text.style.TextAlign
 
+// What:     `import androidx.compose.ui.text.style.TextOverflow` names how a name ends when it exceeds two lines.
+// Why:      D207 ends a name that needs more than two lines with an ellipsis on the second.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { TextOverflow } from "compose/ui/text";
+// ```
+import androidx.compose.ui.text.style.TextOverflow
+
 // What:     `import androidx.compose.ui.unit.Dp` and `dp` name every size and inset in density-independent units.
 // Why:      Insets and targets use dp, and the crease converts from physical pixels at runtime.
 //
@@ -1779,8 +1788,8 @@ private fun searchResultRow(
         isPlaying = isPlaying,
         autoPlayOnSelect = LocalAutoPlayOnSelect.current,
     )
-    /** Weight of the title, bold for the playing song and null for every other row (D36). */
-    val titleWeight: FontWeight? = if (current) FontWeight.Bold else null
+    /** Whether the name is emphasised by the font's grade, true for the playing song (D36, D218). */
+    val titleEmphasised: Boolean = current
     /** Match fill derived from the accent in OKLCH and fitted for contrast by the theme (D59, D108). */
     val fill: Color = LocalThemeRoles.current.matchFill.toComposeColor()
     /** Ink color for the emphasized and plain text of this row. */
@@ -1871,9 +1880,10 @@ private fun searchResultRow(
             ) {
                 Text(
                     text = searchHighlightedText(result.name, result.nameHighlights, fill, ink),
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = listNameStyle(emphasised = titleEmphasised),
                     color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = titleWeight,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 searchRowSecondLine(result)?.let { context ->
                     Text(
@@ -1885,6 +1895,8 @@ private fun searchResultRow(
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

@@ -63,8 +63,8 @@ const JOBS: Readonly<Record<string, WorkflowJob>> = (parse(readFileSync(WORKFLOW
  The single-machine jobs whose work is long enough to keep a slot occupied well past the start of a nightly run.
  */
 const LONG_SINGLE_JOBS: readonly string[] = [
+  'music-player-desktop-e2e',
   'heavy-linux',
-  'build-monochromatic-lint',
   'cargo-shadow-suite',
 ];
 

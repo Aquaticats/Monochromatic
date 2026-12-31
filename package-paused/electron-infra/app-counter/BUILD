@@ -1,8 +1,6 @@
 # Pants task definitions for this package.
 
 files(name="sources", sources=["**/*", "!dist/**", "!target/**"])
-files(name="build_outputs", sources=["dist/**"])
-
 # task //package/electron-infra/app-counter:build
 # Workspace: runs after a build task whose outputs it reads in the checkout
 adhoc_tool(
@@ -1653,7 +1651,6 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:workspace_sources_package_electron-infra_app-counter",
     ],
     workdir=".",
@@ -2168,7 +2165,6 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:workspace_sources_package_electron-infra_app-counter",
     ],
     workdir=".",

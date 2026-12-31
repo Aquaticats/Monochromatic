@@ -1,6 +1,7 @@
 /**
  The files a job's programs import, directly or through other files: the exact files from the commit's tree, or, without
- the tree's paths and workspace packages, each relative import and each imported package's source folder.
+ the tree's paths and workspace packages, each relative import and each imported package's source folder. An import of types
+ alone does not count, because the program that runs does not have it.
 
  Imports only `node:` builtins and sibling modules that do, because the check chooser runs with the runner's own Node.
 
@@ -14,7 +15,7 @@ import {
   workspacePackagesOf,
   type WorkspacePackageIndex,
 } from './ci-push-checks-package-tests-import-paths.ts';
-import { importSpecifiersOf, } from './ci-push-checks-oxlint-import-specifiers.ts';
+import { specifiersAProgramLoads, } from './ci-push-checks-modules-a-program-loads.ts';
 import { importResolutionOf, } from './ci-push-checks-package-tests-import-resolution.ts';
 import type { ManifestFile, } from './ci-push-checks-manifests.ts';
 import type { ProgramRunner, } from './ci-push-checks-types.ts';
@@ -55,9 +56,9 @@ function importsOf({
   readonly text: string;
 },): Imports {
   /**
-   Every specifier the program imports.
+   Every specifier the program loads.
    */
-  const specifiers = importSpecifiersOf({ text, },);
+  const specifiers = specifiersAProgramLoads(text,);
   return {
     files: specifiers.filter(function isRelative(specifier: string,): boolean {
       return specifier.startsWith('.',);
@@ -237,7 +238,7 @@ async function exactImportClosureOf({
     const next: string[] = [];
     for (const [path, text,] of texts) {
       files.add(path,);
-      for (const specifier of importSpecifiersOf({ text, },)) {
+      for (const specifier of specifiersAProgramLoads(text,)) {
         for (const reached of filesReachedBy({
           from: path,
           specifier,

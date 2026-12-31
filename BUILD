@@ -49,58 +49,12 @@ files(
         "package/config/oxlint/package.json",
         "package/config/oxlint/tsconfig.json",
         "package/config/oxlint/rolldown.node.config.ts",
-        "package/config/oxlint/dist/final/node/**",
         "package/oxlint-plugin/**",
     ],
 )
-files(
-    name="sandbox_tools_without_built_config_oxlint_and_oxlint-plugin_test-support",
-    sources=[
-        "package/monorepo-task/core-exec/src/**",
-        "package/monorepo-task/core-exec/package.json",
-        "package/config/oxlint/src/**",
-        "package/config/oxlint/package.json",
-        "package/config/oxlint/tsconfig.json",
-        "package/config/oxlint/rolldown.node.config.ts",
-        "package/config/oxlint/dist/final/node/**",
-        "package/oxlint-plugin/**",
-        "!package/config/oxlint/dist/final/node/**",
-        "!package/oxlint-plugin/test-support/dist/final/node/**",
-    ],
-)
-files(
-    name="sandbox_tools_without_built_config_oxlint_and_oxlint-plugin_shared",
-    sources=[
-        "package/monorepo-task/core-exec/src/**",
-        "package/monorepo-task/core-exec/package.json",
-        "package/config/oxlint/src/**",
-        "package/config/oxlint/package.json",
-        "package/config/oxlint/tsconfig.json",
-        "package/config/oxlint/rolldown.node.config.ts",
-        "package/config/oxlint/dist/final/node/**",
-        "package/oxlint-plugin/**",
-        "!package/config/oxlint/dist/final/node/**",
-        "!package/oxlint-plugin/shared/dist/final/node/**",
-    ],
-)
-files(
-    name="sandbox_tools_without_built_config_oxlint",
-    sources=[
-        "package/monorepo-task/core-exec/src/**",
-        "package/monorepo-task/core-exec/package.json",
-        "package/config/oxlint/src/**",
-        "package/config/oxlint/package.json",
-        "package/config/oxlint/tsconfig.json",
-        "package/config/oxlint/rolldown.node.config.ts",
-        "package/config/oxlint/dist/final/node/**",
-        "package/oxlint-plugin/**",
-        "!package/config/oxlint/dist/final/node/**",
-    ],
-)
-
-# A list named `..._without_built_...` or `..._without_generated_...` leaves out what a task's own build steps write:
-# Pants lists a `files` target before those steps run and reads its files while they run.
-# doc/troubleshooting/pants-reads-a-listed-file-after-the-build-step-beside-it-deleted-it.md
+# No list here holds a file that a build step writes: `pants_ignore` of pants.toml hides every `dist` folder, and a line
+# that starts with `!` leaves out what a generator writes elsewhere.
+# doc/decision/pants-takes-no-file-that-a-build-writes.md
 files(
     name="workspace_sources_package_advisor_claude-code-mcp",
     sources=[
@@ -528,27 +482,6 @@ files(
     ],
 )
 files(
-    name="workspace_sources_package_async-time_core_without_built_async-time_core",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/fs-path/core/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/type-guard/core/**",
-        "!package/async-time/core/dist/final/neutral/**",
-    ],
-)
-
-files(
     name="workspace_sources_package_backup-path_cli",
     sources=[
         "package/async-time/core/**",
@@ -579,6 +512,13 @@ files(
 
 files(
     name="workspace_sources_package_audio-file-facts_core-rust",
+    sources=[
+        "package/speed-comparison-in-turns/core-rust/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_audio-decode_aac",
     sources=[
         "package/speed-comparison-in-turns/core-rust/**",
     ],
@@ -651,26 +591,6 @@ files(
     ],
 )
 files(
-    name="workspace_sources_package_caught-value_core_without_built_caught-value_core",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/fs-path/core/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/type-guard/core/**",
-        "!package/caught-value/core/dist/final/neutral/**",
-    ],
-)
-files(
     name="workspace_sources_package_third-party-notices_core",
     sources=[
         "package/async-time/core/**",
@@ -690,28 +610,6 @@ files(
         "package/type-guard/core/**",
     ],
 )
-files(
-    name="workspace_sources_package_third-party-notices_core_without_built_third-party-notices_core",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/fs-path/core/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/third-party-notices/core/**",
-        "package/type-guard/core/**",
-        "!package/third-party-notices/core/dist/final/neutral/**",
-    ],
-)
-
 files(
     name="workspace_sources_package_chromapm_cli",
     sources=["package/jsonc-edit/core-rust/**"],
@@ -1124,46 +1022,6 @@ files(
 )
 
 files(
-    name="workspace_sources_package_claude-code-plugin_stop-reminder_without_built_desktop-notification_core",
-    sources=[
-        "package/agent-harness-shared/agent-spawn/**",
-        "package/agent-harness-shared/current-time-context/**",
-        "package/agent-harness-shared/session-discovery/**",
-        "package/agent-harness-shared/shell-command-analyzer/**",
-        "package/agent-harness-shared/terminal-title/**",
-        "package/agent-harness-shared/text-scan/**",
-        "package/async-time/core/**",
-        "package/cachyos-image/core/**",
-        "package/caught-value/core/**",
-        "package/claude-code-plugin/hook-type/**",
-        "package/claude-code-plugin/session-transcript/**",
-        "package/claude-code-plugin/source/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/container-limit/core/**",
-        "package/desktop-notification/core/**",
-        "package/env-local-json/core/**",
-        "package/fs-path/core/**",
-        "package/git-executable/core/**",
-        "package/logger/core/**",
-        "package/null-record/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/ownership-marker/foreign-borrowed/**",
-        "package/repository-link/check/**",
-        "package/shell-argument/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-matrix/**",
-        "package/test-harness/core-sandbox/**",
-        "package/test-harness/core/**",
-        "package/type-guard/core/**",
-        "!package/desktop-notification/core/dist/**",
-    ],
-)
-
-files(
     name="workspace_sources_package_claude-code-plugin_terminal-title",
     sources=[
         "package/agent-harness-shared/agent-spawn/**",
@@ -1220,28 +1078,6 @@ files(
         "package/test-harness/core-expect/**",
         "package/test-harness/core-sandbox/**",
         "package/type-guard/core/**",
-    ],
-)
-
-files(
-    name="workspace_sources_package_claude-cpu-cap_daemon_without_built_desktop-notification_core",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/desktop-notification/core/**",
-        "package/fs-path/core/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/type-guard/core/**",
-        "!package/desktop-notification/core/dist/**",
     ],
 )
 
@@ -1384,6 +1220,8 @@ files(
         "package/test-harness/core-sandbox/**",
         "package/toml-edit/core/**",
         "package/type-guard/core/**",
+        "!package/kwin/key-helper/key-helper-service",
+        "!package/kwin/key-helper/kwin-script/contents/code/main.js",
     ],
 )
 
@@ -1437,27 +1275,6 @@ files(
         "package/type-guard/core/**",
     ],
 )
-files(
-    name="workspace_sources_package_config_rolldown_without_built_config_rolldown",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/fs-path/core/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/type-guard/core/**",
-        "!package/config/rolldown/dist/final/node/**",
-    ],
-)
-
 files(
     name="workspace_sources_package_config_sudo-request-notice",
     sources=[
@@ -1551,28 +1368,6 @@ files(
 )
 
 files(
-    name="workspace_sources_package_computer-load_core_without_built_computer-load_core",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/computer-load/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/fs-path/core/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/type-guard/core/**",
-        "!package/computer-load/core/dist/final/node/**",
-    ],
-)
-
-files(
     name="workspace_sources_package_const_core",
     sources=[
         "package/async-time/core/**",
@@ -1591,27 +1386,6 @@ files(
         "package/type-guard/core/**",
     ],
 )
-files(
-    name="workspace_sources_package_const_core_without_built_const_core",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/fs-path/core/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/type-guard/core/**",
-        "!package/const/core/dist/final/neutral/**",
-    ],
-)
-
 files(
     name="workspace_sources_package_container-limit_core",
     sources=[
@@ -2141,59 +1915,11 @@ files(
         "package/test-harness/core-expect/**",
         "package/test-harness/core-sandbox/**",
         "package/type-guard/core/**",
-    ],
-)
-files(
-    name="workspace_sources_package_dsh-plugin_neuralwatt_without_generated_agent-harness-shared_neuralwatt-listing",
-    sources=[
-        "package/agent-harness-shared/neuralwatt-listing/**",
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/fs-path/core/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/type-guard/core/**",
         "!package/agent-harness-shared/neuralwatt-listing/src/generated/**",
     ],
 )
-
 files(
     name="workspace_sources_package_dsh-plugin_qwen-token-plan-individual",
-    sources=[
-        "package/agent-harness-shared/qwen-token-plan-individual-listing/**",
-        "package/async-time/core/**",
-        "package/cachyos-image/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/container-limit/core/**",
-        "package/env-local-json/core/**",
-        "package/fs-path/core/**",
-        "package/logger/core/**",
-        "package/null-record/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/repository-link/check/**",
-        "package/shell-argument/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-matrix/**",
-        "package/test-harness/core-sandbox/**",
-        "package/test-harness/core/**",
-        "package/type-guard/core/**",
-    ],
-)
-files(
-    name="workspace_sources_package_dsh-plugin_qwen-token-plan-individual_without_generated_agent-harness-shared_qwen-token-plan-individual-listing",
     sources=[
         "package/agent-harness-shared/qwen-token-plan-individual-listing/**",
         "package/async-time/core/**",
@@ -2220,7 +1946,6 @@ files(
         "!package/agent-harness-shared/qwen-token-plan-individual-listing/src/generated/**",
     ],
 )
-
 files(
     name="workspace_sources_package_env-local-json_core",
     sources=[
@@ -2556,28 +2281,6 @@ files(
     ],
 )
 files(
-    name="workspace_sources_package_fs-path_core_without_built_fs-path_core",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/fs-path/core/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/type-guard/core/**",
-        "!package/fs-path/core/dist/final/neutral/**",
-        "!package/fs-path/core/dist/final/node/**",
-    ],
-)
-
-files(
     name="workspace_sources_package_fs-path_tool-folders",
     sources=[
         "package/async-time/core/**",
@@ -2681,28 +2384,6 @@ files(
         "package/test-harness/core-expect/**",
         "package/test-harness/core-sandbox/**",
         "package/type-guard/core/**",
-    ],
-)
-
-files(
-    name="workspace_sources_package_garage-file-sync_linux-client_without_built_desktop-notification_core",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/desktop-notification/core/**",
-        "package/fs-path/core/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/type-guard/core/**",
-        "!package/desktop-notification/core/dist/**",
     ],
 )
 
@@ -3102,49 +2783,6 @@ files(
     ],
 )
 files(
-    name="workspace_sources_package_kv-store_memoize_without_built_kv-store_core_node",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/fs-path/core/**",
-        "package/kv-store/core/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/type-guard/core/**",
-        "!package/kv-store/core/dist/final/node/**",
-    ],
-)
-files(
-    name="workspace_sources_package_kv-store_memoize_without_built_kv-store_core_neutral",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/fs-path/core/**",
-        "package/kv-store/core/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/type-guard/core/**",
-        "!package/kv-store/core/dist/final/neutral/**",
-    ],
-)
-
-files(
     name="workspace_sources_package_kwin_key-helper",
     sources=[
         "package/async-time/core/**",
@@ -3308,28 +2946,6 @@ files(
     ],
 )
 files(
-    name="workspace_sources_package_logger_core_without_built_logger_core",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/fs-path/core/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/type-guard/core/**",
-        "!package/logger/core/dist/final/neutral/**",
-        "!package/logger/core/dist/final/node/**",
-    ],
-)
-
-files(
     name="workspace_sources_package_logger_core.fuzz",
     sources=[
         "package/async-time/core/**",
@@ -3349,29 +2965,6 @@ files(
         "package/type-guard/core/**",
     ],
 )
-files(
-    name="workspace_sources_package_logger_core.fuzz_without_built_logger_core",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/fs-path/core/**",
-        "package/fuzz/coverage-gate/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/type-guard/core/**",
-        "!package/logger/core/dist/final/neutral/**",
-        "!package/logger/core/dist/final/node/**",
-    ],
-)
-
 files(
     name="workspace_sources_package_mcp_mvm",
     sources=[
@@ -3479,6 +3072,7 @@ files(
     name="workspace_sources_package_music-player_desktop-app",
     sources=[
         "package/audio-decode/core-rust/**",
+        "package/audio-decode/aac/**",
         "package/common-folder/core-rust/**",
         "package/disk-stored-names/core-rust/**",
         "package/debounced-folder-watch/core-rust/**",
@@ -3486,6 +3080,7 @@ files(
         "package/drive-answer/core-rust/**",
         "package/file-read-ahead/core-rust/**",
         "package/sound-engine/core-rust/**",
+        "package/music-player/folder-rail/**",
         "package/music-player/paired-text/**",
         "package/music-player/row-templates/**",
         "package/music-player/theme-roles/**",
@@ -3701,6 +3296,11 @@ files(
 )
 
 files(
+    name="workspace_sources_package_mvm_cli-rust",
+    sources=["package/speed-comparison-in-turns/core-rust/**"],
+)
+
+files(
     name="workspace_sources_package_mvm_guest-name",
     sources=[
         "package/agent-harness-shared/text-scan/**",
@@ -3790,27 +3390,6 @@ files(
     ],
 )
 files(
-    name="workspace_sources_package_numeric-format_core_without_built_numeric-format_core",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/fs-path/core/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/type-guard/core/**",
-        "!package/numeric-format/core/dist/final/neutral/**",
-    ],
-)
-
-files(
     name="workspace_sources_package_observable_core",
     sources=[
         "package/async-time/core/**",
@@ -3873,27 +3452,6 @@ files(
         "package/type-guard/core/**",
     ],
 )
-files(
-    name="workspace_sources_package_or-throw_core_without_built_or-throw_core",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/fs-path/core/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/type-guard/core/**",
-        "!package/or-throw/core/dist/final/neutral/**",
-    ],
-)
-
 files(
     name="workspace_sources_package_ownership-marker_foreign-borrowed",
     sources=[
@@ -4135,6 +3693,8 @@ files(
         "package/test-harness/core-sandbox/**",
         "package/test-harness/core/**",
         "package/type-guard/core/**",
+        "!package/pi-plugin/rate-limit-fallback/src/pi-fallback-limits.generated.ts",
+        "!package/pi-plugin/rate-limit-fallback/src/pi-fallback-limits.generated.ts.*.partial",
     ],
 )
 
@@ -4158,30 +3718,6 @@ files(
         "package/test-harness/core-expect/**",
         "package/test-harness/core-sandbox/**",
         "package/type-guard/core/**",
-    ],
-)
-
-files(
-    name="workspace_sources_package_pi-plugin_agent-settled-notification_without_built_desktop-notification_core",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/desktop-notification/core/**",
-        "package/fs-path/core/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/ownership-marker/foreign-borrowed/**",
-        "package/pi-shared/extension-verification/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/type-guard/core/**",
-        "!package/desktop-notification/core/dist/**",
     ],
 )
 
@@ -4375,40 +3911,9 @@ files(
         "package/test-harness/core-sandbox/**",
         "package/test-harness/core/**",
         "package/type-guard/core/**",
-    ],
-)
-files(
-    name="workspace_sources_package_pi-plugin_neuralwatt_without_generated_agent-harness-shared_neuralwatt-listing",
-    sources=[
-        "package/agent-harness-shared/neuralwatt-listing/**",
-        "package/async-time/core/**",
-        "package/cachyos-image/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/container-limit/core/**",
-        "package/env-local-json/core/**",
-        "package/fs-path/core/**",
-        "package/logger/core/**",
-        "package/null-record/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/ownership-marker/foreign-borrowed/**",
-        "package/pi-shared/extension-verification/**",
-        "package/pi-shared/model-pool/**",
-        "package/repository-link/check/**",
-        "package/shell-argument/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-matrix/**",
-        "package/test-harness/core-sandbox/**",
-        "package/test-harness/core/**",
-        "package/type-guard/core/**",
         "!package/agent-harness-shared/neuralwatt-listing/src/generated/**",
     ],
 )
-
 files(
     name="workspace_sources_package_pi-plugin_openai-fast",
     sources=[
@@ -4481,39 +3986,9 @@ files(
         "package/test-harness/core-sandbox/**",
         "package/test-harness/core/**",
         "package/type-guard/core/**",
-    ],
-)
-files(
-    name="workspace_sources_package_pi-plugin_qwen-token-plan-individual_without_generated_agent-harness-shared_qwen-token-plan-individual-listing",
-    sources=[
-        "package/agent-harness-shared/qwen-token-plan-individual-listing/**",
-        "package/async-time/core/**",
-        "package/cachyos-image/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/container-limit/core/**",
-        "package/env-local-json/core/**",
-        "package/fs-path/core/**",
-        "package/logger/core/**",
-        "package/null-record/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/ownership-marker/foreign-borrowed/**",
-        "package/pi-shared/extension-verification/**",
-        "package/repository-link/check/**",
-        "package/shell-argument/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-matrix/**",
-        "package/test-harness/core-sandbox/**",
-        "package/test-harness/core/**",
-        "package/type-guard/core/**",
         "!package/agent-harness-shared/qwen-token-plan-individual-listing/src/generated/**",
     ],
 )
-
 files(
     name="workspace_sources_package_pi-plugin_rate-limit-fallback",
     sources=[
@@ -5485,29 +4960,6 @@ files(
     ],
 )
 files(
-    name="workspace_sources_package_test-harness_core_without_built_test-harness_core",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/fs-path/core/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/type-guard/core/**",
-        "!package/test-harness/core/dist/client/**",
-        "!package/test-harness/core/dist/final/neutral/**",
-        "!package/test-harness/core/dist/final/node/**",
-    ],
-)
-
-files(
     name="workspace_sources_package_test-harness_core-diagnostic",
     sources=[
         "package/async-time/core/**",
@@ -5527,28 +4979,6 @@ files(
     ],
 )
 files(
-    name="workspace_sources_package_test-harness_core-diagnostic_without_built_test-harness_core-diagnostic",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/fs-path/core/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/type-guard/core/**",
-        "!package/test-harness/core-diagnostic/dist/final/neutral/**",
-        "!package/test-harness/core-diagnostic/dist/final/node/**",
-    ],
-)
-
-files(
     name="workspace_sources_package_test-harness_core-expect",
     sources=[
         "package/async-time/core/**",
@@ -5567,27 +4997,6 @@ files(
         "package/type-guard/core/**",
     ],
 )
-files(
-    name="workspace_sources_package_test-harness_core-expect_without_built_test-harness_core-expect",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/fs-path/core/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/type-guard/core/**",
-        "!package/test-harness/core-expect/dist/final/neutral/**",
-    ],
-)
-
 files(
     name="workspace_sources_package_test-harness_core-matrix",
     sources=[
@@ -5629,27 +5038,6 @@ files(
         "package/type-guard/core/**",
     ],
 )
-files(
-    name="workspace_sources_package_test-harness_core-sandbox_without_built_test-harness_core-sandbox",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/fs-path/core/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/type-guard/core/**",
-        "!package/test-harness/core-sandbox/dist/final/neutral/**",
-    ],
-)
-
 files(
     name="workspace_sources_package_terminal-recording_recorder",
     sources=[
@@ -5733,29 +5121,6 @@ files(
     ],
 )
 files(
-    name="workspace_sources_package_toml-edit_core.conformance_without_built_toml-edit_core_neutral",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/fs-path/core/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/ownership-marker/foreign-borrowed/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/toml-edit/core/**",
-        "package/type-guard/core/**",
-        "!package/toml-edit/core/dist/final/neutral/**",
-    ],
-)
-
-files(
     name="workspace_sources_package_toml-edit_core.fuzz",
     sources=[
         "package/async-time/core/**",
@@ -5779,31 +5144,6 @@ files(
     ],
 )
 files(
-    name="workspace_sources_package_toml-edit_core.fuzz_without_built_toml-edit_core_neutral",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/fs-path/core/**",
-        "package/fuzz/coverage-gate/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/ownership-marker/foreign-borrowed/**",
-        "package/test-fixture/toml-edit/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/toml-edit/core/**",
-        "package/type-guard/core/**",
-        "!package/toml-edit/core/dist/final/neutral/**",
-    ],
-)
-
-files(
     name="workspace_sources_package_type-guard_core",
     sources=[
         "package/async-time/core/**",
@@ -5822,27 +5162,6 @@ files(
         "package/type-guard/core/**",
     ],
 )
-files(
-    name="workspace_sources_package_type-guard_core_without_built_type-guard_core",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/fs-path/core/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/type-guard/core/**",
-        "!package/type-guard/core/dist/final/neutral/**",
-    ],
-)
-
 files(
     name="workspace_sources_package_typeface_aquaticat",
     sources=[
@@ -6624,12 +5943,17 @@ files(
         "package/async-prompt/cli/BUILD",
         "package/async-prompt/cli/src/lib.rs",
         "package/audio-decode/core-rust/Cargo.lock",
+        "package/audio-decode/aac/Cargo.lock",
         "package/audio-decode/core-rust/Cargo.toml",
+        "package/audio-decode/aac/Cargo.toml",
         "package/audio-decode/core-rust/src/*",
+        "package/audio-decode/aac/src/*",
         "package/audio-file-facts/core-rust/Cargo.lock",
         "package/audio-file-facts/core-rust/Cargo.toml",
         "package/audio-file-facts/core-rust/src/*",
         "package/before-enter/cli/BUILD",
+        "package/browser-selector/desktop-app/Cargo.lock",
+        "package/browser-selector/desktop-app/Cargo.toml",
         "package/browserslist/core-rust/BUILD",
         "package/cargo-shadow/cli/BUILD",
         "package/catalog-specifier/core-rust/BUILD",
@@ -6741,6 +6065,10 @@ files(
         "package/music-player/desktop-app/macos/Info.plist",
         "package/music-player/desktop-app/windows/*",
         "package/music-player/desktop-e2e/src/cli.ts",
+        "package/music-player/folder-rail/Cargo.lock",
+        "package/music-player/folder-rail/Cargo.toml",
+        "package/music-player/folder-rail/src/**",
+        "package/music-player/folder-rail/tests/*",
         "package/music-player/paired-text/Cargo.toml",
         "package/music-player/paired-text/src/**",
         "package/music-player/row-templates/Cargo.toml",
@@ -6987,6 +6315,11 @@ files(
         "package/monorepo-task/core-exec/src/processor-allowance.ts",
         "package/zfs/request-to-openzfs-kernel-device/e2e/prepare-the-ubuntu-guest-install.ts",
     ],
+)
+
+files(
+    name="external_inputs_package_mvm_cli-rust",
+    sources=["package/mvm/cli/src/cli.ts"],
 )
 
 files(
@@ -7508,6 +6841,7 @@ adhoc_tool(
         "//package/array-at/core:build",
         "//package/async-iter/core:build",
         "//package/async-time/core:build",
+        "//package/audio-decode/aac:build",
         "//package/audio-file-facts/core-rust:build",
         "//package/backup-path/cli:build",
         "//package/async-prompt/cli:build",
@@ -7626,6 +6960,7 @@ adhoc_tool(
         "//package/music-player/android-app/uniffi-bindgen:build",
         "//package/music-player/design:build",
         "//package/music-player/desktop-app:build",
+        "//package/music-player/folder-rail:build",
         "//package/music-player/paired-text:build",
         "//package/music-player/row-templates:build",
         "//package/music-player/theme-roles:build",
@@ -7634,6 +6969,7 @@ adhoc_tool(
         "//package/music-player/truepeak-core.bench:build",
         "//package/mutation-test/cli:build",
         "//package/mutation-test/cli-unused-export:build",
+        "//package/mvm/cli-rust:build",
         "//package/mvm/cli:build",
         "//package/named-error/core:build",
         "//package/nearest-vectors/core-rust:build",
@@ -7702,6 +7038,7 @@ adhoc_tool(
         "//package/syllable-break-demo/app:build",
         "//package/system-monitor/app:build",
         "//package/system-monitor/core-rust:build",
+        "//package/terminal-recording/bash-command-colors:build",
         "//package/terminal-recording/player-page:build",
         "//package/terminal-exec/cli:build",
         "//package/test-harness/core:build",
@@ -8208,6 +7545,7 @@ adhoc_tool(
     execution_dependencies=[
         "//:gitignore",
         "//package/async-prompt/cli:test",
+        "//package/audio-decode/aac:test",
         "//package/audio-file-facts/core-rust:test",
         "//package/before-enter/cli:test",
         "//package/browser-selector/desktop-app:test",
@@ -8264,12 +7602,14 @@ adhoc_tool(
         "//package/monorepo-task/core-exec:test",
         "//package/mounted-volumes/core-rust:test",
         "//package/music-player/desktop-app:_dependency_test",
+        "//package/music-player/folder-rail:test",
         "//package/music-player/paired-text:test",
         "//package/music-player/row-templates:test",
         "//package/music-player/theme-roles:test",
         "//package/music-player/search-core:test",
         "//package/music-player/truepeak-core:test",
         "//package/music-player/truepeak-core.bench:test",
+        "//package/mvm/cli-rust:test",
         "//package/nearest-vectors/core-rust:test",
         "//package/nested-wayland-session/cli:test",
         "//package/nested-wayland-session/starting-a-program-in-a-test-rust:test",
@@ -8286,6 +7626,7 @@ adhoc_tool(
         "//package/speed-comparison-in-turns/core-rust:test",
         "//package/starting-and-watching-programs/core-rust:test",
         "//package/system-monitor/app:test",
+        "//package/terminal-recording/bash-command-colors:test",
         "//package/system-monitor/core-rust:test",
         "//package/test-harness/core-matrix:test",
         "//package/waiting-in-tests/core-rust:test",
@@ -8727,6 +8068,7 @@ adhoc_tool(
         "//package/async-iter/core:lint",
         "//package/async-prompt/cli:lint",
         "//package/async-time/core:lint",
+        "//package/audio-decode/aac:lint",
         "//package/audio-file-facts/core-rust:lint",
         "//package/backup-path/cli:lint",
         "//package/before-enter/cli:lint",
@@ -8865,6 +8207,7 @@ adhoc_tool(
         "//package/music-player/desktop-app:lint",
         "//package/music-player/desktop-e2e:lint",
         "//package/music-player/readme-gallery:lint",
+        "//package/music-player/folder-rail:lint",
         "//package/music-player/row-templates:lint",
         "//package/music-player/theme-roles:lint",
         "//package/music-player/search-core:lint",
@@ -8874,6 +8217,7 @@ adhoc_tool(
         "//package/mutation-test/cli-unused-export:lint",
         "//package/mutation-test/cli.fixture:lint",
         "//package/mutation-test/cli:lint",
+        "//package/mvm/cli-rust:lint",
         "//package/mvm/cli:lint",
         "//package/mvm/guest-name:lint",
         "//package/named-error/core:lint",
@@ -8951,6 +8295,7 @@ adhoc_tool(
         "//package/system-monitor/app:lint",
         "//package/system-monitor/core-rust:lint",
         "//package/terminal-exec/cli:lint",
+        "//package/terminal-recording/bash-command-colors:lint",
         "//package/terminal-recording/player-page:lint",
         "//package/terminal-recording/readme-images:lint",
         "//package/terminal-recording/recorder:lint",
@@ -10044,7 +9389,7 @@ adhoc_tool(
     args=[
         "--input-type=module-typescript",
         "-e",
-        "const { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\n\nconst runChromapm = (verbArgs) => {\n  try {\n    runWorkspaceNode('package/monorepo-task/core-exec', 'chromapm', [...verbArgs, ...[]])\n  } catch (error) {\n    // The program printed why it failed; only a failure of the runner itself has no status to pass on.\n    if (typeof error.status !== 'number') { throw error }\n    process.exit(error.status)\n  }\n}\n\nrunChromapm(['install'])",
+        "const { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\n\nconst runChromapm = (verbArgs) => {\n  try {\n    runWorkspaceNode('package/monorepo-task/core-exec', 'chromapm', [...verbArgs, ...[]])\n  } catch (error) {\n    // The program printed why it failed; only a failure of the runner itself has no status to pass on.\n    if (typeof error.status !== 'number') { throw error }\n    process.exit(error.status)\n  }\n}\n\nrunChromapm(['install'])\n// No lock row names an NDK: it is the highest one GitHub's machines carry.\nrunWorkspaceNode('package/monorepo-task/core-exec', 'give-the-android-sdk-githubs-highest-ndk', [])",
     ],
     execution_dependencies=["//:gitignore"],
     log_output=True,

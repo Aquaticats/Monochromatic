@@ -320,6 +320,6 @@ internal fun playerTheme(content: @Composable () -> Unit) {
         LocalThemeInversion provides inversion,
         LocalThemeRoles provides if (dark) palette.dark else palette.light,
     ) {
-        MaterialTheme(colorScheme = scheme) { focusRingTheme(content) }
+        MaterialTheme(colorScheme = scheme, typography = playerTypography) { focusRingTheme(content) }
     }
 }

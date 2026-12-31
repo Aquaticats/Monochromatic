@@ -1607,6 +1607,10 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    the window markup is in `app_window.slint` (see the `ui/*.slint` files it imports).
    The folder picker lists the folders and the letter pages of loose files,
    with a rail that jumps by letter or writing system (D28).
+   The rail's sections,
+   cells,
+   accented-letter folding and letter-follow rule live in the shared
+   [`folder-rail`](../folder-rail/README.md) crate.
    Wide windows show the picker and the transport deck in the left pane and the selected folder's
   rows in the right pane,
    each its own scroll container;
@@ -1631,6 +1635,14 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    a track row has a cleaned title and a supporting line,
    and a subfolder header labels the tracks under it (D86),
    so deeper nesting stays visible.
+   A title,
+   the line under it and a subfolder heading take a second line when they do not fit the pane,
+   and one that needs more ends in an ellipsis on its second line (D207).
+   A name that fits stays on one line,
+   and its row keeps the height it had.
+   A row measures its height from the lines it draws,
+   so wrapped names grow the row instead of overlapping.
+   The full name is the tooltip while the name is cut and always the row's accessible label for a screen reader.
    The highlighted row is the currently selected track,
   playing or paused,
    and the transport deck names it (folder and title).
@@ -2169,8 +2181,11 @@ the hover and pressed layers,
 the 40 px icon circle and the selected row's pill.
 The circle and symbol use fixed colors by category,
 shared with Android.
-`src/settings_layout.rs` holds the layout numbers as pure functions,
+`src/settings_layout.rs` holds the 100 percent layout numbers as pure functions,
 and the window tests compare the real layout with them.
+Rows,
+the header and the pages use layouts and line heights that grow with the system text size (D205),
+so a larger scale makes room instead of cutting or overlapping a line.
 
 The template parser,
 evaluator,
@@ -2187,11 +2202,12 @@ so every field has a value even when the library root holds loose files,
 and the first two tracks when fewer than two sit in a folder (D138).
 A field the example track has no value for reads "None for this track" (D137);
 "No value yet" read as a value still loading.
+A preview row's title and applied line follow the song list's two-line rule and grow their row when they wrap.
 
 The window decides the form with the same 600 px switch as the player.
 Below 600 px Settings is one full-width page with no maximum column width and no centering:
 a 16 px side margin,
-rows 72 px tall with a 40 px circular icon at x = 32 px from the window edge and the title at x = 84 px,
+rows at least 72 px tall (growing with their text) with a 40 px circular icon at x = 32 px from the window edge and the title at x = 84 px,
 2 px between rows and 16 px above the group heading,
 and the header with Back.
 A tap on a row opens that template's editor page,
@@ -2326,13 +2342,13 @@ and its spoken description still names each text and its size.
 The page has one row for each of the four texts:
 
 - the pane titles,
-  the title of the left pane and of the right pane (default 20 px);
+  the title of the left pane and of the right pane (default 20 sp);
 - the group heading letter,
-  which heads a group of folder names in the picker (default 20 px);
+  which heads a group of folder names in the picker (default 20 sp);
 - the folder names,
-  in the picker (default 14 px);
+  in the picker (default 14 sp);
 - the track titles,
-  in the track list (default 14 px).
+  in the track list (default 14 sp).
 
 Each row is the shared `NumberStepper` component in `ui/number_stepper.slint`,
 which knows nothing about text sizes and takes its label,
@@ -2343,10 +2359,12 @@ limits,
 fixed cell width,
 step and button descriptions from its caller,
 so the memory setting (D144) can reuse it.
+Its buttons and number cell keep a 48 px minimum height and grow when a line of the number is taller than 48 px at a larger system text scale.
 It has a 48 by 48 px minus button,
-a 60 by 48 px number cell showing the value and its `px` unit centred together with even space on both sides,
+a 60 by 48 px number cell showing the value and its `sp` unit centred together with even space on both sides,
 and a 48 by 48 px plus button,
-in a fixed 156 px row width so no digits or value changes move anything and the four rows line up.
+in a fixed 156 px row width at 100 percent so no digits or value changes move anything and the four rows line up;
+at a larger system text scale the cell grows only when the scaled number and unit outgrow it.
 The caller gives the cell width for what it shows:
 six digits with `MB` needs a wider cell,
 and the number and unit centre in that width in the same way.
@@ -2361,7 +2379,7 @@ The Reset text sizes row sits under the four sizes and puts them all back to the
 at the defaults it is faded,
 says so in its line,
 and does nothing.
-At 10 px the minus button and at 32 px the plus button are outlined with a 1 px glyph in a faded color and do nothing,
+At 10 sp the minus button and at 32 sp the plus button are outlined with a 1 px glyph in a faded color and do nothing,
 so the range end shows by fill,
 weight and color together.
 
@@ -2373,15 +2391,15 @@ Only digits are accepted;
 letters and a pasted text containing anything but digits are refused,
 and an empty field keeps the old number.
 Enter or leaving the field applies the typed number,
-an out-of-range number becomes the nearest allowed size (10 to 32 px),
+an out-of-range number becomes the nearest allowed size (10 to 32 sp),
 and Escape restores the old number.
-The buttons step the applied value by 1 px,
+The buttons step the applied value by 1 sp,
 and clicking one while a draft is being typed applies the draft first and then steps it.
 Both buttons and typed numbers apply through the same path:
 the size changes at once in the page,
 in the list row beside it and in the live window,
 and is saved to the session file.
-Left and Right on a focused number step it by 1 px without starting to type.
+Left and Right on a focused number step it by 1 sp without starting to type.
 While the number field is being typed it sits in the text-field focus zone (7),
 so the player's bare-key shortcuts do not fire and Escape reaches the field first.
 
@@ -2394,7 +2412,7 @@ A screen reader hears "Smaller Track titles" and "Larger Track titles" on the bu
 and on the number,
 whose role is a spinbox,
 a name and value such as "Track titles,
-14 pixels" with the value "14 pixels" and the 10 to 32 limits.
+14 sp" with the value "14 sp" and the 10 to 32 limits.
 The stepper's step for assistive technology and each button's spoken description are properties its caller sets,
 so the memory setting can pass a step and wording such as "Larger,
 to 128 megabytes".
@@ -2433,9 +2451,15 @@ never re-wraps the names.
 
 A larger size makes room instead of overlapping:
 a track title line grows from 24 px with the size (1.3 times the size from 19 px up),
-the row keeps its 72 px pitch with a second line and its 48 px pitch without one,
-and the group heading row grows from 38 px with the letter.
-A title wider than the pane still ends in an ellipsis.
+the row grows with its title line,
+its 12 px top padding and its 2 px gap and caption line,
+keeping 48 px as the least target without a second line and 72 px as the least with one,
+the group heading row grows from 38 px with the letter,
+and the folder name row grows from its 48 px touch target with the name line at 1.5 times its scaled size.
+A title that still fits stays on one line;
+names that wrap take up to two lines at the pane's width,
+and a row grows again for a second line of its title,
+its caption or a subfolder heading.
 Android is not part of this setting:
 it follows the system font size.
 `ui_text_size_window_tests.rs` checks the page in both forms,
@@ -2472,7 +2496,7 @@ The page has one row,
 **Memory for track levels**,
 with the shared `NumberStepper` component:
 minus,
-a number with the `MB` unit in a fixed 96 px cell,
+a number with the `MB` unit in a 96 px cell at 100 percent that grows when the scaled text outgrows it,
 and plus.
 It limits the memory that keeps saved track levels,
 the peak cache's records and the table of gains.
@@ -2579,9 +2603,9 @@ D111 (Search while the scan runs) and D112 (the in-memory index).
 `ui/search.slint` draws the page (D126 restyled it to match the Android Search page;
 the specification is in `design/decisions.md`).
 The header is the canvas color,
-72 px high,
+72 px high at least and taller when the query line plus 24 px is taller,
 with a 1 px `outline-variant` divider under it.
-A result row is 72 px high.
+A result row is 72 px high at least and grows with its title and parent lines at 1.5 times their scaled sizes.
 A result that is not the playing track is flat on the canvas.
 The playing track carries the song list's mark (D36,
 D115):
@@ -2640,7 +2664,7 @@ path,
 folder before track,
 position).
 `search_index_rank.rs` computes collation keys only for candidates the integer tier and length keys cannot separate.
-The collation key is ICU4X's root-order primary key from `folder_rail::collation_key`,
+The collation key is ICU4X's root-order primary key from the Search core's `folder_rail::collation_key`,
 shared with the folder rail and folder index,
 with case and accents ignored.
 A query of two characters or more scans on four threads when its candidate work reaches 32,768 members,
@@ -3192,6 +3216,18 @@ Run it alone.
 The runner itself is the `package/music-player/desktop-e2e` package (see its `README.md`);
 the task only builds the release binary and calls that package's command from this directory.
 
+### Hidden-KWin window test
+
+`pants --no-pantsd export-codegen //package/music-player/desktop-app:test.wayland` builds the debug binary
+and runs the ignored `a_new_window_fits_the_screen` test in a hidden KWin session.
+The compositor's screen runs once at 100 % and once at 150 %,
+with `SLINT_SCALE_FACTOR` unset,
+and the test checks that the window's visible size fits the compositor's free area at 150 %
+and stays its preferred 480 by 600 on the roomy screen.
+The test needs `kwin_wayland`,
+`dbus-daemon` and `fc-cache`,
+and is left out of an ordinary `nextest` run.
+
 ## Environment overrides
 
 `MUSIC_PLAYER_COLOR_SCHEME` forces the window's color scheme.
@@ -3454,10 +3490,6 @@ A headline that needs more than one line is broken so that its lines are about e
 with no line ending in a word of one or two letters;
 the player measures it with the font it draws (`../paired-text/src/even_line_break.rs`,
 `src/ui_first_run_headline.rs`).
-In a window narrower than 600 px that leaves less than the message's height between the header and the controls,
-the headline and the sentence stand in the controls' empty title lines instead,
-two lines each at most,
-without the button.
 A screen reader hears the whole message once when it appears.
 
 ### Without a sound output
@@ -3638,9 +3670,16 @@ Each attempt runs on a thread of its own,
 so one that hangs holds nothing;
 no second attempt starts while it hangs.
 
-`src/engine_real_sound_tests.rs` (ignored by default) plays through a real sound server
-for a script to restart meanwhile;
-run it only against a server of its own.
+`src/engine_real_sound_tests.rs` (ignored by default) plays through a private PipeWire server that it starts and
+stops itself while the track plays;
+it never uses the sound server of a person's session.
+The ignored tests of `src/output_pipewire_private_server_tests.rs` and of `src/output_pipewire_tests.rs`
+(`an_output_that_was_lost_opens_no_further_stream`) each start such a server too,
+in a folder under `TMPDIR` short enough for a socket's name.
+Run them with
+`pants --no-pantsd export-codegen //package/music-player/desktop-app:test:sound`
+on a machine with PipeWire's programs installed;
+the `music-player-desktop-sound` push check runs the same task on every change to the player.
 
 ### When the folder goes away
 
@@ -3960,7 +3999,7 @@ Each cell shows its label and its value right below it,
 both aligned to the start.
 Cells stand in equal-width columns with a 16 px gap,
 filled left to right then downwards,
-with one to five columns chosen from the drawn width of `Encoder settings`.
+with one to five columns chosen from the drawn width of `Encoder settings` at the system text scale.
 Every group starts a new row,
 a value too wide for its cell takes a full-width row,
 long comments and lyrics span the full width,
@@ -4359,7 +4398,7 @@ never the session bus.
 
 `ui/folder_write_failure_notice.slint` holds only `FolderWriteNoticeSettingsLine`:
 the one Settings line with the same title and link and no warning sign,
-with its Learn more action at least 48 by 48.
+with its Learn more action at least 48 by 48 and growing with its label at a larger system text scale.
 The in-window notice card and its two placements are gone.
 `src/ui_folder_write_notice.rs` wires the Settings line's Learn more action to the opener
 the notification's action uses:

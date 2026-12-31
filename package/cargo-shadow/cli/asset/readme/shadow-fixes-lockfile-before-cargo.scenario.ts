@@ -12,16 +12,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell in the invented home.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
- Prompt of the recorded shell inside the example repository.
- */
-const REPO_PROMPT = 'recorder@recording:~/example-repo$ ';
-
-/**
  What the recorder types, waits for and changes.
  */
 const scenario: Scenario = {
@@ -56,8 +46,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -65,26 +54,23 @@ const scenario: Scenario = {
       text: 'cd example-repo',
     },
     {
-      kind: 'waitFor',
-      text: REPO_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt inside the example repository',
     },
     {
       kind: 'type',
-      text: 'cat Cargo.toml',
+      text: 'bat Cargo.toml',
     },
     {
-      kind: 'waitFor',
-      text: REPO_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the manifest',
     },
     {
       kind: 'type',
-      text: 'cat Cargo.lock',
+      text: 'bat Cargo.lock',
     },
     {
-      kind: 'waitFor',
-      text: REPO_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the stale lockfile',
     },
     {
@@ -97,13 +83,12 @@ const scenario: Scenario = {
       readingPauseMs: 2_000,
     },
     {
-      kind: 'waitFor',
-      text: REPO_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after cargo ran',
     },
     {
       kind: 'type',
-      text: 'cat Cargo.lock',
+      text: 'bat Cargo.lock',
     },
     {
       kind: 'waitFor',
@@ -111,8 +96,7 @@ const scenario: Scenario = {
       readingPauseMs: 2_000,
     },
     {
-      kind: 'waitFor',
-      text: REPO_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the repaired lockfile',
     },
     {

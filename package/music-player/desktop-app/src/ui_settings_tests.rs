@@ -21,15 +21,15 @@
 
 use i_slint_backend_testing::ElementHandle;
 use music_player::settings_layout::{
-    HEADER_HEIGHT,
     ICON_DIAMETER,
     PILL_RADIUS,
-    ROW_HEIGHT,
     SIDE_MARGIN,
     editor_pane_width,
+    header_height,
     icon_x_in_row,
     icon_y_in_row,
     list_pane_width,
+    row_height,
     row_top,
     row_width,
     title_x_in_row,
@@ -254,16 +254,16 @@ fn assert_rows_follow_geometry(
     );
     assert_eq!(icons.len(), touches.len());
     assert_eq!(titles.len(), touches.len());
-    let first_row_y = HEADER_HEIGHT + HEADING_HEIGHT;
+    let first_row_y = header_height(1.0) + HEADING_HEIGHT;
     for (index, touch) in touches.iter().enumerate() {
-        let row_y = first_row_y + row_top(index);
+        let row_y = first_row_y + row_top(index, 1.0);
         assert_eq!(
             box_of(touch),
             (
                 pane_x + SIDE_MARGIN,
                 row_y,
                 row_width(pane_width),
-                ROW_HEIGHT
+                row_height(1.0)
             ),
             "row {index}"
         );
@@ -272,7 +272,7 @@ fn assert_rows_follow_geometry(
             (icon_x, icon_y),
             (
                 pane_x + SIDE_MARGIN + icon_x_in_row(),
-                row_y + icon_y_in_row()
+                row_y + icon_y_in_row(1.0)
             ),
             "icon {index}"
         );

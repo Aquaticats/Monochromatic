@@ -73,18 +73,18 @@ fn live_folder_rows() -> Vec<ListRow> {
 
 #[test]
 fn row_offset_px_sums_the_heights_of_the_rows_above_the_index() {
-    // A track without a second line is ROW_MIN_HEIGHT_PX, a header is HEADER_HEIGHT_PX, and a track with a second
-    // line is ROW_TWO_LINE_HEIGHT_PX.
+    // A track without a second line is track_row_heights_px().0, a header is track_row_heights_px().2, and a track with a second
+    // line is track_row_heights_px().1.
     let rows = [
         list_row(0, "", false),
         list_row(1, "2 tracks", false),
         list_row(0, "4:35", false),
         list_row(0, "", true),
     ];
-    let after_first = ROW_MIN_HEIGHT_PX;
-    let after_header = after_first + HEADER_HEIGHT_PX;
-    let after_two_line = after_header + ROW_TWO_LINE_HEIGHT_PX;
-    let after_last = after_two_line + ROW_MIN_HEIGHT_PX;
+    let after_first = track_row_heights_px().0;
+    let after_header = after_first + track_row_heights_px().2;
+    let after_two_line = after_header + track_row_heights_px().1;
+    let after_last = after_two_line + track_row_heights_px().0;
     assert_eq!(row_offset_px(&rows, 0), 0.0);
     assert_eq!(row_offset_px(&rows, 1), after_first);
     assert_eq!(row_offset_px(&rows, 2), after_header);
@@ -95,7 +95,7 @@ fn row_offset_px_sums_the_heights_of_the_rows_above_the_index() {
 #[test]
 fn row_offset_px_gives_a_header_its_height_even_without_a_count() {
     let rows = [list_row(1, "", false), list_row(0, "", false)];
-    assert_eq!(row_offset_px(&rows, 1), HEADER_HEIGHT_PX);
+    assert_eq!(row_offset_px(&rows, 1), track_row_heights_px().2);
 }
 
 #[test]
@@ -110,7 +110,7 @@ fn scroll_offset_for_top_is_the_start_of_the_list() {
 fn scroll_offset_for_playing_row_is_the_offset_of_the_playing_row() {
     assert_eq!(
         scroll_offset_for(ScrollRequest::PlayingRow, &live_folder_rows()),
-        ROW_MIN_HEIGHT_PX + HEADER_HEIGHT_PX
+        track_row_heights_px().0 + track_row_heights_px().2
     );
 }
 
@@ -118,7 +118,7 @@ fn scroll_offset_for_playing_row_is_the_offset_of_the_playing_row() {
 fn scroll_offset_for_playing_folder_is_the_offset_of_the_header_above_the_playing_row() {
     assert_eq!(
         scroll_offset_for(ScrollRequest::PlayingFolder, &live_folder_rows()),
-        ROW_MIN_HEIGHT_PX
+        track_row_heights_px().0
     );
 }
 
@@ -142,11 +142,11 @@ fn scroll_offset_for_playing_folder_uses_the_nearest_header_above_the_playing_ro
     ];
     assert_eq!(
         scroll_offset_for(ScrollRequest::PlayingFolder, &rows),
-        ROW_MIN_HEIGHT_PX + HEADER_HEIGHT_PX
+        track_row_heights_px().0 + track_row_heights_px().2
     );
     assert_eq!(
         scroll_offset_for(ScrollRequest::PlayingRow, &rows),
-        2.0 * HEADER_HEIGHT_PX + ROW_MIN_HEIGHT_PX
+        2.0 * track_row_heights_px().2 + track_row_heights_px().0
     );
 }
 
@@ -166,7 +166,7 @@ fn scroll_offset_for_playing_row_counts_a_two_line_header_above_it() {
     let rows = [list_row(1, "1 track", false), list_row(0, "3:00", true)];
     assert_eq!(
         scroll_offset_for(ScrollRequest::PlayingRow, &rows),
-        HEADER_HEIGHT_PX
+        track_row_heights_px().2
     );
     assert_eq!(scroll_offset_for(ScrollRequest::PlayingFolder, &rows), 0.0);
 }
@@ -194,11 +194,11 @@ fn scroll_offset_for_a_playing_track_in_a_subfolder_of_the_real_view() {
     assert_eq!(screen.rows[1].kind, 1);
     assert_eq!(
         scroll_offset_for(ScrollRequest::PlayingRow, &screen.rows),
-        ROW_MIN_HEIGHT_PX + HEADER_HEIGHT_PX
+        track_row_heights_px().0 + track_row_heights_px().2
     );
     assert_eq!(
         scroll_offset_for(ScrollRequest::PlayingFolder, &screen.rows),
-        ROW_MIN_HEIGHT_PX
+        track_row_heights_px().0
     );
 }
 
@@ -400,10 +400,10 @@ fn row_tops_px_lists_where_every_row_starts_and_ends_with_the_content_height() {
         list_row(0, "4:35", false),
         list_row(0, "", true),
     ];
-    let after_first = ROW_MIN_HEIGHT_PX;
-    let after_header = after_first + HEADER_HEIGHT_PX;
-    let after_two_line = after_header + ROW_TWO_LINE_HEIGHT_PX;
-    let after_last = after_two_line + ROW_MIN_HEIGHT_PX;
+    let after_first = track_row_heights_px().0;
+    let after_header = after_first + track_row_heights_px().2;
+    let after_two_line = after_header + track_row_heights_px().1;
+    let after_last = after_two_line + track_row_heights_px().0;
     assert_eq!(
         row_tops_px(&rows),
         vec![0.0, after_first, after_header, after_two_line, after_last]
@@ -419,10 +419,13 @@ fn row_tops_px_of_an_empty_list_is_just_the_start() {
 fn row_at_px_finds_the_row_that_contains_an_offset() {
     let tops = [
         0.0,
-        ROW_MIN_HEIGHT_PX,
-        ROW_MIN_HEIGHT_PX + HEADER_HEIGHT_PX,
-        ROW_MIN_HEIGHT_PX + HEADER_HEIGHT_PX + ROW_TWO_LINE_HEIGHT_PX,
-        ROW_MIN_HEIGHT_PX + HEADER_HEIGHT_PX + ROW_TWO_LINE_HEIGHT_PX + ROW_MIN_HEIGHT_PX,
+        track_row_heights_px().0,
+        track_row_heights_px().0 + track_row_heights_px().2,
+        track_row_heights_px().0 + track_row_heights_px().2 + track_row_heights_px().1,
+        track_row_heights_px().0
+            + track_row_heights_px().2
+            + track_row_heights_px().1
+            + track_row_heights_px().0,
     ];
     assert_eq!(row_at_px(&tops, tops[0]), 0);
     assert_eq!(row_at_px(&tops, tops[1] - 0.1), 0);
@@ -438,7 +441,11 @@ fn row_at_px_finds_the_row_that_contains_an_offset() {
 
 #[test]
 fn row_at_px_clamps_a_bounce_above_the_list_and_a_scroll_past_the_end() {
-    let tops = [0.0, ROW_MIN_HEIGHT_PX, ROW_MIN_HEIGHT_PX + HEADER_HEIGHT_PX];
+    let tops = [
+        0.0,
+        track_row_heights_px().0,
+        track_row_heights_px().0 + track_row_heights_px().2,
+    ];
     assert_eq!(
         row_at_px(&tops, -30.0),
         0,
@@ -460,7 +467,11 @@ fn row_at_px_of_an_empty_list_is_the_first_row() {
 
 #[test]
 fn top_of_px_gives_the_start_of_a_row_and_the_end_of_the_content_past_the_last() {
-    let tops = [0.0, ROW_MIN_HEIGHT_PX, ROW_MIN_HEIGHT_PX + HEADER_HEIGHT_PX];
+    let tops = [
+        0.0,
+        track_row_heights_px().0,
+        track_row_heights_px().0 + track_row_heights_px().2,
+    ];
     assert_eq!(top_of_px(&tops, 0), tops[0]);
     assert_eq!(top_of_px(&tops, 1), tops[1]);
     assert_eq!(top_of_px(&tops, 2), tops[2]);

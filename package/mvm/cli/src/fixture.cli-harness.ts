@@ -65,6 +65,51 @@ export const CLI_PATH: string = join(
 );
 
 /**
+ Variable naming another program the tests start as `mvm`: the Rust one while it takes
+ over, or anything else that answers the same command lines.
+ */
+export const MVM_PROGRAM_UNDER_TEST_ENV = 'MVM_PROGRAM_UNDER_TEST';
+
+/**
+ Program a test starts as `mvm`, and the words that come before the command line.
+ */
+export type MvmUnderTest = {
+  readonly program: string;
+  readonly words: readonly string[];
+};
+
+/**
+ Reads which program the tests start as `mvm`.
+
+ @param named - value of {@link MVM_PROGRAM_UNDER_TEST_ENV}, or nothing when it is not set
+
+ @returns the named program by itself, or this Node with the built `mvm`
+
+ @example
+ ```ts
+ mvmUnderTest({ named: '/work/target/debug/mvm' }); // { program: '/work/target/debug/mvm', words: [] }
+ ```
+ */
+export function mvmUnderTest({ named = '', }: { readonly named?: string; },): MvmUnderTest {
+  return (named === '')
+    ? {
+      program: process.execPath,
+      words: [CLI_PATH,],
+    }
+    : {
+      program: named,
+      words: [],
+    };
+}
+
+/**
+ Program every test of this package starts as `mvm`.
+ */
+export const MVM_UNDER_TEST: MvmUnderTest = mvmUnderTest({
+  named: process.env[MVM_PROGRAM_UNDER_TEST_ENV] ?? '',
+},);
+
+/**
  Source of the stand-in `virsh`.
  */
 export const FAKE_VIRSH_PATH: string = join(
@@ -778,9 +823,9 @@ export async function runCli({
      */
     const result = await finishedInTime({
       running: spawn(
-        process.execPath,
+        MVM_UNDER_TEST.program,
         [
-          CLI_PATH,
+          ...MVM_UNDER_TEST.words,
           ...backendWords,
           ...args,
         ],

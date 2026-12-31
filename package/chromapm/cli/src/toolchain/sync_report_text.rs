@@ -61,6 +61,12 @@ pub fn format_sync_report(report: &SyncReport) -> String {
             report.system_packages.join(", ")
         ));
     }
+    if !report.reused_account.is_empty() {
+        text.push_str(&format!(
+            "chromapm install: reused from the account's default toolchain: {}\n",
+            report.reused_account.join(", ")
+        ));
+    }
     for line in &report.reconciled {
         text.push_str(&format!("chromapm install: {line}\n"));
     }

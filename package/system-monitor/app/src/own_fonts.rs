@@ -51,7 +51,8 @@ use std::sync::Arc;
 ///     Roboto Flex,
 ///     for all text.
 ///     `include_bytes!` puts the file into the program while it is built.
-pub const FOR_TEXT: &[u8] = include_bytes!("../font/roboto-flex-variable.ttf");
+pub const FOR_TEXT: &[u8] =
+    include_bytes!("../../../font/roboto-flex/android-res/font/roboto_flex.ttf");
 
 /// What:
 ///     Roboto Mono,

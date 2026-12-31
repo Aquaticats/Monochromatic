@@ -221,6 +221,11 @@ mod ui_folder_button_keyboard_tests;
 #[path = "ui_lists_render_tests.rs"]
 mod ui_lists_render_tests;
 
+/// Window tests of the song list's two-line names (D207) and rows that measure their own height.
+#[cfg(test)]
+#[path = "ui_track_list_names_window_tests.rs"]
+mod ui_track_list_names_window_tests;
+
 /// Rendered tests of the desktop seek bar:
 /// no loose dot or square rest near the end,
 /// and rounded ends beside the handle.
@@ -452,3 +457,22 @@ mod ui_text_scale_tests;
 #[cfg(test)]
 #[path = "ui_text_fit_window_tests.rs"]
 mod ui_text_fit_window_tests;
+
+/// Window tests that the song list,
+/// the folder picker and Search hold every drawn line at 100,
+/// 130 and 200
+/// percent text scale.
+#[cfg(test)]
+#[path = "ui_text_growth_window_tests.rs"]
+mod ui_text_growth_window_tests;
+
+/// A walker over the drawn texts that refuses a cut or overlapping one.
+#[cfg(test)]
+#[path = "ui_text_fit.rs"]
+pub(crate) mod ui_text_fit;
+
+/// Window tests that Settings and each of its pages keep their texts whole at 100,
+/// 130 and 200 percent.
+#[cfg(test)]
+#[path = "ui_text_fit_settings_window_tests.rs"]
+mod ui_text_fit_settings_window_tests;

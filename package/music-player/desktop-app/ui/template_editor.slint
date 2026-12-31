@@ -7,6 +7,7 @@
 // The template field, help signature and field insert column take the window's own font (D143): the package bundles
 // Inter Variable for the window and these three places name no family of their own.
 import { Theme } from "theme.slint";
+import { TextSize } from "text_size.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, FocusStop, FocusRing, KeyBadge, Keys } from "focus.slint";
 import { Scrollbar, LastInput } from "scrollbar.slint";
@@ -87,6 +88,25 @@ export component TemplateEditor inherits Rectangle {
     // Fires when the Back target in the header is tapped.
     callback back();
 
+    // Natural line heights of the preview title and supporting line, so each drawn line gets the line height the
+    // track row rule gives it (D205) while a preview row still grows from its wrapped lines.
+    natural-preview-title := Text {
+        visible: false;
+        width: 2000px;
+        text: "Ag";
+        font-size: Theme.body-large;
+        wrap: word-wrap;
+    }
+    natural-preview-supporting := Text {
+        visible: false;
+        width: 2000px;
+        text: "Ag";
+        font-size: Theme.body-small;
+        wrap: word-wrap;
+    }
+    property <float> preview-title-factor: TextSize.line-height(Theme.body-large) / natural-preview-title.preferred-height;
+    property <float> preview-supporting-factor: Theme.body-small-line / natural-preview-supporting.preferred-height;
+
     // Glyph paths on a 24 by 24 grid, copied from TemplateEditorIcons.kt.
     // Back arrow shown in the header.
     property <string> back-path: "M20 11 H7.83 l5.59 -5.59 L12 4 l-8 8 8 8 l1.41 -1.41 L7.83 13 H20 v-2 Z";
@@ -118,6 +138,8 @@ export component TemplateEditor inherits Rectangle {
         );
     }
 
+    // Gap above the field outline, at least half the floating label's height so the label never covers what is above.
+    property <length> field-top: max(8px, Theme.body-small-line / 2);
     // Height of the area under the template field: the mistake lines when present, else the help, else nothing, but never
     // under 64 px (four lines). Typing opens and closes the help and the mistake lines on every keystroke, and a height that
     // followed them moved the Fields list up and down under the user's hands; 64 px holds the longest help (the signature and
@@ -125,7 +147,7 @@ export component TemplateEditor inherits Rectangle {
     // content grows the area.
     property <length> supporting-height: max(64px, root.mistake-lines.length > 0
         ? mistake-column.preferred-height
-        : (root.has-help ? 16px + help-description.preferred-height : 0px));
+        : (root.has-help ? Theme.body-small-line + help-description.preferred-height : 0px));
 
     // Width probe for the Reset to default label, never shown.
     reset-measure := Text {
@@ -136,89 +158,101 @@ export component TemplateEditor inherits Rectangle {
         font-weight: 500;
     }
 
-    // Pane title when embedded: the template's name in the title role, 64 px tall like the Settings header beside it. It
-    // leaves room at the right for the Reset button.
-    if root.embedded : Text {
-        x: 16px;
-        y: 0px;
-        width: max(0px, root.width - 16px - 8px - root.reset-width - 8px);
-        height: 64px;
-        text: root.title;
-        font-size: Theme.title-large;
-        color: Theme.on-surface;
-        vertical-alignment: center;
-        overflow: elide;
-    }
-
-    // Page header with the Back target and the page title, on the canvas with no band and no divider, in the same geometry
-    // as the Settings header (D109): 64 px tall, a 56 px Back circle 16 px from the edge, the title at x = 98.
-    if !root.embedded : Rectangle {
+    // Pane and page headers: the title beside the Back target when not embedded, and the Reset room they reserve.
+    property <length> header-height: max(64px, Theme.title-large-line + 8px);
+    if root.embedded : embedded-header := HorizontalLayout {
         x: 0px;
         y: 0px;
         width: root.width;
-        height: root.header-extent;
-
-        // Circular hover and pressed layer over the 56 px Back target.
-        StateLayer {
-            x: 16px;
-            y: 4px;
+        height: max(64px, Theme.title-large-line + 8px);
+        padding-left: 16px;
+        padding-right: root.reset-width + 16px;
+        padding-top: 4px;
+        padding-bottom: 4px;
+        cross-axis-alignment: center;
+        embedded-title := Text {
+            horizontal-stretch: 1;
+            min-height: Theme.title-large-line;
+            text: root.title;
+            font-size: Theme.title-large;
+            color: Theme.on-surface;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+    // Page header with the Back target and the page title, in the same geometry as the Settings header.
+    if !root.embedded : page-header := HorizontalLayout {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: max(64px, Theme.title-large-line + 8px);
+        padding-left: 16px;
+        padding-right: root.reset-width + 16px;
+        padding-top: 4px;
+        padding-bottom: 4px;
+        spacing: 26px;
+        cross-axis-alignment: center;
+        back-button := Rectangle {
             width: 56px;
             height: 56px;
-            radius: 28px;
-            tint: Theme.on-surface;
-            hovered: back-touch.has-hover;
-            pressed: back-touch.pressed;
-        }
-        Path {
-            x: 32px;
-            y: 20px;
-            width: 24px;
-            height: 24px;
-            viewbox-width: 24;
-            viewbox-height: 24;
-            commands: root.back-path;
-            fill: Theme.on-surface;
-        }
-        back-touch := TouchArea {
-            x: 16px;
-            y: 4px;
-            width: 56px;
-            height: 56px;
-            mouse-cursor: pointer;
-            clicked => {
-                Focus.ring-visible = false;
-                root.back();
+            // Circular hover and pressed layer over the 56 px Back target.
+            StateLayer {
+                width: parent.width;
+                height: parent.height;
+                radius: 28px;
+                tint: Theme.on-surface;
+                hovered: back-touch.has-hover;
+                pressed: back-touch.pressed;
             }
-            Tooltip {
-                Tip {
-                    text: "Back (\{Keys.texts.back})";
+            Path {
+                x: (parent.width - 24px) / 2;
+                y: (parent.height - 24px) / 2;
+                width: 24px;
+                height: 24px;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                commands: root.back-path;
+                fill: Theme.on-surface;
+            }
+            back-touch := TouchArea {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                mouse-cursor: pointer;
+                clicked => {
+                    Focus.ring-visible = false;
+                    root.back();
+                }
+                Tooltip {
+                    Tip {
+                        text: "Back (\{Keys.texts.back})";
+                    }
                 }
             }
+            back-stop := FocusStop {
+                label: "editor-back";
+                spoken-name: "Back";
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                activated => { root.back(); }
+                // The list that had the keyboard is gone with its page, so this page takes it, as the permissions do.
+                init => { self.focus(); }
+            }
+            FocusRing {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                round: true;
+                active: back-stop.ring;
+            }
         }
-        back-stop := FocusStop {
-            label: "editor-back";
-            spoken-name: "Back";
-            x: 16px;
-            y: 4px;
-            width: 56px;
-            height: 56px;
-            activated => { root.back(); }
-            // The list that had the keyboard is gone with its page, so this page takes it, as the permissions do.
-            init => { self.focus(); }
-        }
-        FocusRing {
-            x: 16px;
-            y: 4px;
-            width: 56px;
-            height: 56px;
-            round: true;
-            active: back-stop.ring;
-        }
-        Text {
-            x: 98px;
-            y: 0px;
-            width: max(0px, root.width - 98px - 8px - root.reset-width - 8px);
-            height: root.header-extent;
+        page-title := Text {
+            horizontal-stretch: 1;
+            min-height: Theme.title-large-line;
             text: root.title;
             font-size: Theme.title-large;
             color: Theme.on-surface;
@@ -232,7 +266,7 @@ export component TemplateEditor inherits Rectangle {
     // it is always in view, and its room is reserved, so it appears without moving the title.
     if root.can-reset : Rectangle {
         x: root.width - 8px - root.reset-width;
-        y: 8px;
+        y: (root.header-height - 48px) / 2;
         width: root.reset-width;
         height: 48px;
         // Pill-shaped hover and pressed layer over the text button, matching its 48 px target.
@@ -290,9 +324,9 @@ export component TemplateEditor inherits Rectangle {
     // Body that scrolls below the header. Its content height is the stacked sections below.
     flick := Flickable {
         x: 0px;
-        y: root.header-extent;
+        y: root.header-height;
         width: root.width;
-        height: root.height - root.header-extent;
+        height: root.height - root.header-height;
         content-width: root.width;
         content-height: body.preferred-height;
 
@@ -303,49 +337,63 @@ export component TemplateEditor inherits Rectangle {
             spacing: 0px;
 
             // Heading above the preview rows.
-            Rectangle {
-                height: 40px;
+            VerticalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                padding-top: 16px;
+                padding-bottom: 4px;
+                alignment: start;
                 Text {
-                    x: 16px;
-                    y: 16px;
-                    width: parent.width - 32px;
-                    height: 20px;
+                    min-height: Theme.label-large-line;
                     // While the typed text does not apply, the rows show the last valid template, and the heading says so, in
                     // words, so a kept preview never reads as a broken one.
                     text: root.kept-note == "" ? "Preview" : "Preview of the last valid template";
                     font-size: Theme.label-large;
                     font-weight: 500;
                     color: Theme.on-surface-variant;
+                    wrap: word-wrap;
                 }
             }
 
             // One preview row: the title, and under it the applied line when the template yields one, then a divider.
             for row in root.preview-rows : Rectangle {
-                height: 57px;
-                title-text := Text {
-                    x: 16px;
-                    y: row.supporting == "" ? 16px : 8px;
-                    width: parent.width - 32px;
-                    height: 24px;
-                    text: row.title;
-                    font-size: Theme.body-large;
-                    color: Theme.on-surface;
-                    overflow: elide;
-                }
-                Text {
-                    x: 16px;
-                    y: 32px;
-                    width: parent.width - 32px;
-                    height: 16px;
-                    visible: row.supporting != "";
-                    text: row.supporting;
-                    font-size: Theme.body-small;
-                    color: Theme.on-surface-variant;
-                    overflow: elide;
+                height: preview-content.preferred-height + 1px;
+                preview-content := VerticalLayout {
+                    x: 0px;
+                    y: 0px;
+                    width: parent.width;
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    padding-top: row.supporting == "" ? 16px : 8px;
+                    padding-bottom: 8px;
+                    spacing: 0px;
+                    alignment: start;
+                    title-text := Text {
+                        // Same line rule as the song list's track title (D207, D205): two lines at most, ellipsis on the
+                        // second when it needs more.
+                        min-height: TextSize.line-height(Theme.body-large);
+                        text: row.title;
+                        font-size: Theme.body-large;
+                        color: Theme.on-surface;
+                        wrap: word-wrap;
+                        max-lines: 2;
+                        overflow: elide;
+                        line-height-factor: root.preview-title-factor;
+                    }
+                    if row.supporting != "" : Text {
+                        min-height: Theme.body-small-line;
+                        text: row.supporting;
+                        font-size: Theme.body-small;
+                        color: Theme.on-surface-variant;
+                        wrap: word-wrap;
+                        max-lines: 2;
+                        overflow: elide;
+                        line-height-factor: root.preview-supporting-factor;
+                    }
                 }
                 Rectangle {
                     x: 0px;
-                    y: 56px;
+                    y: preview-content.preferred-height;
                     width: parent.width;
                     height: 1px;
                     background: Theme.outline-variant;
@@ -353,12 +401,13 @@ export component TemplateEditor inherits Rectangle {
             }
 
             // Notes under the preview, each wrapped under the page inset with 8 px above it.
-            for note in root.notes : Rectangle {
-                height: 8px + note-text.preferred-height;
+            for note in root.notes : VerticalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                padding-top: 8px;
+                padding-bottom: 0px;
+                alignment: start;
                 note-text := Text {
-                    x: 16px;
-                    y: 8px;
-                    width: parent.width - 32px;
                     text: note;
                     wrap: word-wrap;
                     font-size: Theme.body-small;
@@ -368,13 +417,14 @@ export component TemplateEditor inherits Rectangle {
 
             // The kept-template note. Its 24 px line is always there, empty or not, so the note appearing the moment the text stops
             // applying moves nothing: the field and everything under it used to drop by the height of a note.
-            Rectangle {
-                height: 24px;
+            VerticalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                padding-top: 8px;
+                padding-bottom: 0px;
+                alignment: start;
                 Text {
-                    x: 16px;
-                    y: 8px;
-                    width: parent.width - 32px;
-                    height: 16px;
+                    min-height: Theme.body-small-line;
                     text: root.kept-note;
                     font-size: Theme.body-small;
                     color: Theme.on-surface-variant;
@@ -384,15 +434,15 @@ export component TemplateEditor inherits Rectangle {
 
             // Template field with its notched label, then the mistake lines or help under it.
             Rectangle {
-                height: 8px + field-box.height + (root.supporting-height > 0px ? 4px + root.supporting-height : 0px);
+                height: root.field-top + field-box.height + (root.supporting-height > 0px ? 4px + root.supporting-height : 0px);
 
                 // Outline of the field, 4 px corners. The mistake state draws the error role at 2 px. Focus changes nothing
                 // here: the outline keeps its width and color, and the ring below shows the focus (D117).
                 field-box := Rectangle {
                     x: 16px;
-                    y: 8px;
+                    y: root.field-top;
                     width: root.width - 32px;
-                    height: max(56px, field-input.preferred-height + 16px);
+                    height: max(56px, max(field-input.preferred-height, Theme.body-large-line) + 16px);
                     border-radius: 4px;
                     border-width: root.mistake-lines.length > 0 ? 2px : 1px;
                     border-color: root.mistake-lines.length > 0 ? Theme.error : Theme.outline;
@@ -414,14 +464,15 @@ export component TemplateEditor inherits Rectangle {
                 // Canvas-coloured patch that breaks the outline behind the label, as a floating label does.
                 Rectangle {
                     x: field-box.x + 12px;
-                    y: field-box.y - 8px;
+                    y: field-box.y - self.height / 2;
                     width: template-label.preferred-width + 8px;
-                    height: 16px;
+                    height: max(16px, Theme.body-small-line);
                     background: Theme.canvas;
                     template-label := Text {
                         x: 4px;
                         y: 0px;
-                        height: 16px;
+                        width: parent.width - 8px;
+                        height: parent.height;
                         text: "Template";
                         accessible-role: none;
                         font-size: Theme.body-small;
@@ -524,17 +575,18 @@ export component TemplateEditor inherits Rectangle {
                         }
                     }
 
-                    help-block := Rectangle {
+                    help-block := VerticalLayout {
                         x: 0px;
                         y: 0px;
                         width: parent.width;
                         height: parent.height;
                         visible: root.has-help && root.mistake-lines.length == 0;
+                        padding-left: 32px;
+                        padding-right: 16px;
+                        spacing: 0px;
+                        alignment: start;
                         help-signature := Text {
-                            x: 32px;
-                            y: 0px;
-                            width: parent.width - 48px;
-                            height: 16px;
+                            min-height: Theme.body-small-line;
                             text: root.help-signature;
                             font-size: Theme.body-small;
                             color: Theme.on-surface-variant;
@@ -542,9 +594,6 @@ export component TemplateEditor inherits Rectangle {
                             overflow: elide;
                         }
                         help-description := Text {
-                            x: 32px;
-                            y: 16px;
-                            width: parent.width - 48px;
                             text: root.help-description;
                             wrap: word-wrap;
                             font-size: Theme.body-small;
@@ -555,13 +604,14 @@ export component TemplateEditor inherits Rectangle {
             }
 
             // Heading above the insertable field rows.
-            Rectangle {
-                height: 40px;
+            VerticalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                padding-top: 16px;
+                padding-bottom: 4px;
+                alignment: start;
                 Text {
-                    x: 16px;
-                    y: 16px;
-                    width: parent.width - 32px;
-                    height: 20px;
+                    min-height: Theme.label-large-line;
                     text: "Fields";
                     font-size: Theme.label-large;
                     font-weight: 500;
@@ -571,50 +621,59 @@ export component TemplateEditor inherits Rectangle {
 
             // One field row: name and value on the left, the call to insert on the right. A tap inserts the call.
             for field[index] in root.fields : Rectangle {
-                height: 65px;
-                // Rectangular hover and pressed layer over the 64 px insert target, above the divider.
+                height: max(64px, field-content.preferred-height) + 1px;
+                // Rectangular hover and pressed layer over the insert target, above the divider.
                 StateLayer {
                     width: parent.width;
-                    height: 64px;
+                    height: parent.height - 1px;
                     tint: Theme.on-surface;
                     hovered: field-touch.has-hover;
                     pressed: field-touch.pressed;
                 }
-                headline := Text {
-                    x: 16px;
-                    y: 10px;
-                    width: parent.width - 32px - insert-text.preferred-width - 16px;
-                    height: 24px;
-                    text: field.label;
-                    font-size: Theme.body-large;
-                    color: Theme.on-surface;
-                    overflow: elide;
-                }
-                Text {
-                    x: 16px;
-                    y: 34px;
-                    width: parent.width - 32px - insert-text.preferred-width - 16px;
-                    height: 20px;
-                    // An empty value says the track has none, not that one is still loading (D137).
-                    text: field.value == "" ? "None for this track" : field.value;
-                    font-size: Theme.body-medium;
-                    color: Theme.on-surface-variant;
-                    overflow: elide;
-                }
-                // The field row's button is named Insert plus this call, so the drawn call adds no accessible text.
-                insert-text := Text {
-                    x: parent.width - 16px - self.preferred-width;
+                field-content := HorizontalLayout {
+                    x: 0px;
                     y: 0px;
-                    height: 64px;
-                    text: field.insert;
-                    accessible-role: none;
-                    font-size: Theme.label-large;
-                    color: Theme.on-surface-variant;
-                    vertical-alignment: center;
+                    width: parent.width;
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    padding-top: 10px;
+                    padding-bottom: 10px;
+                    spacing: 16px;
+                    alignment: stretch;
+                    cross-axis-alignment: center;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 0px;
+                        alignment: start;
+                        headline := Text {
+                            min-height: Theme.body-large-line;
+                            text: field.label;
+                            font-size: Theme.body-large;
+                            color: Theme.on-surface;
+                            overflow: elide;
+                        }
+                        Text {
+                            min-height: Theme.body-medium-line;
+                            // An empty value says the track has none, not that one is still loading (D137).
+                            text: field.value == "" ? "None for this track" : field.value;
+                            font-size: Theme.body-medium;
+                            color: Theme.on-surface-variant;
+                            overflow: elide;
+                        }
+                    }
+                    // The field row's button is named Insert plus this call, so the drawn call adds no accessible text.
+                    insert-text := Text {
+                        min-height: Theme.label-large-line;
+                        text: field.insert;
+                        accessible-role: none;
+                        font-size: Theme.label-large;
+                        color: Theme.on-surface-variant;
+                        vertical-alignment: center;
+                    }
                 }
                 Rectangle {
                     x: 0px;
-                    y: 64px;
+                    y: parent.height - 1px;
                     width: parent.width;
                     height: 1px;
                     background: Theme.outline-variant;
@@ -623,7 +682,7 @@ export component TemplateEditor inherits Rectangle {
                     x: 0px;
                     y: 0px;
                     width: parent.width;
-                    height: 64px;
+                    height: parent.height - 1px;
                     mouse-cursor: pointer;
                     clicked => {
                         Focus.ring-visible = false;
@@ -636,7 +695,7 @@ export component TemplateEditor inherits Rectangle {
                     x: 0px;
                     y: 0px;
                     width: parent.width;
-                    height: 64px;
+                    height: parent.height - 1px;
                     activated => { root.insert-field(index); }
                 }
                 // A field row is as wide as the page, which ends at the window's edge, so its ring is drawn on the row's own
@@ -645,7 +704,7 @@ export component TemplateEditor inherits Rectangle {
                     x: 0px;
                     y: 0px;
                     width: parent.width;
-                    height: 64px;
+                    height: parent.height - 1px;
                     inside: true;
                     active: field-stop.ring;
                 }

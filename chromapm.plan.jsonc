@@ -820,7 +820,9 @@
       }
     },
     // cmdline-tools from the locked archive; the SDK components below are the
-    // values `prepare:android` installed (compileSdk 37, NDK 29). Linux only: the pinned 24.0 release lists no
+    // values `prepare:android` installed (compileSdk 37). No NDK stands here: the owner's rule of 2026-12-31 is the highest
+    // version GitHub's machines carry, with no number in the repository
+    // (doc/decision/the-android-ndk-is-the-highest-one-on-githubs-machines.md). Linux only: the pinned 24.0 release lists no
     // macOS command-line tools archive (the 21.0 release did, but the resolver pins one version for every platform).
     "android-sdk": {
       "request": "android-sdk@latest",
@@ -851,7 +853,6 @@
         "androidPackages": [
           "platforms/android-37.2",
           "build-tools/37.0.0",
-          "ndk/29.0.13846066",
           "platform-tools"
         ]
       },

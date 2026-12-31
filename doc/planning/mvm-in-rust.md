@@ -72,12 +72,16 @@ The parts by code lines of the program:
 - Google Cloud Run:
   1,073
 
-127 of the 286 test files start `mvm` as a program,
+81 of the 283 test files judge `mvm` as a program,
 the way a person does,
 with small programs standing in for `ssh`,
 Google and the others.
 Those files do not care what language `mvm` is written in.
-149 files only call functions of the TypeScript.
+They were counted on 2026-12-31 by a run of the whole suite with a program that does nothing in the place of `mvm`:
+they are the files that turned red,
+and one more whose check was too weak and is sharper now.
+The other files call functions of the TypeScript,
+or start `mvm` to check how Node starts it.
 
 ## How it goes: one program that takes over part by part
 
@@ -138,6 +142,7 @@ because it meets real jobs early.
     Shown by:
     all of them green with today's program named that way,
     and red with one that does nothing.
+    The variable `MVM_PROGRAM_UNDER_TEST` names the program (`package/mvm/cli/src/fixture.cli-harness.ts`).
 2.  The Rust program reads every command line,
     prints the help and every refusal,
     and hands all work over.
@@ -222,6 +227,64 @@ when there is a program to build and its build time can be measured:
   and the command fetches the build that fits the source beside it
 
 Releases stay for people who have no checkout.
+
+### Answer on 2026-12-31, unapproved and non-final
+
+**Written by Claude** on 2026-12-31 from the first part of step 2,
+the crate `package/mvm/cli-rust` with its binary `mvm` and its speed test.
+
+Measured on a rented Beam machine with 8 vCPUs and 16 GiB of memory,
+in a fresh run-commit template of that crate:
+
+- a build from nothing compiled all dev dependencies and the crate in 1.31 s,
+  and its Pants test task took 1.7 s in total;
+- a build after a one-line change in `src/main.rs` compiled the crate in 0.48 s
+  (its Pants test task took 8.7 s,
+  of which 8.1 s was the tests);
+- the hand-over added no measurable time:
+  `mvm --help` against `node package/mvm/cli/src/cli.ts --help` over 20 pairs
+  had median pair ratio 1.003,
+  range 0.866 to 1.619,
+  and the near-fastest ratio was 1.000 with control spread 1.027.
+
+The same build times on this computer were not measured:
+this round's brief forbids compiling Rust on this computer,
+only on a rented machine.
+
+Ranking:
+**the command builds itself when the source beside it changed >
+a task builds and installs it from the checkout >
+GitHub builds each change and the command fetches it**.
+
+The command building itself comes first because the measured incremental build is half a second,
+so every checkout can keep running the source beside it without a release or a network fetch,
+which is the property `mvm` has today.
+A task that builds and installs from the checkout comes second:
+it is predictable and already used by the Browser Selector,
+but someone must run it after every change,
+and one installed copy cannot make each worktree run its own source.
+GitHub building each change and the command fetching that build comes last:
+it adds a fetch that must match the source's digest,
+fails offline,
+and covers only commits on `main`,
+while the build itself is already short.
+
+Open:
+the build from nothing was measured with this crate's small dependency set,
+not with the dependencies `mvm` will gain later,
+and this computer's build time stays unknown until Rust may be compiled there.
+
+## Small things to do right on the way
+
+Seen on 2026-12-31 while the commands of the README were tried:
+
+- The first `mvm --backend auto sizes` of a day took 49 seconds,
+  because it fetches price lists that are more than a day old before it answers.
+  Later ones took 9.1 and 4.2 seconds,
+  and each place alone 0.4 to 7.9.
+  An old list can answer at once and be renewed beside it.
+- `run-commit` prints a line `Running as unit: …` of `systemd-run` for each step,
+  and the line that names the machine that took the job twice.
 
 ## Not known yet
 

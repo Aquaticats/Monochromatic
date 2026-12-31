@@ -723,7 +723,8 @@ pants --no-pantsd export-codegen //:prepare.android
 
 `prepare:android` accepts Android licenses and installs platform `android-37.2`,
 build tools `37.0.0`,
-NDK `29.0.13846066`,
+the highest NDK GitHub's machines carry
+([why no version stands here](../../../doc/decision/the-android-ndk-is-the-highest-one-on-githubs-machines.md)),
 platform tools,
 and the `aarch64-linux-android` and `x86_64-linux-android` Rust targets.
 The root `prepare` task also runs `prepare:android`,
@@ -821,10 +822,14 @@ pants --no-pantsd run //package/music-player/android-app:test.instrumented.devic
   a crate it is built from or its toolchain changed,
   and once a day
   ([what the check does](../../monorepo-task/core-exec/README.md#the-android-app-check)).
-  They run no test on a device.
+  The host checks run no test on a device;
+  the separate `music-player-android-device-tests` check boots a disposable headless emulator
+  and runs `test:instrumented` and `test:instrumented:device`
+  ([what the check does](../../monorepo-task/core-exec/README.md#the-android-device-tests-check)).
 - `test:instrumented:build` builds the app and instrumented-test APKs without running them.
 - `test:instrumented` rebuilds the native libraries and runs the full instrumented suite on a connected device
   through `bin/instrumented-runner.ts`.
+  The push check runs it on an emulator of the app's target API.
   Set `ANDROID_SERIAL` when more than one device is attached.
   The runner installs both APKs with `adb install -r` (keeping app data and grants),
   generates disposable synthetic 440 Hz ten-second `.flac`,
@@ -1352,6 +1357,16 @@ Turn it on to use the light palette while the system is dark and the dark palett
 The player remembers the switch in its settings preferences and follows subsequent system changes.
 Text stays at the system size.
 
+The app draws its Compose text in the bundled Roboto Flex (D218),
+with each style's text size also setting its optical size.
+A chosen folder,
+a chosen Settings row and the playing song's title in the list or Search take the font's grade 150,
+which reads as bold and changes no letter's width or line break,
+and every digit has one width so the clocks keep their width as they run.
+Text outside Compose (notifications and media controls) keeps the phone's font,
+as do glyphs of scripts Roboto Flex lacks,
+which fall back to the phone's fonts.
+
 ## Volume in Settings
 
 The Playback group holds a **Volume** row below **Auto-play on select**.
@@ -1458,7 +1473,8 @@ and [`PermissionsPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/Per
 Settings ends with an About group whose last row,
 Licenses,
 opens the license notices of the app.
-The text is the APK asset `THIRD-PARTY-LICENSES.txt`.
+The text is the APK asset `THIRD-PARTY-LICENSES.txt`;
+the release notices carry Roboto Flex's SIL Open Font License 1.1 with the bundled font.
 `ThirdPartyLicensesAssetTask` in [`app/build.gradle.kts`](app/build.gradle.kts) packs it into every variant:
 the file from `pants --no-pantsd export-codegen //package/music-player/android-app:notices` when
 `app/build/third-party-licenses/THIRD-PARTY-LICENSES.txt` exists,

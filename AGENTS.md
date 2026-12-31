@@ -251,6 +251,16 @@ As using,
 count only what relies on it
 and would crash and burn money or time already spent if it were removed.
 
+XQS:
+AIs and humans love adding excuses (exemption entries,
+suppressions,
+ignored tests,
+"not yet" notes).
+Remove them as you go,
+as you see fit.
+Really justified ones stay,
+such as those reducing waste.
+
 TSK:
 For broad requests spanning several areas,
 make one independently verifiable task per major area.
@@ -1060,6 +1070,12 @@ Install tools only with `pants --no-pantsd run //:chromapm.install` (CI uses loc
 Never compile a locked tool;
 chromapm builds a third-party tool without an archive.
 
+IFM:
+Our own programs reach the owner's computer from `main`,
+as soon as a repair is tested there.
+Releases are for people without a checkout.
+[How](doc/decision/our-own-programs-are-installed-from-main-on-the-owners-computer.md).
+
 ## Before editing code
 
 ### Match action scope to the request verb
@@ -1404,14 +1420,13 @@ build and verify light and dark,
 and open it in the current system mode.
 
 HLM:
-HTML you write is self-contained except for multimedia:
+HTML you write is self-contained except multimedia:
 styles,
-scripts and fonts go inside the page,
-while images,
+scripts and fonts go inside;
+images,
 video and audio are files beside it,
 linked by relative path,
 never `data:` URLs.
-A page opened from disk loads them.
 [Why](doc/decision/html-pages-link-their-images-video-and-audio.md).
 
 ### TSDoc comments

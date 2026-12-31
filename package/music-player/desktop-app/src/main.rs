@@ -95,6 +95,10 @@ mod ui_screen_pages;
 /// and to which row.
 mod ui_screen_scroll;
 
+/// The pixel height of a text's lines,
+/// rounded the way Slint rounds a text's preferred height.
+mod ui_screen_text_height;
+
 /// Coalesced projection for updates that arrive in bursts.
 mod ui_screen_throttle;
 
@@ -298,6 +302,7 @@ pub(crate) use test_modules::{
     ui_render_support,
     ui_test_shortcuts,
     ui_test_support,
+    ui_text_fit,
     wine_for_tests,
 };
 
@@ -821,7 +826,7 @@ fn main() -> Result<()> {
 
     // Install the explicit winit backend and its Wayland app-id hook before any window exists.
     // `?` hands a failed backend build on to the startup failure path.
-    install_explicit_backend()?;
+    let initial_window = install_explicit_backend()?;
 
     // What:     `let app = AppWindow::new()?;`. `AppWindow::new()` returns
     //           `Result<AppWindow, PlatformError>`; the `?` unwraps `Ok` or returns
@@ -837,6 +842,10 @@ fn main() -> Result<()> {
         Err(error) => Err(error),
     };
     let app = finish_step(StartupStep::Window, created)?;
+    // What:     `initial_window.remember(app.as_weak());`. Hand the window to the backend's first-resume
+    //           hook so it fits the opening size to the screen before Slint shows it.
+    // Why:      The hook lives in the backend, built before `AppWindow::new()`, and runs inside `app.run()`.
+    initial_window.remember(app.as_weak());
     // What:     `app.global::<Theme>().set_scheme_override(color_scheme_from_env());`.
     //           Apply the color scheme override before the first frame.
     // Why:      Verification runs fix the scheme with MUSIC_PLAYER_COLOR_SCHEME; unset follows the system.
@@ -1107,10 +1116,17 @@ fn main() -> Result<()> {
     });
     // Held until the event loop ends: it follows the system's "less motion" setting (D172).
     let _system_motion = system_motion::follow(&app);
-    // Held until the event loop ends: it follows the system's text scale factor and logs each answer
-    // with the setting it came from. The table that turns the factor into text sizes is built next.
-    let _system_text_scale = music_player::system_text_scale::follow(|factor: f32| {
+    // Held until the event loop ends: it follows the system's text scale factor, logs each answer
+    // with the setting it came from, writes the table that turns the factor into text sizes and reprojects.
+    let scale_window = app.as_weak();
+    let _system_text_scale = music_player::system_text_scale::follow(move |factor: f32| {
         tracing::debug!(factor, "the system's text scale factor reached the window");
+        if let Err(error) = scale_window.upgrade_in_event_loop(move |window| {
+            ui_text_scale::set_text_scale(&window, factor);
+            crate::ui_screen::project(&window);
+        }) {
+            tracing::debug!(%error, "the window is gone, so the text scale is not applied");
+        }
     });
     // What:     `Rc::clone(&engine) as Rc<dyn ui_host::Host>` is one more owner of the engine, seen as "what the
     //           buttons send to".
