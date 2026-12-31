@@ -40,6 +40,33 @@ pub mod utf16_order;
 /// with JavaScript's NaN and signed-zero answers.
 pub mod math;
 
+pub use json_string::{
+    javascript_json_string,
+    push_javascript_json_string,
+};
+pub use math::{
+    javascript_max,
+    javascript_min,
+};
+pub use number::{
+    MAX_SAFE_INTEGER,
+    is_integer,
+    is_safe_integer,
+    parse_javascript_number,
+    positive_safe_integer,
+};
+pub use utf16_order::{
+    by_javascript_order,
+    javascript_order,
+    sort_javascript_order,
+};
+pub use whitespace::{
+    is_javascript_whitespace,
+    trim_javascript,
+    trim_javascript_end,
+    trim_javascript_start,
+};
+
 #[cfg(test)]
 #[path = "whitespace_tests.rs"]
 mod whitespace_tests;
