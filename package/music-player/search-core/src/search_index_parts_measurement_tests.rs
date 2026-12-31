@@ -1,6 +1,16 @@
-// What: The ignored measurement of one-character answers held on a parts snapshot.
+// What: The ignored scale measurements of one-character answers held on a parts snapshot.
 // Why:  The owner reads arm-by-arm costs against the type as main has it and the whole index's cold and warm cache,
 //       at one million generated names in equal parts and at the owner's library size; it runs in release alone.
+// What they answer:
+//   the one-character answers' cost against no answers and the whole index (`one_character_answers_measurement_against_no_answers_and_whole_index`),
+//   installing a side-built library with and without carried answers (`library_install_measurement_with_and_without_answers`),
+//   and whole loads, appends and the searches after them at the apps' batch sizes (`app_batch_sizes_measurement_with_and_without_answers`).
+// When to run them:
+//   before and after a change to the answer map, the side-built install or the append path, in a release build and alone;
+//   never on every push because they build million-name generated libraries.
+// How:
+//   `cargo nextest run --release --all-features --run-ignored only --no-capture -E 'test(<a name above>)'`.
+// Why they hold these costs as debts: the owner's answer of 2026-12-20 makes the writer costs limits whose lowering goes on.
 use std::collections::HashMap;
 use std::hint::black_box;
 use std::sync::Arc;
@@ -916,7 +926,7 @@ fn measure_layout(
 // Why:  The round's figures must come through the real type, in release, under the round's CPU quota;
 //       it is ignored by default because it builds million-name generated libraries and several snapshots.
 #[test]
-#[ignore = "builds million generated names; run alone in release under a 400% CPU scope for the one-character answers measurement"]
+#[ignore = "builds million generated names to compare one-character answers with no answers and the whole index; run alone in release before a change to the answers map"]
 fn one_character_answers_measurement_against_no_answers_and_whole_index() {
     let million_names: Vec<String> = scale_library_tests::build_library(1000, 1000).names;
     assert_eq!(
@@ -1462,7 +1472,7 @@ fn timed_install_from_live_snapshot(
 // the desktop's every-rescan path installs a side-built library, and the review asks its cost at a million names in
 // 10,000-name parts and at 4,100 names.
 #[test]
-#[ignore = "builds a million generated names for the library installation measurement; run alone in release"]
+#[ignore = "builds million generated names to measure installing a side-built library with and without answers; run alone in release before a change to install"]
 fn library_install_measurement_with_and_without_answers() {
     let live_baseline: SearchIndexParts = SearchIndexParts::new(0);
     let live_snapshot: Arc<IndexSnapshot> = Arc::clone(&*live_baseline.snapshot.load());
@@ -1548,7 +1558,7 @@ fn library_install_measurement_with_and_without_answers() {
 // the desktop scan stream appends 5,000 names, Android appends 128 names and the earlier load used 10,000;
 // this ignored measurement reports whole loads, one append, the searches after and the heap at all three batch sizes.
 #[test]
-#[ignore = "builds up to a million generated names in small app batches; run alone in release under a 400% CPU scope"]
+#[ignore = "builds up to a million generated names to measure loads and appends at the apps' batch sizes; run alone in release before a change to the append path"]
 fn app_batch_sizes_measurement_with_and_without_answers() {
     let mut layout_index: usize = 0;
     for (scale_label, scale) in APP_BATCH_SCALES {

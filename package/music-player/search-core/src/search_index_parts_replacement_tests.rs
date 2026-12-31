@@ -3,7 +3,6 @@
 // Why:  The desktop service and the Android surface need these operations on immutable parts;
 //       these tests keep each published snapshot equal to a whole index and the oracle,
 //       prove every writer refuses a lost race and prove the path swap shares unchanged titles and buckets.
-use std::hint::black_box;
 use std::sync::Arc;
 use std::sync::Barrier;
 use std::sync::atomic::AtomicBool;
@@ -20,7 +19,6 @@ use super::{
     prepare_replace_library,
     prepare_replace_paths,
 };
-use crate::scale_library_tests;
 use crate::search_index::SearchIndex;
 use crate::search_index_batch::prepare_batch;
 use crate::search_index_parts::{
@@ -32,13 +30,6 @@ use crate::search_results::oracle::oracle_search_library;
 use crate::track::Track;
 use crate::track_entries::file_name_of;
 use monochromatic_waiting_in_tests::A_HANG;
-
-// What: The desktop feed's batch size, used for the 100-part layout.
-// Why: One of the two app batch sizes the round compares.
-const DESKTOP_FEED_BATCH: usize = 10_000;
-// What: The Android loader's batch size, used for the 16-part layout.
-// Why: The other app batch size the round compares.
-const ANDROID_BATCH: usize = 65_536;
 
 // What: Generated library names covering Latin, accented, kana, folders, root tracks and ties.
 // Why: Equality must hold on realistic names, not only hand-picked ones.
@@ -862,163 +853,4 @@ fn concurrent_replace_paths_and_clear_let_one_publish() {
 #[test]
 fn concurrent_clears_let_one_publish() {
     assert_writer_pair_publishes_one(WriterKind::Clear, WriterKind::Clear, "clear and clear");
-}
-
-// What: Builds a same-byte-length path swap of the scale library's names that keeps every title.
-// Why: Equal path lengths make the swap to the new paths and back cost the same, so alternating rounds compare fairly.
-fn equal_length_swapped_names(names: &[String]) -> Vec<String> {
-    return names
-        .iter()
-        .map(|name| {
-            let Some((folder, rest)) = name.split_once('/') else {
-                return name.clone();
-            };
-            let Some(first) = folder.chars().next() else {
-                return name.clone();
-            };
-            let replacement: &str = match first.len_utf8() {
-                1 if first == 'X' => "Y",
-                1 => "X",
-                2 if first == 'é' => "è",
-                2 => "é",
-                3 if first == 'あ' => "い",
-                3 => "あ",
-                _ => "X",
-            };
-            return format!("{replacement}{}/{}", &folder[first.len_utf8()..], rest);
-        })
-        .collect();
-}
-
-// What: Times the path swap at one million generated names in 16 and 100 parts against the whole index's swap,
-//       and prints the memory held while old and new both exist.
-// Why:  A person compares the immutable-parts swap with the whole index's swap at the scale the apps load;
-//       it is ignored by default because it builds a million names and allocates hundreds of megabytes.
-#[test]
-#[ignore = "builds a million generated names; run alone in release to compare parts and whole-index path swaps"]
-fn path_swap_against_whole_index_at_one_million_tracks() {
-    let library = scale_library_tests::build_library(1000, 1000);
-    let names: Vec<String> = library.names;
-    assert_eq!(names.len(), 1_000_000, "one million generated names");
-    let new_names: Vec<String> = equal_length_swapped_names(&names);
-    assert_eq!(
-        names.iter().map(String::len).sum::<usize>(),
-        new_names.iter().map(String::len).sum::<usize>(),
-        "the swapped names have the same total byte length"
-    );
-    // Build the whole index once from the Android batch size, as the earlier measurement does.
-    let mut whole: SearchIndex = SearchIndex::new(1);
-    let path_bytes: usize = names.iter().map(String::len).sum();
-    whole.reserve(names.len(), path_bytes, path_bytes / 2);
-    for chunk in names.chunks(ANDROID_BATCH) {
-        whole.append(prepare_batch(chunk));
-    }
-    assert_eq!(
-        whole.track_count(),
-        names.len(),
-        "the whole index holds every name"
-    );
-    // Build the parts layouts the round measures: 16 parts and 100 parts.
-    let parts16: SearchIndexParts = SearchIndexParts::new_with_merge_set_size(1, None);
-    let mut position: usize = 0;
-    for chunk in names.chunks(ANDROID_BATCH) {
-        assert!(
-            parts16.append(1, position, prepare_batch(chunk)),
-            "16 parts accepts the batch at {position}"
-        );
-        position += chunk.len();
-    }
-    let parts100: SearchIndexParts = SearchIndexParts::new_with_merge_set_size(1, None);
-    position = 0;
-    for chunk in names.chunks(DESKTOP_FEED_BATCH) {
-        assert!(
-            parts100.append(1, position, prepare_batch(chunk)),
-            "100 parts accepts the batch at {position}"
-        );
-        position += chunk.len();
-    }
-    assert_eq!(
-        parts16.track_count(),
-        names.len(),
-        "16 parts holds every name"
-    );
-    assert_eq!(
-        parts100.track_count(),
-        names.len(),
-        "100 parts holds every name"
-    );
-    let rounds: usize = 6;
-    let rotations: [[usize; 3]; 3] = [[0, 1, 2], [2, 0, 1], [1, 2, 0]];
-    for round in 0..rounds {
-        let want_new: bool = round % 2 == 0;
-        let target: &Vec<String> = if want_new { &new_names } else { &names };
-        for arm_index in rotations[round % rotations.len()] {
-            match arm_index {
-                0 => {
-                    let started: Instant = Instant::now();
-                    let old_heap: usize = whole.heap_bytes();
-                    let replacement = whole
-                        .prepare_replacement(target)
-                        .expect("the swapped names keep every title");
-                    let both_heap: usize = old_heap + replacement.heap_bytes();
-                    assert!(
-                        whole.apply_replacement(replacement),
-                        "the whole index swap applies"
-                    );
-                    let elapsed: Duration = started.elapsed();
-                    let after_heap: usize = whole.heap_bytes();
-                    black_box(&whole);
-                    println!(
-                        "swap arm=whole round={round} target={} time_ms={:.3} old_heap={old_heap} both_heap={both_heap} after_heap={after_heap}",
-                        if want_new { "new" } else { "old" },
-                        elapsed.as_secs_f64() * 1000.0,
-                    );
-                }
-                1 | 2 => {
-                    let parts: &SearchIndexParts =
-                        if arm_index == 1 { &parts16 } else { &parts100 };
-                    let label: &str = if arm_index == 1 {
-                        "parts16"
-                    } else {
-                        "parts100"
-                    };
-                    let started: Instant = Instant::now();
-                    let read = Arc::clone(&*parts.snapshot.load());
-                    let old_heap: usize = read.heap_bytes();
-                    let next = prepare_replace_paths(&read, 1, target)
-                        .expect("the swapped names keep every title and count");
-                    let both_heap: usize = old_heap + next.non_shared_heap_bytes();
-                    assert!(
-                        parts.publish_snapshot(&read, next),
-                        "{label}: the parts path swap publishes"
-                    );
-                    // Release the old snapshot as a writer with no readers does, matching the whole index freeing its old paths.
-                    drop(read);
-                    let elapsed: Duration = started.elapsed();
-                    let after_heap: usize = parts.heap_bytes();
-                    black_box(parts);
-                    println!(
-                        "swap arm={label} round={round} target={} time_ms={:.3} old_heap={old_heap} both_heap={both_heap} after_heap={after_heap}",
-                        if want_new { "new" } else { "old" },
-                        elapsed.as_secs_f64() * 1000.0,
-                    );
-                }
-                _ => panic!("unexpected arm index {arm_index}"),
-            }
-        }
-    }
-    // All three arms end on the same library; compare a few queries once after the timed rounds.
-    for query in ["k", "ka", "kal", "Beltekli", "qzxjvk"] {
-        let expected: SearchState = whole.search(query);
-        assert_eq!(
-            parts16.search(query),
-            expected,
-            "16 parts matches the whole index for {query:?}"
-        );
-        assert_eq!(
-            parts100.search(query),
-            expected,
-            "100 parts matches the whole index for {query:?}"
-        );
-    }
 }

@@ -1,7 +1,15 @@
-//! Counts the memory the search index holds for invented libraries,
-//! for package/music-player/design/plan-a-million-tracks-on-android.md.
-//! Ignored by default:
-//! it builds a million names.
+//! Counts the memory the search index holds for invented libraries of 10,000 and a million names,
+//! the figure package/music-player/design/plan-a-million-tracks-on-android.md cites (122 bytes a track).
+//!
+//! What it answers:
+//! how many bytes a track takes in `SearchIndexParts`.
+//! When to run it:
+//! before and after a change to the index's keys,
+//! arenas or buckets,
+//! in a release build and never on every push,
+//! because it builds a million names.
+//! How:
+//! `cargo nextest run --release --all-features --run-ignored only --no-capture --test million_track_index_bytes`.
 
 /// Import the search index the Android app and the desktop share.
 /// What:
@@ -27,7 +35,7 @@ use search_core::search_index_parts::SearchIndexParts;
 /// test.skip('counts the index bytes', () => {});
 /// ```
 #[test]
-#[ignore = "builds a million invented names to count the search index's memory"]
+#[ignore = "builds a million invented names to count memory per track; run in release before a change to the index's storage"]
 fn search_index_bytes_of_a_track() {
     // `[10_000, 1_000_000]` is a fixed array; `usize` is the unsigned size type (not `u32`), as lengths are.
     for count in [10_000_usize, 1_000_000] {
