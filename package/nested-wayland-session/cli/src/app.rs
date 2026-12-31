@@ -212,15 +212,18 @@ pub fn run(config: Config) -> Result<i32> {
     // What:     Make the private HOME and XDG folders before the bus starts.
     // Why:      D-Bus activation needs the service entry to carry those folders.
     let mut input_method_environment = match input_method_programs.as_ref() {
-        Some((choice, _programs)) => {
+        Some((input_choice, _programs)) => {
             let runtime_directory = std::env::var_os("XDG_RUNTIME_DIR")
                 .map(std::path::PathBuf::from)
                 .context(
                     "XDG_RUNTIME_DIR is not set; the input method's private folders need the per-user runtime directory",
                 )?;
             Some(
-                crate::input_method_environment::create_environment(&runtime_directory, *choice)
-                    .map_err(anyhow::Error::msg)?,
+                crate::input_method_environment::create_environment(
+                    &runtime_directory,
+                    *input_choice,
+                )
+                .map_err(anyhow::Error::msg)?,
             )
         }
         None => None,
@@ -322,7 +325,7 @@ pub fn run(config: Config) -> Result<i32> {
     // What:     Register the text-input-v3 globals and start fcitx beside the hosted program.
     // Why:      The globals must exist before fcitx connects, and the private bus and folders
     //           keep the owner's fcitx session untouched.
-    if let Some((choice, programs)) = input_method_programs.as_ref() {
+    if let Some((input_choice, programs)) = input_method_programs.as_ref() {
         state.enable_input_method();
         let bus = state
             .private_bus
@@ -333,7 +336,7 @@ pub fn run(config: Config) -> Result<i32> {
             .context("the private input method environment is missing")?;
         let socket_name = state.socket_name.to_string_lossy().into_owned();
         let session = crate::input_method::start(
-            *choice,
+            *input_choice,
             programs,
             environment,
             bus,
