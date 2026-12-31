@@ -180,8 +180,7 @@ and [the controls][control-evidence].
 ## Counts and allocations
 
 The earlier record's Robolectric count for the stable-key generated list,
-on a scratch copy of the same trial commit,
-is the only per-step counter result available for this run:
+on a scratch copy of the same trial commit:
 the generated stable-key list made 19 compositions,
 11 measures,
 29 placements,
@@ -197,14 +196,34 @@ against 4 compositions,
 and 225,120 allocated bytes for the handwritten list.
 Those counts are in
 [the previous counts evidence][previous-counts].
-This run did not rerun the instrumented count probe for the other APKs:
-the host memory protocol and the other measurements took the time.
+This run reran a count probe for the window variant only,
+with counters on its own definitions:
+12 `Element` compositions,
+11 layout measures,
+51 placements,
+4 text layouts,
+2 solver calls,
+4 solver list allocations
+and a median of 592,256 allocated bytes per step
+(one step moved two rows and is listed at 24,
+22,
+72,
+8,
+4,
+8 and 724,560).
+Those rows are in
+[the window counts evidence][window-counts].
+Its placements and allocations are not comparable with the earlier
+record's wider counters.
+The probe for the other variants produced no result file within its bound:
+the test executor hung after writing the window variant's result,
+and the run was stopped.
 The source changes above state what each step changes in the count
 (a window of about 11 rows rather than 18,
 two text layouts per new row,
 zero solver calls and five row elements),
 but those are code facts,
-not measured counts for the variants.
+not measured counts for the other variants.
 
 ## The controls
 
@@ -293,7 +312,7 @@ the framestats and processor-time rows saved in the evidence files,
 and the unit stopped after its final launch hung.
 Not checked:
 a clean round under the memory protocol,
-counts and allocations for the step APKs,
+counts and allocations for the step APKs except the window variant,
 the list-of-own replacement,
 baseline-profile mapping inside the compiled APK,
 the owner's phone,
@@ -305,4 +324,5 @@ and any change to the trial branch or shipping code.
 [step-evidence]: generated-list-differences-2026-12-31-evidence/steps.csv
 [control-evidence]: generated-list-differences-2026-12-31-evidence/controls.csv
 [discard-evidence]: generated-list-differences-2026-12-31-evidence/discarded-rounds.jsonl
+[window-counts]: generated-list-differences-2026-12-31-evidence/counts-v1-window.csv
 [previous-counts]: music-player-generated-list-frame-work-2026-12-31-evidence/counts-stable-row-keys.csv
