@@ -4012,7 +4012,8 @@ chose:
 its glyph,
 its dismiss icon and the dismiss control's hover and pressed layer,
 and `Theme.inverse-primary` for the `Undo` label and the `Undo` control's hover and pressed layer.
-`ui/theme.slint` builds the three out of roles the shared [`theme-roles`](../theme-roles/README.md) crate already derives
+`ui/theme.slint` builds the three out of roles the shared
+[`theme-roles`](../theme-roles/README.md) crate already derives
 (the scheme's on-surface,
 the scheme's canvas and the other scheme's primary,
 which is how the Android theme maps them),
@@ -4020,7 +4021,8 @@ so no colour is derived for the pill alone and the baseline literals stay the on
 `the_literals_in_theme_slint_equal_the_baseline_derivation` keeps equal.
 
 The error message keeps `Theme.error-container` and `Theme.on-error-container` (D83).
-Its text and its `Undo` label hold the AA floor the shared crate's `src/theme_roles_tests.rs` already holds every other text pair to,
+Its text and its `Undo` label hold the AA floor the shared crate's
+`src/theme_roles_tests.rs` already holds every other text pair to,
 at rest and under the hover and pressed layers,
 for every accent it sweeps.
 The pressed layer is why the `Undo` control's layer takes the label's colour:
