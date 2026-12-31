@@ -10,7 +10,7 @@ impl Four for std::arch::aarch64::float32x4_t {
     #[inline(always)]
     fn load(from: &[f32; 4]) -> Self {
         // SAFETY: see the `impl`.
-        unsafe { vld1q_f32(from.as_ptr()) }
+        unsafe { return vld1q_f32(from.as_ptr()) }
     }
     #[inline(always)]
     fn store(
@@ -23,7 +23,7 @@ impl Four for std::arch::aarch64::float32x4_t {
     #[inline(always)]
     fn all(x: f32) -> Self {
         // SAFETY: see the `impl`.
-        unsafe { vdupq_n_f32(x) }
+        unsafe { return vdupq_n_f32(x) }
     }
     #[inline(always)]
     fn add(
@@ -31,7 +31,7 @@ impl Four for std::arch::aarch64::float32x4_t {
         o: Self,
     ) -> Self {
         // SAFETY: see the `impl`.
-        unsafe { vaddq_f32(self, o) }
+        unsafe { return vaddq_f32(self, o) }
     }
     #[inline(always)]
     fn sub(
@@ -39,7 +39,7 @@ impl Four for std::arch::aarch64::float32x4_t {
         o: Self,
     ) -> Self {
         // SAFETY: see the `impl`.
-        unsafe { vsubq_f32(self, o) }
+        unsafe { return vsubq_f32(self, o) }
     }
     #[inline(always)]
     fn mul(
@@ -47,7 +47,7 @@ impl Four for std::arch::aarch64::float32x4_t {
         o: Self,
     ) -> Self {
         // SAFETY: see the `impl`.
-        unsafe { vmulq_f32(self, o) }
+        unsafe { return vmulq_f32(self, o) }
     }
     #[inline(always)]
     #[cfg(test)]
@@ -58,7 +58,7 @@ impl Four for std::arch::aarch64::float32x4_t {
         // SAFETY: see the `impl`.
         unsafe {
             // Not `vmaxq_f32`, which has its own rules for NaN and for two zeros.
-            vbslq_f32(vcgtq_f32(self, o), self, o)
+            return vbslq_f32(vcgtq_f32(self, o), self, o);
         }
     }
     #[inline(always)]
@@ -66,7 +66,7 @@ impl Four for std::arch::aarch64::float32x4_t {
         // SAFETY: see the `impl`.
         unsafe {
             let pairs = vrev64q_f32(self);
-            vextq_f32::<2>(pairs, pairs)
+            return vextq_f32::<2>(pairs, pairs);
         }
     }
     #[inline(always)]
@@ -75,9 +75,11 @@ impl Four for std::arch::aarch64::float32x4_t {
         unsafe {
             let (ab, ab2) = (vzip1q_f32(x[0], x[1]), vzip2q_f32(x[0], x[1]));
             let (cd, cd2) = (vzip1q_f32(x[2], x[3]), vzip2q_f32(x[2], x[3]));
-            let low = |a, b| vcombine_f32(vget_low_f32(a), vget_low_f32(b));
-            let high = |a, b| vcombine_f32(vget_high_f32(a), vget_high_f32(b));
-            [low(ab, cd), high(ab, cd), low(ab2, cd2), high(ab2, cd2)]
+            // NEON is baseline on AArch64, so this target needs no `#[target_feature]` on the
+            // closures and they compile to the same inlined combines as named functions would.
+            let low = |a, b| return vcombine_f32(vget_low_f32(a), vget_low_f32(b));
+            let high = |a, b| return vcombine_f32(vget_high_f32(a), vget_high_f32(b));
+            return [low(ab, cd), high(ab, cd), low(ab2, cd2), high(ab2, cd2)];
         }
     }
 }
