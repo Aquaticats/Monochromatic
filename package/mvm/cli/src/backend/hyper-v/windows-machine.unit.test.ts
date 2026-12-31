@@ -10,6 +10,7 @@
  @module
  */
 
+import { spawnSync, } from 'node:child_process';
 import {
   access,
   mkdir,
@@ -135,6 +136,14 @@ const SSH_STAND_IN = join(
 );
 
 /**
+ Interpreter that runs the stand-in: bun starts it in about 11 ms against
+ node's 54 ms, and node runs it when bun is absent.
+ */
+const STAND_IN_RUNTIME = (spawnSync('bun', ['--version',], { stdio: 'ignore', },).status === 0)
+  ? 'bun'
+  : process.execPath;
+
+/**
  Stand-in base bytes, made up here.
  */
 const STAND_IN_ISO_BYTES = 'stand-in windows evaluation iso bytes\n';
@@ -171,7 +180,7 @@ function envOf({
   return {
     [HOST_ROOT_FOLDER_ENV]: root,
     [HOST_SCP_COMMAND_ENV]: JSON.stringify([
-      process.execPath,
+      STAND_IN_RUNTIME,
       SSH_STAND_IN,
       '--scp',
     ],),
@@ -194,7 +203,7 @@ function envOf({
     MVM_HOST_CONNECTION_PROBE_MS: '500',
     MVM_HOST_HOLD_WAIT_MS: '10000',
     MVM_HOST_SSH_COMMAND: JSON.stringify([
-      process.execPath,
+      STAND_IN_RUNTIME,
       SSH_STAND_IN,
     ],),
     XDG_RUNTIME_DIR: SHORT_RUNTIME,
