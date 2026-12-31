@@ -1,6 +1,6 @@
 # Writing The Techie’s Dream
 
-## Writing handover at 2026-12-31T08:00:22-05:00
+## Writing handover at 2026-12-31T08:09:21-05:00
 
 **The author supplied the essay. Its body is unchanged by AI coaching.**
 OpenAI Codex wrote this handover,
@@ -19,14 +19,33 @@ Permission to share this handover covers the handover alone.
 
 - Codex expanded the author’s title to **The Techie’s Dream of a World That Compiles**.
 - Codex wrote the description,
-  “A compiler can tell us we’re wrong in seconds. How long does it take a person to get us to listen?”
+  “We can run two versions of a program side by side. How do we compare two possible futures for the same person?”
 - Codex kept `philosophy` and added `accessibility` from the [site’s tag list](src/i18n/tag-names.ts).
 
 Codex compared the body before and after editing,
 built a disposable copy and checked the rendered post,
 English index,
 tag pages and RSS feed.
-The author has given no verdict on the new wording.
+The author set the tone for the revision.
+Codex proposed the wording.
+
+## How to write about people
+
+The author set these limits.
+
+> Do not make my situation "the point" or accuse the reader in any fashion.
+
+> We should always give people the most benefit of doubt. Everyone is reasonable where they stand.
+
+Start with what made a choice reasonable to the person facing it.
+Ask what they knew, what mattered to them and which alternatives they had.
+Where the record runs out, leave their private thoughts open.
+The same generosity applies to people whose choices the essay questions.
+
+Codex withdraws the suggested ending that put a judgment about migration in the reader’s mouth.
+Keep the author’s “we techies” for shared experience.
+Give readers room to reach their own conclusions about the evidence.
+The argument should stand on its own without the author’s personal circumstances.
 
 ## Where to pick up the essay
 
@@ -45,46 +64,25 @@ Codex recommends about 1,600 words.
 - 350 on the author’s definition of pre-solved problems.
   Grant that scaling works.
   Ask what justifies putting a delivery date on the benefits.
-- 250 on Amodei’s medical forecast and the [author’s experience](#the-authors-experience).
-  Return to the library when someone says [“you could have”](#you-could-have).
-  What can the author measure in each case?
+- 250 on Amodei’s medical forecast and access to treatments that already exist.
+  Include his own distinction between scientific progress and the prospects for wider access.
+  What has to happen between a successful trial and a patient getting treatment?
 - 500 on the choice Todd proposes.
-  Grant his ASI timeline and follow the same person through both donation decisions.
+  Grant his ASI timeline and explain why waiting might help more people.
+  Compare when help would reach the same person under each plan.
   Use Táíwò’s question to ask who would act on the advice.
 - 200 to return to the author at the keyboard.
   What can the author check, change and take responsibility for today?
   This gives collaboration a place in the ending.
 
-Codex would replace the run of “This is how” examples in the current draft with the personal account.
-The wheelchair, flying cars and agent counts compete with it for space.
+Codex suggests following the library example with [the limits of comparison](#what-a-choice-can-tell-us).
+The wheelchair, flying cars and agent counts compete with that argument for space.
 The arguments about intelligence, evil, eugenics and nuclear restraint need a separate essay about power.
 Keep the research notes available if the author chooses a different example.
 
-## The author’s experience
+## What a choice can tell us
 
-The author gave permission to share this account on December 31, 2026.
-
-> Even now, I'm still having a "cold" that started in March.
-> Many doctors have looked at it and we just can't conclude anything.
-> I have all the usual cold symptoms except fever and it has never gotten away completely.
-
-The author added this point and gave permission to publish it.
-
-> My doctors have recommended me to do some expensive tests that I cannot afford
-> and insurance cannot cover due to my status.
-
-Codex suggests placing the account just after Amodei’s forecast.
-Keep the quotation marks around “cold” and leave “status” unspecified.
-The doctors have identified a next step.
-The author cannot afford to take it.
-Whether those tests would explain the symptoms remains open.
-
-That gives the essay a link back to the [security disclosure][security].
-In both cases the author can name a service that already exists and cannot afford it.
-
-## You could have
-
-The author explains why “you could have” comes so readily to a programmer.
+The author describes a feature of working in software.
 
 > For tech, the alternative is often embarrassingly cheap or at least quantifiable.
 
@@ -95,14 +93,10 @@ The author clarified what the scale of that work means.
 Codex suggests letting the reader take in the 284,005 words spent on [one library choice][job].
 Then call it the easy case.
 We can give each library the same job and watch what happens.
-A person has to choose whether to leave their country before they know how either life turns out.
-Even years later they only get to see one of them.
-
-For the medical passage,
-Codex suggests asking what it costs to have the tests and what it costs to go without them.
-Only one of those costs comes with a price list.
-Keep the author’s actual constraint clear.
-The tests are out of reach.
+For a decision that changes the course of a life,
+even years of hindsight reveal only one outcome.
+Research can help estimate what the alternatives offered.
+How much of the difference can anyone observe for that same person?
 
 The author distinguishes this observation from victim blaming.
 A choice can explain why someone faces a particular hardship.
@@ -113,13 +107,9 @@ The author calls this “picking the least-worse poison”.
 When every available option hurts,
 even the best decision can leave someone suffering.
 
-Codex suggests letting the next question stand on its own.
-If the person really did make a mistake,
-why would that make them any less worthy of sympathy?
-
-Codex suggests letting the medical passage carry the comparison within the existing word budget.
-Keep the author’s programming joke about an interface for receiving sympathy if it helps make the last point.
-Save the immigration example and questions of legal entitlement for a piece that can give them more space.
+The author also makes a separate point about sympathy.
+Someone who made a mistake still deserves it.
+Keep migration hypothetical and leave questions of legal entitlement outside this outline.
 
 ## Distinctions to preserve when cutting
 
@@ -191,8 +181,6 @@ The author has made no final choice of wording.
   Keep it as the author’s example.
 - **Access to treatment.** The author points out that patients can struggle to get treatments that already exist.
   [Amodei acknowledges this gap][equity] and expresses less confidence about overcoming inequality.
-  The author encountered a cost barrier at the diagnostic stage.
-  The survey concerns the cost of medication.
   In [Statistics Canada’s 2021 survey][rx],
   among adults who took or were prescribed medication in the preceding year,
   17% without prescription insurance and 7% with it reported cost prevented them from following a prescription.
@@ -215,9 +203,12 @@ The author has made no final choice of wording.
 ## What happens to people while donors wait?
 
 The author asks “how individual humans disappear in the numbers”.
-Codex suggests following one person through both timelines.
-If a child falls ill before the promised advance reaches them,
-what did waiting mean for that child?
+Codex suggests starting with a donor who wants the money to do as much good as possible.
+If better information in two years would let the same donation protect more people,
+there is a reason to wait.
+There is also a reason to start now if a campaign needs funding today to reach people next year.
+Follow one child through both timelines.
+When would protection reach that child under each plan?
 Keep the example hypothetical unless there is a source for an individual’s story.
 
 The author supplied a screenshot of [Olúfẹ́mi O. Táíwò’s thread][taiwo] quoting Benjamin Todd.
@@ -245,6 +236,24 @@ Keep “ASI is not magic” tied to that last question.
 
 ## Material outside the proposed outline
 
+### The author’s experience
+
+The author gave permission to share this account on December 31, 2026.
+
+> Even now, I'm still having a "cold" that started in March.
+> Many doctors have looked at it and we just can't conclude anything.
+> I have all the usual cold symptoms except fever and it has never gotten away completely.
+
+The author added this point and gave permission to publish it.
+
+> My doctors have recommended me to do some expensive tests that I cannot afford
+> and insurance cannot cover due to my status.
+
+The author wants the personal circumstances to stay incidental.
+If included, a brief example of access to diagnostic tests is enough.
+Keep the quotation marks around “cold” and leave “status” unspecified.
+Whether those tests would explain the symptoms remains open.
+
 ### Effort, knowledge and power
 
 The author wants the work behind fast feedback to be visible.
@@ -266,10 +275,10 @@ The other already directs an institution that owns it.
 Who can refuse each of them?
 An access restriction can itself be one of the checks the author describes.
 
-The author proposed Vladimir Putin as an example of intelligence coexisting with wrongdoing.
-Codex suggests asking what happens when someone uses political skill to weaken a check on their own power.
-A single example can show that the two qualities coexist.
-It cannot establish how frequently they do.
+The author uses Vladimir Putin as an example of intelligence coexisting with wrongdoing.
+The author regards the judgment that Putin is evil as objective.
+That judgment tells us nothing about how Putin sees himself.
+That distinction guides the tone even if the example stays out of the essay.
 
 Codex suggests keeping the echo between “an absurd amount” and the author’s “absurdly slow checks and balances”.
 The programmer sees a result when something works.
@@ -346,7 +355,7 @@ The [author chose `windows`][job-choice] after seeing the tradeoffs.
 
 Codex would keep the scoring details in the notes.
 The author being consulted illustrates [collaboration](#what-control-means-in-a-collaboration).
-The author’s main point here is [how much harder the human choice is](#you-could-have).
+The author’s main point here is [how much harder the human choice is](#what-a-choice-can-tell-us).
 
 At commit `0c5cef08b1f`,
 Codex matched 71 reports to recorded versions of the skill by checksum and one by commit.
