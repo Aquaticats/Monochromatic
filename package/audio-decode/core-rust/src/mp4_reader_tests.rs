@@ -183,14 +183,20 @@ fn multiple_chunks_switch_packet_counts_and_preserve_wide_offsets() {
 struct Held<'a>(Cursor<&'a [u8]>);
 
 impl Seek for Held<'_> {
-    fn seek(&mut self, to: SeekFrom) -> io::Result<u64> {
+    fn seek(
+        &mut self,
+        to: SeekFrom,
+    ) -> io::Result<u64> {
         assert!(!matches!(to, SeekFrom::End(_)), "requested the tail");
         return self.0.seek(to);
     }
 }
 
 impl Read for Held<'_> {
-    fn read(&mut self, target: &mut [u8]) -> io::Result<usize> {
+    fn read(
+        &mut self,
+        target: &mut [u8],
+    ) -> io::Result<usize> {
         if target.len() as u64 + self.0.position() > self.0.get_ref().len() as u64 {
             return Err(ErrorKind::WouldBlock.into());
         }
@@ -201,8 +207,11 @@ impl Read for Held<'_> {
 /// Reorder the one-chunk Opus fixture as a fast-start file and move its offset.
 fn fast_start() -> (Vec<u8>, usize) {
     let find = |tag: &[u8; 4]| {
-        return SONG.windows(tag.len()).position(|part| return part == tag)
-            .expect("fixture box") - size_of::<u32>();
+        return SONG
+            .windows(tag.len())
+            .position(|part| return part == tag)
+            .expect("fixture box")
+            - size_of::<u32>();
     };
     let movie = find(b"moov");
     let media = find(b"mdat");
@@ -218,14 +227,23 @@ fn held_opens_at_the_head_and_reads_exactly_the_packet_requested() {
     let (bytes, head) = fast_start();
     let mut reference = Reader::try_open(Cursor::new(SONG), SONG.len())
         .unwrap_or_else(|(_, error)| panic!("{error}"));
-    let first = reference.next_packet().expect("read original").expect("packet");
+    let first = reference
+        .next_packet()
+        .expect("read original")
+        .expect("packet");
     let held = Held(Cursor::new(&bytes[..head + first.bytes.len()]));
-    let mut reader = Reader::try_open_held(held, bytes.len())
-        .unwrap_or_else(|(_, error)| panic!("{error}"));
-    assert_eq!(reader.next_packet().expect("read").expect("first").bytes, first.bytes);
+    let mut reader =
+        Reader::try_open_held(held, bytes.len()).unwrap_or_else(|(_, error)| panic!("{error}"));
+    assert_eq!(
+        reader.next_packet().expect("read").expect("first").bytes,
+        first.bytes
+    );
     assert!(matches!(reader.next_packet(), Err(error) if error.kind() == ErrorKind::WouldBlock));
     reader.seek_to_frame(0);
-    assert_eq!(reader.next_packet().expect("read").expect("first").bytes, first.bytes);
+    assert_eq!(
+        reader.next_packet().expect("read").expect("first").bytes,
+        first.bytes
+    );
 
     let incomplete = Held(Cursor::new(&bytes[..head - 1]));
     let Err((original, error)) = Reader::try_open_held(incomplete, bytes.len()) else {
