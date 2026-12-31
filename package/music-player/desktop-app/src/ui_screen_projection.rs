@@ -247,7 +247,7 @@ pub(crate) fn project(app: &AppWindow) {
         &lines,
     ));
     apply_scroll_request(app, request, &screen.rows, anchor);
-    let visible_offset: f32 = if request.is_some() {
+    let requested_offset: f32 = if request.is_some() {
         app.get_scroll_offset()
     } else {
         (-app.global::<crate::TrackLayout>().get_scroll_y()).max(0.0)
@@ -255,9 +255,9 @@ pub(crate) fn project(app: &AppWindow) {
     let visible_offset: f32 = crate::ui_lists::measure_visible_rows_exact(
         app,
         &screen.rows,
-        visible_offset,
+        requested_offset,
     )
-    .unwrap_or(visible_offset);
+    .unwrap_or(requested_offset);
     crate::ui_lists::refresh_rows_in_view(app, &screen.rows, visible_offset);
     app.set_current_folder(screen.folder_title.as_str().into());
     write_screen().shown_folder = screen.folder_title.clone();

@@ -857,11 +857,11 @@ fn schedule_visible_cut_refresh(window: &AppWindow) {
     slint::Timer::single_shot(
         std::time::Duration::from_millis(REFINEMENT_FIRST_DELAY_MS),
         move || {
-            if let Some(window) = weak.upgrade() {
+            if let Some(upgraded) = weak.upgrade() {
                 let offset: f32 =
-                    (-window.global::<TrackLayout>().get_scroll_y()).max(0.0);
+                    (-upgraded.global::<TrackLayout>().get_scroll_y()).max(0.0);
                 let state = crate::ui_screen::read_screen();
-                refresh_rows_in_view(&window, &state.shown_rows, offset);
+                refresh_rows_in_view(&upgraded, &state.shown_rows, offset);
             }
         },
     );
@@ -882,7 +882,8 @@ pub(crate) fn measure_visible_rows_exact(
     rows: &[ListRow],
     offset: f32,
 ) -> Option<f32> {
-    if published().borrow().refinement.is_none() {
+    let refinement_active: bool = published().borrow().refinement.is_some();
+    if !refinement_active {
         return None;
     }
     let metrics: TrackTextMetrics = track_text_metrics();
@@ -911,11 +912,9 @@ pub(crate) fn measure_visible_rows_exact(
             };
             let old_lines: RowLines =
                 row_lines_from_widths(&rows[index], old_widths, bold_title, text_width);
-            let widths: RowTextWidths = match stored.refinement.as_mut() {
-                Some(refinement) => {
-                    measure_row_widths(&mut refinement.measurer, &rows[index], &metrics)
-                }
-                None => return None,
+            let widths: RowTextWidths = {
+                let refinement = stored.refinement.as_mut()?;
+                measure_row_widths(&mut refinement.measurer, &rows[index], &metrics)
             };
             let new_lines: RowLines =
                 row_lines_from_widths(&rows[index], widths, bold_title, text_width);
@@ -968,8 +967,8 @@ fn schedule_refinement(
     slint::Timer::single_shot(
         std::time::Duration::from_millis(delay_ms),
         move || {
-            if let Some(window) = weak.upgrade() {
-                refine_step(&window, epoch);
+            if let Some(upgraded) = weak.upgrade() {
+                refine_step(&upgraded, epoch);
             }
         },
     );
@@ -1002,7 +1001,6 @@ fn refine_step(
     let offset: f32 = (-window.global::<TrackLayout>().get_scroll_y()).max(0.0);
     let anchor: Option<(usize, f32)> = top_row_and_delta(offset);
     let mut changed: bool = false;
-    let mut more: bool = false;
     {
         let mut stored = published().borrow_mut();
         if stored.refinement_epoch != epoch
@@ -1049,8 +1047,7 @@ fn refine_step(
         if let Some(refinement) = stored.refinement.as_mut() {
             refinement.next = end;
         }
-        more = end < rows.len();
-        if !more {
+        if end >= rows.len() {
             stored.refinement = None;
         }
         if changed {
@@ -1071,6 +1068,7 @@ fn refine_step(
         }
         refresh_rows_in_view(window, rows, scroll_offset);
     }
+    let more: bool = published().borrow().refinement.is_some();
     if more {
         schedule_refinement(window, REFINEMENT_NEXT_DELAY_MS);
     }
