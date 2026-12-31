@@ -63,7 +63,7 @@ export component AppWindow inherits Window {
     }
 
     // Settings on a wide window (D110): the list pane takes the default split ratio 0.3636 of the window width, rounded
-    // to a whole pixel, and the editor pane takes the rest. A desktop has no crease, so no band is cleared between them.
+    // to a whole pixel, and the editor pane takes the rest. The app is not told of a crease on a desktop yet (D210), so no band is cleared between them.
     property <length> settings-list-width: root.unfolded ? Math.round(root.width / 1px * 0.3636) * 1px : root.width;
 
     // OS font tracking (ui_font_scale): base size is set from Rust, the resolved OS size is reported back.
