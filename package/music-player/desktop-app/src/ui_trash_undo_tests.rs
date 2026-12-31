@@ -205,10 +205,9 @@ impl Player {
             write_tone_wav(&root.join("Album").join(name), hz);
         }
         let (updates_out, updates) = std::sync::mpsc::channel();
-        let engine = Engine::spawn_without_a_sound_output(move |update| {
+        let engine = Rc::new(Engine::spawn_without_a_sound_output(move |update| {
             let _ = updates_out.send(update);
-        });
-        let engine = Rc::new(engine);
+        }));
         let app = AppWindow::new().expect("the window builds on the testing backend");
         app.window()
             .set_size(slint::LogicalSize::new(1_000.0, 800.0));
@@ -343,47 +342,47 @@ fn undo_chooses_the_trashed_playing_song_again_paused_at_its_second() {
         select: Some(second.clone()),
         play: false,
     });
-    player.wait_until("the chosen song to show in the window", |player| {
-        return player.app.get_current_index() == 1
-            && player.app.get_deck_title().as_str() == "02 Harbor"
-            && !player.app.get_playing();
+    player.wait_until("the chosen song to show in the window", |seen| {
+        return seen.app.get_current_index() == 1
+            && seen.app.get_deck_title().as_str() == "02 Harbor"
+            && !seen.app.get_playing();
     });
     // Focus the track list, where the ring starts on the chosen row, then play it with Enter.
     press(&player.app, ShortcutAction::FocusTracks);
     settle();
     press(&player.app, ShortcutAction::ListActivate);
-    player.wait_until("the song to play", |player| return player.app.get_playing());
+    player.wait_until("the song to play", |seen| return seen.app.get_playing());
     player.send(Command::Seek(STOPPED_AT));
-    player.wait_until("the song to stand at its second", |player| {
-        return (f64::from(player.app.get_position()) - STOPPED_AT).abs() < 0.05;
+    player.wait_until("the song to stand at its second", |seen| {
+        return (f64::from(seen.app.get_position()) - STOPPED_AT).abs() < 0.05;
     });
     // Delete moves the row under the ring, the playing song, to the trash.
     press(&player.app, ShortcutAction::RowTrash);
-    player.wait_until("the file to move to the scratch trash", |player| {
-        return !second.exists() && player.trash_folder.join("02 Harbor.wav").exists();
+    player.wait_until("the file to move to the scratch trash", |seen| {
+        return !second.exists() && seen.trash_folder.join("02 Harbor.wav").exists();
     });
-    player.wait_until("the Undo message to show", |player| {
-        return undo_message_shown(&player.app);
+    player.wait_until("the Undo message to show", |seen| {
+        return undo_message_shown(&seen.app);
     });
-    player.wait_until("the moved song to leave the chosen row", |player| {
-        return player.app.get_current_index() == -1
-            && !player.app.get_playing()
-            && player.app.get_position() == 0.0;
+    player.wait_until("the moved song to leave the chosen row", |seen| {
+        return seen.app.get_current_index() == -1
+            && !seen.app.get_playing()
+            && seen.app.get_position() == 0.0;
     });
 
     // Press Undo with the pointer on the message's Undo control.
     let undo = player.visible_element("FeedbackOverlay::action-target");
     left_click_element(&player.app, &undo);
-    player.wait_until("the file to be put back", |player| {
-        return second.exists() && !player.trash_folder.join("02 Harbor.wav").exists();
+    player.wait_until("the file to be put back", |seen| {
+        return second.exists() && !seen.trash_folder.join("02 Harbor.wav").exists();
     });
     player.wait_until(
         "the song to be chosen again at its second, paused",
-        |player| {
-            return player.app.get_current_index() == 1
-                && player.app.get_playing() == false
-                && player.app.get_deck_title().as_str() == "02 Harbor"
-                && (f64::from(player.app.get_position()) - STOPPED_AT).abs() < 0.05;
+        |seen| {
+            return seen.app.get_current_index() == 1
+                && seen.app.get_playing() == false
+                && seen.app.get_deck_title().as_str() == "02 Harbor"
+                && (f64::from(seen.app.get_position()) - STOPPED_AT).abs() < 0.05;
         },
     );
 
@@ -426,8 +425,8 @@ fn undo_chooses_the_trashed_playing_song_again_paused_at_its_second() {
     // Play goes on from that second.
     let play = player.visible_label("Play");
     left_click_element(&player.app, &play);
-    player.wait_until("Play to start the restored song", |player| {
-        return player.app.get_playing();
+    player.wait_until("Play to start the restored song", |seen| {
+        return seen.app.get_playing();
     });
     assert_eq!(player.app.get_current_index(), 1);
     assert_eq!(player.app.get_deck_title().as_str(), "02 Harbor");
