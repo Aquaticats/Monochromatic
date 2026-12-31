@@ -118,7 +118,7 @@ fn sound<R: Read + Seek>(
         Err(error) if error.kind() == io::ErrorKind::Unsupported => {}
         Err(error) => return Err(error),
     }
-    return other::read(facts,description);
+    return other::read(facts, description);
 }
 
 fn user_data<R: Read + Seek>(
@@ -244,8 +244,11 @@ pub(crate) fn read<R: Read + Seek>(
     input: &mut R,
     extension: Option<&str>,
 ) -> io::Result<AudioFileFacts> {
-    let origin=input.stream_position()?;
-    let source=&mut body::Relative {source:input,origin};
+    let origin = input.stream_position()?;
+    let source = &mut body::Relative {
+        source: input,
+        origin,
+    };
     let end = source.seek(SeekFrom::End(0))?;
     let mut root = Body::File(0..end);
     if !matches!(root.next(source)?,Some((name,_)) if &name==b"ftyp") {

@@ -31,46 +31,63 @@ fn facts(bytes: &[u8]) -> AudioFileFacts {
 /// Chunk addresses in the original file remain relative to that point.
 #[test]
 fn prepended_metadata_preserves_the_movie_audio_and_chapter_offsets() {
-    let audio=iso::cases().into_iter().find(|case|return case.name=="MP4 MP3").expect("MP4").bytes;
-    let chapters=chapter_movie(false);
-    let tagged=mp4_file();
-    let prefix=b"ID3\x04\0\0\0\0\0\0";
-    for file in [&audio,&chapters,&tagged] {
-        let original=facts(file);
-        let with_tag=[prefix.as_slice(),file].concat();
-        let mut source=Cursor::new(&with_tag);
+    let audio = iso::cases()
+        .into_iter()
+        .find(|case| return case.name == "MP4 MP3")
+        .expect("MP4")
+        .bytes;
+    let chapters = chapter_movie(false);
+    let tagged = mp4_file();
+    let prefix = b"ID3\x04\0\0\0\0\0\0";
+    for file in [&audio, &chapters, &tagged] {
+        let original = facts(file);
+        let with_tag = [prefix.as_slice(), file].concat();
+        let mut source = Cursor::new(&with_tag);
         source.set_position(prefix.len() as u64);
-        let result=read(&mut source,Some("m4a")).expect("after prefix");
-        assert_eq!(result.format_name,original.format_name);
-        assert_eq!(result.channels,original.channels);
-        assert_eq!(result.sample_rate,original.sample_rate);
-        assert_eq!(result.duration_secs,original.duration_secs);
-        assert_eq!(result.chapters.len(),original.chapters.len());
-        assert_eq!(result.tag_records.len(),original.tag_records.len());
-        if let Some(first)=result.chapters.first(){assert_eq!(first.title.as_deref(),Some("First"));}
+        let result = read(&mut source, Some("m4a")).expect("after prefix");
+        assert_eq!(result.format_name, original.format_name);
+        assert_eq!(result.channels, original.channels);
+        assert_eq!(result.sample_rate, original.sample_rate);
+        assert_eq!(result.duration_secs, original.duration_secs);
+        assert_eq!(result.chapters.len(), original.chapters.len());
+        assert_eq!(result.tag_records.len(), original.tag_records.len());
+        if let Some(first) = result.chapters.first() {
+            assert_eq!(first.title.as_deref(), Some("First"));
+        }
     }
 }
 
 #[test]
 fn codec_labels_survive_when_playback_does_not_support_the_sample_entry() {
-    let description=|tag:&[u8;4],extra:&[u8]| {
-        let entry=iso::sound(tag,None,extra);
-        return [&[0,0,0,0,0,0,0,1][..],&entry].concat();
+    let description = |tag: &[u8; 4], extra: &[u8]| {
+        let entry = iso::sound(tag, None, extra);
+        return [&[0, 0, 0, 0, 0, 0, 0, 1][..], &entry].concat();
     };
-    for (kind,label) in [(b"ac-3","AC-3"),(b"ima4","IMA ADPCM"),(b"alaw","A-law"),(b"ulaw","mu-law")] {
-        let mut result=AudioFileFacts::default();
-        let name=super::other::read(&mut result,&description(kind,&[])).expect("entry");
-        assert_eq!(name,Some(label));
-        assert_eq!(result.channels,Some(2));
-        assert_eq!(result.sample_rate,Some(48_000));
+    for (kind, label) in [
+        (b"ac-3", "AC-3"),
+        (b"ima4", "IMA ADPCM"),
+        (b"alaw", "A-law"),
+        (b"ulaw", "mu-law"),
+    ] {
+        let mut result = AudioFileFacts::default();
+        let name = super::other::read(&mut result, &description(kind, &[])).expect("entry");
+        assert_eq!(name, Some(label));
+        assert_eq!(result.channels, Some(2));
+        assert_eq!(result.sample_rate, Some(48_000));
     }
-    for (tag,bits,float) in [(b"ipcm",24,false),(b"fpcm",32,true)] {
-        let config=atom(b"pcmC",&[0,0,0,0,0,bits]);
-        let mut result=AudioFileFacts::default();
-        assert_eq!(super::other::read(&mut result,&description(tag,&config)).expect("PCM"),Some("PCM"));
-        assert_eq!(result.bits_per_sample,Some(u32::from(bits)));
-        assert_eq!(result.float_bits,float);
-        assert_eq!(result.sound_bit_rate_bps,Some(48_000*2*u64::from(bits)));
+    for (tag, bits, float) in [(b"ipcm", 24, false), (b"fpcm", 32, true)] {
+        let config = atom(b"pcmC", &[0, 0, 0, 0, 0, bits]);
+        let mut result = AudioFileFacts::default();
+        assert_eq!(
+            super::other::read(&mut result, &description(tag, &config)).expect("PCM"),
+            Some("PCM")
+        );
+        assert_eq!(result.bits_per_sample, Some(u32::from(bits)));
+        assert_eq!(result.float_bits, float);
+        assert_eq!(
+            result.sound_bit_rate_bps,
+            Some(48_000 * 2 * u64::from(bits))
+        );
     }
 }
 

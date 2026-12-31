@@ -36,26 +36,38 @@ pub(super) enum Body<'a> {
 /// as they do in playback.
 /// In TypeScript,
 /// `return readAt(originalFile, headerStart + offset)`.
-pub(super) struct Relative<'a,R> {
-    pub(super) source:&'a mut R,
-    pub(super) origin:u64,
+pub(super) struct Relative<'a, R> {
+    pub(super) source: &'a mut R,
+    pub(super) origin: u64,
 }
 
-impl<R:Read> Read for Relative<'_,R> {
-    fn read(&mut self, bytes:&mut [u8])->io::Result<usize> {
+impl<R: Read> Read for Relative<'_, R> {
+    fn read(
+        &mut self,
+        bytes: &mut [u8],
+    ) -> io::Result<usize> {
         return self.source.read(bytes);
     }
 }
 
-impl<R:Seek> Seek for Relative<'_,R> {
-    fn seek(&mut self, to:SeekFrom)->io::Result<u64> {
-        let physical=match to {
-            SeekFrom::Start(offset)=>SeekFrom::Start(self.origin.checked_add(offset)
-                .ok_or_else(||return invalid("MP4 offset overflow"))?),
-            _=>to,
+impl<R: Seek> Seek for Relative<'_, R> {
+    fn seek(
+        &mut self,
+        to: SeekFrom,
+    ) -> io::Result<u64> {
+        let physical = match to {
+            SeekFrom::Start(offset) => SeekFrom::Start(
+                self.origin
+                    .checked_add(offset)
+                    .ok_or_else(|| return invalid("MP4 offset overflow"))?,
+            ),
+            _ => to,
         };
-        return self.source.seek(physical)?.checked_sub(self.origin)
-            .ok_or_else(||return invalid("position before the MP4 file"));
+        return self
+            .source
+            .seek(physical)?
+            .checked_sub(self.origin)
+            .ok_or_else(|| return invalid("position before the MP4 file"));
     }
 }
 
