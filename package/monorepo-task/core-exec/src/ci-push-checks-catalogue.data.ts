@@ -1088,6 +1088,7 @@ const ANDROID_APP_SHARED_INPUTS: readonly string[] = [
   '.github/actions/pants-setup/',
   '.github/actions/repo-tools-setup/',
   'package/monorepo-task/core-exec/src/ci-push-checks-android-app*',
+  'package/monorepo-task/core-exec/src/android-ndk-highest-on-github.ts',
   'package/monorepo-task/core-exec/src/chromapm-*',
   'package/monorepo-task/core-exec/src/cache-folder-paths.ts',
   'package/monorepo-task/core-exec/src/github-actions-step-support*',
