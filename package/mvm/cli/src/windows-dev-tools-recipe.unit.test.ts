@@ -11,10 +11,15 @@
  @module
  */
 
-import { spawnSync, } from 'node:child_process';
+import {
+  type SpawnSyncReturns,
+  spawnSync,
+} from 'node:child_process';
+import { existsSync, } from 'node:fs';
 import {
   mkdir,
   mkdtemp,
+  readFile,
   rm,
   stat,
   writeFile,
@@ -27,8 +32,13 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
+import { gitFixture, } from './fixture.pushed-commit.ts';
 
 //region Disposable home
 
@@ -69,6 +79,9 @@ const {
   VC_REDIST_WINDOWS_URL,
   WINDOWS_DEV_TOOLS_DIGEST_PLACEHOLDER,
   WINDOWS_DEV_TOOLS_MANIFEST_PATH,
+  WINDOWS_DEV_TOOLS_REPOSITORY_STORE_PATH,
+  WINDOWS_DEV_TOOLS_REPOSITORY_URL,
+  WINDOWS_DEV_TOOLS_REPOSITORY_URL_PATH,
   WINDOWS_DEV_TOOLS_ROOT,
   windowsDevToolsPinsOf,
   windowsDevToolsRecipeOf,
@@ -373,6 +386,66 @@ async function runGitHubAssetDigestInPwsh({
       timeout: 30_000,
     },
   );
+}
+
+/**
+ One text as a PowerShell single-quoted literal.
+
+ @param value - text to quote
+
+ @returns quoted literal
+ */
+function powerShellQuotedOf(value: string,): string {
+  return `'${value.replaceAll("'", "''")}'`;
+}
+
+/**
+ Runs the generated repository object function in pwsh over one local remote.
+
+ @param options - generated recipe script and the remote address
+
+ @returns process result, store path and URL file path
+ */
+async function runRepositoryObjectsInPwsh({
+  script,
+  url,
+}: {
+  readonly script: string;
+  readonly url: string;
+},): Promise<{
+  readonly ran: SpawnSyncReturns<string>;
+  readonly store: string;
+  readonly urlFile: string;
+}> {
+  const folder = await mkdtemp(join(home, 'pwsh-repository-',),);
+  const store = join(folder, 'store.git',);
+  const urlFile = join(folder, 'store-url',);
+  const file = join(folder, 'call.ps1',);
+  const text = [
+    powerShellFunctionOf({ name: 'Invoke-MvmNative', script, },),
+    powerShellFunctionOf({ name: 'Get-RepositoryObjects', script, },)
+      .replaceAll('git.exe', standingGitProgram,),
+    `Get-RepositoryObjects -Store ${powerShellQuotedOf(store,)} -UrlFile ${powerShellQuotedOf(urlFile,)} -Url ${powerShellQuotedOf(url,)}`,
+  ].join('\n',);
+  await writeFile(file, text, 'utf8',);
+  const ran = spawnSync(
+    'pwsh',
+    ['-NoLogo', '-NoProfile', '-NonInteractive', '-File', file,],
+    {
+      encoding: 'utf8',
+      env: {
+        ...fixtureGitEnvironment(),
+        HOME: folder,
+        PATH: process.env.PATH ?? '',
+      },
+      timeout: 30_000,
+    },
+  );
+  return {
+    ran,
+    store,
+    urlFile,
+  };
 }
 
 //endregion Fixtures
@@ -748,6 +821,51 @@ await describe({
         expect(differentBytesRecipe.digest,).not.toBe(firstRecipe.digest,);
         expect(differentPinsRecipe.digest,).not.toBe(firstRecipe.digest,);
         expect(differentPinsRecipe.script,).toContain('99.9.9',);
+      },
+    },),
+    it({
+      name: 'stores repository objects from the recorded remote in pwsh',
+      fn: async () => {
+        const { root, } = await writeProject({
+          nodeRelease: LOCK_NODE_RELEASE,
+          nodeReleaseForPnpm: LOCK_PNPM_RELEASE,
+          templateBytes: 'plain template\n',
+          templateName: 'template-windows.qcow2',
+        },);
+        const script = windowsDevToolsScriptTemplateOf(await windowsDevToolsPinsOf({ root, },),);
+        expect(script,).toContain(WINDOWS_DEV_TOOLS_REPOSITORY_URL,);
+        expect(script,).toContain(WINDOWS_DEV_TOOLS_REPOSITORY_STORE_PATH,);
+        expect(script,).toContain(WINDOWS_DEV_TOOLS_REPOSITORY_URL_PATH,);
+        const fixture = await gitFixture();
+        const result = await runRepositoryObjectsInPwsh({ script, url: fixture.bare, },);
+        if (result.ran.status !== 0)
+          throw new Error(`repository step failed: ${result.ran.stderr}`,);
+        expect(result.ran.status,).toBe(0,);
+        expect(result.ran.stdout,).toContain('mvm dev tools: stored repository objects',);
+        expect(existsSync(result.store,),).toBe(true,);
+        expect(await readFile(result.urlFile, 'utf8',),).toBe(fixture.bare,);
+        expect(await readFile(join(result.store, 'FETCH_HEAD',), 'utf8',),).toContain(fixture.commit,);
+      },
+    },),
+    it({
+      name: 'continues and leaves no store when only the repository fetch fails in pwsh',
+      fn: async () => {
+        const { root, } = await writeProject({
+          nodeRelease: LOCK_NODE_RELEASE,
+          nodeReleaseForPnpm: LOCK_PNPM_RELEASE,
+          templateBytes: 'plain template\n',
+          templateName: 'template-windows.qcow2',
+        },);
+        const script = windowsDevToolsScriptTemplateOf(await windowsDevToolsPinsOf({ root, },),);
+        const fixture = await gitFixture();
+        const result = await runRepositoryObjectsInPwsh({
+          script,
+          url: join(fixture.root, 'missing-origin.git',),
+        },);
+        expect(result.ran.status,).toBe(0,);
+        expect(result.ran.stdout,).toContain('repository objects not stored',);
+        expect(existsSync(result.store,),).toBe(false,);
+        expect(existsSync(result.urlFile,),).toBe(false,);
       },
     },),
   ],

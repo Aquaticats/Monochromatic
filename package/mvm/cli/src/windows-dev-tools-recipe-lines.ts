@@ -10,7 +10,12 @@
  @module
  */
 
-import type { WindowsDevToolsPins, } from './windows-dev-tools-pins.ts';
+import {
+  WINDOWS_DEV_TOOLS_REPOSITORY_STORE_PATH,
+  WINDOWS_DEV_TOOLS_REPOSITORY_URL,
+  WINDOWS_DEV_TOOLS_REPOSITORY_URL_PATH,
+  type WindowsDevToolsPins,
+} from './windows-dev-tools-pins.ts';
 import {
   doneStepLineOf,
   psQuoted,
@@ -225,6 +230,34 @@ function rustLinesOf(pins: WindowsDevToolsPins,): readonly string[] {
 }
 
 /**
+ Lines storing the objects of one commit of the repository in a bare store.
+
+ @returns PowerShell lines
+ */
+function repositoryLinesOf(): readonly string[] {
+  return [
+    startStepLineOf('repository',),
+    'function Get-RepositoryObjects {',
+    '  param([string]$Store, [string]$UrlFile, [string]$Url)',
+    '  try {',
+    '    if (Test-Path -LiteralPath $Store) { Remove-Item -LiteralPath $Store -Recurse -Force }',
+    '    if (Test-Path -LiteralPath $UrlFile) { Remove-Item -LiteralPath $UrlFile -Force }',
+    "    Invoke-MvmNative -Name 'repository' -FilePath 'git.exe' -Arguments @('init', '--bare', '--quiet', $Store)",
+    "    Invoke-MvmNative -Name 'repository' -FilePath 'git.exe' -Arguments @('-C', $Store, 'fetch', '--quiet', '--depth=1', $Url, 'main')",
+    '    [IO.File]::WriteAllText($UrlFile, $Url)',
+    "    Write-Output 'mvm dev tools: stored repository objects'",
+    '  } catch {',
+    '    Remove-Item -LiteralPath $UrlFile -Force -ErrorAction SilentlyContinue',
+    '    Remove-Item -LiteralPath $Store -Recurse -Force -ErrorAction SilentlyContinue',
+    "    Write-Output ('mvm dev tools: repository objects not stored: ' + $_.Exception.Message)",
+    '  }',
+    '}',
+    `Get-RepositoryObjects -Store ${psQuoted(WINDOWS_DEV_TOOLS_REPOSITORY_STORE_PATH,)} -UrlFile ${psQuoted(WINDOWS_DEV_TOOLS_REPOSITORY_URL_PATH,)} -Url ${psQuoted(WINDOWS_DEV_TOOLS_REPOSITORY_URL,)}`,
+    doneStepLineOf('repository',),
+  ];
+}
+
+/**
  Lines of one marker entry, indented inside the PowerShell array literal.
 
  @param key - marker key
@@ -346,6 +379,7 @@ export function windowsDevToolsScriptTemplateOf(pins: WindowsDevToolsPins,): str
     ...nodeToolLinesOf(pins,),
     ...powershellAndMinGwLinesOf(pins,),
     ...gitLinesOf(pins,),
+    ...repositoryLinesOf(),
     ...rustLinesOf(pins,),
     ...markerLinesOf(pins,),
     '  exit 0',

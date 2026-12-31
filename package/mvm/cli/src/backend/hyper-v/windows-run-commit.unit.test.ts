@@ -12,9 +12,13 @@ import { createHash, } from 'node:crypto';
 import {
   execFileSync,
   spawn,
+  type SpawnSyncReturns,
+  spawnSync,
 } from 'node:child_process';
 import { once, } from 'node:events';
+import { existsSync, } from 'node:fs';
 import {
+  chmod,
   mkdir,
   mkdtemp,
   readFile,
@@ -30,7 +34,10 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { standingGitProgram, } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 import {
   baseFileNameAtWindows,
@@ -53,6 +60,8 @@ import {
   windowsRunCommitCommand,
   windowsRunCommitScriptBytes,
   windowsRunCommitSetupScript,
+  WINDOWS_DEV_TOOLS_REPOSITORY_STORE_PATH,
+  WINDOWS_DEV_TOOLS_REPOSITORY_URL_PATH,
   WINDOWS_RUN_COMMIT_GIT_CONFIG_PATH,
   WINDOWS_RUN_COMMIT_GIT_CONFIG_TEXT,
   WINDOWS_RUN_COMMIT_REPOSITORY_DIR,
@@ -382,6 +391,194 @@ async function waitFor(condition: () => Promise<boolean>, label: string,): Promi
  */
 async function notesOf(world: { readonly lockRoot: string; readonly root: string; readonly state: string; },): Promise<Awaited<ReturnType<typeof readHyperVNotes>>> {
   return await withEnv(envOf(world,), async () => await readHyperVNotes(HOST_ALIAS,));
+}
+
+/**
+ Runs one Git fixture command and answers what it printed.
+
+ @param args - Git arguments
+
+ @param env - fixture environment
+
+ @returns standard output trimmed
+ */
+function fixtureGitOf({ args, env, }: { readonly args: readonly string[]; readonly env: NodeJS.ProcessEnv; },): string {
+  return execFileSync(standingGitProgram, [...args,], {
+    encoding: 'utf8',
+    env,
+  },).trim();
+}
+
+/**
+ Makes a local remote with an old commit, stores it, then adds a new commit.
+
+ @param root - folder for the fixture
+
+ @returns paths, both commits and the fixture environment
+ */
+async function setupFixtureOf(root: string,): Promise<{
+  readonly commit: string;
+  readonly env: NodeJS.ProcessEnv;
+  readonly oldCommit: string;
+  readonly root: string;
+  readonly source: string;
+  readonly store: string;
+}> {
+  const runtime = join(root, 'runtime',);
+  await mkdir(runtime, { recursive: true, },);
+  const env: NodeJS.ProcessEnv = {
+    ...fixtureGitEnvironment({ runtimeDirectory: runtime, },),
+    GIT_CONFIG_GLOBAL: '/dev/null',
+    GIT_CONFIG_NOSYSTEM: '1',
+    HOME: root,
+  };
+  const source = join(root, 'origin.git',);
+  const work = join(root, 'work',);
+  const store = join(root, 'store.git',);
+  fixtureGitOf({ args: ['init', '--bare', '--quiet', source,], env, },);
+  fixtureGitOf({ args: ['init', '--quiet', '--initial-branch=main', work,], env, },);
+  fixtureGitOf({ args: ['-C', work, 'config', 'user.email', 'test@example.invalid',], env, },);
+  fixtureGitOf({ args: ['-C', work, 'config', 'user.name', 'Test',], env, },);
+  const files = Array.from({ length: 24, }, function fileName(_, index,) {
+    return `file-${String(index + 1,)}.txt`;
+  },);
+  await Promise.all(files.map(async function writeOld(file,) {
+    await writeFile(join(work, file,), `old ${file}\n`.repeat(20,),);
+  },),);
+  fixtureGitOf({ args: ['-C', work, 'add', '--', ...files,], env, },);
+  fixtureGitOf({ args: ['-C', work, 'commit', '--quiet', '--message', 'old', '--', ...files,], env, },);
+  fixtureGitOf({ args: ['-C', work, 'push', '--quiet', source, 'main',], env, },);
+  const oldCommit = fixtureGitOf({ args: ['-C', work, 'rev-parse', 'HEAD',], env, },);
+  fixtureGitOf({ args: ['init', '--bare', '--quiet', store,], env, },);
+  fixtureGitOf({ args: ['-C', store, 'fetch', '--quiet', '--depth=1', source, 'main',], env, },);
+  const [changed,] = files;
+  if (changed === undefined)
+    throw new Error('the fixture holds no file',);
+  await writeFile(join(work, changed,), `new ${changed}\n`.repeat(20,),);
+  const added = 'added.txt';
+  await writeFile(join(work, added,), 'added\n',);
+  fixtureGitOf({ args: ['-C', work, 'add', '--', changed, added,], env, },);
+  fixtureGitOf({ args: ['-C', work, 'commit', '--quiet', '--message', 'new', '--', changed, added,], env, },);
+  fixtureGitOf({ args: ['-C', work, 'push', '--quiet', source, 'main',], env, },);
+  return {
+    commit: fixtureGitOf({ args: ['-C', work, 'rev-parse', 'HEAD',], env, },),
+    env,
+    oldCommit,
+    root,
+    source,
+    store,
+  };
+}
+
+/**
+ Objects the checkout's own store holds, excluding alternate stores.
+
+ @param repository - checkout folder
+
+ @param env - fixture environment
+
+ @returns loose plus packed object count
+ */
+function ownObjectCountOf(repository: string, env: NodeJS.ProcessEnv,): number {
+  const text = execFileSync(standingGitProgram, ['-C', repository, 'count-objects', '-v',], {
+    encoding: 'utf8',
+    env,
+  },);
+  let total = 0;
+  for (const line of text.split('\n',)) {
+    if (line.startsWith('count: ',))
+      total += Number(line.slice('count: '.length,),);
+    if (line.startsWith('in-pack: ',))
+      total += Number(line.slice('in-pack: '.length,),);
+  }
+  return total;
+}
+
+/**
+ Objects the tree of one commit needs: its files and trees plus the commit.
+
+ @param source - repository holding the commit
+
+ @param commit - commit hash
+
+ @param env - fixture environment
+
+ @returns commit tree object count
+ */
+function treeObjectCountOf(source: string, commit: string, env: NodeJS.ProcessEnv,): number {
+  const listed = fixtureGitOf({ args: ['--git-dir', source, 'ls-tree', '-r', '-t', commit,], env, },);
+  return listed.split('\n',)
+    .filter(Boolean,)
+    .length + 2;
+}
+
+/**
+ Runs the generated setup script under pwsh on Linux with local paths and Git.
+
+ @param options - case name, fixture, store and URL file content
+
+ @returns process result, checkout path and URL file path
+ */
+async function runSetupInPwsh({
+  caseName,
+  commit,
+  env,
+  extraEnv = {},
+  gitProgram = standingGitProgram,
+  remoteUrl,
+  root,
+  storePath,
+  storeUrl,
+}: {
+  readonly caseName: string;
+  readonly commit: string;
+  readonly env: NodeJS.ProcessEnv;
+  readonly extraEnv?: Readonly<Record<string, string>>;
+  readonly gitProgram?: string;
+  readonly remoteUrl: string;
+  readonly root: string;
+  readonly storePath: string;
+  readonly storeUrl?: string;
+},): Promise<{
+  readonly ran: SpawnSyncReturns<string>;
+  readonly repository: string;
+  readonly urlPath: string;
+}> {
+  const folder = join(root, caseName,);
+  const home = join(folder, 'home',);
+  const repository = join(folder, 'machine', 'repository',);
+  const gitConfigPath = join(folder, 'machine', 'gitconfig',);
+  const urlPath = join(folder, 'repository-url',);
+  await mkdir(home, { recursive: true, },);
+  if (storeUrl !== undefined)
+    await writeFile(urlPath, storeUrl, 'utf8',);
+  const script = windowsRunCommitSetupScript({ source: { commit, remoteUrl, }, },)
+    .replaceAll(WINDOWS_RUN_COMMIT_REPOSITORY_DIR, repository,)
+    .replaceAll(WINDOWS_RUN_COMMIT_GIT_CONFIG_PATH, gitConfigPath,)
+    .replaceAll(WINDOWS_DEV_TOOLS_REPOSITORY_STORE_PATH, storePath,)
+    .replaceAll(WINDOWS_DEV_TOOLS_REPOSITORY_URL_PATH, urlPath,)
+    .replaceAll('git.exe', gitProgram,);
+  const scriptPath = join(folder, 'setup.ps1',);
+  await writeFile(scriptPath, script, 'utf8',);
+  const ran = spawnSync(
+    'pwsh',
+    ['-NoLogo', '-NoProfile', '-NonInteractive', '-File', scriptPath,],
+    {
+      encoding: 'utf8',
+      env: {
+        ...env,
+        HOME: home,
+        PATH: process.env.PATH ?? '',
+        ...extraEnv,
+      },
+      timeout: 60_000,
+    },
+  );
+  return {
+    ran,
+    repository,
+    urlPath,
+  };
 }
 
 //endregion Fixtures
@@ -1093,6 +1290,206 @@ await mod.runCommitWithPorts({
         expect(await notesOf(world,),).toEqual([],);
       },
       timeout: 120_000,
+    },),
+  ],
+},);
+
+await describe({
+  name: 'Windows run-commit setup uses stored repository objects in pwsh',
+  concurrency: 1,
+  timeout: 120_000,
+  children: [
+    it({
+      name: 'fetches fewer objects than the tree has when the base holds the same remote commit',
+      fn: async () => {
+        const root = await mkdtemp(join(ROOT, 'pwsh-store-match-',),);
+        const fixture = await setupFixtureOf(root,);
+        expect(fixtureGitOf({
+          args: ['-C', fixture.store, 'rev-parse', 'FETCH_HEAD',],
+          env: fixture.env,
+        },),).toBe(fixture.oldCommit,);
+        const result = await runSetupInPwsh({
+          caseName: 'match',
+          commit: fixture.commit,
+          env: fixture.env,
+          remoteUrl: fixture.source,
+          root: fixture.root,
+          storePath: fixture.store,
+          storeUrl: fixture.source,
+        },);
+        if (result.ran.status !== 0)
+          throw new Error(`setup failed: ${result.ran.stderr}`,);
+        expect(result.ran.status,).toBe(0,);
+        expect(fixtureGitOf({
+          args: ['-C', result.repository, 'rev-parse', 'HEAD',],
+          env: fixture.env,
+        },),).toBe(fixture.commit,);
+        expect(
+          ownObjectCountOf(result.repository, fixture.env,),
+        ).toBeLessThan(treeObjectCountOf(fixture.source, fixture.commit, fixture.env,),);
+      },
+    },),
+    it({
+      name: 'uses the stored objects only when the base names the same remote address and fetches the whole tree otherwise',
+      fn: async () => {
+        const targetRoot = await mkdtemp(join(ROOT, 'pwsh-store-target-',),);
+        const target = await setupFixtureOf(targetRoot,);
+        const otherRoot = await mkdtemp(join(ROOT, 'pwsh-store-other-',),);
+        const other = await setupFixtureOf(otherRoot,);
+        const matching = await runSetupInPwsh({
+          caseName: 'matching',
+          commit: target.commit,
+          env: target.env,
+          remoteUrl: target.source,
+          root: target.root,
+          storePath: target.store,
+          storeUrl: target.source,
+        },);
+        const mismatched = await runSetupInPwsh({
+          caseName: 'mismatched',
+          commit: target.commit,
+          env: target.env,
+          remoteUrl: target.source,
+          root: target.root,
+          storePath: other.store,
+          storeUrl: other.source,
+        },);
+        if ((matching.ran.status !== 0) || (mismatched.ran.status !== 0))
+          throw new Error(`setup failed: ${matching.ran.stderr}\n${mismatched.ran.stderr}`,);
+        expect(fixtureGitOf({
+          args: ['-C', mismatched.repository, 'rev-parse', 'HEAD',],
+          env: target.env,
+        },),).toBe(target.commit,);
+        const matchingOwn = ownObjectCountOf(matching.repository, target.env,);
+        const mismatchedOwn = ownObjectCountOf(mismatched.repository, target.env,);
+        expect(matchingOwn,).toBeLessThan(treeObjectCountOf(target.source, target.commit, target.env,),);
+        expect(mismatchedOwn,).toBe(treeObjectCountOf(target.source, target.commit, target.env,),);
+        expect(mismatchedOwn,).toBeGreaterThan(matchingOwn,);
+      },
+    },),
+    it({
+      name: 'works as today when the base holds no stored objects',
+      fn: async () => {
+        const root = await mkdtemp(join(ROOT, 'pwsh-store-missing-',),);
+        const fixture = await setupFixtureOf(root,);
+        const matching = await runSetupInPwsh({
+          caseName: 'matching',
+          commit: fixture.commit,
+          env: fixture.env,
+          remoteUrl: fixture.source,
+          root: fixture.root,
+          storePath: fixture.store,
+          storeUrl: fixture.source,
+        },);
+        const missing = await runSetupInPwsh({
+          caseName: 'missing',
+          commit: fixture.commit,
+          env: fixture.env,
+          remoteUrl: fixture.source,
+          root: fixture.root,
+          storePath: join(fixture.root, 'missing-store.git',),
+        },);
+        if ((matching.ran.status !== 0) || (missing.ran.status !== 0))
+          throw new Error(`setup failed: ${matching.ran.stderr}\n${missing.ran.stderr}`,);
+        expect(fixtureGitOf({
+          args: ['-C', missing.repository, 'rev-parse', 'HEAD',],
+          env: fixture.env,
+        },),).toBe(fixture.commit,);
+        const tree = treeObjectCountOf(fixture.source, fixture.commit, fixture.env,);
+        expect(ownObjectCountOf(matching.repository, fixture.env,),).toBeLessThan(tree,);
+        expect(ownObjectCountOf(missing.repository, fixture.env,),).toBe(tree,);
+      },
+    },),
+    it({
+      name: 'never fails when the base store is damaged',
+      fn: async () => {
+        const root = await mkdtemp(join(ROOT, 'pwsh-store-damaged-',),);
+        const fixture = await setupFixtureOf(root,);
+        const healthy = await runSetupInPwsh({
+          caseName: 'healthy',
+          commit: fixture.commit,
+          env: fixture.env,
+          remoteUrl: fixture.source,
+          root: fixture.root,
+          storePath: fixture.store,
+          storeUrl: fixture.source,
+        },);
+        await writeFile(join(fixture.store, 'shallow',), 'not a commit\n',);
+        const damaged = await runSetupInPwsh({
+          caseName: 'damaged',
+          commit: fixture.commit,
+          env: fixture.env,
+          remoteUrl: fixture.source,
+          root: fixture.root,
+          storePath: fixture.store,
+          storeUrl: fixture.source,
+        },);
+        if ((healthy.ran.status !== 0) || (damaged.ran.status !== 0))
+          throw new Error(`setup failed: ${healthy.ran.stderr}\n${damaged.ran.stderr}`,);
+        expect(fixtureGitOf({
+          args: ['-C', damaged.repository, 'rev-parse', 'HEAD',],
+          env: fixture.env,
+        },),).toBe(fixture.commit,);
+        const tree = treeObjectCountOf(fixture.source, fixture.commit, fixture.env,);
+        expect(ownObjectCountOf(healthy.repository, fixture.env,),).toBeLessThan(tree,);
+        expect(ownObjectCountOf(damaged.repository, fixture.env,),).toBe(tree,);
+        const alternatesPath = join(damaged.repository, '.git', 'objects', 'info', 'alternates',);
+        expect(existsSync(alternatesPath,),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'retries without the store after a fetch with it fails',
+      fn: async () => {
+        const root = await mkdtemp(join(ROOT, 'pwsh-store-retry-',),);
+        const fixture = await setupFixtureOf(root,);
+        const wrapperFolder = join(fixture.root, 'git-wrapper',);
+        await mkdir(wrapperFolder, { recursive: true, },);
+        const wrapperPath = join(wrapperFolder, 'git',);
+        const logPath = join(fixture.root, 'fetch-wrapper.log',);
+        const failedPath = join(fixture.root, 'fetch-wrapper-failed',);
+        const alternatesPath = join(fixture.root, 'retry', 'machine', 'repository', '.git', 'objects', 'info', 'alternates',);
+        const wrapper = [
+          `#!${process.execPath}`,
+          "const { appendFileSync, existsSync, writeFileSync } = require('node:fs');",
+          "const { spawnSync } = require('node:child_process');",
+          'const args = process.argv.slice(2);',
+          `if (args.includes('fetch')) {`,
+          `  const withStore = existsSync(${JSON.stringify(alternatesPath,)});`,
+          `  appendFileSync(${JSON.stringify(logPath,)}, withStore ? 'with-store\\n' : 'without-store\\n');`,
+          `  if (withStore && !existsSync(${JSON.stringify(failedPath,)})) {`,
+          `    writeFileSync(${JSON.stringify(failedPath,)}, 'failed\\n');`,
+          '    process.exit(128);',
+          '  }',
+          '}',
+          `const result = spawnSync(${JSON.stringify(standingGitProgram,)}, args, { stdio: 'inherit' });`,
+          'process.exit(result.status ?? 1);',
+          '',
+        ].join('\n',);
+        await writeFile(wrapperPath, wrapper, 'utf8',);
+        await chmod(wrapperPath, 0o700,);
+        const result = await runSetupInPwsh({
+          caseName: 'retry',
+          commit: fixture.commit,
+          env: fixture.env,
+          gitProgram: wrapperPath,
+          remoteUrl: fixture.source,
+          root: fixture.root,
+          storePath: fixture.store,
+          storeUrl: fixture.source,
+        },);
+        if (result.ran.status !== 0)
+          throw new Error(`setup failed: ${result.ran.stderr}`,);
+        expect(result.ran.status,).toBe(0,);
+        expect(result.ran.stderr,).toContain(`mvm run-commit: fetch attempt 1 of ${String(RUN_COMMIT_FETCH_BOUNDS.attempts,)} failed`,);
+        expect(await readFile(logPath, 'utf8',),).toBe('with-store\nwithout-store\n',);
+        expect(fixtureGitOf({
+          args: ['-C', result.repository, 'rev-parse', 'HEAD',],
+          env: fixture.env,
+        },),).toBe(fixture.commit,);
+        expect(
+          ownObjectCountOf(result.repository, fixture.env,),
+        ).toBe(treeObjectCountOf(fixture.source, fixture.commit, fixture.env,),);
+      },
     },),
   ],
 },);
