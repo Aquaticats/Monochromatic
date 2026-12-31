@@ -153,6 +153,11 @@ panic = "unwind"
 overflow-checks = true
 strip = true
 
+# Two tests compile every rule this program ships. Without any optimisation neither ends within five minutes on a GitHub
+# machine; at this level each took under a minute on 2026-12-31. A release build is not needed for them.
+[profile.test]
+opt-level = 1
+
 # Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
 # Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
 [workspace]
