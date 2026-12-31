@@ -1,0 +1,300 @@
+//! Exercise actual player recordings and construct small FLAC frames for uncommon field combinations.
+
+/// What:
+/// exercise the public decoder and inspect the parsed header.
+/// Why:
+/// a fixture that opens successfully still needs verification at the sample boundary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { decodeFrame, frameHeader } from "./flac";
+/// import * as header from "./flac_header";
+/// ```
+use super::{
+    decode_frame,
+    frame_header,
+    header,
+};
+
+/// What:
+/// compare all packets of the player's 32-bit recording with independent sample controls.
+/// Why:
+/// a broken channel sign,
+/// lost side bit or wrong block length changes the output.
+/// The packet offsets come from `ffprobe -show_entries packet=pos,size`.
+/// Sample controls come from `ffmpeg -i loud-32-bit-mid-side.flac -f s32le -` on FFmpeg n9.1.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test("loud stereo", () => assert.deepEqual(samples.slice(0, 4), expected));
+/// ```
+#[test]
+fn player_loud_stereo_has_the_reference_edges_and_peak() {
+    // `include_bytes!` embeds the shared player fixture in the test binary.
+    let file =
+        include_bytes!("../../../music-player/desktop-app/fixture/loud-32-bit-mid-side.flac");
+    // Measured packet boundaries include the frame checksum and exclude FLAC metadata.
+    let boundaries = [8304, 31312, 54329, file.len()];
+    // The player gets a continuous sequence of interleaved stereo samples.
+    let mut samples = Vec::new();
+    // `windows` supplies adjacent start/end pairs without special handling for the final packet.
+    for (number, range) in boundaries.windows(2).enumerate() {
+        // Borrow the whole packet, without its neighbors.
+        let packet = &file[range[0]..range[1]];
+        // A fixture with an invalid header fails the test immediately.
+        let parsed = frame_header(packet, 32).expect("loud FLAC header");
+        // Verify the actual encoding, so replacing the fixture with independent stereo cannot pass.
+        assert_eq!(parsed.assignment, header::MID_SIDE);
+        assert_eq!(parsed.number, number as u64);
+        assert_eq!(parsed.channels, 2);
+        assert_eq!(parsed.sample_rate, 48_000);
+        // Preserve all samples through the final short block.
+        samples.extend(decode_frame(packet, 32).expect("loud FLAC frame"));
+    }
+    // FFmpeg n9.1 reports 12000 samples per channel in this fixture.
+    assert_eq!(samples.len(), 12_000 * 2);
+    // Convert the signed 32-bit reference to the player's exact float precision.
+    let scale = (1_u64 << 31) as f32;
+    // Compare the initial pairs and last pair against the reference.
+    let start = [1_345_116, 1_813_919, 120_092_859, 119_631_067];
+    let end = [-117_476_875, -117_655_120];
+    // `map` transforms a fixed array without building a second recording.
+    assert_eq!(
+        samples[..start.len()],
+        start.map(|n| return n as f32 / scale)
+    );
+    // End at the actual last sample rather than the nominal full block length.
+    assert_eq!(
+        samples[samples.len() - end.len()..],
+        end.map(|n| return n as f32 / scale)
+    );
+    // The largest absolute value in the signed reference is its most negative sample.
+    let peak = samples.iter().copied().map(f32::abs).fold(0.0, f32::max);
+    assert_eq!(peak, 2_063_524_614_i32 as f32 / scale);
+}
+
+/// Check the first packet of the player's mono recording,
+/// including negative 24-bit values.
+/// The byte range and PCM integers come from `ffprobe -show_packets` and `ffmpeg -f s24le`.
+#[test]
+fn player_mono_preserves_signed_twenty_four_bit_samples() {
+    // Compile-time fixture access works in the package sandbox.
+    let file = include_bytes!("../../../music-player/desktop-app/fixture/seek.flac");
+    // Use the demuxed first packet, independently measured with FFprobe.
+    let first = &file[8256..8256 + 2926];
+    // Zero asks the decoder to use the explicit width in the frame.
+    let samples = decode_frame(first, 0).expect("mono fixture");
+    let scale = (1_u32 << 23) as f32;
+    // FFmpeg produced these signed integers at the beginning of the first block.
+    let start = [-1_627_893, -1_267_503, 1_654_503, -2_022_275];
+    assert_eq!(
+        samples[..start.len()],
+        start.map(|n| return n as f32 / scale)
+    );
+}
+
+/// What:
+/// write signed or unsigned fields in FLAC's most-significant-bit-first order.
+/// Why:
+/// controlled residuals can force arithmetic and validation branches that encoders avoid.
+/// A pair is (field width,
+/// low bits of the value).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function frame(channels: number, count: number, fields: [number, bigint][]): Uint8Array;
+/// ```
+fn frame(
+    assignment: u8,
+    count: u8,
+    fields: &[(u8, i64)],
+) -> Vec<u8> {
+    // Fixed-block sync, explicit one-byte block size, rate and depth from STREAMINFO, frame zero.
+    let mut packet = vec![0xff, 0xf8, 0x60, assignment << 4, 0, count - 1];
+    // Use a valid header to reach the payload parser.
+    packet.push(header::crc8(&packet));
+    // A new byte starts with a zero fill for any padding at the end.
+    let mut used = 0;
+    for &(width, value) in fields {
+        // Store only the requested low bits, in descending significance.
+        for shift in (0..width).rev() {
+            if used == 0 {
+                packet.push(0);
+            }
+            // A field can cross a byte boundary.
+            let byte = packet.last_mut().expect("field byte");
+            // Write this bit through the mutable byte reference.
+            *byte |= (((value >> shift) & 1) as u8) << (7 - used);
+            used = (used + 1) % 8;
+        }
+    }
+    // Append the frame CRC in big-endian order.
+    packet.extend(header::crc16(&packet).to_be_bytes());
+    return packet;
+}
+
+/// Every missing byte,
+/// either bad checksum and any nonzero padding must invalidate the packet.
+#[test]
+fn corrupt_packets_do_not_yield_partial_samples() {
+    // One 12-bit constant leaves half a byte of mandatory zero padding.
+    let clean = frame(0, 1, &[(8, 0), (12, -1024)]);
+    assert_eq!(decode_frame(&clean, 12).expect("clean constant"), [-0.5]);
+    for length in 0..clean.len() {
+        // Includes a full header followed by a missing body or missing footer.
+        assert!(decode_frame(&clean[..length], 12).is_err());
+    }
+    // Corrupt just the frame checksum.
+    let mut damaged = clean.clone();
+    *damaged.last_mut().expect("footer") ^= 1;
+    assert!(frame_header(&damaged, 12).is_ok());
+    assert!(decode_frame(&damaged, 12).is_err());
+    // Corrupt a header byte while retaining a valid sync word.
+    damaged[4] ^= 1;
+    assert!(frame_header(&damaged, 12).is_err());
+    // Both malformed payloads still have matching checksums.
+    let padding = frame(0, 1, &[(8, 0), (12, -1024), (1, 1)]);
+    assert!(decode_frame(&padding, 12).is_err());
+    let trailing = frame(0, 1, &[(8, 0), (12, -1024), (8, 0)]);
+    assert!(decode_frame(&trailing, 12).is_err());
+}
+
+/// Verify reversal of every stereo assignment using both signs of a full-width difference.
+#[test]
+fn stereo_restores_the_extra_side_bit_and_rounds_negative_odd_differences_down() {
+    // Two opposite full-scale pairs need all 33 bits. The small pair tests exact rounding.
+    let high = i64::from(i32::MAX);
+    let low = i64::from(i32::MIN);
+    let side = high - low;
+    // A verbatim subframe begins with the seven-bit coding method one, then no wasted bits.
+    let left = [(8, 2), (32, high), (32, low), (32, 0)];
+    let right = [(8, 2), (32, low), (32, high), (32, 1)];
+    let average = [(8, 2), (32, -1), (32, -1), (32, 0)];
+    let difference = [(8, 2), (33, side), (33, -side), (33, -1)];
+    for (assignment, a, b) in [
+        (header::LEFT_SIDE, left, difference),
+        (header::RIGHT_SIDE, difference, right),
+        (header::MID_SIDE, average, difference),
+    ] {
+        // The same actual sample pairs must result from each wire representation.
+        let packet = frame(assignment, 3, &[a, b].concat());
+        let decoded = decode_frame(&packet, 32).expect("wide stereo");
+        assert_eq!(decoded, [1.0, -1.0, -1.0, 1.0, 0.0, 1.0 / -low as f32]);
+    }
+    // This side and left sample imply a right sample outside signed 8-bit range.
+    let overflow = frame(header::LEFT_SIDE, 1, &[(8, 0), (8, 127), (8, 0), (9, -1)]);
+    assert!(decode_frame(&overflow, 8).is_err());
+}
+
+/// Recheck the final sample after restoring omitted low bits in each independent channel.
+#[test]
+fn independent_channels_restore_wasted_bits_even_at_single_bit_precision() {
+    // Channel zero omits three bits, channel one omits seven and channel two is unshifted.
+    let packet = frame(
+        2,
+        2,
+        &[
+            (8, 1),
+            (3, 1),
+            (5, -8),
+            (8, 1),
+            (7, 1),
+            (1, -1),
+            (8, 0),
+            (8, 32),
+        ],
+    );
+    let decoded = decode_frame(&packet, 8).expect("wasted bits");
+    assert_eq!(decoded, [-0.5, -1.0, 0.25, -0.5, -1.0, 0.25]);
+}
+
+/// Fixed order one with a Rice-coded first partition and raw second partition.
+#[test]
+fn rice_partitions_skip_warmup_only_in_the_first_partition() {
+    // Start at 10. The Rice parameter is one, with unary quotient one and remainder zero (+1).
+    // The second partition escapes to raw signed three-bit residuals (-2 and +3).
+    let fields = [
+        (8, 9 << 1),
+        (8, 10),
+        (2, 0),
+        (4, 1),
+        (4, 1),
+        (2, 1),
+        (1, 0),
+        (4, 15),
+        (5, 3),
+        (3, -2),
+        (3, 3),
+    ];
+    let packet = frame(0, 4, &fields);
+    let decoded = decode_frame(&packet, 8).expect("partitioned fixed prediction");
+    assert_eq!(decoded, [10, 11, 9, 12].map(|n| return n as f32 / 128.0));
+}
+
+/// One signed LPC coefficient with a shift and a Rice2 zero-width escape.
+#[test]
+fn linear_prediction_rounds_negative_values_and_handles_zero_residuals() {
+    // Divide the previous value by two. The zero-width escape omits all three residuals.
+    let packet = frame(
+        0,
+        4,
+        &[
+            (8, 32 << 1),
+            (8, -7),
+            (4, 1),
+            (5, 1),
+            (2, 1),
+            (2, 1),
+            (4, 0),
+            (5, 31),
+            (5, 0),
+        ],
+    );
+    let decoded = decode_frame(&packet, 8).expect("linear prediction");
+    assert_eq!(decoded, [-7, -4, -2, -1].map(|n| return n as f32 / 128.0));
+}
+
+/// Every packet has a valid checksum so a failure must come from the coded channel itself.
+#[test]
+fn malformed_subframes_are_rejected_before_using_their_values() {
+    // Reference subframe for a channel with two constant samples.
+    let clean = frame(0, 2, &[(8, 0), (8, 64)]);
+    assert_eq!(decode_frame(&clean, 8).expect("clean control"), [0.5; 2]);
+    // Each entry names a distinct invalid field or missing payload.
+    let cases: &[(&str, &[(u8, i64)])] = &[
+        ("reserved bit", &[(8, 128)]),
+        ("reserved type", &[(8, 4)]),
+        ("all bits wasted", &[(8, 1), (8, 1)]),
+        ("incomplete verbatim", &[(8, 2), (8, 1)]),
+        ("order exceeds block", &[(8, 12 << 1)]),
+        ("reserved precision", &[(8, 32 << 1), (8, 0), (4, 15)]),
+        ("negative shift", &[(8, 32 << 1), (8, 0), (4, 0), (5, -1)]),
+        ("reserved method", &[(8, 8 << 1), (2, 2)]),
+        ("fractional partition", &[(8, 8 << 1), (2, 0), (4, 2)]),
+        (
+            "warmup exceeds partition",
+            &[(8, 10 << 1), (16, 0), (2, 0), (4, 1)],
+        ),
+        (
+            "missing unary terminator",
+            &[(8, 8 << 1), (2, 0), (4, 0), (4, 0), (16, 0)],
+        ),
+        (
+            "Rice quotient overflow",
+            &[(8, 8 << 1), (2, 1), (4, 0), (5, 30), (5, 1)],
+        ),
+        (
+            "reserved residual",
+            &[(8, 8 << 1), (2, 1), (4, 0), (5, 30), (4, 1), (30, -1)],
+        ),
+        (
+            "prediction overflow",
+            &[(8, 9 << 1), (8, 127), (2, 0), (4, 0), (4, 0), (3, 1)],
+        ),
+    ];
+    for &(name, fields) in cases {
+        // A malformed sample must never escape as playable audio.
+        let packet = frame(0, 2, fields);
+        assert!(decode_frame(&packet, 8).is_err(), "{name}");
+    }
+}

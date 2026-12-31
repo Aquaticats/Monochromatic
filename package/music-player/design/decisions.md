@@ -7273,3 +7273,33 @@ and the place where something is chosen before what was chosen.
 
 The right half first,
 because on opening Settings the person comes for the list.
+
+### D202. Port the player's FFmpeg readers and decoders to shared Rust (2026-12-31T05:54:40-05:00)
+
+The owner asked about porting the portion of FFmpeg the music player needs to replace FFmpeg and Symphonia,
+then decided “Lets do this.”
+The owner chose “Remove ffprobe once supported formats have equivalent metadata”.
+The initial choice “Replace libopus last (recommended)” was superseded by “do it as soon as possible.”
+
+Both apps are to use one Rust library for the file formats and audio they play.
+The [benefits and limits](../../../doc/planning/music-player-without-symphonia.md)
+and [code quality comparison](../../../doc/audit/music-player-code-quality-compared-with-rust-ports-of-ffmpeg.md)
+explain the scope.
+The sound device,
+user interface and true-peak meter stay.
+
+- The fork and the installed HE-AAC decoder remain available for paths the port does not yet cover.
+  Replacing them must preserve the audible start and end,
+  seeks,
+  peak measurement and partial reads.
+- Replace `libopus` first.
+  The owner chose “Adapt a safe Rust implementation of the Opus standard into our library,
+  with attribution and reference checks (recommended).”
+  The [Opus comparison](../../../doc/planning/music-player-without-symphonia.md)
+  found smaller errors for the reference decoder than for FFmpeg's native decoder on ten of twelve vectors.
+  Keep the existing readers during the comparison so the old and new decoders get the same packets and trims.
+- Remove the File details fallback only after supported formats have equivalent metadata in both apps.
+  Losing information on otherwise unreadable formats is an accepted consequence of that choice.
+- FFmpeg remains a reference for verification.
+  A port must preserve the original files' licence and attribution.
+  No release was requested.

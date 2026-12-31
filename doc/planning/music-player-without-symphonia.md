@@ -1,5 +1,19 @@
 # What replacing Symphonia would cost Music Player
 
+## Implementation scope, 2026-12-31T05:59:30-05:00
+
+[D202 in the player decisions](../../package/music-player/design/decisions.md) authorises the port.
+The owner prioritised replacing `libopus` as soon as possible.
+The effort estimates that excluded Opus and retained the metadata fallback describe a narrower scope.
+
+- Compare the Rust and C Opus decoders on identical packets before replacing the reader.
+- Move player formats onto the shared Rust library.
+  Check complete audio,
+  lengths and seek positions against the reference fixtures on both platforms.
+- Preserve the metadata read by File details and remove `ffprobe` once supported formats have equivalent coverage.
+- Keep FFmpeg for reference comparisons.
+  Remove the player runtime dependency when the replacement covers HE-AAC and HE-AAC v2.
+
 ## Maintenance and replacement work, 2026-12-31T04:42:37-05:00
 
 The owner asked “What if we want to replace Symphonia too?
@@ -595,8 +609,9 @@ general public API compatibility and ongoing maintenance.
 
 ## The first useful comparison
 
-Start with Matroska and WebM carrying Opus.
-Keep the same Opus decoder on both sides to isolate the reader.
+For the first reader comparison after the Opus change,
+use Matroska and WebM carrying Opus.
+Keep the same Rust Opus decoder on both sides to isolate the reader.
 Compare playback from the start with playback after a seek,
 the first and last samples,
 the peak and File details.
