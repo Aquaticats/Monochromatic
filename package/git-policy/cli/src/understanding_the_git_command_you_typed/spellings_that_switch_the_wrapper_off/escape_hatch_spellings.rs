@@ -49,3 +49,6 @@ pub(crate) const FORCED_PUSH_ESCAPE_HATCH: &str = "--no-enforce-forced-push";
 
 /// Wrapper-only flag suppressing the shallow-fetch policy for one `fetch` or `pull` invocation.
 pub(crate) const SHALLOW_FETCH_ESCAPE_HATCH: &str = "--no-enforce-shallow-fetch";
+
+/// Wrapper-only flag suppressing the real-home policy for one invocation.
+pub(crate) const REAL_HOME_ESCAPE_HATCH: &str = "--no-enforce-real-home";
