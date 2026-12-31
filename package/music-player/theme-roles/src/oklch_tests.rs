@@ -122,6 +122,73 @@ fn gamut_map_keeps_lightness_and_hue_and_lands_inside_the_gamut() {
 }
 
 #[test]
+fn unquantized_colors_convert_to_and_from_oklch_like_stored_colors() {
+    // A red in the unit interval has the same published OKLCH as 8-bit red, and its channel encodes back unrounded.
+    let red: SrgbUnit = SrgbUnit {
+        red: 1.0,
+        green: 0.0,
+        blue: 0.0,
+    };
+    let red_lch: Oklch = srgb_unit_to_oklch(red);
+    assert!((red_lch.lightness - 0.6280).abs() < 0.001);
+    assert!((red_lch.chroma - 0.2577).abs() < 0.001);
+    assert!(hue_difference(red_lch.hue, 29.23) < 0.1);
+    let back: SrgbUnit = oklch_to_srgb_unit(red_lch);
+    assert!((back.red - 1.0).abs() < 0.002);
+    assert!(back.green.abs() < 0.002);
+    assert!(back.blue.abs() < 0.002);
+}
+
+#[test]
+fn quantizing_the_unquantized_exit_matches_the_eight_bit_exit() {
+    for color in [
+        Oklch {
+            lightness: 0.5,
+            chroma: 0.2,
+            hue: 140.0,
+        },
+        Oklch {
+            lightness: 0.7,
+            chroma: 0.04,
+            hue: 260.0,
+        },
+        Oklch {
+            lightness: 0.3,
+            chroma: 0.0,
+            hue: 20.0,
+        },
+    ] {
+        let unit: SrgbUnit = oklch_to_srgb_unit(color);
+        let rounded: Srgb8 = Srgb8 {
+            red: quantize_srgb_unit(unit.red),
+            green: quantize_srgb_unit(unit.green),
+            blue: quantize_srgb_unit(unit.blue),
+        };
+        assert_eq!(rounded, oklch_to_srgb8(color), "{color:?}");
+    }
+}
+
+#[test]
+fn hue_wrapping_matches_euclidean_remainder() {
+    for degrees in [-730.0, -10.0, -0.0, 0.0, 10.0, 370.0, 720.0] {
+        assert_eq!(wrap_hue(degrees), degrees.rem_euclid(360.0));
+    }
+}
+
+#[test]
+fn a_nan_channel_counts_as_outside_the_gamut() {
+    let broken: Oklch = Oklch {
+        lightness: f64::NAN,
+        chroma: 0.1,
+        hue: 0.0,
+    };
+    assert!(
+        !is_in_gamut(broken),
+        "a NaN channel must count as outside sRGB"
+    );
+}
+
+#[test]
 fn gamut_map_reduces_chroma_to_the_boundary_and_not_further() {
     // Lightness 0.5, chroma 0.4, hue 140 is far outside sRGB, so the result is strictly smaller and maximal.
     let wanted: Oklch = Oklch {
@@ -189,9 +256,9 @@ fn channel_clipping_would_have_shifted_the_hue_that_gamut_mapping_keeps() {
     };
     let linear: [f64; 3] = oklch_to_linear(wanted);
     let clipped: Srgb8 = Srgb8 {
-        red: srgb_encode(linear[0]),
-        green: srgb_encode(linear[1]),
-        blue: srgb_encode(linear[2]),
+        red: quantize_srgb_unit(srgb_encode_unit(linear[0])),
+        green: quantize_srgb_unit(srgb_encode_unit(linear[1])),
+        blue: quantize_srgb_unit(srgb_encode_unit(linear[2])),
     };
     let clipped_hue: f64 = srgb_to_oklch(clipped).hue;
     assert!(

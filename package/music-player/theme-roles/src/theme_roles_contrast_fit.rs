@@ -9,7 +9,7 @@
 //! Why:
 //! the contrast guarantee is the whole reason the roles are derived in OKLCH,
 //! so it keeps one file,
-//! split from `src/theme_roles.rs` to stay within the line budget.
+//! split from `src/lib.rs` to stay within the line budget.
 
 /// What:
 ///      `use super::{...}` brings the target ratios and the layer strengths the fit rules measure against.

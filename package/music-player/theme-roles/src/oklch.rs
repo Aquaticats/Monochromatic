@@ -10,9 +10,9 @@
 //! so no role is ever computed by mixing sRGB channels,
 //! HSV or HSL.
 //! Why:
-//! the theme module (`theme_roles.rs`) needs one pure,
+//! the theme module (`src/lib.rs`) needs one pure,
 //! unit-testable home for the color space,
-//! so the window only ever receives finished sRGB values.
+//! so each app only ever receives finished sRGB values.
 //! Gamut handling:
 //! a requested lightness,
 //! chroma and hue that sRGB cannot show keeps its lightness and hue,
@@ -61,7 +61,7 @@ pub const CHROMA_SEARCH_STEPS: u32 = 32;
 /// siblings are `u16`,
 /// `f32`.
 /// Why:
-///       The window and every contrast check use exactly these quantized values,
+///       Each app and every contrast check use exactly these quantized values,
 /// so a ratio that holds here holds on screen;
 /// `Copy` lets the value be passed by value like a TypeScript number.
 ///
@@ -80,6 +80,34 @@ pub struct Srgb8 {
     /// Blue channel,
     /// 0 to 255.
     pub blue: u8,
+}
+
+/// What:
+///      `pub struct SrgbUnit { red, green, blue }`:
+/// one opaque sRGB color with each encoded channel in `0..=1` and no quantization.
+/// `f64` is the 64-bit float;
+/// siblings are a quantized `Srgb8` and `f32`,
+/// too coarse for the color math.
+/// Why:
+///       A Compose color keeps float channels,
+/// so an adapter can convert it to OKLCH and back without an 8-bit round trip;
+/// `Copy` lets the value be passed by value like a TypeScript number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SrgbUnit = { red: number; green: number; blue: number };
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SrgbUnit {
+    /// Encoded red channel,
+    /// 0 to 1.
+    pub red: f64,
+    /// Encoded green channel,
+    /// 0 to 1.
+    pub green: f64,
+    /// Encoded blue channel,
+    /// 0 to 1.
+    pub blue: f64,
 }
 
 /// What:
@@ -112,6 +140,44 @@ pub struct Oklch {
 }
 
 /// What:
+///      `pub fn wrap_hue(degrees: f64) -> f64`:
+/// folds an angle into the half-open range `0..360`.
+/// Why:
+///       Hue is circular,
+/// and a negative or larger angle must land in the same turn before it reaches a derived color.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const remainder = degrees % 360; return remainder < 0 ? remainder + 360 : remainder;
+/// ```
+pub fn wrap_hue(degrees: f64) -> f64 {
+    // The remainder keeps the dividend's sign in Rust, so a negative angle gets one full turn back.
+    let remainder: f64 = degrees % 360.0;
+    if remainder < 0.0 {
+        return remainder + 360.0;
+    }
+    return remainder;
+}
+
+/// What:
+///      `fn srgb_decode_unit(encoded: f64) -> f64`:
+/// the sRGB transfer curve from an encoded channel in `0..=1` to linear light.
+/// Why:
+///       OKLab is defined on linear light,
+/// so every conversion from a stored or unquantized color starts here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// return encoded <= 0.04045 ? encoded / 12.92 : ((encoded + 0.055) / 1.055) ** 2.4;
+/// ```
+fn srgb_decode_unit(encoded: f64) -> f64 {
+    if encoded <= 0.04045 {
+        return encoded / 12.92;
+    }
+    return ((encoded + 0.055) / 1.055).powf(2.4);
+}
+
+/// What:
 ///      `fn srgb_decode(channel: u8) -> f64`:
 /// the sRGB transfer curve from an encoded 8-bit channel to linear light.
 /// Why:
@@ -124,36 +190,81 @@ pub struct Oklch {
 /// return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 /// ```
 fn srgb_decode(channel: u8) -> f64 {
-    let encoded: f64 = f64::from(channel) / 255.0;
-    if encoded <= 0.04045 {
-        return encoded / 12.92;
-    }
-    return ((encoded + 0.055) / 1.055).powf(2.4);
+    // The 8-bit channel is scaled into the unit interval by the unquantized transfer curve.
+    return srgb_decode_unit(f64::from(channel) / 255.0);
 }
 
 /// What:
-///      `fn srgb_encode(linear: f64) -> u8`:
+///      `fn srgb_encode_unit(linear: f64) -> f64`:
 /// the inverse transfer curve,
-/// clamped to the gamut and rounded to the nearest 8-bit step.
+/// clamped to `0..=1` and left unquantized.
 /// Why:
-///       The window shows 8-bit colors;
-/// rounding (not truncating) keeps the error within half a step.
+///       An app that keeps float color channels encodes without an 8-bit rounding step.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const c = Math.min(1, Math.max(0, linear));
-/// const e = c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055;
-/// return Math.round(e * 255);
+/// return c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055;
 /// ```
-fn srgb_encode(linear: f64) -> u8 {
+fn srgb_encode_unit(linear: f64) -> f64 {
+    // Clamping keeps every linear channel within the transfer curve's valid range.
     let clamped: f64 = linear.clamp(0.0, 1.0);
-    let encoded: f64 = if clamped <= 0.003_130_8 {
-        clamped * 12.92
-    } else {
-        1.055 * clamped.powf(1.0 / 2.4) - 0.055
+    if clamped <= 0.003_130_8 {
+        return clamped * 12.92;
+    }
+    return 1.055 * clamped.powf(1.0 / 2.4) - 0.055;
+}
+
+/// What:
+///      `fn quantize_srgb_unit(level: f64) -> u8`:
+/// turns one encoded channel in `0..=1` into the nearest 8-bit step.
+/// Why:
+///       The players' roles are 8-bit colors,
+/// and rounding (not truncating) keeps the error within half a step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// return Math.round(level * 255);
+/// ```
+fn quantize_srgb_unit(level: f64) -> u8 {
+    // `as u8` truncates, and the value is already within 0.0 to 255.0 after the rounding.
+    return (level * 255.0).round() as u8;
+}
+
+/// What:
+///      `pub fn srgb_unit_to_oklch(color: SrgbUnit) -> Oklch`:
+/// reads an unquantized sRGB color as OKLCH.
+/// Why:
+///       A platform adapter that holds float color channels needs the same OKLCH conversion without first quantizing to 8 bits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const r = srgbDecode(color.red), g = srgbDecode(color.green), b = srgbDecode(color.blue);
+/// const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b); // and m, s likewise
+/// // then L, a, b from l, m, s, and chroma = hypot(a, b), hue = wrapHue(atan2(b, a) in degrees)
+/// ```
+pub fn srgb_unit_to_oklch(color: SrgbUnit) -> Oklch {
+    // The encoded channels are linearized before the OKLab cone responses are taken.
+    let red: f64 = srgb_decode_unit(color.red);
+    let green: f64 = srgb_decode_unit(color.green);
+    let blue: f64 = srgb_decode_unit(color.blue);
+    let cone_l: f64 =
+        (0.412_221_470_8 * red + 0.536_332_536_3 * green + 0.051_445_992_9 * blue).cbrt();
+    let cone_m: f64 =
+        (0.211_903_498_2 * red + 0.680_699_545_1 * green + 0.107_396_956_6 * blue).cbrt();
+    let cone_s: f64 =
+        (0.088_302_461_9 * red + 0.281_718_837_6 * green + 0.629_978_700_5 * blue).cbrt();
+    let lightness: f64 =
+        0.210_454_255_3 * cone_l + 0.793_617_785_0 * cone_m - 0.004_072_046_8 * cone_s;
+    let axis_a: f64 =
+        1.977_998_495_1 * cone_l - 2.428_592_205_0 * cone_m + 0.450_593_709_9 * cone_s;
+    let axis_b: f64 =
+        0.025_904_037_1 * cone_l + 0.782_771_766_2 * cone_m - 0.808_675_766_0 * cone_s;
+    return Oklch {
+        lightness,
+        chroma: axis_a.hypot(axis_b),
+        hue: wrap_hue(axis_b.atan2(axis_a).to_degrees()),
     };
-    // `as u8` truncates, and the value is already within 0.0 to 255.0 after the clamp and the rounding.
-    return (encoded * 255.0).round() as u8;
 }
 
 /// What:
@@ -171,41 +282,24 @@ fn srgb_encode(linear: f64) -> u8 {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const [r, g, b] = [color.red, color.green, color.blue].map(srgbDecode);
-/// const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b); // and m, s likewise
-/// // then L, a, b from l, m, s, and chroma = hypot(a, b), hue = atan2(b, a) in degrees
-/// // equal channels: chroma = 0, hue = 0
+/// const lch = srgbUnitToOklch({ red: color.red / 255, green: color.green / 255, blue: color.blue / 255 });
+/// return color.red === color.green && color.green === color.blue ? { ...lch, chroma: 0, hue: 0 } : lch;
 /// ```
 pub fn srgb_to_oklch(color: Srgb8) -> Oklch {
-    let red: f64 = srgb_decode(color.red);
-    let green: f64 = srgb_decode(color.green);
-    let blue: f64 = srgb_decode(color.blue);
-    let cone_l: f64 =
-        (0.412_221_470_8 * red + 0.536_332_536_3 * green + 0.051_445_992_9 * blue).cbrt();
-    let cone_m: f64 =
-        (0.211_903_498_2 * red + 0.680_699_545_1 * green + 0.107_396_956_6 * blue).cbrt();
-    let cone_s: f64 =
-        (0.088_302_461_9 * red + 0.281_718_837_6 * green + 0.629_978_700_5 * blue).cbrt();
-    let lightness: f64 =
-        0.210_454_255_3 * cone_l + 0.793_617_785_0 * cone_m - 0.004_072_046_8 * cone_s;
-    let axis_a: f64 =
-        1.977_998_495_1 * cone_l - 2.428_592_205_0 * cone_m + 0.450_593_709_9 * cone_s;
-    let axis_b: f64 =
-        0.025_904_037_1 * cone_l + 0.782_771_766_2 * cone_m - 0.808_675_766_0 * cone_s;
+    // The 8-bit channels are scaled to the unit interval before the shared OKLCH conversion.
+    let converted: Oklch = srgb_unit_to_oklch(SrgbUnit {
+        red: f64::from(color.red) / 255.0,
+        green: f64::from(color.green) / 255.0,
+        blue: f64::from(color.blue) / 255.0,
+    });
     if color.red == color.green && color.green == color.blue {
         return Oklch {
-            lightness,
+            lightness: converted.lightness,
             chroma: 0.0,
             hue: 0.0,
         };
     }
-    let chroma: f64 = axis_a.hypot(axis_b);
-    let hue: f64 = axis_b.atan2(axis_a).to_degrees().rem_euclid(360.0);
-    return Oklch {
-        lightness,
-        chroma,
-        hue,
-    };
+    return converted;
 }
 
 /// What:
@@ -254,7 +348,7 @@ pub fn oklch_to_linear(color: Oklch) -> [f64; 3] {
 pub fn is_in_gamut(color: Oklch) -> bool {
     let channels: [f64; 3] = oklch_to_linear(color);
     for channel in channels {
-        if channel < -GAMUT_TOLERANCE || channel > 1.0 + GAMUT_TOLERANCE {
+        if !(-GAMUT_TOLERANCE..=1.0 + GAMUT_TOLERANCE).contains(&channel) {
             return false;
         }
     }
@@ -331,6 +425,44 @@ pub fn gamut_map(color: Oklch) -> Oklch {
 }
 
 /// What:
+///      `pub fn oklch_to_srgb_unit(color: Oklch) -> SrgbUnit`:
+/// gamut-maps then encodes to unquantized sRGB in `0..=1`.
+/// A color with chroma exactly 0 gets one value on all three channels.
+/// Why:
+///       An app that keeps float color channels exits OKLCH without an 8-bit rounding step.
+/// The conversion matrix rows sum to 1 only to ten digits,
+/// so three channels of one gray can sit about 1e-10 apart;
+/// for a completely neutral root (D118) every gray must have equal channels,
+/// so zero chroma encodes once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const m = gamutMap(color);
+/// if (m.chroma === 0) { const v = srgbEncodeUnit(m.lightness ** 3); return { red: v, green: v, blue: v }; }
+/// const [r, g, b] = oklchToLinear(m).map(srgbEncodeUnit);
+/// return { red: r, green: g, blue: b };
+/// ```
+pub fn oklch_to_srgb_unit(color: Oklch) -> SrgbUnit {
+    // The color is first reduced to what sRGB can show at its lightness and hue.
+    let mapped: Oklch = gamut_map(color);
+    if mapped.chroma == 0.0 {
+        // Every achromatic color shares one encoded value so all channels stay equal.
+        let level: f64 = srgb_encode_unit(mapped.lightness.powi(3));
+        return SrgbUnit {
+            red: level,
+            green: level,
+            blue: level,
+        };
+    }
+    let channels: [f64; 3] = oklch_to_linear(mapped);
+    return SrgbUnit {
+        red: srgb_encode_unit(channels[0]),
+        green: srgb_encode_unit(channels[1]),
+        blue: srgb_encode_unit(channels[2]),
+    };
+}
+
+/// What:
 ///      `pub fn oklch_to_srgb8(color: Oklch) -> Srgb8`:
 /// gamut-maps then encodes to 8-bit sRGB.
 /// A color with chroma exactly 0 gets one value on all three channels.
@@ -345,26 +477,16 @@ pub fn gamut_map(color: Oklch) -> Oklch {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const m = gamutMap(color);
-/// if (m.chroma === 0) { const v = srgbEncode(m.lightness ** 3); return { red: v, green: v, blue: v }; }
-/// const [r, g, b] = oklchToLinear(m).map(srgbEncode);
-/// return { red: r, green: g, blue: b };
+/// const u = oklchToSrgbUnit(color);
+/// return { red: Math.round(u.red * 255), green: Math.round(u.green * 255), blue: Math.round(u.blue * 255) };
 /// ```
 pub fn oklch_to_srgb8(color: Oklch) -> Srgb8 {
-    let mapped: Oklch = gamut_map(color);
-    if mapped.chroma == 0.0 {
-        let level: u8 = srgb_encode(mapped.lightness.powi(3));
-        return Srgb8 {
-            red: level,
-            green: level,
-            blue: level,
-        };
-    }
-    let channels: [f64; 3] = oklch_to_linear(mapped);
+    // The unquantized exit is rounded to the nearest 8-bit step for each channel.
+    let unit: SrgbUnit = oklch_to_srgb_unit(color);
     return Srgb8 {
-        red: srgb_encode(channels[0]),
-        green: srgb_encode(channels[1]),
-        blue: srgb_encode(channels[2]),
+        red: quantize_srgb_unit(unit.red),
+        green: quantize_srgb_unit(unit.green),
+        blue: quantize_srgb_unit(unit.blue),
     };
 }
 
@@ -373,7 +495,7 @@ pub fn oklch_to_srgb8(color: Oklch) -> Srgb8 {
 /// the WCAG 2 relative luminance (0 black to 1 white).
 /// Why:
 ///       Contrast ratios are defined on it,
-/// and the guarantee in `theme_roles.rs` is checked with these exact values.
+/// and the guarantee in `src/lib.rs` is checked with these exact values.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

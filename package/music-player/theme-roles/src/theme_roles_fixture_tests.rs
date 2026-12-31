@@ -1,5 +1,5 @@
 // What:     Drift tests for the shared theme vector, pulled in by `#[cfg(test)] #[path = "theme_roles_fixture_tests.rs"]
-//           mod fixture_tests;` in `theme_roles.rs`.
+//           mod fixture_tests;` in `lib.rs`.
 // Why:      The Android port derives the same roles in Kotlin and checks them against
 //           `android-app/app/src/test/resources/theme-roles-vector.txt`. This file closes the other half: every line of
 //           that fixture must equal what `derive_roles` computes now, so a change to either implementation fails a test
@@ -169,12 +169,11 @@ fn compare_fixture(text: &str) -> FixtureReport {
 /// `fixture_text()` reads the Android fixture next to the Android unit tests.
 /// Why:
 ///  the file lives in the Android package,
-/// so the path climbs out of the desktop package;
+/// so the path climbs out of this crate;
 /// a missing file fails the test with the path,
 /// because skipping would hide exactly the drift this guards against.
-/// The podman fallback of `BUILD` (`containerCargo`) mounts the Android test resources read-only at
-///       `/android-app/app/src/test/resources`,
-/// so the same relative path from `/work` finds the file there.
+/// The crate sits beside `android-app` under `package/music-player`,
+/// so the same relative path finds the file from the crate folder.
 fn fixture_text() -> String {
     let path: std::path::PathBuf =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(FIXTURE_PATH);

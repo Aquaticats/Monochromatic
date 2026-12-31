@@ -326,6 +326,9 @@
       "reason": "its cost is the caller's: the speed test of package/music-player/desktop-app runs through it."
     }
   },
+  "package/music-player/theme-roles": {
+    "nothing-takes-time": "each derivation converts one root accent and a fixed table of roles, so its work is bounded and grows with no input."
+  },
   "package/mvm/guest-name": {
     "covered-by": {
       "package": "package/mcp/mvm",

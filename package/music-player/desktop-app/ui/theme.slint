@@ -1,12 +1,12 @@
 // Shared design tokens for the accepted player design. The root color is the only thing taken from the platform: the
 // system accent that Slint reports (XDG portal `accent-color` on Linux, DWM colorization on Windows, `NSColor` accent on
 // macOS), or the Fold capture baseline (#4E5E8B) when no accent exists (A3, D108). Every role below is derived from
-// that root by moving lightness, chroma and hue in OKLCH with gamut mapping and a WCAG contrast fit, in
-// `src/theme_roles.rs`; the Rust side writes the result into `dark-roles` and `light-roles` at startup and whenever the
-// accent changes (`src/ui_theme.rs`).
+// that root by moving lightness, chroma and hue in OKLCH with gamut mapping and a WCAG contrast fit, in the shared
+// `theme-roles` crate (`package/music-player/theme-roles/src/lib.rs`); the Rust side writes the result into
+// `dark-roles` and `light-roles` at startup and whenever the accent changes (`src/ui_theme.rs`).
 // The literals below are the roles for the baseline root, so a viewer or preview that runs no Rust still renders the
-// accepted look; a test keeps them equal to what Rust derives. Do not edit them by hand: change `theme_roles.rs`, and
-// the failing test prints the new literals.
+// accepted look; a test keeps them equal to what Rust derives. Do not edit them by hand: change the shared crate's
+// role table, and the failing test prints the new literals.
 // The canvas is pure black in dark mode (D41) and pure white in light (D34, D45); every gray (deck, rows, surfaces,
 // outlines, text variants) carries the root hue unless the root is completely neutral (D118).
 import { Palette } from "std-widgets.slint";
@@ -66,7 +66,7 @@ export global Theme {
     // the Rust side then uses the baseline root.
     out property <color> accent-source: root.accent-override.alpha > 0 ? root.accent-override : SlintInternal.accent-color;
 
-    // Roles of each scheme, derived by `src/theme_roles.rs`. The defaults are the baseline roles.
+    // Roles of each scheme, derived by the shared `theme-roles` crate. The defaults are the baseline roles.
     in property <RoleSet> dark-roles: {
         canvas: #000000,
         deck: #151518,
@@ -141,7 +141,7 @@ export global Theme {
 
     // Inverse roles, which the Undo and notice pill takes (D8 as amended on 2026-12-04): the pill's surface is the
     // scheme's on-surface, its content is the scheme's canvas, and its action is the other scheme's primary. These are
-    // roles `src/theme_roles.rs` already derives, read out of the scheme each belongs to, which is how the Android theme
+    // roles the shared `theme-roles` crate already derives, read out of the scheme each belongs to, which is how the Android theme
     // builds Material 3's inverse roles (`PlayerTheme.kt`); no color is derived for them and no literal is added here.
     out property <color> inverse-surface: root.roles.on-surface;
     out property <color> inverse-on-surface: root.roles.canvas;

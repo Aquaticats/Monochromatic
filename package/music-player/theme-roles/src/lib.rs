@@ -4,7 +4,7 @@
 //!
 //! What:
 //! `derive_roles` turns the root (the system accent,
-//! or the Fold baseline when none exists) into every color role the window uses,
+//! or the Fold baseline when none exists) into every color role each app uses,
 //! for the dark and the light scheme.
 //! Each role has a lightness target,
 //! a chroma share and a hue offset,
@@ -13,7 +13,7 @@
 //! one pure module owns every derived color,
 //! so it is unit-testable (hue sweeps,
 //! contrast,
-//! gamut) and the window only receives finished values (`ui_theme.rs`).
+//! gamut) and each app only receives finished values.
 //! Grays (D118):
 //! every gray role (surfaces,
 //! deck,
@@ -42,6 +42,25 @@
 //! the two derivation entry points in `src/theme_roles_derivation.rs`,
 //! and the role tables themselves in `src/theme_roles_declaration.rs`;
 //! this file holds the role types and the resolution of one role.
+//!
+//! OKLCH math:
+//! every conversion,
+//! gamut mapping,
+//! contrast and mix this file calls lives in `src/oklch.rs`.
+
+/// What:
+///      `pub mod oklch;` exposes the color math the role derivation and both apps use.
+/// Why:
+///       The theme roles and their tests reach `Srgb8`,
+/// `Oklch`,
+///      gamut mapping and contrast through this crate,
+/// and a caller converts an accent or checks contrast without reaching into theme-role internals.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as oklch from "./oklch";
+/// ```
+pub mod oklch;
 
 /// Imports the OKLCH types and the conversions the resolution of one role moves colors through.
 use crate::oklch::{
@@ -196,7 +215,7 @@ use theme_roles_declaration::{
 ///      `pub struct ThemePalette { dark, light }`:
 /// both schemes derived from one root.
 /// Why:
-///       The window picks between them itself,
+///       Each app picks between them itself,
 /// so a scheme change needs no Rust round trip.
 ///
 /// In TS you'd write (pseudocode):
@@ -400,19 +419,19 @@ fn resolve_srgb(
 mod theme_roles_contrast_fit;
 
 /// What:
-///      `use theme_roles_contrast_fit::fit_lightness;` brings the lightness search into the unit tests' scope.
+///      `pub use theme_roles_contrast_fit::{FitCheck, fit_lightness};` exposes the lightness fit and its test trait at this crate's root.
 /// Why:
-///       Only `theme_roles_tests.rs` names it,
-///  through its `use super::*`,
-///  so the import exists in the test build alone,
-///  and the derivation names the same function by its own path.
+///       The Android port's tests use its lightness fit directly,
+/// so the shared crate publishes the same entry beside the roles.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { fit_lightness } from "./theme_roles_contrast_fit";
+/// export { FitCheck, fit_lightness } from "./theme_roles_contrast_fit";
 /// ```
-#[cfg(test)]
-use theme_roles_contrast_fit::fit_lightness;
+pub use theme_roles_contrast_fit::{
+    FitCheck,
+    fit_lightness,
+};
 
 /// What:
 ///      `mod theme_roles_derivation;` loads the sibling `src/theme_roles_derivation.rs`,

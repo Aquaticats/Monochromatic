@@ -345,6 +345,7 @@ core_exec_test_reads = [
     "../../music-player/desktop-e2e/src/cli.ts",
     "../../music-player/paired-text/Cargo.toml",
     "../../music-player/paired-text/src/**",
+    "../../music-player/theme-roles/Cargo.toml",
     "../../music-player/search-core/Cargo.lock",
     "../../music-player/search-core/Cargo.toml",
     "../../music-player/search-core/src/display_path_tests.rs",

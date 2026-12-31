@@ -1513,7 +1513,7 @@ Every role is then derived from the root in OKLCH by
 [`core/ThemeRoles.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/ThemeRoles.kt),
 using the one OKLCH implementation in
 [`core/OklchColor.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/OklchColor.kt).
-Both are ports of the desktop's `oklch.rs` and `theme_roles.rs`,
+Both are ports of the shared [`theme-roles`](../theme-roles/README.md) crate's `src/oklch.rs` and `src/lib.rs`,
 and `app/src/test/resources/theme-roles-vector.txt` (written by the Rust code,
 with its source hashes in the header) proves that the same root gives the same sRGB roles in Kotlin and Rust.
 [`PlayerTheme.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PlayerTheme.kt) maps the roles onto every
