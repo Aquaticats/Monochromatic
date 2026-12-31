@@ -7,8 +7,7 @@
 //! The machine's rule for the Git wrapper allows a program only inside the tool's own version folder,
 //! under a folder whose name starts with the program's name,
 //! and names it from the version folder's program link by a relative path:
-//! `<version folder>/<program link>` points at
-//! `<program>-<version>-from-main-<moment>-<process id>/<program>`.
+//! the version folder's program link points at `<program>-<version>-from-main-<moment>-<process id>/<program>`.
 //! The copy must also live there rather than in a scratch folder,
 //! because a cleared scratch folder must not take the running program away,
 //! a later `chromapm install` of the same version leaves the complete version folder as it is,

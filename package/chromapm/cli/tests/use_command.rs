@@ -105,7 +105,13 @@ impl Fixture {
         fs::write(fixture.work().join("chromapm.plan.jsonc"), a_plan())
             .expect("write the plan");
         fs::write(fixture.work().join("chromapm.lock.json"), a_lock()).expect("write the lock");
+        Command::new("git")
+            .args(["init", "--quiet"])
+            .current_dir(fixture.work())
+            .status()
+            .expect("make the work folder a repository");
         fixture.plant_installed_tool();
+        fixture.plant_installed_pair();
         return fixture;
     }
 
@@ -132,6 +138,39 @@ impl Fixture {
         .expect("record programs");
         fs::create_dir_all(self.tool_dir()).expect("make the tool folder");
         symlink(VERSION, self.tool_dir().join("current")).expect("link current");
+    }
+
+    fn plant_installed_pair(&self) {
+        let version_dir = self
+            .data()
+            .join("monochromatic-dev")
+            .join("toolchain")
+            .join("cargo-monochromatic-pair")
+            .join(VERSION);
+        let inner_dir = "monochromatic-pair-1.0.0-x86_64-unknown-linux-gnu";
+        for program in ["pair-a", "pair-b"] {
+            write_program(
+                &version_dir.join(inner_dir).join(program),
+                a_program("pair 1.0.0", program).as_bytes(),
+            );
+            symlink(
+                Path::new(inner_dir).join(program),
+                version_dir.join(program),
+            )
+            .expect("link the pair program");
+        }
+        fs::write(
+            version_dir.join(".chromapm-installed"),
+            format!("{PAIR_TOOL_ID} {VERSION} sha256:{SHA}\n"),
+        )
+        .expect("mark the pair installed");
+        fs::write(version_dir.join(".chromapm-programs"), "pair-a\npair-b\n")
+            .expect("record the pair programs");
+        symlink(
+            VERSION,
+            version_dir.parent().expect("the pair folder").join("current"),
+        )
+        .expect("link the pair current");
     }
 
     fn work(&self) -> PathBuf {
