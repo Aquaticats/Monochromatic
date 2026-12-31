@@ -1884,21 +1884,23 @@ fn a_registration_left_by_a_folder_that_is_gone_is_still_gits_to_remove() {
 }
 
 /// What:
-///  A folder that stands where no registration names it keeps Git's own answer.
+///  An unforced removal of a folder whose registration is gone is refused,
+///  and the folder stays.
 /// Why:
-///  Git's own refusal of such a path is the answer a typo deserves,
-///  and a folder that is merely absent must not be read as this program's removal:
-///  the name is Git's to refuse.
+///  The folder may hold somebody's files,
+///  and a folder that no registration names must not be read as a finished removal.
+///  The refusal is this program's,
+///  because it can name the command that goes on.
 ///  This is the control for the reconciliation's own conditions,
 ///  read one by one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect((await runWrapped(['worktree', 'remove', elsewhere])).status).not.toBe(0);
+/// expect((await runWrapped(['worktree', 'remove', folder])).stderr).toContain('git worktree remove --force');
 /// ```
 #[cfg(unix)]
 #[test]
-fn a_folder_that_no_registration_names_keeps_gits_own_answer() {
+fn an_unforced_removal_of_a_folder_whose_registration_is_gone_is_refused() {
     let root: PathBuf = fixture("forward-removal-folder-without-registration");
     let (main, common) = source(root.as_path());
     git(
@@ -1909,7 +1911,7 @@ fn a_folder_that_no_registration_names_keeps_gits_own_answer() {
     let registration: PathBuf =
         std::fs::canonicalize(common.join("worktrees/wt")).expect("registration");
     let facts: CopyFacts = removal_facts(main.as_path(), common.as_path(), worktree.as_path());
-    // The registration goes, the folder stays: Git answers that the name is not a working tree.
+    // The registration goes, the folder stays.
     std::fs::remove_dir_all(registration.as_path()).expect("the registration is gone");
     let finished: ForwardedRun = run_forwarded_git_with_its_own_steps(
         Path::new(REAL_GIT),
@@ -1932,10 +1934,17 @@ fn a_folder_that_no_registration_names_keeps_gits_own_answer() {
         &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
     );
     match finished {
-        ForwardedRun::Ran(code) => {
-            assert_ne!(code, 0, "Git refused a folder no registration names")
+        ForwardedRun::Failed {
+            stderr,
+            code,
+        } => {
+            assert_ne!(code, 0, "a folder no registration names is refused");
+            assert!(
+                stderr.contains("git worktree remove --force"),
+                "the refusal names the command that goes on: {stderr}"
+            );
         }
-        other => panic!("Git's own refusal travels, not {other:?}"),
+        other => panic!("the refusal is this program's, not {other:?}"),
     }
     assert!(worktree.exists(), "nothing removed the folder");
     remove(root.as_path());
