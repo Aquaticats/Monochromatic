@@ -628,7 +628,7 @@ fn a_folder_picker_name_takes_a_second_line_and_a_taller_row_at_a_larger_text() 
     let last_band = *bands.last().expect("the long name has ink");
     let second_line_box = (
         long_row.0 + 4.0,
-        long_row.1 + last_band.0 as f32,
+        last_band.0 as f32,
         long_row.2 - 8.0,
         (last_band.1 - last_band.0 + 1) as f32,
     );
