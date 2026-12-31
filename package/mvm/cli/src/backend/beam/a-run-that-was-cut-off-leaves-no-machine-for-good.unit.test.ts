@@ -41,8 +41,8 @@ import {
 } from '../../../dist/final/node/index.mjs';
 import {
   checkedSandboxEnvironment,
-  CLI_PATH,
   createSandbox,
+  MVM_UNDER_TEST,
   runCli,
   type Sandbox,
 } from '../../fixture.cli-harness.ts';
@@ -434,9 +434,9 @@ function startRunCommit({
    The child process running the built CLI.
    */
   const child = startProcess(
-    process.execPath,
+    MVM_UNDER_TEST.program,
     [
-      CLI_PATH,
+      ...MVM_UNDER_TEST.words,
       '--backend',
       'beam',
       'run-commit',
