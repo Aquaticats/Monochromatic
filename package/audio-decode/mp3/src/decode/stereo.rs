@@ -234,7 +234,7 @@ fn build_is_table_v1() -> [[f32; 7]; 2] {
     }
     // What: return the filled table as the cell's value.
     // Why: `OnceLock` needs the built value to hand to every caller.
-    t
+    return t;
 }
 
 /// MPEG-2 intensity panning (ISO 13818-3 2.4.3.2):
@@ -325,7 +325,7 @@ fn build_is_table_lsf() -> [[[f32; 32]; 2]; 2] {
     }
     // What: return the filled table as the cell's value.
     // Why: every later caller borrows this shared table.
-    t
+    return t;
 }
 
 /// Undo M/S on `idx` lines (no-op unless `ms`).
