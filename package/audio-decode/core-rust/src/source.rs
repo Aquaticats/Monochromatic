@@ -479,7 +479,7 @@ impl Seek for Window {
         // else if (to.kind === 'current') target = checkedAdd(this.position, to.delta);
         // else target = this.end === undefined ? throwUnsupported() : checkedAdd(this.end, to.delta);
         // ```
-        let target = match to {
+        let requested = match to {
             SeekFrom::Start(position) => Some(position),
             SeekFrom::Current(delta) => self.position.checked_add_signed(delta),
             SeekFrom::End(delta) => {
@@ -493,7 +493,7 @@ impl Seek for Window {
             }
         };
         // What:
-        //     `let Some(target) = target else { ... }` unwraps the optional arithmetic result.
+        //     `let Some(target) = requested else { ... }` unwraps the optional arithmetic result.
         //     The `Err(io::Error::new(...))` household returns an invalid-input error on underflow or overflow.
         // Why:
         //     A negative or overflowing target cannot name a byte position,
@@ -503,7 +503,7 @@ impl Seek for Window {
         // ```ts
         // if (target === undefined) throw invalidInput('seek outside the stream');
         // ```
-        let Some(target) = target else {
+        let Some(target) = requested else {
             return Err(io::Error::new(
                 ErrorKind::InvalidInput,
                 "seek outside the stream",
