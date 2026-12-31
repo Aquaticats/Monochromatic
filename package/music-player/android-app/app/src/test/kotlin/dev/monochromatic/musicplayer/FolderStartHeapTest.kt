@@ -28,7 +28,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
 /** Songs of the library: enough for the per-song ceilings to catch an object for every song. */
-private const val SONGS: Int = 50_000
+private const val SONGS: Int = 100_000
 
 /** Bytes a song the app may rest in with a listed folder; a second list is about 110 on top, a map of facts more. */
 private const val INDEX_RESTING_CEILING: Long = 135L
