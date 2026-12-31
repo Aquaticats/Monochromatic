@@ -85,23 +85,25 @@ private const val FIRST_SONG_TITLE: String = "00001 Paper Harbour"
 // ```
 private const val FIRST_SONG_LINE: String = "2:10 · −0.0 dBTP"
 
-// What:     `private const val SECOND_SONG_TITLE: String` is the invented second song's title.
-// Why:      The tap case moves the current marker from the initial third song to the second and back.
+// What:     `private const val FIFTH_SONG_TITLE: String` and `FIFTH_SONG_LINE` are the invented fifth song, which is
+//           visible below the handwritten list's current fourth row when that list opens.
+// Why:      The tap case needs a row the handwritten list actually composed while it opens on the current fourth row.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const SECOND_SONG_TITLE = "00002 Glass Orchard";
+// const FIFTH_SONG_TITLE = "00005 Slow Tide";
+// const FIFTH_SONG_LINE = "2:14 · −4.4 dBTP";
 // ```
-private const val SECOND_SONG_TITLE: String = "00002 Glass Orchard"
+private const val FIFTH_SONG_TITLE: String = "00005 Slow Tide"
 
-// What:     `private const val SECOND_SONG_LINE: String` is the invented second song's supporting line.
-// Why:      The generated row's merged label is title, comma, supporting line.
+// What:     `private const val FIFTH_SONG_LINE: String` is the invented fifth song's supporting line.
+// Why:      The generated list's merged row label carries the title and this line.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const SECOND_SONG_LINE = "3:11 · −1.1 dBTP";
+// const FIFTH_SONG_LINE = "2:14 · −4.4 dBTP";
 // ```
-private const val SECOND_SONG_LINE: String = "3:11 · −1.1 dBTP"
+private const val FIFTH_SONG_LINE: String = "2:14 · −4.4 dBTP"
 
 // What:     `private const val FOURTH_SONG_TITLE: String` is the invented fourth song's long title, which starts
 //           current because the screen's initial playing index is three.
@@ -305,14 +307,15 @@ class SideBySideListsWiringTest {
         composeTestRule.onNode(hasContentDescription(generatedRowLabel(FOURTH_SONG_TITLE, FOURTH_SONG_LINE)))
             .assert(currentTrackRowState())
         switchTo(composeTestRule, "Handwritten")
-        awaitHandwrittenRow(composeTestRule, FIRST_SONG_TITLE)
-        composeTestRule.onNodeWithText(FIRST_SONG_TITLE).assert(hasNoStateDescription())
-        composeTestRule.onNodeWithText(SECOND_SONG_TITLE).performClick()
+        awaitHandwrittenRow(composeTestRule, FOURTH_SONG_TITLE)
+        composeTestRule.onNodeWithText(FOURTH_SONG_TITLE).assert(currentTrackRowState())
+        composeTestRule.onNodeWithText(FIFTH_SONG_TITLE).assert(hasNoStateDescription())
+        composeTestRule.onNodeWithText(FIFTH_SONG_TITLE).performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText(SECOND_SONG_TITLE).assert(currentTrackRowState())
+        composeTestRule.onNodeWithText(FIFTH_SONG_TITLE).assert(currentTrackRowState())
         switchTo(composeTestRule, "Generated")
-        awaitGeneratedRow(composeTestRule, SECOND_SONG_TITLE, SECOND_SONG_LINE)
-        composeTestRule.onNode(hasContentDescription(generatedRowLabel(SECOND_SONG_TITLE, SECOND_SONG_LINE)))
+        awaitGeneratedRow(composeTestRule, FIFTH_SONG_TITLE, FIFTH_SONG_LINE)
+        composeTestRule.onNode(hasContentDescription(generatedRowLabel(FIFTH_SONG_TITLE, FIFTH_SONG_LINE)))
             .assert(currentTrackRowState())
         composeTestRule.onNode(hasContentDescription(generatedRowLabel(FIRST_SONG_TITLE, FIRST_SONG_LINE)))
             .assert(hasNoStateDescription())
@@ -348,7 +351,7 @@ class SideBySideListsWiringTest {
             },
         )
         switchTo(composeTestRule, "Handwritten")
-        awaitHandwrittenRow(composeTestRule, FIRST_SONG_TITLE)
+        awaitHandwrittenRow(composeTestRule, FOURTH_SONG_TITLE)
         val handwrittenNodes = talkBackNodes(composeViewOf(composeTestRule))
         val handwrittenCurrent = handwrittenNodes.filter { node ->
             node.info.stateDescription?.toString() == CURRENT_TRACK_STATE
@@ -386,7 +389,7 @@ class SideBySideListsWiringTest {
     // test("dark canvas is black", () => { show; capture; expect(pixel).toBe(black) });
     // ```
     @Test(timeout = CASE_LIMIT_MS)
-    @Config(qualifiers = "w400dp-h800dp-mdpi-night")
+    @Config(qualifiers = "w400dp-h800dp-night-mdpi")
     fun theGeneratedListDrawsItsDarkCanvas() {
         showLists(composeTestRule)
         val pixels = composeTestRule.onRoot().captureToImage().toPixelMap()
