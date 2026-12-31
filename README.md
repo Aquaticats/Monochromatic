@@ -201,8 +201,8 @@ runs your command in it and destroys it.
 ## Libraries, linters and agent plugins
 
 - [`mcp-stdio`](package/mcp/stdio/) is a small Model Context Protocol server framework for stdio.
-  It leaves out the HTTP transport,
-  OAuth and session management of the official SDK.
+  It has no HTTP transport,
+  OAuth or session management.
 - [`claude-code-plugin`](package/claude-code-plugin/) and [`pi-plugin`](package/pi-plugin/)
   hold plugins for Claude Code and the Pi coding agent:
   guardrails,
@@ -225,16 +225,12 @@ runs your command in it and destroys it.
 
   ![The letters of the Aquaticat typeface, black on white tiles](package/typeface/aquaticat/src/glyphs.svg)
 
-[The audit records](doc/audit/README.md) hold source audits of dependencies,
-and [the tool choices](doc/philosophy/tool-choices.md) say why one was picked over another,
-such as [h3 over Elysia](doc/philosophy/tool-choices.md#why-not-elysia).
-
 ## Initial setup
 
 ```mermaid
 %% README.md: the order of the setup steps
 flowchart TD
-  rustup["rustup and cargo binstall"] --> install["chromapm install: Node, pnpm, Java, Bun, Pants"]
+  rustup["rustup and cargo binstall"] --> install["chromapm install: Node, pnpm, Java, Pants"]
   install --> path["chromapm init and allow: tools on PATH"]
   path --> deps["//:prepare.pnpm: dependencies"]
   deps --> build["//:prepareAndBuild: every package"]
@@ -270,8 +266,7 @@ Pants runs the tasks from the committed `BUILD` files.
 [chromapm](package/chromapm/cli/README.md) provisions the tools in `chromapm.lock.json`,
 including Node,
 pnpm,
-Java,
-Bun and Pants.
+Java and Pants.
 Pants is installed whole from its locked release asset,
 with its settings,
 store bounds and removal steps in [the Pants runbook](doc/runbook/pants.md).
@@ -348,7 +343,7 @@ pants --no-pantsd run //:chromapm.install -- --frozen-lockfile
 The task selects the newest complete local installation at or above the locked version.
 If it needs a download,
 it verifies the archive against the lock before installing it.
-`bootstrap` and `prepare:android` also run the install task.
+`bootstrap` and `prepare.android` also run the install task.
 
 Then install dependencies and build all packages in two steps,
 because the build starts package tools from `node_modules/.bin`:
@@ -383,9 +378,9 @@ The global plan and lock have the same filenames under
   settings and removal;
   [its troubleshooting page](doc/troubleshooting/pants-does-not-start.md) covers a start that fails.
 
-`install`,
-`list`,
-`update` and `outdated` each have a `:global` task.
+`chromapm.install`,
+`chromapm.list`,
+`chromapm.update` and `chromapm.outdated` each have a `.global` task.
 Use `--global` or `-g` with the executable for the same scope.
 [The command reference](package/chromapm/cli/README.md) describes the archive checks,
 installation routes and cleanup previews.
@@ -401,8 +396,7 @@ such as a systemd user unit,
 needs the full path to the program it starts,
 because systemd's fixed search path does not hold the checkout's tools.
 Never invoke raw tools (`tsrs`,
-`tsdown`,
-`bun test`,
+`rolldown`,
 `oxlint`,
 `cargo`) or package manager scripts (`npm run`,
 `pnpm exec`) directly.
@@ -420,7 +414,7 @@ pants --no-pantsd run //:buildAndTest
 # Build and test one package
 pants --no-pantsd run //:buildAndTest -- package/async-time/core/src/wait.unit.test.ts
 
-# Lint all files (oxlint, dprint, markdown, rust, detekt)
+# Lint all files (oxlint, monochromatic-lint, detekt)
 pants --no-pantsd export-codegen //:lint
 
 # Format all files
@@ -438,7 +432,7 @@ Run a target in a specific package with its `BUILD` address:
 
 ```sh
 pants --no-pantsd export-codegen //package/async-time/core:test.unit
-pants --no-pantsd export-codegen //package/done/app:build
+pants --no-pantsd export-codegen //package/mvm/cli:build
 ```
 
 ## Project structure
@@ -465,40 +459,31 @@ rg --sort path --max-count 1 --glob package.json --glob Cargo.toml '^\s*"?descri
 
 ## Technical stack
 
-- Task runner:
-  [Pants](doc/runbook/pants.md) over the committed `BUILD` files,
-  with Node inline scripts for cross-platform task logic,
-  and chromapm's shell hook for the checkout's folders on `PATH`
-- **Toolchain manager** [chromapm](package/chromapm/cli/README.md) manages the project plan,
-  locked tool versions,
-  per-worktree links and account-wide installations.
-- Runtime:
-  [Node.js](https://nodejs.org/) for TypeScript task and CLI execution.
-  Bun stays installed only for explicit Bun islands,
-  such as the runtime-error fixtures.
-- Package manager:
-  [pnpm](https://pnpm.io/) workspaces with catalog dependency management and isolated node_modules
-- Bundler:
-  [tsdown](https://tsdown.dev/) (Rolldown-based)
 - Languages:
-  TypeScript 7 with `tsrs` for type checking;
-  Rust on the nightly toolchain as standalone crates without a root Cargo workspace
-  (see [`doc/decision/no-root-cargo-workspace.md`](doc/decision/no-root-cargo-workspace.md));
-  Kotlin on Gradle for the Android app,
-  IntelliJ plugin,
-  and Kotlin linter
+  Rust on the nightly toolchain,
+  as [standalone crates without a root Cargo workspace](doc/decision/no-root-cargo-workspace.md);
+  TypeScript 7,
+  type-checked with `tsrs` and run by [Node.js](https://nodejs.org/);
+  Kotlin for the Android app and the Kotlin linter
+- Tasks:
+  [Pants](doc/runbook/pants.md) over the committed `BUILD` files
+- Tool versions:
+  [chromapm](package/chromapm/cli/README.md)
+- Packages:
+  [pnpm](https://pnpm.io/) workspaces with catalog dependency management
+- Bundler:
+  [Rolldown](https://rolldown.rs/)
 - Linters:
-  Oxlint (with custom JS plugins for TSDoc and restricted syntax),
-  the in-repo pluggable Rust linter plus Clippy,
-  detekt
+  Oxlint with this repository's plugins,
+  `monochromatic-lint`,
+  Clippy and detekt
 - Formatter:
-  dprint (orchestrates all formatters including oxlint auto-fix)
+  dprint
 - Testing:
-  `@monochromatic-dev/test-harness-core` unit files executed through Pants targets,
+  `@monochromatic-dev/test-harness-core` for TypeScript,
+  nextest for Rust,
   Playwright in Podman for browser and e2e tests,
   `cargo-fuzz` for coverage-guided fuzzing
-- HTTP framework:
-  [h3](https://h3.dev/) for server applications
 - Desktop UI:
   [Slint](https://slint.dev/)
 - Game:
@@ -506,15 +491,15 @@ rg --sort path --max-count 1 --glob package.json --glob Cargo.toml '^\s*"?descri
 - Infrastructure:
   OpenTofu,
   Hetzner Cloud,
-  Caddy,
-  Podman
+  Caddy and Podman
 
 ## Platform support
 
 Development happens on Linux (CachyOS).
-Use WSL2 on Windows:
-some tools (e.g. Zellij) have no native Windows support.
-`chromapm` also has a build for Apple silicon Macs;
+On Windows,
+use WSL2,
+because `chromapm` has no Windows build.
+It has one for Apple silicon Macs;
 [no Intel Mac is supported](doc/decision/no-intel-mac.md).
 
 ## License
