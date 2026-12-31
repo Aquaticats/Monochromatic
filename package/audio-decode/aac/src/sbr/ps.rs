@@ -1,89 +1,609 @@
-//! **Parametric Stereo** (HE-AAC v2,
-//! ISO/IEC 14496-3 §8.6.4):
-//! a mono SBR
-//! signal plus per-band intensity (IID),
-//! coherence (ICC) and optionally phase
-//! (IPD/OPD) parameters is turned into stereo in the QMF domain — hybrid
-//! analysis of the low QMF bands,
-//! an all-pass decorrelator with transient
-//! ducking,
-//! per-band 2x2 mixing interpolated across envelopes,
-//! and hybrid
-//! synthesis.
-//! Full (non-baseline) PS:
-//! 10/20/34 stereo bands and IPD/OPD.
+//! What:
+//!     Parametric Stereo (PS), the tool HE-AAC v2 uses to carry a stereo song as one
+//!     channel plus a few numbers per frequency band and short time slice.
+//!     ISO/IEC 14496-3 section 8.6.4 describes it, the section the file cites in the original header.
+//!     The decoder receives the mono SBR result already split into 64 complex QMF bands
+//!     (one complex number per band and time slot, holding the amplitude and phase of that
+//!     frequency band in that short time slice).
+//!     PS adds a second channel, written into the caller's second QMF grid, using:
+//!     - IID (inter-channel intensity difference): how much louder one side is than the other;
+//!     - ICC (inter-channel coherence): how alike the two sides are;
+//!     - IPD and OPD (inter-channel and overall phase difference), optional phase angles.
+//!     The parameters arrive in envelopes: a frame is divided into up to five time ranges
+//!     (envelopes) and the matrix is interpolated from slot to slot across each range.
+//!     The frame goes through four stages:
+//!     1. Hybrid analysis splits the five lowest QMF bands into finer sub-subbands,
+//!        yielding 71 rows (20-band mode) or 91 rows (34-band mode) per time slot.
+//!     2. Decorrelation filters the mono rows into a second, diffuse signal used as the side
+//!        component, ducking its gain during sharp transients.
+//!     3. Stereo processing builds a 2x2 mixing matrix per band from IID/ICC (and phase)
+//!        and mixes the mono row and the decorrelated row into left and right rows.
+//!     4. Hybrid synthesis merges the low sub-subbands back into 64 QMF bands, producing the
+//!        left and right grids the QMF synthesis bank turns into audible sound.
+//!     A small worked example of the mixing arithmetic:
+//!     suppose one band has IID 0 (equal loudness, `iid_par_dequant` value 1.0) and ICC index 4
+//!     (correlation 0.36764).
+//!     The mixing table R_A gives `alpha = 0.5 * acos(0.36764) = 0.597`,
+//!     `cos(alpha) = 0.827` and `sin(alpha) = 0.562`:
+//!     `left = 0.827 * mono + 0.562 * decorrelated`,
+//!     `right = 0.827 * mono - 0.562 * decorrelated`.
+//!     Two unit-power uncorrelated inputs therefore come out as two unit-power channels whose
+//!     correlation is `0.827^2 - 0.562^2 = 0.368`, the coherence the encoder asked for;
+//!     with ICC index 0 instead the matrix is `left = mono, right = mono` (dead-center mono),
+//!     and with IID index 3 (amplitude ratio 2.2387) and ICC index 0 the gains are 1.291 and 0.577,
+//!     so the left band is 2.24 times the amplitude of the right band while their squared gains still sum to 2.
+//!     Phase parameters rotate the decorrelated side before mixing, so a band can arrive at one
+//!     ear earlier or inverted relative to the other.
+//! Why:
+//!     HE-AAC v2 sends one AAC core channel at low bitrates and rebuilds the second channel here.
+//!     Getting the parameter mapping, the decorrelator and the matrix interpolation right is what
+//!     makes a mono core sound like the stereo music the encoder heard;
+//!     a wrong band index or a reset between frames clicks or collapses the stereo image.
+//!     This module owns that reconstruction and exposes one state per stream plus the `apply`
+//!     method that turns the mono QMF frame into the stereo pair.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // One Parametric Stereo state per SBR channel pair.
+//! export class PsState {
+//!   constructor();
+//!   readData(bits: BitReader, bitsLeft: number, slots: number): number;
+//!   started(): boolean;
+//!   apply(leftQmf: Cpx[][], rightQmf: Cpx[][], topBand: number): void;
+//! }
+//! ```
 
-use super::dec::SbrBook;
-use crate::Result;
-use crate::bits::BitReader;
-use std::f64::consts::{
-    PI,
-    SQRT_2,
-};
-use std::sync::OnceLock;
+/// What:
+///     `hybrid_synthesis` from the sibling `hybrid_filterbank` file is imported here so the
+///     frame entry point `PsState::apply` can call it on both the left and right hybrid rows
+///     after stereo processing.
+/// Why:
+///     `apply` is the one place that runs the stages in order;
+///     naming the synthesis function at
+///     the top keeps the body readable and shows the dependency without a long path inside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { hybrid_synthesis } from './ps/hybrid_filterbank.ts';
+/// ```
+use self::hybrid_filterbank::hybrid_synthesis;
 
-/// A syntax-bounded count or position (envelope borders <= 38,
-/// band and
-/// envelope counts <= 64,
-/// bit budgets within one frame) as `i64`.
+/// What:
+///     `cached_codebooks` is the sibling file that holds the ten PS Huffman codebooks in the
+///     lookup form the bitstream reader decodes with (`SbrBook`),
+///     built once per process.
+/// Why:
+///     Parsing every frame needs the same codebooks;
+///     keeping their built form in one lazy cache avoids rebuilding the canonical decode tables per stream.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as cachedCodebooks from './ps/cached_codebooks.ts';
+/// ```
+mod cached_codebooks;
+
+/// What:
+///     `decorrelation` is the sibling file that filters the mono subband rows into a diffuse
+///     side signal (the all-pass chain with transient ducking).
+/// Why:
+///     The mixing stage needs a signal that is related to the mono but not identical to it,
+///     and that filter has its own state and history kept across frames.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './ps/decorrelation.ts';
+/// ```
+mod decorrelation;
+
+/// What:
+///     `derived_tables` is the sibling file that computes,
+///     once per process,
+///     the mixing matrices
+///     for every IID/ICC pair,
+///     the smoothed phase table and the decorrelator and hybrid filter coefficients from the standard's constants.
+/// Why:
+///     Trigonometry over hundreds of entries would cost time per frame;
+///     the tables depend only on constants,
+///     so the first frame computes them and later frames read them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as derivedTables from './ps/derived_tables.ts';
+/// ```
+mod derived_tables;
+
+/// What:
+///     `extension_bitstream` is the sibling file that reads a PS extension payload (id 0),
+///     which is where the optional IPD and OPD phase parameters travel.
+/// Why:
+///     Phase parameters are optional and sit after the IID/ICC data in their own extension blocks,
+///     so parsing them is a separate step called from the main PS data reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './ps/extension_bitstream.ts';
+/// ```
+mod extension_bitstream;
+
+/// What:
+///     `hybrid_filterbank` is the sibling file that splits low QMF bands into finer rows
+///     (hybrid analysis) and merges them back (hybrid synthesis).
+/// Why:
+///     Stereo parameters are coded in 20 or 34 bands,
+///     finer than the 64 QMF bands at low frequencies,
+///     so the low bands must be subdivided before mixing and merged afterwards.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as hybridFilterbank from './ps/hybrid_filterbank.ts';
+/// ```
+mod hybrid_filterbank;
+
+/// What:
+///     `parameter_codebooks` is the sibling file holding the ten raw Huffman codebook tables
+///     as `(symbol, bit length)` rows and their integer offsets.
+/// Why:
+///     The tables are data separated from the reader so the bitstream file stays short and the
+///     generated-looking number lists do not bury the parsing logic.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as parameterCodebooks from './ps/parameter_codebooks.ts';
+/// ```
+mod parameter_codebooks;
+
+/// What:
+///     `parameter_mapping` is the sibling file that maps parameter values between the 10,
+///     20 and 34 band resolutions and between the 20 and 34 band matrix sizes.
+/// Why:
+///     A stream may code parameters at one resolution while the decorrelator and mixer run at another,
+///     so the values are duplicated or averaged onto the processing grid first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as parameterMapping from './ps/parameter_mapping.ts';
+/// ```
+mod parameter_mapping;
+
+/// What:
+///     `ps_data_bitstream` is the sibling file that parses the `ps_data()` bitstream syntax:
+///     the optional header,
+///     envelope borders and the delta-coded IID and ICC parameters.
+/// Why:
+///     The bitstream values fill the state that every later stage reads;
+///     keeping the parser in one file isolates it from the sample arithmetic.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './ps/ps_data_bitstream.ts';
+/// ```
+mod ps_data_bitstream;
+
+/// What:
+///     `state` is the sibling file with the constructors `PsState::new` and `PsState::started`
+///     that allocate a fresh per-stream state and report whether a header has started PS.
+/// Why:
+///     The state type lives in this root file so every child module can touch its fields,
+///     while allocation lives beside it in a small file of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './ps/state.ts';
+/// ```
+mod state;
+
+/// What:
+///     `stereo_processing` is the sibling file that applies the interpolated 2x2 mixing matrices
+///     to each envelope's time slots,
+///     with or without phase rotation.
+/// Why:
+///     This is the step that actually creates two distinct channels out of the mono and decorrelated rows;
+///     it has the most per-slot arithmetic and deserves its own file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './ps/stereo_processing.ts';
+/// ```
+mod stereo_processing;
+
+/// What:
+///     `sx64` converts a syntax-bounded `usize` count or position to a signed 64-bit integer `i64`.
+///     `usize` is this platform's unsigned index type (siblings `u32`,
+///     `u64`,
+///     `i32`,
+///     `i64`);
+///     `i64` is chosen because the count is later subtracted or compared with `-1` and signed arithmetic is needed,
+///     while `i32` (the sibling type the border math uses) can hold
+///     these values too but the reference arithmetic here is in `i64`.
+/// Why:
+///
+///     Bit lengths and envelope border sums in this file come from small syntax fields; the
+///     function documents that the cast cannot wrap in a `debug_assert`-free way and silences the
+///     lint that would otherwise warn about `as`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sx64 = (v: number): number => v;
+/// ```
 #[allow(
     clippy::cast_possible_wrap,
     reason = "syntax-bounded values are far below 2^63"
 )]
 const fn sx64(v: usize) -> i64 {
+    // What:     `v as i64` reinterprets the unsigned index value as a signed 64-bit number;
+    //           the `return` statement hands it back to the caller.
+    // Why:      The caller mixes the result with negative sentinels and differences.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return v;
+    // ```
     return v as i64;
 }
 
-/// A syntax-bounded count or position as `i32` (see [`sx64`]).
+/// What:
+///     `sx32` converts the same kind of syntax-bounded `usize` count or position to `i32`,
+///     the signed 32-bit integer used for envelope borders and band limits.
+///     Its sibling `sx64` keeps 64 bits;
+///     `i32` matches the width the border arrays store.
+/// Why:
+///     Envelope borders are subtracted from each other and stored in `i32` fields,
+///     so the conversion happens where the syntax value enters that arithmetic.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sx32 = (v: number): number => v;
+/// ```
 #[allow(
     clippy::cast_possible_wrap,
     clippy::cast_possible_truncation,
     reason = "syntax-bounded values are far below 2^31"
 )]
 const fn sx32(v: usize) -> i32 {
+    // What:     `v as i32` narrows the unsigned value to signed 32 bits;
+    //           the syntax bounds keep the value far below the overflow point.
+    // Why:      Border arrays and limit calculations use `i32`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return v;
+    // ```
     return v as i32;
 }
 
-/// A value the caller has made non-negative,
-/// as `usize`.
+/// What:
+///     `ux` converts a value the caller has checked or clamped to be non-negative from `i64` into `usize`,
+///     the unsigned machine-width type slice indexing and bit skips need.
+///     Its siblings `sx64` and `sx32` go the other way;
+///     `ux` is the only conversion to `usize`.
+/// Why:
+///     Bit reservoirs and counts are computed with signed arithmetic (where `-1` is meaningful),
+///     then read by unsigned APIs;
+///     this function names the point where the sign is discarded.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ux = (v: number): number => v;
+/// ```
 #[allow(
     clippy::cast_sign_loss,
     clippy::cast_possible_truncation,
     reason = "callers clamp or check `v >= 0`; magnitudes are syntax-bounded"
 )]
 const fn ux(v: i64) -> usize {
+    // What:     `v as usize` turns the signed value into the unsigned index type.
+    // Why:      `r.skip(ux(cnt))` and array indexing require `usize`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return v;
+    // ```
     return v as usize;
 }
 
+/// What:
+///     `Cpx` is one complex sample stored as a two-element `f32` array:
+///     index 0 is the real part
+///     and index 1 the imaginary part.
+///     The siblings a reader might expect are a tuple `(f32, f32)`,
+///     a struct `{re, im}` and a three-element array `[f32; 3]`;
+///     the two-element array is chosen because it matches the QMF grid's element type in
+///     `sbr` (so whole grids are copied without conversion) and its real/imaginary numbers sit
+///     adjacent in memory like the `[re, im]` pairs the mixing arithmetic writes back.
+/// Why:
+///     A QMF band value is a complex number:
+///     its magnitude is the band's loudness and its angle is the phase;
+///     every stage here reads and writes pairs `[re, im]`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Cpx = [number, number]; // [real, imaginary]
+/// ```
 type Cpx = [f32; 2];
 
+/// What:
+///     `MAX_ENV` is the largest number of envelopes in one PS frame, 5.
+///     An array of envelope rows is sized with it;
+///     including the repeated last envelope the reader may append,
+///     a frame holds at most five.
+///     `usize` is used for lengths (siblings `u32`,
+///     `u64`,
+///     `i32`) because array lengths and indices in Rust take `usize`.
+/// Why:
+///     The parameter arrays `iid_par`,
+///     `icc_par`,
+///     `ipd_par`,
+///     `opd_par` and the history matrix use this bound so the state holds every envelope a frame can code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MAX_ENV = 5;
+/// ```
 const MAX_ENV: usize = 5;
+
+/// What:
+///     `MAX_PAR` is the largest number of stereo parameter bands,
+///     34 (the 34-band mode).
+///     `usize` is the array length type used by Rust arrays and slices.
+/// Why:
+///     The parsed parameter rows and the history/mixing matrices are fixed-size arrays whose
+///     second dimension must fit the widest band mode.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MAX_PAR = 34;
+/// ```
 const MAX_PAR: usize = 34;
+
+/// What:
+///     `MAX_SSB` is the largest number of hybrid sub-subbands per time slot,
+///     91
+///     (the 34-band mode's `NR_BANDS[1]`).
+///     `usize` sizes the per-band state vectors.
+/// Why:
+///     `delay`,
+///     `lbuf` and `rbuf` are allocated per hybrid row and must cover the widest mode.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MAX_SSB = 91;
+/// ```
 const MAX_SSB: usize = 91;
+
+/// What:
+///     `AP_LINKS` is the number of all-pass filter links chained in series per band in the decorrelator, 3.
+/// Why:
+///     The decorrelator's per-band delay history stores one line per link and the coefficient
+///     array has one gain per link,
+///     so the chain length is a named bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const AP_LINKS = 3;
+/// ```
 const AP_LINKS: usize = 3;
+
+/// What:
+///     `MAX_DELAY` is the longest decorrelation delay needed,
+///     14 QMF slots.
+///     The delay history vectors are allocated `QMF_SLOTS + MAX_DELAY` long so the oldest
+///     needed slot is still present when a frame advances.
+/// Why:
+///     Bands below the short-delay band use a fixed 14-slot delay and the all-pass chain reads up to 14 slots back,
+///     so the history must span a frame plus that delay.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MAX_DELAY = 14;
+/// ```
 const MAX_DELAY: usize = 14;
+
+/// What:
+///     `MAX_AP_DELAY` is the extra history each all-pass delay line keeps beyond a frame's slots,
+///     5 slots.
+/// Why:
+///     The all-pass loop reads `n + 2 - m` and writes `n + 5`,
+///     so a frame of up to 32 slots needs 5 slots of context stored in the same buffer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MAX_AP_DELAY = 5;
+/// ```
 const MAX_AP_DELAY: usize = 5;
-/// The most QMF slots in a frame (1024-sample frames;
-/// 960 gives 30).
+
+/// What:
+///     `QMF_SLOTS` is the largest number of QMF time slots in one frame, 32.
+///     A 1024-sample AAC frame at the core rate gives 16 quadratically mirrored analysis slots,
+///     doubled by the SBR output rate to 32;
+///     a 960-sample frame gives 30.
+///     `usize` is the index/length type used by the state's fixed arrays.
+/// Why:
+///     Buffers that keep one frame of history are sized from this upper bound,
+///     and the state's `slots` field records the actual 30 or 32 for a stream.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const QMF_SLOTS = 32;
+/// ```
 const QMF_SLOTS: usize = 32;
 
+/// What:
+///     `NUM_ENV_TAB` is the table that turns the two-bit envelope count field into the number
+///     of envelopes for the two frame-class values.
+///     Row 0 (fixed borders) reads `[0, 1, 2, 4]`;
+///     row 1 (explicit borders) reads `[1, 2, 3, 4]`.
+///     It is a 2x4 array of `usize`,
+///     the length type array indexing needs.
+/// Why:
+///     The bitstream codes a small selector rather than the count itself;
+///     this table gives the count directly and also explains why the fixed-border path computes equally spaced
+///     borders while the explicit path reads them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NUM_ENV_TAB = [[0, 1, 2, 4], [1, 2, 3, 4]];
+/// ```
 const NUM_ENV_TAB: [[usize; 4]; 2] = [[0, 1, 2, 4], [1, 2, 3, 4]];
+
+/// What:
+///     `NR_IIDICC_PAR` maps each of the six IID/ICC quantization modes to its number of parameter bands:
+///     `[10, 20, 34, 10, 20, 34]`.
+///     The array is six `usize` entries because modes are stored as indices.
+/// Why:
+///     The header's three-bit mode picks the band count and the fine/coarse quantization;
+///     this table turns the mode into the count used to size the parse loop and the mixing row.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NR_IIDICC_PAR = [10, 20, 34, 10, 20, 34];
+/// ```
 const NR_IIDICC_PAR: [usize; 6] = [10, 20, 34, 10, 20, 34];
+
+/// What:
+///     `NR_IPDOPD_PAR` maps the same six modes to the number of bands that carry phase parameters:
+///     `[5, 11, 17, 5, 11, 17]`.
+///     The halves are the coarse choices 5/11/17 for 10/20/34 band modes.
+/// Why:
+///     Phase data is coded for fewer bands than IID/ICC;
+///     the extension reader and the mixer need this count per chosen mode.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NR_IPDOPD_PAR = [5, 11, 17, 5, 11, 17];
+/// ```
 const NR_IPDOPD_PAR: [usize; 6] = [5, 11, 17, 5, 11, 17];
 
+/// What:
+///     `NR_PAR_BANDS` gives the number of processing parameter bands for the 20-band mode
+///     (index 0: 20) and the 34-band mode (index 1:
+///     34).
+/// Why:
+///     Later stages index it with `usize::from(is34)` to loop over the bands the mixing tables
+///     and decorrelation gains actually cover.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NR_PAR_BANDS = [20, 34];
+/// ```
 const NR_PAR_BANDS: [usize; 2] = [20, 34];
+
+/// What:
+///     `NR_IPDOPD_BANDS` gives how many parameter bands carry phase data in each mode:
+///     11 bands in 20-band mode and 17 in 34-band mode.
+/// Why:
+///     The mixer applies the phase rotation only to these low bands,
+///     leaving the remaining bands with the plain IID/ICC matrix.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NR_IPDOPD_BANDS = [11, 17];
+/// ```
 const NR_IPDOPD_BANDS: [usize; 2] = [11, 17];
+
+/// What:
+///     `NR_BANDS` gives the total number of hybrid rows (sub-subbands) in each mode:
+///     71 rows for the 20-band mode and 91 rows for the 34-band mode.
+/// Why:
+///     Hybrid analysis writes and decorrelation reads exactly this many rows per slot,
+///     and the delay history is cleared above the top signal band relative to this count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NR_BANDS = [71, 91];
+/// ```
 const NR_BANDS: [usize; 2] = [71, 91];
+
+/// What:
+///     `DECAY_CUTOFF` is the band index in each mode at which the decorrelator's all-pass gain
+///     slope begins to fall (10 in 20-band mode,
+///     32 in 34-band mode).
+/// Why:
+///
+///     The slope formula subtracts 0.05 for each band above this cutoff, tapering the all-pass
+///     strength smoothly to zero at high frequencies so the decorrelated side does not sound
+///     harsh.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DECAY_CUTOFF = [10, 32];
+/// ```
 const DECAY_CUTOFF: [i32; 2] = [10, 32];
+
+/// What:
+///     `NR_ALLPASS_BANDS` is the number of hybrid rows that use the three-link all-pass decorrelator in each mode:
+///     30 rows in 20-band mode,
+///     50 in 34-band mode.
+///     Rows past this count use a fixed delay instead.
+/// Why:
+///     Low bands need a filter with frequency-dependent delay to sound diffuse;
+///     high bands can use a plain one-slot or fourteen-slot delay cheaper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NR_ALLPASS_BANDS = [30, 50];
+/// ```
 const NR_ALLPASS_BANDS: [usize; 2] = [30, 50];
+
+/// What:
+///     `SHORT_DELAY_BAND` is the row index where the fixed-delay decorrelator switches from
+///     the longer 14-slot delay to a 1-slot delay:
+///     42 in 20-band mode,
+///     62 in 34-band mode.
+/// Why:
+///     Very high frequencies need only a tiny time offset between ears;
+///     a 14-slot delay there would sound like an echo,
+///     so rows at or above this band use one slot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SHORT_DELAY_BAND = [42, 62];
+/// ```
 const SHORT_DELAY_BAND: [usize; 2] = [42, 62];
 
-/// Hybrid sub-subband to stereo parameter band (Tables 8.48/8.49).
+/// What:
+///     `K_TO_I_20` maps each of the 71 hybrid rows in 20-band mode to its stereo parameter band (0 to 19);
+///     the values come from Tables 8.48/8.49 of the standard.
+///     `u8` holds indices up to 33,
+///     the sibling `usize` would work but doubles memory and `i8` cannot hold values above 127 safely in signed math;
+///     the table is index-only.
+///     For example row 0 maps to band 1,
+///     rows 1 and 2 to band 0,
+///     row 3 to band 1,
+///     and row 4 to band 2;
+///     the first rows are reordered because the hybrid filterbank's sub-subbands are numbered in the standard's order,
+///     not straight frequency order.
+/// Why:
+///     Decorrelation gains,
+///     mixing matrices and parameter mapping are indexed by parameter band while the arithmetic runs on hybrid rows,
+///     so this turns a row index into its band.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const K_TO_I_20: readonly number[] = [1, 0, 0, 1, 2, /* ... 66 more */];
+/// ```
 const K_TO_I_20: [u8; 71] = [
     1, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 14, 15, 15, 15, 16, 16, 16, 16, 17, 17,
     17, 17, 17, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18, 19, 19, 19, 19, 19, 19, 19, 19, 19,
     19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19,
 ];
+
+/// What:
+///     `K_TO_I_34` maps each of the 91 hybrid rows in 34-band mode to its stereo parameter band (0 to 33),
+///     also from Tables 8.48/8.49.
+///     `u8` is enough because the largest band index is 33.
+///     Row 0 maps to band 0,
+///     row 1 to band 1,
+///     row 7 to band 6,
+///     row 9 to band 2 and row 11 to band 0;
+///     rows 68 onward map to band 33.
+/// Why:
+///     The 34-band mode runs 91 hybrid rows through the same decorrelator and mixer and needs
+///     this lookup to know which of the 34 matrices each row belongs to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const K_TO_I_34: readonly number[] = [0, 1, 2, 3, 4, /* ... 86 more */];
+/// ```
 const K_TO_I_34: [u8; 91] = [
     0, 1, 2, 3, 4, 5, 6, 6, 7, 2, 1, 0, 10, 10, 4, 5, 6, 7, 8, 9, 10, 11, 12, 9, 14, 11, 12, 13,
     14, 15, 16, 13, 16, 17, 18, 19, 20, 21, 22, 22, 23, 23, 24, 24, 25, 25, 26, 26, 27, 27, 27, 28,
@@ -91,1563 +611,384 @@ const K_TO_I_34: [u8; 91] = [
     33, 33, 33, 33, 33, 33, 33, 33, 33, 33, 33, 33, 33, 33, 33,
 ];
 
-// PS Huffman codebooks (Tables 8.B.*) as (symbol, length) in canonical order;
-// value = symbol + offset.
-const HUFF_IID_DF1: (&[(u8, u8)], i32) = (
-    &[
-        (28, 4),
-        (32, 4),
-        (29, 3),
-        (31, 3),
-        (27, 5),
-        (33, 5),
-        (26, 6),
-        (34, 6),
-        (25, 7),
-        (35, 7),
-        (24, 8),
-        (36, 8),
-        (37, 9),
-        (40, 11),
-        (19, 12),
-        (41, 12),
-        (22, 10),
-        (38, 10),
-        (9, 17),
-        (51, 17),
-        (11, 17),
-        (49, 17),
-        (13, 16),
-        (47, 16),
-        (16, 14),
-        (18, 13),
-        (42, 13),
-        (44, 14),
-        (12, 17),
-        (48, 17),
-        (4, 18),
-        (5, 18),
-        (2, 18),
-        (3, 18),
-        (15, 15),
-        (21, 11),
-        (39, 11),
-        (45, 15),
-        (8, 18),
-        (52, 18),
-        (6, 18),
-        (7, 18),
-        (55, 18),
-        (56, 18),
-        (53, 18),
-        (54, 18),
-        (17, 14),
-        (43, 14),
-        (59, 18),
-        (60, 18),
-        (57, 18),
-        (58, 18),
-        (0, 18),
-        (1, 18),
-        (10, 18),
-        (50, 18),
-        (14, 16),
-        (46, 16),
-        (20, 12),
-        (23, 10),
-        (30, 1),
-    ],
-    -30,
-);
-const HUFF_IID_DT1: (&[(u8, u8)], i32) = (
-    &[
-        (31, 2),
-        (26, 7),
-        (34, 7),
-        (27, 6),
-        (33, 6),
-        (35, 8),
-        (24, 9),
-        (36, 9),
-        (39, 11),
-        (41, 12),
-        (9, 15),
-        (10, 15),
-        (48, 15),
-        (49, 15),
-        (17, 13),
-        (23, 10),
-        (37, 10),
-        (43, 13),
-        (11, 15),
-        (12, 15),
-        (4, 16),
-        (56, 16),
-        (2, 16),
-        (3, 16),
-        (59, 16),
-        (60, 16),
-        (57, 16),
-        (58, 16),
-        (0, 16),
-        (1, 16),
-        (5, 16),
-        (55, 16),
-        (6, 16),
-        (54, 16),
-        (13, 15),
-        (15, 14),
-        (20, 12),
-        (40, 12),
-        (22, 11),
-        (38, 11),
-        (45, 14),
-        (47, 15),
-        (7, 16),
-        (53, 16),
-        (18, 13),
-        (42, 13),
-        (16, 14),
-        (44, 14),
-        (8, 16),
-        (52, 16),
-        (14, 15),
-        (46, 15),
-        (50, 16),
-        (51, 16),
-        (19, 13),
-        (21, 12),
-        (25, 9),
-        (28, 5),
-        (32, 5),
-        (29, 3),
-        (30, 1),
-    ],
-    -30,
-);
-const HUFF_IID_DF0: (&[(u8, u8)], i32) = (
-    &[
-        (14, 1),
-        (15, 3),
-        (13, 3),
-        (16, 4),
-        (12, 4),
-        (17, 5),
-        (11, 5),
-        (10, 6),
-        (18, 6),
-        (19, 6),
-        (9, 7),
-        (20, 8),
-        (8, 9),
-        (7, 10),
-        (21, 11),
-        (22, 13),
-        (6, 13),
-        (23, 14),
-        (24, 14),
-        (5, 15),
-        (25, 15),
-        (4, 16),
-        (3, 17),
-        (0, 17),
-        (1, 17),
-        (2, 17),
-        (26, 17),
-        (27, 18),
-        (28, 18),
-    ],
-    -14,
-);
-const HUFF_IID_DT0: (&[(u8, u8)], i32) = (
-    &[
-        (14, 1),
-        (13, 2),
-        (15, 3),
-        (12, 4),
-        (16, 5),
-        (11, 6),
-        (17, 7),
-        (10, 8),
-        (18, 9),
-        (9, 10),
-        (19, 11),
-        (8, 12),
-        (20, 13),
-        (21, 14),
-        (7, 15),
-        (22, 17),
-        (6, 17),
-        (23, 19),
-        (0, 19),
-        (1, 19),
-        (2, 19),
-        (3, 20),
-        (4, 20),
-        (5, 20),
-        (24, 20),
-        (25, 20),
-        (26, 20),
-        (27, 20),
-        (28, 20),
-    ],
-    -14,
-);
-const HUFF_ICC_DF: (&[(u8, u8)], i32) = (
-    &[
-        (7, 1),
-        (8, 2),
-        (6, 3),
-        (9, 4),
-        (5, 5),
-        (10, 6),
-        (4, 7),
-        (11, 8),
-        (12, 9),
-        (3, 10),
-        (13, 11),
-        (2, 12),
-        (14, 13),
-        (1, 14),
-        (0, 14),
-    ],
-    -7,
-);
-const HUFF_ICC_DT: (&[(u8, u8)], i32) = (
-    &[
-        (7, 1),
-        (8, 2),
-        (6, 3),
-        (9, 4),
-        (5, 5),
-        (10, 6),
-        (4, 7),
-        (11, 8),
-        (3, 9),
-        (12, 10),
-        (2, 11),
-        (13, 12),
-        (1, 13),
-        (0, 14),
-        (14, 14),
-    ],
-    -7,
-);
-const HUFF_IPD_DF: (&[(u8, u8)], i32) = (
-    &[
-        (1, 3),
-        (4, 4),
-        (5, 4),
-        (3, 4),
-        (6, 4),
-        (2, 4),
-        (7, 4),
-        (0, 1),
-    ],
-    0,
-);
-const HUFF_IPD_DT: (&[(u8, u8)], i32) = (
-    &[
-        (5, 4),
-        (4, 5),
-        (3, 5),
-        (2, 4),
-        (6, 4),
-        (1, 3),
-        (7, 3),
-        (0, 1),
-    ],
-    0,
-);
-const HUFF_OPD_DF: (&[(u8, u8)], i32) = (
-    &[
-        (7, 3),
-        (1, 3),
-        (3, 4),
-        (6, 4),
-        (2, 4),
-        (5, 5),
-        (4, 5),
-        (0, 1),
-    ],
-    0,
-);
-const HUFF_OPD_DT: (&[(u8, u8)], i32) = (
-    &[
-        (5, 4),
-        (2, 4),
-        (6, 4),
-        (4, 5),
-        (3, 5),
-        (1, 3),
-        (7, 3),
-        (0, 1),
-    ],
-    0,
-);
-
-struct PsBooks {
-    iid_df: [SbrBook; 2], // [iid_quant]
-    iid_dt: [SbrBook; 2],
-    icc_df: SbrBook,
-    icc_dt: SbrBook,
-    ipd_df: SbrBook,
-    ipd_dt: SbrBook,
-    opd_df: SbrBook,
-    opd_dt: SbrBook,
-}
-
-fn books() -> &'static PsBooks {
-    static B: OnceLock<PsBooks> = OnceLock::new();
-    return B.get_or_init(|| {
-        return PsBooks {
-            iid_df: [SbrBook::new(&HUFF_IID_DF0), SbrBook::new(&HUFF_IID_DF1)],
-            iid_dt: [SbrBook::new(&HUFF_IID_DT0), SbrBook::new(&HUFF_IID_DT1)],
-            icc_df: SbrBook::new(&HUFF_ICC_DF),
-            icc_dt: SbrBook::new(&HUFF_ICC_DT),
-            ipd_df: SbrBook::new(&HUFF_IPD_DF),
-            ipd_dt: SbrBook::new(&HUFF_IPD_DT),
-            opd_df: SbrBook::new(&HUFF_OPD_DF),
-            opd_dt: SbrBook::new(&HUFF_OPD_DT),
-        };
-    });
-}
-
-// ---------------------------------------------------------------------------
-// Derived tables.
-// ---------------------------------------------------------------------------
-
-struct PsTables {
-    pd_re_smooth: Vec<f32>,
-    pd_im_smooth: Vec<f32>,
-    ha: Vec<[[f32; 4]; 8]>,
-    hb: Vec<[[f32; 4]; 8]>,
-    f20_0_8: Vec<[Cpx; 8]>,
-    f34_0_12: Vec<[Cpx; 8]>,
-    f34_1_8: Vec<[Cpx; 8]>,
-    f34_2_4: Vec<[Cpx; 8]>,
-    q_fract_allpass: [Vec<[Cpx; 3]>; 2],
-    phi_fract: [Vec<Cpx>; 2],
-}
-
-fn filters_from_proto(
-    proto: &[f32; 7],
-    bands: usize,
-) -> Vec<[Cpx; 8]> {
-    return (0..bands)
-        .map(|q| {
-            let mut f = [[0f32; 2]; 8];
-            for (n, &p) in proto.iter().enumerate() {
-                let theta = 2.0 * PI * (q as f64 + 0.5) * (n as f64 - 6.0) / bands as f64;
-                f[n] = [
-                    (f64::from(p) * theta.cos()) as f32,
-                    (f64::from(p) * -theta.sin()) as f32,
-                ];
-            }
-            return f;
-        })
-        .collect();
-}
-
-fn tables() -> &'static PsTables {
-    static T: OnceLock<PsTables> = OnceLock::new();
-    return T.get_or_init(|| {
-        let r = std::f32::consts::FRAC_1_SQRT_2;
-        let ipdopd_sin = [0.0, r, 1.0, r, 0.0, -r, -1.0, -r];
-        let ipdopd_cos = [1.0, r, 0.0, -r, -1.0, -r, 0.0, r];
-        let mut pd_re_smooth = vec![0f32; 512];
-        let mut pd_im_smooth = vec![0f32; 512];
-        for pd0 in 0..8 {
-            for pd1 in 0..8 {
-                for pd2 in 0..8 {
-                    let re: f32 = 0.25 * ipdopd_cos[pd0] + 0.5 * ipdopd_cos[pd1] + ipdopd_cos[pd2];
-                    let im: f32 = 0.25 * ipdopd_sin[pd0] + 0.5 * ipdopd_sin[pd1] + ipdopd_sin[pd2];
-                    let mag = 1.0 / f64::from(im).hypot(f64::from(re));
-                    pd_re_smooth[pd0 * 64 + pd1 * 8 + pd2] = (f64::from(re) * mag) as f32;
-                    pd_im_smooth[pd0 * 64 + pd1 * 8 + pd2] = (f64::from(im) * mag) as f32;
-                }
-            }
-        }
-        let iid_par_dequant: [f32; 46] = [
-            0.056_234_132,
-            0.125_892_53,
-            0.199_526_24,
-            0.316_227_76,
-            0.446_683_6,
-            0.630_957_37,
-            0.794_328_2,
-            1.0,
-            1.258_925_4,
-            1.584_893_2,
-            2.238_721_1,
-            3.162_277_7,
-            5.011_872_3,
-            7.943_282,
-            17.782_795,
-            0.003_162_277_6,
-            0.005_623_413_2,
-            0.01,
-            0.017_782_794,
-            0.031_622_775,
-            0.056_234_132,
-            0.079_432_82,
-            0.112_201_85,
-            0.158_489_32,
-            0.223_872_11,
-            0.316_227_76,
-            0.398_107_17,
-            0.501_187_2,
-            0.630_957_37,
-            0.794_328_2,
-            1.0,
-            1.258_925_4,
-            1.584_893_2,
-            1.995_262_3,
-            2.511_886_4,
-            3.162_277_7,
-            4.466_836,
-            6.309_573_7,
-            8.912_509,
-            12.589_254,
-            17.782_795,
-            31.622_776,
-            56.234_13,
-            100.0,
-            177.827_94,
-            316.227_75,
-        ];
-        let icc_invq: [f32; 8] = [1.0, 0.937, 0.84118, 0.60092, 0.36764, 0.0, -0.589, -1.0];
-        let acos_icc_invq: [f32; 8] = [
-            0.0,
-            0.35685527,
-            0.57133466,
-            0.926_144_7,
-            1.1943263,
-            std::f32::consts::FRAC_PI_2,
-            2.200_617,
-            std::f32::consts::PI,
-        ];
-        let mut ha = vec![[[0f32; 4]; 8]; 46];
-        let mut hb = vec![[[0f32; 4]; 8]; 46];
-        for iid in 0..46 {
-            let c = iid_par_dequant[iid];
-            let c1 = std::f32::consts::SQRT_2 / (1.0 + c * c).sqrt();
-            let c2 = c * c1;
-            for icc in 0..8 {
-                // Mixing procedure R_A (ICC modes 0-2).
-                let alpha = 0.5f32 * acos_icc_invq[icc];
-                let beta = alpha * (c1 - c2) * std::f32::consts::FRAC_1_SQRT_2;
-                ha[iid][icc] = [
-                    c2 * (beta + alpha).cos(),
-                    c1 * (beta - alpha).cos(),
-                    c2 * (beta + alpha).sin(),
-                    c1 * (beta - alpha).sin(),
-                ];
-                // Mixing procedure R_B (ICC modes 3-5).
-                let rho = icc_invq[icc].max(0.05);
-                let mut alpha_b = 0.5f32 * (2.0 * c * rho).atan2(c * c - 1.0);
-                let mu_base = c + 1.0 / c;
-                let mu = (1.0 + (4.0 * rho * rho - 4.0) / (mu_base * mu_base)).sqrt();
-                let gamma = ((1.0 - mu) / (1.0 + mu)).sqrt().atan();
-                if alpha_b < 0.0 {
-                    alpha_b = (f64::from(alpha_b) + PI / 2.0) as f32;
-                }
-                let (ac, as_, gc, gs) = (
-                    f64::from(alpha_b.cos()),
-                    f64::from(alpha_b.sin()),
-                    f64::from(gamma.cos()),
-                    f64::from(gamma.sin()),
-                );
-                hb[iid][icc] = [
-                    (SQRT_2 * ac * gc) as f32,
-                    (SQRT_2 * as_ * gc) as f32,
-                    (-SQRT_2 * as_ * gs) as f32,
-                    (SQRT_2 * ac * gs) as f32,
-                ];
-            }
-        }
-        let f_center_20: [i8; 10] = [-3, -1, 1, 3, 5, 7, 10, 14, 18, 22];
-        let f_center_34: [i8; 32] = [
-            2, 6, 10, 14, 18, 22, 26, 30, 34, -10, -6, -2, 51, 57, 15, 21, 27, 33, 39, 45, 54, 66,
-            78, 42, 102, 66, 78, 90, 102, 114, 126, 90,
-        ];
-        let links: [f32; 3] = [0.43, 0.75, 0.347];
-        let gain = 0.39f32;
-        let mut q_fract_allpass = [Vec::new(), Vec::new()];
-        let mut phi_fract = [Vec::new(), Vec::new()];
-        for (is34, (n, base)) in [(30usize, 6.5f32), (50, 26.5)].into_iter().enumerate() {
-            for k in 0..n {
-                let f_center = if is34 == 0 {
-                    f_center_20.get(k).map(|&v| return f64::from(v) * 0.125)
-                } else {
-                    f_center_34.get(k).map(|&v| return f64::from(v) / 24.0)
-                }
-                .unwrap_or_else(|| return k as f64 - f64::from(base));
-                let mut q = [[0f32; 2]; 3];
-                for (m, &l) in links.iter().enumerate() {
-                    let theta = -PI * f64::from(l) * f_center;
-                    q[m] = [theta.cos() as f32, theta.sin() as f32];
-                }
-                q_fract_allpass[is34].push(q);
-                let theta = -PI * f64::from(gain) * f_center;
-                phi_fract[is34].push([theta.cos() as f32, theta.sin() as f32]);
-            }
-        }
-        return PsTables {
-            pd_re_smooth,
-            pd_im_smooth,
-            ha,
-            hb,
-            f20_0_8: filters_from_proto(
-                &[
-                    0.007_460_829_3,
-                    0.022_704_21,
-                    0.045_468_66,
-                    0.072_661_14,
-                    0.098_851_085,
-                    0.117_937_1,
-                    0.125,
-                ],
-                8,
-            ),
-            f34_0_12: filters_from_proto(
-                &[
-                    0.040_811_8,
-                    0.038_128_11,
-                    0.051_449_083,
-                    0.063_998_31,
-                    0.074_283_14,
-                    0.081_003_48,
-                    0.083_333_336,
-                ],
-                12,
-            ),
-            f34_1_8: filters_from_proto(
-                &[
-                    0.015_656_756,
-                    0.037_527_163,
-                    0.054_178_912,
-                    0.084_170_44,
-                    0.103_073_44,
-                    0.122_224_525,
-                    0.125,
-                ],
-                8,
-            ),
-            f34_2_4: filters_from_proto(
-                &[
-                    -0.059_082_113,
-                    -0.048_714_984,
-                    0.0,
-                    0.077_787_24,
-                    0.164_863_04,
-                    0.232_798_56,
-                    0.25,
-                ],
-                4,
-            ),
-            q_fract_allpass,
-            phi_fract,
-        };
-    });
-}
-
-/// Real 2-band split filter (center tap 0.5,
-/// odd taps only).
-const G1_Q2: [f32; 7] = [
-    0.0,
-    0.018_994_875,
-    0.0,
-    -0.072_931_394,
-    0.0,
-    0.305_966_32,
-    0.5,
-];
-
-// ---------------------------------------------------------------------------
-// State.
-// ---------------------------------------------------------------------------
-
+/// What:
+///     `PsState` is the per-stream Parametric Stereo state:
+///     the parsed header flags and parameter rows for the current frame,
+///     plus every history buffer the stages carry from frame to frame.
+///     `#[derive(Clone)]` asks the compiler to write the code that duplicates the struct and its vectors.
+/// Why:
+///     The decoder creates one state per stream when PS is signalled and feeds it one frame's
+///     parameters (`read_data`) and one frame's QMF grid (`apply`) at a time;
+///     keeping the state in one type lets `apply` borrow the buffer it reuses without
+///     reallocating two matrices per frame.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class PsState {
+///   start = false;
+///   iidPar = new Int8Array(MAX_ENV * MAX_PAR);
+///   // ... all fields below ...
+/// }
+/// ```
 #[derive(Clone)]
 pub struct PsState {
+    /// What:
+    ///     `start` becomes `true` once a PS header has been read (`read_data_inner` sets it) and
+    ///     `false` when a frame fails or omits one;
+    ///     `started()` returns it.
+    ///     `bool` has only two states,
+    ///     so its siblings `u8` and an enum with two variants would cost more bytes or code for no benefit.
+    /// Why:
+    ///     Until a header arrives the SBR caller copies the mono grid into the right channel instead of running PS,
+    ///     so the decoder must know whether PS has started.
     start: bool,
+    /// What:
+    ///     `enable_iid` records the header flag that says the frame carries IID values.
+    ///     `bool` is enough for a one-bit flag.
+    /// Why:
+    ///     When the flag is absent the reader must reset the IID rows to zero and the mixer
+    ///     must use the zero index rather than stale values from an earlier frame.
     enable_iid: bool,
+    /// What:
+    ///     `iid_quant` is 0 for the coarse IID quantization (values -7 to 7) and 1 for the fine
+    ///     quantization (-15 to 15),
+    ///     chosen by the mode being above 2.
+    ///     `usize` is used as an index into the two codebook slots and the table row offset;
+    ///     the siblings `u8` and `bool` would also hold it but `usize` avoids casts when indexing.
+    /// Why:
+    ///     Both the value limit and the row offset `7 + 23 * iid_quant` in the mixing table
+    ///     depend on which quantization the stream selected.
     iid_quant: usize,
+    /// What:
+    ///     `nr_iid_par` is the number of IID parameter bands for this stream's mode (10,
+    ///     20 or 34),
+    ///     copied from `NR_IIDICC_PAR[mode]`.
+    /// Why:
+    ///     The reader loops over exactly this many bands and the portion check at the frame end bounds by it.
     nr_iid_par: usize,
+    /// What:
+    ///     `nr_ipdopd_par` is the number of phase parameter bands for the stream's mode (5,
+    ///     11 or 17),
+    ///     copied from `NR_IPDOPD_PAR[mode]`.
+    /// Why:
+    ///     The phase extension reader uses it to read the matching number of IPD and OPD values.
     nr_ipdopd_par: usize,
+    /// What:
+    ///     `enable_icc` records the header flag that says the frame carries coherence values.
+    /// Why:
+    ///     Without it the ICC rows are cleared and the mixing table uses index 0 (coherent sides).
     enable_icc: bool,
+    /// What:
+    ///     `icc_mode` is the header's three-bit ICC mode (0 to 5);
+    ///     modes 0 to 2 select mixing procedure R_A (`tables.h.a`) and modes 3 to 5 select R_B
+    ///     (`tables.h.b`).
+    ///     `usize` indexes the six-entry band table and is compared with 3.
+    /// Why:
+    ///     The mode decides both the number of ICC bands and which matrix family the mixer reads.
     icc_mode: usize,
+    /// What:
+    ///     `nr_icc_par` is the number of ICC bands for the chosen mode (10,
+    ///     20 or 34),
+    ///     read from `NR_IIDICC_PAR[icc_mode]`.
+    /// Why:
+    ///     The ICC reader uses it to know how many deltas to decode per envelope.
     nr_icc_par: usize,
+    /// What:
+    ///     `enable_ext` records the header flag that says extension payloads (phase data) follow the main parameters.
+    /// Why:
+    ///     Only then does the reader parse extension blocks and possibly enable IPD/OPD.
     enable_ext: bool,
+    /// What:
+    ///     `num_env_old` remembers the previous frame's envelope count.
+    ///     `usize` is an array length and loop bound;
+    ///     `u8` could hold 0 to 4 but would be cast
+    ///     for indexing.
+    /// Why:
+    ///     The first envelope of a delta-coded frame predicts from the previous frame's last envelope,
+    ///     and stereo processing copies the previous last matrix into envelope slot 0.
     num_env_old: usize,
+    /// What:
+    ///     `num_env` is the current frame's envelope count after a repeated final envelope may
+    ///     have been appended (so it can be one more than the coded count).
+    /// Why:
+    ///     Every per-envelope loop runs over this count and the repeated envelope is stored at
+    ///     index `num_env` before it is incremented.
     num_env: usize,
+    /// What:
+    ///     `enable_ipdopd` is true when the extension payload carried phase parameters and the current frame has them.
+    /// Why:
+    ///     The mixer rotates the decorrelated component by the smoothed phase only when this flag is set,
+    ///     and otherwise uses the phase-free matrix path.
     enable_ipdopd: bool,
+    /// What:
+    ///     `border_position` holds the envelope borders in QMF slots:
+    ///     index 0 is the start-of-frame
+    ///     sentinel -1 and index `e` (1 to `num_env`) is the end border of envelope `e - 1`.
+    ///     It is an array of 6 `i32` because `MAX_ENV + 1` borders fit and `i32` is signed to hold -1;
+    ///     its siblings `u32` and `usize` cannot represent the sentinel.
+    /// Why:
+    ///     The stereo mixer converts each `(border_position[e], border_position[e + 1])` pair
+    ///     into a slot range and interpolates the matrix over that range.
     border_position: [i32; MAX_ENV + 1],
+    /// What:
+    ///     `iid_par` stores the decoded IID values as `i8` for each envelope (first index) and
+    ///     parameter band (second index);
+    ///     the array is `MAX_ENV` rows of `MAX_PAR` signed bytes because the reference stores
+    ///     these quantized deltas in signed 8-bit cells and their range is about -15 to 15.
+    ///     Siblings `u8` cannot hold negative deltas and `i16` would waste memory.
+    /// Why:
+    ///     The mixer indexes the mixing table with `iid_par[e][b]` plus the quantization offset.
     iid_par: [[i8; MAX_PAR]; MAX_ENV],
+    /// What:
+    ///     `icc_par` stores the decoded ICC indices (0 to 7) per envelope and parameter band as `i8`,
+    ///     the same storage width as the other parameter rows.
+    /// Why:
+    ///     The mixing table's second index is this coherence index.
     icc_par: [[i8; MAX_PAR]; MAX_ENV],
+    /// What:
+    ///     `ipd_par` stores the decoded inter-channel phase difference indices (0 to 7,
+    ///     modulo 8) per envelope and phase band as `i8`.
+    /// Why:
+    ///     When phase is enabled,
+    ///     stereo processing reads it to build the smoothed phase index together with the previous value history.
     ipd_par: [[i8; MAX_PAR]; MAX_ENV],
+    /// What:
+    ///     `opd_par` stores the decoded overall phase difference indices (0 to 7) per envelope
+    ///     and phase band as `i8`.
+    /// Why:
+    ///     It is the second angle the phase rotation combines with IPD.
     opd_par: [[i8; MAX_PAR]; MAX_ENV],
+    /// What:
+    ///     `is34bands` is true when the current frame's IID or ICC mode uses 34 bands;
+    ///     `bool` holds the two modes.
+    /// Why:
+    ///     `apply` reads it to pick 20-band or 34-band tables and to decide whether the
+    ///     decorrelator and mixer must reset when the mode changes.
     is34bands: bool,
+    /// What:
+    ///     `is34bands_old` is the previous frame's `is34bands` value.
+    /// Why:
+    ///     Decorrelation clears its history and stereo processing converts the mixing matrices
+    ///     when the band mode toggles between frames;
+    ///     comparing current with old detects that.
     is34bands_old: bool,
-    /// QMF slots per frame:
-    /// 32,
-    /// or 30 for 960-sample frames.
+    /// What:
+    ///     `slots` is the number of QMF time slots in this stream's frame:
+    ///     32 for a 1024-sample core frame,
+    ///     30 for 960 samples;
+    ///     `usize` is the loop bound and slice index type.
+    ///     Its siblings `u8` and `u16` could hold the value,
+    ///     but counts used as slice bounds stay `usize` to avoid casts.
+    /// Why:
+    ///     `read_data` sets it from the SBR caller and every stage loops `0..slots`;
+    ///     the persistent buffers' tail beyond this count is re-zeroed in `apply`.
     slots: usize,
-    // processing state
+    /// What:
+    ///     `in_buf` is the hybrid analysis history:
+    ///     five low QMF bands,
+    ///     each a vector of `44` complex slots (`QMF_SLOTS` 32 plus 12 context slots for the 13-tap filter).
+    ///     `Vec<[Cpx; 44]>` is used instead of a fixed array because the number of bands is the
+    ///     constant five and the vector keeps the same heap-allocated buffer across frames;
+    ///     its siblings `[[Cpx; 44]; 5]` and `&[[Cpx; 44]]` differ in ownership.
+    /// Why:
+    ///     The 13-tap hybrid filter reads 6 past and 6 lookahead slots around each output slot,
+    ///     so each low band needs its sliding history stored between frames.
     in_buf: Vec<[Cpx; 44]>,
+    /// What:
+    ///     `delay` is the decorrelator's per-hybrid-row input history:
+    ///     one vector of `QMF_SLOTS + MAX_DELAY` (46) complex slots for each of the 91 possible rows.
+    /// Why:
+    ///     The all-pass chain and the fixed delays read the mono input up to 14 slots back,
+    ///     so every row keeps a frame plus that delay of its own input.
     delay: Vec<[Cpx; QMF_SLOTS + MAX_DELAY]>,
+    /// What:
+    ///     `ap_delay` is the all-pass chain's own history:
+    ///     50 rows (the largest `NR_ALLPASS_BANDS`),
+    ///     each with 3 links and `QMF_SLOTS + MAX_AP_DELAY` (37) slots.
+    /// Why:
+    ///     Each all-pass link is a recursive filter whose output feeds the next link and is
+    ///     retained for the next frame,
+    ///     so every link has a delay line of its own.
     ap_delay: Vec<[[Cpx; QMF_SLOTS + MAX_AP_DELAY]; AP_LINKS]>,
-    /// The hybrid-domain left/right matrices,
-    /// kept across frames (see `apply`).
+    /// What:
+    ///     `lbuf` is the persistent left/working hybrid matrix:
+    ///     91 rows of 32 complex slots
+    ///     (transposed from the QMF grid's slot-major layout).
+    ///     `Vec<[Cpx; 32]>` keeps the allocation across frames and lets `apply` take it out
+    ///     with `std::mem::take` while it calls methods needing `&mut self`.
+    /// Why:
+    ///     Hybrid analysis writes it,
+    ///     decorrelation reads it,
+    ///     stereo processing rewrites it in place as the left channel,
+    ///     and hybrid synthesis reads it back out.
     lbuf: Vec<[Cpx; 32]>,
+    /// What:
+    ///     `rbuf` is the matching right matrix for the hybrid rows;
+    ///     after decorrelation it holds
+    ///     the diffuse side signal and after stereo processing the right channel's hybrid rows.
+    /// Why:
+    ///     It has the same shape and lifetime as `lbuf`,
+    ///     and keeping both out of `self` during
+    ///     `apply` lets the decorrelation and mixing methods borrow `self` mutably.
     rbuf: Vec<[Cpx; 32]>,
-    /// Decorrelation's per-parameter-band transient gains (see `decorrelation`).
+    /// What:
+    ///     `gain` is the decorrelator's transient ducking gain per parameter band (34 rows) and slot (32 slots),
+    ///     kept in a vector so `std::mem::take` can move it to a stack-owned
+    ///     local during decorrelation and return it without a per-frame allocation.
+    /// Why:
+    ///     Each row multiplies its output by `gain[band][slot]`;
+    ///     keeping the buffer persistent avoids zeroing and allocating it every frame.
     gain: Vec<[f32; 32]>,
+    /// What:
+    ///     `peak_decay_nrg` is one running peak energy value per parameter band (34 `f32`s),
+    ///     decayed each slot by 0.7659283 and raised to the current power.
+    ///     `f32` matches the signal samples' precision;
+    ///     its siblings `f64` would double state memory and change rounding.
+    /// Why:
+    ///     The transient detector compares the current smoothed power with a decaying peak to
+    ///     decide when to lower the side gain.
     peak_decay_nrg: [f32; 34],
+    /// What:
+    ///     `power_smooth` is the smoothed signal power per band,
+    ///     a running average updated with weight 0.25 each slot.
+    /// Why:
+    ///     The transient gain is `power_smooth / (1.5 * peak_decay_diff_smooth)` when that ratio is below 1,
+    ///     so the smoothed power is the numerator.
     power_smooth: [f32; 34],
+    /// What:
+    ///     `peak_decay_diff_smooth` is the smoothed difference between the decaying peak and the current power,
+    ///     the measure of a transient.
+    /// Why:
+    ///     After a loud band drops in level,
+    ///     the decaying peak stays above the current power,
+    ///     so this positive difference lowers the gain on the decorrelated side.
     peak_decay_diff_smooth: [f32; 34],
-    /// H11,
-    /// H12,
-    /// H21,
-    /// H22 as [h][re/im][env][band].
+    /// What:
+    ///     `h` holds the four mixing coefficients H11,
+    ///     H12,
+    ///     H21 and H22 (first index 0 to 3) as separate real (second index 0) and imaginary (index 1) parts,
+    ///     for each envelope position 0 to `MAX_ENV` (third index) and parameter band (fourth index),
+    ///     stored as `f32`.
+    ///     The outer four entries sit in `[[[[f32; MAX_PAR]; MAX_ENV + 1]; 2]; 4]` because the
+    ///     mixer wants to read a 4-element coefficient vector per envelope and band.
+    /// Why:
+    ///     Matrix coefficients change per envelope and are interpolated linearly slot by slot;
+    ///     keeping the previous envelope's matrix at index 0 lets a new frame continue from the
+    ///     last matrix of the previous frame instead of jumping.
     h: [[[[f32; MAX_PAR]; MAX_ENV + 1]; 2]; 4],
+    /// What:
+    ///     `opd_hist` is the last 3-value-smoothed OPD index per parameter band (34 `i8`s);
+    ///     its siblings `u8` and `i16` differ in signedness or width,
+    ///     and the low six bits of the combined index are stored here as a signed byte because the next frame
+    ///     multiplies it by 8.
+    /// Why:
+    ///     Phase smoothing combines the previous two angle indices with the current one;
+    ///     retaining the last combined index per band makes the next smoothed index.
     opd_hist: [i8; MAX_PAR],
+    /// What:
+    ///     `ipd_hist` is the matching last smoothed IPD index per parameter band,
+    ///     stored as `i8` for the same reason as `opd_hist`.
+    /// Why:
+    ///     The IPD angle is smoothed over three values the same way OPD is.
     ipd_hist: [i8; MAX_PAR],
 }
 
+/// What:
+///     This `impl PsState` block adds the frame entry point `apply` to the state.
+///     `apply` turns the mono QMF grid `l` (the SBR result,
+///     38 slots by 64 bands) and the caller's second grid `r` into a stereo pair by running hybrid analysis,
+///     decorrelation,
+///     stereo processing and hybrid synthesis in that order.
+/// Why:
+///     The SBR decoder calls exactly one PS method per frame after the high band has been reconstructed;
+///     keeping the whole stage order visible in one place makes the data flow
+///     obvious and matches the standard's processing chain.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // methods of PsState
+/// apply(l: Cpx[][], r: Cpx[][], top: number): void;
+/// ```
 impl PsState {
-    pub(crate) fn new() -> Self {
-        return Self {
-            start: false,
-            enable_iid: false,
-            iid_quant: 0,
-            nr_iid_par: 0,
-            nr_ipdopd_par: 0,
-            enable_icc: false,
-            icc_mode: 0,
-            nr_icc_par: 0,
-            enable_ext: false,
-            num_env_old: 0,
-            num_env: 0,
-            enable_ipdopd: false,
-            border_position: [0; MAX_ENV + 1],
-            iid_par: [[0; MAX_PAR]; MAX_ENV],
-            icc_par: [[0; MAX_PAR]; MAX_ENV],
-            ipd_par: [[0; MAX_PAR]; MAX_ENV],
-            opd_par: [[0; MAX_PAR]; MAX_ENV],
-            is34bands: false,
-            is34bands_old: false,
-            slots: QMF_SLOTS,
-            in_buf: vec![[[0.0; 2]; 44]; 5],
-            delay: vec![[[0.0; 2]; QMF_SLOTS + MAX_DELAY]; MAX_SSB],
-            ap_delay: vec![[[[0.0; 2]; QMF_SLOTS + MAX_AP_DELAY]; AP_LINKS]; 50],
-            lbuf: vec![[[0.0; 2]; 32]; MAX_SSB],
-            rbuf: vec![[[0.0; 2]; 32]; MAX_SSB],
-            gain: vec![[0.0; 32]; 34],
-            peak_decay_nrg: [0.0; 34],
-            power_smooth: [0.0; 34],
-            peak_decay_diff_smooth: [0.0; 34],
-            h: [[[[0.0; MAX_PAR]; MAX_ENV + 1]; 2]; 4],
-            opd_hist: [0; MAX_PAR],
-            ipd_hist: [0; MAX_PAR],
-        };
-    }
-
-    pub(crate) fn started(&self) -> bool {
-        return self.start;
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Bitstream (§8.4.2 ps_data).
-// ---------------------------------------------------------------------------
-
-#[derive(Clone, Copy)]
-enum Par {
-    Iid,
-    Icc,
-    Ipd,
-    Opd,
-}
-
-impl PsState {
-    fn par(
-        &mut self,
-        p: Par,
-    ) -> &mut [[i8; MAX_PAR]; MAX_ENV] {
-        match p {
-            Par::Iid => return &mut self.iid_par,
-            Par::Icc => return &mut self.icc_par,
-            Par::Ipd => return &mut self.ipd_par,
-            Par::Opd => return &mut self.opd_par,
-        }
-    }
-
-    /// Delta-decode one envelope of a parameter;
-    /// Ok(false) on an illegal value.
-    #[warn(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        clippy::cast_possible_wrap
-    )]
-    fn read_par(
-        &mut self,
-        r: &mut BitReader,
-        p: Par,
-        book: &SbrBook,
-        e: usize,
-        dt: bool,
-    ) -> Result<bool> {
-        let (num, mask) = match p {
-            Par::Iid => (self.nr_iid_par, 0),
-            Par::Icc => (self.nr_icc_par, 0),
-            Par::Ipd | Par::Opd => (self.nr_ipdopd_par, 7),
-        };
-        let limit = 7 + 8 * sx32(self.iid_quant);
-        let e_prev = if e > 0 {
-            e - 1
-        } else {
-            self.num_env_old.saturating_sub(1)
-        };
-        let mut acc = 0i32;
-        for b in 0..num {
-            let delta = book.decode(r)?;
-            let mut val = if dt {
-                i32::from(self.par(p)[e_prev][b]) + delta
-            } else {
-                acc + delta
-            };
-            if mask != 0 {
-                val &= mask;
-            }
-            acc = val;
-            let bad = match p {
-                Par::Iid => val.abs() > limit,
-                Par::Icc => !(0..=7).contains(&val),
-                _ => false,
-            };
-            // The stored value is an int8 in the reference decoder, so an
-            // out-of-range value wraps exactly as it does there.
-            #[allow(
-                clippy::cast_possible_truncation,
-                reason = "matches the reference decoder's int8 storage"
-            )]
-            let stored = val as i8;
-            self.par(p)[e][b] = stored;
-            if bad {
-                return Ok(false);
-            }
-        }
-        return Ok(true);
-    }
-
-    #[warn(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        clippy::cast_possible_wrap
-    )]
-    fn read_extension(
-        &mut self,
-        r: &mut BitReader,
-        id: u32,
-    ) -> Result<usize> {
-        if id != 0 {
-            return Ok(0);
-        }
-        let start = r.position();
-        let bk = books();
-        self.enable_ipdopd = r.read_bool()?;
-        if self.enable_ipdopd {
-            for e in 0..self.num_env {
-                let dt = r.read_bool()?;
-                self.read_par(r, Par::Ipd, if dt { &bk.ipd_dt } else { &bk.ipd_df }, e, dt)?;
-                let dt_opd = r.read_bool()?;
-                self.read_par(
-                    r,
-                    Par::Opd,
-                    if dt_opd { &bk.opd_dt } else { &bk.opd_df },
-                    e,
-                    dt_opd,
-                )?;
-            }
-        }
-        r.skip(1)?; // reserved_ps
-        return Ok(r.position() - start);
-    }
-
-    /// Parse `ps_data()` within `bits_left` bits;
-    /// returns the bits consumed
-    /// (all of `bits_left` on error,
-    /// which also disables PS until the next header).
-    #[warn(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        clippy::cast_possible_wrap
-    )]
-    pub(crate) fn read_data(
-        &mut self,
-        r: &mut BitReader,
-        bits_left: usize,
-        slots: usize,
-    ) -> usize {
-        self.slots = slots;
-        let start = r.position();
-        match self.read_data_inner(r) {
-            Ok(true) if r.position() - start <= bits_left => return r.position() - start,
-            _ => {
-                self.start = false;
-                self.iid_par = [[0; MAX_PAR]; MAX_ENV];
-                self.icc_par = [[0; MAX_PAR]; MAX_ENV];
-                self.ipd_par = [[0; MAX_PAR]; MAX_ENV];
-                self.opd_par = [[0; MAX_PAR]; MAX_ENV];
-                r.set_position(start + bits_left);
-                return bits_left;
-            }
-        }
-    }
-
-    #[warn(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        clippy::cast_possible_wrap
-    )]
-    fn read_data_inner(
-        &mut self,
-        r: &mut BitReader,
-    ) -> Result<bool> {
-        let bk = books();
-        let header = r.read_bool()?;
-        if header {
-            self.enable_iid = r.read_bool()?;
-            if self.enable_iid {
-                let mode = r.read_bits(3)? as usize;
-                if mode > 5 {
-                    return Ok(false);
-                }
-                self.nr_iid_par = NR_IIDICC_PAR[mode];
-                self.iid_quant = usize::from(mode > 2);
-                self.nr_ipdopd_par = NR_IPDOPD_PAR[mode];
-            }
-            self.enable_icc = r.read_bool()?;
-            if self.enable_icc {
-                self.icc_mode = r.read_bits(3)? as usize;
-                if self.icc_mode > 5 {
-                    return Ok(false);
-                }
-                self.nr_icc_par = NR_IIDICC_PAR[self.icc_mode];
-            }
-            self.enable_ext = r.read_bool()?;
-        }
-        let frame_class = r.read_bool()?;
-        self.num_env_old = self.num_env;
-        self.num_env = NUM_ENV_TAB[usize::from(frame_class)][r.read_bits(2)? as usize];
-        self.border_position[0] = -1;
-        if frame_class {
-            for e in 1..=self.num_env {
-                self.border_position[e] = r.read_i32(5)?;
-                if self.border_position[e] < self.border_position[e - 1] {
-                    return Ok(false);
-                }
-            }
-        } else {
-            let log2 = [0, 0, 1, 1, 2][self.num_env];
-            for e in 1..=self.num_env {
-                self.border_position[e] = sx32((e * self.slots) >> log2) - 1;
-            }
-        }
-        if self.enable_iid {
-            for e in 0..self.num_env {
-                let dt = r.read_bool()?;
-                let q = self.iid_quant;
-                let book = if dt { &bk.iid_dt[q] } else { &bk.iid_df[q] };
-                if !self.read_par(r, Par::Iid, book, e, dt)? {
-                    return Ok(false);
-                }
-            }
-        } else {
-            self.iid_par = [[0; MAX_PAR]; MAX_ENV];
-        }
-        if self.enable_icc {
-            for e in 0..self.num_env {
-                let dt = r.read_bool()?;
-                let book = if dt { &bk.icc_dt } else { &bk.icc_df };
-                if !self.read_par(r, Par::Icc, book, e, dt)? {
-                    return Ok(false);
-                }
-            }
-        } else {
-            self.icc_par = [[0; MAX_PAR]; MAX_ENV];
-        }
-        if self.enable_ext {
-            let mut cnt = i64::from(r.read_bits(4)?);
-            if cnt == 15 {
-                cnt += i64::from(r.read_bits(8)?);
-            }
-            cnt *= 8;
-            while cnt > 7 {
-                let id = r.read_bits(2)?;
-                cnt -= 2 + sx64(self.read_extension(r, id)?);
-            }
-            if cnt < 0 {
-                return Ok(false);
-            }
-            r.skip(ux(cnt))?;
-        }
-
-        // A last border before the frame end gets a repeated envelope.
-        let n = self.num_env;
-        if n == 0 || self.border_position[n] < sx32(self.slots) - 1 {
-            let source = if n > 0 {
-                sx64(n) - 1
-            } else {
-                sx64(self.num_env_old) - 1
-            };
-            if source >= 0 && ux(source) != n {
-                let s = ux(source);
-                if self.enable_iid {
-                    self.iid_par[n] = self.iid_par[s];
-                }
-                if self.enable_icc {
-                    self.icc_par[n] = self.icc_par[s];
-                }
-                if self.enable_ipdopd {
-                    self.ipd_par[n] = self.ipd_par[s];
-                    self.opd_par[n] = self.opd_par[s];
-                }
-            }
-            let limit = 7 + 8 * sx32(self.iid_quant);
-            if self.enable_iid
-                && self.iid_par[n][..self.nr_iid_par]
-                    .iter()
-                    .any(|&v| return i32::from(v).abs() > limit)
-            {
-                return Ok(false);
-            }
-            // (The reference bounds this check by the IID band count.)
-            if self.enable_icc
-                && self.icc_par[n][..self.nr_iid_par]
-                    .iter()
-                    .any(|&v| return !(0..=7).contains(&v))
-            {
-                return Ok(false);
-            }
-            self.num_env += 1;
-            self.border_position[self.num_env] = sx32(self.slots) - 1;
-        }
-
-        self.is34bands_old = self.is34bands;
-        if self.enable_iid || self.enable_icc {
-            self.is34bands = (self.enable_iid && self.nr_iid_par == 34)
-                || (self.enable_icc && self.nr_icc_par == 34);
-        }
-        if !self.enable_ipdopd {
-            self.ipd_par = [[0; MAX_PAR]; MAX_ENV];
-            self.opd_par = [[0; MAX_PAR]; MAX_ENV];
-        }
-        if header {
-            self.start = true;
-        }
-        return Ok(true);
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Hybrid filterbank (§8.6.4.3).
-// ---------------------------------------------------------------------------
-
-/// One complex hybrid filter output for a 13-tap window `x` (symmetric indexing).
-#[inline]
-fn hybrid_filter(
-    x: &[Cpx],
-    filter: &[Cpx; 8],
-) -> Cpx {
-    let mut re = filter[6][0] * x[6][0];
-    let mut im = filter[6][0] * x[6][1];
-    for j in 0..6 {
-        let inre0 = x[j][0] + x[12 - j][0];
-        let inre1 = x[j][1] - x[12 - j][1];
-        let inim0 = x[j][1] + x[12 - j][1];
-        let inim1 = x[j][0] - x[12 - j][0];
-        re += filter[j][0] * inre0 - filter[j][1] * inre1;
-        im += filter[j][0] * inim0 + filter[j][1] * inim1;
-    }
-    return [re, im];
-}
-
-impl PsState {
-    fn hybrid_analysis(
-        &mut self,
-        out: &mut [[Cpx; 32]],
-        l: &[[Cpx; 64]],
-        is34: bool,
-    ) {
-        let t = tables();
-        let len = self.slots;
-        for i in 0..5 {
-            for (j, slot) in l.iter().enumerate().take(len + 6) {
-                self.in_buf[i][j + 6] = slot[i];
-            }
-        }
-        if is34 {
-            for (band, (filter, base)) in [
-                (&t.f34_0_12, 0usize),
-                (&t.f34_1_8, 12),
-                (&t.f34_2_4, 20),
-                (&t.f34_2_4, 24),
-                (&t.f34_2_4, 28),
-            ]
-            .into_iter()
-            .enumerate()
-            {
-                for n in 0..len {
-                    let x = &self.in_buf[band][n..n + 13];
-                    for (q, f) in filter.iter().enumerate() {
-                        out[base + q][n] = hybrid_filter(x, f);
-                    }
-                }
-            }
-            for (i, row) in out.iter_mut().enumerate().take(91).skip(32) {
-                for n in 0..len {
-                    row[n] = l[n][i - 27];
-                }
-            }
-        } else {
-            for n in 0..len {
-                let x = &self.in_buf[0][n..n + 13];
-                let mut tmp = [[0f32; 2]; 8];
-                for (q, f) in t.f20_0_8.iter().enumerate() {
-                    tmp[q] = hybrid_filter(x, f);
-                }
-                out[0][n] = tmp[6];
-                out[1][n] = tmp[7];
-                out[2][n] = tmp[0];
-                out[3][n] = tmp[1];
-                out[4][n] = [tmp[2][0] + tmp[5][0], tmp[2][1] + tmp[5][1]];
-                out[5][n] = [tmp[3][0] + tmp[4][0], tmp[3][1] + tmp[4][1]];
-            }
-            for (band, base, reverse) in [(1usize, 6usize, true), (2, 8, false)] {
-                for n in 0..len {
-                    let x = &self.in_buf[band][n..n + 13];
-                    let re_in = G1_Q2[6] * x[6][0];
-                    let im_in = G1_Q2[6] * x[6][1];
-                    let (mut re_op, mut im_op) = (0f32, 0f32);
-                    for j in (0..6).step_by(2) {
-                        re_op += G1_Q2[j + 1] * (x[j + 1][0] + x[12 - j - 1][0]);
-                        im_op += G1_Q2[j + 1] * (x[j + 1][1] + x[12 - j - 1][1]);
-                    }
-                    let (a, b) = if reverse {
-                        (base + 1, base)
-                    } else {
-                        (base, base + 1)
-                    };
-                    out[a][n] = [re_in + re_op, im_in + im_op];
-                    out[b][n] = [re_in - re_op, im_in - im_op];
-                }
-            }
-            for (i, row) in out.iter_mut().enumerate().take(71).skip(10) {
-                for n in 0..len {
-                    row[n] = l[n][i - 7];
-                }
-            }
-        }
-        for row in &mut self.in_buf {
-            row.copy_within(len..len + 6, 0);
-        }
-    }
-}
-
-fn hybrid_synthesis(
-    out: &mut [[Cpx; 64]],
-    inp: &[[Cpx; 32]],
-    is34: bool,
-    len: usize,
-) {
-    let add = |a: Cpx, b: Cpx| return [a[0] + b[0], a[1] + b[1]];
-    for n in 0..len {
-        let o = &mut out[n];
-        if is34 {
-            let sum = |range: std::ops::Range<usize>| {
-                let mut s = [0f32; 2];
-                for i in range {
-                    s = add(s, inp[i][n]);
-                }
-                return s;
-            };
-            o[0] = sum(0..12);
-            o[1] = sum(12..20);
-            o[2] = sum(20..24);
-            o[3] = sum(24..28);
-            o[4] = sum(28..32);
-            for i in 5..64 {
-                o[i] = inp[i + 27][n];
-            }
-        } else {
-            let mut s = inp[0][n];
-            for slot in inp.iter().take(6).skip(1) {
-                s = add(s, slot[n]);
-            }
-            o[0] = s;
-            o[1] = add(inp[6][n], inp[7][n]);
-            o[2] = add(inp[8][n], inp[9][n]);
-            for i in 3..64 {
-                o[i] = inp[i + 7][n];
-            }
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Decorrelation (§8.6.4.5).
-// ---------------------------------------------------------------------------
-
-impl PsState {
-    fn decorrelation(
-        &mut self,
-        out: &mut [[Cpx; 32]],
-        s: &[[Cpx; 32]],
-        is34: bool,
-    ) {
-        const TRANSIENT_IMPACT: f32 = 1.5;
-        const A_SMOOTH: f32 = 0.25;
-        const PEAK_DECAY: f32 = 0.765_928_3;
-        const AP_A: [f32; 3] = [0.651_439, 0.564_718_1, 0.489_541_66];
-        let t = tables();
-        let len = self.slots;
-        let i34 = usize::from(is34);
-        let k_to_i: &[u8] = if is34 { &K_TO_I_34 } else { &K_TO_I_20 };
-        if is34 != self.is34bands_old {
-            self.peak_decay_nrg = [0.0; 34];
-            self.power_smooth = [0.0; 34];
-            self.peak_decay_diff_smooth = [0.0; 34];
-            self.delay
-                .iter_mut()
-                .for_each(|d| *d = [[0.0; 2]; QMF_SLOTS + MAX_DELAY]);
-            self.ap_delay
-                .iter_mut()
-                .for_each(|d| *d = [[[0.0; 2]; QMF_SLOTS + MAX_AP_DELAY]; AP_LINKS]);
-        }
-        let mut power = [[0f32; 32]; 34];
-        for k in 0..NR_BANDS[i34] {
-            let p = &mut power[k_to_i[k] as usize];
-            for n in 0..len {
-                p[n] += s[k][n][0] * s[k][n][0] + s[k][n][1] * s[k][n][1];
-            }
-        }
-        // Persistent, not a zeroed stack array per call: every cell read below
-        // (rows < NR_PAR_BANDS, slots < len) is written first.
-        let mut gain = std::mem::take(&mut self.gain);
-        for i in 0..NR_PAR_BANDS[i34] {
-            for n in 0..len {
-                let decayed = PEAK_DECAY * self.peak_decay_nrg[i];
-                self.peak_decay_nrg[i] = decayed.max(power[i][n]);
-                self.power_smooth[i] += A_SMOOTH * (power[i][n] - self.power_smooth[i]);
-                self.peak_decay_diff_smooth[i] += A_SMOOTH
-                    * (self.peak_decay_nrg[i] - power[i][n] - self.peak_decay_diff_smooth[i]);
-                let denom = TRANSIENT_IMPACT * self.peak_decay_diff_smooth[i];
-                gain[i][n] = if denom > self.power_smooth[i] {
-                    self.power_smooth[i] / denom
-                } else {
-                    1.0
-                };
-            }
-        }
-        for k in 0..NR_BANDS[i34] {
-            let d = &mut self.delay[k];
-            d.copy_within(len..len + MAX_DELAY, 0);
-            d[MAX_DELAY..MAX_DELAY + len].copy_from_slice(&s[k][..len]);
-        }
-        for k in 0..NR_ALLPASS_BANDS[i34] {
-            let g = &gain[k_to_i[k] as usize];
-            let slope = (1.0f32 - 0.05 * (k as i32 - DECAY_CUTOFF[i34]) as f32).clamp(0.0, 1.0);
-            let ap = &mut self.ap_delay[k];
-            for link in ap.iter_mut() {
-                link.copy_within(len..len + MAX_AP_DELAY, 0);
-            }
-            let ag = [AP_A[0] * slope, AP_A[1] * slope, AP_A[2] * slope];
-            let phi = t.phi_fract[i34][k];
-            let q = &t.q_fract_allpass[i34][k];
-            let dl = &self.delay[k];
-            for n in 0..len {
-                let x = dl[MAX_DELAY - 2 + n];
-                let mut in_re = x[0] * phi[0] - x[1] * phi[1];
-                let mut in_im = x[0] * phi[1] + x[1] * phi[0];
-                for m in 0..AP_LINKS {
-                    let a_re = ag[m] * in_re;
-                    let a_im = ag[m] * in_im;
-                    let link = ap[m][n + 2 - m];
-                    let (apd_re, apd_im) = (in_re, in_im);
-                    in_re = link[0] * q[m][0] - link[1] * q[m][1];
-                    in_re -= a_re;
-                    in_im = link[0] * q[m][1] + link[1] * q[m][0];
-                    in_im -= a_im;
-                    ap[m][n + 5] = [apd_re + ag[m] * in_re, apd_im + ag[m] * in_im];
-                }
-                out[k][n] = [g[n] * in_re, g[n] * in_im];
-            }
-        }
-        for k in NR_ALLPASS_BANDS[i34]..NR_BANDS[i34] {
-            let g = &gain[k_to_i[k] as usize];
-            // Fixed delay: 14 slots below the short-delay band, 1 above it.
-            let lag = if k < SHORT_DELAY_BAND[i34] { 14 } else { 1 };
-            for n in 0..len {
-                let x = self.delay[k][MAX_DELAY - lag + n];
-                out[k][n] = [x[0] * g[n], x[1] * g[n]];
-            }
-        }
-        self.gain = gain;
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Parameter mapping (Tables 8.46/8.47) and stereo processing (§8.6.4.6).
-// ---------------------------------------------------------------------------
-
-fn map_idx_10_to_20(
-    out: &mut [i8; MAX_PAR],
-    par: &[i8; MAX_PAR],
-    full: bool,
-) {
-    let top = if full {
-        9
-    } else {
-        out[10] = 0;
-        4
-    };
-    for b in (0..=top).rev() {
-        out[2 * b] = par[b];
-        out[2 * b + 1] = par[b];
-    }
-}
-
-fn map_idx_34_to_20(
-    out: &mut [i8; MAX_PAR],
-    p: &[i8; MAX_PAR],
-    full: bool,
-) {
-    let idx = p.map(i32::from);
-    let o = |v: i32| return v as i8;
-    out[0] = o((2 * idx[0] + idx[1]) / 3);
-    out[1] = o((idx[1] + 2 * idx[2]) / 3);
-    out[2] = o((2 * idx[3] + idx[4]) / 3);
-    out[3] = o((idx[4] + 2 * idx[5]) / 3);
-    out[4] = o((idx[6] + idx[7]) / 2);
-    out[5] = o((idx[8] + idx[9]) / 2);
-    out[6] = o(idx[10]);
-    out[7] = o(idx[11]);
-    out[8] = o((idx[12] + idx[13]) / 2);
-    out[9] = o((idx[14] + idx[15]) / 2);
-    out[10] = o(idx[16]);
-    if full {
-        out[11] = o(idx[17]);
-        out[12] = o(idx[18]);
-        out[13] = o(idx[19]);
-        out[14] = o((idx[20] + idx[21]) / 2);
-        out[15] = o((idx[22] + idx[23]) / 2);
-        out[16] = o((idx[24] + idx[25]) / 2);
-        out[17] = o((idx[26] + idx[27]) / 2);
-        out[18] = o((idx[28] + idx[29] + idx[30] + idx[31]) / 4);
-        out[19] = o((idx[32] + idx[33]) / 2);
-    }
-}
-
-fn map_idx_10_to_34(
-    out: &mut [i8; MAX_PAR],
-    p: &[i8; MAX_PAR],
-    full: bool,
-) {
-    if full {
-        out[28..34].fill(p[9]);
-        out[24..28].fill(p[8]);
-        out[20..24].fill(p[7]);
-        out[18..20].fill(p[6]);
-        out[16..18].fill(p[5]);
-    } else {
-        out[16] = 0;
-    }
-    out[12..16].fill(p[4]);
-    out[10..12].fill(p[3]);
-    out[6..10].fill(p[2]);
-    out[3..6].fill(p[1]);
-    out[0..3].fill(p[0]);
-}
-
-fn map_idx_20_to_34(
-    out: &mut [i8; MAX_PAR],
-    p: &[i8; MAX_PAR],
-    full: bool,
-) {
-    if full {
-        out[32..34].fill(p[19]);
-        out[28..32].fill(p[18]);
-        out[26..28].fill(p[17]);
-        out[24..26].fill(p[16]);
-        out[22..24].fill(p[15]);
-        out[20..22].fill(p[14]);
-        out[19] = p[13];
-        out[18] = p[12];
-        out[17] = p[11];
-    }
-    out[16] = p[10];
-    out[15] = p[9];
-    out[14] = p[9];
-    out[13] = p[8];
-    out[12] = p[8];
-    out[11] = p[7];
-    out[10] = p[6];
-    out[9] = p[5];
-    out[8] = p[5];
-    out[7] = p[4];
-    out[6] = p[4];
-    out[5] = p[3];
-    out[4] = ((i32::from(p[2]) + i32::from(p[3])) / 2) as i8;
-    out[3] = p[2];
-    out[2] = p[1];
-    out[1] = ((i32::from(p[0]) + i32::from(p[1])) / 2) as i8;
-    out[0] = p[0];
-}
-
-fn map_val_34_to_20(par: &mut [f32; MAX_PAR]) {
-    let h = |a: f32, b: f32| return (a + b) * 0.5;
-    par[0] = (2.0 * par[0] + par[1]) * 0.333_333_33;
-    par[1] = (par[1] + 2.0 * par[2]) * 0.333_333_33;
-    par[2] = (2.0 * par[3] + par[4]) * 0.333_333_33;
-    par[3] = (par[4] + 2.0 * par[5]) * 0.333_333_33;
-    par[4] = h(par[6], par[7]);
-    par[5] = h(par[8], par[9]);
-    par[6] = par[10];
-    par[7] = par[11];
-    par[8] = h(par[12], par[13]);
-    par[9] = h(par[14], par[15]);
-    par[10] = par[16];
-    par[11] = par[17];
-    par[12] = par[18];
-    par[13] = par[19];
-    par[14] = h(par[20], par[21]);
-    par[15] = h(par[22], par[23]);
-    par[16] = h(par[24], par[25]);
-    par[17] = h(par[26], par[27]);
-    par[18] = (par[28] + par[29] + par[30] + par[31]) * 0.25;
-    par[19] = h(par[32], par[33]);
-}
-
-fn map_val_20_to_34(par: &mut [f32; MAX_PAR]) {
-    let h = |a: f32, b: f32| return (a + b) * 0.5;
-    par[33] = par[19];
-    par[32] = par[19];
-    par[31] = par[18];
-    par[30] = par[18];
-    par[29] = par[18];
-    par[28] = par[18];
-    par[27] = par[17];
-    par[26] = par[17];
-    par[25] = par[16];
-    par[24] = par[16];
-    par[23] = par[15];
-    par[22] = par[15];
-    par[21] = par[14];
-    par[20] = par[14];
-    par[19] = par[13];
-    par[18] = par[12];
-    par[17] = par[11];
-    par[16] = par[10];
-    par[15] = par[9];
-    par[14] = par[9];
-    par[13] = par[8];
-    par[12] = par[8];
-    par[11] = par[7];
-    par[10] = par[6];
-    par[9] = par[5];
-    par[8] = par[5];
-    par[7] = par[4];
-    par[6] = par[4];
-    par[5] = par[3];
-    par[4] = h(par[2], par[3]);
-    par[3] = par[2];
-    par[2] = par[1];
-    par[1] = h(par[0], par[1]);
-}
-
-type ParRows = [[i8; MAX_PAR]; MAX_ENV];
-
-/// Map a parameter set onto the processing band resolution;
-/// `full` maps every
-/// band (IID/ICC) rather than only the IPD/OPD range.
-fn remap(
-    par: &ParRows,
-    num_par: usize,
-    num_env: usize,
-    full: bool,
-    is34: bool,
-) -> ParRows {
-    let mut out = *par;
-    for e in 0..num_env {
-        match (is34, num_par) {
-            (true, 20 | 11) => map_idx_20_to_34(&mut out[e], &par[e], full),
-            (true, 10 | 5) => map_idx_10_to_34(&mut out[e], &par[e], full),
-            (false, 34 | 17) => map_idx_34_to_20(&mut out[e], &par[e], full),
-            (false, 10 | 5) => map_idx_10_to_20(&mut out[e], &par[e], full),
-            _ => {}
-        }
-    }
-    return out;
-}
-
-impl PsState {
-    fn stereo_processing(
-        &mut self,
-        l: &mut [[Cpx; 32]],
-        r: &mut [[Cpx; 32]],
-        is34: bool,
-    ) {
-        let t = tables();
-        let i34 = usize::from(is34);
-        let k_to_i: &[u8] = if is34 { &K_TO_I_34 } else { &K_TO_I_20 };
-        let lut = if self.icc_mode < 3 { &t.ha } else { &t.hb };
-        let ne_old = self.num_env_old;
-        if ne_old != 0 {
-            for h in &mut self.h {
-                for part in h.iter_mut() {
-                    part[0] = part[ne_old];
-                }
-            }
-        }
-        let iid = remap(&self.iid_par, self.nr_iid_par, self.num_env, true, is34);
-        let icc = remap(&self.icc_par, self.nr_icc_par, self.num_env, true, is34);
-        let (ipd, opd) = if self.enable_ipdopd {
-            (
-                remap(&self.ipd_par, self.nr_ipdopd_par, self.num_env, false, is34),
-                remap(&self.opd_par, self.nr_ipdopd_par, self.num_env, false, is34),
-            )
-        } else {
-            (self.ipd_par, self.opd_par)
-        };
-        if is34 != self.is34bands_old {
-            for h in &mut self.h {
-                for part in h.iter_mut() {
-                    if is34 {
-                        map_val_20_to_34(&mut part[0]);
-                    } else {
-                        map_val_34_to_20(&mut part[0]);
-                    }
-                }
-            }
-            self.ipd_hist = [0; MAX_PAR];
-            self.opd_hist = [0; MAX_PAR];
-        }
-
-        let ipdopd = self.enable_ipdopd;
-        for e in 0..self.num_env {
-            for b in 0..NR_PAR_BANDS[i34] {
-                let row = (i32::from(iid[e][b]) + 7 + 23 * self.iid_quant as i32) as usize;
-                let mut hh = lut[row][icc[e][b] as usize];
-                if ipdopd && b < NR_IPDOPD_BANDS[i34] {
-                    // Phase parameters are smoothed over the last three values.
-                    let opd_idx = self.opd_hist[b] as usize * 8 + opd[e][b] as usize;
-                    let ipd_idx = self.ipd_hist[b] as usize * 8 + ipd[e][b] as usize;
-                    let (opd_re, opd_im) = (t.pd_re_smooth[opd_idx], t.pd_im_smooth[opd_idx]);
-                    let (ipd_re, ipd_im) = (t.pd_re_smooth[ipd_idx], t.pd_im_smooth[ipd_idx]);
-                    self.opd_hist[b] = (opd_idx & 0x3f) as i8;
-                    self.ipd_hist[b] = (ipd_idx & 0x3f) as i8;
-                    let adj_re = opd_re * ipd_re + opd_im * ipd_im;
-                    let adj_im = opd_im * ipd_re - opd_re * ipd_im;
-                    let im = [
-                        hh[0] * opd_im,
-                        hh[1] * adj_im,
-                        hh[2] * opd_im,
-                        hh[3] * adj_im,
-                    ];
-                    hh = [
-                        hh[0] * opd_re,
-                        hh[1] * adj_re,
-                        hh[2] * opd_re,
-                        hh[3] * adj_re,
-                    ];
-                    for (j, v) in im.into_iter().enumerate() {
-                        self.h[j][1][e + 1][b] = v;
-                    }
-                }
-                for (j, v) in hh.into_iter().enumerate() {
-                    self.h[j][0][e + 1][b] = v;
-                }
-            }
-            let start = self.border_position[e];
-            let stop = self.border_position[e + 1];
-            let len = (stop - start).max(0) as usize;
-            let width = 1.0f32
-                / if stop - start != 0 {
-                    (stop - start) as f32
-                } else {
-                    1.0
-                };
-            for k in 0..NR_BANDS[i34] {
-                let b = k_to_i[k] as usize;
-                let mut h0 = [
-                    self.h[0][0][e][b],
-                    self.h[1][0][e][b],
-                    self.h[2][0][e][b],
-                    self.h[3][0][e][b],
-                ];
-                let mut h1 = [0f32; 4];
-                let step0: [f32; 4] =
-                    std::array::from_fn(|j| return (self.h[j][0][e + 1][b] - h0[j]) * width);
-                let mut step1 = [0f32; 4];
-                if ipdopd {
-                    let neg = (is34 && (9..=13).contains(&k)) || (!is34 && k <= 1);
-                    h1 = std::array::from_fn(|j| {
-                        if neg {
-                            return -self.h[j][1][e][b];
-                        } else {
-                            return self.h[j][1][e][b];
-                        }
-                    });
-                    step1 =
-                        std::array::from_fn(|j| return (self.h[j][1][e + 1][b] - h1[j]) * width);
-                }
-                if len == 0 {
-                    continue;
-                }
-                let s0 = (start + 1) as usize;
-                for n in s0..s0 + len {
-                    let (lr, li) = (l[k][n][0], l[k][n][1]);
-                    let (rr, ri) = (r[k][n][0], r[k][n][1]);
-                    for j in 0..4 {
-                        h0[j] += step0[j];
-                    }
-                    if ipdopd {
-                        for j in 0..4 {
-                            h1[j] += step1[j];
-                        }
-                        l[k][n] = [
-                            h0[0] * lr + h0[2] * rr - h1[0] * li - h1[2] * ri,
-                            h0[0] * li + h0[2] * ri + h1[0] * lr + h1[2] * rr,
-                        ];
-                        r[k][n] = [
-                            h0[1] * lr + h0[3] * rr - h1[1] * li - h1[3] * ri,
-                            h0[1] * li + h0[3] * ri + h1[1] * lr + h1[3] * rr,
-                        ];
-                    } else {
-                        l[k][n] = [h0[0] * lr + h0[2] * rr, h0[0] * li + h0[2] * ri];
-                        r[k][n] = [h0[1] * lr + h0[3] * rr, h0[1] * li + h0[3] * ri];
-                    }
-                }
-            }
-        }
-    }
-
-    /// Turn the mono QMF matrix `l` (38 slots x 64 bands) into stereo `l`/`r`.
-    /// `top` is the highest QMF band carrying signal.
+    /// What:
+    ///     `apply` transforms the mono QMF grid `l` (38 slots x 64 complex bands) in place into
+    ///     the left channel and fills `r` with the matching right channel.
+    ///     The parameter `top` is the highest QMF band that carries signal;
+    ///     rows derived from bands above it have their decorrelation history cleared so stale sound cannot leak
+    ///     through them.
+    ///     It first clears history above the signal top,
+    ///     takes the two persistent hybrid
+    ///     matrices out of `self` (so methods can borrow `self` mutably while writing them),
+    ///     re-zeroes unused tail slots for 960-sample frames,
+    ///     runs the four stages in order and stores the matrices back.
+    /// Why:
+    ///     The SBR decoder calls this once per frame only when PS has started;
+    ///     a correct stage order and persistent state are what keep the stereo image stable across frames.
+    ///     A worked example of the data flow for 34-band mode with 32 slots:
+    ///     `l[slot][band]` has 64 bands;
+    ///     hybrid analysis splits bands 0 to 4 into 32 sub-rows
+    ///     and copies bands 5 to 63 into rows 32 to 90,
+    ///     giving `lbuf[row][slot]` with 91 rows;
+    ///     decorrelation writes `rbuf[row][slot]`;
+    ///     stereo processing mixes each row's two complex values into new left/right values;
+    ///     hybrid synthesis sums the sub-rows back
+    ///     into `l[slot][band]` and `r[slot][band]` for the QMF synthesis bank.
     pub(crate) fn apply(
         &mut self,
         l: &mut [[Cpx; 64]],
         r: &mut [[Cpx; 64]],
         top: usize,
     ) {
+        // What:     `is34` copies the current band-mode flag and `i34` converts the `bool` to a
+        //           `usize` 0 or 1 so it can index the two-entry tables above.
+        // Why:      Every table lookup in this method and the stages it calls is selected by
+        //           the mode index.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const is34 = this.is34bands;
+        // const i34 = is34 ? 1 : 0;
+        // ```
         let is34 = self.is34bands;
         let i34 = usize::from(is34);
+        // What:     `top_band` is the first hybrid row that lies above the signal top:
+        //           `top + NR_BANDS[i34] - 64`, clamped at zero by `saturating_sub` so a quiet
+        //           frame whose `top` is below 64 doesn't wrap around.
+        // Why:      Rows at or above `top_band` come from QMF bands with no SBR signal; clearing
+        //           their delays keeps old echoes out of silent high bands.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const topBand = Math.max(0, top + NR_BANDS[i34] - 64);
+        // ```
         let top_band = (top + NR_BANDS[i34]).saturating_sub(64);
+        // What:     this loop walks the delay rows from `top_band` to `NR_BANDS[i34] - 1`
+        //           (the `.iter_mut().take(...).skip(...)` chain selects mutable references to
+        //           that range), and `*d = [[0.0; 2]; QMF_SLOTS + MAX_DELAY]` overwrites each
+        //           row with zeros. `*d` writes through the mutable reference the iterator yields.
+        // Why:      A row that was active in the previous frame but is above the current signal
+        //           must not carry its old noise into this frame.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (let k = topBand; k < NR_BANDS[i34]; k++) {
+        //   this.delay[k].fill(0);
+        // }
+        // ```
         for d in self.delay.iter_mut().take(NR_BANDS[i34]).skip(top_band) {
             *d = [[0.0; 2]; QMF_SLOTS + MAX_DELAY];
         }
+        // What:     the same clearing runs over the all-pass delay rows `top_band` to
+        //           `NR_ALLPASS_BANDS[i34] - 1`, resetting every link of each row to zeros.
+        // Why:      The all-pass links are recursive and their stale state would ring into the
+        //           new frame just like the fixed delays.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (let k = topBand; k < NR_ALLPASS_BANDS[i34]; k++) {
+        //   this.apDelay[k].fill(0);
+        // }
+        // ```
         for d in self
             .ap_delay
             .iter_mut()
@@ -1656,26 +997,98 @@ impl PsState {
         {
             *d = [[[0.0; 2]; QMF_SLOTS + MAX_AP_DELAY]; AP_LINKS];
         }
-        // The matrices persist instead of two zeroed 23 KB `vec!`s per frame:
-        // hybrid analysis writes every row < NR_BANDS and slot < `slots` of
-        // `lbuf`, decorrelation the same of `rbuf`, and every later read is of
-        // those cells. Stereo processing addresses slots by envelope border,
-        // so the slots no producer writes are re-zeroed - exactly what a fresh
-        // buffer held.
+        // What:     `std::mem::take(&mut self.lbuf)` and `&mut self.rbuf` move the two matrices
+        //           out of the state, leaving empty `Vec`s behind, and bind them as mutable locals.
+        //           This comment explains the persistence choice the original code kept:
+        //           hybrid analysis writes every row below `NR_BANDS` and slot below `slots` of
+        //           `lbuf`, decorrelation writes the same cells of `rbuf`, and every later read
+        //           reads only those cells; because stereo processing indexes slots by envelope
+        //           borders, slots no producer wrote are re-zeroed below, which matches the fresh
+        //           zeroed buffers this replaces (saving two 23 KB allocations per frame).
+        // Why:      Taking the vectors out lets `self.hybrid_analysis`, `self.decorrelation` and
+        //           `self.stereo_processing` borrow `self` mutably while receiving `lbuf`/`rbuf`
+        //           as separate mutable arguments.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const lbuf = this.lbuf; this.lbuf = [];
+        // const rbuf = this.rbuf; this.rbuf = [];
+        // ```
         let (mut lbuf, mut rbuf) = (
             std::mem::take(&mut self.lbuf),
             std::mem::take(&mut self.rbuf),
         );
+        // What:     for a 960-sample frame (`slots` 30), the last two slots of every row in both
+        //           matrices are set to zero: `.iter_mut().chain(...)` walks `lbuf` then `rbuf`,
+        //           `row[self.slots..]` is the tail slice from slot `slots` to 32 and `.fill`
+        //           overwrites it.
+        // Why:      A previous 1024-sample frame may have left values in those slots; zeroing them
+        //           makes the result identical to a fresh zeroed matrix.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.slots < 32) {
+        //   for (const row of [...lbuf, ...rbuf]) row.fill([0, 0], this.slots);
+        // }
+        // ```
         if self.slots < 32 {
             for row in lbuf.iter_mut().chain(rbuf.iter_mut()) {
                 row[self.slots..].fill([0.0; 2]);
             }
         }
+        // What:     `self.hybrid_analysis(&mut lbuf, l, is34)` splits the low QMF bands of the
+        //           mono grid `l` into the hybrid rows of `lbuf`.
+        // Why:      Mixing parameters are finer than QMF bands at low frequencies, so this must
+        //           happen before decorrelation and stereo processing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.hybridAnalysis(lbuf, l, is34);
+        // ```
         self.hybrid_analysis(&mut lbuf, l, is34);
+        // What:     `self.decorrelation(&mut rbuf, &lbuf, is34)` filters the mono hybrid rows
+        //           into the diffuse side signal in `rbuf`.
+        // Why:      The mixer needs a second input correlated enough to fuse into a stereo image
+        //           but different enough to widen it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.decorrelation(rbuf, lbuf, is34);
+        // ```
         self.decorrelation(&mut rbuf, &lbuf, is34);
+        // What:     `self.stereo_processing(&mut lbuf, &mut rbuf, is34)` replaces each row's
+        //           mono value and side value with the interpolated 2x2-mixed left and right
+        //           values in place.
+        // Why:      This is where IID/ICC (and optional phase) actually become two channels.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.stereoProcessing(lbuf, rbuf, is34);
+        // ```
         self.stereo_processing(&mut lbuf, &mut rbuf, is34);
+        // What:     the first `hybrid_synthesis(l, &lbuf, is34, self.slots)` merges the left
+        //           hybrid rows back into the 64-band QMF grid `l`;
+        //           the second does the same for `rbuf` into `r`.
+        // Why:      The caller's QMF synthesis bank expects slot-major 64-band grids for both
+        //           channels, so both hybrid matrices are converted back.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // hybridSynthesis(l, lbuf, is34, this.slots);
+        // hybridSynthesis(r, rbuf, is34, this.slots);
+        // ```
         hybrid_synthesis(l, &lbuf, is34, self.slots);
         hybrid_synthesis(r, &rbuf, is34, self.slots);
+        // What:     the final tuple assignment puts the two matrices back into the state's fields,
+        //           reusing their allocations for the next frame.
+        // Why:      The state keeps the vectors across frames so `std::mem::take` costs no
+        //           allocation and the buffers stay warm.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.lbuf = lbuf;
+        // this.rbuf = rbuf;
+        // ```
         (self.lbuf, self.rbuf) = (lbuf, rbuf);
     }
 }

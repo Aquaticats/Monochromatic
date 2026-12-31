@@ -9,6 +9,21 @@
 //! No test writes under `/tmp` or touches a real home,
 //! and the bash prompt-width check needs the real line editor reading render's variable value.
 
+/// Import the hang limit every test of this repository waits under.
+/// What:
+/// `monochromatic_waiting_in_tests` is this repository's own library for tests that wait.
+/// `A_HANG` is how long a test waits for something that has to come before it says that it never came.
+/// Why:
+/// The waits here are for real shells and processes,
+/// and on a busy computer PowerShell alone took longer than the ten seconds these tests once gave it.
+/// A test that passes never waits longer than it has to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { A_HANG } from '../../../waiting-in-tests/core-rust/src/lib.ts';
+/// ```
+use monochromatic_waiting_in_tests::A_HANG;
+
 /// Import the file functions.
 /// What:
 /// `fs` makes folders,
@@ -1208,7 +1223,7 @@ pub fn bash_pty_output(
     // `collected` is every output byte read so far.
     let mut collected: Vec<u8> = Vec::new();
     // `prompt_deadline` bounds how long bash may take to show its first prompt.
-    let prompt_deadline: Instant = Instant::now() + Duration::from_secs(5);
+    let prompt_deadline: Instant = Instant::now() + A_HANG;
     // `prompt_seen` records whether the prompt character arrived before the deadline.
     let mut prompt_seen: bool = false;
     while Instant::now() < prompt_deadline {
@@ -1294,55 +1309,19 @@ pub fn bash_pty_output(
     // `output` keeps the bytes printed through the typed line, before the exit commands add more.
     let output: Vec<u8> = collected.clone();
     // What:
-    // `master_writer.write_all(b"\x03exit\n")` interrupts readline and leaves bash so the test ends it cleanly.
-    // `let _ = ...` ignores a write error if bash already ended.
-    // Why:
-    // No bash process may be left running after the test.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // writer.write('\\x03exit\\n');
-    // ```
-    let _written: std::io::Result<()> = master_writer.write_all(b"\x03exit\n");
-    // `let _flushed: std::io::Result<()> = ...` ignores a flush error for the same reason.
-    let _flushed: std::io::Result<()> = master_writer.flush();
-    // What:
-    // The wait loop gives bash up to 3 seconds to exit after the commands.
-    // `child.try_wait()` asks without blocking whether it has ended.
-    // Why:
-    // A bash that does not exit must be killed by its process number, never left behind.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // // poll child exit with deadline, then kill if needed
-    // ```
-    let exit_deadline: Instant = Instant::now() + Duration::from_secs(3);
-    let mut child_exited: bool = false;
-    while Instant::now() < exit_deadline {
-        match child.try_wait() {
-            Ok(Some(_status)) => {
-                child_exited = true;
-                break;
-            }
-            Ok(None) => {
-                std::thread::sleep(Duration::from_millis(20));
-            }
-            Err(_) => break,
-        }
-    }
-    // What:
-    // `if !child_exited { let _ = child.kill(); }` ends a bash that did not leave in time.
-    // `child.wait()` then reaps it so no zombie remains.
+    // `child.kill()` ends this bash at once,
+    // and `child.wait()` then reaps it so no zombie remains.
+    // `let _kill_result: ... = ...` ignores the error of a bash that has already ended.
     // Why:
     // Every process the test started must be gone before it returns.
+    // Ctrl+C and `exit` in one write never ended it:
+    // each of these tests waited out its whole limit and then ended bash this way.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (!exited) child.kill(); child.wait();
+    // child.kill(); await once(child, 'exit');
     // ```
-    if !child_exited {
-        let _kill_result: std::io::Result<()> = child.kill();
-    }
+    let _kill_result: std::io::Result<()> = child.kill();
     let _wait_status: std::io::Result<ExitStatus> = child.wait();
     // What:
     // `drop(master_writer)` closes the last writing side so the reading thread sees the terminal end.

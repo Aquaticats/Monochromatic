@@ -18,6 +18,21 @@ use monochromatic_empty_home as _;
 
 mod painting_the_reserved_rows_fixtures;
 
+/// Import the hang limit every test of this repository waits under.
+/// What:
+/// `monochromatic_waiting_in_tests` is this repository's own library for tests that wait.
+/// `A_HANG` is how long a test waits for something that has to come before it says that it never came.
+/// Why:
+/// The waits here are for real shells and processes,
+/// and on a busy computer PowerShell alone took longer than the ten seconds these tests once gave it.
+/// A test that passes never waits longer than it has to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { A_HANG } from '../../../waiting-in-tests/core-rust/src/lib.ts';
+/// ```
+use monochromatic_waiting_in_tests::A_HANG;
+
 /// Import the borrowed and owned path types.
 /// What:
 /// `Path` is a borrowed file path;
@@ -181,7 +196,7 @@ fn start_command(
 /// function resultsFolderFromStartOutput(path: string): string
 /// ```
 fn results_folder_from_start_output(path: &Path) -> PathBuf {
-    wait_until("start output file", Duration::from_secs(5), || {
+    wait_until("start output file", A_HANG, || {
         return path.exists()
             && path
                 .metadata()
@@ -217,20 +232,12 @@ fn a_late_result_is_painted_on_the_reserved_row_and_restores_the_cursor() {
 }"#,
     );
     let mut bash = scratch.start_bash(&work, 40);
-    bash.wait_for_bytes(
-        "initial prompt",
-        PROMPT_TEXT.as_bytes(),
-        Duration::from_secs(5),
-    );
+    bash.wait_for_bytes("initial prompt", PROMPT_TEXT.as_bytes(), A_HANG);
     let start_output: PathBuf = scratch.path().join("start-output");
     let command: String = start_command(&scratch, &start_output, 40, 1, "");
     bash.send_line(&command);
     // Wait for the worker's paint sequence to start arriving, then let it finish.
-    bash.wait_for_bytes(
-        "first paint sequence",
-        b"\x1b7\x1b[1A",
-        Duration::from_secs(5),
-    );
+    bash.wait_for_bytes("first paint sequence", b"\x1b7\x1b[1A", A_HANG);
     bash.collect_for(Duration::from_millis(200));
     let paints = paint_sequences(bash.collected());
     assert!(
@@ -298,11 +305,7 @@ fn an_early_result_waits_for_the_next_prompt_to_be_drawn() {
     // `bash` is a real interactive bash on a pseudo-terminal.
     let mut bash = scratch.start_bash(&work, 40);
     // Wait for the initial prompt so readline owns the terminal before the command is typed.
-    bash.wait_for_bytes(
-        "initial prompt",
-        PROMPT_TEXT.as_bytes(),
-        Duration::from_secs(5),
-    );
+    bash.wait_for_bytes("initial prompt", PROMPT_TEXT.as_bytes(), A_HANG);
     // `start_output` is the file the fixture script writes the results folder path into.
     let start_output: PathBuf = scratch.path().join("start-output");
     // `start` builds the sourced command that starts one painted worker.
@@ -318,7 +321,7 @@ fn an_early_result_waits_for_the_next_prompt_to_be_drawn() {
         "prompt after delayed command",
         before_command,
         PROMPT_TEXT.as_bytes(),
-        Duration::from_secs(5),
+        A_HANG,
     );
     // `prompt_start` is where the next prompt's text begins.
     let prompt_start: usize = prompt_end - PROMPT_TEXT.len();
@@ -338,12 +341,8 @@ fn an_early_result_waits_for_the_next_prompt_to_be_drawn() {
         String::from_utf8_lossy(before_prompt)
     );
     // Wait for the worker's paint sequence after that prompt.
-    let _paint_end: usize = bash.wait_for_bytes_after(
-        "paint after the next prompt",
-        prompt_end,
-        b"\x1b7",
-        Duration::from_secs(5),
-    );
+    let _paint_end: usize =
+        bash.wait_for_bytes_after("paint after the next prompt", prompt_end, b"\x1b7", A_HANG);
     let _output: Vec<u8> = bash.finish();
 }
 
@@ -375,11 +374,7 @@ fn a_late_paint_uses_the_prompt_appearance_time_from_start() {
     );
     // `bash` is the real interactive shell with a controlling terminal.
     let mut bash = scratch.start_bash(&work, 80);
-    bash.wait_for_bytes(
-        "initial prompt",
-        PROMPT_TEXT.as_bytes(),
-        Duration::from_secs(5),
-    );
+    bash.wait_for_bytes("initial prompt", PROMPT_TEXT.as_bytes(), A_HANG);
     // `start_output` receives the results folder path `start` prints.
     let start_output: PathBuf = scratch.path().join("start-output");
     // What:
@@ -402,7 +397,7 @@ fn a_late_paint_uses_the_prompt_appearance_time_from_start() {
     bash.wait_for_bytes(
         "paint sequence with the supplied clock",
         b"\x1b7\x1b[1A",
-        Duration::from_secs(5),
+        A_HANG,
     );
     bash.collect_for(Duration::from_millis(200));
     // `paints` are the worker's paint sequences seen on the terminal.
@@ -472,11 +467,7 @@ fn a_late_result_is_painted_when_wchan_is_unreadable_or_zero() {
         );
         // `bash` is a real interactive bash on a pseudo-terminal.
         let mut bash = scratch.start_bash(&work, 40);
-        bash.wait_for_bytes(
-            "initial prompt",
-            PROMPT_TEXT.as_bytes(),
-            Duration::from_secs(5),
-        );
+        bash.wait_for_bytes("initial prompt", PROMPT_TEXT.as_bytes(), A_HANG);
         // `start_output` is the file the fixture script writes the results folder path into.
         let start_output: PathBuf = scratch.path().join("start-output");
         // `start` builds the sourced command that starts one painted worker.
@@ -489,7 +480,7 @@ fn a_late_result_is_painted_when_wchan_is_unreadable_or_zero() {
             "prompt before late paint",
             before_command,
             PROMPT_TEXT.as_bytes(),
-            Duration::from_secs(5),
+            A_HANG,
         );
         // What:
         // `_paint_end` waits for the late result's paint sequence after that prompt.
@@ -499,7 +490,7 @@ fn a_late_result_is_painted_when_wchan_is_unreadable_or_zero() {
             "late paint with an unavailable wait channel",
             prompt_end,
             b"\x1b7",
-            Duration::from_secs(5),
+            A_HANG,
         );
         bash.collect_for(Duration::from_millis(200));
         // `paints` are the worker's paint sequences on the terminal.
@@ -540,19 +531,11 @@ fn a_layout_needing_more_rows_inserts_rows_and_records_the_larger_need() {
 }"#,
     );
     let mut bash = scratch.start_bash(&work, 40);
-    bash.wait_for_bytes(
-        "initial prompt",
-        PROMPT_TEXT.as_bytes(),
-        Duration::from_secs(5),
-    );
+    bash.wait_for_bytes("initial prompt", PROMPT_TEXT.as_bytes(), A_HANG);
     let start_output: PathBuf = scratch.path().join("start-output");
     let command: String = start_command(&scratch, &start_output, 40, 0, "");
     bash.send_line(&command);
-    bash.wait_for_bytes(
-        "insert paint sequence",
-        b"\x1bD\x1b7\x1b[1A\x1b[1L",
-        Duration::from_secs(5),
-    );
+    bash.wait_for_bytes("insert paint sequence", b"\x1bD\x1b7\x1b[1A\x1b[1L", A_HANG);
     bash.collect_for(Duration::from_millis(200));
     let paints = paint_sequences(bash.collected());
     assert!(!paints.is_empty(), "the worker wrote no paint sequence");
@@ -581,14 +564,10 @@ fn a_layout_needing_more_rows_inserts_rows_and_records_the_larger_need() {
         paint.rows[0]
     );
     // The shared render records the two rows the layout needed at width 40.
-    wait_until(
-        "state records the larger row need",
-        Duration::from_secs(5),
-        || {
-            let kept = read_kept_state(&work, &scratch.state_directory());
-            return kept.rows_by_width.get(&40).copied() == Some(2);
-        },
-    );
+    wait_until("state records the larger row need", A_HANG, || {
+        let kept = read_kept_state(&work, &scratch.state_directory());
+        return kept.rows_by_width.get(&40).copied() == Some(2);
+    });
     let _output: Vec<u8> = bash.finish();
 }
 
@@ -625,15 +604,11 @@ fn nothing_is_painted_after_the_liveness_pipe_closes() {
 }"#,
     );
     let mut bash = scratch.start_bash(&work, 40);
-    let prompt_start: usize = bash.wait_for_bytes(
-        "initial prompt",
-        PROMPT_TEXT.as_bytes(),
-        Duration::from_secs(5),
-    );
+    let prompt_start: usize = bash.wait_for_bytes("initial prompt", PROMPT_TEXT.as_bytes(), A_HANG);
     let start_output: PathBuf = scratch.path().join("start-output");
     let command: String = start_command(&scratch, &start_output, 40, 1, "");
     bash.send_line(&command);
-    wait_until("slow stand-in started", Duration::from_secs(5), || {
+    wait_until("slow stand-in started", A_HANG, || {
         return slow_started.exists();
     });
     let results_folder: PathBuf = results_folder_from_start_output(&start_output);
@@ -641,7 +616,7 @@ fn nothing_is_painted_after_the_liveness_pipe_closes() {
         "prompt after start",
         prompt_start,
         PROMPT_TEXT.as_bytes(),
-        Duration::from_secs(5),
+        A_HANG,
     );
     let close_start: usize = bash.collected().len();
     bash.send_line("exec {holder}>&-");
@@ -649,7 +624,7 @@ fn nothing_is_painted_after_the_liveness_pipe_closes() {
         "prompt after closing the pipe",
         close_start,
         PROMPT_TEXT.as_bytes(),
-        Duration::from_secs(5),
+        A_HANG,
     );
     let closed_position: usize = bash.collected().len();
     // Trigger the slow child after the close; a dead worker cannot paint its result.
@@ -660,13 +635,9 @@ fn nothing_is_painted_after_the_liveness_pipe_closes() {
         "the worker painted after the liveness pipe closed; collected after close: {}",
         String::from_utf8_lossy(&bash.collected()[closed_position..])
     );
-    wait_until(
-        "results folder removed after pipe close",
-        Duration::from_secs(5),
-        || {
-            return !results_folder.exists();
-        },
-    );
+    wait_until("results folder removed after pipe close", A_HANG, || {
+        return !results_folder.exists();
+    });
     let _output: Vec<u8> = bash.finish();
 }
 

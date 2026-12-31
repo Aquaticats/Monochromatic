@@ -773,7 +773,6 @@ adhoc_tool(
     args=[
         "nextest",
         "archive",
-        "--release",
         "--locked",
         "--offline",
         "--all-targets",

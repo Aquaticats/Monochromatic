@@ -65,13 +65,6 @@ pub trait ScopeBody<'env> {
 /// const value = inThreadScope(body);
 /// ```
 pub fn in_thread_scope<'env, B: ScopeBody<'env>>(body: B) -> B::Output {
-    #[cfg_attr(
-        dylint_lib = "monochromatic_lint_closure",
-        expect(
-            avoidable_closure,
-            reason = "`std::thread::scope` accepts only a callable, and it must carry the body; see package/git-policy/cli/doc/closure-lint-suppressions.md"
-        )
-    )]
     let value: B::Output = std::thread::scope(move |scope| {
         return body.run(scope);
     });

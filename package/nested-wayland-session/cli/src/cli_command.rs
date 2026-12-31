@@ -231,6 +231,19 @@ pub(super) fn command() -> Command {
     tasks = tasks.help("App limit on threads and processes under --isolate");
     command = command.arg(tasks);
 
+    let mut input_method = Arg::new("input-method");
+    input_method = input_method.long("input-method").value_name("NAME");
+    input_method = input_method.num_args(0..=1);
+    input_method = input_method.default_missing_value("fcitx");
+    input_method = input_method.value_parser(ValueParser::new(crate::input_method_choice::parse));
+    input_method = input_method.help(
+        "Start an input method beside the hosted program in its own session bus and HOME: fcitx (the \
+         Fcitx 5 desktop entry, the default when no name is given), launcher (Fcitx 5 Wayland Launcher \
+         with --reopen), pinyin or fcitx-pinyin (Fcitx 5 with Pinyin), shuangpin, or launcher-pinyin \
+         and launcher-shuangpin for the launcher; programs speak text-input-v3",
+    );
+    command = command.arg(input_method);
+
     let mut accessibility = Arg::new("accessibility");
     accessibility = accessibility
         .long("accessibility")

@@ -389,8 +389,9 @@ fn a_slow_result_appears_with_no_key_pressed_and_typed_text_stays() {
         "there must be one current prompt row in its place; screen:\n{}",
         after_result.text()
     );
-    // Ending the shell closes its pipe and the stay-alive worker tree ends.
-    let _output: Vec<u8> = session.finish();
+    // The typed text is still on the line, so a typed `exit` would join it and end nothing:
+    // the shell is ended from outside, which closes its pipe, and the stay-alive worker tree ends.
+    let _output: Vec<u8> = session.end_shell_process();
     wait_for_processes_ended("the worker tree after the shell exits", processes);
 }
 

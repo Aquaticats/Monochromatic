@@ -310,8 +310,9 @@ await describe({
         );
         for (const result of helps) {
           expect(result.exitCode,).toBe(0,);
-          // The line names the mode word, the default, and what `none` takes away.
-          expect(result.stdout,).toContain('--network MODE',);
+          // Ask for the words both programs print, not for either program's layout of them.
+          expect(result.stdout,).toContain('--network',);
+          expect(result.stdout,).toContain('MODE',);
           expect(result.stdout,).toContain('user (the default)',);
         }
       },
