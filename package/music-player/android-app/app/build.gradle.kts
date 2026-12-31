@@ -179,6 +179,9 @@ android {
         // The trial screen also sits in the debug build, so its wiring test runs under testDebugUnitTest.
         getByName("debug").kotlin.srcDir("src/screensonce/kotlin")
         getByName("debug").res.srcDir("src/screensonce/res")
+        // The trial build has no debug sources, so it takes the release build's native-library loader to compile
+        // the player sources it shares. Nothing in the trial app touches NativeBridge, so no library is loaded.
+        getByName("screensonce").kotlin.srcDir("src/release/kotlin")
     }
 
     testOptions {
