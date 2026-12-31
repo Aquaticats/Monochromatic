@@ -6,6 +6,7 @@ import { Focus, PlayerStop, FocusRing, KeyBadge, Keys } from "focus.slint";
 import { Scrollbar, LastInput } from "scrollbar.slint";
 import { Tip } from "tip.slint";
 import { TextSize } from "text_size.slint";
+import { Sp } from "sp.slint";
 
 // One entry of the flat list. A track row (kind 0) selects on tap (and starts at once with Auto-play on select on, D129), and toggles play and
 // pause when it is already selected (D124); a subfolder header (kind 1) only labels the tracks below it, with its name in `title` and its
@@ -425,7 +426,7 @@ export component TrackListPane inherits Rectangle {
                             // 24 px at the default size, and a line that grows with a larger title size (Text size setting).
                             height: TextSize.line-height(TextSize.track-title);
                             // 14 px by default (2 px under Android's 16 px).
-                            font-size: TextSize.track-title;
+                            font-size: Sp.of(TextSize.track-title / 1px);
                             font-weight: entry.current ? 700 : 400;
                             color: Theme.on-surface;
                             vertical-alignment: center;

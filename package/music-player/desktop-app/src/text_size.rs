@@ -38,7 +38,7 @@ pub enum TextElement {
     /// The letter that heads a group of folder names.
     GroupHeading,
     /// The folder names in the picker,
-    /// and their width probe.
+    /// and the Rust width measurement of them.
     FolderName,
     /// The track titles in the track list.
     TrackTitle,

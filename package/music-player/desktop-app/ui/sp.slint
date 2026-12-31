@@ -1,0 +1,19 @@
+// A text size that follows the system, as Android's sp does. The app fills `to` with what the system makes of each
+// size in `from`; at 100 percent the table is the identity, so every size stays the pixel it was. Rust derives the
+// table from one factor in src/text_scale.rs and writes it here in src/ui_text_scale.rs.
+export global Sp {
+    // The base sizes in logical pixels at 100 percent.
+    in property <[float]> from: [8, 10, 12, 14, 18, 20, 24, 30, 100];
+    // The size each base size becomes at the system's text scale.
+    in property <[float]> to: [8, 10, 12, 14, 18, 20, 24, 30, 100];
+    pure function between(size: float, k: int) -> length {
+        return (root.to[k] + (root.to[k + 1] - root.to[k]) * (size - root.from[k]) / (root.from[k + 1] - root.from[k])) * 1px;
+    }
+    // The length `size` logical pixels at 100 percent grows to at the current scale.
+    public pure function of(size: float) -> length {
+        if (size < root.from[0]) { return size * root.to[0] / root.from[0] * 1px; }
+        return size < 10 ? root.between(size, 0) : size < 12 ? root.between(size, 1) : size < 14 ? root.between(size, 2)
+            : size < 18 ? root.between(size, 3) : size < 20 ? root.between(size, 4) : size < 24 ? root.between(size, 5)
+            : size < 30 ? root.between(size, 6) : root.between(size, 7);
+    }
+}

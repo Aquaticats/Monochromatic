@@ -939,16 +939,15 @@ fn px_property(
 /// derived from the UI sources.
 #[test]
 fn the_notice_rule_fits_the_narrowest_licenses_pane() {
-    let _app = fresh_window_at(360.0, 1800.0);
+    let (app, _host) = fresh_window_at(360.0, 1800.0);
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let window = std::fs::read_to_string(root.join("ui/app_window.slint")).expect("window source");
     let licenses =
         std::fs::read_to_string(root.join("ui/licenses.slint")).expect("licenses source");
-    let theme = std::fs::read_to_string(root.join("ui/theme.slint")).expect("theme source");
     let min_width = px_property(&window, "min-width");
     let text_inset = px_property(&licenses, "text-inset");
     let scrollbar_room = px_property(&licenses, "scrollbar-room");
-    let body_small = px_property(&theme, "body-small");
+    let body_small = app.global::<crate::Theme>().get_body_small();
     let pane_width = min_width - text_inset - scrollbar_room;
     let script = std::fs::read_to_string(root.join("../../third-party-notices/core/src/format.ts"))
         .expect("notices format source");

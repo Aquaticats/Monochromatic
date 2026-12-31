@@ -1597,17 +1597,23 @@ fn the_five_text_sites_read_the_global_and_hold_no_literal_size() {
     let folders = read("folders.slint");
     let tracks = read("tracks.slint");
     assert_eq!(
-        count(&bars, "font-size: TextSize.pane-title;"),
+        count(&bars, "font-size: Sp.of(TextSize.pane-title / 1px);"),
         3,
         "both pane titles and the left pane title's width probe, which D139 needs to tell a cut title from a whole one"
     );
-    assert_eq!(count(&folders, "font-size: TextSize.group-heading;"), 1);
     assert_eq!(
-        count(&folders, "font-size: TextSize.folder-name;"),
+        count(&folders, "font-size: Sp.of(TextSize.group-heading / 1px);"),
+        1
+    );
+    assert_eq!(
+        count(&folders, "font-size: Sp.of(TextSize.folder-name / 1px);"),
         1,
         "the visible name reads the setting; the Rust side measures it at the same size (ui_picker/widths.rs)"
     );
-    assert_eq!(count(&tracks, "font-size: TextSize.track-title;"), 1);
+    assert_eq!(
+        count(&tracks, "font-size: Sp.of(TextSize.track-title / 1px);"),
+        1
+    );
     for (file, text) in [
         ("bars.slint", &bars),
         ("folders.slint", &folders),

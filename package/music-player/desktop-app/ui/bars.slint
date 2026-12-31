@@ -5,6 +5,7 @@ import { StateLayer } from "state_layer.slint";
 import { Focus, PlayerStop, FocusRing, KeyBadge, Keys } from "focus.slint";
 import { TextSize } from "text_size.slint";
 import { Tip } from "tip.slint";
+import { Sp } from "sp.slint";
 
 // Magnifying glass glyph for the search action (PlayerIcons.kt SEARCH_PATH).
 component SearchGlyph inherits Path {
@@ -396,7 +397,7 @@ export component UnfoldedFoldersHeader inherits Rectangle {
         opacity: 0;
         accessible-role: none;
         text: root.title;
-        font-size: TextSize.pane-title;
+        font-size: Sp.of(TextSize.pane-title / 1px);
         wrap: no-wrap;
     }
     // Room the title has with the Open pill's label shown.
@@ -418,7 +419,7 @@ export component UnfoldedFoldersHeader inherits Rectangle {
         text: root.title;
         // 20 px by default: the human asked for 2 px under Android's 22 px, which looked wrong on desktop at 22 px. The size
         // is the Text size setting of the pane titles, shared with the right pane header.
-        font-size: TextSize.pane-title;
+        font-size: Sp.of(TextSize.pane-title / 1px);
         color: Theme.on-surface;
         vertical-alignment: center;
         wrap: no-wrap;
@@ -454,7 +455,7 @@ export component UnfoldedTrackHeader inherits Rectangle {
         text: root.folder-title;
         accessible-role: text;
         // The same size as the left pane header: the pane titles of the Text size setting.
-        font-size: TextSize.pane-title;
+        font-size: Sp.of(TextSize.pane-title / 1px);
         color: Theme.on-surface;
         vertical-alignment: center;
         overflow: elide;
