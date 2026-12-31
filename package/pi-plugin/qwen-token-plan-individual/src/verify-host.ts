@@ -32,12 +32,15 @@ import {
   qwenTokenPlanIndividualListingSnapshot,
 } from '@monochromatic-dev/agent-harness-shared-qwen-token-plan-individual-listing/ts';
 import {
-  createDisposableHome,
-  GUARDED_AGENT_FILES,
+  disposableHostEnvironment,
   piCliPath,
-  readSnapshots,
   removeDisposableHome,
   runDisposableHost,
+} from '@monochromatic-dev/pi-shared-extension-verification/ts';
+import {
+  createDisposableHome,
+  GUARDED_AGENT_FILES,
+  readSnapshots,
   TARGET_PROVIDER,
 } from './disposable-host.ts';
 import {
@@ -69,39 +72,6 @@ const STDERR_TAIL_CHARS = 1_200;
 //endregion Constants
 
 //region Host runs
-
-/**
- Environment the disposable hosts see:
- no credential names,
- no telemetry,
- and only the throwaway home on disk.
-
- @param home - throwaway home this run owns
-
- @param agentDir - agent directory inside the throwaway home
-
- @returns the child environment map
- */
-function hostEnvironment(
-  {
-    home,
-    agentDir,
-  }: {
-    readonly home: string;
-    readonly agentDir: string;
-  },
-): NodeJS.ProcessEnv {
-  return {
-    PATH: process.env
-      .PATH
-      ?? '',
-    HOME: home,
-    PI_CODING_AGENT_DIR: agentDir,
-    PI_OFFLINE: '1',
-    PI_TELEMETRY: '0',
-    PI_SKIP_VERSION_CHECK: '1',
-  };
-}
 
 /**
  Read one guarded agent file after the run,
@@ -190,7 +160,7 @@ async function verifyInDisposableHost(): Promise<string[]> {
       extension,
     ],
     cwd: rpcHost.root,
-    env: hostEnvironment({
+    env: disposableHostEnvironment({
       home: rpcHost.home,
       agentDir: rpcHost.agentDir,
     },),
@@ -208,7 +178,7 @@ async function verifyInDisposableHost(): Promise<string[]> {
       TARGET_PROVIDER,
     ],
     cwd: listHost.root,
-    env: hostEnvironment({
+    env: disposableHostEnvironment({
       home: listHost.home,
       agentDir: listHost.agentDir,
     },),

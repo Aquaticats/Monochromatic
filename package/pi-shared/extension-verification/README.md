@@ -63,6 +63,28 @@ and sends a plugin's own standard output to standard error so its lines cannot e
 Each bound is stated beside the ratios measured on unchanged code,
 over turns of the subject and the control.
 
+## Starting a real Pi host
+
+Two plugin verifications boot the installed Pi CLI in a throwaway home instead of registering against the fake host:
+`model-retirement` and `qwen-token-plan-individual`.
+`src/a-disposable-pi-host.ts` holds what those runs share:
+
+- `piCliPath()` resolves the installed Pi CLI bundle.
+- `disposableHostEnvironment()` builds the child environment with only the throwaway home,
+  offline flags and inherited `PATH`.
+- `createDisposableHome()` creates the throwaway root,
+  its home and agent directory,
+  and writes the files the caller names;
+  `removeDisposableHome()` deletes it.
+- `readProbeSnapshots()` reads JSON probe records carrying the caller's marker through the caller's record guard.
+- `runDisposableHost()` starts the child with its standard input closed and collects both output streams under the host timeout.
+
+Each plugin keeps its own inputs:
+its home prefix,
+the files it writes,
+its probe marker and its snapshot shape.
+The module is exported through the package entry and importable by its `/ts/a-disposable-pi-host.ts` subpath.
+
 ## What the host offers
 
 - The whole interface,

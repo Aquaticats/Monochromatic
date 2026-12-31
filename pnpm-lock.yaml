@@ -5178,6 +5178,9 @@ importers:
 
   package/pi-shared/extension-verification:
     dependencies:
+      '@monochromatic-dev/caught-value-core':
+        specifier: workspace:*
+        version: link:../../caught-value/core
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
@@ -5560,6 +5563,9 @@ importers:
 
   package/scratch/parent:
     dependencies:
+      '@monochromatic-dev/fs-path-tool-folders':
+        specifier: workspace:*
+        version: link:../../fs-path/tool-folders
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core

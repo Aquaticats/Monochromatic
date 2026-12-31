@@ -69,6 +69,12 @@ export async function settleWithin({
   );
 
   /**
+   The clear function of the clock that set the timer. A test may put a fake clock in place while the race runs, and a fake
+   clock refuses a timer it did not set.
+   */
+  const clearOfSameClock = globalThis.clearTimeout;
+
+  /**
    Clears the timer however the race ends.
    
    This is the entire point of the function. Without it a won race leaves a
@@ -77,7 +83,7 @@ export async function settleWithin({
    */
   using _cleanup = {
     [Symbol.dispose](): void {
-      clearTimeout(timer,);
+      clearOfSameClock(timer,);
     },
   };
 
