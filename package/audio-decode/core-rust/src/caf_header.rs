@@ -76,7 +76,8 @@ use crate::mp4_playback::METADATA_LIMIT;
 ///     `scan` runs the walk,
 ///     and `size` reads one variable-length packet length from the table.
 /// Why:
-///     This file's two entry points and its packet-table validation call them.
+///     `inspect` and `read` start by calling `scan` to get a `Sections`,
+///     and `variable` calls `size` once per packet entry in the table.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -232,6 +233,24 @@ pub(super) struct Header {
 }
 
 /// What:
+///     `row_start_frame` returns the start frame of one packet-table row for `binary_search_by_key`.
+///     `row: &(u64, u64)` borrows a row pair:
+///     a byte offset from the audio start and a start frame.
+///     `u64` is the frame type (its siblings `u32` and `usize` would narrow the count or vary by machine).
+/// Why:
+///     `binary_search_by_key` asks for the key through a named function rather than a closure,
+///     so the search stays the standard library's and the key is written once here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function rowStartFrame(row: [offset: number, frame: number]): number { return row[1]; }
+/// ```
+fn row_start_frame(row: &(u64, u64)) -> u64 {
+    // The row pair's second field is the frame where its packet begins.
+    return row.1;
+}
+
+/// What:
 ///     The `impl Header` block holds packet addressing on the checked index.
 /// Why:
 ///     Playback asks these three methods where a frame lives and which packet owns it.
@@ -247,15 +266,15 @@ impl Header {
     /// Why:
     ///     For a fixed-frame format the row is simple division,
     ///     which is O(1).
-    ///     Variable-frame FLAC uses a binary search over the ordered sample positions.
+    ///     Variable-frame FLAC uses a binary search over the ordered sample positions,
+    ///     keyed by the named `row_start_frame` function.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// index(frame: number): number {
     ///   if (this.block !== 0) return Math.floor(frame / this.block);
-    ///   let low = 0, high = this.offsets.length;
-    ///   while (low < high) { const middle = low + ((high - low) >> 1); if (this.offsets[middle][1] <= frame) low = middle + 1; else high = middle; }
-    ///   return Math.max(0, low - 1);
+    ///   const found = this.offsets.binarySearchByKey(frame, rowStartFrame);
+    ///   return found.ok !== undefined ? found.ok : Math.max(0, found.err - 1);
     /// }
     /// ```
     fn index(
@@ -272,36 +291,33 @@ impl Header {
             return (frame / self.block) as usize;
         }
         // What:
-        //     The loop is a manual binary search for the first row whose start frame is above `frame`.
-        //     `low` starts at zero and `high` at the list length;
-        //     `middle = low + (high - low) / 2` halves the range each step,
-        //     and `self.offsets[middle].1 <= frame` moves the low bound up.
+        //     `self.offsets.binary_search_by_key(&frame, row_start_frame)` is the standard library's binary search
+        //     over the rows ordered by start frame.
+        //     `&frame` borrows the wanted key,
+        //     and `row_start_frame` is the named function that reads one row's start frame.
+        //     The match turns both answers into the owning row's index:
+        //     `Ok(index)` is an exact key match and `Err(index)` is where a row with this key would go.
         // Why:
-        //     The rows are ordered by frame number,
-        //     and the row owning the frame is the last row at or below it.
+        //     A fast search needs no closure:
+        //     a named key function looks at the same number of rows and takes the same time as a partition boundary search.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // let low = 0, high = this.offsets.length;
-        // while (low < high) { const middle = low + Math.floor((high - low) / 2); if (this.offsets[middle][1] <= frame) low = middle + 1; else high = middle; }
+        // const found = this.offsets.binarySearchByKey(frame, rowStartFrame);
+        // // Ok: advance to the last equal key; Err: one row before the insertion point
         // ```
-        let mut low = 0;
-        let mut high = self.offsets.len();
-        while low < high {
-            let middle = low + (high - low) / 2;
-            if self.offsets[middle].1 <= frame {
-                low = middle + 1;
-            } else {
-                high = middle;
+        return match self.offsets.binary_search_by_key(&frame, row_start_frame) {
+            // An exact key match: the index of a row whose start frame equals `frame`.
+            Ok(mut index) => {
+                // Several rows may share the key; advance while the next row still starts at `frame`.
+                while index + 1 < self.offsets.len() && self.offsets[index + 1].1 == frame {
+                    index += 1;
+                }
+                index
             }
-        }
-        // What:
-        //     `low.saturating_sub(1)` is the row just before the insertion point,
-        //     clamped to zero when the frame precedes the first row.
-        // Why:
-        //     The binary search leaves the first row above the frame,
-        //     so the owning row is the one before it.
-        return low.saturating_sub(1);
+            // An absent key: the insertion point, so the row owning `frame` is the one before it.
+            Err(index) => index.saturating_sub(1),
+        };
     }
 
     /// What:
