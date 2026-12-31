@@ -161,21 +161,28 @@ const extraNotices: NoticeSection[] = [];
  */
 const decoderDirectory = join(repository, 'package', 'audio-decode', 'core-rust',);
 /**
- Source and licence evidence shared by both products.
+ Source license texts for local adaptations and upstream notices that Cargo can group away.
  */
-const [decoderSources, oggPermission, aacPermission, opusPermission,] = await Promise.all([
-  readTextFile({ path: join(decoderDirectory, 'NOTICE.md',), },),
-  readTextFile({ path: join(decoderDirectory, 'LICENSES', 'oggdec-MIT.txt',), },),
-  readTextFile({ path: join(decoderDirectory, 'LICENSES', 'aac-decoder-MIT.txt',), },),
-  readTextFile({ path: join(decoderDirectory, 'LICENSES', 'opus1-BSD-3-Clause.txt',), },),
-],);
+const decoderGrants = [
+  ['Ogg bitstream support', 'oggdec-MIT.txt',],
+  ['AAC decoder and synthesis filter bank', 'aac-decoder-MIT.txt',],
+  ['Opus decoder and original authors', 'opus1-BSD-3-Clause.txt',],
+  ['Mata Network MP3 and Vorbis decoders', 'mata-network-Apache-2.0.txt',],
+  ['MP3 math functions', 'rusty-mp3-libm.txt',],
+  ['Vorbis setup data', 'rusty-vorbis-NOTICE.txt',],
+] as const;
+/**
+ Both product notices carry the same complete decoder attribution.
+ */
+const decoderEntries = await Promise.all(decoderGrants.map(async function readGrant([heading, filename,],) {
+  const path = join(decoderDirectory, 'LICENSES', filename,);
+  return { heading, text: await readTextFile({ path, },), };
+},),);
 extraNotices.push({
   heading: 'Audio decoding',
   entries: [
-    { text: decoderSources, },
-    { heading: 'Ogg bitstream support', text: oggPermission, },
-    { heading: 'AAC decoder and synthesis filter bank', text: aacPermission, },
-    { heading: 'Opus decoder and original authors', text: opusPermission, },
+    { text: await readTextFile({ path: join(decoderDirectory, 'NOTICE.md',), },), },
+    ...decoderEntries,
   ],
 },);
 if (options.product === 'desktop') {

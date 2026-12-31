@@ -130,7 +130,13 @@ fn is_a_decoder(package: &DecoderPackage) -> bool {
     // The vertical bars list alternative complete names.
     if matches!(
         package.name.as_str(),
-        "symphonia" | "monochromatic-audio-decode" | "oxideav-opus" | "opus1" | "aac-decoder"
+        "symphonia"
+            | "monochromatic-audio-decode"
+            | "oxideav-opus"
+            | "opus1"
+            | "aac-decoder"
+            | "rusty_mp3"
+            | "rusty_vorbis"
     ) {
         return true;
     }

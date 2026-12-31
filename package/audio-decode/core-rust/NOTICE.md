@@ -11,6 +11,8 @@ The port uses the version 3 or later option.
   copyright (c) 2003-2008 The FFmpeg Project.
 - `libavformat/matroska.c`,
   copyright (c) 2003-2004 The FFmpeg project.
+- `libavformat/mp3dec.c` and `libavformat/id3v2.c`,
+  copyright (c) 2003 Fabrice Bellard.
 - `libavformat/oggdec.c`,
   copyright (C) 2005 Michael Ahlberg and Måns Rullgård,
   Ogg bitstream support by Luca Barbato,
@@ -57,3 +59,11 @@ The original arithmetic order is preserved for each sample.
 The unmodified registry release is the comparison decoder in the benchmark.
 Copyright (c) 2026 StayBlue.
 The [MIT licence and copyright notice](LICENSES/aac-decoder-MIT.txt) accompany the library.
+
+## MP3 and Vorbis
+
+The Rust packet decoders `rusty_mp3` and `rusty_vorbis` are copyright 2026 Mata Network.
+The [Apache License 2.0](LICENSES/mata-network-Apache-2.0.txt)
+accompanies both,
+along with the original [math function notices](LICENSES/rusty-mp3-libm.txt)
+and [Vorbis data notice](LICENSES/rusty-vorbis-NOTICE.txt).
