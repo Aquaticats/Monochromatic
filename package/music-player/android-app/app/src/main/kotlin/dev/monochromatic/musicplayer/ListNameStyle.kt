@@ -74,7 +74,8 @@ private const val LIST_NAME_GRADE: Int = 150
 // ```ts
 // function listNameStyle(emphasised: boolean = false): TextStyle {
 //   const plain = MaterialTheme.typography.bodyLarge;
-//   const family = useMemo(() => robotoFlexFamily(plain.fontSize, emphasised ? 150 : 0), [plain.fontSize, emphasised]);
+//   if (!emphasised) return plain;
+//   const family = useMemo(() => robotoFlexFamily(plain.fontSize, 150), [plain.fontSize]);
 //   return { ...plain, fontWeight: 400, fontFamily: family };
 // }
 // ```
@@ -87,12 +88,21 @@ private const val LIST_NAME_GRADE: Int = 150
 internal fun listNameStyle(emphasised: Boolean = false): TextStyle {
     /** Body large role that every list name starts from. */
     val plain: TextStyle = MaterialTheme.typography.bodyLarge
-    /** Roboto Flex family of this name's text size, graded 150 for an emphasised name. */
-    val family = remember(plain.fontSize, emphasised) {
-        robotoFlexFamily(fontSize = plain.fontSize, grade = if (emphasised) LIST_NAME_GRADE else 0)
+    // What:     A plain name returns the theme's own style, already drawn in Roboto Flex at grade 0.
+    // Why:      Keeping it untouched preserves the exact drawing of a row that fits one line.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!emphasised) return plain;
+    // ```
+    if (!emphasised) {
+        return plain
     }
-    // What:     An emphasised name keeps weight 400 and takes grade 150 through its family; the plain name keeps
-    //           the same weight with grade 0.
+    /** Roboto Flex family of this name's text size, graded 150 for emphasised names. */
+    val family = remember(plain.fontSize) {
+        robotoFlexFamily(fontSize = plain.fontSize, grade = LIST_NAME_GRADE)
+    }
+    // What:     An emphasised name keeps weight 400 and takes grade 150 through its family.
     // Why:      The grade reads as bold without moving a letter's width, so a row's height and line breaks stay put.
     //
     // In TS you'd write (pseudocode):
