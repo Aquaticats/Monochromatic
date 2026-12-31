@@ -452,3 +452,22 @@ mod ui_text_scale_tests;
 #[cfg(test)]
 #[path = "ui_text_fit_window_tests.rs"]
 mod ui_text_fit_window_tests;
+
+/// Window tests that the song list,
+/// the folder picker and Search hold every drawn line at 100,
+/// 130 and 200
+/// percent text scale.
+#[cfg(test)]
+#[path = "ui_text_growth_window_tests.rs"]
+mod ui_text_growth_window_tests;
+
+/// A walker over the drawn texts that refuses a cut or overlapping one.
+#[cfg(test)]
+#[path = "ui_text_fit.rs"]
+pub(crate) mod ui_text_fit;
+
+/// Window tests that Settings and each of its pages keep their texts whole at 100,
+/// 130 and 200 percent.
+#[cfg(test)]
+#[path = "ui_text_fit_settings_window_tests.rs"]
+mod ui_text_fit_settings_window_tests;

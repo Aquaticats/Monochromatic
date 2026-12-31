@@ -7977,6 +7977,12 @@ staying with Slint,
 and switching now:
 "Try it beside Slint and start the generator based on Slint anyway."
 
+- "IME support needs to be measured as well.
+  With newest fcitx with newest launch method.
+  If our nested wayland session can't do it,
+  make it."
+  And:
+  "You might also want fcitx pinyin."
 - The trial is thrown away.
   It is judged by what a person has in the end:
   start,

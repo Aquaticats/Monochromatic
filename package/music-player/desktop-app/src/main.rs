@@ -298,6 +298,7 @@ pub(crate) use test_modules::{
     ui_render_support,
     ui_test_shortcuts,
     ui_test_support,
+    ui_text_fit,
     wine_for_tests,
 };
 
@@ -1107,10 +1108,17 @@ fn main() -> Result<()> {
     });
     // Held until the event loop ends: it follows the system's "less motion" setting (D172).
     let _system_motion = system_motion::follow(&app);
-    // Held until the event loop ends: it follows the system's text scale factor and logs each answer
-    // with the setting it came from. The table that turns the factor into text sizes is built next.
-    let _system_text_scale = music_player::system_text_scale::follow(|factor: f32| {
+    // Held until the event loop ends: it follows the system's text scale factor, logs each answer
+    // with the setting it came from, writes the table that turns the factor into text sizes and reprojects.
+    let scale_window = app.as_weak();
+    let _system_text_scale = music_player::system_text_scale::follow(move |factor: f32| {
         tracing::debug!(factor, "the system's text scale factor reached the window");
+        if let Err(error) = scale_window.upgrade_in_event_loop(move |window| {
+            ui_text_scale::set_text_scale(&window, factor);
+            crate::ui_screen::project(&window);
+        }) {
+            tracing::debug!(%error, "the window is gone, so the text scale is not applied");
+        }
     });
     // What:     `Rc::clone(&engine) as Rc<dyn ui_host::Host>` is one more owner of the engine, seen as "what the
     //           buttons send to".

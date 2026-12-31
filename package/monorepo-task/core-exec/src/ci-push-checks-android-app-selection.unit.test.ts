@@ -226,6 +226,8 @@ await describe({
                 'closure-rust',
                 'linter-kotlin',
                 'music-player-android-app',
+                'music-player-desktop-e2e',
+                'music-player-desktop-sound',
                 'music-player-desktop-tests',
                 'oxlint-packages',
                 'rust-lint',

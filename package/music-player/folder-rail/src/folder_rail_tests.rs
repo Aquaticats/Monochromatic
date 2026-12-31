@@ -235,12 +235,12 @@ fn accented_latin_stays_under_its_base_letter() {
 }
 
 // What:     `#[test]` marks the next function as a test case.
-// Why:      An accented leading letter gets its own cell, and tied labels keep first-seen order.
+// Why:      An accented leading letter shares its plain letter's cell (D216), and names keep input order.
 #[test]
-fn accented_leading_letter_keeps_its_own_cell_as_the_js_model_does() {
+fn accented_leading_letter_shares_its_plain_letter_cell() {
     let section = single_section(&["Örjan", "Oscar"]);
-    assert_eq!(labels_of(&section.cells), vec!["Ö", "O"]);
-    assert_eq!(section.cells[0].names, vec!["Örjan"]);
+    assert_eq!(labels_of(&section.cells), vec!["O"]);
+    assert_eq!(section.cells[0].names, vec!["Örjan", "Oscar"]);
 }
 
 // What:     `#[test]` marks the next function as a test case.
@@ -248,6 +248,120 @@ fn accented_leading_letter_keeps_its_own_cell_as_the_js_model_does() {
 #[test]
 fn eszett_uppercases_to_ss_like_the_js_model() {
     assert_eq!(cell_label_of("ßx"), "SS");
+}
+
+// What:     `#[test]` marks a table of names from every category the comparison covered.
+// Why:      The crate answers as Android did today except where D216 moves an accented Latin letter under its plain
+//           letter or above the old Latin range.
+#[test]
+fn names_of_each_script_and_case_land_where_the_shared_rule_says() {
+    let cases: [(&str, RailScript, &str); 24] = [
+        ("Émilie Simon", RailScript::Latin, "E"),
+        ("E\u{0301}milie", RailScript::Latin, "E"),
+        ("Ếmilie", RailScript::Latin, "E"),
+        ("e\u{0323}\u{0302}milie", RailScript::Latin, "E"),
+        ("Ộm", RailScript::Latin, "O"),
+        ("Øystein", RailScript::Latin, "Ø"),
+        ("Æon", RailScript::Latin, "Æ"),
+        ("Œuvre", RailScript::Latin, "Œ"),
+        ("Ǽx", RailScript::Latin, "Ǽ"),
+        ("ßx", RailScript::Latin, "SS"),
+        ("İstanbul", RailScript::Latin, "I"),
+        ("ıi", RailScript::Latin, "I"),
+        ("Kx", RailScript::Other, "#"),
+        ("Ångström", RailScript::Latin, "A"),
+        ("нан", RailScript::Cyrillic, "Н"),
+        ("йод", RailScript::Cyrillic, "Й"),
+        ("и\u{0306}од", RailScript::Cyrillic, "И"),
+        ("あいさつ", RailScript::Japanese, "あ"),
+        ("ヴィオラ", RailScript::Japanese, "漢"),
+        ("漢字", RailScript::Japanese, "漢"),
+        ("한국", RailScript::Hangul, "한"),
+        ("123", RailScript::Other, "#"),
+        ("😀x", RailScript::Other, "#"),
+        ("", RailScript::Other, "#"),
+    ];
+    for (name, script, label) in cases {
+        assert_eq!(script_of(name), script, "script of {name:?}");
+        assert_eq!(cell_label_of(name), label, "cell label of {name:?}");
+    }
+}
+
+// What:     `#[test]` marks the next function as a test case.
+// Why:      Composed and decomposed Vietnamese letters share the plain E or O cell, and stay in input order.
+#[test]
+fn vietnamese_composed_and_decomposed_initials_fold_under_the_plain_letter() {
+    let section = single_section(&["Echo", "Émilie Simon", "Ếmilie"]);
+    assert_eq!(labels_of(&section.cells), vec!["E"]);
+    assert_eq!(
+        section.cells[0].names,
+        vec!["Echo", "Émilie Simon", "Ếmilie"]
+    );
+    assert_eq!(cell_label_of("E\u{0302}\u{0301}milie"), "E");
+    assert_eq!(cell_label_of("ệmilie"), "E");
+    assert_eq!(cell_label_of("O\u{0323}\u{0302}m"), "O");
+}
+
+// What:     `#[test]` marks the next function as a test case.
+// Why:      A folded name whose letter places it away from Z joins its letter once, moving beside the E names.
+#[test]
+fn folded_vietnamese_after_z_joins_its_letter_under_one_heading() {
+    let section = single_section(&["Echo", "Zebra", "Ếmilie"]);
+    assert_eq!(labels_of(&section.cells), vec!["E", "Z"]);
+    assert_eq!(section.cells[0].names, vec!["Echo", "Ếmilie"]);
+    assert_eq!(section.cells[1].names, vec!["Zebra"]);
+}
+
+// What:     `#[test]` marks the next function as a test case.
+// Why:      Turkish dotted and dotless I both stand under I; the dotless letter has no accent but uppercases to I.
+#[test]
+fn turkish_dotted_and_dotless_i_share_the_i_cell() {
+    let section = single_section(&["İstanbul", "istanbul", "ıi", "Iı"]);
+    assert_eq!(labels_of(&section.cells), vec!["I"]);
+    assert_eq!(
+        section.cells[0].names,
+        vec!["İstanbul", "istanbul", "ıi", "Iı"]
+    );
+}
+
+// What:     `#[test]` marks the next function as a test case.
+// Why:      Letters without a plain base keep their own cell, while Kelvin sign has no accent to fold and stays Other.
+#[test]
+fn letters_without_a_plain_base_stay_distinct() {
+    for (name, label) in [
+        ("Øystein", "Ø"),
+        ("Æon", "Æ"),
+        ("Œuvre", "Œ"),
+        ("Ǽx", "Ǽ"),
+        ("Đorđe", "Đ"),
+        ("Łukasz", "Ł"),
+        ("Þor", "Þ"),
+    ] {
+        assert_eq!(cell_label_of(name), label, "cell label of {name:?}");
+    }
+    assert_eq!(script_of("Kx"), RailScript::Other);
+    assert_eq!(cell_label_of("Kx"), "#");
+}
+
+// What:     `#[test]` marks the next function as a test case.
+// Why:      Marks on Cyrillic letters are not folded away, because D216 touches only Latin letters.
+#[test]
+fn cyrillic_marks_stay_under_their_uppercase_letter() {
+    let section = single_section(&["йод", "и\u{0306}од"]);
+    assert_eq!(section.script, RailScript::Cyrillic);
+    let mut labels: Vec<&str> = labels_of(&section.cells);
+    labels.sort();
+    assert_eq!(labels, vec!["И", "Й"]);
+    let names_of = |wanted: &str| -> Vec<String> {
+        return section
+            .cells
+            .iter()
+            .find(|cell| return cell.label == wanted)
+            .map(|cell| return cell.names.clone())
+            .unwrap_or_default();
+    };
+    assert_eq!(names_of("И"), vec!["и\u{0306}од"]);
+    assert_eq!(names_of("Й"), vec!["йод"]);
 }
 
 // What:     `#[test]` marks the next function as a test case.

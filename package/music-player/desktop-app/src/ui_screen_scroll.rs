@@ -23,18 +23,46 @@ use crate::ui_screen_view::{
     ScreenView,
 };
 
-/// Height of a track row without a second line,
+/// Least height of a track row without a second line at 100 percent,
 /// in logical pixels.
-/// Mirrors `row-min-height` in `ui/tracks.slint`.
+/// Mirrors the 48 px touch target in `row-min-height` of `ui/tracks.slint`.
 const ROW_MIN_HEIGHT_PX: f32 = 48.0;
-/// Height of a track row with a second line,
+/// Least height of a track row with a second line at 100 percent,
 /// in logical pixels.
 /// Mirrors `row-two-line-height` in `ui/tracks.slint`.
 const ROW_TWO_LINE_HEIGHT_PX: f32 = 72.0;
-/// Height of a subfolder header,
+/// Height of a subfolder header at 100 percent,
 /// in logical pixels.
 /// Mirrors `header-height` in `ui/tracks.slint`.
 const HEADER_HEIGHT_PX: f32 = 58.0;
+
+/// What:
+/// `track_row_heights_px` gives the three row heights of the track list at the current system text scale
+/// and text size setting,
+/// from the same rule as `ui/tracks.slint`.
+/// Why:
+/// a row's top is the sum of the rows above it,
+/// so the rows out of view must be measured with the same growing lines the drawn rows use.
+pub fn track_row_heights_px() -> (f32, f32, f32) {
+    let factor: f32 = crate::ui_text_scale::factor();
+    let table: [f32; 9] = music_player::text_scale::table_for_factor(factor);
+    let title_px: f32 = crate::ui_screen::read_state(|state| {
+        return f32::from(
+            state
+                .text_sizes
+                .get(music_player::text_size::TextElement::TrackTitle),
+        );
+    });
+    // The title line: `TextSize.line-height(TextSize.track-title)` in `ui/text_size.slint`.
+    let title_line: f32 = (music_player::text_scale::scaled_px(title_px, &table) * 1.3).max(24.0);
+    // The caption line and the subfolder name line: `small-line` and `label-line` in `ui/tracks.slint`.
+    let small_line: f32 = music_player::text_scale::scaled_px(12.0, &table) * 4.0 / 3.0;
+    let label_line: f32 = music_player::text_scale::scaled_px(14.0, &table) * 10.0 / 7.0;
+    let row_min: f32 = ROW_MIN_HEIGHT_PX.max(title_line);
+    let row_two_line: f32 = ROW_TWO_LINE_HEIGHT_PX.max(12.0 + title_line + 2.0 + small_line);
+    let header: f32 = HEADER_HEIGHT_PX.max(16.0 + label_line + 2.0 + small_line + 4.0);
+    return (row_min, row_two_line, header);
+}
 
 /// What:
 /// `ScrollRequest` names why the track list scrolls on one projection.
@@ -86,13 +114,14 @@ pub struct ScrollInput<'a> {
 /// the scroll offset of a row is the sum of the heights above it,
 /// and the list does not report its layout back.
 pub fn row_height_px(row: &ListRow) -> f32 {
+    let (row_min, row_two_line, header) = track_row_heights_px();
     if row.kind == 1 {
-        return HEADER_HEIGHT_PX;
+        return header;
     }
     return if row.supporting.is_empty() {
-        ROW_MIN_HEIGHT_PX
+        row_min
     } else {
-        ROW_TWO_LINE_HEIGHT_PX
+        row_two_line
     };
 }
 

@@ -39,27 +39,33 @@ export component PermissionsPage inherits Rectangle {
     property <length> text-inset: 24px;
 
     // Header drawn on the canvas with no band and no divider.
-    Rectangle {
+    header := HorizontalLayout {
         x: 0px;
         y: 0px;
         width: root.width;
-        height: root.header-height;
+        height: max(64px, Theme.title-large-line + 8px);
+        padding-left: root.embedded ? root.text-inset : 16px;
+        padding-right: 16px;
+        padding-top: 4px;
+        padding-bottom: 4px;
+        spacing: 26px;
+        cross-axis-alignment: center;
 
         if !root.embedded : Rectangle {
+            width: 56px;
+            height: 56px;
             // Circular hover and pressed layer over the 56 px Back target, 16 px from the edge.
             StateLayer {
-                x: 16px;
-                y: 4px;
-                width: 56px;
-                height: 56px;
+                width: parent.width;
+                height: parent.height;
                 radius: 28px;
                 tint: Theme.on-surface;
                 hovered: back-touch.has-hover;
                 pressed: back-touch.pressed;
             }
             Path {
-                x: 32px;
-                y: 20px;
+                x: (parent.width - 24px) / 2;
+                y: (parent.height - 24px) / 2;
                 width: 24px;
                 height: 24px;
                 viewbox-width: 24;
@@ -68,10 +74,10 @@ export component PermissionsPage inherits Rectangle {
                 fill: Theme.on-surface;
             }
             back-touch := TouchArea {
-                x: 16px;
-                y: 4px;
-                width: 56px;
-                height: 56px;
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
                 mouse-cursor: pointer;
                 clicked => {
                     Focus.ring-visible = false;
@@ -88,27 +94,25 @@ export component PermissionsPage inherits Rectangle {
             back-stop := FocusStop {
                 label: "permissions-back";
                 spoken-name: "Back";
-                x: 16px;
-                y: 4px;
-                width: 56px;
-                height: 56px;
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
                 activated => { root.back(); }
                 init => { self.focus(); }
             }
             FocusRing {
-                x: 16px;
-                y: 4px;
-                width: 56px;
-                height: 56px;
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
                 round: true;
                 active: back-stop.ring;
             }
         }
-        Text {
-            x: root.embedded ? root.text-inset : 98px;
-            y: 0px;
-            width: parent.width - self.x - 16px;
-            height: root.header-height;
+        header-title := Text {
+            horizontal-stretch: 1;
+            min-height: Theme.title-large-line;
             text: "Permissions";
             font-size: Theme.title-large;
             color: Theme.on-surface;
@@ -119,9 +123,9 @@ export component PermissionsPage inherits Rectangle {
 
     if root.notifications-row : notifications := Rectangle {
         x: 16px;
-        y: root.header-height;
+        y: header.height;
         width: root.width - 32px;
-        height: max(72px, words.preferred-height);
+        height: max(72px, notice-content.preferred-height);
 
         StateLayer {
             width: parent.width;
@@ -131,53 +135,61 @@ export component PermissionsPage inherits Rectangle {
             hovered: notifications-touch.has-hover;
             pressed: notifications-touch.pressed;
         }
-        Rectangle {
-            x: 16px;
-            y: 16px;
-            width: 40px;
-            height: 40px;
-            border-radius: 20px;
-            background: Theme.secondary-container;
-            Path {
-                x: 8px;
-                y: 8px;
-                width: 24px;
-                height: 24px;
-                viewbox-width: 24;
-                viewbox-height: 24;
-                commands: root.bell-path;
-                fill: Theme.on-secondary-container;
-            }
-        }
-        words := VerticalLayout {
-            x: 72px;
+        notice-content := HorizontalLayout {
+            x: 0px;
             y: 0px;
-            width: parent.width - 88px;
+            width: parent.width;
+            padding-left: 16px;
+            padding-right: 16px;
             padding-top: 12px;
             padding-bottom: 12px;
-            spacing: 4px;
-            // The notification row's button already speaks its title, explanation and status.
-            Text {
-                text: "Notifications";
-                accessible-role: none;
-                font-size: Theme.body-large;
-                color: Theme.on-surface;
-                wrap: word-wrap;
+            spacing: 16px;
+            cross-axis-alignment: start;
+            VerticalLayout {
+                padding-top: 4px;
+                Rectangle {
+                    width: 40px;
+                    height: 40px;
+                    border-radius: 20px;
+                    background: Theme.secondary-container;
+                    Path {
+                        x: 8px;
+                        y: 8px;
+                        width: 24px;
+                        height: 24px;
+                        viewbox-width: 24;
+                        viewbox-height: 24;
+                        commands: root.bell-path;
+                        fill: Theme.on-secondary-container;
+                    }
+                }
             }
-            Text {
-                text: root.notifications-explanation;
-                accessible-role: none;
-                font-size: Theme.body-medium;
-                color: Theme.on-surface-variant;
-                wrap: word-wrap;
-            }
-            Text {
-                text: root.notifications-status;
-                accessible-role: none;
-                font-size: Theme.body-medium;
-                font-weight: 700;
-                color: Theme.on-surface;
-                wrap: word-wrap;
+            words := VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 4px;
+                // The notification row's button already speaks its title, explanation and status.
+                Text {
+                    text: "Notifications";
+                    accessible-role: none;
+                    font-size: Theme.body-large;
+                    color: Theme.on-surface;
+                    wrap: word-wrap;
+                }
+                Text {
+                    text: root.notifications-explanation;
+                    accessible-role: none;
+                    font-size: Theme.body-medium;
+                    color: Theme.on-surface-variant;
+                    wrap: word-wrap;
+                }
+                Text {
+                    text: root.notifications-status;
+                    accessible-role: none;
+                    font-size: Theme.body-medium;
+                    font-weight: 700;
+                    color: Theme.on-surface;
+                    wrap: word-wrap;
+                }
             }
         }
         notifications-touch := TouchArea {

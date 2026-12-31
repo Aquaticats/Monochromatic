@@ -1,8 +1,8 @@
 //! The sound output against a private PipeWire (see `output_pipewire_private_server.rs`).
 //! Run them with `--run-ignored all` and a `TMPDIR` short enough for a socket.
 
-use super::private_server::*;
 use super::*;
+use crate::private_server::*;
 use ringbuf::HeapRb;
 use ringbuf::traits::{
     Producer,
@@ -50,7 +50,7 @@ fn own_props(kind: &str) -> serde_json::Value {
 }
 
 #[test]
-#[ignore = "starts a private sound server of its own: needs PipeWire's programs"]
+#[ignore = "starts a private sound server of its own: the desktop sound check runs it, which installs PipeWire's programs"]
 fn the_stream_and_its_connection_carry_the_players_names() {
     in_a_private_server(
         module_path!(),
@@ -170,15 +170,32 @@ impl Recording {
     fn of(sink: &str) -> Recording {
         let folder = std::env::var_os("XDG_RUNTIME_DIR").expect("the private server's folder");
         let file = std::path::PathBuf::from(folder).join(format!("{sink}.raw"));
+        // `--raw` exists from PipeWire 1.3.81; older programs reject it and write raw samples to a file already.
+        let help = std::process::Command::new("pw-record")
+            .arg("--help")
+            .stdin(std::process::Stdio::null())
+            .output()
+            .map(|answer| {
+                return format!(
+                    "{}{}",
+                    String::from_utf8_lossy(&answer.stdout),
+                    String::from_utf8_lossy(&answer.stderr)
+                );
+            })
+            .unwrap_or_default();
+        let mut arguments: Vec<&str> = Vec::new();
+        if help.contains("--raw") {
+            arguments.push("--raw");
+        }
+        arguments.extend([
+            "--format=f32",
+            "--rate=48000",
+            "--channels=2",
+            "--target",
+            sink,
+        ]);
         let child = std::process::Command::new("pw-record")
-            .args([
-                "--raw",
-                "--format=f32",
-                "--rate=48000",
-                "--channels=2",
-                "--target",
-                sink,
-            ])
+            .args(&arguments)
             .args(["-P", "{ stream.capture.sink=true node.name=recording }"])
             .arg(&file)
             // The test's output is read to its end, which a recorder left holding it would put off for ever.
@@ -217,7 +234,7 @@ impl Recording {
 }
 
 #[test]
-#[ignore = "starts a private sound server of its own: needs PipeWire's programs"]
+#[ignore = "starts a private sound server of its own: the desktop sound check runs it, which installs PipeWire's programs"]
 fn a_sink_taken_away_is_a_pull_out_and_nothing_reaches_the_other_sink() {
     in_a_private_server(
         module_path!(),
@@ -248,7 +265,7 @@ fn a_sink_taken_away_is_a_pull_out_and_nothing_reaches_the_other_sink() {
 }
 
 #[test]
-#[ignore = "starts a private sound server of its own: needs PipeWire's programs"]
+#[ignore = "starts a private sound server of its own: the desktop sound check runs it, which installs PipeWire's programs"]
 fn a_stream_moved_to_another_sink_goes_on_there() {
     in_a_private_server(
         module_path!(),
@@ -275,7 +292,7 @@ fn a_stream_moved_to_another_sink_goes_on_there() {
 }
 
 #[test]
-#[ignore = "starts a private sound server of its own: needs PipeWire's programs"]
+#[ignore = "starts a private sound server of its own: the desktop sound check runs it, which installs PipeWire's programs"]
 fn a_session_manager_stopped_with_its_sinks_is_no_pull_out() {
     in_a_private_server(
         module_path!(),
@@ -300,7 +317,7 @@ fn a_session_manager_stopped_with_its_sinks_is_no_pull_out() {
 }
 
 #[test]
-#[ignore = "starts a private sound server of its own: needs PipeWire's programs"]
+#[ignore = "starts a private sound server of its own: the desktop sound check runs it, which installs PipeWire's programs"]
 fn the_only_sink_taken_away_is_a_pull_out_and_never_reads_as_nowhere_to_play() {
     in_a_private_server(
         module_path!(),
