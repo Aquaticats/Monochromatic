@@ -173,8 +173,8 @@ fn global_config_store(
     base: Option<&Path>,
     home: Option<&Path>,
 ) -> Option<PathBuf> {
-    let configured: PathBuf = match non_empty(variable, "XDG_CONFIG_HOME").map(PathBuf::from) {
-        Some(directory) => directory,
+    let configured: PathBuf = match non_empty(variable, "XDG_CONFIG_HOME") {
+        Some(directory) => PathBuf::from(directory).join("pnpm"),
         None => match platform {
             Platform::MacOs => home?.join("Library").join("Preferences").join("pnpm"),
             Platform::Unix => home?.join(".config").join("pnpm"),
