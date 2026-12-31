@@ -28,25 +28,6 @@
 )]
 
 /// What:
-///     `super::spectral_bit_cache::{Cache, lut_of, tuple}` provide the 64-bit bit cache and one-tuple step;
-///     `super::spectral_fast_table::{ESC, FAST_BITS, FastBook, KIND_FULL, KIND_MASK}` describe the flat table;
-///     `CODEBOOKS` is the per-codebook metadata array;
-///     `BitReader` is the frame bit reader;
-///     `Result` is the package's result alias.
-/// Why:
-///     A decode run walks tuples through the cache,
-///     indexes the flat table by `FAST_BITS`,
-///     and reads codebook metadata to size its output.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Cache, lutOf, tuple } from './spectral_bit_cache.ts';
-/// import { ESC, FAST_BITS, FastBook, KIND_FULL, KIND_MASK } from './spectral_fast_table.ts';
-/// import { CODEBOOKS } from '../codebook.ts';
-/// import { BitReader } from '../bits.ts';
-/// import type { Result } from '../error.ts';
-/// ```
-/// What:
 ///     `spectral_bit_cache` is the sibling module holding the 64-bit look-ahead cache;
 ///     `Cache` holds the window and position,
 ///     `lut_of` re-types the table slice and `tuple` decodes one tuple.
@@ -349,25 +330,6 @@ impl SmallPow43 {
     /// static get(): SmallPow43 { if (!instance) instance = buildSmallPow43(); return instance; }
     /// ```
     pub fn get() -> &'static Self {
-        // What:
-        //     `static T: OnceLock<SmallPow43> = OnceLock::new();` declares the once-initialized slot.
-        // Why:
-        //     A static lives for the process, matching the returned `&'static Self` reference.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // static T: OnceLock<SmallPow43> = new OnceLock();
-        // ```
-        /// What:
-        ///     `T` is the process-wide `OnceLock` slot holding the small `|q|^(4/3)` table.
-        /// Why:
-        ///     Every channel's dequantiser uses this one table,
-        ///     so it is built once per process.
-        ///
-        /// In TS you'd write (pseudocode):
-        /// ```ts
-        /// static const T = new OnceLock<SmallPow43>();
-        /// ```
         /// What:
         ///     `T` is the process-wide `OnceLock` slot holding the small `|q|^(4/3)` table.
         /// Why:

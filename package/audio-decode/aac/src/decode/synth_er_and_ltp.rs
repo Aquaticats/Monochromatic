@@ -128,7 +128,7 @@ pub fn imdct_and_window_ld(
     //     into the middle `n` time samples of a 2n-sample inverse transform, scaled to float range [-1, 1].
     // Why:
     //     Every AAC filterbank starts from the middle `n` samples of the inverse transform;
-    //     the window and overlap-add below use them to rebuild the waveform.
+    //     the window and overlap-add use them to rebuild the waveform.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -257,7 +257,7 @@ pub fn imdct_and_window_eld(
     //     `dsp::imdct_half(&coeffs[..n], &mut buf[..n], OUT_NORM)` transforms the shuffled spectrum
     //     into the middle n time samples.
     // Why:
-    //     The ELD window below needs this frame's time samples alongside the three saved frames.
+    //     The ELD window needs this frame's time samples alongside the three saved frames.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -352,6 +352,34 @@ pub fn imdct_and_window_eld(
     // ```
     saved.copy_within(0..2 * n, n);
     saved[..n].copy_from_slice(&buf[..n]);
+}
+
+/// What:
+///     `scale_ltp_coefficient(value: &f32) -> f32` multiplies one MDCT coefficient by `32768.0`
+///     and returns the result as `f32`.
+///     `&f32` is a borrowed 32-bit float,
+///     the type `Iterator::map` passes from `.iter()` on a `Vec<f32>`;
+///     its sibling `f32` by value would not match the iterator's item type without a dereference closure.
+/// Why:
+///     `ltp_analysis` passes this function by path to `.map(scale_ltp_coefficient)`,
+///     which scales every coefficient with no capturing closure and no extra pass.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const scaleLtpCoefficient = (value: number): number => value * 32768.0;
+/// ```
+fn scale_ltp_coefficient(value: &f32) -> f32 {
+    // What:
+    //     `return *value * 32768.0;` dereferences the borrowed coefficient and multiplies it by the scale factor.
+    // Why:
+    //     The synthesis path divides by 32768, so the prediction path multiplies by the same constant
+    //     to return to the coefficient domain.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return value * 32768.0;
+    // ```
+    return *value * 32768.0;
 }
 
 /// What:
@@ -458,27 +486,23 @@ pub fn ltp_analysis(
         input[1024 + 576..].fill(0.0);
     }
     // What:
-    //     `dsp::mdct_fast(input)` returns a `Vec<f32>` of 1024 coefficients;
-    //     the `for value in coefficients.iter_mut()` loop multiplies each by `32768.0`;
-    //     the function returns the scaled `Vec<f32>`.
-    //     `&mut [f32]` input is the caller's 2048-sample predicted buffer, modified in place by the windows.
+    //     `dsp::mdct_fast(input).iter().map(scale_ltp_coefficient).collect()` forward-transforms the windowed
+    //     2048-sample buffer to 1024 coefficients, passes each borrowed coefficient to the named function
+    //     `scale_ltp_coefficient`, and collects the scaled values into a `Vec<f32>`.
     // Why:
-    //     The forward MDCT is the inverse of the IMDCT's middle half,
-    //     and the factor 32768 restores the coefficient scale the synthesis path divides by.
+    //     The forward MDCT is the inverse of the IMDCT's middle half and scaling by 32768 cancels the `1 / 32768`
+    //     that `imdct_half` applies; passing a function path to `.map` needs no closure and no second buffer.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const coefficients = mdctFast(input);
-    // for (let i = 0; i < coefficients.length; i++) coefficients[i] *= 32768.0;
-    // return coefficients;
+    // return mdctFast(input).map(scaleLtpCoefficient);
     // ```
     // Our coefficient domain: synthesis output = imdct(c)/32768, so the inverse is
     // 32768 · mdct(time).
-    let mut coefficients = dsp::mdct_fast(input);
-    for value in coefficients.iter_mut() {
-        *value *= 32768.0;
-    }
-    return coefficients;
+    return dsp::mdct_fast(input)
+        .iter()
+        .map(scale_ltp_coefficient)
+        .collect();
 }
 
 /// What:
@@ -523,7 +547,7 @@ pub fn ltp_update(
     // What:
     //     `lwin = w.long(kbd)` and `swin = w.short(kbd)` are the window tables for this frame's shape.
     // Why:
-    //     The second-half reconstruction below needs the same windows synthesis just used.
+    //     The second-half reconstruction needs the same windows synthesis just used.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -534,7 +558,7 @@ pub fn ltp_update(
     // What:
     //     `saved_ltp = [0f32; 1024]` is a stack array of 1024 zeros that receives this frame's second-half history.
     // Why:
-    //     Filling a fresh fixed array avoids a heap allocation per frame and is copied into the history below.
+    //     Filling a fresh fixed array avoids a heap allocation per frame and is copied into the history.
     //
     // In TS you'd write (pseudocode):
     // ```ts

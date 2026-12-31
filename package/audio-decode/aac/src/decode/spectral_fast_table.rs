@@ -206,10 +206,80 @@ pub(super) const ESC: u32 = 1 << 7;
 /// ```
 pub struct FastBook {
     /// What:
-    ///     `lut` is the 2048-entry `u32` lookup table described above.
+    ///     `lut` is the 2048-entry `u32` lookup table whose entry layout is described in the type comments.
     /// Why:
     ///     The decode loop indexes it with one shift of the bit cache and reads the packed tuple or kind.
     pub lut: Vec<u32>,
+}
+
+/// What:
+///     `is_nonzero(value: &i8) -> u32` returns `1` when the byte tuple value is nonzero and `0` when it is zero.
+///     `&i8` is a borrowed eight-bit signed integer (values -16 to 16 here);
+///     the sibling `i32` is wider and would need an extra cast at the call.
+/// Why:
+///     The table builder counts nonzero magnitudes with `.map(is_nonzero).sum()`;
+///     a named function pointer fits `map`'s callback type with no captured state and no closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isNonzero = (value: number): number => value !== 0 ? 1 : 0;
+/// ```
+fn is_nonzero(value: &i8) -> u32 {
+    // What:
+    //     `return u32::from(*value != 0);` dereferences the borrowed byte, compares it with zero,
+    //     and widens the boolean to a `u32` count of 0 or 1.
+    // Why:
+    //     Each map step contributes one to the count when the magnitude is nonzero, which is the number of sign bits.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return value !== 0 ? 1 : 0;
+    // ```
+    return u32::from(*value != 0);
+}
+
+/// What:
+///     `has_escape_magnitude(vals, dim, lav)` returns `true` when any of the first `dim` signed values has
+///     absolute value equal to `lav` (the book's largest directly coded magnitude,
+///     16 for book 11).
+///     `vals` is a borrowed fixed array of four `i32` values,
+///     `dim` is a `usize` count and `lav` is `u32`.
+/// Why:
+///     A magnitude equal to `lav` in book 11 is replaced by an escape sequence,
+///     so the table entry must carry the `ESC` flag;
+///     `unsigned_abs` catches both `+16` and `-16`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hasEscapeMagnitude(vals: ArrayLike<number>, dim: number, lav: number): boolean {
+///   for (let k = 0; k < dim; k++) if (Math.abs(vals[k]) === lav) return true;
+///   return false;
+/// }
+/// ```
+fn has_escape_magnitude(
+    vals: &[i32; 4],
+    dim: usize,
+    lav: u32,
+) -> bool {
+    // What:
+    //     `for value in vals.iter().take(dim)` visits the first `dim` tuple values,
+    //     and `if value.unsigned_abs() == lav { return true; }` stops at the first matching magnitude;
+    //     `return false;` is reached when none matches.
+    // Why:
+    //     The comparison needs the `lav` value; a four-element loop with an early return keeps the check
+    //     in one pass without a closure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (let k = 0; k < dim; k++) if (Math.abs(vals[k]) === lav) return true;
+    // return false;
+    // ```
+    for value in vals.iter().take(dim) {
+        if value.unsigned_abs() == lav {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -266,7 +336,7 @@ fn build(cbn: u8) -> FastBook {
     // What:
     //     `book` is the Huffman `(codeword, length)` table and `tuples` the tuple for every symbol index.
     // Why:
-    //     Each symbol's codeword and its already-unpacked digits seed the 11-bit window fill below.
+    //     Each symbol's codeword and its already-unpacked digits seed the 11-bit window fill.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -280,7 +350,7 @@ fn build(cbn: u8) -> FastBook {
     //     initialized to `KIND_SLOW`.
     // Why:
     //     `vec![KIND_SLOW; 1 << n]` allocates and fills the table with the slow marker in one operation;
-    //     entries for fitting symbols overwrite their ranges below.
+    //     entries for fitting symbols overwrite their ranges later.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -323,9 +393,12 @@ fn build(cbn: u8) -> FastBook {
         //     `dim = cb.dim as usize` is the tuple size (4 for books 1 to 4, 2 for books 5 to 11).
         //     `nz` counts how many of the tuple's first `dim` values are nonzero; for signed books it is 0
         //     because signed codewords carry their signs in the index and need no sign bits.
+        //     On unsigned books `t[..dim].iter().map(is_nonzero).sum::<u32>()` counts them:
+        //     `.map(is_nonzero)` passes the named function `is_nonzero` by path and `.sum::<u32>()` adds the results.
         // Why:
         //     The count of nonzero magnitudes is the number of sign bits that follow the codeword in unsigned books,
-        //     and decides whether codeword plus signs fit the 11-bit window.
+        //     and decides whether codeword plus signs fit the 11-bit window;
+        //     the iterator chain is a fixed four-element pass over a stack array with no allocation.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -334,7 +407,7 @@ fn build(cbn: u8) -> FastBook {
         // ```
         let dim = cb.dim as usize;
         let nz = if cb.unsigned {
-            count_nonzero(t, dim)
+            t[..dim].iter().map(is_nonzero).sum::<u32>()
         } else {
             0
         };
@@ -343,7 +416,7 @@ fn build(cbn: u8) -> FastBook {
         //     equal `code`: shifting the codeword left to fill the top bits of the window.
         // Why:
         //     Every suffix of the remaining `n - len` bits shares this codeword,
-        //     so the loop below fills the contiguous block `base..base + 2^(n - len)`.
+        //     so the suffix loop fills the contiguous block `base..base + 2^(n - len)`.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -413,10 +486,14 @@ fn build(cbn: u8) -> FastBook {
                 // What:
                 //     `let mut e = KIND_FULL | (len + nz);` starts the entry with the FULL kind and total bit count.
                 //     `if cb.esc && has_escape_magnitude(&vals, dim, u32::from(cb.lav)) { e |= ESC; }`
-                //     sets the escape flag for book 11 when a magnitude equals the largest directly coded magnitude 16.
+                //     asks the named helper whether any magnitude equals `lav` (16 for book 11),
+                //     and sets the escape flag when it does.
                 // Why:
                 //     The decode loop consumes `len + nz` bits at once; the escape flag routes those tuples
                 //     to the escape reader that replaces the 16s with the following escape values.
+                // Gotcha:
+                //     The helper takes `lav` as a parameter instead of capturing `cb`,
+                //     so it is a named function with the same four-element scan.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
@@ -451,7 +528,7 @@ fn build(cbn: u8) -> FastBook {
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // // same packing as above
+                // // same packing as in the nibble branch
                 // ```
                 #[allow(
                     clippy::cast_sign_loss,
@@ -516,84 +593,29 @@ fn build(cbn: u8) -> FastBook {
 }
 
 /// What:
-///     `count_nonzero(t, dim)` counts how many of the first `dim` entries of tuple `t` are nonzero.
-///     `t` is `&[i8; 4]`,
-///     a borrowed four-element array of signed 8-bit integers
-///     (the sibling of `i32` and `u8`;
-///     8 bits hold tuple values -16 to 16).
+///     `build_fast_book_for<const CBN: u8>() -> FastBook` is the no-argument builder for codebook `CBN`,
+///     used as an entry of `BUILDERS` inside `fast_book`.
+///     `CBN` is a const generic parameter fixed at compile time,
+///     so each codebook gets a distinct function item with its number baked in.
 /// Why:
-///     An unsigned book reads one sign bit for each nonzero magnitude,
-///     and the table builder needs that count to know where sign bits start inside an 11-bit window.
+///     `OnceLock::get_or_init` can only call a function that takes no arguments;
+///     fixing the codebook number in the function type lets the slot receive a named function path with no closure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function countNonzero(t: Int8Array, dim: number): number { let n = 0; for (let k = 0; k < dim; k++) if (t[k] !== 0) n++; return n; }
+/// function buildFastBookFor(CBN: number): FastBook { return build(CBN); }
 /// ```
-fn count_nonzero(
-    t: &[i8; 4],
-    dim: usize,
-) -> u32 {
+fn build_fast_book_for<const CBN: u8>() -> FastBook {
     // What:
-    //     `let count = 0;` and `for k in 0..dim` count nonzero entries, then `return count;` returns the `u32` count.
+    //     `return build(CBN);` delegates to `build` with the compile-time codebook number.
     // Why:
-    //     A plain loop avoids a closure over the tuple and gives the `u32` the shift arithmetic below needs.
+    //     The table-building logic exists once in `build`; this wrapper provides the signature `OnceLock` calls.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let count = 0;
-    // for (let k = 0; k < dim; k++) if (t[k] !== 0) count += 1;
-    // return count;
+    // return build(CBN);
     // ```
-    let mut count = 0u32;
-    for value in t.iter().take(dim) {
-        if *value != 0 {
-            count += 1;
-        }
-    }
-    return count;
-}
-
-/// What:
-///     `has_escape_magnitude(vals, dim, lav)` is `true` when any of the first `dim` signed values has
-///     absolute value equal to `lav` (the book's largest directly coded magnitude,
-///     16 for book 11).
-///     `vals` is a borrowed fixed array of four `i32` values;
-///     `lav` is `u32`.
-/// Why:
-///     A magnitude equal to `lav` in book 11 is replaced by an escape sequence,
-///     so the table entry must carry the `ESC` flag for the decode loop to read it.
-///     Signed `-16` has the same magnitude and also escapes,
-///     hence `unsigned_abs`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function hasEscapeMagnitude(vals: ArrayLike<number>, dim: number, lav: number): boolean {
-///   for (let k = 0; k < dim; k++) if (Math.abs(vals[k]) === lav) return true;
-///   return false;
-/// }
-/// ```
-fn has_escape_magnitude(
-    vals: &[i32; 4],
-    dim: usize,
-    lav: u32,
-) -> bool {
-    // What:
-    //     `for k in 0..dim` checks `vals[k].unsigned_abs() == lav` and returns `true` on the first match,
-    //     or `false` if none matches. `unsigned_abs()` returns the absolute value as `u32` without overflow for `i32::MIN`.
-    // Why:
-    //     The escape check runs once per filled table cell; a plain loop with an early return costs no closure allocation.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (let k = 0; k < dim; k++) if (Math.abs(vals[k]) === lav) return true;
-    // return false;
-    // ```
-    for value in vals.iter().take(dim) {
-        if value.unsigned_abs() == lav {
-            return true;
-        }
-    }
-    return false;
+    return build(CBN);
 }
 
 /// What:
@@ -618,29 +640,6 @@ fn has_escape_magnitude(
 /// }
 /// ```
 pub fn fast_book(cbn: u8) -> &'static FastBook {
-    // What:
-    //     `static T: [OnceLock<FastBook>; 12] = [const { OnceLock::new() }; 12];` declares twelve process-wide slots,
-    //     each empty; `[const { OnceLock::new() }; 12]` repeats the const initializer without a runtime loop.
-    //     `T[cbn as usize]` selects the slot for this codebook number.
-    // Why:
-    //     The table for a codebook is identical for every stream, so one process-wide copy saves memory and build time.
-    //     `OnceLock` makes first use thread-safe without a lock on the read path.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // static const T: Array<{ value?: FastBook }> = ...;
-    // const slot = T[codebook];
-    // ```
-    /// What:
-    ///     `T` is the array of twelve process-wide `OnceLock` slots,
-    ///     one per codebook number.
-    /// Why:
-    ///     Each slot holds that codebook's built flat table for every later frame and stream.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// static const T = Array.from({ length: 12 }, () => new OnceLock<FastBook>());
-    /// ```
     /// What:
     ///     `T` is the array of twelve process-wide `OnceLock` slots,
     ///     one per codebook number.
@@ -652,34 +651,51 @@ pub fn fast_book(cbn: u8) -> &'static FastBook {
     /// static const T = Array.from({ length: 12 }, () => new OnceLock<FastBook>());
     /// ```
     static T: [OnceLock<FastBook>; 12] = [const { OnceLock::new() }; 12];
+    /// What:
+    ///     `BUILDERS` is a fixed array of twelve function pointers `fn() -> FastBook`:
+    ///     entry `i` is `build_fast_book_for::<i>`,
+    ///     the builder for codebook number `i`.
+    ///     `[fn() -> FastBook; 12]` is a compile-time array of function pointers,
+    ///     the sibling of `Vec<fn() -> FastBook>` (growable heap) and a slice of functions.
+    /// Why:
+    ///     `OnceLock::get_or_init` needs a no-argument callback;
+    ///     a function pointer implements that trait without capturing anything,
+    ///     and indexing by `cbn` selects the right one.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static const BUILDERS: Array<() => FastBook> = [() => buildFastBookFor(0), /* ... */, () => buildFastBookFor(11)];
+    /// ```
+    static BUILDERS: [fn() -> FastBook; 12] = [
+        build_fast_book_for::<0>,
+        build_fast_book_for::<1>,
+        build_fast_book_for::<2>,
+        build_fast_book_for::<3>,
+        build_fast_book_for::<4>,
+        build_fast_book_for::<5>,
+        build_fast_book_for::<6>,
+        build_fast_book_for::<7>,
+        build_fast_book_for::<8>,
+        build_fast_book_for::<9>,
+        build_fast_book_for::<10>,
+        build_fast_book_for::<11>,
+    ];
+    // What:
+    //     `if let Some(table) = slot.get() { return table; }` returns the already-built table from one atomic read;
+    //     otherwise `return slot.get_or_init(BUILDERS[cbn as usize]);` calls this codebook's named builder once.
+    // Why:
+    //     The early return avoids even loading the function-pointer array on the path every coded band takes;
+    //     `get_or_init` on the cold path builds at most once under a race and takes a function path, not a closure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const table = slot.value;
+    // if (table) return table;
+    // return slot.getOrInit(BUILDERS[cbn]);
+    // ```
     let slot = &T[cbn as usize];
-    // What:
-    //     `if slot.get().is_none() { let _ = slot.set(build(cbn)); }` initializes the slot without a closure:
-    //     `slot.get()` returns `Option<&FastBook>`, `is_none()` asks whether it is still empty,
-    //     and `slot.set(build(cbn))` stores a freshly built table (or fails harmlessly if another thread stored first).
-    // Why:
-    //     `OnceLock::get_or_init` would require a closure capturing `cbn`;
-    //     this explicit check and set keeps the builder a named function with the codebook number as an argument.
-    //     If two threads build at once, both tables are identical and whichever store wins is correct.
-    // Gotcha:
-    //     The `let _ =` discards the `Result` from `set`; a failure means another thread already set the same table.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (!slot.value) { slot.value = build(codebook); }
-    // ```
-    if slot.get().is_none() {
-        let _ = slot.set(build(cbn));
+    if let Some(table) = slot.get() {
+        return table;
     }
-    // What:
-    //     `slot.get().expect("the fast table was built")` returns the stored `&'static FastBook`;
-    //     `expect` panics with the message only if a bug left the slot empty after the set attempt.
-    // Why:
-    //     The decode caller needs a reference valid for the process lifetime without cloning the 8 KiB table.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return slot.value!;
-    // ```
-    return slot.get().expect("the fast table was built");
+    return slot.get_or_init(BUILDERS[cbn as usize]);
 }

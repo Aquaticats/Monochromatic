@@ -489,7 +489,7 @@ pub fn apply_index(
     //     `let dim = cb.dim as usize;` widens the tuple size for indexing,
     //     and `let modulo = if cb.unsigned { u32::from(cb.lav) + 1 } else { 2 * u32::from(cb.lav) + 1 };`
     //     computes the base of the digit system: one more than lav for magnitudes, twice lav plus one for signed values.
-    //     `u32` conversion gives the arithmetic enough width for small lav and the divisions below.
+    //     `u32` conversion gives the arithmetic enough width for small lav and its divisions.
     // Why:
     //     The digit base is the only place signedness changes the unpacking; computing it once selects both loops' range.
     //
@@ -521,7 +521,7 @@ pub fn apply_index(
     //     `for d in (0..dim).rev()` visits slots from last to first:
     //     `digits[d] = v % modulo;` takes the least significant digit for the last slot;
     //     `v /= modulo;` shifts the remaining number down.
-    //     The `//` comment above the loop restates that digits fill from the last slot so the first slot ends most significant.
+    //     The next comment line restates that digits fill from the last slot so the first slot ends most significant.
     // Why:
     //     Reading the remainder places the lowest-order digit last, matching the standard's tuple ordering.
     // Gotcha:
@@ -573,11 +573,11 @@ pub fn apply_index(
 ///     `tuple_table(cbn)` returns the process-wide unpacked tuple for every symbol index of spectral book `cbn` (1 to 11):
 ///     an array of `[i8; 4]` digit tuples (`i8` is an 8-bit signed integer holding -16 to 16;
 ///     its siblings `i32` (32-bit) and `u8` (unsigned) would be wider or misrepresent negatives).
-///     The table is built once per codebook by `build_tuple_table` and stored in one of twelve `OnceLock` slots `T`.
-///     `let slot = &T[cbn as usize]; if slot.get().is_none() { let _ = slot.set(build_tuple_table(cbn)); }`
-///     initializes the slot with a named builder that takes the codebook number,
-///     avoiding a capture closure.
-///     Then `return slot.get().expect("the tuple table was built");` returns the shared slice.
+///     The table is built once per codebook by `build_tuple_table` and stored in one of twelve `OnceLock` slots `T`;
+///     the slot is initialized with `BUILDERS[cbn]`,
+///     a table of twelve no-argument builder functions,
+///     so `OnceLock::get_or_init` receives a named function path rather than a closure.
+///     `return` hands the shared slice back for the process lifetime.
 /// Why:
 ///     The generic decoder and the fast table builder look tuples up by symbol index instead of dividing the index
 ///     into digits for every codeword;
@@ -589,21 +589,11 @@ pub fn apply_index(
 /// ```ts
 /// const T: Array<{ value?: Int8Array[] }> = Array.from({ length: 12 }, () => ({}));
 /// export function tupleTable(cbn: number): Int8Array[] {
-///   if (!T[cbn].value) T[cbn].value = buildTupleTable(cbn);
+///   if (!T[cbn].value) T[cbn].value = BUILDERS[cbn]();
 ///   return T[cbn].value!;
 /// }
 /// ```
 pub fn tuple_table(cbn: u8) -> &'static [[i8; 4]] {
-    // What:
-    //     `static T: [OnceLock<Vec<[i8; 4]>>; 12] = [const { OnceLock::new() }; 12];`
-    //     declares twelve process-wide slots, one per codebook number, each empty until first use.
-    // Why:
-    //     The table depends only on the codebook number and never changes, so one shared copy per book saves memory and rebuild time.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // static const T = Array.from({ length: 12 }, () => new OnceLock<Int8Array[]>());
-    // ```
     /// What:
     ///     `T` is the array of twelve process-wide `OnceLock` slots,
     ///     one per codebook number,
@@ -616,60 +606,99 @@ pub fn tuple_table(cbn: u8) -> &'static [[i8; 4]] {
     /// static const T = Array.from({ length: 12 }, () => new OnceLock<Int8Array[]>());
     /// ```
     static T: [std::sync::OnceLock<Vec<[i8; 4]>>; 12] = [const { std::sync::OnceLock::new() }; 12];
+    /// What:
+    ///     `BUILDERS` is a fixed array of twelve function pointers `fn() -> Vec<[i8; 4]>`:
+    ///     entry `i` is `build_tuple_table_for::<i>`,
+    ///     the builder for codebook number `i`.
+    ///     `fn() -> Vec<[i8; 4]>` is a plain function pointer type;
+    ///     `[T; 12]` is a compile-time array,
+    ///     the sibling of `Vec<T>` and `&[T]`.
+    /// Why:
+    ///     `OnceLock::get_or_init` requires an `FnOnce() -> Vec<[i8; 4]>` with no arguments;
+    ///     a function pointer implements that trait without capturing anything;
+    ///     indexing the array by `cbn` selects the builder for that codebook,
+    ///     with no branch or closure allocation.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static const BUILDERS: Array<() => Int8Array[]> = [() => buildFor(0), /* ... */, () => buildFor(11)];
+    /// ```
+    static BUILDERS: [fn() -> Vec<[i8; 4]>; 12] = [
+        build_tuple_table_for::<0>,
+        build_tuple_table_for::<1>,
+        build_tuple_table_for::<2>,
+        build_tuple_table_for::<3>,
+        build_tuple_table_for::<4>,
+        build_tuple_table_for::<5>,
+        build_tuple_table_for::<6>,
+        build_tuple_table_for::<7>,
+        build_tuple_table_for::<8>,
+        build_tuple_table_for::<9>,
+        build_tuple_table_for::<10>,
+        build_tuple_table_for::<11>,
+    ];
     // What:
-    //     `let slot = &T[cbn as usize];` borrows this codebook's `OnceLock` slot.
+    //     `if let Some(rows) = slot.get() { return rows; }` takes the already-built table in one atomic read;
+    //     otherwise `return slot.get_or_init(BUILDERS[cbn as usize]);` calls this codebook's named builder once.
     // Why:
-    //     Both the initialization check and the final read go through the same slot reference.
+    //     The check keeps the hot path to a single atomic load without even touching the function-pointer array;
+    //     the cold path still uses `get_or_init` so a race cannot build twice into the stored slot.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const slot = T[cbn];
+    // const rows = slot.value;
+    // if (rows) return rows;
+    // return slot.getOrInit(BUILDERS[cbn]);
     // ```
     let slot = &T[cbn as usize];
-    // What:
-    //     `if slot.get().is_none() { let _ = slot.set(build_tuple_table(cbn)); }` checks whether the slot is empty
-    //     and fills it with a newly built table; `let _ =` discards the `set` result because losing a race
-    //     means another thread stored the identical table.
-    // Why:
-    //     Using an explicit check and named builder avoids the closure that `get_or_init` would need to capture `cbn`.
-    // Gotcha:
-    //     `set` returns `Result<(), Vec<[i8; 4]>>`; discarding an `Err` here is safe because both values are equal.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (!slot.value) { slot.value = buildTupleTable(cbn); }
-    // ```
-    if slot.get().is_none() {
-        let _ = slot.set(build_tuple_table(cbn));
+    if let Some(rows) = slot.get() {
+        return rows;
     }
+    return slot.get_or_init(BUILDERS[cbn as usize]);
+}
+
+/// What:
+///     `build_tuple_table_for<const CBN: u8>() -> Vec<[i8; 4]>` is the no-argument builder for codebook `CBN`,
+///     used as an entry of `BUILDERS`.
+///     `CBN` is a const generic parameter fixed at compile time,
+///     so `build_tuple_table_for::<5>` and `build_tuple_table_for::<11>` are distinct function items,
+///     each with its codebook number baked in.
+/// Why:
+///     `OnceLock::get_or_init` can only call a function that takes no arguments;
+///     baking the codebook number into the function type lets the slot receive a named function path with no closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function buildTupleTableFor(CBN: number): Int8Array[] { return buildTupleTable(CBN); }
+/// ```
+fn build_tuple_table_for<const CBN: u8>() -> Vec<[i8; 4]> {
     // What:
-    //     `return slot.get().expect("the tuple table was built");` unwraps the stored reference,
-    //     panicking only if a bug left the slot empty, and returns the borrowed slice of tuples.
+    //     `return build_tuple_table(CBN);` delegates to the loop builder with the compile-time codebook number.
     // Why:
-    //     Callers index it permanently and need no reference count or copy.
+    //     The build logic lives once in `build_tuple_table`; this wrapper only fixes the no-argument signature.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return slot.value!;
+    // return buildTupleTable(CBN);
     // ```
-    return slot.get().expect("the tuple table was built");
+    return build_tuple_table(CBN);
 }
 
 /// What:
 ///     `build_tuple_table(cbn)` fills the tuple table for spectral book `cbn`:
 ///     `cb = &CODEBOOKS[cbn as usize]` is its metadata,
 ///     `modulo` is `lav + 1` for unsigned books and `2 * lav + 1` for signed books,
-///     and `n = modulo.pow(dim)` is the total number of symbol indices.
-///     It allocates `rows = Vec::with_capacity(n)` and for each `idx` in `0..n`:
-///     unpacks the digits with the same base-`modulo` loop as `apply_index` (`v = idx`,
-///     last slot to first),
+///     and `n = modulo.pow(u32::from(cb.dim))` is the total number of symbol indices
+///     (for example book 5 has `9^2 = 81` rows and book 11 has `17^2 = 289`).
+///     It allocates `rows = Vec::with_capacity(n as usize)` and for each `idx` in `0..n`:
+///     unpacks digits from the last slot to the first with the same base-`modulo` arithmetic as `apply_index`,
 ///     offsets signed digits by `-lav`,
-///     narrows each to `i8` (with an allow note that digits are in -16..16),
-///     and pushes the four-element row into `rows`.
-///     `return rows;` hands the finished vector to the caller.
+///     narrows each to `i8`,
+///     and pushes the four-byte row.
+///     `return rows;` hands the finished vector to the slot.
 /// Why:
 ///     Building the table once turns the per-codeword division into one array read;
-///     the loop bodies are the same arithmetic as `apply_index` without the sign/escape bits,
+///     the loop body is the same arithmetic as `apply_index` without sign and escape bits,
 ///     and the test `tuple_table_matches_apply_index` checks every row of every book against it.
 ///
 /// In TS you'd write (pseudocode):
@@ -677,12 +706,12 @@ pub fn tuple_table(cbn: u8) -> &'static [[i8; 4]] {
 /// function buildTupleTable(cbn: number): Int8Array[] {
 ///   const cb = CODEBOOKS[cbn];
 ///   const modulo = cb.unsigned ? cb.lav + 1 : 2 * cb.lav + 1;
-///   const n = Math.pow(modulo, cb.dim);
+///   const n = modulo ** cb.dim;
 ///   const rows: Int8Array[] = [];
 ///   for (let idx = 0; idx < n; idx++) {
 ///     let v = idx; const t = new Int8Array(4);
 ///     for (let d = cb.dim - 1; d >= 0; d--) {
-///       let digit = v % modulo; v = Math.floor(v / modulo);
+///       const digit = v % modulo; v = Math.floor(v / modulo);
 ///       t[d] = cb.unsigned ? digit : digit - cb.lav;
 ///     }
 ///     rows.push(t);
@@ -694,7 +723,7 @@ fn build_tuple_table(cbn: u8) -> Vec<[i8; 4]> {
     // What:
     //     `let cb = &CODEBOOKS[cbn as usize];` borrows the metadata row for `cbn`.
     // Why:
-    //     The builder needs `unsigned`, `lav` and `dim` to compute the modulus and digit offsets.
+    //     The builder needs `unsigned`, `lav` and `dim` to compute the digit base and offsets.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -703,7 +732,7 @@ fn build_tuple_table(cbn: u8) -> Vec<[i8; 4]> {
     let cb = &CODEBOOKS[cbn as usize];
     // What:
     //     `let modulo = if cb.unsigned { u32::from(cb.lav) + 1 } else { 2 * u32::from(cb.lav) + 1 };`
-    //     computes the base of the digit system, mirroring `apply_index`.
+    //     is the base of the digit system, matching `apply_index`.
     // Why:
     //     Each symbol index is a base-`modulo` number; the base must match the generic decoder's exactly.
     //
@@ -717,10 +746,9 @@ fn build_tuple_table(cbn: u8) -> Vec<[i8; 4]> {
         2 * u32::from(cb.lav) + 1
     };
     // What:
-    //     `let n = modulo.pow(u32::from(cb.dim));` is the number of symbol indices for this codebook
-    //     (for example book 5: `9^2 = 81`, book 11: `17^2 = 289`).
+    //     `let n = modulo.pow(u32::from(cb.dim));` is the number of symbol indices for this codebook.
     // Why:
-    //     The number of rows is exactly this count, which the tables' tests also check against the codeword table length.
+    //     The number of rows is exactly this count, which the tests also compare with the codeword table length.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -728,10 +756,10 @@ fn build_tuple_table(cbn: u8) -> Vec<[i8; 4]> {
     // ```
     let n = modulo.pow(u32::from(cb.dim));
     // What:
-    //     `let mut rows = Vec::with_capacity(n as usize);` allocates an empty growable vector with room for `n` rows.
+    //     `let mut rows = Vec::with_capacity(n as usize);` allocates an empty growable vector with room for `n` rows;
     //     `Vec::with_capacity` reserves memory without writing elements, and `as usize` converts the count for allocation.
     // Why:
-    //     Reserving the exact count avoids reallocations while pushing rows in the loop below.
+    //     Reserving the exact count avoids reallocations while pushing rows in the loop.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -739,32 +767,33 @@ fn build_tuple_table(cbn: u8) -> Vec<[i8; 4]> {
     // ```
     let mut rows = Vec::with_capacity(n as usize);
     // What:
-    //     `for idx in 0..n` visits every symbol index;
-    //     `let (mut v, mut t) = (idx, [0i8; 4]);` starts the working number and a zeroed row;
-    //     `for d in (0..cb.dim as usize).rev()` unpacks digits from the last slot,
-    //     computing `digit = (v % modulo) as i32`, dividing `v /= modulo`,
-    //     offsetting signed digits by `i32::from(cb.lav)`, and narrowing `signed as i8` into `t[d]`.
-    //     `rows.push(t);` appends the finished row.
+    //     `for idx in 0..n` visits every symbol index; `let mut v = idx; let mut t = [0i8; 4];` starts the working
+    //     number and a zeroed four-byte row.
     // Why:
-    //     The loop mirrors `apply_index`'s arithmetic without sign or escape bits,
-    //     and pushing a `[i8; 4]` copies the four bytes into the vector.
-    // Gotcha:
-    //     The two `#[allow]` attributes beside the casts record that a digit is below 17 and fits in `i8`.
+    //     Each loop iteration produces exactly one row, and `v` steps down by the modulus inside.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (let idx = 0; idx < n; idx++) {
-    //   let v = idx; const t = new Int8Array(4);
-    //   for (let d = cb.dim - 1; d >= 0; d--) {
-    //     let digit = v % modulo; v = Math.floor(v / modulo);
-    //     t[d] = cb.unsigned ? digit : digit - cb.lav;
-    //   }
-    //   rows.push(t);
-    // }
+    // for (let idx = 0; idx < n; idx++) { let v = idx; const t = new Int8Array(4); }
     // ```
     for idx in 0..n {
         let mut v = idx;
         let mut t = [0i8; 4];
+        // What:
+        //     `for d in (0..cb.dim as usize).rev()` unpacks digits from the last slot to the first:
+        //     `digit = (v % modulo) as i32`, `v /= modulo`, signed books subtract `lav`,
+        //     and `t[d] = narrow` stores the four-bit-range value in the row.
+        // Why:
+        //     Reading the remainder fills the last tuple slot first, matching `apply_index`'s order;
+        //     the two `#[allow]` attributes record that a digit is below 17 and lies in `[-16, 16]`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (let d = cb.dim - 1; d >= 0; d--) {
+        //   const digit = v % modulo; v = Math.floor(v / modulo);
+        //   t[d] = cb.unsigned ? digit : digit - cb.lav;
+        // }
+        // ```
         for d in (0..cb.dim as usize).rev() {
             #[allow(
                 clippy::cast_possible_wrap,
@@ -784,10 +813,19 @@ fn build_tuple_table(cbn: u8) -> Vec<[i8; 4]> {
             let narrow = signed as i8;
             t[d] = narrow;
         }
+        // What:
+        //     `rows.push(t);` copies the finished four-byte row to the end of the vector.
+        // Why:
+        //     The table's row for this index is complete after the digit loop.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // rows.push(t);
+        // ```
         rows.push(t);
     }
     // What:
-    //     `return rows;` returns the owned vector of rows to the `OnceLock`.
+    //     `return rows;` returns the owned vector to the `OnceLock` slot.
     // Why:
     //     The caller stores it and hands out a borrowed slice to every decode.
     //
@@ -834,7 +872,7 @@ pub fn finish_tuple(
     // What:
     //     `let dim = cb.dim as usize;` is the number of tuple values to visit.
     // Why:
-    //     Both loops below stop at `dim` and must not touch slots beyond the tuple size.
+    //     Both loops stop at `dim` and must not touch slots beyond the tuple size.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -870,7 +908,7 @@ pub fn finish_tuple(
     //     `*o = if *o < 0 { -mag } else { mag };` reinstalls the original sign around it.
     // Why:
     //     An escaped value replaces the 16 marker; the escape stream value is always non-negative,
-    //     so the sign bit read earlier must be reapplied.
+    //     so the sign bit already read must be reapplied.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -973,7 +1011,7 @@ fn read_escape(r: &mut BitReader) -> Result<i32> {
     // What:
     //     `let value = ((1u32 << bits) + word) as i32;` computes the escape magnitude:
     //     `1u32 << bits` is the power of two base and `+ word` adds the offset.
-    //     The `#[allow(clippy::cast_possible_wrap)]` notes the cast is safe because `bits <= 28` (n <= 24 above),
+    //     The `#[allow(clippy::cast_possible_wrap)]` notes the cast is safe because `bits <= 28` (n <= 24 checked before the shift),
     //     so the value is below `2^29`, well inside `i32`'s range.
     //     `return Ok(value);` returns it.
     // Why:
@@ -986,7 +1024,7 @@ fn read_escape(r: &mut BitReader) -> Result<i32> {
     // ```
     #[allow(
         clippy::cast_possible_wrap,
-        reason = "bits <= 28 (n <= 24 above), so the value is below 2^29"
+        reason = "bits <= 28 (n <= 24 checked before the shift), so the value is below 2^29"
     )]
     let value = ((1u32 << bits) + word) as i32;
     return Ok(value);

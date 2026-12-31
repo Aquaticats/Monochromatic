@@ -4,7 +4,7 @@
 //!     Each codebook is two parallel `'static` arrays:
 //!     `codes[i]` is the codeword bits and `lens[i]` its bit length,
 //!     exactly the form the standard's tables ship in.
-//!     For example the tiny test book below maps index 0 to codeword `0` (1 bit),
+//!     For example the tiny test book in `huffman_tests.rs` maps index 0 to codeword `0` (1 bit),
 //!     index 1 to `10` (2 bits),
 //!     index 2 to `110` (3 bits) and index 3 to `111` (3 bits).
 //!     Decoding reads bits most-significant-first until a `(length, code)` pair matches;
@@ -364,7 +364,7 @@ impl HuffBook {
         //     and `let mut deepest = vec![0u32; 1 << bits];` the per-prefix overflow lengths.
         // Why:
         //     A book whose longest code is 9 bits needs only 512 primary entries;
-        //     zeroed entries initially mean "invalid prefix" and the loops below overwrite valid ranges.
+        //     zeroed entries initially mean "invalid prefix" and the later loops overwrite valid ranges.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -555,22 +555,47 @@ impl HuffBook {
         r: &mut BitReader,
     ) -> Result<u16> {
         // What:
-        //     `let lut = match self.lut.get() { ... };` borrows the cached table when present;
-        //     the `None` arm calls `self.lut.set(self.build_lut())` and then `self.lut.get().expect("the Huffman table was built")`;
-        //     `let _ =` discards the `set` result because another thread might have stored an identical table first.
+        //     `let lut = match self.lut.get() { Some(lut) => lut, None => { ... } };` matches on `Option<&Lut>`:
+        //     `Some(lut)` borrows the cached table, while the `None` arm builds it once with `self.lut.set(self.build_lut())`
+        //     and reads the stored reference back with `self.lut.get().expect("the Huffman table was built")`.
         // Why:
-        //     The lookup table is built once per codebook; a match with an explicit set avoids the closure
-        //     that `get_or_init` would need to capture `self`, while still returning the table by reference.
+        //     This method decodes every scalefactor and SBR Huffman codeword; matching on `get()` takes one atomic read
+        //     on the already-built path, the same single read `OnceLock::get_or_init` takes, so no closure is needed
+        //     and no extra atomic load is paid.
+        // Gotcha:
+        //     `let _ =` discards the `set` result when two threads race; both tables are identical, so losing the race is safe.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // let lut = this.lut.value;
-        // if (!lut) { this.lut.set(buildLut(this)); lut = this.lut.value!; }
+        // if (!lut) { this.lut.set(this.buildLut()); lut = this.lut.value!; }
         // ```
         let lut = match self.lut.get() {
             Some(lut) => lut,
             None => {
+                // What:
+                //     `let _ = self.lut.set(self.build_lut());` builds the table and stores it in the slot;
+                //     the discard handles the case where another thread stored an identical table first.
+                // Why:
+                //     The build is expensive and must happen once; `set` is thread-safe and returns the rejected value
+                //     only when the slot was already full.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // this.lut.set(this.buildLut());
+                // ```
                 let _ = self.lut.set(self.build_lut());
+                // What:
+                //     `self.lut.get().expect("the Huffman table was built")` reads the stored reference back,
+                //     panicking with the message only if the slot is mysteriously still empty.
+                // Why:
+                //     `Lut` is not `Copy` and this method needs a borrowed `&Lut` with the book's lifetime;
+                //     the `expect` documents the invariant that the `set` just above filled the slot.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // this.lut.value!
+                // ```
                 self.lut.get().expect("the Huffman table was built")
             }
         };
@@ -589,7 +614,7 @@ impl HuffBook {
         //     `if e & SUB != 0` checks the secondary-table marker bit;
         //     inside, `let sb = e & 31;` is the sub-width, `idx = r.peek_bits(lut.bits + sb) & ((1 << sb) - 1)` is the bits after
         //     the primary prefix, and `e = lut.sub[((e & !SUB) >> 5) as usize + idx as usize]` replaces `e` with the sub-table entry.
-        //     The `//` comment above the line restates that this is a long code indexed by the bits after the prefix.
+        //     The next comment line restates that this is a long code indexed by the bits after the prefix.
         // Why:
         //     A code longer than `bits` needs a second level; the primary entry's offset and width select its range.
         //
