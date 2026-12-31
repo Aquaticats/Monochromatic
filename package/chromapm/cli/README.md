@@ -569,7 +569,8 @@ A PowerShell that is not interactive loads no profile;
 a script that needs the hook runs the text with `. (chromapm init pwsh | Out-String)`.
 
 The hook runs no program on an ordinary prompt or `cd`,
-and the package's speed test compares a shell with the hook against one without it in alternating turns.
+and the package's speed tests compare a shell with the hook against one without it in alternating turns,
+and a launcher start and an in-sync install against their controls (`test.speed`).
 
 ## The C library the Linux archive needs
 

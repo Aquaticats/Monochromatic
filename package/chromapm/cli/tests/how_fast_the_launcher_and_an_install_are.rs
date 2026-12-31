@@ -310,8 +310,8 @@ impl LauncherFixture {
     fn new() -> LauncherFixture {
         // What: the temporary root, inside Cargo's test temporary folder.
         // Why: nothing of the account's home or toolchain folders is touched.
-        let directory =
-            tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make a launcher fixture root");
+        let directory = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR"))
+            .expect("make a launcher fixture root");
         // What: the empty home each start receives.
         // Why: the launcher reads no folder of the person's own.
         let home: PathBuf = directory.path().join("home");
@@ -325,25 +325,38 @@ impl LauncherFixture {
             .join("monochromatic-demo-tool");
         // What: where the compiled program is copied inside the installed version.
         // Why: the launcher starts this file and the control runs the same file directly.
-        let installed: PathBuf = crate_dir
-            .join(LOCKED_VERSION)
-            .join("bin")
-            .join("tool");
+        let installed: PathBuf = crate_dir.join(LOCKED_VERSION).join("bin").join("tool");
         // The copy runs through a child process so no thread holds a write descriptor.
         copy_program(Path::new(COMPILED_PROGRAM), &installed);
         // What: the `current` link naming the installed version.
         // Why: the record's real path goes through it, as a real install's does.
         symlink(LOCKED_VERSION, crate_dir.join("current")).expect("link current");
         // What: the lock file pinning the installed version.
-        // Why: a launcher prints a warning on stderr when the lock and install disagree.
+        // Why: a launcher prints a warning on stderr when the lock and install disagree,
+        // and a launch reads and parses the whole lock, so its size stands for a checkout's.
         let lock_file: PathBuf = directory.path().join("chromapm.lock.json");
-        fs::write(
-            &lock_file,
-            format!(
-                "{{\"schemaVersion\":1,\"tools\":{{\"{TOOL_ID}\":{{\"version\":\"{LOCKED_VERSION}\",\"route\":\"cargo-binstall\"}}}}}}"
-            ),
-        )
-        .expect("write the launcher fixture lock");
+        // What: the fixture lock's tool rows by id.
+        // Why: the launcher parses every row to find the one pin it compares.
+        let mut tools: Map<String, Value> = Map::new();
+        for number in 0..TOOLS_IN_A_LARGE_LOCK {
+            // What: this row's tool id.
+            // Why: the record's tool is one of the rows and the others stand for a checkout's rest.
+            let id: String = if number == 0 {
+                TOOL_ID.to_string()
+            } else {
+                format!("fixture-tool-{number}")
+            };
+            tools.insert(
+                id,
+                json!({"version": LOCKED_VERSION, "route": "cargo-binstall"}),
+            );
+        }
+        let lock_text: String = json!({
+            "schemaVersion": 1,
+            "tools": Value::Object(tools),
+        })
+        .to_string();
+        fs::write(&lock_file, lock_text).expect("write the launcher fixture lock");
         // What: where the launcher program sits.
         // Why: its own directory holds the record the launcher finds beside itself.
         let launcher: PathBuf = directory.path().join("launchers").join("tool");
@@ -461,8 +474,8 @@ impl InstallFixture {
     fn new() -> InstallFixture {
         // What: the temporary root, inside Cargo's test temporary folder.
         // Why: nothing of the account's home or toolchain folders is touched.
-        let directory =
-            tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make an install fixture root");
+        let directory = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR"))
+            .expect("make an install fixture root");
         // What: the empty home handed to each install.
         // Why: the toolchain root, records and allowed lists all live inside it.
         let home: PathBuf = directory.path().join("home");
@@ -527,20 +540,12 @@ impl InstallFixture {
                 .expect("mark the installed program executable");
             // What: the record of programs this install placed.
             // Why: a copy missing a recorded program counts as drift.
-            fs::write(
-                version_dir.join(PROGRAMS_RECORD),
-                format!("{id}\n"),
-            )
-            .expect("write the programs record");
+            fs::write(version_dir.join(PROGRAMS_RECORD), format!("{id}\n"))
+                .expect("write the programs record");
             // What: the completion marker naming the tool, version and a stand-in digest.
             // Why: a finished archive copy carries the marker; no lock vouches for the stand-in digest.
-            write_complete_marker(
-                &version_dir,
-                &id,
-                LOCKED_VERSION,
-                &"0".repeat(64),
-            )
-            .expect("write the completion marker");
+            write_complete_marker(&version_dir, &id, LOCKED_VERSION, &"0".repeat(64))
+                .expect("write the completion marker");
         }
         // What: the plan file's text.
         // Why: the built binary parses it as JSONC; plain JSON is valid JSONC.
@@ -689,6 +694,9 @@ fn an_install_with_nothing_missing_costs_little_beside_printing_the_version() {
     // What: the fixture whose planted rows are all in sync.
     // Why: the install has no download, manager or build to run.
     let mut fixture: InstallFixture = InstallFixture::new();
+    // What: a borrow of the fixture's temporary directory.
+    // Why: dropping it would remove the worktree before the comparison runs.
+    let _keep: &tempfile::TempDir = &fixture.directory;
     // What: the comparison's answer and whether the subject is within its bound.
     // Why: a failing run prints every turn's numbers.
     compare_two_programs(
