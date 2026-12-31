@@ -2351,6 +2351,7 @@ jobs:
         package/music-player/desktop-app/fixture/tone-short-2.5.opus
         package/music-player/desktop-app/fixture/tone.flac
         package/music-player/desktop-app/fixture/tone.he-aac.m4a
+        package/music-player/desktop-app/fixture/tone-cover.flac
         package/music-player/desktop-app/fixture/tone.opus
         package/music-player/desktop-app/fixture/tone.wav
         package/music-player/desktop-app/src/scale_library_tests.rs
