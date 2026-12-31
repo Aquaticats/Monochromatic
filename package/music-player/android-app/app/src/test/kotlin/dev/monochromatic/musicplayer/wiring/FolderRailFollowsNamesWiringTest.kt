@@ -1,0 +1,287 @@
+//! The letter rail follows the letters whose folder names stand in view, scrolling down and up in short and tall windows
+package dev.monochromatic.musicplayer.wiring
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.dp
+import dev.monochromatic.musicplayer.FOLDER_PICKER_TAG
+import dev.monochromatic.musicplayer.core.railFor
+import dev.monochromatic.musicplayer.folderPickerPane
+import kotlin.math.roundToInt
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** Side of one rail cell in dp. */
+private const val CELL_DP: Int = 48
+
+/** Width of the pane under test in dp. */
+private const val PANE_WIDTH_DP: Int = 360
+
+/** A short window that shows only two rail cells. */
+private const val SHORT_HEIGHT_DP: Int = 96
+
+/** A tall window whose rail shows much of the alphabet. */
+private const val TALL_HEIGHT_DP: Int = 900
+
+/** How far one scroll step moves the names list, in dp: one rail cell. */
+private const val STEP_DP: Float = 48f
+
+/** Most steps a scroll down or up may take. */
+private const val MOST_STEPS: Int = 400
+
+/** Pixels in which a measured edge may differ from a whole-pixel bound. */
+private const val TOLERANCE_PX: Float = 1.5f
+
+/** The letters of the invented library, one folder name under each. */
+private val LETTERS: List<Char> = ('A'..'Z').toList()
+
+/** A drawing of the rail and the letters the names list shows. */
+private data class DrawnState(
+    /** Letters whose heading or name touches the visible part of the names list. */
+    val lettersInView: Set<Char>,
+    /** Drawn bounds of every rail cell, in root pixels. */
+    val cells: Map<Char, Rect>,
+    /** Bounds of the whole picker row, in root pixels. */
+    val picker: Rect,
+    /** Scroll offset of the rail in pixels, from a whole drawn cell. */
+    val railOffsetPx: Int,
+)
+
+/** Drives the folder picker over a 26-letter library and measures what the person sees. */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w360dp-h640dp-xhdpi")
+class FolderRailFollowsNamesWiringTest {
+    /** Compose test rule that hosts each case's content in an empty activity. */
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    /** Draws the folder picker in a window of [heightDp]. */
+    @Composable
+    private fun pane(heightDp: Int) {
+        MaterialTheme {
+            Box(modifier = Modifier.size(PANE_WIDTH_DP.dp, heightDp.dp)) {
+                folderPickerPane(
+                    sections = railFor(LETTERS.map { letter -> "$letter folder" }),
+                    currentFolder = null,
+                    onSelectFolder = { },
+                )
+            }
+        }
+    }
+
+    /** Returns whether [rect] overlaps the vertical span of [viewport]. */
+    private fun overlapsVertically(rect: Rect, viewport: Rect): Boolean =
+        rect.height > 0f && rect.top < viewport.bottom && rect.bottom > viewport.top
+
+    /** Reads the visible letter set and every rail cell's drawn bounds from the rendered tree. */
+    private fun drawnState(): DrawnState {
+        /** Bounds of the whole picker row, in root pixels. */
+        val picker: Rect = composeTestRule.onNodeWithTag(FOLDER_PICKER_TAG, useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        /** Bounds of the names list's visible part, in root pixels. */
+        val list: Rect = composeTestRule.onNode(hasScrollToIndexAction()).fetchSemanticsNode().boundsInRoot
+        /** Rail cells by their one-letter label. */
+        val cells: Map<Char, Rect> = composeTestRule
+            .onAllNodes(
+                SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected),
+                useUnmergedTree = false,
+            )
+            .fetchSemanticsNodes()
+            .mapNotNull { node ->
+                /** Label text carried by this selectable node. */
+                val text: String = node.config.getOrNull(SemanticsProperties.Text)
+                    ?.joinToString("") { part -> part.text }
+                    ?: return@mapNotNull null
+                if (text.length != 1) {
+                    return@mapNotNull null
+                }
+                /** Letter of a rail cell. */
+                val letter: Char = text[0]
+                if (letter !in LETTERS) {
+                    return@mapNotNull null
+                }
+                letter to node.boundsInRoot
+            }
+            .toMap()
+        /** Letters whose heading or name touches the visible part of the names list. */
+        val inView: Set<Char> = LETTERS.filter { letter ->
+            /** Heading node of the letter, when composed. */
+            val headingSeen: Boolean = composeTestRule
+                .onAllNodes(
+                    hasText(letter.toString()) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading),
+                    useUnmergedTree = true,
+                )
+                .fetchSemanticsNodes()
+                .any { node -> overlapsVertically(node.boundsInRoot, list) }
+            /** Folder name target of the letter, when composed. */
+            val nameSeen: Boolean = composeTestRule
+                .onAllNodes(hasText("$letter folder"), useUnmergedTree = false)
+                .fetchSemanticsNodes()
+                .any { node -> overlapsVertically(node.boundsInRoot, list) }
+            headingSeen || nameSeen
+        }.toSet()
+        /** Height of one rail cell in pixels. */
+        val cellPx: Float = composeTestRule.density.run { CELL_DP.dp.toPx() }
+        /** First whole rail cell, which gives the rail's offset from its content top. */
+        val whole: Map.Entry<Char, Rect> = cells.entries.firstOrNull { (_, rect) ->
+            rect.height >= cellPx - TOLERANCE_PX &&
+                rect.top >= picker.top - TOLERANCE_PX &&
+                rect.bottom <= picker.bottom + TOLERANCE_PX
+        } ?: error("no whole rail cell in $cells")
+        /** Position of that cell in rail order. */
+        val at: Int = LETTERS.indexOf(whole.key)
+        /** Rail offset in pixels: content top of the cell minus where it is drawn in the picker. */
+        val offsetPx: Int = (at * cellPx - (whole.value.top - picker.top)).roundToInt()
+        return DrawnState(lettersInView = inView, cells = cells, picker = picker, railOffsetPx = offsetPx)
+    }
+
+    /** Asserts every letter whose heading or name is in view stands whole on the rail. */
+    private fun assertLettersWhole(state: DrawnState) {
+        /** Height of one rail cell in pixels. */
+        val cellPx: Float = composeTestRule.density.run { CELL_DP.dp.toPx() }
+        for (letter in state.lettersInView) {
+            /** Drawn cell of the letter. */
+            val rect: Rect = state.cells[letter] ?: error("rail cell $letter is not drawn")
+            assertTrue(
+                "letter $letter is cut on the rail: $rect in ${state.picker}",
+                rect.height >= cellPx - TOLERANCE_PX &&
+                    rect.top >= state.picker.top - TOLERANCE_PX &&
+                    rect.bottom <= state.picker.bottom + TOLERANCE_PX,
+            )
+        }
+    }
+
+    /** The offset the rule asks for, from rail offsets and the visible letters' drawn places. */
+    private fun expectedOffset(previous: DrawnState, currentLetters: Set<Char>): Int {
+        if (currentLetters.isEmpty()) {
+            return previous.railOffsetPx
+        }
+        /** Height of one rail cell in pixels. */
+        val cellPx: Int = composeTestRule.density.run { CELL_DP.dp.toPx() }.roundToInt()
+        /** First visible letter in rail order. */
+        val first: Int = LETTERS.indexOf(currentLetters.min())
+        /** Last visible letter in rail order. */
+        val last: Int = LETTERS.indexOf(currentLetters.max())
+        /** Whole rail content height. */
+        val contentPx: Int = LETTERS.size * cellPx
+        /** Rail viewport height. */
+        val heightPx: Int = previous.picker.height.roundToInt()
+        /** Greatest offset the rail can scroll to. */
+        val maxOffset: Int = maxOf(0, contentPx - heightPx)
+        /** Least offset that shows the last letter whole. */
+        val low: Int = maxOf(0, (last + 1) * cellPx - heightPx)
+        /** Greatest offset that shows the first letter whole. */
+        val high: Int = minOf(maxOffset, first * cellPx)
+        return if (low <= high) {
+            previous.railOffsetPx.coerceIn(low, high)
+        } else {
+            minOf(maxOffset, maxOf(0, first * cellPx))
+        }
+    }
+
+    /** Asserts the rail did not move unless the new set of letters was not already whole on it. */
+    private fun assertMovesOnlyWhenNeeded(previous: DrawnState, current: DrawnState) {
+        if (current.lettersInView == previous.lettersInView) {
+            assertEquals("rail moved although the letters in view did not change", previous.railOffsetPx, current.railOffsetPx)
+            return
+        }
+        /** Height of one rail cell in pixels. */
+        val cellPx: Float = composeTestRule.density.run { CELL_DP.dp.toPx() }
+        /** Whether the new letters were already whole on the rail before the scroll step. */
+        val alreadyWhole: Boolean = current.lettersInView.all { letter ->
+            /** Their cell bounds before this step. */
+            val rect: Rect? = previous.cells[letter]
+            rect != null &&
+                rect.height >= cellPx - TOLERANCE_PX &&
+                rect.top >= previous.picker.top - TOLERANCE_PX &&
+                rect.bottom <= previous.picker.bottom + TOLERANCE_PX
+        }
+        if (alreadyWhole) {
+            assertEquals("rail moved although every letter in view was already whole", previous.railOffsetPx, current.railOffsetPx)
+        } else {
+            assertEquals(
+                "rail did not move to the shortest offset showing the letters in view",
+                expectedOffset(previous, current.lettersInView),
+                current.railOffsetPx,
+            )
+        }
+    }
+
+    /** Moves the names list by [deltaPx] and returns whether the list took the scroll. */
+    private fun scrollBy(deltaPx: Float): Boolean {
+        /** Whether the list consumed this scroll. */
+        var consumed: Boolean = false
+        composeTestRule.onNode(hasScrollToIndexAction())
+            .performSemanticsAction(SemanticsActions.ScrollBy) { scroll -> consumed = scroll(0f, deltaPx) }
+        composeTestRule.waitForIdle()
+        return consumed
+    }
+
+    /** Scrolls the names all the way down and back up, checking the rail at every step. */
+    private fun checkFullScroll(heightDp: Int) {
+        composeTestRule.setContent { pane(heightDp) }
+        composeTestRule.waitForIdle()
+        /** Height of one scroll step in pixels. */
+        val stepPx: Float = composeTestRule.density.run { STEP_DP.dp.toPx() }
+        /** State drawn now. */
+        var current: DrawnState = drawnState()
+        assertLettersWhole(current)
+        /** Number of scroll steps taken, so a stuck loop ends. */
+        var steps: Int = 0
+        while (steps < MOST_STEPS) {
+            /** Whether the list scrolled down. */
+            val moved: Boolean = scrollBy(stepPx)
+            /** State after the step. */
+            val next: DrawnState = drawnState()
+            assertLettersWhole(next)
+            assertMovesOnlyWhenNeeded(current, next)
+            current = next
+            steps += 1
+            if (!moved) {
+                break
+            }
+        }
+        assertTrue("the names list did not reach its end", steps < MOST_STEPS)
+        while (steps < MOST_STEPS) {
+            /** Whether the list scrolled up. */
+            val moved: Boolean = scrollBy(-stepPx)
+            /** State after the step. */
+            val next: DrawnState = drawnState()
+            assertLettersWhole(next)
+            assertMovesOnlyWhenNeeded(current, next)
+            current = next
+            steps += 1
+            if (!moved) {
+                break
+            }
+        }
+        assertTrue("the names list did not return to its start", steps < MOST_STEPS)
+        assertTrue("scrolled through no letters", current.lettersInView.isNotEmpty())
+    }
+
+    /** In a short window the rail follows the names down and up, every visible letter whole. */
+    @Test
+    fun aShortWindowFollowsTheNamesDownAndUp() = checkFullScroll(SHORT_HEIGHT_DP)
+
+    /** In a tall window the rail follows the names down and up, every visible letter whole. */
+    @Test
+    fun aTallWindowFollowsTheNamesDownAndUp() = checkFullScroll(TALL_HEIGHT_DP)
+}
