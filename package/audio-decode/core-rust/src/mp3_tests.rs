@@ -426,3 +426,26 @@ fn a_damaged_prefix_cannot_claim_audio_but_later_frames_can_resynchronize() {
     assert!(output.len() > 10_000);
     assert!(output.iter().all(|x| return x.is_finite()));
 }
+
+/// Timing metadata is available without decoding any audio or changing the seek cursor.
+#[test]
+fn file_details_restore_the_input_and_match_tagged_and_untagged_playback() {
+    for bytes in [TONE, SEEK, LOW_RATE, &TONE[AUDIO..]] {
+        let source = open(Cursor::new(bytes), true);
+        let prefix = b"embedded";
+        let mut probe = Cursor::new([prefix.as_slice(), bytes].concat());
+        probe.set_position(prefix.len() as u64);
+        let details = super::details(&mut probe)
+            .expect("read details")
+            .expect("MP3 header");
+        assert_eq!(probe.position(), prefix.len() as u64);
+        assert_eq!(details.rate, source.rate());
+        assert_eq!(details.channels, source.channels());
+        assert_eq!(details.duration_secs, source.duration_secs());
+    }
+    for bytes in [b"fLaC".as_slice(), b"ID3", &TONE[..AUDIO - 1]] {
+        let mut probe = Cursor::new(bytes);
+        assert!(super::details(&mut probe).expect("not MP3").is_none());
+        assert_eq!(probe.position(), 0);
+    }
+}

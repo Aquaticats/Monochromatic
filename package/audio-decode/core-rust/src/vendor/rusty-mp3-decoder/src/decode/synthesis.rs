@@ -17,7 +17,7 @@ use std::sync::OnceLock;
 
 // Monochromatic: factor the Layer III transform on AArch64. The upstream
 // dot product remains the bitwise control for its direct-kernel tests.
-#[cfg(any(target_arch = "aarch64", all(test, target_arch = "x86_64")))]
+#[cfg(any(target_arch = "aarch64", target_arch = "x86_64"))]
 mod dct32;
 
 use crate::frame::{GRANULE_LINES, SUBBANDS, SUBBAND_LINES};
@@ -2294,5 +2294,114 @@ mod tests {
             fifo.iter().any(|&v| v != 0.0),
             "matrixing must fill the FIFO"
         );
+    }
+}
+
+/// Keep the sixteen synthesis taps in the original order.
+/// Each vector
+/// holds four consecutive output samples,
+/// so no lane depends on its neighbor.
+/// The subband history and window tables are both aligned to 32-sample rows.
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+#[inline]
+fn layer1_window<F: crate::lanes::Four>(
+    fifo: &[f32; 1024],
+    head: usize,
+    output: &mut [f32; 32],
+) {
+    let rows = fifo.as_chunks::<32>().0;
+    let windows = SYNTH_D.as_chunks::<32>().0;
+    let mut sums = [F::all(0.0); 8];
+    for tap in 0..8 {
+        let at = (head / 32 + tap * 4) & 31;
+        let a = rows[at].as_chunks::<4>().0;
+        let b = rows[(at + 3) & 31].as_chunks::<4>().0;
+        let first = windows[2 * tap].as_chunks::<4>().0;
+        let second = windows[2 * tap + 1].as_chunks::<4>().0;
+        for lane in 0..8 {
+            let x = F::load(&a[lane]).mul(F::load(&first[lane]));
+            let y = F::load(&b[lane]).mul(F::load(&second[lane]));
+            sums[lane] = sums[lane].add(x).add(y);
+        }
+    }
+    for (samples, value) in output.as_chunks_mut::<4>().0.iter_mut().zip(sums) {
+        value.store(samples);
+    }
+}
+
+/// Layer I has twelve time slots.
+/// Retain the FIFO head between frames so
+/// the decoder does not rotate 1024 samples for each channel of every packet.
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+pub(crate) fn layer1_blocks(
+    blocks: &[[f32; SUBBANDS]; 12],
+    fifo: &mut [f32; 1024],
+    head: &mut usize,
+    pcm: &mut [f32],
+    stride: usize,
+) {
+    #[cfg(target_arch = "x86_64")]
+    type Simd = std::arch::x86_64::__m128;
+    #[cfg(target_arch = "aarch64")]
+    type Simd = std::arch::aarch64::float32x4_t;
+    let mut rows = [[0.0; 32]; 4];
+    let mut output = [0.0; 32];
+    for (group, values) in blocks.as_chunks::<4>().0.iter().enumerate() {
+        dct32::layer1::<Simd>(values, &mut rows);
+        for (phase, row) in rows.iter().enumerate() {
+            *head = (*head + 1024 - 64) & 1023;
+            let slot: &mut [f32; 64] = fifo[*head..].first_chunk_mut().expect("aligned FIFO slot");
+            // Expand straight into the FIFO in three contiguous runs. The
+            // center is identically positive zero. The reversed run includes
+            // minus row[0], the first entry of the following forward run.
+            slot[..16].copy_from_slice(&row[16..]);
+            slot[16] = 0.0;
+            for (to, &value) in slot[17..49].iter_mut().zip(row.iter().rev()) {
+                *to = -value;
+            }
+            for (to, &value) in slot[48..].iter_mut().zip(&row[..16]) {
+                *to = -value;
+            }
+            layer1_window::<Simd>(fifo, *head, &mut output);
+            let at = (group * 4 + phase) * SUBBANDS;
+            if stride == 1 {
+                pcm[at..at + SUBBANDS].copy_from_slice(&output);
+            } else {
+                for (i, sample) in output.iter().enumerate() {
+                    pcm[(at + i) * stride] = *sample;
+                }
+            }
+        }
+    }
+}
+
+/// Exercise consecutive mono and interleaved stereo frames across multiple
+/// turns of the history ring.
+/// The upstream direct product is the reference.
+#[cfg(all(test, any(target_arch = "x86_64", target_arch = "aarch64")))]
+#[test]
+fn layer1_factored_output_matches_direct_within_one_signed_sample_step() {
+    let mut seed = 48_000_u32;
+    for stride in [1, 2] {
+        let mut direct = [0.0; 1024];
+        let mut factored = [0.0; 1024];
+        let mut head = 0;
+        for _ in 0..64 {
+            let blocks = std::array::from_fn(|_| {
+                std::array::from_fn(|_| {
+                    seed ^= seed << 13;
+                    seed ^= seed >> 17;
+                    seed ^= seed << 5;
+                    seed as f32 / u32::MAX as f32 - 0.5
+                })
+            });
+            let mut baseline = vec![0.0; 12 * SUBBANDS * stride];
+            let mut actual = baseline.clone();
+            polyphase_blocks(&blocks, &mut direct, &mut baseline, stride);
+            layer1_blocks(&blocks, &mut factored, &mut head, &mut actual, stride);
+            for (a, b) in baseline.iter().zip(actual) {
+                assert!((a - b).abs() <= 1.0 / 32768.0, "direct {a} factored {b}");
+            }
+        }
     }
 }

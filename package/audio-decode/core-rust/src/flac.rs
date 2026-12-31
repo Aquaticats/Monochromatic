@@ -117,6 +117,15 @@ pub struct StreamInfo {
 
 /// Resolve the stream once when the container supplies its codec configuration.
 impl StreamInfo {
+    /// The FLAC sample count is per channel and excludes all framing bytes.
+    /// A live encoder can leave it zero when the final length is unknown.
+    pub fn duration_secs(&self) -> Option<f64> {
+        if self.total == 0 {
+            return None;
+        }
+        return Some(self.total as f64 / f64::from(self.sample_rate));
+    }
+
     /// Translate fixed frame numbers and variable sample numbers to the same time axis.
     fn position(
         self,

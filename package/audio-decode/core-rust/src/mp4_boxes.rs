@@ -9,7 +9,9 @@ use super::{
 };
 use std::io;
 
-pub(super) fn field<const N: usize>(
+/// A fixed-width field in an already bounded box,
+/// or InvalidData if truncated.
+pub fn field<const N: usize>(
     bytes: &[u8],
     at: usize,
 ) -> io::Result<[u8; N]> {
@@ -20,7 +22,8 @@ pub(super) fn field<const N: usize>(
         .ok_or_else(|| return invalid("short MP4 field"));
 }
 
-pub(super) fn word(
+/// A big-endian word from a bounded MP4 box.
+pub fn word(
     bytes: &[u8],
     at: usize,
 ) -> io::Result<u32> {
@@ -30,7 +33,7 @@ pub(super) fn word(
 const HEADER: usize = size_of::<[u32; 2]>();
 
 /// A missing child is distinct from one with a truncated header or body.
-pub(super) fn next<'a>(bytes: &mut &'a [u8]) -> io::Result<Option<([u8; 4], &'a [u8])>> {
+pub fn next<'a>(bytes: &mut &'a [u8]) -> io::Result<Option<([u8; 4], &'a [u8])>> {
     if bytes.is_empty() {
         return Ok(None);
     }
@@ -52,7 +55,7 @@ pub(super) fn next<'a>(bytes: &mut &'a [u8]) -> io::Result<Option<([u8; 4], &'a 
 }
 
 /// Require the requested table to have just one definition.
-pub(super) fn child<'a>(
+pub fn child<'a>(
     mut bytes: &'a [u8],
     id: &[u8; 4],
 ) -> io::Result<Option<&'a [u8]>> {

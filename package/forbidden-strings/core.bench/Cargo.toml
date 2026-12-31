@@ -48,6 +48,10 @@ ignore = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true, features = ["env-filter"] }
 
+[dev-dependencies]
+# Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
+monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
+
 # Build both engines under one standard release profile so neither is advantaged:
 # whole-graph LTO, one codegen unit, full optimization. Overflow checks stay off
 # here (the deployed scanner turns them on; this measures the algorithm).

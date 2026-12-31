@@ -173,6 +173,28 @@ fn multiple_chunks_switch_packet_counts_and_preserve_wide_offsets() {
     }
 }
 
+#[test]
+fn chapter_text_keeps_media_timestamps_and_cannot_escape_the_payload() {
+    let stsc = table(b"stsc", &[0, 1, 1, 2, 1]);
+    let stco = table(b"stco", &[0, 1, 44]);
+    let stsz = table(b"stsz", &[0, 0, 2, 19, 20]);
+    // FFmpeg n9.1 stores "First" and "Finish" with two bytes of length,
+    // twelve bytes of encoding metadata and the 22,050 Hz audio clock.
+    let mut tables = [stsc, stco, stsz].concat();
+    for runs in [&[0, 1, 1, 11_025], &[0, 1, 3, 11_025]] {
+        let broken = [&tables[..], &table(b"stts", runs)].concat();
+        assert!(super::text_samples(&broken, 44..83, 2, 20).is_err());
+    }
+    tables.extend(table(b"stts", &[0, 2, 1, 11_025, 1, 15_435]));
+    let chapters = super::text_samples(&tables, 44..83, 2, 20).expect("chapter track");
+    assert_eq!(chapters[0].data, 44..63);
+    assert_eq!(chapters[1].data, 63..83);
+    assert_eq!(chapters[1].tick, 11_025);
+    assert!(super::text_samples(&tables, 44..82, 2, 20).is_err());
+    assert!(super::text_samples(&tables, 44..83, 1, 20).is_err());
+    assert!(super::text_samples(&tables, 44..83, 2, 19).is_err());
+}
+
 /// What:
 /// A seekable but incomplete file with its leading bytes available.
 /// Why:
