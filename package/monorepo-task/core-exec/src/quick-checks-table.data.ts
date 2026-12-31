@@ -1,211 +1,393 @@
 /**
  The table of quick checks the command before `main` runs, one row per check: its name, what in a change calls for it,
- and what runs.
-
- A row whose check the push-checks catalogue already chooses names that check's id, so the plan's own reads, shared
- inputs and dependency graph close choose it here too. A row the catalogue has no check for states its own reads
- and runs a check that exists in the repository. The next red `main` adds one row.
+ and the command lines it runs as plain lists of words.
 
  @module
  */
 
-import type { QuickCheck, } from './quick-checks-types.ts';
+import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
+import { SHARED_INPUT_PATTERNS, } from './ci-push-checks-catalogue.data.ts';
+import { rustToolchainChannelFromLock, } from './rust-toolchain-file.ts';
+
+//region What a row and a change are
+
+/**
+ One command line: the program found on `PATH` followed by its arguments.
+
+ @example
+ ```ts
+ const command: Command = ['node', 'script.ts'];
+ ```
+ */
+export type Command = readonly string[];
+
+/**
+ What one change holds, read through Git by the command and supplied by a test without one.
+
+ @example
+ ```ts
+ const change: Change = { base: 'a', head: 'b', paths: ['x.ts'], fileText };
+ ```
+ */
+export type Change = {
+  /**
+   The commit the change starts after.
+   */
+  readonly base: string;
+  /**
+   The commit the change ends at.
+   */
+  readonly head: string;
+  /**
+   The repository-relative paths that differ between the base and the head.
+   */
+  readonly paths: readonly string[];
+  /**
+   The text of one file at one commit, or an empty string when that commit holds none.
+   */
+  readonly fileText: (revision: string, path: string) => Promise<string>;
+};
+
+/**
+ One quick check: its name, what in a change calls for it and the command lines it runs.
+
+ @example
+ ```ts
+ const check: QuickCheck = { name: 'lint', calledBy: ['**\/*.md'], runs: [['node', 'lint.ts']] };
+ ```
+ */
+export type QuickCheck = {
+  /**
+   Plain words naming the check in the report.
+   */
+  readonly name: string;
+  /**
+   The path patterns that call for the check, or a function of the change for a check that reads file text.
+   */
+  readonly calledBy: readonly string[] | ((change: Change) => Promise<boolean>);
+  /**
+   The command lines to run, or a function that builds them from the workflow test files Git lists.
+   */
+  readonly runs:
+    | readonly Command[]
+    | ((workflowTestFiles: () => Promise<readonly string[]>) => Promise<readonly Command[]>);
+  /**
+   Whether the core-exec package is built once before the check starts, for a check that reads its built output.
+   */
+  readonly buildsCoreExecFirst?: boolean;
+};
+
+//endregion What a row and a change are
+
+//region The patterns a catalogue check reads
+
+/**
+ The path patterns a push-checks catalogue check reads, with the shared inputs when it states none.
+
+ @param id - the check id the quick-checks table names
+
+ @returns the path patterns that call for the check
+
+ @example
+ ```ts
+ catalogueReads('lint');
+ ```
+ */
+function catalogueReads(id: string,): readonly string[] {
+  /**
+   The catalogue entry with this id, when one names it.
+   */
+  const found = CHECK_CATALOGUE.find(function hasId(check: { readonly id: string; },): boolean {
+    return check.id === id;
+  },);
+  if (found === undefined) {
+    throw new Error(`the quick checks name a push-checks check this repository does not have: ${id}`,);
+  }
+  return [
+    ...found.reads,
+    ...(found.sharedInputs ?? SHARED_INPUT_PATTERNS),
+  ];
+}
+
+//endregion The patterns a catalogue check reads
+
+//region Building the command words
+
+/**
+ The program that runs a script or a test discovery.
+ */
+const NODE = 'node';
+
+/**
+ The program that builds a package in its workspace checkout.
+ */
+const PANTS = 'pants';
+
+/**
+ The repository-relative program that starts named unit-test files with their package folder as the working folder.
+ */
+const DISCOVERY = 'package/monorepo-task/core-exec/src/root-unit-test-discovery.ts';
+
+/**
+ A command that runs one script with Node.
+
+ @param script - the repository-relative script or test discovery program
+
+ @returns the command words
+
+ @example
+ ```ts
+ nodeCommand('package/a/script.ts');
+ ```
+ */
+function nodeCommand(script: string,): Command {
+  return [
+    NODE,
+    script,
+  ];
+}
+
+/**
+ A command that runs named unit-test files through the repository's test discovery.
+
+ @param file - the repository-relative unit-test file
+
+ @returns the command words
+
+ @example
+ ```ts
+ unitTestCommand('package/a/x.unit.test.ts');
+ ```
+ */
+function unitTestCommand(file: string,): Command {
+  return [
+    NODE,
+    DISCOVERY,
+    file,
+  ];
+}
+
+//endregion Building the command words
+
+//region The checks that look at a file's text
+
+/**
+ Whether a changed file's old or new text names podman or docker.
+
+ @param change - what the change touches and holds
+
+ @returns whether any changed file names one of the container programs
+
+ @example
+ ```ts
+ await namesPodmanOrDocker(change);
+ ```
+ */
+async function namesPodmanOrDocker(change: Change,): Promise<boolean> {
+  /**
+   Each changed path's answer.
+   */
+  const found = await Promise.all(change.paths.map(async function namesProgram(path: string,): Promise<boolean> {
+    /**
+     The file's text at the base.
+     */
+    const oldText = await change.fileText(change.base, path,);
+    /**
+     The file's text at the head.
+     */
+    const newText = await change.fileText(change.head, path,);
+    /**
+     Both texts lowercased, so a program name written in any case is found.
+     */
+    const lower = `${oldText}\n${newText}`.toLowerCase();
+    return lower.includes('podman',) || lower.includes('docker',);
+  },),);
+  return found.includes(true,);
+}
+
+/**
+ Whether the Rust version in `chromapm.lock.json` differs between the base and the head.
+
+ A lock that cannot be read on either side counts as a changed Rust version, so the check that reads it runs and names
+ what is wrong rather than being skipped quietly.
+
+ @param change - what the change touches and holds
+
+ @returns whether the Rust version changed
+
+ @example
+ ```ts
+ await rustToolchainVersionChanged(change);
+ ```
+ */
+async function rustToolchainVersionChanged(change: Change,): Promise<boolean> {
+  /**
+   The lock text at the base.
+   */
+  const oldText = await change.fileText(change.base, 'chromapm.lock.json',);
+  /**
+   The lock text at the head.
+   */
+  const newText = await change.fileText(change.head, 'chromapm.lock.json',);
+  if (oldText === newText) return false;
+  try {
+    return rustToolchainChannelFromLock(oldText,) !== rustToolchainChannelFromLock(newText,);
+  }
+  catch (error) {
+    // A lock whose Rust row cannot be read is judged by the check that reads the lock, not skipped here.
+    void String(error,);
+    return true;
+  }
+}
+
+/**
+ The command that runs every core-exec unit test naming the workflow or action folder that Git lists.
+
+ @param workflowTestFiles - the Git listing of those test files
+
+ @returns the command list, empty when Git lists none
+
+ @example
+ ```ts
+ await workflowFolderTests(async function files() { return []; });
+ ```
+ */
+async function workflowFolderTests(
+  workflowTestFiles: () => Promise<readonly string[]>,
+): Promise<readonly Command[]> {
+  /**
+   Every core-exec unit test that names the workflow or action folder.
+   */
+  const files = await workflowTestFiles();
+  if (files.length === 0) return [];
+  return [
+    [
+      NODE,
+      DISCOVERY,
+      ...files,
+    ],
+  ];
+}
+
+//endregion The checks that look at a file's text
+
+//region The command the two Pants checks run
+
+/**
+ Check `sandbox-deps.json` against the manifest built from `pnpm-lock.yaml`.
+ */
+const CHECK_BUILDS_COMMAND: Command = [
+  PANTS,
+  '--no-pantsd',
+  'run',
+  '//package/monorepo-task/pants-build:check.builds',
+];
+
+/**
+ The sandboxed fuzz task that loads `package/test-harness/core` sources.
+ */
+const SANDBOXED_FUZZ_COMMAND: Command = [
+  PANTS,
+  '--no-pantsd',
+  'export-codegen',
+  '//package/toml-edit/core.fuzz:test.scope',
+];
+
+/**
+ The sandboxed extension task that loads `package/test-harness/core` sources.
+ */
+const SANDBOXED_EXTENSION_COMMAND: Command = [
+  PANTS,
+  '--no-pantsd',
+  'export-codegen',
+  '//package/pi-plugin/openai-fast:verify.extension',
+];
+
+//endregion The command the two Pants checks run
+
+//region Every quick check
 
 /**
  Every quick check, in the order the command reports them.
 
  @example
  ```ts
- QUICK_CHECKS.filter((check) => check.id === 'lint');
+ QUICK_CHECKS.filter((check) => check.name.includes('lint'));
  ```
  */
 export const QUICK_CHECKS: readonly QuickCheck[] = [
   {
-    id: 'lint',
     name: 'the repository linter over the changed static files and the workflow security check',
-    calledBy: {
-      kind: 'changed-paths',
-      catalogueCheckId: 'lint',
-    },
-    runs: [
-      {
-        kind: 'program',
-        program: 'node',
-        args: ['package/monorepo-task/core-exec/src/ci-push-checks-lint-changed.ts',],
-        setsSince: true,
-      },
-    ],
+    calledBy: catalogueReads('lint',),
+    runs: [nodeCommand('package/monorepo-task/core-exec/src/ci-push-checks-lint-changed.ts',),],
   },
   {
-    id: 'package-test-kinds',
     name: 'the tests every package needs, the test tasks a job runs, foreign reads and Pants reading BUILD files',
-    calledBy: {
-      kind: 'changed-paths',
-      catalogueCheckId: 'package-test-kinds',
-    },
-    runs: [
-      {
-        kind: 'program',
-        program: 'node',
-        args: ['package/monorepo-task/core-exec/src/package-test-kinds.ts',],
-        setsSince: true,
-      },
-    ],
+    calledBy: catalogueReads('package-test-kinds',),
+    runs: [nodeCommand('package/monorepo-task/core-exec/src/package-test-kinds.ts',),],
   },
   {
-    id: 'plugin-bundles',
     name: 'every committed plugin bundle against the source it was built from',
-    calledBy: {
-      kind: 'changed-paths',
-      catalogueCheckId: 'plugin-bundles',
-    },
-    runs: [
-      {
-        kind: 'program',
-        program: 'node',
-        args: ['package/monorepo-task/core-exec/src/ci-push-checks-plugin-bundles-changed.ts',],
-        setsSince: true,
-      },
-    ],
+    calledBy: catalogueReads('plugin-bundles',),
+    runs: [nodeCommand('package/monorepo-task/core-exec/src/ci-push-checks-plugin-bundles-changed.ts',),],
   },
   {
-    id: 'repository-document-claims',
     name: 'the claims repository Markdown makes about the current tree',
-    calledBy: {
-      kind: 'changed-paths',
-      reads: ['**/*.md',],
-      sharedInputs: [],
-    },
-    runs: [
-      {
-        kind: 'unit-tests',
-        files: ['package/monorepo-task/core-exec/src/repository-document-claims.unit.test.ts',],
-      },
-    ],
+    calledBy: ['**/*.md',],
+    runs: [unitTestCommand('package/monorepo-task/core-exec/src/repository-document-claims.unit.test.ts',),],
   },
   {
-    id: 'workflow-and-action-readers',
     name: 'every core-exec unit test that names the workflow or action folder',
-    calledBy: {
-      kind: 'changed-paths',
-      reads: [
-        '.github/workflows/',
-        '.github/actions/',
-      ],
-      sharedInputs: [],
-    },
-    runs: [
-      { kind: 'workflow-folder-tests', },
+    calledBy: [
+      '.github/workflows/',
+      '.github/actions/',
     ],
+    runs: workflowFolderTests,
     buildsCoreExecFirst: true,
   },
   {
-    id: 'rust-toolchain-file',
     name: 'the Dylint toolchain file against the Rust version in chromapm.lock.json',
-    calledBy: {
-      kind: 'rust-toolchain-version-changed',
-    },
-    runs: [
-      {
-        kind: 'unit-tests',
-        files: ['package/monorepo-task/core-exec/src/rust-toolchain-file.unit.test.ts',],
-      },
-    ],
+    calledBy: rustToolchainVersionChanged,
+    runs: [unitTestCommand('package/monorepo-task/core-exec/src/rust-toolchain-file.unit.test.ts',),],
     buildsCoreExecFirst: true,
   },
   {
-    id: 'container-start-sites',
     name: 'the ledger of tracked files that name podman or docker and the limits of every container start',
-    calledBy: {
-      kind: 'changed-files-name-a-program',
-      programs: [
-        'podman',
-        'docker',
-      ],
-    },
-    runs: [
-      {
-        kind: 'unit-tests',
-        files: ['package/container-limit/core/src/container-start-sites.unit.test.ts',],
-      },
-    ],
+    calledBy: namesPodmanOrDocker,
+    runs: [unitTestCommand('package/container-limit/core/src/container-start-sites.unit.test.ts',),],
   },
   {
-    id: 'site-publish-sparse-checkout',
     name: 'the site-publish sparse checkouts against every workspace package the site reaches',
-    calledBy: {
-      kind: 'changed-paths',
-      reads: [
-        'package/ssg/aquati.cat/',
-        '**/package.json',
-        'pnpm-workspace.yaml',
-        '.github/workflows/site-publish.yml',
-      ],
-      sharedInputs: [],
-    },
-    runs: [
-      {
-        kind: 'unit-tests',
-        files: ['package/ssg/aquati.cat/publish/site-publish-sparse-checkout.unit.test.ts',],
-      },
+    calledBy: [
+      'package/ssg/aquati.cat/',
+      '**/package.json',
+      'pnpm-workspace.yaml',
+      '.github/workflows/site-publish.yml',
     ],
+    runs: [unitTestCommand('package/ssg/aquati.cat/publish/site-publish-sparse-checkout.unit.test.ts',),],
   },
   {
-    id: 'sandbox-deps-follows-lock',
     name: 'sandbox-deps.json against the manifest built from pnpm-lock.yaml',
-    calledBy: {
-      kind: 'changed-paths',
-      reads: [
-        'pnpm-lock.yaml',
-        'sandbox-deps.json',
-        'pnpm-workspace.yaml',
-        '**/package.json',
-      ],
-      sharedInputs: [],
-    },
-    runs: [
-      {
-        kind: 'program',
-        program: 'pants',
-        args: [
-          '--no-pantsd',
-          'run',
-          '//package/monorepo-task/pants-build:check.builds',
-        ],
-      },
+    calledBy: [
+      'pnpm-lock.yaml',
+      'sandbox-deps.json',
+      'pnpm-workspace.yaml',
+      '**/package.json',
     ],
+    runs: [CHECK_BUILDS_COMMAND,],
   },
   {
-    id: 'sandboxed-tests-loading-test-harness',
     name: 'the sandboxed tasks that load package/test-harness/core sources',
-    calledBy: {
-      kind: 'changed-paths',
-      reads: [
-        'package/toml-edit/core.fuzz/',
-        'package/pi-plugin/openai-fast/',
-        'package/test-harness/core/',
-      ],
-      sharedInputs: [],
-    },
+    calledBy: [
+      'package/toml-edit/core.fuzz/',
+      'package/pi-plugin/openai-fast/',
+      'package/test-harness/core/',
+    ],
     runs: [
-      {
-        kind: 'program',
-        program: 'pants',
-        args: [
-          '--no-pantsd',
-          'export-codegen',
-          '//package/toml-edit/core.fuzz:test.scope',
-        ],
-      },
-      {
-        kind: 'program',
-        program: 'pants',
-        args: [
-          '--no-pantsd',
-          'export-codegen',
-          '//package/pi-plugin/openai-fast:verify.extension',
-        ],
-      },
+      SANDBOXED_FUZZ_COMMAND,
+      SANDBOXED_EXTENSION_COMMAND,
     ],
   },
 ];
+
+//endregion Every quick check
