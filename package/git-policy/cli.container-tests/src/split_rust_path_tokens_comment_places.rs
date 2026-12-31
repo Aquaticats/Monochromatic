@@ -14,7 +14,7 @@
 //! ```
 
 /// Import JavaScript trimming for the margin's own line check.
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import the shared literal and comment piece walk and its piece types.
 use crate::source_placement_code_regions::{
     NonCodeKind,

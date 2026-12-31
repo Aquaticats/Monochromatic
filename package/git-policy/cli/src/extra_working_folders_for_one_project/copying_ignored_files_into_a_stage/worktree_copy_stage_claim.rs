@@ -25,6 +25,8 @@
 //! const notices = await reapAbandonedStages(commonDir);
 //! ```
 
+use monochromatic_javascript_text::by_javascript_order as by_js_order;
+
 use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::{
     hex_of_path,
     text_in_one_line,
@@ -50,7 +52,6 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_i
     CopyOwner,
     current_copy_owner,
 };
-use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::by_js_order;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage::new_stage_container;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_claim_held_by_a_command::StageClaim;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_claim_record::{

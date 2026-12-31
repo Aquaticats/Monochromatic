@@ -13,7 +13,7 @@
 //! ```
 
 /// Import UTF-16 ordering for JavaScript string behavior.
-use crate::module_index_text_units::compare_utf16;
+use monochromatic_javascript_text::javascript_order as compare_utf16;
 /// Import the supported known-pattern matcher.
 use crate::remote_branch_pattern::KnownPattern;
 

@@ -12,7 +12,7 @@
 //! ```
 
 /// Import JavaScript whitespace trimming for one character.
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import the shared non-code piece type and its walk.
 use crate::source_placement_code_regions::{
     NonCodePiece,

@@ -25,7 +25,7 @@
 /// ```ts
 /// const trimmed = text.trim();
 /// ```
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// What:
 ///  `CommandOutcome` is one finished command's exit status and captured streams,
 ///  `ProofCommandRunner` starts one program,

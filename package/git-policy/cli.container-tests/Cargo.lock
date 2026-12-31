@@ -665,6 +665,7 @@ version = "0.0.0"
 dependencies = [
  "clap",
  "monochromatic-git-policy-cli",
+ "monochromatic-javascript-text",
  "monochromatic-mutation-test-cli-cargo-mutants",
  "monochromatic-starting-and-watching-programs",
  "rustix",
@@ -1486,6 +1487,7 @@ dependencies = [
  "monochromatic-catalog-specifier",
  "monochromatic-dependent-version-bump-check",
  "monochromatic-fix-packages-after-copying-a-folder",
+ "monochromatic-javascript-text",
  "monochromatic-jsonc-edit",
  "monochromatic-lint",
  "monochromatic-parallel-work-within-a-budget",
@@ -1504,6 +1506,10 @@ dependencies = [
  "webpki-roots",
  "zbus",
 ]
+
+[[package]]
+name = "monochromatic-javascript-text"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "monochromatic-jsonc-edit"
@@ -1532,6 +1538,7 @@ name = "monochromatic-mutation-test-cli-cargo-mutants"
 version = "0.0.0"
 dependencies = [
  "clap",
+ "monochromatic-javascript-text",
  "monochromatic-starting-and-watching-programs",
  "rustix",
  "serde",

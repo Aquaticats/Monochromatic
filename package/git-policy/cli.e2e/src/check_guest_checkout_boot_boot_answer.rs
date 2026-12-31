@@ -68,7 +68,7 @@ use crate::check_guest_checkout_boot_guest_ops::CheckoutBootGuest;
 /// ```ts
 /// const said = asked.stderr.trim();
 /// ```
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::trim_javascript;
+use monochromatic_javascript_text::trim_javascript;
 /// Import the injectable program boundary every guest command runs through.
 /// What:
 ///     `ProgramRunner` is the trait a guest runner implements to run one step with both streams in its log,

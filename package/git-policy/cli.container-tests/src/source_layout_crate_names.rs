@@ -11,7 +11,7 @@
 //! ```
 
 /// Import the UTF-16 comparison JavaScript's default sort uses.
-use crate::module_index_text_units::compare_utf16;
+use monochromatic_javascript_text::javascript_order as compare_utf16;
 /// Import the layout refusal type.
 use crate::source_layout_error::SourceLayoutError;
 

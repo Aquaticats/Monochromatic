@@ -19,6 +19,8 @@
 //! const pending = await readPendingWorktreeCopyJournals(commonDir);
 //! ```
 
+use monochromatic_javascript_text::by_javascript_order as by_js_order;
+
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_atomic_write::write_atomic_unsynced;
@@ -49,7 +51,6 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_i
 };
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_private_path::Role;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_private_path::assert_private_path;
-use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::by_js_order;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_snapshot::StagedSnapshot;
 use std::path::{
     Path,

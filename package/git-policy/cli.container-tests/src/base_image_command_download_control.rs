@@ -11,6 +11,8 @@
 //! // node package/git-policy/cli/bin/native-test-base-download-control.ts [--base-image <reference>] [--memory <size>] [--cpus <count>] [--pids-limit <count>]
 //! ```
 
+use monochromatic_javascript_text::trim_javascript_end as trim_end_javascript;
+
 /// Import the base image lookup and shared limit builders.
 ///
 /// What:
@@ -103,7 +105,7 @@ use crate::container_image_base_image_constants::repository_root;
 /// ```ts
 /// control.stdout.trim(); control.stdout.trimEnd();
 /// ```
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import the shared limited builder for the control image build.
 ///
 /// What:
@@ -230,68 +232,6 @@ fn control_context_path() -> std::path::PathBuf {
     // resolve(import.meta.dirname, '..', 'native-test-base')
     // ```
     return repository_root().join("package/git-policy/cli/native-test-base");
-}
-
-/// What:
-///  Trims the trailing ECMAScript whitespace from one line or block of text.
-/// Why:
-///  the control prints `stdout.trimEnd()` and `stderr.trimEnd()` after its non-empty check.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// text.trimEnd()
-/// ```
-fn trim_end_javascript(text: &str) -> &str {
-    // What: `for` scans backward over trailing characters.
-    // Why:  Only trailing whitespace is removed, keeping leading indentation.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (let end = text.length; end > 0; end--) { ... }
-    // ```
-    for (index, character) in text.char_indices().rev() {
-        // What: `buffer` holds one character's UTF-8 bytes for the shared trim check.
-        // Why:  The shared JavaScript whitespace predicate is reachable through that trim function.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const piece = character;
-        // ```
-        let mut buffer: [u8; 4] = [0; 4];
-        // What: `piece` borrows the encoded character.
-        // Why:  The trim check reads text without allocating.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const piece = text[index];
-        // ```
-        let piece: &str = character.encode_utf8(&mut buffer);
-        // What: `!trim_javascript_whitespace(piece).is_empty()` means this character is not whitespace.
-        // Why:  The first kept character marks the trimEnd boundary.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (trim_javascript_whitespace(piece) !== '') return text.slice(0, index + character.length);
-        // ```
-        if !trim_javascript_whitespace(piece).is_empty() {
-            // What: returns the prefix through this non-whitespace character.
-            // Why:  Everything after it was ECMAScript whitespace.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return text.slice(0, index + piece.length);
-            // ```
-            return &text[..index + character.len_utf8()];
-        }
-    }
-    // What: returns empty text when every character was whitespace.
-    // Why:  The TypeScript trimEnd of whitespace alone is the empty string.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return '';
-    // ```
-    return "";
 }
 
 /// What:

@@ -18,6 +18,7 @@
 /// // JSON.stringify(value)
 /// ```
 use crate::campaign_record_json::JsValue;
+use monochromatic_javascript_text::push_javascript_json_string as push_js_string;
 
 /// What:
 ///  `stringify_compact(value: &JsValue) -> String` renders JSON without spaces,
@@ -123,109 +124,6 @@ pub fn evidence_json(value: &JsValue) -> String {
     // return `${text}\n`;
     // ```
     return format!("{text}\n");
-}
-
-/// What:
-///  `push_js_string(output: &mut String, text: &str)` appends one JSON string literal with JavaScript escaping.
-///       `&mut String` borrows the output buffer for appending and `&str` borrows the source text.
-/// Why:
-///  JSON.stringify escapes quotes,
-///  backslashes and control characters exactly this way.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function pushJsString(output: string, text: string): void { ... }
-/// ```
-fn push_js_string(
-    output: &mut String,
-    text: &str,
-) {
-    // What: Append the opening quote character.
-    // Why:  A JSON string literal starts with a double quote.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // output += '"';
-    // ```
-    output.push('"');
-    // What: Walk every Unicode scalar value of the text.
-    // Why:  Each character chooses its JSON escape spelling.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const character of text) { ... }
-    // ```
-    for character in text.chars() {
-        // What: Match the characters that JavaScript escapes with a short sequence.
-        // Why:  Quotes,
-        //  backslash and the common control characters use two-character escapes.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // switch (character) { case '"': ... }
-        // ```
-        match character {
-            '"' => {
-                output.push_str("\\\"");
-            }
-            '\\' => {
-                output.push_str("\\\\");
-            }
-            '\u{0008}' => {
-                output.push_str("\\b");
-            }
-            '\u{000C}' => {
-                output.push_str("\\f");
-            }
-            '\n' => {
-                output.push_str("\\n");
-            }
-            '\r' => {
-                output.push_str("\\r");
-            }
-            '\t' => {
-                output.push_str("\\t");
-            }
-            other => {
-                // What: Read the Unicode scalar value as a number for the control-character check.
-                // Why:  Every character below U+0020 needs a `\u00xx` escape.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const code = other.codePointAt(0);
-                // ```
-                let code: u32 = other as u32;
-                // What: Check whether the character is an unprintable control character.
-                // Why:  JSON requires escaping every code below U+0020.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (code < 0x20) output += '\\u' + code.toString(16).padStart(4, '0');
-                // ```
-                if code < 0x20 {
-                    output.push_str(&format!("\\u{code:04x}"));
-                } else {
-                    // What: `push` appends the character unchanged.
-                    // Why:  JSON.stringify leaves other text,
-                    //  including non-ASCII characters and U+2028 alive as literal UTF-8.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // output += other;
-                    // ```
-                    output.push(other);
-                }
-            }
-        }
-    }
-    // What: Append the closing quote character.
-    // Why:  A JSON string literal ends with a double quote.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // output += '"';
-    // ```
-    output.push('"');
 }
 
 /// What:

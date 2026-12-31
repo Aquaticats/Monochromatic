@@ -4,6 +4,8 @@
 //! failed or stopped test tags,
 //! error lines and the gate's own exit-status line are the lines that answer what happened in a gate.
 
+use monochromatic_javascript_text::trim_javascript_start as trim_start_js;
+
 /// Import `HashSet` to keep each interesting line once in linear time.
 ///
 /// What:
@@ -111,39 +113,6 @@ fn continues_word(character: Option<char>) -> bool {
             return false;
         }
     }
-}
-
-/// Tells whether one character is whitespace as JavaScript's `trimStart` reads it.
-///
-/// What:
-///     `char::is_whitespace` covers Unicode White_Space,
-///     and the byte-order mark `\u{feff}` is added because JavaScript strips it too.
-/// Why:
-///     nextest indents status lines with spaces,
-///     and the TypeScript reads the same whitespace set.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// line.trimStart()
-/// ```
-fn is_js_whitespace(character: char) -> bool {
-    return character.is_whitespace() || character == '\u{feff}';
-}
-
-/// Strip leading whitespace as JavaScript's `trimStart` does.
-///
-/// What:
-///     removes every leading character `is_js_whitespace` accepts and lends the remaining slice;
-///     a `String` sibling would allocate on every line.
-/// Why:
-///     failure tags are compared after the progress indent is removed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// line.trimStart()
-/// ```
-fn trim_start_js(text: &str) -> &str {
-    return text.trim_start_matches(is_js_whitespace);
 }
 
 /// Tells whether one line of a gate log answers what happened.

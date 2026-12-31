@@ -12,6 +12,8 @@
 //! // import { compileRefusalLine, describeCompileProblem, type SidecarCompileProblem } from './native-sidecar-compile-check.ts';
 //! ```
 
+use monochromatic_javascript_text::trim_javascript as trimmed_line;
+
 /// Import the shared Pants task command builder.
 /// What:
 ///     `pants_task_command_of` renders `//package/<path>:<task>` from an absolute package directory.
@@ -97,23 +99,6 @@ pub struct SidecarCompileProblem {
     /// refusal;
     /// ```
     pub refusal: String,
-}
-
-/// What:
-///  Remove JavaScript whitespace,
-///  including a byte-order mark,
-///  from one line.
-/// Why:
-///  `compileRefusalLine` trims each line before selecting an error line or fallback line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function trimmed(line: string): string { return line.trim(); }
-/// ```
-fn trimmed_line(line: &str) -> &str {
-    return line.trim_matches(|character: char| -> bool {
-        return character.is_whitespace() || character == '\u{feff}';
-    });
 }
 
 /// What:

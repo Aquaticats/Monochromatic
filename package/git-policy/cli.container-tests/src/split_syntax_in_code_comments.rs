@@ -40,7 +40,7 @@ use crate::module_index_text_units::utf16_len;
 /// ```ts
 /// gap.trim() === '';
 /// ```
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import the piece record,
 /// kind and line-feed code unit from the pieces module.
 /// What:

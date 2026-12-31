@@ -13,6 +13,8 @@
 //! // package/git-policy/cli/bin/native-gate-proof.ts: containerLimitsOf, limitsAtLeast
 //! ```
 
+use monochromatic_javascript_text::{parse_javascript_number, trim_javascript};
+
 /// What:
 ///  `use std::io::Write` imports the trait whose methods write diagnostics into an output sink.
 /// Why:
@@ -170,153 +172,6 @@ fn write_diagnostic(
 }
 
 /// What:
-///  `is_js_whitespace(character)` matches the whitespace JavaScript trims from number text.
-/// Why:
-///  The reference reads `--pids-limit= 512` through `Number`,
-///  whose trim includes the BOM.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function isJsWhitespace(c: string): boolean { return /\s/u.test(c) || c === '\uFEFF'; }
-/// ```
-fn is_js_whitespace(character: char) -> bool {
-    return character.is_whitespace() || character == '\u{feff}';
-}
-
-/// What:
-///  `trim_js_whitespace(text)` trims both ends the way JavaScript does.
-/// Why:
-///  The pids emptiness check and number conversion use the same trimmed text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// text.trim();
-/// ```
-fn trim_js_whitespace(text: &str) -> &str {
-    return text.trim_matches(is_js_whitespace);
-}
-
-/// What:
-///  `parse_radix_digits(digits, radix)` converts unsigned radix digits to a number.
-/// Why:
-///  JavaScript `Number` accepts hexadecimal,
-///  binary and octal integer strings.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// Number.parseInt(digits, radix);
-/// ```
-fn parse_radix_digits(
-    digits: &str,
-    radix: u32,
-) -> Option<f64> {
-    if digits.is_empty() {
-        return None;
-    }
-    let mut value: f64 = 0.0;
-    for character in digits.chars() {
-        // What: `?` returns `None` when the character is not a digit in this radix.
-        // Why:  An invalid radix string makes JavaScript `Number` answer `NaN`.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const digit = characterToDigit(character, radix);
-        // if (digit === undefined) return undefined;
-        // ```
-        let digit: u32 = character.to_digit(radix)?;
-        value = value * f64::from(radix) + f64::from(digit);
-    }
-    return Some(value);
-}
-
-/// What:
-///  `parse_decimal_number(text)` parses JavaScript's decimal number grammar.
-/// Why:
-///  Rust's float parser accepts words such as `inf` that JavaScript rejects,
-///  so the grammar is checked first.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Validate optional sign, digits with optional dot, optional exponent, then Number(text).
-/// ```
-fn parse_decimal_number(text: &str) -> Option<f64> {
-    let mut characters = text.chars().peekable();
-    match characters.peek() {
-        Some('+') | Some('-') => {
-            characters.next();
-        }
-        _ => {}
-    }
-    let mut digits_before: usize = 0;
-    while let Some(character) = characters.peek() {
-        if character.is_ascii_digit() {
-            digits_before += 1;
-            characters.next();
-        } else {
-            break;
-        }
-    }
-    let mut digits_after: usize = 0;
-    if characters.peek() == Some(&'.') {
-        characters.next();
-        while let Some(character) = characters.peek() {
-            if character.is_ascii_digit() {
-                digits_after += 1;
-                characters.next();
-            } else {
-                break;
-            }
-        }
-    }
-    if digits_before == 0 && digits_after == 0 {
-        return None;
-    }
-    if characters.peek() == Some(&'e') || characters.peek() == Some(&'E') {
-        characters.next();
-        match characters.peek() {
-            Some('+') | Some('-') => {
-                characters.next();
-            }
-            _ => {}
-        }
-        let mut exponent_digits: usize = 0;
-        while let Some(character) = characters.peek() {
-            if character.is_ascii_digit() {
-                exponent_digits += 1;
-                characters.next();
-            } else {
-                break;
-            }
-        }
-        if exponent_digits == 0 {
-            return None;
-        }
-    }
-    if characters.peek().is_some() {
-        return None;
-    }
-    let parse_text: &str = match text.strip_prefix('+') {
-        Some(stripped) => stripped,
-        None => text,
-    };
-    let mut normalized: String = parse_text.to_string();
-    if let Some(dot_position) = normalized.find('.') {
-        if dot_position == 0 {
-            normalized.insert(0, '0');
-        } else if dot_position == 1 && normalized.starts_with('-') {
-            normalized.insert(1, '0');
-        }
-        if normalized.ends_with('.') {
-            normalized.push('0');
-        }
-    }
-    match normalized.parse::<f64>() {
-        Ok(value) => return Some(value),
-        Err(_) => return None,
-    }
-}
-
-/// What:
 ///  `js_number(text)` converts text the way JavaScript `Number(text)` does.
 /// Why:
 ///  The reference reads the process bound through `Number`,
@@ -328,41 +183,7 @@ fn parse_decimal_number(text: &str) -> Option<f64> {
 /// Number(text);
 /// ```
 pub(crate) fn js_number(text: &str) -> f64 {
-    let trimmed: &str = trim_js_whitespace(text);
-    if trimmed.is_empty() {
-        return 0.0;
-    }
-    if trimmed == "Infinity" || trimmed == "+Infinity" {
-        return f64::INFINITY;
-    }
-    if trimmed == "-Infinity" {
-        return f64::NEG_INFINITY;
-    }
-    if trimmed.starts_with("0x") || trimmed.starts_with("0X") {
-        let digits: &str = &trimmed[2..];
-        return match parse_radix_digits(digits, 16) {
-            Some(value) => value,
-            None => f64::NAN,
-        };
-    }
-    if trimmed.starts_with("0b") || trimmed.starts_with("0B") {
-        let digits: &str = &trimmed[2..];
-        return match parse_radix_digits(digits, 2) {
-            Some(value) => value,
-            None => f64::NAN,
-        };
-    }
-    if trimmed.starts_with("0o") || trimmed.starts_with("0O") {
-        let digits: &str = &trimmed[2..];
-        return match parse_radix_digits(digits, 8) {
-            Some(value) => value,
-            None => f64::NAN,
-        };
-    }
-    return match parse_decimal_number(trimmed) {
-        Some(value) => value,
-        None => f64::NAN,
-    };
+    return parse_javascript_number(text);
 }
 
 /// What:
@@ -484,7 +305,7 @@ pub(crate) fn container_limits_of_into(
     let memory: &str = memories[0];
     let pids: &str = pids_limits[0];
     let pids_number: f64 = js_number(pids);
-    if !is_js_integer(pids_number) || trim_js_whitespace(pids).is_empty() {
+    if !is_js_integer(pids_number) || trim_javascript(pids).is_empty() {
         return None;
     }
     if pids_number < 1.0 {

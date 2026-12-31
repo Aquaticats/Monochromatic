@@ -27,8 +27,8 @@
 use crate::rented_options_javascript_text::{
     javascript_number_to_string,
     parse_javascript_number,
-    trim_javascript_whitespace,
 };
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// What:
 ///  `INSTALL_MACHINE_UNITS` and `INSTALL_NOTES_FOLDER` size the install proof's machine and name its notes folder,
 ///  `OLDER_RELEASE` is the folder the previous Git release sits in,

@@ -41,7 +41,7 @@ use crate::module_index_text_units::{
 /// ```ts
 /// signature.trim();
 /// ```
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import the line splitter,
 /// word scanner and name-unit predicate shared with the syntax scans.
 /// What:

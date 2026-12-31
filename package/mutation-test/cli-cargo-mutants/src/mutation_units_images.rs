@@ -13,7 +13,7 @@
 //! ```
 
 /// Import JavaScript-compatible string quoting for the image fallback text.
-use crate::mutation_arguments_json_text::javascript_json_string;
+use monochromatic_javascript_text::javascript_json_string;
 /// Import the validated launcher options read by image preparation.
 use crate::mutation_arguments_launcher_options::LauncherOptions;
 /// Import the typed command call and runner seam.
@@ -30,7 +30,7 @@ use crate::mutation_units_environment::{
 /// Import the failure carrier returned by image preparation.
 use crate::mutation_units_failure::MutationUnitsError;
 /// Import JavaScript-compatible trimming of Podman output.
-use crate::mutation_units_text::javascript_trim;
+use monochromatic_javascript_text::trim_javascript as javascript_trim;
 /// Import the planned unit record.
 use crate::mutation_units_unit_plan::UnitPlan;
 /// Import ordered environment maps for Podman calls.

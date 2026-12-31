@@ -125,7 +125,7 @@ use crate::concurrent_report_model::{
 /// ```ts
 /// import { trimJavascriptWhitespace } from './seeded-random-number-text.ts';
 /// ```
-use crate::seeded_random_number_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// What:
 ///  `utf16_prefix` cuts a text to the first given number of UTF-16 code units and
 ///  keeps whole scalar values at that boundary.

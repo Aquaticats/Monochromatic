@@ -332,7 +332,7 @@ pub fn local_image_ids(
     // ```ts
     // const printed = inspected.stdout.trim();
     // ```
-    let printed: &str = crate::rented_options_javascript_text::trim_javascript_whitespace(
+    let printed: &str = monochromatic_javascript_text::trim_javascript(
         inspected.stdout.as_str(),
     );
     // What: `digits` borrows the ID without the `sha256:` prefix.

@@ -26,7 +26,7 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
     Role,
     assert_private_path,
 };
-use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::js_order;
+use monochromatic_javascript_text::javascript_order as js_order;
 use crate::extra_working_folders_for_one_project::reading_an_unfinished_copy_of_ignored_files::worktree_copy_unfilled_record_words::UNFILLED_SUFFIX;
 use crate::extra_working_folders_for_one_project::reading_an_unfinished_copy_of_ignored_files::worktree_copy_unfilled_record_words::UnfilledCopy;
 use crate::extra_working_folders_for_one_project::reading_an_unfinished_copy_of_ignored_files::worktree_copy_unfilled_record_words::decode_unfilled;

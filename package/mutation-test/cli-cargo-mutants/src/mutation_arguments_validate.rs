@@ -31,7 +31,7 @@ use crate::mutation_arguments_constants::{
 /// Import the tooling error returned by every rejection.
 use crate::mutation_arguments_error::CargoMutantsToolingError;
 /// Import JavaScript-compatible quoting for the rejected value.
-use crate::mutation_arguments_json_text::javascript_json_string;
+use monochromatic_javascript_text::javascript_json_string;
 
 /// What:
 ///  Accept a name of letters,

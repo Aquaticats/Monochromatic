@@ -15,7 +15,7 @@
 //! const output = await nanoSpawn(gitPath, args, { cwd, env });
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::trim_javascript;
+use monochromatic_javascript_text::trim_javascript;
 use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::bounded_query::{
     query_window,
     run_bounded_query,

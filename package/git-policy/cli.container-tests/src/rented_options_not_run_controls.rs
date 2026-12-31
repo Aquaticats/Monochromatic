@@ -17,7 +17,7 @@
 /// ```ts
 /// // import { trim_javascript_whitespace } from './rented_options_javascript_text.rs'; import { timed_lines_of } from './rented_options_log_lines.rs';
 /// ```
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// What:
 ///  `timed_lines_of` splits a log into its lines and attaches the time each line carries.
 ///  Its sibling splitting on newlines would keep the timestamp as part of the control text.

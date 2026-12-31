@@ -11,6 +11,8 @@
 //! // import { dirname, join, relative } from 'node:path';
 //! ```
 
+use monochromatic_javascript_text::javascript_order as compare_utf16;
+
 /// Import the shared refusal type.
 use crate::source_move_index_types::SourceMoveIndexError;
 /// Import the shared file placement record.
@@ -237,7 +239,7 @@ pub fn targets_of(placements: &[FilePlacement]) -> Vec<String> {
         }
     }
     targets.sort_by(|left, right| {
-        return crate::module_index_text_units::compare_utf16(left, right);
+        return compare_utf16(left, right);
     });
     return targets;
 }
@@ -245,7 +247,7 @@ pub fn targets_of(placements: &[FilePlacement]) -> Vec<String> {
 /// Sort strings in JavaScript's UTF-16 code unit order.
 pub fn sort_utf16(values: &mut [String]) {
     values.sort_by(|left, right| {
-        return crate::module_index_text_units::compare_utf16(left, right);
+        return compare_utf16(left, right);
     });
 }
 

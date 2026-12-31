@@ -9,6 +9,8 @@
 //! // import { judge } from './scenario-model-fixture-the-scenario-types.ts';
 //! ```
 
+use monochromatic_javascript_text::javascript_order;
+
 /// Import the serde derive macros used to replay captured judge cases.
 /// What:
 ///     `Deserialize` builds the captured definition and expected verdict records,
@@ -144,7 +146,7 @@ fn sort_javascript_strings(values: &mut [String]) {
         // ```ts
         // return left.encode_utf16().cmp(right.encode_utf16());
         // ```
-        return left.encode_utf16().cmp(right.encode_utf16());
+        return javascript_order(left.as_str(), right.as_str());
     });
 }
 

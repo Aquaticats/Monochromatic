@@ -197,8 +197,8 @@ use crate::seeded_random::SeededRandom;
 ///     the degradation expectations report exit codes and stderr text exactly as the captured JavaScript run did.
 use crate::seeded_random_number_text::{
     javascript_number_to_string,
-    trim_javascript_whitespace,
 };
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import seeded synthetic text generation.
 /// What:
 ///     `synthesize_text` generates canonical text bytes of a target size.

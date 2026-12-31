@@ -16,7 +16,7 @@ use crate::gate_measurements_cgroup_memory::fields_of;
 /// Import the shared whole-number text predicate.
 use crate::gate_verdict_arguments::is_whole_number_text;
 /// Import JavaScript-compatible whitespace trimming.
-use crate::installation_javascript_text::javascript_trimmed;
+use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 /// Import the absent-file answer of the operating system.
 use crate::scope_accounting_file_error_codes::is_missing;
 /// Import the shared process label reader.

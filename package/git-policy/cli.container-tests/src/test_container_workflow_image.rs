@@ -57,7 +57,7 @@ use crate::gate_scope_image_retention::ImageName;
 /// Import the image listing deadline constant.
 use crate::image_retention_image_names::PODMAN_LISTING_DEADLINE_MILLISECONDS;
 /// Import JavaScript-compatible whitespace trimming for the inspected ID.
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import the workflow refusal type.
 use crate::test_container_workflow_error::TestContainerWorkflowError;
 /// Import the shared container limit record and build bounds builder.

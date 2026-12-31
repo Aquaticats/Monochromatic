@@ -14,6 +14,8 @@
 //! import { allSucceeded, isReportedConflict, isAlreadyCommitted, landedOrConflicted } from './scenario-expectation-fixture.ts';
 //! ```
 
+use monochromatic_javascript_text::javascript_order;
+
 /// Import the expectation record the helpers return.
 /// What:
 ///     `ExpectationObservation` holds one named expectation's holds flag and detail.
@@ -49,8 +51,8 @@ use crate::concurrent_report_ledger_model::AttemptRecord;
 /// ```
 use crate::seeded_random_number_text::{
     javascript_number_to_string,
-    trim_javascript_whitespace,
 };
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import serialization for the captured amend landing facts and verdict.
 /// What:
 ///     `Deserialize` reads fixture facts and `Serialize` keeps the verdict shape.
@@ -365,7 +367,7 @@ pub struct AmendLandingVerdict {
 /// ```
 fn sort_javascript_strings(values: &mut [String]) {
     values.sort_by(|left, right| {
-        return left.encode_utf16().cmp(right.encode_utf16());
+        return javascript_order(left.as_str(), right.as_str());
     });
 }
 

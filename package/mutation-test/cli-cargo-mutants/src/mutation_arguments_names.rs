@@ -30,7 +30,7 @@ use crate::mutation_arguments_constants::{
 /// Import the tooling error returned by name rejections.
 use crate::mutation_arguments_error::CargoMutantsToolingError;
 /// Import JavaScript-compatible quoting for rejected names.
-use crate::mutation_arguments_json_text::javascript_json_string;
+use monochromatic_javascript_text::javascript_json_string;
 /// Import the pure POSIX join used by the log path builder.
 use crate::mutation_arguments_paths::join_posix;
 

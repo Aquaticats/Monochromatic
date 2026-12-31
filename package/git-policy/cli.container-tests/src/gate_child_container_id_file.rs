@@ -20,7 +20,7 @@ use crate::gate_child_naming_hook::GateChildContainerNaming;
 /// Import the identity type.
 use crate::gate_child_types::GateChildContainerIdentity;
 /// Import JavaScript-compatible trimming for the ID file text.
-use crate::installation_javascript_text::javascript_trimmed;
+use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 /// Import the absent-file error predicate.
 use crate::scope_accounting_file_error_codes::is_missing;
 /// Import filesystem reading for the ID file.

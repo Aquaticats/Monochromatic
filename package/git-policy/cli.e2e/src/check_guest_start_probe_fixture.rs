@@ -20,7 +20,7 @@
 /// ```ts
 /// import { trimJavascript } from '@monochromatic-dev/git-policy-cli';
 /// ```
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::trim_javascript;
+use monochromatic_javascript_text::trim_javascript;
 /// What:
 ///  `DoneStatus` is the ending a detached guest script reported,
 ///  either `Ended` with the digits after its first valid `DONE=` line or `WithoutStatus` when no such line is present.

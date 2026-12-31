@@ -79,7 +79,7 @@ use crate::guest_script_host_paths::join_posix;
 /// ```ts
 /// text.trim();
 /// ```
-use crate::installation_javascript_text::javascript_trimmed;
+use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 /// What:
 ///  `is_missing(error)` reports the kernel's ENOENT answer.
 /// Why:

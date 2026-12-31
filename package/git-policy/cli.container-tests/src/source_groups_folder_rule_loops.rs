@@ -11,21 +11,14 @@
 //! // import { loopsOf, loopLinesOf } from './native-folder-rule-tree.ts';
 //! ```
 
+use monochromatic_javascript_text::javascript_order as compare_code_units;
+
 /// Import the use line record.
 use crate::source_groups_folder_rule_line::UseLine;
 /// Import orderings for UTF-16 name sorting.
 use std::cmp::Ordering;
 /// Import maps for folder positions.
 use std::collections::BTreeMap;
-
-/// Compare two names by UTF-16 code units,
-/// as the TypeScript sort does.
-fn compare_code_units(
-    left: &str,
-    right: &str,
-) -> Ordering {
-    return left.encode_utf16().cmp(right.encode_utf16());
-}
 
 /// Each node's number in the order its walk finished.
 ///

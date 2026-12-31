@@ -41,7 +41,7 @@ pub const WRAPPER_PLANTS: &[Plant] = &[
         crate_name: WRAPPER_CRATE,
         module: r"index_lock_evidence",
         edits: &[PlantEdit {
-            from: r"let trimmed: &str = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::trim_javascript_end(text);",
+            from: r"let trimmed: &str = monochromatic_javascript_text::trim_javascript_end(text);",
             to: r"let trimmed: &str = text;",
         }],
     },

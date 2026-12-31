@@ -67,7 +67,7 @@ use crate::guest_script_step_ending::last_lines;
 /// ```ts
 /// const commit = answered.stdout.trim();
 /// ```
-use crate::installation_javascript_text::javascript_trimmed;
+use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 /// Import lexical path resolution that does not require the path to exist.
 ///
 /// What:

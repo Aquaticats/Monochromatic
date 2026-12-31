@@ -42,7 +42,7 @@ use crate::mutation_arguments_error::CargoMutantsToolingError;
 /// ```ts
 /// JSON.stringify(holder);
 /// ```
-use crate::mutation_arguments_json_text::javascript_json_string;
+use monochromatic_javascript_text::javascript_json_string;
 /// What:
 ///  `LauncherOptions` is the validated options record read by the planner.
 /// Why:

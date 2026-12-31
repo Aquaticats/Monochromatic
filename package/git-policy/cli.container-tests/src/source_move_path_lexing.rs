@@ -10,6 +10,8 @@
 //! // import { escapeForRegExp } from './native-source-folder-move-the-path-rewrites-of-a-move.ts';
 //! ```
 
+use monochromatic_javascript_text::is_javascript_whitespace as is_js_whitespace;
+
 /// Import the name-character predicate the shared scanner defines.
 use crate::crate_loop_source_characters::is_name_code;
 /// Import UTF-16 length for JavaScript's string length comparisons.
@@ -269,16 +271,6 @@ pub(crate) fn starts_with_at(
         .as_bytes()
         .get(at..at + needle.len())
         .is_some_and(|slice| return slice == needle.as_bytes());
-}
-
-/// Whether one character is JavaScript's `\s` whitespace.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// /\s/u.test(character);
-/// ```
-pub(crate) fn is_js_whitespace(character: char) -> bool {
-    return character.is_whitespace() || (character == '\u{feff}');
 }
 
 /// The byte position just after the JavaScript `\s*` run at one offset.

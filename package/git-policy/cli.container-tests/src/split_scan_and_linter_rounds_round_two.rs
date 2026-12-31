@@ -20,7 +20,7 @@ use crate::base_image_command_process::{
 /// Import the JavaScript UTF-16 slice helper for the refusal bound.
 use crate::module_index_text_units::js_slice;
 /// Import the ECMAScript trimming rule for the first stderr line.
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import the shared reading context,
 /// source record,
 /// folder existence check and reading shapes.

@@ -217,7 +217,7 @@ use crate::gate_scope_image_retention::ImageName;
 /// ```ts
 /// text.trim();
 /// ```
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// Build the exact `podman build` argument array of the gate test image.
 pub fn podman_build_arguments(

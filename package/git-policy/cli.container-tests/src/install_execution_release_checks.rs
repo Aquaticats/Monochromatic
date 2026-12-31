@@ -34,7 +34,7 @@ use crate::install_execution_git_query::git_version_command_with;
 /// ```ts
 /// // .trimEnd()
 /// ```
-use crate::install_execution_text::javascript_trim_end;
+use monochromatic_javascript_text::trim_javascript_end as javascript_trim_end;
 /// Import the refusal type for a release mismatch.
 ///
 /// In TS you'd write (pseudocode):
@@ -55,7 +55,7 @@ use crate::installation_git_common_directory::GIT_PROGRAM;
 /// ```ts
 /// // .trim() and .trimEnd()
 /// ```
-use crate::installation_javascript_text::javascript_trimmed;
+use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 /// Import the release metadata and version-line builders.
 ///
 /// In TS you'd write (pseudocode):

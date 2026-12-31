@@ -21,10 +21,8 @@ use crate::mutation_arguments_constants::DECIMAL_DIGITS;
 /// Import the shared tooling error returned by option rejections.
 use crate::mutation_arguments_error::CargoMutantsToolingError;
 /// Import the shared `undefined` and JSON quoting text helpers.
-use crate::mutation_arguments_json_text::{
-    javascript_json_string,
-    optional_text,
-};
+use crate::mutation_arguments_json_text::optional_text;
+use monochromatic_javascript_text::javascript_json_string;
 /// Import serialization for fixture comparisons.
 use serde::Serialize;
 /// Import the hash set used for name membership.

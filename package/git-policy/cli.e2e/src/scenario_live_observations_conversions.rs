@@ -160,7 +160,7 @@ use crate::concurrent_report_ledger_model::{
 /// ```ts
 /// left.localeCompare(right)
 /// ```
-use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::js_order;
+use monochromatic_javascript_text::javascript_order as js_order;
 
 /// Import the errno names Node prints for common filesystem refusals.
 /// What:

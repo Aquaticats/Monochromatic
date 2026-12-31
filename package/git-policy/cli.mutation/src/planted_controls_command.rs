@@ -50,7 +50,7 @@ use git_policy_cli_container_tests::gate_proof::CAMPAIGN_PREFIX;
 /// Import the shared unit state record for the unused beside-unit callback.
 use git_policy_cli_container_tests::gate_verdict_unit_running::UnitState;
 /// Import JavaScript-compatible whitespace trimming.
-use git_policy_cli_container_tests::installation_javascript_text::javascript_trimmed;
+use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 /// Import Node-compatible path joining.
 use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_path::join_path;
 /// Import the shared container disk-weight options.

@@ -72,7 +72,7 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_an
 /// ```ts
 /// (left: string, right: string) => left.localeCompare(right)
 /// ```
-use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::js_order;
+use monochromatic_javascript_text::javascript_order as js_order;
 
 /// What:
 ///  A mutable per-scenario workload ledger.

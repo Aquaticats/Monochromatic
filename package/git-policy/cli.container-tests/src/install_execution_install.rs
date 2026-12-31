@@ -91,7 +91,7 @@ use crate::install_execution_step_runner::run_step_with;
 /// ```ts
 /// // text.trimEnd()
 /// ```
-use crate::install_execution_text::javascript_trim_end;
+use monochromatic_javascript_text::trim_javascript_end as javascript_trim_end;
 /// Import the refusal type the command prints and exits one for.
 ///
 /// In TS you'd write (pseudocode):
@@ -112,7 +112,7 @@ use crate::installation_global_lock::machine_global_lock_repair;
 /// ```ts
 /// // text.trim() and text.trimEnd()
 /// ```
-use crate::installation_javascript_text::javascript_trimmed;
+use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 /// Import the release floor check for the asked version.
 ///
 /// In TS you'd write (pseudocode):

@@ -30,7 +30,7 @@ use crate::remote_branch_lines::time_text_of_milliseconds;
 /// Import the shared output tail helper.
 use crate::remote_branch_worktree::output_tail;
 /// Import JavaScript whitespace trimming.
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// How long the check waits for the pushed branch to appear on GitHub,
 /// in milliseconds.

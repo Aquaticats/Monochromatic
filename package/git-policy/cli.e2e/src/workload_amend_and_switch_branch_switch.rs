@@ -208,8 +208,8 @@ use crate::concurrent_worker_worktree::write_worktree;
 /// ```
 use crate::seeded_random_number_text::{
     javascript_number_to_string,
-    trim_javascript_whitespace,
 };
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import deterministic synthetic text generation.
 /// What:
 ///     `synthesize_text` produces the 300-byte `a.txt` bytes.

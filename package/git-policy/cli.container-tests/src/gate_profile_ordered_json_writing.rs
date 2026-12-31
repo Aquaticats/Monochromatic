@@ -10,6 +10,8 @@
 //! `${JSON.stringify(value, undefined, '\t')}`
 //! ```
 
+use monochromatic_javascript_text::push_javascript_json_string as write_json_string;
+
 /// Import the ordered JSON value this writer walks.
 ///
 /// What:
@@ -143,47 +145,6 @@ fn ordered_entries(entries: &[(String, GateProfileJson)]) -> Vec<&(String, GateP
     return ordered;
 }
 
-/// Write one JSON string with `JSON.stringify` escaping.
-///
-/// What:
-///     quotes the text and escapes quotes,
-///     backslashes and control characters;
-///     its sibling `format!("{:?}")` escapes differently.
-/// Why:
-///     The profile file is compared byte for byte and read as JSON.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.stringify(text)
-/// ```
-fn write_json_string(
-    text: &str,
-    output: &mut String,
-) {
-    // What: `push` appends the opening quote character.
-    // Why:  JSON strings are enclosed in double quotes.
-    output.push('"');
-    for character in text.chars() {
-        match character {
-            '"' => output.push_str("\\\""),
-            '\\' => output.push_str("\\\\"),
-            '\u{0008}' => output.push_str("\\b"),
-            '\u{000C}' => output.push_str("\\f"),
-            '\n' => output.push_str("\\n"),
-            '\r' => output.push_str("\\r"),
-            '\t' => output.push_str("\\t"),
-            other => {
-                if u32::from(other) < 0x20 {
-                    // What: `format!` spells the control character as `\u00xx`.
-                    // Why:  JSON strings escape the remaining control characters.
-                    output.push_str(format!("\\u{:04x}", u32::from(other)).as_str());
-                } else {
-                    // What: `push` writes any other character unchanged.
-                    // Why:  JSON.stringify leaves them raw.
-                    output.push(other);
-                }
-            }
-        }
     }
     // What: `push` appends the closing quote character.
     // Why:  the string literal ends there.

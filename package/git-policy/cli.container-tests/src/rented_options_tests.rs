@@ -52,8 +52,8 @@ use crate::rented_options_javascript_text::{
     javascript_number_to_string,
     parse_javascript_number,
     safe_integer_of,
-    trim_javascript_whitespace,
 };
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// What:
 ///  the machine sample record and memory peak function.

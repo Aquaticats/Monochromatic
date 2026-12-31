@@ -17,6 +17,8 @@
 //! // import { declaresAType, reExportedPathOf, reExportsAName, textOutsideItsCommentsAndLiterals, writesField, writesParameter } from './the-crate-split-rounds-left-code-scans.ts';
 //! ```
 
+use monochromatic_javascript_text::trim_javascript_start as trim_start_javascript;
+
 /// Import the shared UTF-16 length helper.
 /// What:
 ///     `utf16_len` counts JavaScript string code units.
@@ -40,7 +42,7 @@ use crate::module_index_text_units::utf16_len;
 /// ```ts
 /// line.trim();
 /// ```
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import the non-code piece scanner from the comments module.
 /// What:
 ///     `non_code_pieces_in` finds every literal,
@@ -67,7 +69,6 @@ use crate::split_syntax_in_code_comments::non_code_pieces_in;
 /// import { trimStartJavaScript, wordsOf } from './the-crate-split-rounds-left-lines.ts';
 /// ```
 use crate::split_syntax_in_code_lines::{
-    trim_start_javascript,
     words_of,
 };
 

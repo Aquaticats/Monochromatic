@@ -58,20 +58,6 @@ fn is_ascii_digit_byte(byte: u8) -> bool {
 }
 
 /// What:
-///  Whether one character is whitespace JavaScript `trim` removes.
-/// Why:
-///  JavaScript trims the byte order mark as well as Unicode whitespace,
-///  and does not trim the next-line control.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// (character.isWhitespace() && character !== '\u0085') || character === '\uFEFF';
-/// ```
-fn is_js_trim_whitespace(character: char) -> bool {
-    return (character.is_whitespace() && character != '\u{85}') || character == '\u{feff}';
-}
-
-/// What:
 ///  Interprets text as the canonical spelling of a safe integer,
 ///  including zero.
 /// Why:
@@ -121,116 +107,7 @@ pub fn number_from_digits(digits: &str) -> Option<u64> {
 /// Number(text);
 /// ```
 pub fn parse_js_number(text: &str) -> f64 {
-    let trimmed: &str = text.trim_matches(is_js_trim_whitespace);
-    if trimmed.is_empty() {
-        return 0.0;
-    }
-    if trimmed == "NaN" {
-        return f64::NAN;
-    }
-    if trimmed == "Infinity" || trimmed == "+Infinity" {
-        return f64::INFINITY;
-    }
-    if trimmed == "-Infinity" {
-        return f64::NEG_INFINITY;
-    }
-    if let Some(value) = parse_radix_integer(trimmed) {
-        return value;
-    }
-    match parse_decimal_number(trimmed) {
-        Some(value) => return value,
-        None => return f64::NAN,
-    }
-}
-
-/// What:
-///  Parses a JavaScript hexadecimal,
-///  binary or octal integer literal without a sign.
-/// Why:
-///  `Number('0x10')` is sixteen in the TypeScript readers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// /^0[xX][0-9a-fA-F]+$/.test(text);
-/// ```
-fn parse_radix_integer(text: &str) -> Option<f64> {
-    let radix: u32 = if text.starts_with("0x") || text.starts_with("0X") {
-        16
-    } else if text.starts_with("0b") || text.starts_with("0B") {
-        2
-    } else if text.starts_with("0o") || text.starts_with("0O") {
-        8
-    } else {
-        return None;
-    };
-    let digits: &str = &text[2..];
-    if digits.is_empty() {
-        return None;
-    }
-    let mut value: f64 = 0.0;
-    for character in digits.chars() {
-        // What: `?` returns none for a digit outside the radix.
-        // Why:  a malformed radix literal is not a JavaScript number.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // parseInt(digits, radix);
-        // ```
-        let digit: u32 = character.to_digit(radix)?;
-        value = value * f64::from(radix) + f64::from(digit);
-    }
-    return Some(value);
-}
-
-/// What:
-///  Validates a JavaScript decimal literal and converts it with Rust's parser.
-/// Why:
-///  Rust accepts the same decimal forms and rounds to the same binary64 values.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// [+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?;
-/// ```
-fn parse_decimal_number(text: &str) -> Option<f64> {
-    let bytes: &[u8] = text.as_bytes();
-    let mut index: usize = 0;
-    if index < bytes.len() && (bytes[index] == b'+' || bytes[index] == b'-') {
-        index += 1;
-    }
-    let mut before_dot: usize = 0;
-    while index < bytes.len() && bytes[index].is_ascii_digit() {
-        index += 1;
-        before_dot += 1;
-    }
-    let mut after_dot: usize = 0;
-    if index < bytes.len() && bytes[index] == b'.' {
-        index += 1;
-        while index < bytes.len() && bytes[index].is_ascii_digit() {
-            index += 1;
-            after_dot += 1;
-        }
-    }
-    if before_dot == 0 && after_dot == 0 {
-        return None;
-    }
-    if index < bytes.len() && (bytes[index] == b'e' || bytes[index] == b'E') {
-        index += 1;
-        if index < bytes.len() && (bytes[index] == b'+' || bytes[index] == b'-') {
-            index += 1;
-        }
-        let mut exponent_digits: usize = 0;
-        while index < bytes.len() && bytes[index].is_ascii_digit() {
-            index += 1;
-            exponent_digits += 1;
-        }
-        if exponent_digits == 0 {
-            return None;
-        }
-    }
-    if index != bytes.len() {
-        return None;
-    }
-    return text.parse::<f64>().ok();
+    return monochromatic_javascript_text::parse_javascript_number(text);
 }
 
 /// What:

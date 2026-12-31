@@ -102,8 +102,8 @@ use crate::scenario_file_hunks::{
 /// ```
 use crate::seeded_random_number_text::{
     javascript_number_to_string,
-    trim_javascript_whitespace,
 };
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// What:
 ///  Expectation name for captured attempt content matching each agent's preparation.

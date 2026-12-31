@@ -11,6 +11,8 @@
 //! // import { declaredPairsOfThePlacedFiles } from './native-source-folder-move-the-path-attributes-a-file-declares.ts';
 //! ```
 
+use monochromatic_javascript_text::is_javascript_whitespace as is_js_whitespace;
+
 /// Import missing-file text reading.
 use crate::source_move_path_file_reading::text_or_nothing;
 /// Import byte starts-with scanning.
@@ -132,7 +134,7 @@ fn after_spaces(
 ) -> usize {
     let mut cursor: usize = at;
     for character in text[at..].chars() {
-        if !crate::source_move_path_lexing::is_js_whitespace(character) {
+        if !is_js_whitespace(character) {
             break;
         }
         cursor += character.len_utf8();

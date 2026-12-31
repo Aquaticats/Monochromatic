@@ -18,7 +18,7 @@ use crate::container_image_base_image_constants::LOCK_FILE_NAME;
 /// Import the Clippy refusal type.
 use crate::gate_arguments_error::NativeVerificationError;
 /// Import JavaScript-compatible trimming for rustup's captured output.
-use crate::installation_javascript_text::javascript_trimmed;
+use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 /// Import the missing-path and non-directory error tests.
 use crate::scope_accounting_file_error_codes::{
     is_missing,

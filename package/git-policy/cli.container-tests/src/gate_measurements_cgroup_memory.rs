@@ -26,7 +26,7 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_an
 /// Import the shared whole-number text predicate.
 use crate::gate_verdict_arguments::is_whole_number_text;
 /// Import JavaScript-compatible whitespace trimming.
-use crate::installation_javascript_text::javascript_trimmed;
+use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 /// Import the typed reading,
 /// sample and ordered counters.
 use crate::gate_measurements_types::{

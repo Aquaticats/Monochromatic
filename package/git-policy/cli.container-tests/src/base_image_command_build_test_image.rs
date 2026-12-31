@@ -93,7 +93,7 @@ use crate::base_image_command_process::{
 /// ```ts
 /// stdout.trim()
 /// ```
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import the shared container limit record.
 ///
 /// What:

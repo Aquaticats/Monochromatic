@@ -32,7 +32,7 @@ use crate::remote_branch_error::RemoteBranchError;
 /// Import the state record for whether both listings proved the prefixes empty.
 use crate::remote_branch_mask::mask_machine_text;
 /// Import JavaScript whitespace trimming.
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// How many trailing characters of a prefix listing the check prints.
 const LISTING_TAIL_WIDTH: isize = 160;

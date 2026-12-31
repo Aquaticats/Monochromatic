@@ -58,7 +58,7 @@ use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_error::Car
 /// ```ts
 /// JSON.stringify(name);
 /// ```
-use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_json_text::javascript_json_string;
+use monochromatic_javascript_text::javascript_json_string;
 /// Import the shared launcher options record.
 ///
 /// In TS you'd write (pseudocode):

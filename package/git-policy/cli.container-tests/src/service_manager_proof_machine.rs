@@ -24,8 +24,8 @@
 /// ```
 use crate::rented_options_javascript_text::{
     javascript_number_to_string,
-    trim_javascript_whitespace,
 };
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// What:
 ///  `CONTAINER_RUNTIME_DIRECTORY` and `CONTAINER_USER` name the account and its runtime folder inside the container,
 ///  `MANAGER_LOG_PATH` is the log file the fixture's user manager writes,

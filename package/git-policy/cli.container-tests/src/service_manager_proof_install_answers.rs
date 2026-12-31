@@ -24,8 +24,8 @@
 /// ```
 use crate::rented_options_javascript_text::{
     parse_javascript_number,
-    trim_javascript_whitespace,
 };
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// The prefix a background commit's status line starts with.
 const STATUS_PREFIX: &str = "status=";

@@ -14,7 +14,7 @@
 //! ```
 
 /// Import UTF-16 ordering for JavaScript's default sort.
-use crate::module_index_text_units::compare_utf16;
+use monochromatic_javascript_text::javascript_order as compare_utf16;
 /// Import the longest-first rewrite sort.
 use crate::source_move_path_lexing::sort_longest_first;
 /// Import the path helpers the rewrites use.

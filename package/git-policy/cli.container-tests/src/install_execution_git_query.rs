@@ -50,7 +50,7 @@ use crate::installation_git_common_directory::{
 /// ```ts
 /// // .trim()
 /// ```
-use crate::installation_javascript_text::javascript_trimmed;
+use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 /// Import the lockfile name the diff names.
 ///
 /// In TS you'd write (pseudocode):

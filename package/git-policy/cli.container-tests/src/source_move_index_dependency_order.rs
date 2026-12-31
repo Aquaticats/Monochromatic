@@ -12,7 +12,7 @@
 //! ```
 
 /// Import the UTF-16 comparator.
-use crate::module_index_text_units::compare_utf16;
+use monochromatic_javascript_text::javascript_order as compare_utf16;
 /// Import the target folder file record.
 use crate::source_move_index_types::TargetFolderFile;
 /// Import ordered maps for module uses and sets for module names.

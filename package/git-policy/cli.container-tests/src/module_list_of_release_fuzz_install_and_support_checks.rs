@@ -318,18 +318,6 @@ pub mod scope_accounting_program_exit;
 pub mod installation_gate_error;
 
 /// What:
-///  ECMAScript-compatible whitespace trimming for installation text.
-/// Why:
-///  Captured timing and lock checks trim code points differently from Rust's `str::trim`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// text.trim();
-/// ```
-#[path = "installation_javascript_text.rs"]
-pub mod installation_javascript_text;
-
-/// What:
 ///  Release metadata,
 ///  version lines and semantic release precedence.
 /// Why:
@@ -391,18 +379,6 @@ pub mod installation_global_lock;
 /// ```
 #[path = "installation_git_common_directory.rs"]
 pub mod installation_git_common_directory;
-
-/// What:
-///  End trimming with the captured ECMAScript whitespace set.
-/// Why:
-///  The install prints lock diffs and journal answers with only trailing whitespace removed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// text.trimEnd();
-/// ```
-#[path = "install_execution_text.rs"]
-pub mod install_execution_text;
 
 /// What:
 ///  Bounded command execution and captured failure sentences for an install.

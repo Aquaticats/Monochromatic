@@ -12,6 +12,8 @@
 //! leftoverProcessesOf({ cgroupPath }); waitForLeftoversGone({ cgroupPath, deadlineMilliseconds });
 //! ```
 
+use monochromatic_javascript_text::javascript_order;
+
 /// Import the sentence count helper shared by scope messages.
 use crate::scope_accounting_bound_lines::counted_text;
 /// Import the absent and removed file answers of the kernel.
@@ -348,7 +350,7 @@ pub fn leftover_program_names_of(processes: &[ScopeLeftoverProcess]) -> String {
             names.push(process.program.clone());
         }
     }
-    names.sort_by(|left, right| return left.encode_utf16().cmp(right.encode_utf16()));
+    names.sort_by(|left, right| return javascript_order(left.as_str(), right.as_str()));
     return names.join(", ");
 }
 

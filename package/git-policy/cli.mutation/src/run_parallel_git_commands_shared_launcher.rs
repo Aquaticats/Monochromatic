@@ -82,7 +82,7 @@ use monochromatic_mutation_test_cli_cargo_mutants::mutation_units_launch::launch
 /// Import the shared transient unit start adapter.
 use monochromatic_mutation_test_cli_cargo_mutants::mutation_units_start::start_unit_with_shared_runner;
 /// Import the shared JavaScript-compatible trim.
-use monochromatic_mutation_test_cli_cargo_mutants::mutation_units_text::javascript_trim;
+use monochromatic_javascript_text::trim_javascript as javascript_trim;
 /// Import the planned unit record shared by image preparation and launching.
 use monochromatic_mutation_test_cli_cargo_mutants::mutation_units_unit_plan::UnitPlan;
 /// Import the sink trait for proof diagnostic output.

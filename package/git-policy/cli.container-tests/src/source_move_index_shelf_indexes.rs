@@ -10,7 +10,7 @@
 //! ```
 
 /// Import the UTF-16 comparator.
-use crate::module_index_text_units::compare_utf16;
+use monochromatic_javascript_text::javascript_order as compare_utf16;
 /// Import the file reader and narrow records.
 use crate::source_move_index_files_and_paths::read_text_or_missing;
 /// What:

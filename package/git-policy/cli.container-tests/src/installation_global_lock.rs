@@ -412,7 +412,7 @@ pub fn global_lock_version(
     // ```ts
     // if (lockText.trim() === '') return NO_GLOBAL_LOCK_ROW;
     // ```
-    let trimmed: &str = crate::installation_javascript_text::javascript_trimmed(lock_text);
+    let trimmed: &str = monochromatic_javascript_text::trim_javascript(lock_text);
     // What:
     //  An empty trimmed lock text returns the absent-row value `None`.
     // Why:

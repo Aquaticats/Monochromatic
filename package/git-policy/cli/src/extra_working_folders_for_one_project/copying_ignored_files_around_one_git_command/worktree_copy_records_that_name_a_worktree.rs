@@ -205,7 +205,7 @@ fn path_js_order<PathLike: AsRef<Path>>(
     left: &PathLike,
     right: &PathLike,
 ) -> std::cmp::Ordering {
-    return crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::js_order(
+    return monochromatic_javascript_text::javascript_order(
         &left.as_ref().to_string_lossy(),
         &right.as_ref().to_string_lossy(),
     );

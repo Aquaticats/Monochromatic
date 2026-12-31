@@ -14,7 +14,7 @@
 //! ```
 
 /// Import UTF-16 ordering for JavaScript's default sort.
-use crate::module_index_text_units::compare_utf16;
+use monochromatic_javascript_text::javascript_order as compare_utf16;
 /// Import missing-path error classification.
 use crate::source_move_path_file_reading::is_missing_path_error;
 /// Import the mover's own file-name constants.

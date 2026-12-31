@@ -19,8 +19,8 @@ use crate::remote_verdict_script_constants::{
 /// Import the JavaScript-compatible number printer and trimmer for the printed check lines.
 use crate::rented_options_javascript_text::{
     javascript_number_to_string,
-    trim_javascript_whitespace,
 };
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import the timed line reader that keeps each log line's time beside its text.
 use crate::rented_options_log_lines::timed_lines_of;
 

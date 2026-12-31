@@ -44,7 +44,7 @@ use crate::install_execution_paths::{
 /// ```ts
 /// // answer.trimEnd()
 /// ```
-use crate::install_execution_text::javascript_trim_end;
+use monochromatic_javascript_text::trim_javascript_end as javascript_trim_end;
 /// Import the refusal type for an unreadable timing record.
 ///
 /// In TS you'd write (pseudocode):

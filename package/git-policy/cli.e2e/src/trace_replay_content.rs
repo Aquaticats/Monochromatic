@@ -10,6 +10,8 @@
 //! // synthesizeLine, joinLines, splitLines, synthesizeText, editText, synthesizeBinary
 //! ```
 
+use monochromatic_javascript_text::{javascript_max, javascript_min};
+
 /// Import the deterministic random source these generators draw from.
 /// What:
 ///     `SeededRandom` is the Mulberry32 generator whose `next_float`,
@@ -131,88 +133,6 @@ const NUMBER_WORD_MAX: f64 = 999.0;
 /// const BYTE_MAX = 255;
 /// ```
 const BYTE_MAX: f64 = 255.0;
-
-/// What:
-///  Compute JavaScript `Math.min` over two numbers.
-/// Why:
-///  Rust `f64::min` ignores a NaN operand while JavaScript `Math.min` returns NaN,
-///  and generated sizes must keep the reference answer for every number.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// Math.min(left, right)
-/// ```
-fn javascript_min(
-    left: f64,
-    right: f64,
-) -> f64 {
-    // What: Return NaN when either operand is NaN.
-    // Why: ECMAScript `Math.min` propagates NaN instead of choosing the other number.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (Number.isNaN(left) || Number.isNaN(right)) return Number.NaN;
-    // ```
-    if left.is_nan() || right.is_nan() {
-        // What: `f64::NAN` constructs the special not-a-number float value.
-        // Why: Returning it keeps later arithmetic and array-length coercion faithful to JavaScript.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return Number.NaN;
-        // ```
-        return f64::NAN;
-    }
-    // What: Return the smaller finite or infinite operand.
-    // Why: `Math.min` chooses the numerically smaller value.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return left < right ? left : right;
-    // ```
-    return if left < right { left } else { right };
-}
-
-/// What:
-///  Compute JavaScript `Math.max` over two numbers.
-/// Why:
-///  Rust `f64::max` ignores a NaN operand while JavaScript `Math.max` returns NaN,
-///  and generated sizes must keep the reference answer for every number.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// Math.max(left, right)
-/// ```
-fn javascript_max(
-    left: f64,
-    right: f64,
-) -> f64 {
-    // What: Return NaN when either operand is NaN.
-    // Why: ECMAScript `Math.max` propagates NaN instead of choosing the other number.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (Number.isNaN(left) || Number.isNaN(right)) return Number.NaN;
-    // ```
-    if left.is_nan() || right.is_nan() {
-        // What: `f64::NAN` constructs the special not-a-number float value.
-        // Why: Returning it keeps later arithmetic and array-length coercion faithful to JavaScript.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return Number.NaN;
-        // ```
-        return f64::NAN;
-    }
-    // What: Return the larger finite or infinite operand.
-    // Why: `Math.max` chooses the numerically larger value.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return left > right ? left : right;
-    // ```
-    return if left > right { left } else { right };
-}
 
 /// What:
 ///  Coerce a JavaScript number to an array length as `Array.from({ length })` does.

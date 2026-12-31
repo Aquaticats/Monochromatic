@@ -156,10 +156,10 @@ use crate::remote_prepare_verification_error::NativeVerificationError;
 /// ```
 use crate::remote_verdict_script_constants::RENTED_MACHINE_ROOT;
 /// What:
-/// imports crate::rented_options_javascript_text::trim_javascript_whitespace.
+/// imports monochromatic_javascript_text::trim_javascript.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// What:
 /// imports build_limit_arguments,
 /// parallel_jobs.

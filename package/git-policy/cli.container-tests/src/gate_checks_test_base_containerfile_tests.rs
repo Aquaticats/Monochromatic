@@ -7,8 +7,8 @@ use crate::gate_checks_fixture_support::{
     string_list,
 };
 use crate::gate_checks_test_base_fixture_support::test_base_fixture;
-use crate::installation_javascript_text::javascript_trimmed;
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::trim_javascript_end;
+use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
+use monochromatic_javascript_text::trim_javascript_end;
 
 fn pacman_instructions(text: &str) -> Vec<String> {
     let lines: Vec<&str> = text.split('\n').collect();

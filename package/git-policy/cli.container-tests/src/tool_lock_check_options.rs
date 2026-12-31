@@ -12,6 +12,8 @@
 //! // import { firstErrorLine, metadataArguments, recordedManifestDirectories } from './native-lock-check.ts';
 //! ```
 
+use monochromatic_javascript_text::trim_javascript as javascript_trim;
+
 /// What:
 ///  `u64` is an unsigned 64-bit count of milliseconds;
 ///  its siblings `u32` and `i32` are narrower than long gate deadlines.
@@ -137,23 +139,6 @@ pub const RECORDED_MANIFEST_DIRECTORIES: [&str; 7] = [
     "package/forbidden-strings/core",
     "package/jsonc-edit/core-rust",
 ];
-
-/// What:
-///  Removes surrounding JavaScript whitespace,
-///  including a byte-order mark,
-///  from one line.
-/// Why:
-///  `String.prototype.trim` trims U+FEFF while Rust's `str::trim` does not.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function trimmed(line: string): string { return line.trim(); }
-/// ```
-fn javascript_trim(text: &str) -> &str {
-    return text.trim_matches(|character: char| -> bool {
-        return character.is_whitespace() || character == '\u{feff}';
-    });
-}
 
 /// What:
 ///  Cuts one text to at most `limit` UTF-16 code units,
