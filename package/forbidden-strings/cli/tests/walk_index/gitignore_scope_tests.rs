@@ -29,11 +29,7 @@ fn standalone_fixture(label: &str) -> PathBuf {
     // The empty home sits below the checkout's target folder, whose ancestors hold the checkout's `.git`.
     // This test needs a folder outside any repository, so it names the real home instead of reading `HOME`.
     let home: PathBuf = monochromatic_empty_home::real_home_path("temp/agent");
-    let root: PathBuf = home.join(format!(
-        "fs-gitignore-{}-{}",
-        label,
-        std::process::id()
-    ));
+    let root: PathBuf = home.join(format!("fs-gitignore-{}-{}", label, std::process::id()));
     let _ = fs::remove_dir_all(&root);
     fs::create_dir_all(&root).expect("create standalone fixture");
     for ancestor in root.ancestors() {
