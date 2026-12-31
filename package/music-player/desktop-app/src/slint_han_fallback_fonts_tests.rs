@@ -37,7 +37,7 @@ use std::sync::Arc;
 /// ```ts
 /// import { Blob, Collection, CollectionOptions, FontInfoOverride } from "fontique";
 /// ```
-use slint::fontique_012::fontique::{
+use slint::fontique_013::fontique::{
     Blob,
     CollectionOptions,
     FontInfoOverride,

@@ -56,7 +56,7 @@ use music_player::startup_failure::StartupStep;
 fn add_installed_chinese_fonts_to_han_fallback() {
     // What:
     // `collection` is a clone sharing storage with the collection Slint draws through;
-    // `slint::fontique_012::shared_collection()` returns that clone after the platform exists.
+    // `slint::fontique_013::shared_collection()` returns that clone after the platform exists.
     // Why:
     // the fallback change made through the clone is visible to Slint's text drawing and measuring.
     //
@@ -64,7 +64,7 @@ fn add_installed_chinese_fonts_to_han_fallback() {
     // ```ts
     // const collection = slint.fontique012.sharedCollection();
     // ```
-    let mut collection = slint::fontique_012::shared_collection();
+    let mut collection = slint::fontique_013::shared_collection();
     // What:
     // `added` is the list of family names appended to the Han fallback list.
     // Why:
@@ -215,7 +215,7 @@ pub(super) fn install_explicit_backend() -> Result<()> {
             .expect("no Slint platform should already be set");
         // Slint 1.19.1 asks Windows for one fallback family for every Han character and gets a
         // Japanese one (slint-ui/slint#14829); parley 0.12.0 through 0.14.0 still carry that fault
-        // (fontique src/backend/dwrite.rs). Remove this call and the `unstable-fontique-012`
+        // (fontique src/backend/dwrite.rs). Remove this call and the `unstable-fontique-013`
         // feature once a parley release after 0.14.0, or the Slint release carrying it, includes
         // parley PR #689.
         #[cfg(windows)]
