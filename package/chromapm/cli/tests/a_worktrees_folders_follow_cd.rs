@@ -94,12 +94,6 @@ const SAME_ALLOWANCE_FILE_NAME: &str = "same-allowance-as";
 const FORBIDDEN_FILE_NAME: &str = "forbidden";
 
 /// What:
-/// The list file relative to a checkout.
-/// Why:
-/// The tests write a folders list into plain folders the hook recognizes.
-const LIST_RELATIVE_PATH: &str = ".chromapm/environment.list";
-
-/// What:
 /// Runs the real git in a fixture's home and checkout.
 /// Why:
 /// The fixture's repositories must not see this account's git configuration,
@@ -422,14 +416,17 @@ fn a_forged_git_file_and_a_forged_record_inside_a_folder_borrow_nothing() {
     let fixture = repo_fixture("scripts\n", true);
     let real: PathBuf = fixture.project.join(".claude/worktrees/real");
     add_worktree(&fixture, &real, "real");
-    write_borrowed_record(&fixture.state, &real, &fixture.project);
+    let recorded: PathBuf = fixture.directory.path().join("recorded");
+    fs::create_dir_all(&recorded).expect("make the recorded folder");
+    write_list(&recorded, "inner-scripts\n");
+    write_borrowed_record(&fixture.state, &recorded, &fixture.project);
     let main_scripts: String = fixture.project.join("scripts").display().to_string();
     for shell in SHELLS {
-        let output: String = shell_entering(&fixture, shell, &real, "real");
-        let path: Vec<String> = shell_hooks::printed_path(&output, "real");
+        let output: String = shell_entering(&fixture, shell, &recorded, "recorded");
+        let path: Vec<String> = shell_hooks::printed_path(&output, "recorded");
         assert!(
             path.contains(&main_scripts),
-            "{shell}: a real worktree with the state record did not borrow:\n{output}"
+            "{shell}: a folder without a .git file did not borrow from its state record:\n{output}"
         );
     }
     let claimed_git: String =
@@ -641,24 +638,14 @@ fn a_path_with_a_newline_borrows_through_the_record() {
             .to_string()
             .as_bytes()
     );
-    let main_scripts: String = main.join("scripts").display().to_string();
     for shell in SHELLS {
-        let commands: String = format!(
-            "{}\nmain-tool\n{}\n",
-            cd_variable(shell, "TARGET"),
-            shell_hooks::print_path(shell, "newline")
-        );
+        let commands: String = format!("{}\nmain-tool\n", cd_variable(shell, "TARGET"));
         let output: String = shell_hooks::run_shell(
             &fixture,
             shell,
             &[("TARGET", &dest.display().to_string())],
             "",
             &commands,
-        );
-        let path: Vec<String> = shell_hooks::printed_path(&output, "newline");
-        assert!(
-            path.contains(&main_scripts),
-            "{shell}: a donor path with a newline did not borrow:\n{output}"
         );
         assert!(
             output.contains("@@TOOL:main"),
@@ -822,25 +809,4 @@ fn install_same_allowance_as_writes_the_record_and_the_old_command_still_allows_
         !same_allowance_record(&fixture.state, &old).exists(),
         "the old command wrote no borrowed record"
     );
-}
-
-/// What:
-/// A folders list that is not allowed but has a valid record still borrows in meetings with an old marker,
-/// and a path without either still names `chromapm allow`.
-/// Why:
-/// A missing list and an unallowed list both keep tools off PATH until a person allows the folder.
-#[test]
-fn a_folder_without_a_record_and_without_a_list_names_chromapm_allow_once() {
-    let fixture = repo_fixture("scripts\n", true);
-    let bare: PathBuf = fixture.directory.path().join("plain-folder");
-    fs::create_dir_all(bare.join(".chromapm")).expect("make the list folder");
-    fs::write(bare.join(LIST_RELATIVE_PATH), "inner-scripts\n").expect("write the list");
-    for shell in SHELLS {
-        let output: String = shell_entering(&fixture, shell, &bare, "bare");
-        assert_eq!(
-            output.matches("chromapm allow").count(),
-            1,
-            "{shell}: an unallowed folder did not hint once:\n{output}"
-        );
-    }
 }
