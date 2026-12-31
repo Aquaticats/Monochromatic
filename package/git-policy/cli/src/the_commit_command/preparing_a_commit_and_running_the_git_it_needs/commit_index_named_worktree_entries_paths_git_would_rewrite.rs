@@ -288,16 +288,20 @@ fn attributes_file_changed(
 }
 
 /// What:
-///  Whether any `.gitattributes` above a named path whose rules rewrite it differs from the base index's entry.
+///  Whether any `.gitattributes` above a named path whose rules rewrite it is named by this commit itself,
+///  or differs from the base index's entry.
 /// Why:
 ///  Only then is a named file read again under the rules this commit or its worktree brings;
 ///  an ordinary commit meets no `stat` or open of an attributes file it did not meet before.
+///  A new attributes file is staged before the commit that names it,
+///  and that staged entry is in `base_entries` by now and equals the file,
+///  so the comparison alone would call new rules unchanged.
 ///  Each `.gitattributes` file is looked at once,
 ///  however many named files stand below it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const changed = spelled.some((path) => rewrites.get(path) !== 'asItStands' && ancestors(path).some((attr) => attrChanged(attr)));
+/// const changed = spelled.some((path) => rewrites.get(path) !== 'asItStands' && ancestors(path).some((attr) => spelled.includes(attr) || attrChanged(attr)));
 /// ```
 pub(crate) fn attribute_rules_changed(
     worktree_root: &Path,
@@ -306,6 +310,12 @@ pub(crate) fn attribute_rules_changed(
     rewrites: &std::collections::BTreeMap<Vec<u8>, Rewrite>,
 ) -> bool {
     let mut unchanged: std::collections::BTreeSet<Vec<u8>> = std::collections::BTreeSet::new();
+    let mut named: std::collections::BTreeSet<&[u8]> = std::collections::BTreeSet::new();
+    for path in spelled {
+        if is_gitattributes_path(path.as_slice()) {
+            named.insert(path.as_slice());
+        }
+    }
     for path in spelled {
         match rewrites.get(path.as_slice()) {
             Some(Rewrite::AsItStands) | None => continue,
@@ -320,7 +330,9 @@ pub(crate) fn attribute_rules_changed(
             }
             attr.extend_from_slice(b".gitattributes");
             if !unchanged.contains(attr.as_slice()) {
-                if attributes_file_changed(worktree_root, base_entries, attr.as_slice()) {
+                if named.contains(attr.as_slice())
+                    || attributes_file_changed(worktree_root, base_entries, attr.as_slice())
+                {
                     return true;
                 }
                 unchanged.insert(attr);

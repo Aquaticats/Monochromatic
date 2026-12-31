@@ -36,6 +36,21 @@ use async_prompt::reading_the_tool_versions_of_rust_python_and_java::running_a_t
     ToolCommands,
 };
 
+/// Import the hang limit every test of this repository waits under.
+/// What:
+/// `monochromatic_waiting_in_tests` is this repository's own library for tests that wait.
+/// `A_HANG` is how long a test waits for something that has to come before it says that it never came.
+/// Why:
+/// The waits here are for real shells and processes,
+/// and on a busy computer PowerShell alone took longer than the ten seconds these tests once gave it.
+/// A test that passes never waits longer than it has to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { A_HANG } from '../../../waiting-in-tests/core-rust/src/lib.ts';
+/// ```
+use monochromatic_waiting_in_tests::A_HANG;
+
 /// Import the shared fixtures.
 /// What:
 /// The fixture helpers make disposable folders,
@@ -97,7 +112,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 /// The longest any test here waits for a child's marker or a reader's answer.
-const WAIT_DEADLINE: Duration = Duration::from_secs(10);
+const WAIT_DEADLINE: Duration = A_HANG;
 
 /// A program the fixture finds on the snapshot's `PATH` prints its arguments,
 /// its working folder and selected variables.

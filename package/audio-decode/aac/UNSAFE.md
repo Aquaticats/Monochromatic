@@ -96,13 +96,13 @@ and `src/sbr/qmf/aarch64.rs` (NEON).
   Oracle test:
   `qmf_window_matches_scalar`.
 
-### `src/sbr/dec.rs`
+### `src/sbr/dec/inverse_filter_avx.rs`
 
 - `hf_sums_avx` computes inverse-filter covariance window sums for eight bands.
-  The caller slices `rows` and `out` to exactly eight entries.
+  The caller in `src/sbr/dec/inverse_filter.rs` slices `rows` and `out` to exactly eight entries.
   It reads `rows[r][i]` for `r < 8` and `i < 40` with unaligned 64-bit loads.
   Oracle test:
-  `hf_sums_avx_matches_scalar`.
+  `hf_sums_avx_matches_scalar` in `src/sbr/dec_tests.rs`.
 
 ## Class 2: filling fresh capacity
 
