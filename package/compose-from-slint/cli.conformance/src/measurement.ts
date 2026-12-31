@@ -73,6 +73,8 @@ export type CaseFile = {
   readonly kotlin?: string;
   /** Name in the Compose example registry that draws this screen. */
   readonly entry: string;
+  /** Whether the Compose window Kotlin is generated from the Slint file by compose-from-slint. */
+  readonly generated?: boolean;
   /** Optional state the example asks the bench to put the screen into before drawing. */
   readonly state?: {
     /** The asked state. */

@@ -315,13 +315,21 @@ fn open_pill_calls_the_real_layout_support_with_cell_info() {
     // The layout solver and box layout composables are copied into the output.
     for file in ["SlintBoxLayout.kt", "SlintBoxSolver.kt", "LayoutInfo.kt"] {
         assert!(
-            support.iter().any(|(path, _)| return path == &format!("support/{file}")),
+            support
+                .iter()
+                .any(|(path, _)| return path == &format!("support/{file}")),
             "missing support/{file}"
         );
     }
     // Each layout child passes its own state as the cell's layout-info source.
-    assert!(text.contains("Cell(source = state.openGlyph"), "text: {text}");
-    assert!(text.contains("Cell(source = state.openLabel"), "text: {text}");
+    assert!(
+        text.contains("Cell(source = state.openGlyph"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("Cell(source = state.openLabel"),
+        "text: {text}"
+    );
 }
 
 // What: FlexboxLayout, ListView, Timer, TextInput and GridLayout are refused by name and line.

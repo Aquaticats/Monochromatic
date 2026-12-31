@@ -11,6 +11,7 @@ import {
   cp,
   mkdir,
   readFile,
+  readdir,
   writeFile,
 } from 'node:fs/promises';
 import { once, } from 'node:events';
@@ -46,6 +47,12 @@ export type ComposeCase = {
   readonly height: number;
   /** Compose file holding this example's screen. */
   readonly kotlinFile: string;
+  /** Generator input when the example's Compose window is generated rather than hand-written. */
+  readonly generated?: {
+    readonly slintFile: string;
+    readonly component: string;
+    readonly packageName: string;
+  };
   /** State the example asks for, if any. */
   readonly state?: { readonly kind: 'pressed' | 'hovered' | 'focused'; readonly element: string };
 };
@@ -79,6 +86,78 @@ function composeOutputName(example: string, variant: string,): string {
 }
 
 /**
+ Runs the compose-from-slint generator for one generated example and checks it succeeded.
+
+ @param input - generator path, Slint file, component, Kotlin package and output folder
+
+ @throws Error when the generator refuses the file or cannot start
+
+ @example
+ ```ts
+ await runGenerator({ generator: 'compose-from-slint', slintFile, component: 'OpenPill', packageName: 'examples.open_pill', output });
+ ```
+ */
+async function runGenerator({
+  generator,
+  slintFile,
+  component,
+  packageName,
+  output,
+}: {
+  readonly generator: string;
+  readonly slintFile: string;
+  readonly component: string;
+  readonly packageName: string;
+  readonly output: string;
+},): Promise<void> {
+  const child = spawn(generator, [
+    '--slint-file', slintFile,
+    '--component', component,
+    '--kotlin-package', packageName,
+    '--output-folder', output,
+  ], {
+    stdio: ['ignore', 'pipe', 'pipe',],
+  },);
+  let outputText = '';
+  child.stdout.on('data', (chunk: Buffer,) => {
+    outputText += chunk.toString();
+  },);
+  child.stderr.on('data', (chunk: Buffer,) => {
+    outputText += chunk.toString();
+  },);
+  const [code,] = await once(child, 'close',) as [number | null];
+  if (code !== 0) {
+    throw new Error(`compose-from-slint refused ${slintFile} with status ${String(code)}:\n${outputText.slice(-4000,)}`,);
+  }
+}
+
+/**
+ Copies every generated `.kt` file below one folder to another, keeping subfolders.
+
+ @param from - generated output folder
+
+ @param to - destination under the Kotlin source folder
+
+ @example
+ ```ts
+ await copyKotlinSources(output, join(kotlinDir, 'generated', '0'));
+ ```
+ */
+async function copyKotlinSources(from: string, to: string,): Promise<void> {
+  await mkdir(to, { recursive: true, },);
+  const entries = await readdir(from, { withFileTypes: true, },);
+  for (const entry of entries) {
+    const source = join(from, entry.name,);
+    const target = join(to, entry.name,);
+    if (entry.isDirectory()) {
+      await copyKotlinSources(source, target,);
+    } else if (entry.name.endsWith('.kt',)) {
+      await cp(source, target,);
+    }
+  }
+}
+
+/**
  Runs one Gradle build and one Robolectric test that draws every case.
 
  @param input - cases, work directory and whether Gradle must use only cached dependencies
@@ -97,11 +176,13 @@ export async function runCompose({
   workDir,
   offline,
   fontPath,
+  generator,
 }: {
   readonly cases: readonly ComposeCase[];
   readonly workDir: string;
   readonly offline: boolean;
   readonly fontPath: string;
+  readonly generator: string;
 },): Promise<{ readonly results: Map<string, ComposeResult>; readonly gradleMs: number }> {
   const kotlinDir = join(workDir, 'kotlin',);
   await mkdir(kotlinDir, { recursive: true, },);
@@ -109,19 +190,39 @@ export async function runCompose({
   const copied = new Set<string>();
   /** Registry entries already named, so one branch per entry. */
   const entries = new Set<string>();
+  /** Generated source folders already produced, keyed by generator inputs. */
+  const generated = new Map<string, string>();
   for (const benchCase of cases) {
     entries.add(benchCase.entry,);
+    if (benchCase.generated !== undefined) {
+      const request = benchCase.generated;
+      const key = `${request.slintFile}|${request.component}|${request.packageName}`;
+      if (!generated.has(key,)) {
+        const output = join(workDir, 'generated', String(generated.size),);
+        await mkdir(output, { recursive: true, },);
+        await runGenerator({
+          generator,
+          slintFile: request.slintFile,
+          component: request.component,
+          packageName: request.packageName,
+          output,
+        },);
+        const copyInto = join(kotlinDir, 'generated', String(generated.size),);
+        await copyKotlinSources(output, copyInto,);
+        generated.set(key, copyInto,);
+      }
+    }
     if (copied.has(benchCase.example,)) continue;
     copied.add(benchCase.example,);
     await cp(benchCase.kotlinFile, join(kotlinDir, `${benchCase.example}.kt`,),);
   }
   /** Generated registry: one branch calling each example's fully named Compose function. */
   const branches = [...entries,].map(function branchOf(entry,) {
-    return `        "${entry}" -> ${entry}(dark, rtl)`;
+    return `        "${entry}" -> ${entry}(dark, rtl, textScale)`;
   },).join('\n',);
   await writeFile(
     join(kotlinDir, 'GeneratedExamples.kt',),
-    `// Generated by compose-from-slint conformance: calls each example's Compose screen.\npackage dev.monochromatic.conformance\n\nimport androidx.compose.runtime.Composable\n\n@Composable\nfun drawExample(entry: String, dark: Boolean, rtl: Boolean) {\n    when (entry) {\n${branches}\n        else -> error("no Compose example is registered for \$entry")\n    }\n}\n`,
+    `// Generated by compose-from-slint conformance: calls each example's Compose screen.\npackage dev.monochromatic.conformance\n\nimport androidx.compose.runtime.Composable\n\n@Composable\nfun drawExample(entry: String, dark: Boolean, rtl: Boolean, textScale: Float) {\n    when (entry) {\n${branches}\n        else -> error("no Compose example is registered for \$entry")\n    }\n}\n`,
     'utf8',
   );
   const casesJson = cases.map(function toJson(benchCase,) {

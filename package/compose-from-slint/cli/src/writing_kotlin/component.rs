@@ -36,6 +36,7 @@ use super::element::{
 // ```
 use super::{
     Writer,
+    literals::kotlin_string,
     names,
 };
 
@@ -178,6 +179,22 @@ impl Writer {
             "@Composable\nfun {compose_name}(state: {state_class}, modifier: Modifier = Modifier) {{"
         )
         .expect("writing into a String cannot fail");
+        // Text states measure with the same font and density the composable draws with.
+        let text_fields: Vec<String> = ctx
+            .fields
+            .iter()
+            .skip(1)
+            .filter(|field| field.state_class == "TextState")
+            .map(|field| field.field.clone())
+            .collect();
+        if !text_fields.is_empty() {
+            writeln!(out, "    val metrics = rememberSlintTextMetrics()")
+                .expect("writing into a String cannot fail");
+            for field in text_fields {
+                writeln!(out, "    state.{field}.metrics = metrics")
+                    .expect("writing into a String cannot fail");
+            }
+        }
         match &base_type {
             // A component inheriting another component delegates to that component's composable.
             ElementType::Component(parent) => {
@@ -324,6 +341,40 @@ impl Writer {
                 writeln!(out, "{indent}{target}.bind {{ {value} }}")
                     .expect("writing into a String cannot fail");
             }
+        }
+        // A written element id becomes a test tag on the drawn element.
+        let written_id = element.borrow().id.to_string();
+        if !field.is_root && !written_id.is_empty() {
+            writeln!(
+                out,
+                "{indent}{}.slintTestId.init({})",
+                field.field,
+                kotlin_string(&written_id)
+            )
+            .expect("writing into a String cannot fail");
+        }
+        // A layout state holds the cells its pure info functions and its composable solve.
+        let base_type = element.borrow().base_type.clone();
+        let is_layout = matches!(
+            &base_type,
+            ElementType::Builtin(builtin)
+                if builtin.name == "HorizontalLayout" || builtin.name == "VerticalLayout"
+        );
+        if is_layout && !field.is_root {
+            let children = element.borrow().children.clone();
+            let mut cell_infos: Vec<String> = Vec::new();
+            for child in children {
+                if let Some(child_field) = ctx.lookup(&child) {
+                    cell_infos.push(format!("SlintBoxCell(source = {})", child_field.field));
+                }
+            }
+            writeln!(
+                out,
+                "{indent}{}.cells = {{ listOf({}) }}",
+                field.field,
+                cell_infos.join(", ")
+            )
+            .expect("writing into a String cannot fail");
         }
     }
 }

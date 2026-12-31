@@ -1,6 +1,7 @@
 // Shows the OpenPill from the player's bars, shortened to the elements this package writes: its tooltip, focus ring,
 // key badge and badge use are left out, and Theme, StateLayer, FolderOpenGlyph and FocusStop are the smallest stand-ins
 // with the same written names. The layout is the real HorizontalLayout.
+import "../../../system-monitor/app/font/roboto-flex-variable.ttf";
 
 export global Theme {
     out property <length> label-large: 14px;
@@ -19,9 +20,10 @@ component StateLayer inherits Rectangle {
 }
 
 component FolderOpenGlyph inherits Rectangle {
+    in property <color> color: Theme.on-secondary-container;
     width: 18px;
     height: 18px;
-    background: Theme.on-secondary-container;
+    background: root.color;
 }
 
 // A focusable element: it is a button to a screen reader and its default accessible action fires activated.
@@ -41,19 +43,29 @@ component PlayerStop inherits FocusStop {
 export component OpenPill inherits Rectangle {
     in property <string> badge;
     in property <bool> icon-only: false;
+    in property <bool> bench-dark: false;
+    in property <float> bench-text-scale: 1.0;
+    in property <bool> bench-rtl: false;
     callback clicked();
+
+    property <length> label-size: root.bench-text-scale > 1.5 ? 26px
+        : root.bench-text-scale > 1.0 ? 18.8px : Theme.label-large;
+    property <color> secondary: root.bench-dark ? #353B4D : #D7E3F4;
+    property <color> on-secondary: root.bench-dark ? #DDE2F9 : #1A1C1E;
 
     m-label := Text {
         opacity: 0;
         accessible-role: none;
         text: "Open folder";
-        font-size: Theme.label-large;
+        font-family: "Roboto Flex";
+        font-size: root.label-size;
         font-weight: 500;
         wrap: no-wrap;
     }
     out property <length> labeled-width: 42px + m-label.preferred-width + 16px;
     out property <length> icon-width: 48px;
 
+    background: root.bench-dark ? #14181F : #FFFFFF;
     height: max(48px, pill.height + 8px);
     width: root.icon-only ? root.icon-width : root.labeled-width;
     pill := Rectangle {
@@ -62,10 +74,10 @@ export component OpenPill inherits Rectangle {
         height: max(40px, pill-row.preferred-height);
         width: root.icon-only ? 40px : parent.width;
         border-radius: self.height / 2;
-        background: Theme.secondary-container;
+        background: root.secondary;
         state-layer := StateLayer {
             radius: parent.height / 2;
-            tint: Theme.on-secondary-container;
+            tint: root.on-secondary;
             hovered: open-touch.has-hover;
             pressed: open-touch.pressed;
         }
@@ -75,14 +87,19 @@ export component OpenPill inherits Rectangle {
             padding-right: root.icon-only ? 11px : 16px;
             spacing: root.icon-only ? 0px : 8px;
             cross-axis-alignment: center;
-            open-glyph := FolderOpenGlyph { }
+            open-glyph := FolderOpenGlyph {
+                layout-order: root.bench-rtl && !root.icon-only ? 1 : 0;
+                color: root.on-secondary;
+            }
             open-label := Text {
+                layout-order: root.bench-rtl && !root.icon-only ? 0 : 1;
                 text: "Open folder";
                 accessible-role: none;
-                font-size: Theme.label-large;
+                font-family: "Roboto Flex";
+                font-size: root.label-size;
                 font-weight: 500;
                 vertical-alignment: center;
-                color: Theme.on-secondary-container;
+                color: root.on-secondary;
                 visible: !root.icon-only;
             }
         }

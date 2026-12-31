@@ -77,6 +77,7 @@ type Options = {
   readonly output: string;
   readonly font: string;
   readonly offline: boolean;
+  readonly generator: string;
 };
 
 /**
@@ -99,6 +100,7 @@ function parseOptions(argv: readonly string[],): Options {
   let output = join(PACKAGE_ROOT, 'out',);
   let font = resolve(PACKAGE_ROOT, '../../system-monitor/app/font/roboto-flex-variable.ttf',);
   let offline = false;
+  let generator = resolve(PACKAGE_ROOT, '../cli/target/release/compose-from-slint',);
   for (let index = 0; index < argv.length; index += 1) {
     const word = argv[index];
     if (word === '--examples' || word === '--fixtures') {
@@ -116,17 +118,22 @@ function parseOptions(argv: readonly string[],): Options {
       if (value === undefined) throw new Error('--font needs a file',);
       font = resolve(value,);
       index += 1;
+    } else if (word === '--generator') {
+      const value = argv[index + 1];
+      if (value === undefined) throw new Error('--generator needs a file',);
+      generator = resolve(value,);
+      index += 1;
     } else if (word === '--offline') {
       offline = true;
     } else if (word === '--help' || word === '-h') {
-      console.log('usage: cli.ts [--examples DIR] [--fixtures DIR] [--output DIR] [--font FILE] [--offline]',);
+      console.log('usage: cli.ts [--examples DIR] [--fixtures DIR] [--output DIR] [--font FILE] [--generator FILE] [--offline]',);
       process.exit(0,);
     } else {
       throw new Error(`unknown argument: ${String(word)}`,);
     }
   }
   if (exampleRoots.length === 0) exampleRoots.push(join(PACKAGE_ROOT, 'examples',),);
-  return { exampleRoots, output, font, offline, };
+  return { exampleRoots, output, font, offline, generator, };
 }
 
 /**
@@ -200,6 +207,7 @@ async function readExample(directory: string, name: string,): Promise<Example> {
       rtl: caseFile.rtl ?? false,
       entry: caseFile.entry,
       ...(caseFile.state === undefined ? {} : { state: caseFile.state, }),
+      ...(caseFile.generated === true ? { generated: true, } : {}),
     },
     slintDisplayPath: display.startsWith('..',) ? slintPath : display,
   };
@@ -327,10 +335,17 @@ async function main(options: Options,): Promise<number> {
       width: example.caseFile.width,
       height: example.caseFile.height,
       kotlinFile: example.kotlinPath,
+      ...(example.caseFile.generated === true ? {
+        generated: {
+          slintFile: example.slintPath,
+          component: example.caseFile.component,
+          packageName: example.caseFile.entry.slice(0, example.caseFile.entry.lastIndexOf('.',),),
+        },
+      } : {}),
       ...(example.caseFile.state === undefined ? {} : { state: example.caseFile.state, }),
     };
   },);
-  const compose = await runCompose({ cases: composeCases, workDir: options.output, offline: options.offline, fontPath: options.font, },);
+  const compose = await runCompose({ cases: composeCases, workDir: options.output, offline: options.offline, fontPath: options.font, generator: options.generator, },);
   /** All comparison records, for the JSON report. */
   const comparisons = [];
   /** Number of variants that passed. */

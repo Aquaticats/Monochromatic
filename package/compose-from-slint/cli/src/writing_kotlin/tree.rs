@@ -73,11 +73,35 @@ impl Writer {
         let children = parent.borrow().children.clone();
         // Render each child and join with newlines.
         let mut lines: Vec<String> = Vec::new();
+        // The parent's Kotlin field, used to center an implicit-size child in the parent.
+        let parent_field = ctx.lookup(parent).cloned();
         for child in children {
             let Some(field) = ctx.lookup(&child).cloned() else {
                 continue;
             };
-            let text = self.render_item(&field, ctx, false);
+            let mut text = self.render_item(&field, ctx, false);
+            // Slint centers a Text or Image with implicit size and no written place in its parent.
+            if !text.is_empty()
+                && is_implicit_size_element(&child)
+                && !has_place_bindings(&child)
+                && let Some(parent_field) = parent_field.as_ref()
+            {
+                let parent_width = if parent_field.is_root {
+                    "state.assignedWidth".to_string()
+                } else {
+                    format!("state.{}.width.value", parent_field.field)
+                };
+                let parent_height = if parent_field.is_root {
+                    "state.assignedHeight".to_string()
+                } else {
+                    format!("state.{}.height.value", parent_field.field)
+                };
+                let child_width = format!("state.{}.infoH().preferred", field.field);
+                let child_height = format!("state.{}.infoV({child_width}).preferred", field.field);
+                text = format!(
+                    "SlintPlace(\n    (({parent_width} - {child_width}) / 2f),\n    (({parent_height} - {child_height}) / 2f),\n    {child_width},\n    {child_height}\n) {{\n{text}\n}}"
+                );
+            }
             if !text.is_empty() {
                 lines.push(text);
             }
@@ -192,15 +216,11 @@ impl Writer {
             };
             // The child's view call inside the cell.
             let inner = self.render_item(&field, ctx, true);
-            // A written visible binding passes the bound value to the cell.
-            let cell = if visible_binding(&child).is_some() {
-                format!(
-                    "Cell(visible = state.{}.visible.value) {{\n{inner}\n}}",
-                    field.field
-                )
-            } else {
-                format!("Cell {{\n{inner}\n}}")
-            };
+            // The cell carries its state's layout info, written visibility and layout order.
+            let cell = format!(
+                "Cell(source = state.{}, visible = state.{}.visible.value, layoutOrder = state.{}.layoutOrder.value) {{\n{inner}\n}}",
+                field.field, field.field, field.field
+            );
             cells.push(cell);
         }
         return cells.join("\n");
@@ -225,22 +245,22 @@ fn has_place_bindings(element: &ElementRc) -> bool {
     return false;
 }
 
-// What: `visible_binding(element)` returns the source-written `visible` expression when there is one.
-// Why: a layout cell receives the child's visibility condition.
+// What: `is_implicit_size_element(element)` says whether an element sizes itself from its content.
+// Why: Slint centers an unplaced text or picture with implicit size in its parent.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function visibleBinding(element: ElementRc): Expression | undefined
+// function isImplicitSizeElement(element: ElementRc): boolean { return ['Text', 'SimpleText', 'ComplexText', 'Image', 'ImageItem'].includes(element.baseType); }
 // ```
-fn visible_binding(element: &ElementRc) -> Option<i_slint_compiler::expression_tree::Expression> {
-    // Find the visible binding and clone its expression.
+fn is_implicit_size_element(element: &ElementRc) -> bool {
+    // Inspect the element's base kind for an implicit-size builtin.
     let borrowed = element.borrow();
-    let cell = borrowed
-        .real_bindings()
-        .find(|(name, _cell)| return name.as_str() == "visible")?;
-    let binding = cell.1.borrow();
-    if !binding.from_source {
-        return None;
-    }
-    return Some(binding.expression.clone());
+    return matches!(
+        &borrowed.base_type,
+        ElementType::Builtin(builtin)
+            if matches!(
+                builtin.name.as_str(),
+                "Text" | "SimpleText" | "ComplexText" | "Image" | "ImageItem"
+            )
+    );
 }

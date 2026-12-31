@@ -1,0 +1,9 @@
+{
+  "component": "OpenPill",
+  "width": 240,
+  "height": 64,
+  "rtl": true,
+  "entry": "examples.open_pill.OpenPillIconOnly",
+  "slint": "../../../cli/example/open_pill.slint",
+  "generated": true
+}

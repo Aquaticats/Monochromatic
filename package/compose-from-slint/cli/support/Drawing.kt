@@ -158,6 +158,10 @@ import androidx.compose.ui.layout.onSizeChanged
 // ```
 import androidx.compose.ui.platform.LocalDensity
 
+// What: `import androidx.compose.ui.platform.testTag` names a drawn node for UI tests and the conformance bench.
+// Why: the bench compares Compose places and sizes by the written `.slint` element id.
+import androidx.compose.ui.platform.testTag
+
 // What: `import androidx.compose.ui.semantics.*` brings the accessibility properties a screen reader reads.
 // Why: role, name, description, state and the default action come from the `.slint` accessibility properties.
 //
@@ -209,6 +213,22 @@ import androidx.compose.ui.text.style.TextOverflow as ComposeTextOverflow
 // ```
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
+// What: `fun Modifier.slintTestTag(state)` attaches the element's written id as a test tag when one is present.
+// Why: the conformance bench and UI tests find each drawn element by the id written in the `.slint` file.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function slintTestTag(state: ItemState): Modifier { const id = state.slintTestId.value; return id === '' ? this : this.testTag(id); }
+// ```
+fun Modifier.slintTestTag(state: ItemState): Modifier {
+    // The written element id, or empty when the element has none.
+    val id = state.slintTestId.value
+    // Elements without a written id add no test tag.
+    if (id.isEmpty()) return this
+    // Attach the id as Compose's test tag.
+    return this.testTag(id)
+}
 
 // What: `fun accessibleRoleOf(role)` maps a Slint accessible role to Compose's subset.
 // Why: Compose's Role enum has fewer values than Slint's; unlisted roles still read their name.
@@ -327,6 +347,8 @@ fun SlintComponent(
         state.assignedWidth = measured.width / density.density
         state.assignedHeight = measured.height / density.density
     }
+    // Attach the element's written id as a test tag outside the semantics clear.
+    base = base.slintTestTag(state)
     // Draw the root and its written children.
     Box(modifier = base) {
         content()
@@ -364,7 +386,7 @@ fun Rectangle(
         base = base.clip(shape)
     }
     // Draw opacity, semantics and children.
-    Box(modifier = base.alpha(state.opacity.value).slintSemantics(state)) {
+    Box(modifier = base.alpha(state.opacity.value).slintSemantics(state).slintTestTag(state)) {
         content()
     }
 }
@@ -405,7 +427,7 @@ fun Text(state: TextState) {
     // Draw the characters.
     MaterialText(
         text = state.text.value,
-        modifier = Modifier.alpha(state.opacity.value).then(semantics),
+        modifier = Modifier.alpha(state.opacity.value).then(semantics).slintTestTag(state),
         color = color,
         fontSize = state.fontSize.value.sp,
         fontWeight = FontWeight(state.fontWeight.value),
@@ -461,7 +483,8 @@ fun TouchArea(state: TouchAreaState) {
                     },
                 )
             }
-            .then(semantics),
+            .then(semantics)
+            .slintTestTag(state),
     )
 }
 
@@ -479,7 +502,7 @@ fun Image(state: ImageState) {
         return
     }
     // Placeholder box keeps the picture's cell in the tree until a host loader is wired in.
-    Box(modifier = Modifier.slintSemantics(state))
+    Box(modifier = Modifier.slintSemantics(state).slintTestTag(state))
 }
 
 // What: `@Composable fun Empty(state, content)` draws nothing and holds its children.
