@@ -650,7 +650,7 @@ pub struct Playback<R> {
     /// What:
     ///     `largest: u64` is the largest complete frame's byte length seen so far.
     /// Why:
-    ///     The player uses it to size read-ahead
+    ///     The player uses it to size read-ahead buffers.
     largest: u64,
     /// What:
     ///     `pending: Option<Vec<f32>>` holds the first decoded block produced while priming the probe.
