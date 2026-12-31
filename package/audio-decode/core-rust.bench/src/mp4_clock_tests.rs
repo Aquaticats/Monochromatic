@@ -1,8 +1,10 @@
 //! Compare independent MP4 timing with every packet from the player's pinned fork.
-//! Fixture extraction is limited to the ordinary 32-bit boxes in these files.
-//! The player itself never uses this test-only extractor.
+//! Verify the independent reader's compressed bytes before and after seeking.
 
-use monochromatic_audio_decode::mp4_clock::Tables;
+use monochromatic_audio_decode::mp4::{
+    Codec,
+    Reader,
+};
 use std::{
     io::Cursor,
     time::Instant,
@@ -15,77 +17,21 @@ use symphonia::core::{
     io::MediaSourceStream,
 };
 
-/// What:
-/// Follow a fixed path in a known fixture,
-/// including only complete boxes.
-/// Why:
-/// Searching for a byte sequence can match an atom name inside compressed sound.
-/// In TypeScript,
-/// `return path.reduce((parent, key) => child(parent, key), bytes)`.
-fn payload<'a>(
-    mut bytes: &'a [u8],
-    path: &[&[u8; 4]],
-) -> &'a [u8] {
-    for &kind in path {
-        loop {
-            let (header, _) = bytes.split_at(size_of::<[u32; 2]>());
-            let length = u32::from_be_bytes(header[..4].try_into().expect("box length")) as usize;
-            assert!(length >= header.len(), "fixture uses an extended box");
-            let (atom, next) = bytes.split_at(length);
-            if &header[4..] == kind {
-                bytes = &atom[header.len()..];
-                break;
-            }
-            bytes = next;
-        }
-    }
-    return bytes;
-}
-
-/// The time scale follows the FullBox word and the creation and modification times.
-fn rate(header: &[u8]) -> u32 {
-    assert_eq!(header[0], 0, "fixture header version");
-    let mut words = header.as_chunks::<4>().0.iter();
-    return u32::from_be_bytes(*words.nth(3).expect("time scale"));
-}
-
-/// The dOps field stores pre-skip in big endian after version and channel count.
-fn skip(stbl: &[u8]) -> u32 {
-    let description = payload(stbl, &[b"stsd"]);
-    let entries = &description[size_of::<[u32; 2]>()..];
-    if &entries[4..8] != b"Opus" {
-        return 0;
-    }
-    let opus = payload(entries, &[b"Opus"]);
-    // ISO AudioSampleEntry has 28 bytes before child boxes.
-    let config = payload(&opus[28..], &[b"dOps"]);
-    return u32::from(u16::from_be_bytes([config[2], config[3]]));
-}
-
 fn check(
     name: &str,
     bytes: &[u8],
     output_rate: u32,
     expected_frames: u64,
 ) -> u64 {
-    let movie = payload(bytes, &[b"moov"]);
-    let track = payload(movie, &[b"trak"]);
-    let stbl = payload(track, &[b"mdia", b"minf", b"stbl"]);
-    let tables = Tables {
-        movie_rate: rate(payload(movie, &[b"mvhd"])),
-        media_rate: rate(payload(track, &[b"mdia", b"mdhd"])),
-        output_rate,
-        time_to_sample: payload(stbl, &[b"stts"]),
-        edit_list: Some(payload(track, &[b"edts", b"elst"])),
-        itunes_gapless: None,
-        pre_skip: skip(stbl),
-    };
-    let clock = tables.clock().expect("progressive track");
-    assert_eq!(clock.frames(), expected_frames, "{name}: FFmpeg length");
+    let mut source = Reader::try_open(Cursor::new(bytes), bytes.len())
+        .unwrap_or_else(|(_, error)| panic!("{name}: {error}"));
     assert_eq!(
-        tables.media_rate, output_rate,
-        "{name}: one media tick per frame"
+        source.clock().frames(),
+        expected_frames,
+        "{name}: FFmpeg length"
     );
+    assert_eq!(source.description().rate, output_rate, "{name}: rate");
+    assert!(!source.has_video());
     let media = MediaSourceStream::new(Box::new(Cursor::new(bytes)), Default::default());
     let mut old = symphonia::default::get_probe()
         .probe(&Hint::new(), media, Default::default(), Default::default())
@@ -94,12 +40,32 @@ fn check(
         .first_track_known_codec(TrackType::Audio)
         .expect("sound");
     let id = audio.id;
+    let old_data = audio
+        .codec_params
+        .as_ref()
+        .and_then(|p| return p.audio())
+        .and_then(|info| return info.extra_data.as_deref())
+        .expect("configuration");
+    let config = source.description();
+    let expected_data = if config.codec == Codec::Opus {
+        old_data.strip_prefix(b"OpusHead").expect("MP4 Opus prefix")
+    } else {
+        old_data
+    };
+    assert_eq!(&*config.config, expected_data, "{name}: decoder setup");
+    let mut seen = Vec::new();
     let mut number = 0;
     let mut heard = 0;
     while let Some(packet) = old.next_packet().expect("valid reference") {
         if packet.track_id != id {
             continue;
         }
+        let current = source
+            .next_packet()
+            .expect("read")
+            .expect("matching packet");
+        assert_eq!(current.number, number);
+        assert_eq!(current.bytes, &*packet.data, "{name} bytes at {number}");
         // AAC-LC decodes a whole block even when stts shortens the final
         // packet. ALAC stores a genuinely short final packet on these files.
         // The Opus fixtures use 2.5 ms and 20 ms frames, respectively.
@@ -118,7 +84,10 @@ fn check(
             u64::from(decoded),
             "{name}: decoded packet {number}"
         );
-        let timing = clock.packet(number, decoded).expect("packet clock");
+        let timing = source
+            .clock()
+            .packet(number, decoded)
+            .expect("packet clock");
         assert_eq!(
             timing.timestamp,
             i128::from(packet.pts.get()),
@@ -143,14 +112,39 @@ fn check(
         let end = heard + packet.dur.get();
         for position in heard..end {
             assert_eq!(
-                clock.packet_at(position),
+                source.clock().packet_at(position),
                 Some(number),
                 "{name}: seek at {position}"
             );
         }
+        if end > heard {
+            seen.push((end - 1, packet.data));
+        }
         heard = end;
         number += 1;
     }
+    assert!(source.next_packet().expect("EOF").is_none());
+    for (frame, old_bytes) in seen.iter().rev() {
+        source.seek_to_frame(*frame);
+        let after = source.next_packet().expect("seek").expect("packet");
+        assert_eq!(
+            after.bytes,
+            old_bytes.as_ref(),
+            "{name}: bytes after seek to {frame}"
+        );
+    }
+    source.seek_to_frame(heard);
+    assert!(source.next_packet().expect("seek to end").is_none());
+    source.seek_to_frame(0);
+    assert_eq!(
+        source
+            .next_packet()
+            .expect("restart")
+            .expect("priming")
+            .number,
+        0
+    );
+    let clock = source.clock();
     assert_eq!(clock.packet_count(), number);
     assert_eq!(clock.packet_at(heard), None);
     assert_eq!(heard, expected_frames);

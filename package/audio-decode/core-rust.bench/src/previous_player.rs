@@ -11,7 +11,13 @@ use std::io::Cursor;
 use symphonia::core::{
     codecs::audio::{
         AudioDecoderOptions,
-        well_known::CODEC_ID_OPUS,
+        well_known::{
+            CODEC_ID_OPUS,
+            profiles::{
+                CODEC_PROFILE_AAC_HE,
+                CODEC_PROFILE_AAC_HE_V2,
+            },
+        },
     },
     formats::{
         TrackType,
@@ -49,7 +55,34 @@ pub(super) fn decode(
         .and_then(|params| return params.audio())
         .expect("reference codec");
     let mut output = Vec::new();
-    if params.codec == CODEC_ID_OPUS {
+    if matches!(
+        params.profile,
+        Some(CODEC_PROFILE_AAC_HE | CODEC_PROFILE_AAC_HE_V2)
+    ) {
+        let settings = aac_decoder::AudioSpecificConfig::parse(
+            params.extra_data.as_deref().expect("HE-AAC configuration"),
+        )
+        .expect("HE-AAC configuration");
+        let mut decoder = aac_decoder::Decoder::new(&settings);
+        while let Some(packet) = reader.next_packet().expect("reference packet") {
+            if packet.track_id != id {
+                continue;
+            }
+            let raw = decoder.decode(&packet.data).expect("HE-AAC reference");
+            let data = raw.interleaved();
+            let channels = raw.channels();
+            let start = (packet.trim_start.get() as usize * channels).min(data.len());
+            let end = data
+                .len()
+                .saturating_sub(packet.trim_end.get() as usize * channels)
+                .max(start);
+            let samples = data[start..end].to_vec();
+            if first && !samples.is_empty() {
+                return samples;
+            }
+            output.extend(samples);
+        }
+    } else if params.codec == CODEC_ID_OPUS {
         let width = params.channels.as_ref().expect("channel layout").count();
         let layout = match width {
             1 => opus::Channels::Mono,

@@ -1,0 +1,174 @@
+//! Exercise byte addressing and input rollback without requiring an external decoder.
+
+use super::{
+    Codec,
+    Reader,
+    locations::Index,
+};
+use std::{
+    cell::Cell,
+    io::{
+        self,
+        Cursor,
+        ErrorKind,
+        Read,
+        Seek,
+        SeekFrom,
+    },
+};
+
+const SONG: &[u8] = include_bytes!("../../../music-player/desktop-app/fixture/tone-opus.mp4");
+
+/// A reader can be interrupted after a partial read.
+/// The next attempt must
+/// reposition from the packet's real offset,
+/// not the partially advanced cursor.
+struct Partial<'a> {
+    file: Cursor<&'a [u8]>,
+    interrupt_after: &'a Cell<Option<usize>>,
+    bytes: &'a Cell<usize>,
+}
+
+impl Read for Partial<'_> {
+    fn read(
+        &mut self,
+        buffer: &mut [u8],
+    ) -> io::Result<usize> {
+        let size = match self.interrupt_after.take() {
+            Some(0) => return Err(ErrorKind::WouldBlock.into()),
+            Some(count) => {
+                self.interrupt_after.set(Some(0));
+                count.min(buffer.len())
+            }
+            None => buffer.len(),
+        };
+        let read = self.file.read(&mut buffer[..size])?;
+        self.bytes.set(self.bytes.get() + read);
+        return Ok(read);
+    }
+}
+
+impl Seek for Partial<'_> {
+    fn seek(
+        &mut self,
+        to: SeekFrom,
+    ) -> io::Result<u64> {
+        return self.file.seek(to);
+    }
+}
+
+#[test]
+fn opening_skips_the_song_and_an_interrupted_packet_is_retried_at_the_same_offset() {
+    let interrupt_after = Cell::new(None);
+    let bytes = Cell::new(0);
+    let file = Partial {
+        file: Cursor::new(SONG),
+        interrupt_after: &interrupt_after,
+        bytes: &bytes,
+    };
+    let mut reader =
+        Reader::try_open(file, SONG.len()).unwrap_or_else(|(_, error)| panic!("{error}"));
+    // This fixture puts the payload before all timing and location tables.
+    let moov = SONG
+        .windows(4)
+        .position(|field| return field == b"moov")
+        .expect("moov");
+    let mdat = SONG
+        .windows(4)
+        .position(|field| return field == b"mdat")
+        .expect("mdat");
+    let media_size = moov - mdat - size_of::<[u32; 2]>();
+    assert!(bytes.get() <= SONG.len() - media_size);
+    assert_eq!(reader.description().codec, Codec::Opus);
+    assert_eq!(reader.description().channels, 2);
+    assert_eq!(reader.description().pre_skip, 312);
+    interrupt_after.set(Some(1));
+    assert!(matches!(reader.next_packet(),Err(error) if error.kind()==ErrorKind::WouldBlock));
+    let first = reader.next_packet().expect("retry").expect("packet");
+    assert_eq!(first.number, 0);
+    let expected = first.bytes.to_vec();
+    assert_eq!(expected, &SONG[mdat + 4..mdat + 4 + expected.len()]);
+    let mut largest = expected.len();
+    while let Some(packet) = reader.next_packet().expect("read") {
+        largest = largest.max(packet.bytes.len());
+    }
+    assert_eq!(largest, reader.largest_packet_bytes());
+    reader.seek_to_frame(0);
+    assert_eq!(
+        reader.next_packet().expect("back").expect("first").bytes,
+        expected
+    );
+    assert_eq!(reader.into_inner().file.into_inner(), SONG);
+}
+
+#[test]
+fn rejected_files_restore_the_input_without_following_external_references() {
+    for (atom, offset, word) in [
+        (b"ftyp", 0, *b"junk"),
+        (b"dref", 20, 0_u32.to_be_bytes()),
+        (b"stco", 12, 0_u32.to_be_bytes()),
+        (b"stsc", 16, 0_u32.to_be_bytes()),
+        (b"stsz", 12, u32::MAX.to_be_bytes()),
+        (b"stts", 8, u32::MAX.to_be_bytes()),
+        (b"dOps", 0, [u8::MAX; 4]),
+    ] {
+        let mut copy = SONG.to_vec();
+        let at = copy
+            .windows(atom.len())
+            .position(|field| return field == atom)
+            .expect("fixture field")
+            + offset;
+        copy[at..at + word.len()].copy_from_slice(&word);
+        let Err((input, _)) = Reader::try_open(Cursor::new(&copy), copy.len()) else {
+            panic!("accepted {atom:?}");
+        };
+        assert_eq!(input.position(), 0);
+        assert_eq!(input.into_inner(), &copy);
+    }
+    for truncated in [&SONG[..1], &SONG[..SONG.len() - 1], SONG] {
+        let Err((input, _)) = Reader::try_open(Cursor::new(truncated), 0) else {
+            panic!("accepted without metadata");
+        };
+        assert_eq!(input.position(), 0);
+    }
+}
+
+/// Make one small table from big-endian words.
+/// The size includes size and type.
+fn table(
+    tag: &[u8; 4],
+    words: &[u32],
+) -> Vec<u8> {
+    let mut bytes = (((words.len() + 2) * size_of::<u32>()) as u32)
+        .to_be_bytes()
+        .to_vec();
+    bytes.extend(tag);
+    for n in words {
+        bytes.extend(n.to_be_bytes());
+    }
+    return bytes;
+}
+
+#[test]
+fn multiple_chunks_switch_packet_counts_and_preserve_wide_offsets() {
+    let base = u64::from(u32::MAX) + 1;
+    // Two packets in the first chunk, one in the second after a video gap.
+    let runs = table(b"stsc", &[0, 2, 1, 2, 1, 2, 1, 1]);
+    let positions = table(b"co64", &[0, 2, 1, 0, 1, 100]);
+    for sizes in [
+        table(b"stsz", &[0, 8, 3]),
+        table(b"stsz", &[0, 0, 3, 8, 8, 8]),
+    ] {
+        let tables = [&runs[..], &positions, &sizes].concat();
+        let index = Index::build(&tables, base..base + 108, 3, 8).expect("inside data");
+        assert_eq!(index.get(0), (base, 8));
+        assert_eq!(index.get(1), (base + 8, 8));
+        assert_eq!(index.get(2), (base + 100, 8));
+        assert!(Index::build(&tables, base..base + 107, 3, 8).is_err());
+        assert!(Index::build(&tables, base..base + 108, 3, 7).is_err());
+        assert!(Index::build(&tables, base..base + 108, 4, 8).is_err());
+        let overlap = table(b"co64", &[0, 2, 1, 0, 1, 15]);
+        let broken = [&runs[..], &overlap, &sizes].concat();
+        assert!(Index::build(&broken, base..base + 108, 3, 8).is_err());
+    }
+}

@@ -52,3 +52,8 @@ pub mod playback;
 // Why: An edit can cut across more than one AAC or Opus access unit.
 // In TypeScript, `export * as mp4Clock from "./mp4_clock"`.
 pub mod mp4_clock;
+
+// What: Locate progressive MP4 audio packets in a complete seekable file.
+// Why: The timing table describes positions in time, not byte addresses.
+// In TypeScript, `export * as mp4 from "./mp4"`.
+pub mod mp4;

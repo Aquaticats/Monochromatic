@@ -1,6 +1,6 @@
 # Writing The Techie’s Dream
 
-## Writing handover at 2026-12-31T07:57:01-05:00
+## Writing handover at 2026-12-31T08:00:22-05:00
 
 **The author supplied the essay. Its body is unchanged by AI coaching.**
 OpenAI Codex wrote this handover,
@@ -39,16 +39,15 @@ Codex suggests one question to decide what stays.
 The author has yet to choose the cuts or length.
 Codex recommends about 1,600 words.
 
-- 300 words on “We have fast feedback loops” and the author’s own [security disclosure][security].
+- 300 words on “We have fast feedback loops” and [choosing a library](#what-went-into-choosing-a-library).
   Keep the hammer and the genuine wish to help.
-  AI helps the author write software.
-  Access to security verification and the cost of independent review limit what the author can assure users.
+  Show how much work goes into even a decision where we can test the alternatives.
 - 350 on the author’s definition of pre-solved problems.
   Grant that scaling works.
   Ask what justifies putting a delivery date on the benefits.
 - 250 on Amodei’s medical forecast and the [author’s experience](#the-authors-experience).
-  Show how the cost of the recommended tests echoes the cost of an independent security review.
-  Use [“you could have”](#you-could-have) to connect the two experiences.
+  Return to the library when someone says [“you could have”](#you-could-have).
+  What can the author measure in each case?
 - 500 on the choice Todd proposes.
   Grant his ASI timeline and follow the same person through both donation decisions.
   Use Táíwò’s question to ask who would act on the advice.
@@ -89,13 +88,21 @@ The author explains why “you could have” comes so readily to a programmer.
 
 > For tech, the alternative is often embarrassingly cheap or at least quantifiable.
 
-Codex suggests using the author’s [own choice of a library](#what-went-into-choosing-a-library) here.
-Sometimes trying the alternative is cheap.
-Sometimes we go to extraordinary lengths to find out what would happen if we tried it.
-How much do we know about the alternatives someone else had when we say “you could have”?
+The author clarified what the scale of that work means.
 
-Return to the tests the doctors recommended.
-The author can know exactly what the tests cost and still be unable to pay for them.
+> The bigger point is my /choosing-technology pales when compared to choosing stuff for a human.
+
+Codex suggests letting the reader take in the 284,005 words spent on [one library choice][job].
+Then call it the easy case.
+We can give each library the same job and watch what happens.
+A person has to choose whether to leave their country before they know how either life turns out.
+Even years later they only get to see one of them.
+
+For the medical passage,
+Codex suggests asking what it costs to have the tests and what it costs to go without them.
+Only one of those costs comes with a price list.
+Keep the author’s actual constraint clear.
+The tests are out of reach.
 
 The author distinguishes this observation from victim blaming.
 A choice can explain why someone faces a particular hardship.
@@ -110,8 +117,7 @@ Codex suggests letting the next question stand on its own.
 If the person really did make a mistake,
 why would that make them any less worthy of sympathy?
 
-Codex suggests a short exchange within the existing word budget.
-Show why the advice works in the first case before repeating it in the second.
+Codex suggests letting the medical passage carry the comparison within the existing word budget.
 Keep the author’s programming joke about an interface for receiving sympathy if it helps make the last point.
 Save the immigration example and questions of legal entitlement for a piece that can give them more space.
 
@@ -338,9 +344,9 @@ With the other weights at their defaults,
 giving more weight to licensing and dependency policy put `windows` first.
 The [author chose `windows`][job-choice] after seeing the tradeoffs.
 
-Codex suggests keeping one number and the moment the author was asked to choose.
-The evidence could tell the author which processes stopped.
-Who got to decide how much each consideration mattered?
+Codex would keep the scoring details in the notes.
+The author being consulted illustrates [collaboration](#what-control-means-in-a-collaboration).
+The author’s main point here is [how much harder the human choice is](#you-could-have).
 
 At commit `0c5cef08b1f`,
 Codex matched 71 reports to recorded versions of the skill by checksum and one by commit.

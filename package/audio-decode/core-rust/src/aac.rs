@@ -125,6 +125,21 @@ impl Decoder {
         trim_start: u64,
         trim_end: u64,
     ) -> io::Result<Vec<f32>> {
+        return Ok(self.decode_borrowed(packet, trim_start, trim_end)?.to_vec());
+    }
+
+    /// What:
+    /// Lend the valid part of the interleaved buffer until the next packet.
+    /// Why:
+    /// A consumer applying MP4 edits can copy just the requested frames.
+    /// In TypeScript,
+    /// `return decoded.subarray(start, end)`.
+    pub fn decode_borrowed(
+        &mut self,
+        packet: &[u8],
+        trim_start: u64,
+        trim_end: u64,
+    ) -> io::Result<&[f32]> {
         let samples = self.raw.decode(packet).map_err(packet_error)?;
         let width = samples.channels();
         if samples.sample_rate() != self.rate || width != usize::from(self.channels) {
@@ -137,7 +152,7 @@ impl Decoder {
         let frames = data.len() / width;
         let front = frames.min(usize::try_from(trim_start).unwrap_or(usize::MAX));
         let back = (frames - front).min(usize::try_from(trim_end).unwrap_or(usize::MAX));
-        return Ok(data[front * width..(frames - back) * width].to_vec());
+        return Ok(&data[front * width..(frames - back) * width]);
     }
 
     /// What:
