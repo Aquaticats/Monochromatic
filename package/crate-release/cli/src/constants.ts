@@ -121,6 +121,12 @@ export const releaseWorkflow = 'crate-release.yml';
 export const releaseWorkflowName = 'crate-release';
 
 /**
+ Name of the release and publish workflows' input that starts only the archive builds and crate tests of a dry run,
+ without the two Git wrapper checks.
+ */
+export const buildAndTestOnlyInput = 'build-and-test-only';
+
+/**
  Names of the release workflow's inputs, which the dispatch command fills and the workflow file declares.
  */
 export const releaseWorkflowInputs = {
@@ -129,6 +135,7 @@ export const releaseWorkflowInputs = {
   to: 'to',
   note: 'note',
   dryRun: 'dry-run',
+  buildAndTestOnly: buildAndTestOnlyInput,
   commit: 'commit',
 } as const;
 
@@ -553,6 +560,12 @@ export const planOutputFields = {
  Environment variable that says whether the run is a rehearsal, as the workflow's `dry-run` input gives it.
  */
 export const dryRunVariable = 'DRY_RUN';
+
+/**
+ Environment variable that says whether a rehearsal builds and tests only, as the workflow's `build-and-test-only` input
+ gives it.
+ */
+export const buildAndTestOnlyVariable = 'BUILD_AND_TEST_ONLY';
 
 /**
  Environment variable that names the release commit the release workflow pushed, empty for every other event.

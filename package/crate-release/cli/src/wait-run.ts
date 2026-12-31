@@ -263,6 +263,7 @@ export async function checkPublishedRun({
   waitForChecks = true,
   checksWaitCommand = '',
   rehearsal = false,
+  buildAndTestOnly = false,
 }: {
   readonly options: PublishCheckInput;
   readonly run: WaitRunner;
@@ -273,6 +274,7 @@ export async function checkPublishedRun({
   readonly waitForChecks?: boolean;
   readonly checksWaitCommand?: string;
   readonly rehearsal?: boolean;
+  readonly buildAndTestOnly?: boolean;
 }): Promise<number> {
   /**
    What the run said about itself when it ended, or why it never did.
@@ -295,6 +297,7 @@ export async function checkPublishedRun({
       waitCommand: checksWaitCommand,
       waitedForChecks: waitForChecks,
       expectsReleaseChecks: options.expectsReleaseChecks === true,
+      buildAndTestOnly,
       print,
     });
   /**

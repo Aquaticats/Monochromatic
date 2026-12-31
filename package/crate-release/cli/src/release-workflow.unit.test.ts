@@ -1003,6 +1003,32 @@ await describe({
           },
         }),
         it({
+          name: 'refuses build-and-test-only when the dispatch is not a dry run',
+          fn: async () => {
+            /**
+             The step that refuses the combination.
+             */
+            const refusal = stepBlocks(releaseLines)
+              .find(function refuses(step) {
+                return step.some(function hasCondition(line) {
+                  return (line.trim() === 'if: ${{ inputs.build-and-test-only && !inputs.dry-run }}');
+                });
+              });
+            expect(refusal).toBeDefined();
+            /**
+             The step's script lines.
+             */
+            const script = (refusal ?? [])
+              .filter(function isCode(line) {
+                return !line.trim()
+                  .startsWith('#');
+              })
+              .join('\n');
+            expect(script).toContain('exit 1');
+            expect(script).toContain('build-and-test-only');
+          },
+        }),
+        it({
           name: 'declares a build-and-test-only input and hands it from the publish job to the program that starts cargo-publish',
           fn: async () => {
             expect(releaseLines).toContain('      build-and-test-only:');
