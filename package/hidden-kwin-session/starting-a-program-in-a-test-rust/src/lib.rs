@@ -19,14 +19,24 @@
 //!   one new window followed through them.
 //! - `files_and_programs_opened.rs`:
 //!   what `strace` saw opened and run.
+//! - `ime_probe.rs`:
+//!   the Qt 6 input method probe and KWin window report script used by the input method test.
 //! - `private_session_bus.rs`:
 //!   a D-Bus session bus of a test's own.
 //! - `activation_token.rs`:
 //!   a permission to take the focus.
+//! - `fake_input_wayland_protocol.rs`:
+//!   the requests and interface description of KWin's fake input protocol.
+//! - `fake_input_wayland_proxy.rs`:
+//!   the hand-written Wayland proxy object for that protocol.
 //! - `kwin_fake_input.rs`:
 //!   keys sent through KWin's fake input protocol.
+//! - `kwin_screen_configuration.rs`:
+//!   the virtual screen's output configuration and size arguments.
+//! - `kwin_fcitx_input_method.rs`:
+//!   the fcitx input method's options and files.
 //! - `kwin_for_a_test.rs`:
-//!   the hidden KWin.
+//!   the hidden KWin session itself.
 
 // What:     `#![cfg(...)]` compiles the whole crate only where the condition holds; `target_os = "linux"` is
 //           that condition.
@@ -44,14 +54,22 @@ use monochromatic_empty_home as _;
 
 /// A permission to take the focus.
 pub mod activation_token;
+/// The requests and interface description of KWin's fake input protocol.
+pub mod fake_input_wayland_protocol;
+/// The hand-written Wayland proxy object for the fake input protocol.
+pub mod fake_input_wayland_proxy;
 /// Files and programs opened.
 pub mod files_and_programs_opened;
 /// The Qt 6 probe and KWin window report script used by the input method test.
 pub mod ime_probe;
 /// Keys through KWin's fake input protocol.
 pub mod kwin_fake_input;
+/// The fcitx input method's options and files.
+pub mod kwin_fcitx_input_method;
 /// The hidden KWin.
 pub mod kwin_for_a_test;
+/// The virtual screen's output configuration and size arguments.
+pub mod kwin_screen_configuration;
 /// Waits for memory from the disk.
 pub mod major_page_faults;
 /// The lines of `WAYLAND_DEBUG`.
