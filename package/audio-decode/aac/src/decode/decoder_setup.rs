@@ -619,27 +619,22 @@ impl super::Decoder {
             }
         };
         // What: `elements` is the four-by-sixteen element table:
-        // `Vec<Vec<Option<Box<Element>>>>` with capacity reserved for four type rows
-        // and sixteen tag columns, each pushed as `None` (empty):
-        // row type 0 SCE, 1 CPE, 2 CCE, 3 LFE, column tag 0..15.
+        // `Vec<Vec<Option<Box<Element>>>>`; `vec![vec![None; 16]; 4]` builds one inner vector
+        // of sixteen `None` slots and repeats it four times, giving row type 0 SCE, 1 CPE,
+        // 2 CCE, 3 LFE and column tag 0..15.
         // Why: Routing finds an element's state by `[type][tag]`;
         // `Option` leaves unused tags absent, `Box` keeps each element's large channel buffers
-        // off the table's own footprint, and pre-sizing avoids reallocating as tags arrive.
+        // off the table's own footprint, and building with `vec!` fills the rows without a
+        // `push` loop. `Option<Box<Element>>` is `Clone` because `Element` derives `Clone`,
+        // so the repeated `None` rows can be cloned cheaply once at construction.
         // The sibling `HashMap<(u8, u8), Element>` would hash on every element lookup;
         // a flat `[Option<Box<Element>>; 64]` would fix the size at compile time but
-        // cannot be initialised with default values without clones and hides the type/tag shape.
+        // hides the type/tag shape and needs a different constructor.
         // In TS you'd write (pseudocode):
         // ```ts
         // const elements: (Element | undefined)[][] = Array.from({ length: 4 }, () => Array.from({ length: 16 }, () => undefined));
         // ```
-        let mut elements: Vec<Vec<Option<Box<Element>>>> = Vec::with_capacity(4);
-        for _ in 0..4 {
-            let mut row = Vec::with_capacity(16);
-            for _ in 0..16 {
-                row.push(None);
-            }
-            elements.push(row);
-        }
+        let elements: Vec<Vec<Option<Box<Element>>>> = vec![vec![None; 16]; 4];
         // What: `d` is the assembled decoder value: the cached windows pointer,
         // the syntax copy, `partial` false, the two low-delay sine windows (half of a full
         // sine window for LD and quarter-frame overlap window, or empty `Vec::new()` for
