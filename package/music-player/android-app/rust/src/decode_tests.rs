@@ -356,6 +356,14 @@ fn shared_he_aac_profiles_seek_and_measure_on_android() {
             remaining.extend(block);
         }
         assert_eq!(remaining.len(), all.len() - rate as usize * channels);
+        // AAC-LC in decode_seek_tests.rs uses this same maximum sample error.
+        // With only the usual pre-roll the stereo tick missed it by more than a factor of ten.
+        let worst = remaining
+            .iter()
+            .zip(&all[rate as usize * channels..])
+            .map(|(actual, expected)| return (actual - expected).abs())
+            .fold(0.0_f32, f32::max);
+        assert!(worst <= 0.001, "{name} seek changed a sample by {worst}");
         assert!(remaining.iter().any(|sample| return sample.abs() > 0.0));
         // A backwards seek must reset the high-frequency and stereo filter history.
         source.seek(0.0).expect("replay after EOF");
