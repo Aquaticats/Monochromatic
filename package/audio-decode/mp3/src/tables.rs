@@ -190,28 +190,6 @@ pub const PRETAB: [u8; 22] = [
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 3, 3, 3, 2, 0,
 ];
 
-// ---- requantization (to port) ------------------------------------------------
-
-/// `x^(4/3)` lookup for the 8207 possible Huffman magnitudes,
-/// the hot path of
-/// requantization.
-/// Built once at init rather than `powf` per line.
-///
-/// brick:
-/// generate `i.powf(4.0/3.0)` for i in 0..8207 (lazy `OnceLock`).
-pub const POW43_LEN: usize = 8207;
-
-// ---- Huffman codebooks (to port) ---------------------------------------------
-
-/// The 34 Layer III Huffman tables (big-value pairs) plus the 2 `count1` quad
-/// tables.
-/// Each is a `(value, code, len)` set;
-/// the decoder builds a fast lookup.
-///
-/// brick:
-/// port the codeword tables from ISO Table B.7 and the linbits per table.
-pub const HUFFMAN_TABLE_COUNT: usize = 34;
-
 // ---- MPEG-2 / 2.5 (LSF) scalefactor scheme (ISO 13818-3 §2.4.3.4) -------------
 
 /// Band counts per scalefactor group,
