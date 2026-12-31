@@ -360,6 +360,29 @@ fn a_plain_git_worktree_borrows_nothing_and_hints_once() {
             "{shell}: a plain worktree did not hint `chromapm allow` exactly once:\n{output}"
         );
     }
+    let existing: PathBuf = fixture.project.join(".claude/worktrees/existing");
+    add_worktree(&fixture, &existing, "existing");
+    write_list(&existing, "scripts\n");
+    make_tool(&existing, "scripts", "project-tool", "@@TOOL:existing");
+    shell_hooks::write_allowed_copy(&fixture.state, &existing);
+    assert!(
+        !same_allowance_record(&fixture.state, &existing).exists(),
+        "an existing worktree needs no borrowed record"
+    );
+    for shell in SHELLS {
+        let commands: String = format!("{}\nproject-tool\n", cd_variable(shell, "TARGET"));
+        let output: String = shell_hooks::run_shell(
+            &fixture,
+            shell,
+            &[("TARGET", &existing.display().to_string())],
+            "",
+            &commands,
+        );
+        assert!(
+            output.contains("@@TOOL:existing"),
+            "{shell}: an existing worktree's own allowed copy stopped working:\n{output}"
+        );
+    }
 }
 
 /// What:
