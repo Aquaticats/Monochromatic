@@ -7045,14 +7045,6 @@ files(
 )
 
 files(
-    name="external_inputs_package_test-harness_core",
-    sources=[
-        "package/**/package.json",
-        "package/**/*.unit.test.ts",
-    ],
-)
-
-files(
     name="external_inputs_package_test-harness_core-matrix",
     sources=[".github/actions/repo-tools-setup/action.yml"],
 )

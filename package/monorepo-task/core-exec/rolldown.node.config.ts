@@ -23,7 +23,8 @@ import {
  `testing-publish-and-cache-steps.ts` carries the rules of the cache prune step, of the npm package test step and of
  the Kotlin linter's publish steps.
  `quick-checks-testing.ts` carries the quick-checks command's selection and runner for its unit tests, and
- `land-a-branch-testing.ts` carries the landing command's entry for its unit tests.
+ `land-a-branch-testing.ts` carries the landing command's entry for its unit tests, and
+`testing-harness-first.ts` carries the harness-first import-order check for its unit test.
  node-only (node:fs/node:path, shells out to oxlint/tsrs/pnpm).
  `package.json#bin` names the source command-line files, and the build writes
  launchers at the old built paths for shims from older installs. Bootstrap-critical
@@ -73,6 +74,7 @@ const config: NodeFlavorConfig = nodeConfig({
     './src/testing-publish-and-cache-steps.ts',
     './src/quick-checks-testing.ts',
     './src/land-a-branch-testing.ts',
+    './src/testing-harness-first.ts',
   ],
 },);
 

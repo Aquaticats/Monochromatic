@@ -2135,8 +2135,6 @@ adhoc_tool(
         "../../type-guard/core/rolldown.browser.config.ts",
         "../../type-guard/core/src/**",
         "../../type-guard/core/tsconfig.json",
-        "../../../package/**/package.json",
-        "../../../package/**/*.unit.test.ts",
     ],
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
     timeout=900,

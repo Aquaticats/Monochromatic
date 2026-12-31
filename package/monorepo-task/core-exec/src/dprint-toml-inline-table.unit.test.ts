@@ -11,6 +11,7 @@ import {
   describe,
   expect,
   it,
+  realHomePath,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
   spawnSync,
@@ -49,6 +50,11 @@ function formatToml(source: string,): FormatResult {
     {
       cwd: repositoryRoot,
       encoding: 'utf8',
+      // dprint keeps its downloaded plugins in this real cache folder, which the empty home does not hold, so it would fetch them at each run.
+      env: {
+        ...process.env,
+        DPRINT_CACHE_DIR: realHomePath('.cache/dprint',),
+      },
       input: source,
       timeout: DPRINT_TIMEOUT_MS,
     },
