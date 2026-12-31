@@ -42,6 +42,68 @@ import androidx.compose.runtime.setValue
 // ```
 /** Reports files that failed to decode in the analysis, once per file, as one system notification. */
 object AnalysisFailures {
+    // What:     `private val failedLock: Any = Any()` guards the observable set of URIs whose analysis failed.
+    // Why:      the sweep writes from its worker thread while Compose reads the set on the main thread.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const failedLock = new Mutex();
+    // ```
+    /** Monitor around every change of [failedUris]. */
+    private val failedLock: Any = Any()
+
+    // What:     `var failedUris: Set<String>` is the URIs of tracks whose analysis could not decode them.
+    // Why:      D122 keeps the row's second line as the only in-window sign of a failed file, and Compose observes this
+    //           state so a row's line changes when a sweep reports or forgets a failure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // failedUris: ReadonlySet<string> = signal(new Set()).value;
+    // ```
+    /** URIs whose analysis failed, observed by the track rows for their second line. */
+    var failedUris: Set<String> by mutableStateOf(emptySet())
+        private set
+
+    /** Records that the analysis could not decode the tracks at [uris], so their rows say they cannot be played. */
+    fun rememberFailedUris(uris: Collection<String>) {
+        if (uris.isEmpty()) {
+            return
+        }
+        synchronized(failedLock) {
+            failedUris = failedUris + uris
+        }
+    }
+
+    /** Forgets the failed-analysis mark of the tracks at [uris], as a successful measurement clears it (D113, D122). */
+    fun forgetFailedUris(uris: Collection<String>) {
+        if (uris.isEmpty() || failedUris.isEmpty()) {
+            return
+        }
+        synchronized(failedLock) {
+            failedUris = failedUris.filterTo(LinkedHashSet()) { uri -> uri !in uris }
+        }
+    }
+
+    /** Keeps only the failure marks of tracks still in [uris], so a file gone from the list is forgotten. */
+    fun keepOnlyFailedUris(uris: Collection<String>) {
+        if (failedUris.isEmpty()) {
+            return
+        }
+        synchronized(failedLock) {
+            failedUris = failedUris.filterTo(LinkedHashSet()) { uri -> uri in uris }
+        }
+    }
+
+    /** Forgets every failed-analysis mark, when the ledger says no file is known to be failed any more. */
+    fun forgetAllFailedUris() {
+        if (failedUris.isEmpty()) {
+            return
+        }
+        synchronized(failedLock) {
+            failedUris = emptySet()
+        }
+    }
+
     /**
      * Posts one notification for the files whose analysis failed for the first time, or logs one warning when the
      * notification cannot be posted. Nothing is shown in the app in either case.
