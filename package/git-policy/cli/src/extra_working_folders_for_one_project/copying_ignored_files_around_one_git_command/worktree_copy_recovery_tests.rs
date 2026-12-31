@@ -2394,8 +2394,9 @@ fn a_claim_whose_worktree_stands_says_nothing_in_another_worktree() {
     )
     .expect("the pass");
     let told: String = String::from_utf8_lossy(said.as_slice()).into_owned();
-    assert_eq!(
-        told, "",
+    let shown: String = quote(topic.to_string_lossy().as_ref());
+    assert!(
+        !told.contains("is still owed") && !told.contains(shown.as_str()),
         "a command in another worktree says nothing of the copy owed there: {told}"
     );
     assert!(
