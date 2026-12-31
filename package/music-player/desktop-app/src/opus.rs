@@ -373,7 +373,7 @@ impl OpusSource {
             // What: The shared decoder returns interleaved samples at the requested layout.
             // Why: Trims are measured in frames, each containing one sample per channel.
             // In TypeScript, `const frames = decoded.length / channels`.
-            let decoded = self.decoder.decode(&packet.data)?;
+            let decoded = self.decoder.decode_borrowed(&packet.data)?;
             let frames = decoded.len() / self.channels;
 
             // What:     `packet.trim_start` and `packet.trim_end` are the file's own
@@ -405,7 +405,7 @@ impl OpusSource {
             // What:     `let (samples, skipped) = opus_audible_samples(...)`. Call the shared
             //           step that drops the remaining pre-skip and the packet's trims and
             //           answers the audible slice and the frames skipped at the front;
-            //           `&decoded` lends the buffer read-only and `&mut self.pre_skip`
+            //           `decoded` lends the buffer read-only and `&mut self.pre_skip`
             //           lends the counter mutably.
             // Why:      Pre-skip and trim arithmetic affect the measured peak,
             //           so they live in hashed truepeak-core code shared by both apps.
@@ -415,7 +415,7 @@ impl OpusSource {
             // const [samples, skipped] = opusAudibleSamples(decoded, frames, channels, preSkip, trimStartFrames, trimEndFrames);
             // ```
             let (samples, skipped) = opus_audible_samples(
-                &decoded,
+                decoded,
                 frames,
                 self.channels,
                 &mut self.pre_skip,

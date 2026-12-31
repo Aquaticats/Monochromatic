@@ -958,37 +958,21 @@ our fork's Symphonia handles Matroska cues and seeks without reopening the reade
    so an Opus song ends where the file says:
    to the sample in Ogg and MP4,
    to the millisecond in WebM and Matroska.
-- If Symphonia rejects HE-AAC or HE-AAC v2 in an MP4 container,
-  the player looks for an installed FFmpeg.
-  The fallback uses only the selected audio track,
-  even when video comes first.
+- Both high-efficiency AAC profiles in MP4 use the [shared Rust decoder](../../audio-decode/core-rust/src/aac.rs).
+  Symphonia supplies packets from the selected track even when video comes first.
 
 ### Play an HE-AAC file
 
-Install FFmpeg and make `ffmpeg` (`ffmpeg.exe` on Windows) available on the player's `PATH`.
-Use an absolute directory on that search path.
-On macOS the player also checks `/opt/homebrew/bin` and `/usr/local/bin`.
-Restart the player if you changed its environment,
-then select the row again.
-FFmpeg must have read access to the file.
-The player does not require `ffprobe` or ship either program.
-For File details on a file Symphonia cannot read it asks an installed `ffprobe` for JSON;
-without one the dialog says "Unknown" as before.
+Open an HE-AAC or HE-AAC v2 song as you would any other song.
+The desktop and Android players decode it in process.
+They apply the same packet trims and use the reconstructed sample rate and channel count for playback and measurement.
+A v2 song with a mono AAC core can play in stereo.
+The player needs neither `ffmpeg` nor `ffprobe` installed.
 
-For HE-AAC the player knows the sound track from Symphonia.
-The fallback happens without a setting and without a message.
-Without an installed FFmpeg an HE-AAC file stays refused with Symphonia's error,
-and the log names the executable and directories that were searched.
+File details uses the [shared metadata reader](../../audio-file-facts/core-rust/README.md).
+When the reader cannot identify a file,
+the dialog still shows what the app already knows and uses “Unknown” for missing information.
 
-The player pipes floating-point audio from FFmpeg and reads the output's sample rate and channel layout.
-Seeking restarts just that stream at the requested position.
-The current-track worker and the library sweep use the same audio source.
-Playback,
-peak measurement and seeking all go through this one source.
-A single sequential scan measures the peak on this path,
-including for long tracks.
-It avoids launching a new process for each measurement window.
-The original file stays in place and no converted file is saved.
 If no decoder can open the track,
 the row says "Can't be played".
 
@@ -1004,10 +988,13 @@ Matroska and MP4,
 beside `tone.opus`,
 `tone.mka`,
 `tone.mkv` and `tone.webm`.
-The HE-AAC test uses `fixture/tone.he-aac.m4a`,
-a synthetic stereo tone with a change in level.
-It checks playback,
-both peak paths and seeks when FFmpeg is installed and the unsupported result otherwise.
+The HE-AAC tests use `fixture/tone.he-aac.m4a`,
+a synthetic stereo tone with a change in level,
+and `fixture/ticks.he-aac-v2.m4a`,
+a parametric stereo test signal.
+They check playback,
+both peak paths,
+the position reached by a seek and the sound after a rewind.
 The mended-file tests use `fixture/invented-matroska.mka`,
 a synthetic Matroska tone carrying every element the old list named.
 Each missing-element file opens and plays through Symphonia alone,
@@ -1073,8 +1060,6 @@ No real slow storage was run.
   Other code raises it with `let _heard = HeardFirst::shared().raise();`,
   and dropping the guard lowers it.
 - Not covered:
-  the look-up of HE-AAC files,
-  which the installed FFmpeg reads,
   the measurement of the playing track itself,
   which is not held back,
   and a file that hangs while its length is looked up before the sweep starts.
@@ -1137,7 +1122,6 @@ What still waits for the drive:
   so the same newer commands end its wait too.
 - Staging the next song waits on nothing:
   it opens the next file only when the pieces its start needs are already held.
-- An HE-AAC file that FFmpeg decodes is read by FFmpeg itself and is not held for it.
 
 ## Cold-scan Ogg opens
 
@@ -3572,7 +3556,6 @@ while the player runs.
 
 Where the system announces an eject,
 the player closes its files there,
-ends the FFmpeg that decodes a track there,
 reads no further folder of that drive,
 and answers once nothing is open;
 a folder being read counts as open,

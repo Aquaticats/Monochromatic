@@ -43,7 +43,7 @@ pub(super) fn frames(nanos: u64) -> io::Result<u32> {
 }
 
 /// Convert signed ticks to a frame position without a floating-point intermediate.
-fn position(
+pub(super) fn position(
     ticks: i128,
     scale: u64,
 ) -> io::Result<i128> {
@@ -95,6 +95,7 @@ fn trim(
 /// ```ts
 /// type Clock = { scale: bigint, delay: number, skip: number, expected?: bigint, audible: bigint };
 /// ```
+#[derive(Clone, Copy)]
 pub(super) struct Clock {
     /// Duration of one timestamp unit in nanoseconds.
     scale: u64,
@@ -106,6 +107,8 @@ pub(super) struct Clock {
     expected: Option<i128>,
     /// Absolute position of the next retained frame.
     audible: u64,
+    /// Initial absolute frame when starting from a later cluster without its previous packet.
+    origin: Option<u64>,
 }
 
 /// Keep the clock independent of the number of packets in a block.
@@ -121,7 +124,27 @@ impl Clock {
             skip: delay,
             expected: None,
             audible: 0,
+            origin: None,
         };
+    }
+
+    /// CodecDelay still shifts presentation times,
+    /// but a later cluster has no pre-skip.
+    pub(super) fn at_cluster(
+        scale: u64,
+        delay: u32,
+        origin: u64,
+    ) -> Self {
+        return Self {
+            skip: 0,
+            origin: Some(origin),
+            ..Self::new(scale, delay)
+        };
+    }
+
+    /// Absolute frame after all packets of the most recently parsed block.
+    pub(super) fn end(&self) -> u64 {
+        return self.audible;
     }
 
     /// Resolve a block's signed timestamp,
@@ -130,11 +153,22 @@ impl Clock {
         &mut self,
         ticks: i128,
     ) -> io::Result<i128> {
-        let measured = position(ticks, self.scale)?;
+        let mut measured = position(ticks, self.scale)?;
+        let tick = (u128::from(self.scale) * u128::from(RATE)).div_ceil(NANOS);
+        if let Some(start) = self.origin.take() {
+            // Each Opus packet contains a multiple of 2.5 ms (RFC 6716 section 3.1).
+            // Restore the sample grid only when a single tick can explain the rounding
+            // and that tick is small enough to identify one unique grid point.
+            const QUANTUM: i128 = RATE as i128 / 400;
+            let delta = measured - i128::from(start);
+            let rounded = (delta + QUANTUM / 2).div_euclid(QUANTUM) * QUANTUM;
+            if tick < QUANTUM as u128 / 2 && delta.abs_diff(rounded) <= tick {
+                measured = i128::from(start) + rounded;
+            }
+        }
         if let Some(predicted) = self.expected {
             // Neighboring rounded timestamps can disagree by one whole tick.
             // Keep the exact decoded clock in that case, avoiding cumulative rounding drift.
-            let tick = (u128::from(self.scale) * u128::from(RATE)).div_ceil(NANOS);
             if predicted.abs_diff(measured) <= tick {
                 return Ok(predicted);
             }

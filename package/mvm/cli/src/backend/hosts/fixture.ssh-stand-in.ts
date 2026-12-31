@@ -916,6 +916,13 @@ function quotedListAfter({
 }
 
 /**
+ Longest command line `cmd.exe` takes, which OpenSSH for Windows starts for each
+ command:
+ https://learn.microsoft.com/en-us/troubleshoot/windows-client/shell-experience/command-line-string-limitation
+ */
+const WINDOWS_COMMAND_LINE_LIMIT = 8_191;
+
+/**
  Reads this invocation's standard input as text, empty when none arrives.
 
  @returns standard input text
@@ -930,6 +937,25 @@ async function readAllStdin(): Promise<string> {
   }
   return Buffer.concat(pieces,)
     .toString('utf8',);
+}
+
+/**
+ One stream's bytes as base64.
+
+ @param stream - text or bytes to encode
+
+ @returns base64 text
+ */
+function base64Of(stream: string | Uint8Array,): string {
+  if ((typeof stream) === 'string') {
+    return Buffer.from(
+      stream,
+      'utf8',
+    )
+      .toString('base64',);
+  }
+  return Buffer.from(stream,)
+    .toString('base64',);
 }
 
 /**
@@ -1299,6 +1325,20 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
     );
   }
   /**
+   Task script path the host call writes before registering the task.
+   */
+  const scriptPath = textOf(payload.scriptPath,);
+  if (scriptPath !== '') {
+    await mkdir(
+      requestFolder,
+      { recursive: true, },
+    );
+    await writeFile(
+      scriptPath,
+      '',
+    );
+  }
+  /**
    Wait bound the task script names, zero when it names none.
    */
   const boundMs = numberAfter({
@@ -1535,10 +1575,38 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
         statusPath,
         String(status,),
       );
+    /**
+     Answer lines the host call prints for the finished task.
+     */
+    const answer = [
+      `MVM_SBX_STATUS ${String(status,)}`,
+      `MVM_SBX_STDOUT ${base64Of(stdout,)}`,
+      `MVM_SBX_STDERR ${base64Of(stderr,)}`,
+      '',
+    ]
+      .join('\n',);
+    await Promise.all(
+      [
+        statusPath,
+        stdoutPath,
+        stderrPath,
+        scriptPath,
+        ...(kind === 'start' ? [] : [identityPath,]),
+      ]
+        .filter(function present(path,) {
+          return path !== '';
+        },)
+        .map(async function remove(taskPath,) {
+          await rm(
+            taskPath,
+            { force: true, },
+          );
+        },),
+    );
     return {
       status: 0,
       stderr: '',
-      stdout: 'TASK_DONE\n',
+      stdout: answer,
     };
   }
   if (kind === 'list') {
@@ -6872,6 +6940,96 @@ async function printHostConfiguration(): Promise<number> {
 }
 
 /**
+ Names the kind of task file a path holds, by its base name alone.
+
+ @param path - file path
+
+ @returns task file kind, or base name for another file
+ */
+function taskFileRole(path: string,): string {
+  /**
+   Base name of the path.
+   */
+  const name = path.slice(
+    Math.max(
+      path.lastIndexOf('/',),
+      path.lastIndexOf('\\',),
+    ) + 1,
+  );
+  if (name.startsWith('task-',) && name.endsWith('.ps1',))
+    return 'task script';
+  if (name.startsWith('task-',) && name.endsWith('.json',))
+    return 'task identity';
+  if (name.startsWith('status-',))
+    return 'task status';
+  if (name.startsWith('err-',))
+    return 'task stderr';
+  if (name.startsWith('out-',))
+    return 'task stdout';
+  return name;
+}
+
+/**
+ Names what one host call's PowerShell script is for, for tests reading
+ `calls.jsonl`.
+
+ @param script - PowerShell script text the call carries, empty when it carries none
+
+ @returns short name of the call
+ */
+function hostCallPurpose(script: string,): string {
+  if (script === '')
+    return 'other';
+  if (script.includes('# mvm-sandbox-request ',)) {
+    /**
+     Request payload the script carries.
+     */
+    const payload = linePayload({
+      marker: '# mvm-sandbox-request ',
+      script,
+    },);
+    /**
+     Operation the request names.
+     */
+    const operation = isJsonValue(payload.operation,) ? payload.operation : {};
+    return `sandbox task ${textOf(operation.kind,)}`;
+  }
+  if (script.includes('# mvm-sandbox-stop-task',))
+    return 'stop sandbox task';
+  if (script.includes('# mvm-sandbox-list-tasks ',))
+    return 'list sandbox tasks';
+  if (script.includes('# mvm-sandbox-end-maker ',))
+    return 'end maker task';
+  if (script.includes('# mvm-sandbox-remove-folder ',))
+    return 'remove attempt folder';
+  if (script.includes('# mvm-sandbox-write-binary ',))
+    return 'write host binary';
+  if (script.includes('# mvm-sandbox-read-binary ',))
+    return 'read host binary';
+  if (script.includes("'F' + [char]9",))
+    return 'read host notes';
+  if (script.includes('WriteAllBytes',)) {
+    return `write ${taskFileRole(quotedAfter({
+      marker: 'WriteAllBytes(',
+      script,
+    },),)}`;
+  }
+  if (script.includes('ReadAllBytes',)) {
+    return `read ${taskFileRole(quotedAfter({
+      marker: 'ReadAllBytes(',
+      script,
+    },),)}`;
+  }
+  if (script.includes('Remove-Item',)) {
+    return `remove ${taskFileRole(quotedAfter({
+      marker: 'Remove-Item -LiteralPath ',
+      script,
+    },),)}`;
+  }
+  return 'other';
+}
+
+/**
  Runs one ssh invocation.
 
  @returns the exit status
@@ -7165,6 +7323,45 @@ async function main(): Promise<number> {
     && ((world.deadAddressDelayMs ?? 0) > 0)) {
     await delay((deadAddresses.length * (world.deadAddressDelayMs ?? 0)),);
   }
+  /**
+   Command line the shell of a Windows host is handed.
+   */
+  const hostCommandLine = parsed.remoteWords
+    .join(' ',);
+  if ((parsed.remoteWords[0] === 'powershell') && (hostCommandLine.length > WINDOWS_COMMAND_LINE_LIMIT)) {
+    process.stderr
+      .write('The command line is too long.\n',);
+    return 1;
+  }
+  /**
+   Index of the encoded script word in the remote command, or -1 when none.
+   */
+  const encodedAt = parsed.remoteWords
+    .indexOf('-EncodedCommand',);
+  /**
+   Encoded script word, empty when the call carries none.
+   */
+  const encodedWord = (encodedAt === (-1)) ? '' : (parsed.remoteWords[encodedAt + 1] ?? '');
+  /**
+   Script text before reading standard input.
+   */
+  const baseScript = (encodedWord === '')
+    ? ''
+    : Buffer.from(
+      encodedWord,
+      'base64',
+    )
+      .toString('utf16le',);
+  /**
+   Script text this call runs, read from standard input when the command carries the bootstrap that does.
+   */
+  const carriedScript = baseScript.includes('# mvm-stdin-script',)
+    ? Buffer.from(
+      (await readAllStdin()).trim(),
+      'base64',
+    )
+      .toString('utf8',)
+    : baseScript;
   await appendFile(
     join(
       state,
@@ -7177,6 +7374,7 @@ async function main(): Promise<number> {
       ...(parsed.hostName === '' ? {} : { hostName: parsed.hostName, }),
       kind: keptOnly ? 'kept' : 'direct',
       ...(parsed.controlMaster === 'auto' ? { opensConnection: true, } : {}),
+      purpose: hostCallPurpose(carriedScript,),
     },)}\n`,
   );
   /**
@@ -7503,35 +7701,11 @@ async function main(): Promise<number> {
       return 1;
     }
     /**
-     Encoded script.
-     */
-    const encoded = parsed.remoteWords[parsed.remoteWords
-      .indexOf('-EncodedCommand',)
-      + 1] ?? '';
-    /**
-     Decoded script text.
-     */
-    const decoded = Buffer.from(
-      encoded,
-      'base64',
-    )
-      .toString('utf16le',);
-    /**
-     Script text, reading the base64 UTF-8 script from standard input when named.
-     */
-    const script = decoded.includes('# mvm-stdin-script',)
-      ? Buffer.from(
-        (await readAllStdin()).trim(),
-        'base64',
-      )
-        .toString('utf8',)
-      : decoded;
-    /**
      What the script answered.
      */
     const result = await runPowerShellScript({
       home,
-      script,
+      script: carriedScript,
     },);
     if (result.stdout
       .includes('HOST_CALL_BROKE',)) {

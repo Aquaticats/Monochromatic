@@ -20,6 +20,8 @@
 //! for (const control of controls) expect(control.run(fixture).status).toBe(control.expected)
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Imports `fs` from `std`,
 /// the file-system module a fixture plants files with and a control reads them back through.
 use std::fs;

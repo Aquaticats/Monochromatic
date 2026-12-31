@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Sequential Ogg Opus packet reader for one mono or stereo logical stream.
+//! Ogg Opus packet reader for one mono or stereo logical stream.
 //! It stops at the first end-of-stream page and requires an intact sequence.
-//! Seeking,
-//! multiplexing and chaining belong to the caller.
+//! Seeking is available on seekable inputs.
+//! The caller handles decoder pre-roll.
 //!
 //! Adapted 2026-12-31 from FFmpeg n9.1 libavformat/oggdec.c ogg_packet
 //! and libavformat/oggparseopus.c opus_packet.
@@ -15,12 +15,16 @@
 mod header;
 #[path = "ogg_page.rs"]
 mod page;
+#[path = "ogg_seek.rs"]
+mod seek;
 
 use crate::opus::RATE;
 pub use header::OpusHeader;
 use oxideav_opus::{
     MAX_AUDIO_PACKET_BYTES_PER_STREAM,
+    MAX_FRAME_BYTES,
     OpusPacket,
+    OpusTocByte,
 };
 use page::{
     Page,
@@ -70,10 +74,20 @@ impl Packet {
     /// In TypeScript,
     /// `duration = frameCount * frameTenthsMs * rate / 10000`.
     pub(crate) fn parse(data: Vec<u8>) -> io::Result<Self> {
-        let parsed = OpusPacket::parse(&data).map_err(|_| return invalid("Invalid Opus packet"))?;
         // RFC 6716 section 3.2.5 caps the packet at 120 ms, or 1,200 tenths.
         const TENTHS_PER_SECOND: u32 = 10_000;
-        let tenths = u32::from(parsed.toc.frame_size_tenths_ms) * parsed.frame_count() as u32;
+        // Code zero packs exactly one frame. Check its byte limit here to avoid a
+        // short-lived vector of frame references in the common one-frame case.
+        let tenths = match data.split_first() {
+            Some((&toc, body)) if toc & 3 == 0 && body.len() <= MAX_FRAME_BYTES => {
+                u32::from(OpusTocByte::from_byte(toc).frame_size_tenths_ms)
+            }
+            _ => {
+                let parsed =
+                    OpusPacket::parse(&data).map_err(|_| return invalid("Invalid Opus packet"))?;
+                u32::from(parsed.toc.frame_size_tenths_ms) * parsed.frame_count() as u32
+            }
+        };
         let decoded_frames = tenths * RATE / TENTHS_PER_SECOND;
         // The page timestamp applies to its last finished packet. Time them together.
         return Ok(Self {
@@ -100,6 +114,25 @@ pub struct OpusReader<R> {
     ready: VecDeque<Packet>,
     clock: Clock,
     ended: bool,
+    /// Header bytes consumed before audio,
+    /// independent of the input's initial cursor.
+    header_bytes: u64,
+    /// Serial and next sequence replace the saved page state on rewind.
+    first_expected: (u32, u32),
+    /// Seekable readers learn the absolute address on the first reposition.
+    audio_start: Option<u64>,
+    /// Initial PCM position computed from the first complete packet page.
+    first_frame: Option<u64>,
+    /// Measured byte length and decoded duration of the first audio page with a packet.
+    /// These guide the initial seek probe on files with a regular page cadence.
+    first_page_bytes: u64,
+    first_page_frames: u64,
+    /// Audible frame count,
+    /// learned from either linear playback or the tail probe.
+    duration: Option<u64>,
+    /// Physical end of a complete stream,
+    /// only set after checking the tail.
+    verified_end: Option<u64>,
 }
 
 /// Decoded positions include pre-skip.
@@ -191,14 +224,40 @@ impl<R: Read> OpusReader<R> {
     /// In TypeScript,
     /// `const reader = OpusReader.open(input)`.
     pub fn open(input: R) -> io::Result<Self> {
+        return Self::try_open(input).map_err(|(_, error)| return error);
+    }
+
+    /// What:
+    /// Read only the mandatory headers and return ownership on failure.
+    /// Why:
+    /// A caller can rewind the same source for another reader.
+    /// No seek or file size query is required.
+    ///
+    /// # Errors
+    /// Returns the input at its current position together with the header error.
+    ///
+    /// In TypeScript,
+    /// `const result = tryOpen(input)`.
+    pub fn try_open(input: R) -> Result<Self, (R, io::Error)> {
         let mut pages = Pages::new(input);
-        let header = header::read(&mut pages)?;
+        let header = match header::read(&mut pages) {
+            Ok(parsed) => parsed,
+            Err(error) => return Err((pages.input, error)),
+        };
         let clock = Clock {
             previous_granule: None,
             audible: 0,
             skip: u32::from(header.pre_skip),
         };
         return Ok(Self {
+            header_bytes: pages.bytes_read,
+            first_expected: pages.expected.expect("headers ended on a verified page"),
+            audio_start: None,
+            first_frame: None,
+            first_page_bytes: 0,
+            first_page_frames: 0,
+            duration: None,
+            verified_end: None,
             pages,
             header,
             partial: Vec::new(),
@@ -218,6 +277,18 @@ impl<R: Read> OpusReader<R> {
     /// Borrow the input for cancellation or read-ahead state without moving its cursor.
     pub fn get_ref(&self) -> &R {
         return &self.pages.input;
+    }
+
+    /// Recover the source at its current cursor,
+    /// which may be beyond buffered packets.
+    pub fn into_inner(self) -> R {
+        return self.pages.input;
+    }
+
+    /// Audible duration learned so far,
+    /// without reading from or seeking the source.
+    pub fn known_duration_frames(&self) -> Option<u64> {
+        return self.duration;
     }
 
     /// Bytes consumed since opening,
@@ -243,7 +314,7 @@ impl<R: Read> OpusReader<R> {
             ));
         }
         let mut body = page.body.as_slice();
-        let mut packets = VecDeque::new();
+        let mut packets = VecDeque::with_capacity(page.laces.len());
         for &lace in &page.laces {
             let size = usize::from(lace);
             if self.partial.len() + size > MAX_AUDIO_PACKET_BYTES_PER_STREAM {
@@ -266,6 +337,17 @@ impl<R: Read> OpusReader<R> {
         }
         // Do not expose earlier packets from a page with a broken final timestamp.
         self.clock.stamp(&page, &mut packets)?;
+        if let Some(first) = packets.front() {
+            if self.first_frame.is_none() {
+                let size = page::HEADER_BYTES + page.laces.len() + page.body.len();
+                self.first_page_bytes = size as u64;
+                self.first_page_frames = (page.granule as u64) - first.start_frame;
+            }
+            let start = *self.first_frame.get_or_insert(first.start_frame);
+            if page.last {
+                self.duration = Some(self.clock.audible - start);
+            }
+        }
         self.ready = packets;
         self.ended = page.last;
         return Ok(());

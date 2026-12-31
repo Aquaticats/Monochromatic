@@ -371,6 +371,8 @@ adhoc_tool(
     cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
+        "../../audio-decode/core-rust/NOTICE.md",
+        "../../audio-decode/core-rust/LICENSES/oggdec-MIT.txt",
         "../desktop-app/bin/third-party-notices.ts",
         "../../third-party-notices/core/package.json",
         "../../third-party-notices/core/rolldown.browser.config.ts",

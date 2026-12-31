@@ -187,6 +187,28 @@ await describe({
             ).toBe(true,);
           },
         },),
+        it({
+          name: 'chooses the harness-first import-order check when a package manifest or a unit test file below package/ changed',
+          fn: async () => {
+            const manifestAndTest = await selectQuickChecks({
+              checks: QUICK_CHECKS,
+              change: changeOf([
+                'package/monorepo-task/core-exec/package.json',
+                'package/monorepo-task/core-exec/src/append.unit.test.ts',
+              ],),
+            },);
+            const docOnly = await selectQuickChecks({
+              checks: QUICK_CHECKS,
+              change: changeOf(['doc/notes.md',],),
+            },);
+            expect(
+              manifestAndTest.some((check,) => check.name.includes('loads the test harness first',),),
+            ).toBe(true,);
+            expect(
+              docOnly.some((check,) => check.name.includes('loads the test harness first',),),
+            ).toBe(false,);
+          },
+        },),
       ],
     },),
 

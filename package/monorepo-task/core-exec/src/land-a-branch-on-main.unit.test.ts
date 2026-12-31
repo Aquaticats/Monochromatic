@@ -14,16 +14,16 @@ import { text, } from 'node:stream/consumers';
 import { setTimeout as wait, } from 'node:timers/promises';
 
 import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
   environmentACheckChildIsGiven,
   fixtureGitEnvironment,
   standingGitProgram,
 } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 
 import {
   runLandingCommand,

@@ -175,9 +175,6 @@ async function makeSandbox({
     waitMilliseconds: SANDBOX_TASK_WAIT_MS,
     winapp: context.winapp,
   },);
-  if (started.timedOut) {
-    throw new Error(`starting Windows Sandbox ${sandboxId} for ${note.name} on host ${context.alias} timed out`,);
-  }
   if (started.status !== 0) {
     throw new Error(`starting Windows Sandbox ${sandboxId} for ${note.name} on host ${context.alias} failed with status ${String(started.status,)}: ${started.stderr
       .trim()
@@ -210,7 +207,7 @@ async function makeSandbox({
     taskName,
     winapp: context.winapp,
   },);
-  if (workArea.timedOut || (workArea.status !== 0)) {
+  if (workArea.status !== 0) {
     throw new Error(`making the folder commands start in inside Windows Sandbox ${sandboxId} for ${note.name} on host ${context.alias} failed with status ${String(workArea.status,)}: ${workArea.stderr
       .trim()
       || workArea.stdout

@@ -70,6 +70,8 @@
 //! expect(findings).toEqual([])
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Imports the file-system module that reads a folder's entries and a file's text.
 use std::fs;
 /// Imports the borrowed and owned path types;

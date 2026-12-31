@@ -44,6 +44,8 @@
 //! }
 //! ```
 //!
+use monochromatic_empty_home as _;
+
 /// What:
 /// The clause both documents carry for the rule itself,
 /// written so that the requests it is about are the requests that reach the guard.

@@ -11,6 +11,8 @@
 //! expect(readdirSync('.cache').sort()).toEqual(['chromapm-bin', 'chromapm-launchers'])
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Imports file operations for fixtures and assertions.
 use std::fs;
 /// Imports `PathBuf` for fixture paths.

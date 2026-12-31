@@ -63,7 +63,7 @@ export async function writeHostBinary({
   const script = [
     `${SANDBOX_WRITE_BINARY_MARKER}${payload}`,
     `New-Item -ItemType Directory -Force -Path ${powerShellSingleQuoted(folder,)} | Out-Null`,
-    `$mvmBytes = [Console]::In.ReadToEnd().Trim()`,
+    `$mvmBytes = [Console]::In.ReadLine()`,
     `[System.IO.File]::WriteAllBytes(${powerShellSingleQuoted(path,)}, [Convert]::FromBase64String($mvmBytes))`,
   ]
     .join('\n',);

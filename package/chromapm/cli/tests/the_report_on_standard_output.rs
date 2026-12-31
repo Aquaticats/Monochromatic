@@ -13,6 +13,8 @@
 //! The verbs here run the built binary with nothing changed but the stream,
 //! which is the state a caller meets.
 
+use monochromatic_empty_home as _;
+
 use std::fs;
 use std::io::Write;
 use std::path::PathBuf;

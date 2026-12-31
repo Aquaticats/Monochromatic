@@ -28,6 +28,7 @@ import {
 
 import {
   GCLOUD_EXEC_TIMEOUT_MS,
+  GCLOUD_GONE_RUN_SWEEP_STAMP_FILE,
   GCLOUD_ONE_COMMAND_DELETE_AFTER,
   gcloudOfferArgs,
   type GcloudPricedOffer,
@@ -149,6 +150,26 @@ async function killWhileItsCommandRuns({
   readonly prepared: EndedRunCase;
   readonly sandbox: Sandbox;
 },): Promise<void> {
+  /**
+   Folder of the provider records of the case.
+   */
+  const records = join(
+    sandbox.home,
+    'provider-records',
+  );
+  await mkdir(
+    records,
+    { recursive: true, },
+  );
+  // The run starts a detached cleaner that outlives the kill and removes the left machine.
+  // A fresh stamp keeps it away, because these cases look at that machine; the cleaner has a test file of its own.
+  await writeFile(
+    join(
+      records,
+      GCLOUD_GONE_RUN_SWEEP_STAMP_FILE,
+    ),
+    '',
+  );
   /**
    The run under test.
    */

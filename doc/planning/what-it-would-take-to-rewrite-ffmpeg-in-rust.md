@@ -4,7 +4,9 @@
 
 Codex measured the sources and tested the decoder in a separate Linux program.
 The owner asked “What if we limit the scope to what our music player needs?”
-No change to the player was decided or made.
+At the time of this estimate no change had been approved.
+[D202](../../package/music-player/design/decisions.md) subsequently approved the port.
+The [implementation record](../../package/audio-decode/core-rust/README.md) supersedes the dependency assumptions.
 
 Allow **2 to 4 engineer-weeks** for playback on desktop and Android with an existing Rust decoder.
 That assumes we keep the Symphonia fork and `libopus`,
@@ -15,23 +17,20 @@ with no measured rate for a release of either app.
 
 ### Where the work ends
 
-[Desktop playback](../../package/music-player/desktop-app/README.md#play-an-he-aac-file)
-tries [the selected track](../../package/music-player/desktop-app/src/decode_open_from.rs)
-with the existing decoder first.
-Only a specific unsupported result on
-[HE-AAC or HE-AAC v2 in MP4](../../package/music-player/desktop-app/src/decode_he_aac.rs)
-takes playback and peak measurement to `ffmpeg`.
-[Android](../../package/music-player/android-app/rust/src/decode.rs) has no such fallback.
+At the time of the estimate,
+desktop playback tried the selected track through Symphonia first.
+Only an unsupported HE-AAC or HE-AAC v2 result on MP4 led to `ffmpeg`.
+Android lacked that fallback.
+The former `decode_he_aac.rs` was removed in `f56f5d27da6`.
+Both platforms now use [the shared HE-AAC decoder](../../package/audio-decode/core-rust/src/aac.rs).
 [The library comparison](../audit/music-player-songs-of-a-real-library-decoded-like-ffmpeg-2026-12-28.md#the-sound)
 found one HE-AAC file that needed it.
 That count describes that library alone.
 
 [File details](../../package/music-player/desktop-app/src/audio_file_facts.rs)
-on desktop can ask `ffprobe` about any file that the shared reader could not identify.
-That includes files the player cannot play.
-Removing it risks losing information where the only remaining answer is “Unknown”.
-Pricing equivalent coverage needs examples of files for which only that lookup returns useful facts.
-Keeping [the Opus decoder](../../package/music-player/desktop-app/Cargo.toml) also keeps a native C library.
+previously asked `ffprobe` for files the shared reader could not identify.
+It now uses the shared reader alone.
+The old C Opus decoder remains a test reference only.
 
 ### What worked
 

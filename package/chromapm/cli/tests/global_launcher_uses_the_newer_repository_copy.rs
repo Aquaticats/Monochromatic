@@ -20,6 +20,8 @@
 //! test('an idle older global copy is removed while the global launcher runs the newer repository copy', () => {});
 //! ```
 
+use monochromatic_empty_home as _;
+
 use std::fs;
 use std::os::unix::fs::symlink;
 use std::path::{

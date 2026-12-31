@@ -42,6 +42,8 @@
 //! // ...one import per test...
 //! ```
 
+use monochromatic_empty_home as _;
+
 use std::fs;
 use std::os::unix::fs::symlink;
 use std::path::{

@@ -185,6 +185,7 @@ fn a_damaged_packet_is_skipped_and_a_failed_source_ends_the_track() {
         format: Some(Box::new(format)),
         flac: None,
         joined_flac: Default::default(),
+        he_aac: None,
         decoder: Some(Box::new(OneFrameDecoder {
             codec_info,
             codec_params,
@@ -310,6 +311,76 @@ fn all_samples(name: &str) -> (AudioSpec, Vec<f32>) {
             return (spec, all);
         }
         all.extend(chunk);
+    }
+}
+
+/// What:
+/// open HE-AAC playback and the Android peak readers through the same source factory.
+/// Why:
+/// the v2 recording declares a mono core,
+/// yet both tracks output stereo.
+/// The fixtures contain 43 and 52 packets respectively,
+/// each with 2048 output frames.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const samples = decodeAll(path);
+/// source.seek(1);
+/// assert.equal(decodeRest(source).length, samples.length - rate * channels);
+/// ```
+#[test]
+fn shared_he_aac_profiles_seek_and_measure_on_android() {
+    // MP4 packet counts and rates were measured with the pinned container reader.
+    const FRAMES_PER_PACKET: usize = 2048;
+    for (name, rate, packets) in [
+        ("tone.he-aac.m4a", 44_100, 43),
+        ("ticks.he-aac-v2.m4a", 48_000, 52),
+    ] {
+        let path = fixture(name);
+        let (spec, all) = all_samples(name);
+        assert_eq!((spec.rate, spec.channels), (rate, 2));
+        let channels = usize::from(spec.channels);
+        let frames = packets * FRAMES_PER_PACKET;
+        assert_eq!(all.len(), frames * channels);
+        assert!((spec.duration_secs * f64::from(rate) - frames as f64).abs() < 1.0);
+        assert!(all.iter().all(|sample| return sample.is_finite()));
+        // The second half of both recordings contains a louder passage.
+        let mut source = open(&path).expect("HE-AAC seek source");
+        source.seek(1.0).expect("seek to one second");
+        let mut remaining = Vec::new();
+        loop {
+            let block = source.next_chunk().expect("seeked HE-AAC block");
+            if block.is_empty() {
+                break;
+            }
+            remaining.extend(block);
+        }
+        assert_eq!(remaining.len(), all.len() - rate as usize * channels);
+        // AAC-LC in decode_seek_tests.rs uses this same maximum sample error.
+        // With only the usual pre-roll the stereo tick missed it by more than a factor of ten.
+        let worst = remaining
+            .iter()
+            .zip(&all[rate as usize * channels..])
+            .map(|(actual, expected)| return (actual - expected).abs())
+            .fold(0.0_f32, f32::max);
+        assert!(worst <= 0.001, "{name} seek changed a sample by {worst}");
+        assert!(remaining.iter().any(|sample| return sample.abs() > 0.0));
+        // A backwards seek must reset the high-frequency and stereo filter history.
+        source.seek(0.0).expect("replay after EOF");
+        let start = source.next_chunk().expect("first HE-AAC block");
+        assert!(!start.is_empty());
+        assert_eq!(start, all[..start.len()]);
+        // Exercise both peak readers with original container inputs.
+        let full = crate::truepeak::resolve_full(open(&path).expect("HE-AAC full scan"))
+            .expect("full peak");
+        let current = crate::truepeak::resolve_current_with_probe_inputs(
+            open(&path).expect("HE-AAC playback scan"),
+            truepeak_core::TrackProvenance::unknown(),
+            None,
+        )
+        .expect("current peak");
+        assert!(full.measured_peak.is_finite() && full.measured_peak > 0.0);
+        assert!(current.measured_peak.is_finite() && current.measured_peak > 0.0);
     }
 }
 

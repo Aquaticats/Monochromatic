@@ -16,6 +16,8 @@
 //! expect(runRealShellWithoutAPrompt(shell, home)).toContain('@@TOOL:project');
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// What:
 /// The disposable checkout and the names of the real shells this test starts.
 /// Why:

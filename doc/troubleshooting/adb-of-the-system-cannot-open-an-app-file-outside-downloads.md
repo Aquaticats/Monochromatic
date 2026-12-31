@@ -14,8 +14,8 @@ adb: failed to open <file>.apk: Permission denied
 ```
 
 The file lay under `~/temp/agent`.
-Every other `adb` command works,
-so the phone and its authorization are not the cause.
+The device was authorized.
+The same denial also affected `adb push` from this folder.
 
 ## Root cause
 
@@ -36,8 +36,8 @@ owner @{HOME}/@{XDG_DESKTOP_DIR}/** rwlk,
 owner @{user_download_dirs}/** rwlk,
 ```
 
-There was no `/etc/apparmor.d/local/adb` that widens it.
-The audit log belongs to root and was not read.
+The initial installation test predated the local rule.
+The later transfer test confirmed the denial in the audit log.
 
 ## Verification
 
@@ -61,20 +61,31 @@ so neither restarts it for the other.
   The cost:
   this program runs without a profile.
 
-## Not tried
+## System ADB can read the agent scratch folder, verified 2026-12-31T07:19:16-05:00
 
-- Widening the profile,
-  which this repository prefers for a denial.
-  It needs root,
-  and nothing here needs it while the toolchain's `adb` is used:
+The owner asked "Make the system adb be able to too."
+Codex checked the denials,
+added the rule and verified the result on a Pixel 6.
+The owner has not reviewed this record.
 
-  ```text
-  # /etc/apparmor.d/local/adb
-  owner @{HOME}/temp/agent/** r,
-  ```
+With `/usr/bin/adb` from `android-tools` 37.0.1,
+`adb push` failed with `Permission denied` on a benchmark,
+its fixture folder and a 37-byte text file.
+In `/var/log/audit/audit.log`,
+events 582925,
+582926 and 583147 showed `apparmor="DENIED"`,
+`operation="open"`,
+`profile="adb"`,
+`denied_mask="r"` and matching owner and filesystem user IDs.
 
-- Putting the file into the download folder,
-  which the profile allows by its text.
+Line 37 of `/etc/apparmor.d/adb` includes the local override if present.
+The [profile change and rollback](cachyos-apparmor-enforcement-workload-tuning.md) cover only the scratch folder.
+With `adb (enforce)` still listed under `/sys/kernel/security/apparmor/profiles`,
+the system tool pushed the same text,
+the 1,878,664-byte benchmark and 11 FLAC fixtures totaling 3,914,079 bytes.
+Reading back the text,
+benchmark and `tone.flac` with `adb exec-out cat` gave a byte match with `cmp` for each.
+This checked local reads and device transfer without installing an app.
 
 ## What does not work
 

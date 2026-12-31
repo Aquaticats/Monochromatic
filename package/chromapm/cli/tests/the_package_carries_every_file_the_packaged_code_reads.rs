@@ -48,6 +48,8 @@
 //! expect(namesTheMissing(['Cargo.toml', 'src/lib.rs'], ['src/x.txt'])).toEqual(['src/x.txt']); // planted arm
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Imports the file-system module that reads a shipped source's text.
 use std::fs;
 /// Imports the borrowed and owned path types.

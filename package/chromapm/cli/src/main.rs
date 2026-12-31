@@ -2,6 +2,10 @@
 //! An adjacent launch record selects a tool.
 //! Every other invocation uses the package manager command grammar.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Parse native package commands.
 use chromapm::cli::run_cli;
 /// An installed launcher must preserve the invoked tool's original arguments.

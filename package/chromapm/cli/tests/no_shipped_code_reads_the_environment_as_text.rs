@@ -1,6 +1,8 @@
 //! Environment values can contain non-Unicode paths.
 //! Check all shipped sources for lossy reads.
 
+use monochromatic_empty_home as _;
+
 /// Read the package sources for the check.
 use std::fs;
 /// Imports the borrowed and owned path types;

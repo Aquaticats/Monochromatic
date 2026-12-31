@@ -161,6 +161,9 @@ await describe({
         expect(script,).toContain('-AllowStartIfOnBatteries',);
         expect(script,).toContain('-DontStopIfGoingOnBatteries',);
         expect(script,).toContain('-StartWhenAvailable',);
+        // Windows deletes the task by itself only when it has both: an end, and the wish to go after it.
+        expect(script,).toContain('$mvmTrigger.EndBoundary = ',);
+        expect(script,).toContain('-DeleteExpiredTaskAfter ',);
         expect(script,).toContain(`mvm-deadline-${MACHINE_ID}`,);
         expect(script,).toContain('-User \'SYSTEM\'',);
         const read = readDeadlineTaskSettingsScript({ machineId: MACHINE_ID, },);

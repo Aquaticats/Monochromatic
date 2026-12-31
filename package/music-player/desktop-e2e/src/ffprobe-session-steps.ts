@@ -1,155 +1,126 @@
 /**
- The start of the ffprobe session: starting its session and moving the keyboard and ring to the two tracks.
+ The isolated File details library and keyboard selection.
+ Start every selection at the nearer edge so any one check also works alone.
 
  @packageDocumentation
  */
 
-import { wait, } from '@monochromatic-dev/async-time-core/ts';
+import {
+  copyFile,
+  mkdir,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
 
 import {
   chordKeys,
   focusIs,
+  tapKey,
 } from './actions.ts';
-import {
-  type RunContext,
-  startContextSession,
-} from './context.ts';
-import {
-  expect,
-} from './errors.ts';
-import {
-  APP_EXIT_STATUS_ENV,
-  STAND_IN_PID_ENV,
-} from './ffprobe-stand-in.ts';
-import { WIDE_WINDOW, } from './layout.ts';
-import { pollUntilDeadline, } from './poll.ts';
+import type { RunContext, } from './context.ts';
 import { press, } from './press.ts';
 import type { Session, } from './session.ts';
-import {
-  SESSION_READY_MS,
-  STATE_POLL_MS,
-  STATE_TIMEOUT_MS,
-} from './timing.ts';
-import type { UiState, } from './ui-state.ts';
 
 /**
- Condition: the wide layout shows the player page with its first folder.
+ These names sort in the order the keyboard walks the list.
+ Each title is independent of the expected metadata.
+ */
+const TRACKS = [
+  '01 damaged.mka',
+  '02 ordinary.wav',
+  '03 archived.mka',
+  '04 enhanced.m4a',
+] as const;
 
- @param state - a state of the app
+/**
+ A file the test library contains.
+ */
+export type DetailsTrack = typeof TRACKS[number];
 
- @returns whether a folder is shown and the layout is unfolded
+/**
+ Creates genuine supported tracks and unreadable data under an accepted audio extension.
+
+ @param context - run with the desktop fixtures and disposable directory
+
+ @returns library folder to open in the app
 
  @example
  ```ts
- isUnfoldedWithFolder(state,);
+ const library = await buildDetailsLibrary(context,);
  ```
  */
-function isUnfoldedWithFolder(state: UiState,): boolean {
-  return (state.folder !== '') && state.unfolded;
-}
-
-/**
- Names the file in the ring.
-
- @param state - a state of the app
-
- @returns the title of the row under the ring
-
- @example
- ```ts
- ringTitleOf(state); // '01 refused'
- ```
- */
-function ringTitleOf(state: UiState,): string {
-  return state.ring_track_title;
-}
-
-/**
- Starts one session with the session's own bin directory holding the stand-in and the wrapper.
-
- @param context - the run's context
-
- @param label - names the session and its scratch configuration
-
- @param library - folder with the refused and ordinary tracks
-
- @param pidFile - file the stand-in writes its process id into
-
- @param statusFile - file the wrapper writes the app's exit code into
-
- @param wrapperPath - wrapper placed before the app binary
-
- @returns the running session with its app process looked up
-
- @throws CheckFailureError when the session never shows the player page or the app process is not found
-
- @example
- ```ts
- await using session = await startFfprobeSession({ context, label: 'ffprobe-quit', library, pidFile, statusFile, wrapperPath, },);
- ```
- */
-export async function startFfprobeSession(
-  {
-    context,
-    label,
+export async function buildDetailsLibrary(context: RunContext,): Promise<string> {
+  /**
+   A fresh folder avoids prior metadata and peak caches.
+   */
+  const library = join(
+    context.base,
+    'file-details-library',
+  );
+  /**
+   Valid files are shared with the Rust File details tests.
+   */
+  const fixtures = join(
+    context.config
+      .appDir,
+    'fixture',
+  );
+  /**
+   Bind destinations in the same order as the keyboard walk.
+   */
+  const [damaged, ordinary, archived, enhanced,] = TRACKS;
+  await mkdir(
     library,
-    pidFile,
-    statusFile,
-    wrapperPath,
-  }: {
-    readonly context: RunContext;
-    readonly label: string;
-    readonly library: string;
-    readonly pidFile: string;
-    readonly statusFile: string;
-    readonly wrapperPath: string;
-  },
-): Promise<Session> {
-  /**
-   The running session.
-   */
-  const session = await startContextSession({
-    context,
-    options: {
-      ...WIDE_WINDOW,
-      scheme: 'dark',
-      accent: '3B82F6',
-      library,
-      label,
-      extraEnv: {
-        [STAND_IN_PID_ENV]: pidFile,
-        [APP_EXIT_STATUS_ENV]: statusFile,
-      },
-      appPrefix: [wrapperPath,],
-    },
-  },);
-  await session.waitState({
-    predicate: isUnfoldedWithFolder,
-    what: `the unfolded player page with its first folder of ${label}`,
-    timeoutMs: SESSION_READY_MS,
-  },);
-  /**
-   Process id of the app, or empty when none was found.
-   */
-  const pid = await session.findAppPid();
-  expect({
-    condition: pid !== '',
-    message: `no process of the app was found for ${label}`,
-  },);
-  return session;
+    { recursive: true, },
+  );
+  await Promise.all([
+    writeFile(
+      join(
+        library,
+        damaged,
+      ),
+      'This file contains no audio header.',
+    ),
+    copyFile(
+      join(
+        fixtures,
+        'tone.wav',
+      ),
+      join(
+        library,
+        ordinary,
+      ),
+    ),
+    copyFile(
+      join(
+        fixtures,
+        'invented-matroska.mka',
+      ),
+      join(
+        library,
+        archived,
+      ),
+    ),
+    copyFile(
+      join(
+        fixtures,
+        'tone.he-aac.m4a',
+      ),
+      join(
+        library,
+        enhanced,
+      ),
+    ),
+  ],);
+  return library;
 }
 
 /**
  Puts the keyboard on the track list, unless it is there already.
 
- @param session - the running session
-
- @example
- ```ts
- await focusTrackList(session,);
- ```
+ @param session - running player
  */
-export async function focusTrackList(session: Session,): Promise<void> {
+async function focusTrackList(session: Session,): Promise<void> {
   if ((await session.last()).focus === 'track-list')
     return;
   await press({
@@ -164,52 +135,78 @@ export async function focusTrackList(session: Session,): Promise<void> {
 }
 
 /**
- Waits until the ring is on a row whose title contains a text.
+ Drops the extension to match how the list draws the title.
 
- @param session - the running session
+ @param track - fixture filename
 
- @param text - text the row title must contain
+ @returns name under the keyboard ring
+ */
+function titleOf(track: DetailsTrack,): string {
+  return track.slice(
+    0,
+    track.lastIndexOf('.',),
+  );
+}
 
- @param what - words for the timeout message
+/**
+ Walks from Home or End to the adjacent pair of rows.
+ A key that leaves the ring in place need not cause a new state line.
 
- @throws CheckFailureError when no row with that title gets the ring in time
+ @param session - running player
+
+ @param track - file whose details the caller wants
+
+ @throws CheckFailureError when the ring never reaches a title
 
  @example
  ```ts
- await waitForRingTitle({ session, text: 'refused', what: 'Home selecting the refused file', },);
+ await selectDetailsTrack({ session, track: '01 damaged.mka', },);
  ```
  */
-export async function waitForRingTitle(
+export async function selectDetailsTrack(
   {
     session,
-    text,
-    what,
+    track,
   }: {
     readonly session: Session;
-    readonly text: string;
-    readonly what: string;
+    readonly track: DetailsTrack;
   },
 ): Promise<void> {
+  await focusTrackList(session,);
   /**
-   Whether a row with that title got the ring in time.
+   The first and last rows are directly reachable.
+   Each inner row is one key away from its nearest edge.
    */
-  const there = await pollUntilDeadline({
-    timeoutMs: STATE_TIMEOUT_MS,
-    intervalMs: STATE_POLL_MS,
-    check: async function ringHasText(): Promise<boolean> {
-      /**
-       Latest state before the look.
-       */
-      const state = await session.last();
-      /**
-       Title of the row under the ring.
-       */
-      const title = ringTitleOf(state,);
-      return title.includes(text,);
+  const [first, second, , last,] = TRACKS;
+  /**
+   Which side of the list to start from.
+   */
+  const fromHome = (track === first) || (track === second);
+  /**
+   The anchor row of this keyboard walk.
+   */
+  const edge = fromHome ? first : last;
+  if (!(await session.last()).ring_track_title
+    .includes(titleOf(edge,),)) {
+    await press({
+      session,
+      act: tapKey(fromHome ? 'home' : 'end',),
+      until: function ringOnEdge(state,): boolean {
+        return state.ring_track_title
+          .includes(titleOf(edge,),);
+      },
+      what: `the ring on ${edge}`,
+    },);
+  }
+  if (track === edge)
+    return;
+  await press({
+    session,
+    act: tapKey(fromHome ? 'down' : 'up',),
+    until: function ringOnTrack(state,): boolean {
+      return state.ring_track_title
+        .includes(titleOf(track,),);
     },
-  },);
-  expect({
-    condition: there,
-    message: `${what}: the ring is on "${ringTitleOf(await session.last(),)}", not a row titled like "${text}"`,
+    what: `the ring on ${track}`,
   },);
 }
