@@ -385,7 +385,33 @@ pub(crate) fn prune_toolchain_report(
     }
     let mut names: NamedByTheLocks = named_by_known_locks(&locks)?;
     let held_versions: Vec<PathBuf> = super::super::installed_folders::held_version_paths(scope);
-    names.hold_paths(&held_versions);
+    for held in &held_versions {
+        names.held_paths.insert(held.clone());
+        let Ok(relative) = held.strip_prefix(&scope.toolchain_root) else {
+            continue;
+        };
+        let parts: Vec<String> = relative
+            .components()
+            .filter_map(|part| match part {
+                std::path::Component::Normal(name) => return name.to_str().map(str::to_string),
+                _ => return None,
+            })
+            .collect();
+        if parts.len() == 3 && parts[0] == "cargo" {
+            names
+                .crates
+                .entry(parts[1].clone())
+                .or_default()
+                .insert(parts[2].clone());
+        } else if parts.len() == 2 {
+            names
+                .copies
+                .entry(parts[0].clone())
+                .or_default()
+                .versions
+                .insert(parts[1].clone());
+        }
+    }
     for held in &held_versions {
         if held.is_dir() {
             crate::notices::say(&super::super::installed_folders::first_run_hold_line(

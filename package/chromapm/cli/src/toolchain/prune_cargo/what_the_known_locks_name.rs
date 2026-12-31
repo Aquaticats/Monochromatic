@@ -364,9 +364,6 @@ impl NamedByTheLocks {
         &self,
         about: &TheVersionADeletionWouldTake,
     ) -> bool {
-        if self.held_paths.contains(&about.path) {
-            return true;
-        }
         // What: the version's own text, borrowed once for the four questions below.
         // Why: each map answers with the versions it holds, and the question is whether this one is there.
         //

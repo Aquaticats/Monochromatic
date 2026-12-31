@@ -2060,7 +2060,7 @@ fn a_recorded_folder_whose_lock_is_away_keeps_the_version_its_entry_names() {
         "git -C",
         &format!(
             "worktree {}\nHEAD a\n\nworktree {}\nHEAD b\n\n",
-            root.display(),
+            rig.scope.root.display(),
             other.display()
         ),
         0,

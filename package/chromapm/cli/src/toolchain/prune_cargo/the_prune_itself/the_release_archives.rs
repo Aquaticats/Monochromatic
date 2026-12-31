@@ -118,6 +118,9 @@ pub(super) fn prune_archives(
             tool_install_dir(&scope.toolchain_root, &id, &version),
             removed,
         )?;
+        if named_by_all_locks.held_paths.contains(&directory) {
+            continue;
+        }
         // What: whether a running process holds this version.
         // Why: the files a running program reads are unlinked under it by a removal,
         // so a version a process holds is no version this pass deletes, and the next pass judges it again.

@@ -159,6 +159,12 @@ const LISTED: &[ListedSite] = &[
         how_many: 1,
         why: "an unreadable folder record entry is rewritten by an install in the folder whose record it is,\n              which is where the person runs the unqualified command",
     },
+    ListedSite {
+        file: "toolchain/installed_folders/the_first_run_hold.rs",
+        command: "chromapm store prune --yes",
+        how_many: 1,
+        why: "the hold applies to every scope, so a person releases it with the store prune of the scope they ran",
+    },
     // What: the two commands the round that built the cleanup pass's units prints, and the reason each spelling is
     //  the right one for the run that prints it.
     // Why: each is a note about this tool's own command, and each is printed where that spelling works:

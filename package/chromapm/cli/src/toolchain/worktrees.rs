@@ -108,6 +108,18 @@ pub struct UnreadableLock {
     pub remedy: String,
 }
 
+/// Whether two paths name one place,
+/// directly or after links resolve.
+fn same_path(
+    left: &std::path::Path,
+    right: &std::path::Path,
+) -> bool {
+    if left == right {
+        return true;
+    }
+    return fs::canonicalize(left).ok() == fs::canonicalize(right).ok();
+}
+
 /// The methods of `UnreadableLock`.
 impl UnreadableLock {
     /// What:
@@ -236,8 +248,20 @@ pub fn known_locks(
         })
         .unwrap_or_else(|_| return scope.lock_file.clone());
     seen.insert(own_physical);
+    let own_folder: PathBuf =
+        fs::canonicalize(&scope.root).unwrap_or_else(|_| return scope.root.clone());
     for entry in evidence.existing {
         let lock: PathBuf = entry.folder.join(LOCK_FILE_NAME);
+        let same_as_own: bool = fs::canonicalize(&entry.folder)
+            .unwrap_or_else(|_| return entry.folder.clone())
+            == own_folder;
+        let machine_wide: bool = scope
+            .other_scope_lock
+            .as_ref()
+            .is_some_and(|other| return same_path(&lock, other));
+        if same_as_own || machine_wide {
+            continue;
+        }
         if lock.symlink_metadata().is_err() {
             if !entry.tools.is_empty() {
                 recorded.push(RecordedLock {
@@ -267,6 +291,16 @@ pub fn known_locks(
     }
     for entry in evidence.kept {
         let lock: PathBuf = entry.folder.join(LOCK_FILE_NAME);
+        let same_as_own: bool = fs::canonicalize(&entry.folder)
+            .unwrap_or_else(|_| return entry.folder.clone())
+            == own_folder;
+        let machine_wide: bool = scope
+            .other_scope_lock
+            .as_ref()
+            .is_some_and(|other| return same_path(&lock, other));
+        if same_as_own || machine_wide {
+            continue;
+        }
         if !entry.tools.is_empty() {
             recorded.push(RecordedLock {
                 file: lock,
