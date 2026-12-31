@@ -2332,10 +2332,28 @@ jobs:
       ANDROID_APP_RUST_INPUTS: |-
         .cargo/config.toml
         clippy.toml
+        package/audio-decode/core-rust/**
         package/audio-file-facts/core-rust/**
         package/file-read-ahead/core-rust/**
         package/music-player/android-app/BUILD
         package/music-player/android-app/rust/**
+        package/music-player/desktop-app/fixture/invented-flac-768khz.flac
+        package/music-player/desktop-app/fixture/invented-ima-adpcm-3bits.wav
+        package/music-player/desktop-app/fixture/integer-depth.wav
+        package/music-player/desktop-app/fixture/loud-32-bit-mid-side.flac
+        package/music-player/desktop-app/fixture/nosound.opus
+        package/music-player/desktop-app/fixture/offset.opus
+        package/music-player/desktop-app/fixture/seek.aac.m4a
+        package/music-player/desktop-app/fixture/seek.flac
+        package/music-player/desktop-app/fixture/seek.opus
+        package/music-player/desktop-app/fixture/seek.wav
+        package/music-player/desktop-app/fixture/ticks.he-aac-v2.m4a
+        package/music-player/desktop-app/fixture/tone-short-2.5.opus
+        package/music-player/desktop-app/fixture/tone.flac
+        package/music-player/desktop-app/fixture/tone.he-aac.m4a
+        package/music-player/desktop-app/fixture/tone-cover.flac
+        package/music-player/desktop-app/fixture/tone.opus
+        package/music-player/desktop-app/fixture/tone.wav
         package/music-player/desktop-app/src/scale_library_tests.rs
         package/music-player/paired-text/**
         package/music-player/search-core/**

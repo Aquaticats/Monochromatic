@@ -662,6 +662,7 @@ console.log('keytool ran');
               'release/own.d',
               'release/incremental/unit/file',
               'aarch64-linux-android/release/deps/libsearch_core-1.rlib',
+              'aarch64-linux-android/release/deps/libmonochromatic_audio_decode-4.rlib',
               'aarch64-linux-android/release/build/sound-output-recovery-2/out',
               'x86_64-linux-android/release/.fingerprint/paired_text-3/lib',
             ];

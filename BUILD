@@ -3478,6 +3478,7 @@ files(
 files(
     name="workspace_sources_package_music-player_desktop-app",
     sources=[
+        "package/audio-decode/core-rust/**",
         "package/common-folder/core-rust/**",
         "package/disk-stored-names/core-rust/**",
         "package/debounced-folder-watch/core-rust/**",
@@ -6601,6 +6602,9 @@ files(
         "package/**/*.e2e.test.ts",
         "package/async-prompt/cli/BUILD",
         "package/async-prompt/cli/src/lib.rs",
+        "package/audio-decode/core-rust/Cargo.lock",
+        "package/audio-decode/core-rust/Cargo.toml",
+        "package/audio-decode/core-rust/src/*",
         "package/audio-file-facts/core-rust/Cargo.lock",
         "package/audio-file-facts/core-rust/Cargo.toml",
         "package/audio-file-facts/core-rust/src/*",

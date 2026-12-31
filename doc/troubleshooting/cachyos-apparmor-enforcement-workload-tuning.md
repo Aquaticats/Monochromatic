@@ -7622,3 +7622,23 @@ owner @{PROC}/@{pid}/fdinfo/{,*} r,
 
 Diagnosis:
 [the record of the failing `gh`](apparmor-git-profile-denies-fdinfo-so-gh-fails-in-a-zfs-worktree.md).
+
+## System ADB may read the account's agent scratch folder, loaded 2026-12-31T07:19:16-05:00
+
+The owner asked "Make the system adb be able to too."
+Codex confirmed the [denial and transfers](adb-of-the-system-cannot-open-an-app-file-outside-downloads.md).
+The owner has not reviewed this record.
+
+```text
+# /etc/apparmor.d/local/adb
+# Read audio benchmark binaries and APKs from the user-owned agent scratch area.
+owner @{HOME}/temp/agent/{,**} r,
+```
+
+- The rule adds read access to same-owner files and directories under `~/temp/agent`.
+  It adds no write access.
+- Codex loaded the profile with
+  `sudo apparmor_parser --replace --skip-read-cache --write-cache /etc/apparmor.d/adb`.
+  The profile stayed in enforce mode and the system `adb` read and transferred the benchmark.
+- To undo this change,
+  remove only this rule and its comment from the local override and repeat the reload command.
