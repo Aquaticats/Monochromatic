@@ -30,6 +30,7 @@ use super::format::{
 /// Shared conversion includes the vectorized signed sixteen-bit loop.
 use crate::pcm::{
     alaw,
+    float64_little,
     floats,
     integers,
     mulaw,
@@ -65,7 +66,7 @@ pub(super) fn decode(
         Encoding::Signed64 => signed64(bytes, full_mask),
         Encoding::Float32 => return floats(bytes, f32::from_le_bytes),
         Encoding::Float64 => {
-            return floats(bytes, crate::pcm::float64_little);
+            return floats(bytes, float64_little);
         }
     };
     return Ok(decoded);

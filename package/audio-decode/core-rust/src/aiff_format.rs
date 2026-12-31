@@ -774,7 +774,7 @@ impl Format {
             Encoding::Unsigned8 => pcm::integers(bytes, mask, pcm::unsigned8),
             // Floats can fail the finite check, so return their result directly.
             Encoding::Float32 => return pcm::floats(bytes, f32::from_be_bytes),
-            // Double precision narrows to the player's single precision inside `float64_big`.
+            // Double precision narrows to the player's single precision inside `pcm::float64_big`.
             Encoding::Float64 => {
                 return pcm::floats(bytes, pcm::float64_big);
             }
