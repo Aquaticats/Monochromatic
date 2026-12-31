@@ -16,6 +16,7 @@ import {
   chainsOfBuild,
   type ClientBuild,
 } from './client-build-fixture.ts';
+import { runIpRuleCommand, } from './policy-rules-fixture.ts';
 
 /**
  The first position of a chain, which `-I` and `-R` count from and a rule list indexes from zero.
@@ -233,112 +234,19 @@ export function fakeFirewall({
       load,
     },);
     if (words[0] === '/usr/sbin/ip') {
-      if (!words.includes('rule',)) {
-        return answer({
-          ok: true,
-          text: state.routes,
-        },);
-      }
       /**
-       The action after `rule`, which decides what `ip` would change or print.
+       What the stand-in answers for an `ip -6 rule` command, when it is one.
        */
-      const action = words[words.indexOf('rule',) + 1] ?? '';
-      if (action === 'show') {
-        return answer({
-          ok: true,
-          text: state.rules.length === 0 ? '' : `${state.rules.join('\n',)}\n`,
-        },);
-      }
-      if (action === 'add') {
-        /**
-         The words after `add`, with `protocol` shown as `proto` the way `ip rule show` prints it.
-         */
-        const rest = words.slice(words.indexOf('add',) + 1,)
-          .map(function shown(word,) {
-            return word === 'protocol' ? 'proto' : word;
-          },);
-        /**
-         The preference of every rule already listed, for the default insert position.
-         */
-        const existing = state.rules.map(function priorityOf(one,) {
-          return Number(one.split(':',)[0] ?? '');
-        },)
-          .filter(function positive(one,) {
-            return one > 0;
-          },);
-        /**
-         The rule's preference: the explicit one, or one less than the lowest positive one,
-         which is where the real `ip -6 rule add` placed rules in the control container.
-         */
-        const priority = rest[0] === 'pref'
-          ? Number(rest[1],)
-          : Math.min(32766, ...existing) - 1;
-        /**
-         The rule's words.
-         */
-        const text = (rest[0] === 'pref' ? rest.slice(2,) : rest).join(' ',);
-        state.rules.push(`${String(priority,)}\t${text}`,);
-        state.rules.sort(function byPriority(
-          left,
-          right,
-        ) {
-          return Number(left.split(':',)[0]) - Number(right.split(':',)[0]);
-        },);
-        return answer({
-          ok: true,
-          text: '',
-        },);
-      }
-      if (action === 'del') {
-        /**
-         The words after `del`.
-         */
-        const rest = words.slice(words.indexOf('del',) + 1,);
-        /**
-         Where `pref` stands in those words.
-         */
-        const prefAt = rest.indexOf('pref',);
-        if (prefAt === (-1)) return answer({
-          ok: false,
-          text: 'a preference is needed',
-        },);
-        /**
-         The preference and rule text the delete selects.
-         */
-        const priority = Number(rest[prefAt + 1],);
-        const text = [...rest.slice(
-          0,
-          prefAt,
-        ), ...rest.slice(prefAt + 2,),]
-          .map(function shown(word,) {
-            return word === 'protocol' ? 'proto' : word;
-          },)
-          .join(' ',);
-        /**
-         Where that rule stands.
-         */
-        const index = state.rules.findIndex(function match(one,) {
-          return (Number(one.split(':',)[0]) === priority)
-            && (one.slice(one.indexOf(':',) + 1,)
-              .trim()
-              === text);
-        },);
-        if (index === (-1)) return answer({
-          ok: false,
-          text: 'RTNETLINK answers: No such file or directory',
-        },);
-        state.rules.splice(
-          index,
-          1,
-        );
-        return answer({
-          ok: true,
-          text: '',
-        },);
-      }
+      const rulesAnswer = runIpRuleCommand(
+        {
+          words,
+          state,
+        },
+      );
+      if (rulesAnswer.found) return rulesAnswer.value;
       return answer({
-        ok: false,
-        text: `the fake firewall does not answer ip rule ${action}`,
+        ok: true,
+        text: state.routes,
       },);
     }
     /**

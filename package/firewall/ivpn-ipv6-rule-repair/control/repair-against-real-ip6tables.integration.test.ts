@@ -15,6 +15,7 @@
 // builds that container, and no `pants --no-pantsd run //:test` finds this file.
 
 import { spawn, } from 'node:child_process';
+import { existsSync, } from 'node:fs';
 import { mkdir, readdir, readFile, writeFile, } from 'node:fs/promises';
 
 import {
@@ -982,7 +983,7 @@ const MOUNT = '/usr/bin/mount';
 const PYTHON = '/usr/sbin/python3';
 const HOUSE6 = '2001:db8:1::3';
 const OUTSIDE6 = '2001:db8:2::3';
-const HOUSE_PORT = 8080;
+const HOUSE_PORT = 8_080;
 const ROUTE_TABLE_ROW = '17      ivpn-exclude-tbl\n';
 
 /**
@@ -996,7 +997,7 @@ const TARGET_SERVER = [
   's.listen()',
   'while True:',
   '    c, _ = s.accept()',
-  '    c.sendall(b"ok\\n")',
+  '    c.sendall(bytes([111, 107, 10]))',
   '    c.close()',
 ].join('\n',);
 
@@ -1054,6 +1055,18 @@ function startProgram(words: readonly string[],) {
   return spawn(program, rest, {
     stdio: 'ignore',
   },);
+}
+
+/**
+ The process number of a child this control started, once it has one.
+
+ @param child - the child
+
+ @returns its process number
+ */
+function pidOf(child: ReturnType<typeof startProgram>,): number {
+  if (child.pid === undefined) throw new Error('a started program has no process number',);
+  return child.pid;
 }
 
 /**
@@ -1205,9 +1218,12 @@ async function listInterfaces({ names, }: Readonly<{ names: readonly string[] }>
     'tmpfs',
     '/sys/class/net',
   ],);
-  for (const name of names) {
-    await mkdir(`/sys/class/net/${name}`, { recursive: true, },);
-  }
+  await inOrder({
+    items: names,
+    act: async function make(name,) {
+      await mkdir(`/sys/class/net/${name}`, { recursive: true, },);
+    },
+  },);
 }
 
 /**
@@ -1219,6 +1235,7 @@ async function setUpRoutingTopology(): Promise<Readonly<{
   router: ReturnType<typeof startProgram>;
   target: ReturnType<typeof startProgram>;
   server: ReturnType<typeof startProgram>;
+  [Symbol.asyncDispose]: () => Promise<void>;
 }>> {
   const router = startProgram([
     UNSHARE,
@@ -1237,10 +1254,7 @@ async function setUpRoutingTopology(): Promise<Readonly<{
   await delay({ milliseconds: 300, },);
   await mkdir('/etc/iproute2', { recursive: true, },);
   const tables = '/etc/iproute2/rt_tables';
-  const existing = await readFile(tables, 'utf8',)
-    .catch(function absent() {
-      return '';
-    },);
+  const existing = existsSync(tables) ? await readFile(tables, 'utf8',) : '';
   if (!existing.includes('ivpn-exclude-tbl',)) {
     await writeFile(
       tables,
@@ -1264,7 +1278,7 @@ async function setUpRoutingTopology(): Promise<Readonly<{
     'set',
     'lan-c',
     'netns',
-    String(router.pid,),
+    String(pidOf(router,),),
   ],);
   await runChecked([
     IP,
@@ -1283,7 +1297,7 @@ async function setUpRoutingTopology(): Promise<Readonly<{
     'set',
     't0',
     'netns',
-    String(target.pid,),
+    String(pidOf(target,),),
   ],);
   await runChecked([
     IP,
@@ -1291,7 +1305,7 @@ async function setUpRoutingTopology(): Promise<Readonly<{
     'set',
     'lan-t',
     'netns',
-    String(router.pid,),
+    String(pidOf(router,),),
   ],);
   await runChecked([
     IP,
@@ -1319,14 +1333,14 @@ async function setUpRoutingTopology(): Promise<Readonly<{
     'nodad',
   ],);
   await mkdir('/sys/class/net/c0', { recursive: true, },);
-  await inNamespace(router.pid, [
+  await inNamespace(pidOf(router,), [
     IP,
     'link',
     'set',
     'lo',
     'up',
   ],);
-  await inNamespace(router.pid, [
+  await inNamespace(pidOf(router,), [
     IP,
     'link',
     'add',
@@ -1334,31 +1348,34 @@ async function setUpRoutingTopology(): Promise<Readonly<{
     'type',
     'bridge',
   ],);
-  for (const device of ['lan-c', 'lan-t',]) {
-    await inNamespace(router.pid, [
-      IP,
-      'link',
-      'set',
-      device,
-      'master',
-      'br0',
-    ],);
-    await inNamespace(router.pid, [
-      IP,
-      'link',
-      'set',
-      device,
-      'up',
-    ],);
-  }
-  await inNamespace(router.pid, [
+  await inOrder({
+    items: ['lan-c', 'lan-t',],
+    act: async function setUpPort(device,) {
+      await inNamespace(pidOf(router,), [
+        IP,
+        'link',
+        'set',
+        device,
+        'master',
+        'br0',
+      ],);
+      await inNamespace(pidOf(router,), [
+        IP,
+        'link',
+        'set',
+        device,
+        'up',
+      ],);
+    },
+  },);
+  await inNamespace(pidOf(router,), [
     IP,
     'link',
     'set',
     'br0',
     'up',
   ],);
-  await inNamespace(router.pid, [
+  await inNamespace(pidOf(router,), [
     IP,
     'addr',
     'add',
@@ -1366,7 +1383,7 @@ async function setUpRoutingTopology(): Promise<Readonly<{
     'dev',
     'br0',
   ],);
-  await inNamespace(router.pid, [
+  await inNamespace(pidOf(router,), [
     IP,
     '-6',
     'addr',
@@ -1376,21 +1393,21 @@ async function setUpRoutingTopology(): Promise<Readonly<{
     'br0',
     'nodad',
   ],);
-  await inNamespace(target.pid, [
+  await inNamespace(pidOf(target,), [
     IP,
     'link',
     'set',
     'lo',
     'up',
   ],);
-  await inNamespace(target.pid, [
+  await inNamespace(pidOf(target,), [
     IP,
     'link',
     'set',
     't0',
     'up',
   ],);
-  await inNamespace(target.pid, [
+  await inNamespace(pidOf(target,), [
     IP,
     'addr',
     'add',
@@ -1398,7 +1415,7 @@ async function setUpRoutingTopology(): Promise<Readonly<{
     'dev',
     't0',
   ],);
-  await inNamespace(target.pid, [
+  await inNamespace(pidOf(target,), [
     IP,
     '-6',
     'addr',
@@ -1410,7 +1427,7 @@ async function setUpRoutingTopology(): Promise<Readonly<{
   ],);
   const server = startProgram([
     NSENTER,
-    `--net=/proc/${String(target.pid,)}/ns/net`,
+    `--net=/proc/${String(pidOf(target,),)}/ns/net`,
     PYTHON,
     '-c',
     TARGET_SERVER,
@@ -1450,6 +1467,11 @@ async function setUpRoutingTopology(): Promise<Readonly<{
     router,
     target,
     server,
+    async [Symbol.asyncDispose]() {
+      await stopProgram(server,);
+      await stopProgram(router,);
+      await stopProgram(target,);
+    },
   };
 }
 
@@ -1457,108 +1479,92 @@ async function setUpRoutingTopology(): Promise<Readonly<{
  Runs the controls about the IPv6 main-table suppression rule against the real `ip` program.
  */
 async function theIpv6RoutingRule(): Promise<void> {
-  const topology = await setUpRoutingTopology();
-  try {
-    const beforePass = await markedConnect(HOUSE6,);
-    report({
-      name: 'RED: a marked IPv6 connection to the house times out while IVPN\'s mark rule has no main-table suppression rule in front',
-      held: beforePass.includes('failed:TimeoutError',),
-      detail: `before pass: ${beforePass.trim()}`,
-    },);
+  await using topology = await setUpRoutingTopology();
+  const beforePass = await markedConnect(HOUSE6,);
+  report({
+    name: 'RED: a marked IPv6 connection to the house times out while IVPN\'s mark rule has no main-table suppression rule in front',
+    held: beforePass.includes('failed:TimeoutError',),
+    detail: `before pass: ${beforePass.trim()}`,
+  },);
 
-    const repaired = await repair();
-    const afterRules = await policyLines();
-    report({
-      name: 'GREEN: the pass puts this package\'s main-table suppression rule in front of IVPN\'s mark rule and the kernel took it',
-      held: ourRuleStandsInFront(afterRules,)
-        && (atLevel({
-          lines: repaired,
-          level: 'info',
-        },).length === 1),
-      detail: `rules: ${afterRules.join(' | ')}; lines: ${repaired.join(' | ')}`,
-    },);
-    const afterPass = await markedConnect(HOUSE6,);
-    report({
-      name: 'GREEN: a marked IPv6 connection to the house answers after the pass',
-      held: afterPass.includes('connected:ok',),
-      detail: `after pass: ${afterPass.trim()}`,
-    },);
-    const outside = await runChecked([
-      IP,
-      '-6',
-      'route',
-      'get',
-      OUTSIDE6,
-      'mark',
-      '0xca6c',
-    ],);
-    report({
-      name: 'GREEN: a marked IPv6 lookup for an address outside the house still uses IVPN\'s table',
-      held: outside.includes('table ivpn-exclude-tbl',)
-        && ourRuleStandsInFront(afterRules,),
-      detail: `outside route: ${outside.trim()}`,
-    },);
+  const repaired = await repair();
+  const afterRules = await policyLines();
+  report({
+    name: 'GREEN: the pass puts this package\'s main-table suppression rule in front of IVPN\'s mark rule and the kernel took it',
+    held: ourRuleStandsInFront(afterRules,)
+      && (atLevel({
+        lines: repaired,
+        level: 'info',
+      },).length === 1),
+    detail: `rules: ${afterRules.join(' | ')}; lines: ${repaired.join(' | ')}`,
+  },);
+  const afterPass = await markedConnect(HOUSE6,);
+  report({
+    name: 'GREEN: a marked IPv6 connection to the house answers after the pass',
+    held: afterPass.includes('connected:ok',),
+    detail: `after pass: ${afterPass.trim()}`,
+  },);
+  const outside = await runChecked([
+    IP,
+    '-6',
+    'route',
+    'get',
+    OUTSIDE6,
+    'mark',
+    '0xca6c',
+  ],);
+  report({
+    name: 'GREEN: a marked IPv6 lookup for an address outside the house still uses IVPN\'s table',
+    held: outside.includes('table ivpn-exclude-tbl',)
+      && ourRuleStandsInFront(afterRules,),
+    detail: `outside route: ${outside.trim()}`,
+  },);
 
-    await runToEnd([
-      IP,
-      '-6',
-      'rule',
-      'del',
-      'fwmark',
-      '0xca6c',
-      'table',
-      'ivpn-exclude-tbl',
-    ],);
-    await runToEnd([
-      IP,
-      '-6',
-      'rule',
-      'add',
-      'fwmark',
-      '0xca6c',
-      'table',
-      'ivpn-exclude-tbl',
-    ],);
-    const reconnected = await policyLines();
-    const ours = reconnected.find(isOurSuppression,);
-    const mark = reconnected.find(isIvpnMarkRule,);
-    const markAhead = (ours !== undefined) && (mark !== undefined)
-      && (priorityOf(mark,) < priorityOf(ours,));
-    const houseDown = await markedConnect(HOUSE6,);
-    report({
-      name: 'RED: after IVPN rebuilds its mark rule in front of the suppression rule, the marked connection to the house times out again',
-      held: markAhead && houseDown.includes('failed:TimeoutError',),
-      detail: `rules: ${reconnected.join(' | ')}; connect: ${houseDown.trim()}`,
-    },);
+  await runToEnd([
+    IP,
+    '-6',
+    'rule',
+    'del',
+    'fwmark',
+    '0xca6c',
+    'table',
+    'ivpn-exclude-tbl',
+  ],);
+  await runToEnd([
+    IP,
+    '-6',
+    'rule',
+    'add',
+    'fwmark',
+    '0xca6c',
+    'table',
+    'ivpn-exclude-tbl',
+  ],);
+  const reconnected = await policyLines();
+  const ours = reconnected.find(isOurSuppression,);
+  const mark = reconnected.find(isIvpnMarkRule,);
+  const markAhead = (ours !== undefined) && (mark !== undefined)
+    && (priorityOf(mark,) < priorityOf(ours,));
+  const houseDown = await markedConnect(HOUSE6,);
+  report({
+    name: 'RED: after IVPN rebuilds its mark rule in front of the suppression rule, the marked connection to the house times out again',
+    held: markAhead && houseDown.includes('failed:TimeoutError',),
+    detail: `rules: ${reconnected.join(' | ')}; connect: ${houseDown.trim()}`,
+  },);
 
-    await repair();
-    const restored = await policyLines();
-    const houseRestored = await markedConnect(HOUSE6,);
-    report({
-      name: 'GREEN: the next pass puts this package\'s suppression rule back in front and the marked connection answers',
-      held: ourRuleStandsInFront(restored,)
-        && houseRestored.includes('connected:ok',),
-      detail: `rules: ${restored.join(' | ')}; connect: ${houseRestored.trim()}`,
-    },);
+  await repair();
+  const restored = await policyLines();
+  const houseRestored = await markedConnect(HOUSE6,);
+  report({
+    name: 'GREEN: the next pass puts this package\'s suppression rule back in front and the marked connection answers',
+    held: ourRuleStandsInFront(restored,)
+      && houseRestored.includes('connected:ok',),
+    detail: `rules: ${restored.join(' | ')}; connect: ${houseRestored.trim()}`,
+  },);
 
-    const current = await policyLines();
-    if (!current.some(isOurSuppression,)) {
-      await runChecked([
-        IP,
-        '-6',
-        'rule',
-        'add',
-        'from',
-        'all',
-        'lookup',
-        'main',
-        'suppress_prefixlength',
-        '0',
-        'protocol',
-        '202',
-      ],);
-    }
-    await runToEnd([
+  const current = await policyLines();
+  if (!current.some(isOurSuppression,)) {
+    await runChecked([
       IP,
       '-6',
       'rule',
@@ -1569,23 +1575,32 @@ async function theIpv6RoutingRule(): Promise<void> {
       'main',
       'suppress_prefixlength',
       '0',
+      'protocol',
+      '202',
     ],);
-    await resetChains();
-    await repair();
-    const offRules = await policyLines();
-    report({
-      name: 'GREEN: switching the split tunnel off takes back this package\'s suppression rule and leaves another writer\'s rule and IVPN\'s mark rule',
-      held: (!offRules.some(isOurSuppression,))
-        && offRules.some(isForeignSuppression,)
-        && offRules.some(isIvpnMarkRule,),
-      detail: `rules after split tunnel off: ${offRules.join(' | ')}`,
-    },);
   }
-  finally {
-    await stopProgram(topology.server,);
-    await stopProgram(topology.router,);
-    await stopProgram(topology.target,);
-  }
+  await runToEnd([
+    IP,
+    '-6',
+    'rule',
+    'add',
+    'from',
+    'all',
+    'lookup',
+    'main',
+    'suppress_prefixlength',
+    '0',
+  ],);
+  await resetChains();
+  await repair();
+  const offRules = await policyLines();
+  report({
+    name: 'GREEN: switching the split tunnel off takes back this package\'s suppression rule and leaves another writer\'s rule and IVPN\'s mark rule',
+    held: (!offRules.some(isOurSuppression,))
+      && offRules.some(isForeignSuppression,)
+      && offRules.some(isIvpnMarkRule,),
+    detail: `rules after split tunnel off: ${offRules.join(' | ')}`,
+  },);
 }
 
 /**

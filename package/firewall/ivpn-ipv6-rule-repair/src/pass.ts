@@ -34,10 +34,13 @@ import {
   PASS_DEADLINE_MILLISECONDS,
   MILLISECONDS_PER_SECOND,
 } from './limit.ts';
+import * as policyRules from './policy-rules.ts';
 import {
   type Edit,
   nextStep,
+  policyStep,
   type Planned,
+  type Step,
 } from './step.ts';
 
 /**
@@ -323,17 +326,21 @@ export async function runRound({
    */
   const snapshot: Snapshot = await readSnapshot({ machine, },);
   /**
-   What IVPN's chains say about themselves.
+   What the IPv6 policy rule list says, or the refusal that ends the pass.
    */
-  const assessment: Assessment = assess({ snapshot, },);
-  if (assessment.kind === 'absent') {
+  const policy = policyRules.assessPolicyRules({ lines: snapshot.rules, },);
+  if ((typeof policy) === 'string') {
     writeLine({
       machine,
-      level: LEVEL_DEBUG,
-      text: `nothing to do: ip6tables holds none of IVPN's six chains, so the client's split tunnel is not on.`,
+      level: LEVEL_WARN,
+      text: policy,
     },);
     return EXIT_OK;
   }
+  /**
+   What IVPN's chains say about themselves.
+   */
+  const assessment: Assessment = assess({ snapshot, },);
   if (assessment.kind === 'refused') {
     writeLine({
       machine,
@@ -343,13 +350,30 @@ export async function runRound({
     return EXIT_OK;
   }
   /**
-   The one step this round takes.
+   The chain step, or the sentence that says there are no chains to repair.
    */
-  const step = nextStep({
-    state: assessment.state,
-    snapshot,
-    addedBlocks: carried.addedBlocks,
+  const chainStep: Step = assessment.kind === 'known'
+    ? nextStep({
+      state: assessment.state,
+      snapshot,
+      addedBlocks: carried.addedBlocks,
+    },)
+    : {
+      kind: 'done',
+      quiet: true,
+      line: `nothing to do: ip6tables holds none of IVPN's six chains, so the client's split tunnel is not on.`,
+    };
+  /**
+   The policy rule step this round would take.
+   */
+  const policyStepAt = policyStep({
+    ...policy,
+    splitTunnelOn: assessment.kind === 'known',
   },);
+  /**
+   The step this round takes: the chain edit first, or the policy rule step when the chains need none.
+   */
+  const step = chainStep.kind === 'edit' ? chainStep : policyStepAt.kind === 'edit' ? policyStepAt : chainStep;
   if (step.kind === 'done') {
     writeLine({
       machine,

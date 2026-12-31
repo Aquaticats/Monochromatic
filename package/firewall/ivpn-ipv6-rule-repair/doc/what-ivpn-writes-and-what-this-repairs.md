@@ -277,13 +277,36 @@ It cannot know:
 - which release of the script is installed beyond the shapes it writes:
   a chain that matches no shape this document names is refused,
  not guessed at;
-- anything about routes,
-  policy rules or the cgroup:
-  this program changes no route and no policy rule,
+- anything about routes or the cgroup:
+  this program changes no route,
  and it never writes a file of IVPN's.
 
-The missing IPv6 `fwmark 0xca6c` policy rule the session also found is out of this repair's reach on purpose:
-marked IPv6 packets then reach the main table's default,
-which was the same route as the split-tunnel table's on that machine,
-so the rule's absence changed no path.
-The owner's answer covers rules of the two IPv6 chains and neither routes nor policy rules.
+## The IPv6 policy rule this package keeps
+
+On 2026-12-31 the owner answered issue 7379 with "Yes,
+build and install":
+the timer's pass keeps the one IPv6 routing rule in place that lets programs outside the VPN reach the networks of the house directly.
+The cause and the reproduction are in
+[`doc/troubleshooting/ivpn-3-17-inverse-split-tunnel-sends-ipv6-of-the-local-network-to-the-router.md`](../../../../doc/troubleshooting/ivpn-3-17-inverse-split-tunnel-sends-ipv6-of-the-local-network-to-the-router.md).
+
+With IVPN's inverse split tunnel on and its IPv6 rule for marked packets (`from all fwmark 0xca6c lookup ivpn-exclude-tbl`) present,
+this package keeps `from all lookup main suppress_prefixlength 0` in front of it.
+The rule carries the protocol tag `202` (`protocol 202` when added,
+printed as `proto 202` by `ip -6 rule show`),
+which is how this package tells its rule apart from any other writer's.
+`ip -6 rule add` with no preference puts the new rule before the listed rules,
+so the rule stands in front of IVPN's mark rule.
+When IVPN rebuilds its mark rule in front of it,
+the next pass deletes the rule tagged `202` and adds it again in front.
+A pass that finds everything right changes nothing and prints nothing above debug.
+When IVPN's IPv6 mark rule is gone or the split tunnel is off,
+the pass deletes only the rule tagged `202`.
+
+It never deletes a suppression rule without that tag.
+If IVPN one day writes its own main-table suppression rule with a different tag,
+and that rule stands in front of IVPN's mark rule,
+this package removes its own rule and leaves IVPN's in place;
+if IVPN's rule stands behind this package's rule,
+this package leaves both.
+The pass refuses a policy rule list holding a line it does not understand,
+with one journal line naming what it met.

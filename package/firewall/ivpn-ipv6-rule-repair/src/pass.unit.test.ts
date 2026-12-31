@@ -603,9 +603,7 @@ await describe({
             expect(rules.some(function isOurs(rule,) {
               return rule.includes('proto 202',);
             },),).toBe(false,);
-            expect(rules.some(function isForeign(rule,) {
-              return rule === FOREIGN_SUPPRESSION;
-            },),).toBe(true,);
+            expect(rules.includes(FOREIGN_SUPPRESSION,),).toBe(true,);
           },
         },),
         it({

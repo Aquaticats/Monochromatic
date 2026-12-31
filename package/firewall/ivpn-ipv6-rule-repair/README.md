@@ -4,8 +4,10 @@ Keeps IVPN's split-tunnel IPv6 rules usable on this machine.
 
 It is a program that the system's own timer runs once a minute,
 as root.
-It reads this machine's IPv6 default route and the IPv6 firewall chains the VPN client writes,
-and it rewrites one rule only when that rule names a network interface this machine does not have.
+It reads this machine's IPv6 default route,
+the IPv6 firewall chains the VPN client writes and the IPv6 policy rule list,
+rewrites one chain rule only when that rule names a network interface this machine does not have,
+and keeps one IPv6 policy rule of its own in place so programs outside the VPN reach the networks of the house.
 
 ## What it does
 
@@ -106,7 +108,12 @@ Once a minute it:
 5.  when the IPv4 chains of the same build also hold the group's drop rule and the IPv6 ones lack it,
   adds that same rule to both IPv6 chains,
  in the position the script writes it;
-6.  writes one line to the journal,
+6.  reads the IPv6 policy rule list,
+ and while IVPN's rule for marked packets is present and the split tunnel is on,
+ keeps `from all lookup main suppress_prefixlength 0` with protocol tag `202` in front of it;
+ when IVPN's mark rule is gone or the split tunnel is off,
+ takes back the rule tagged `202` and no other;
+7.  writes one line to the journal,
  and nothing else.
 
 ## What it never touches
@@ -114,10 +121,18 @@ Once a minute it:
 - Any file of IVPN's.
   It reads no file of the client's at all:
  it reads the kernel's rule tables.
-- Any route,
-  any policy rule,
-  and the split tunnel's cgroup.
- It is not a routing repair.
+- Any route and the split tunnel's cgroup.
+ It changes no route and no traffic to the internet.
+- Any policy rule except the one IPv6 main-table suppression rule it tags with protocol `202`.
+ It reads the IPv6 policy rule list and leaves every other rule alone,
+ including a main-table suppression rule another writer made:
+it removes its own rule instead.
+- A policy rule list it does not recognise.
+ A rule list holding a line outside the kernel's local,
+ main and default rules,
+ IVPN's mark rule,
+ WireGuard's IPv6 rule and a main-table suppression rule is refused,
+ and its journal line names the rule it met.
 - Any IPv4 rule.
  It reads the IPv4 chains only as the client's own statement of what the same build meant.
 - A chain it does not recognise.
@@ -142,9 +157,12 @@ What it means:
 a pass changed something.
 The sentence names the interface the nat chain now masquerades with,
 and the interface it named before;
-and,
 when it applied,
-that it added the group's drop rule to the two IPv6 chains.
+that it added the group's drop rule to the two IPv6 chains;
+and,
+for the policy rule,
+whether it added or moved the main-table suppression rule tagged `202`,
+or removed it because IVPN's mark rule is off or gone.
 
 What to do:
 nothing.
@@ -157,12 +175,15 @@ What it means:
 the repair found IVPN's chains,
 but at least one of them holds a rule the script does not write,
 so it did nothing.
-The sentence names the chain,
-the rule it met and the rule the script writes there (with the line of `splittun.sh` that writes it).
+The sentence names the chain or the policy rule,
+the rule it met and,
+for a chain,
+the rule the script writes there (with the line of `splittun.sh` that writes it).
 
 What to do:
 read the chain the line names (`ip6tables -S <chain>`,
-or `ip6tables -t nat -S IVPN_ST_POSTROUTING`).
+or `ip6tables -t nat -S IVPN_ST_POSTROUTING`),
+or the rule list (`ip -6 rule show`).
 If another firewall or a hand edit put that rule there,
 remove it or leave the repair refused;
 if the rule looks like a newer IVPN's way of writing the chain,
@@ -190,8 +211,10 @@ the client's split tunnel is not on;
 the chains name an interface of this machine;
 the machine has no IPv6 default route,
 so no interface is the right one to name;
-or the client wrote the chains for a machine with no IPv6 route,
-which is its own blocking branch.
+the client wrote the chains for a machine with no IPv6 route,
+which is its own blocking branch;
+the policy rule already stands right;
+or another main-table suppression rule already stands in front of IVPN's mark rule.
 
 What to do:
 nothing.
@@ -356,8 +379,12 @@ Until then,
 a machine that keeps its IPv6 is the better trade,
 and this package is one more thing to remove afterwards.
 
-Removing it leaves the client's chains exactly as the client last wrote them:
-nothing else of this package stays behind,
+Removing it leaves the client's chains exactly as the client last wrote them,
+but the policy rule tagged `202` would stay until removed by hand:
+run `sudo ip -6 rule del pref <n> from all lookup main suppress_prefixlength 0 protocol 202`
+for the preference `ip -6 rule show` prints for it,
+before removing the files.
+Nothing else of this package stays behind,
 and it kept no state.
 
 ## The tests, and the control that proves the rule texts
@@ -394,7 +421,11 @@ a chain holding a rule IVPN never writes is refused by name;
 a client rebuild between the read and the replace leaves one rule and not two;
 one between the guard read and the insert leaves one drop rule per chain;
 a second pass changes nothing;
-and the built program the unit runs repairs the chains by itself.
+the built program the unit runs repairs the chains by itself;
+a marked IPv6 connection to an invented house address times out before the pass and answers after it;
+a marked lookup for an invented address outside the house still uses IVPN's table;
+IVPN rebuilding its mark rule in front makes the connection time out until the next pass;
+and switching the split tunnel off takes the rule back while leaving another writer's rule.
 
 ## Layout
 
@@ -418,13 +449,19 @@ and the built program the unit runs repairs the chains by itself.
  and which one a chain is.
 - `src/machine.ts`:
   reading the tables,
- the interfaces and the default route.
+ the interfaces,
+ the default route and the IPv6 policy rule list.
+- `src/policy-rules.ts`:
+  what the IPv6 policy rule list says about IVPN's mark rule and this package's suppression rule,
+ or the refusal that ends a pass.
 - `src/assess.ts`:
   what IVPN's chains say,
  or the refusal that ends a pass.
 - `src/step.ts`:
   the one step a round takes,
- and the commands it names.
+ and the commands it names,
+ including the policy rule's add,
+ move and delete.
 - `src/pass.ts`:
   the rounds,
   the guards,

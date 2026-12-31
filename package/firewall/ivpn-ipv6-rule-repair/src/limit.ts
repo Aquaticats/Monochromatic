@@ -108,6 +108,23 @@ export const DELETE_RULE = '-D';
 export const SPLITTUN_MARK = '0xca6c';
 
 /**
+ IVPN's IPv6 policy rule that sends marked packets into the split-tunnel table, as `ip -6 rule show` prints it.
+ */
+export const IVPN_MARK_RULE = 'from all fwmark 0xca6c lookup ivpn-exclude-tbl';
+
+/**
+ The main-table lookup without its default route, which lets a marked packet reach an on-link house route.
+ */
+export const SUPPRESSION_RULE = 'from all lookup main suppress_prefixlength 0';
+
+/**
+ The protocol tag this package gives its own suppression rule, so no pass removes or moves a rule another writer made.
+ 201 is wg-quicker's tag, so this package uses 202.
+ */
+export const OUR_RULE_PROTOCOL = '202';
+
+
+/**
  The match IVPN's script uses for the split tunnel's cgroup (`splittun.sh:28`), the word that introduces a
  match module, and the flag carrying the classid. The classid itself is never assumed: it is read from the
  chains, because it is a number the client's script may change between releases.
