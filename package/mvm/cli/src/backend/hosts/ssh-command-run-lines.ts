@@ -182,7 +182,7 @@ export async function runOnHostLines({
     if (remaining <= 0) {
       throw new HostNoAnswerError({
         alias,
-        ...(reach.kind === 'answered' ? { answeredAt: reach.address, } : {}),
+        ...(((reach.kind === 'answered') && (reach.address !== undefined)) ? { answeredAt: reach.address, } : {}),
         timeoutMs: deadlineMs,
       },);
     }
@@ -192,7 +192,7 @@ export async function runOnHostLines({
     const direct = await runHostSshStream({
       args: [
         ...hostDirectOptions(),
-        ...reach.options,
+        ...(reach.options ?? []),
         '-T',
         alias,
         ...words,

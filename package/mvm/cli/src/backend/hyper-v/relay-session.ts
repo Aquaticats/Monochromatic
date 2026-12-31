@@ -161,7 +161,7 @@ export async function startRelay({
       program,
       [
         ...leading,
-        ...reach.options,
+        ...(reach.options ?? []),
         '-o',
         'BatchMode=yes',
         '-o',

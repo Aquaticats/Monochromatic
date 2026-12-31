@@ -17,8 +17,8 @@ import {
   answeringAddressOfName,
   lookupHostAddresses,
   NO_HOST_ADDRESS_ANSWERED,
-  type HostAddress,
   type HostAddressAttempt,
+  type HostAddressPlan,
 } from '../../../dist/final/node/index.mjs';
 
 //region Constants
@@ -52,20 +52,29 @@ const NO_ANSWER_MOST_WAIT_MS = 3_000;
 const RE_ASK_MOST_WAIT_MS = 3_000;
 
 /**
+ Plan the probe is asked with: a name with no configured key alias on port 2222.
+ */
+const TEST_PLAN: HostAddressPlan = {
+  hostKeyAlias: '',
+  hostname: 'a-test-name',
+  port: 2_222,
+};
+
+/**
  Addresses that never answer in this file, all loopback addresses of this
  computer.
  */
-const DEAD_ADDRESSES: readonly HostAddress[] = [
-  { address: '127.0.0.2', family: 4, },
-  { address: '127.0.0.3', family: 4, },
-  { address: '127.0.0.4', family: 4, },
-  { address: '127.0.0.5', family: 4, },
+const DEAD_ADDRESSES: readonly string[] = [
+  '127.0.0.2',
+  '127.0.0.3',
+  '127.0.0.4',
+  '127.0.0.5',
 ];
 
 /**
-Loopback address that answers in this file.
+ Loopback address that answers in this file.
  */
-const LIVING_ADDRESS: HostAddress = { address: '127.0.0.1', family: 4, };
+const LIVING_ADDRESS = '127.0.0.1';
 
 //endregion Constants
 
@@ -88,19 +97,19 @@ function neverAnswers(): Promise<void> {
 /**
  Builds a lookup that always answers the same addresses.
 
- @param addresses - addresses the name has
+ @param options - addresses the name has
 
  @returns the lookup
 
  @example
  ```ts
- const lookup = constantLookup([LIVING_ADDRESS]);
+ const lookup = constantLookup({ addresses: [LIVING_ADDRESS] });
  ```
  */
-function constantLookup({ addresses, }: { readonly addresses: readonly HostAddress[]; },): (
+function constantLookup({ addresses, }: { readonly addresses: readonly string[]; },): (
   hostname: string,
-) => Promise<readonly HostAddress[]> {
-  return async function lookup(): Promise<readonly HostAddress[]> {
+) => Promise<readonly string[]> {
+  return async function lookup(): Promise<readonly string[]> {
     return addresses;
   };
 }
@@ -126,7 +135,6 @@ await describe({
          */
         const found = await answeringAddressOfName({
           deadlineMs: 5_000,
-          hostname: 'a-test-name',
           lookup: constantLookup({
             addresses: [
               ...DEAD_ADDRESSES,
@@ -135,23 +143,23 @@ await describe({
           },),
           open: async function open(attempt: HostAddressAttempt,): Promise<void> {
             started.push(attempt.address,);
-            if (attempt.address === LIVING_ADDRESS.address)
+            if (attempt.address === LIVING_ADDRESS)
               return;
             await neverAnswers();
           },
-          port: 2_222,
+          plan: TEST_PLAN,
         },);
         /**
          Milliseconds the probe took.
          */
         const elapsed = Date.now() - startedAt;
-        expect(found,).toBe(LIVING_ADDRESS.address,);
+        expect(found,).toBe(LIVING_ADDRESS,);
         expect(elapsed,).toBeLessThanOrEqual(LIVING_ANSWER_MOST_WAIT_MS,);
-        expect(started,).toContain(DEAD_ADDRESSES[0]?.address,);
-        expect(started,).toContain(DEAD_ADDRESSES[1]?.address,);
-        expect(started,).toContain(DEAD_ADDRESSES[2]?.address,);
-        expect(started,).toContain(DEAD_ADDRESSES[3]?.address,);
-        expect(started,).toContain(LIVING_ADDRESS.address,);
+        expect(started,).toContain(DEAD_ADDRESSES[0],);
+        expect(started,).toContain(DEAD_ADDRESSES[1],);
+        expect(started,).toContain(DEAD_ADDRESSES[2],);
+        expect(started,).toContain(DEAD_ADDRESSES[3],);
+        expect(started,).toContain(LIVING_ADDRESS,);
       },
       timeout: 30_000,
     },),
@@ -167,10 +175,11 @@ await describe({
          */
         const found = await answeringAddressOfName({
           deadlineMs: NO_ANSWER_DEADLINE_MS,
-          hostname: 'a-test-name',
           lookup: constantLookup({ addresses: DEAD_ADDRESSES, },),
-          open: neverAnswers,
-          port: 2_222,
+          open: async function open(attempt: HostAddressAttempt,): Promise<void> {
+            throw new Error(`no listener at ${attempt.address}`,);
+          },
+          plan: TEST_PLAN,
         },);
         /**
          Milliseconds the probe took.
@@ -198,8 +207,7 @@ await describe({
          */
         const found = await answeringAddressOfName({
           deadlineMs: 3_000,
-          hostname: 'a-test-name',
-          lookup: async function lookup(): Promise<readonly HostAddress[]> {
+          lookup: async function lookup(): Promise<readonly string[]> {
             asked.count += 1;
             return (asked.count === 1) ? DEAD_ADDRESSES.slice(
               0,
@@ -207,17 +215,17 @@ await describe({
             ) : [LIVING_ADDRESS,];
           },
           open: async function open(attempt: HostAddressAttempt,): Promise<void> {
-            if (attempt.address === LIVING_ADDRESS.address)
+            if (attempt.address === LIVING_ADDRESS)
               return;
             throw new Error(`no listener at ${attempt.address}`,);
           },
-          port: 2_222,
+          plan: TEST_PLAN,
         },);
         /**
          Milliseconds the probe took.
          */
         const elapsed = Date.now() - startedAt;
-        expect(found,).toBe(LIVING_ADDRESS.address,);
+        expect(found,).toBe(LIVING_ADDRESS,);
         expect(asked.count,).toBeGreaterThanOrEqual(2,);
         expect(elapsed,).toBeLessThanOrEqual(RE_ASK_MOST_WAIT_MS,);
       },
@@ -229,15 +237,9 @@ await describe({
         /**
          Addresses the name answers.
          */
-        const addresses = await lookupHostAddresses({ hostname: 'localhost', },);
-        /**
-         Address texts found.
-         */
-        const texts = addresses.map(function text(address,) {
-          return address.address;
-        },);
-        expect(texts,).toContain('127.0.0.1',);
-        expect(texts,).toContain('::1',);
+        const addresses = await lookupHostAddresses('localhost',);
+        expect(addresses,).toContain('127.0.0.1',);
+        expect(addresses,).toContain('::1',);
       },
       timeout: 30_000,
     },),

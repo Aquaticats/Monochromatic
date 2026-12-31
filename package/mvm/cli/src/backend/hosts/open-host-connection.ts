@@ -148,7 +148,7 @@ export async function openHostConnection({
   /**
    Address of the host name that answered before ssh started, when one did.
    */
-  const fittedAnswer = ((reach.kind === 'answered') ? { addressThatAnswered: reach.address, } : {});
+  const fittedAnswer = (((reach.kind === 'answered') && (reach.address !== undefined)) ? { addressThatAnswered: reach.address, } : {});
   /**
    Milliseconds left of this call's bound after reaching the host.
    */
@@ -198,7 +198,7 @@ export async function openHostConnection({
     executable,
     ...leading,
     ...hostKeptOptions(socket,),
-    ...reach.options,
+    ...(reach.options ?? []),
     '-T',
     alias,
     '--',

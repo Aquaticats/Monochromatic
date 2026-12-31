@@ -23,16 +23,12 @@ export {
 } from './config.ts';
 export {
   answeringAddressOfName,
-  HOST_ADDRESSES_ENV,
+  hostKeyLookupName,
   hostReach,
-  HOST_NAME_HAS_NO_ADDRESS,
   lookupHostAddresses,
   NO_HOST_ADDRESS_ANSWERED,
-  type HostAddress,
   type HostAddressAttempt,
-  type HostAddressFamily,
-  type HostAddressLookup,
-  type HostAddressOpen,
+  type HostAddressPlan,
   type HostReach,
 } from './host-address-that-answers.ts';
 export {

@@ -234,7 +234,7 @@ export async function runGuestSsh({
       ...leading,
       ...guestSshOptions({
         alias,
-        hostOptions: reach.options,
+        hostOptions: reach.options ?? [],
         port: relay.port,
       },),
       '-i',

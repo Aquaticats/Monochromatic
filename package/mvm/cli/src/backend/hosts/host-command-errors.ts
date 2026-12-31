@@ -11,31 +11,18 @@
  */
 export class HostNoAnswerError extends Error {
   /**
-   Alias of the host that did not answer.
+   @param options - SSH alias of the host, how long the call was given, and the
+   address of the host name that answered when one did
    */
-  readonly alias: string;
-
-  /**
-   @param alias - SSH alias of the host
-
-   @param timeoutMs - how long the call was given
-
-   @param answeredAt - address of the host name that answered, when one did
-   */
-  constructor({
-    alias,
-    answeredAt,
-    timeoutMs,
-  }: {
+  constructor(options: {
     readonly alias: string;
     readonly answeredAt?: string;
     readonly timeoutMs: number;
   },) {
-    super((answeredAt === undefined)
-      ? `host ${alias} did not answer within ${String(timeoutMs,)} ms; it may be asleep, off the network, or have its lid closed`
-      : `host ${alias} answered at ${answeredAt} but did not answer the command within ${String(timeoutMs,)} ms`,);
+    super((options.answeredAt === undefined)
+      ? `host ${options.alias} did not answer within ${String(options.timeoutMs,)} ms; it may be asleep, off the network, or have its lid closed`
+      : `host ${options.alias} answered at ${options.answeredAt} but did not answer the command within ${String(options.timeoutMs,)} ms`,);
     this.name = 'HostNoAnswerError';
-    this.alias = alias;
   }
 }
 
@@ -45,16 +32,10 @@ export class HostNoAnswerError extends Error {
  */
 export class HostConnectionBrokeError extends Error {
   /**
-   Alias of the host whose connection broke.
+   @param options - SSH alias of the host
    */
-  readonly alias: string;
-
-  /**
-   @param alias - SSH alias of the host
-   */
-  constructor({ alias, }: { readonly alias: string; },) {
-    super(`the kept SSH connection to host ${alias} broke before the command answered; the command may still be running there, and its result is unknown`,);
+  constructor(options: { readonly alias: string; },) {
+    super(`the kept SSH connection to host ${options.alias} broke before the command answered; the command may still be running there, and its result is unknown`,);
     this.name = 'HostConnectionBrokeError';
-    this.alias = alias;
   }
 }

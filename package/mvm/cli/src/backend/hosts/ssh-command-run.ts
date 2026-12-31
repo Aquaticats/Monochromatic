@@ -266,7 +266,7 @@ export async function runOnHost({
     if (remaining <= 0) {
       throw new HostNoAnswerError({
         alias,
-        ...(reach.kind === 'answered' ? { answeredAt: reach.address, } : {}),
+        ...(((reach.kind === 'answered') && (reach.address !== undefined)) ? { answeredAt: reach.address, } : {}),
         timeoutMs: deadlineMs,
       },);
     }
@@ -276,7 +276,7 @@ export async function runOnHost({
     const direct = await runSsh({
       args: [
         ...hostDirectOptions(),
-        ...reach.options,
+        ...(reach.options ?? []),
         '-T',
         alias,
         ...words,
@@ -289,7 +289,7 @@ export async function runOnHost({
     if (direct.timedOut) {
       throw new HostNoAnswerError({
         alias,
-        ...(reach.kind === 'answered' ? { answeredAt: reach.address, } : {}),
+        ...(((reach.kind === 'answered') && (reach.address !== undefined)) ? { answeredAt: reach.address, } : {}),
         timeoutMs: deadlineMs,
       },);
     }
