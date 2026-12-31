@@ -2685,7 +2685,7 @@ await describe({
       },
     },),
     it({
-      name: 'the CLI help footer names gcloud among the backends',
+      name: 'the CLI help footer names every backend there is',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         /**
@@ -2698,7 +2698,7 @@ await describe({
           sandbox,
         },);
         expect(result.exitCode,).toBe(0,);
-        expect(result.stdout,).toContain('<auto|aws|beam|beam-container|gcloud|gcloud-run|hetzner|libvirt|ovh|podman>',);
+        expect(result.stdout,).toContain(`<${Object.keys(BACKENDS,).toSorted().join('|',)}>`,);
       },
     },),
     it({
