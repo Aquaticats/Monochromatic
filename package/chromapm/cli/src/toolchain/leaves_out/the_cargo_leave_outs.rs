@@ -99,9 +99,7 @@ fn nearest_manifest_folder(
 ) -> Option<Vec<u8>> {
     let mut current: Vec<u8> = relative.to_vec();
     loop {
-        if state.unreadable_manifests.contains(&current)
-            || state.manifests.contains_key(&current)
-        {
+        if state.unreadable_manifests.contains(&current) || state.manifests.contains_key(&current) {
             return Some(current);
         }
         if current.is_empty() {

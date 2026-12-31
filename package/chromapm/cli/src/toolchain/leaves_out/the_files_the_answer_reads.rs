@@ -198,8 +198,7 @@ fn parse_lock(text: &str) -> PackageLock {
         };
         lock.names.insert(String::from(name));
         if let Some(version) = table.get("version").and_then(toml::Value::as_str) {
-            lock.versions
-                .insert(format!("{name}\0{version}"));
+            lock.versions.insert(format!("{name}\0{version}"));
         }
     }
     return lock;

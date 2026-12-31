@@ -375,10 +375,7 @@ fn an_unreadable_manifest_leaves_its_package_alone_and_the_answer_goes_on() {
 #[test]
 fn a_path_dependency_of_a_package_found_inside_is_local_too() {
     let fixture: Fixture = Fixture::new();
-    fixture.write(
-        "app/Cargo.toml",
-        b"[workspace]\nmembers = [\"member\"]\n",
-    );
+    fixture.write("app/Cargo.toml", b"[workspace]\nmembers = [\"member\"]\n");
     fixture.write(
         "app/member/Cargo.toml",
         b"[package]\nname = \"member\"\nversion = \"0.1.0\"\n[dependencies]\ndep = { path = \"../../dep\" }\n",
