@@ -67,6 +67,7 @@ pub fn build_command() -> Command {
         .subcommand(update_command())
         .subcommand(outdated_command())
         .subcommand(list_command())
+        .subcommand(leaves_out_command())
         .subcommand(bin_command())
         .subcommand(init_command())
         .subcommand(doctor_command())
@@ -207,6 +208,38 @@ fn status_command() -> Command {
                 .help("The lock's platform id (default: this machine's, for example linux-x64)"),
         )
         .arg(global_flag());
+}
+
+/// What:
+/// The `leaves-out` verb:
+/// the NUL-terminated relative paths of package and build state a copy may leave out.
+/// Why:
+/// The Git wrapper calls it before copying a checkout,
+/// and both arguments are required because chromapm asks Git for nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function leavesOutCommand(): Command {
+///   return new Command('leaves-out').about('...').requiredOption('--folder <FOLDER>').requiredOption('--tracked-paths <FILE>')
+/// }
+/// ```
+fn leaves_out_command() -> Command {
+    return Command::new("leaves-out")
+        .about("Print the NUL-terminated relative paths of package and build state a copy may leave out (read-only, offline)")
+        .arg(
+            Arg::new("folder")
+                .long("folder")
+                .required(true)
+                .value_name("FOLDER")
+                .help("The checkout folder whose state is judged"),
+        )
+        .arg(
+            Arg::new("tracked-paths")
+                .long("tracked-paths")
+                .required(true)
+                .value_name("FILE")
+                .help("A file holding the tracked paths, one NUL-terminated path each (the output of `git ls-files -z --full-name`)"),
+        );
 }
 
 /// The `bin` verb:

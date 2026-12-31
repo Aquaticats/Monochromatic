@@ -56,6 +56,33 @@ function captureThrown(call: () => unknown,): Error {
   throw new Error('expected the call to throw, but it returned',);
 }
 
+/**
+ Big-endian value of the first four bytes of the initialization vector that
+ makes a legacy-salt file's current-salt decryption keep its padding valid.
+ The rest of the vector is `0xff`, so the two salt schemes derive different keys.
+ */
+const LUCKY_PADDING_VECTOR_PREFIX = 183;
+
+/**
+ Initialization vector whose current-salt decryption returns non-UTF-8 garbage
+ instead of throwing, so a padding check alone never reaches the legacy salt.
+
+ @returns Fixed initialization vector shared by the legacy-salt tests below.
+ */
+function luckyPaddingVector(): Uint8Array {
+  /**
+   Vector filled with `0xff`, then stamped with the big-endian prefix.
+   */
+  const initializationVector = new Uint8Array(
+    INITIALIZATION_VECTOR_LENGTH,
+  ).fill(0xFF,);
+  new DataView(initializationVector.buffer,).setUint32(
+    0,
+    LUCKY_PADDING_VECTOR_PREFIX,
+  );
+  return initializationVector;
+}
+
 await describe({
   name: 'config file encryption',
   children: [
@@ -382,6 +409,90 @@ await describe({
           encryptionKey: 'correct horse',
           encryptionAlgorithm: 'aes-256-cbc',
         },),).toBe('{"theme":"dark"}',);
+      },
+    },),
+    it({
+      name: 'reads a legacy-salt aes-256-cbc file whose initialization vector makes the current salt pass its padding check',
+      fn: async () => {
+        /**
+         Disposable directory holding the legacy-layout config file.
+         */
+        const directory = createTempDirectory();
+        /**
+         Config file path carrying the legacy salt layout.
+         */
+        const filePath = join(
+          directory,
+          'config.json',
+        );
+        /**
+         Serialized store text protected under the legacy salt layout.
+         */
+        const serialized = '{"theme":"dark"}';
+        writeLegacyEncryptedConfigFile({
+          filePath,
+          encryptionKey: 'correct horse',
+          serialized,
+          initializationVector: luckyPaddingVector(),
+        },);
+        /**
+         Raw legacy file bytes as written by older releases.
+         */
+        const data = new Uint8Array(readFileSync(filePath,),);
+        /**
+         Current-salt decryption, which returns garbage without throwing on this vector.
+         */
+        const currentSaltResult = decryptWithSalt({
+          data,
+          encryptionKey: 'correct horse',
+          encryptionAlgorithm: 'aes-256-cbc',
+          salt: data.slice(
+            0,
+            INITIALIZATION_VECTOR_LENGTH,
+          ),
+        },);
+        expect(currentSaltResult === serialized,).toBe(false,);
+        expect(decryptConfigData({
+          data,
+          encryptionKey: 'correct horse',
+          encryptionAlgorithm: 'aes-256-cbc',
+        },),).toBe(serialized,);
+      },
+    },),
+    it({
+      name: 'reads a legacy-salt aes-256-ctr file back with the same key',
+      fn: async () => {
+        /**
+         Disposable directory holding the legacy-layout config file.
+         */
+        const directory = createTempDirectory();
+        /**
+         Config file path carrying the legacy salt layout.
+         */
+        const filePath = join(
+          directory,
+          'config.json',
+        );
+        /**
+         Serialized store text protected under the legacy salt layout.
+         */
+        const serialized = '{"theme":"dark"}';
+        writeLegacyEncryptedConfigFile({
+          filePath,
+          encryptionKey: 'correct horse',
+          serialized,
+          initializationVector: luckyPaddingVector(),
+          encryptionAlgorithm: 'aes-256-ctr',
+        },);
+        /**
+         Raw legacy file bytes as written by older releases.
+         */
+        const data = new Uint8Array(readFileSync(filePath,),);
+        expect(decryptConfigData({
+          data,
+          encryptionKey: 'correct horse',
+          encryptionAlgorithm: 'aes-256-ctr',
+        },),).toBe(serialized,);
       },
     },),
     it({

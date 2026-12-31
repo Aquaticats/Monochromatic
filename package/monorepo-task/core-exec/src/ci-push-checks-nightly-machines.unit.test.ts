@@ -64,7 +64,6 @@ const JOBS: Readonly<Record<string, WorkflowJob>> = (parse(readFileSync(WORKFLOW
  */
 const LONG_SINGLE_JOBS: readonly string[] = [
   'heavy-linux',
-  'build-monochromatic-lint',
   'cargo-shadow-suite',
 ];
 

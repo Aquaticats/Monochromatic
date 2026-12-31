@@ -25,6 +25,7 @@ import {
 import { EXCLUDE_GAMES, } from '../dist/final/node/ci-push-checks-ignored-range-testing.mjs';
 
 import { selectClosurePackages, } from '../dist/final/node/ci-push-checks-closure-testing.mjs';
+import { importedSpecifiers, } from '../dist/final/node/testing.mjs';
 import {
   actionFilesUsedBy,
   fixedCheckJobFilesReadersOf,
@@ -71,6 +72,39 @@ const USED_ACTION = '.github/actions/used-by-the-job/action.yml';
  The check catalogue, which changes what is selected and not what a job does.
  */
 const CATALOGUE_DATA = 'package/monorepo-task/core-exec/src/ci-push-checks-catalogue.data.ts';
+
+/**
+ A source without the names of the files it imports only types from, which stand in quotes like the name of a program that
+ is started.
+
+ @param source - the source
+
+ @returns the source without the lines that hold such a name
+
+ @example
+ ```ts
+ withoutImportsOfTypes("import type { A, } from './a.ts';\nrun();"); // 'run();'
+ ```
+ */
+function withoutImportsOfTypes(source: string,): string {
+  /**
+   How each line ends that closes an import of types.
+   */
+  const endings = importedSpecifiers({ sourceText: source, },)
+    .filter(function isOfTypes({ typeOnly, },): boolean {
+      return typeOnly;
+    },)
+    .map(function endingOf({ specifier, },): string {
+      return `from '${specifier}';`;
+    },);
+  return source.split('\n',)
+    .filter(function namesNoTypes(line,): boolean {
+      return !endings.some(function endsLine(ending,): boolean {
+        return line.endsWith(ending,);
+      },);
+    },)
+    .join('\n',);
+}
 
 /**
  A range of some paths from a commit.
@@ -827,7 +861,6 @@ await describe({
       name: fixedCheckJobFilesReadersOf.name,
       children: [
         ...[
-          'build-monochromatic-lint',
           'cargo-shadow-suite',
           'env-local-json-host',
           'fs-id-linux',
@@ -933,6 +966,25 @@ await describe({
           },
         },),
         it({
+          name: 'starts the cargo-shadow suite and the tasks of the heavy job for no list of the steps of other jobs',
+          fn: async () => {
+            // One import of a type led from these jobs' program to 83 files of the check chooser, this list among them, and
+            // each change of it started them on 2026-12-31 (runs 53016800567 and 53024264411).
+            for (const id of ['cargo-shadow-suite', 'logger-fuzz', 'unit-p-map',]) {
+              /**
+               What the check's job runs.
+               */
+              // oxlint-disable-next-line eslint/no-await-in-loop -- one check at a time keeps a failure readable
+              const files = await INPUTS.fixedJobFilesReaders
+                .get(id,)
+                ?.() ?? [];
+              expect(files.length,).toBeGreaterThan(0,);
+              expect(files,).not
+                .toContain('package/monorepo-task/core-exec/src/ci-push-checks-job-step-judgements.data.ts',);
+            }
+          },
+        },),
+        it({
           name: 'misses no program a job starts by its name alone, and no action another action uses',
           fn: async () => {
             /**
@@ -966,10 +1018,10 @@ await describe({
             },)
               .filter(function namesAnother(path: string,): boolean {
                 return programsNamedIn({
-                  text: readFileSync(
+                  text: withoutImportsOfTypes(readFileSync(
                     path,
                     'utf8',
-                  ),
+                  ),),
                   quotedOnly: true,
                   paths: new Set(TRACKED_PROGRAMS,),
                 },)
