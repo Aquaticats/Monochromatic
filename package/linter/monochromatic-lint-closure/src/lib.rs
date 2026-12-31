@@ -1,14 +1,18 @@
 //! What:
-//!  A Dylint late lint that reports a closure unless it captures something and is handed to a callee that keeps it.
+//!  A Dylint late lint that reports a closure unless it captures something and is handed to a callee
+//!  that keeps it or accepts only a closure with that state.
 //! Why:
 //!  A closure that captures nothing can be a named function,
 //!  and a closure that only lends its captures for the duration of a call can be a loop or a named function with parameters;
-//!  only a closure that owns state for a callee requiring `'static` has no named replacement.
+//!  a closure that owns state for a callee requiring `'static`,
+//!  or a closure passed to a callee that takes no state argument,
+//!  has no named replacement (rustc refuses a named function there with E0434).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! for (const closure of allClosures(crate)) {
-//!   if (!(capturesSomething(closure) && isDirectArgumentOfStaticParameter(closure))) report(closure);
+//!   const kept = isDirectArgumentOfStaticParameter(closure) || isClosureOnlyCallee(closure);
+//!   if (!(capturesSomething(closure) && kept)) report(closure);
 //! }
 //! ```
 #![feature(rustc_private)]
@@ -49,6 +53,8 @@ extern crate rustc_middle;
 /// Link the compiler's source-span and symbol crate.
 extern crate rustc_span;
 
+/// The resolved callee's identity and the replacement the help names for it.
+mod callee;
 /// Captured-variable analysis.
 mod capture;
 /// The lint declaration and Dylint registration.
@@ -73,6 +79,12 @@ mod ui_tests;
 #[cfg(test)]
 mod verdict_tests;
 
+/// Import the callee identity test and the fast replacement lookup.
+use crate::callee::{
+    Replacement,
+    is_closure_only,
+    replacement_for,
+};
 /// Import the capture-name list builder.
 use crate::capture::captured_names;
 /// Import the lint declaration and the pass struct that the macro generated.
@@ -84,10 +96,11 @@ use crate::declaration::{
 use crate::diagnostic::ClosureFound;
 /// Import the ownership test that skips generated and foreign files.
 use crate::own_source::OwnSource;
-/// Import the placement classifier.
+/// Import the placement classifier and its result type.
 use crate::placement::{
+    Classification,
     Placement,
-    classify_placement,
+    classify,
 };
 /// Import the compiler's high-level IR node types:
 /// expressions and closure kinds.
@@ -189,16 +202,26 @@ impl<'tcx> LateLintPass<'tcx> for AvoidableClosure {
             return;
         }
         let captures: Vec<String> = captured_names(cx, closure.def_id);
-        let placement: Placement = classify_placement(cx, expr);
-        if !captures.is_empty() && placement == Placement::KeptByCallee {
+        let classification: Classification = classify(cx, expr);
+        let closure_only: bool = classification
+            .callee
+            .is_some_and(|callee| return is_closure_only(cx, callee));
+        if !captures.is_empty()
+            && (classification.placement == Placement::KeptByCallee || closure_only)
+        {
             return;
         }
+        let replacement: Replacement = match classification.callee {
+            Some(callee) => replacement_for(cx, callee, expr),
+            None => Replacement::Unknown,
+        };
         cx.emit_span_lint(
             AVOIDABLE_CLOSURE,
             expr.span,
             ClosureFound {
                 captures,
-                placement,
+                placement: classification.placement,
+                replacement,
             },
         );
     }

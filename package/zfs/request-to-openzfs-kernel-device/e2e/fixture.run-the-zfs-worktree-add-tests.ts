@@ -195,6 +195,7 @@ export const asRoot = [
   'a_draft_in_the_working_folder_survives_a_repeated_add',
   'a_draft_in_the_copied_git_folder_survives_another_fill_step',
   'an_add_after_pointer_preparation_keeps_a_draft_without_a_rollback_digest',
+  'an_add_accepts_plain_lfs_files_its_clean_filter_reports_modified',
   'a_persons_draft_after_mount_is_not_an_input_to_a_fresh_retry',
   'an_unproved_mount_only_blocks_commands_that_need_that_worktree',
   'an_apparmor_profile_denying_fdinfo_still_runs_status_and_commit_in_a_zfs_worktree_clone',

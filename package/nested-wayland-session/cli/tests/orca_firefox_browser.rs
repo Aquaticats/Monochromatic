@@ -70,6 +70,9 @@ user_pref("browser.newtabpage.enabled", false);
 /// A real Orca speaks a local Firefox page's title and focused button.
 #[test]
 fn a_real_orca_speaks_a_firefox_page() -> Result<()> {
+    // The AppArmor profile lets Firefox use the real runtime folder and no stand-in below /tmp, where it finds no display.
+    // `start_session` takes the session bus away again, so nothing here speaks to the person's own session.
+    monochromatic_empty_home::reach_the_real_session();
     // A missing browser fails the test: a skip would count as a pass for a run that checked nothing.
     let firefox = find_program(&FIREFOX_PROGRAMS)
         .context("the Firefox test needs its program: no Firefox program is installed")?;
