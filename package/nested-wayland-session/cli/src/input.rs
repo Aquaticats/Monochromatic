@@ -285,7 +285,7 @@ pub fn send_key(
     // Why: An input method session starts fcitx after the program is focused, and keys typed
     //      in that first moment would otherwise reach the program directly instead of fcitx.
     if state.input_method.is_some() && !state.ime.keyboard_grabbed {
-        tracing::info!(
+        tracing::debug!(
             evdev,
             "queued a key before the input method held the keyboard grab"
         );
@@ -352,7 +352,7 @@ pub fn send_key(
 /// ```
 pub fn flush_pending_ime_keys(state: &mut Compositor) {
     let pending = std::mem::take(&mut state.ime.pending_keys);
-    tracing::info!(
+    tracing::debug!(
         keys = pending.len(),
         "replaying keys queued before the input method keyboard grab"
     );
