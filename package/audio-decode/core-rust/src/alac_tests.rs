@@ -138,7 +138,10 @@ fn uncompressed_stereo_preserves_every_depth_and_rejects_truncated_packets() {
             assert!(decoder.decode(&bytes[..end]).is_err());
         }
         let unit = 1.0 / sign as f32;
-        assert_eq!(decoder.decode(&bytes).expect("raw stereo"), [-1.0, 1.0 - unit, -unit, unit]);
+        assert_eq!(
+            decoder.decode(&bytes).expect("raw stereo"),
+            [-1.0, 1.0 - unit, -unit, unit]
+        );
     }
 }
 
@@ -219,7 +222,9 @@ fn missing_extra_or_conflicting_channels_and_reserved_elements_are_errors() {
     for tag in [2, 5] {
         let mut reserved = Packet::default();
         reserved.put(3, tag);
-        let error = decoder.decode(&reserved.finish()).expect_err("reserved tag");
+        let error = decoder
+            .decode(&reserved.finish())
+            .expect_err("reserved tag");
         assert_eq!(error.kind(), ErrorKind::Unsupported);
     }
 }

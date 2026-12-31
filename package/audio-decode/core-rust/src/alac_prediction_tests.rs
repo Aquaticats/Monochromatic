@@ -61,8 +61,13 @@ fn prediction(
     for &error in errors {
         packet.literal(16, error);
     }
-    let samples = fixed(1, 16, errors.len()).decode(&packet.finish()).expect("prediction");
-    return samples.iter().map(|&s| return (s * 32_768.0) as i32).collect();
+    let samples = fixed(1, 16, errors.len())
+        .decode(&packet.finish())
+        .expect("prediction");
+    return samples
+        .iter()
+        .map(|&s| return (s * 32_768.0) as i32)
+        .collect();
 }
 
 #[test]
@@ -76,12 +81,18 @@ fn predictor_modes_warm_up_clip_and_adapt_without_crossing_packet_boundaries() {
     assert_eq!(prediction(15, &[0; 31], &errors), [1, 4, 4, 9]);
     // A short packet can finish before the end of the predictor warm-up.
     assert_eq!(prediction(0, &[0; 8], &errors), first_order);
-    assert_eq!(prediction(0, &[0; 31], &[32_767, 1, -1]), [32_767, -32_768, 32_767]);
+    assert_eq!(
+        prediction(0, &[0; 31], &[32_767, 1, -1]),
+        [32_767, -32_768, 32_767]
+    );
     // A half-scaled weight of two increases after the positive error and
     // decreases after the negative one, changing the following output.
     assert_eq!(prediction(0, &[2], &[4, 2, 1, -1, 2]), [4, 6, 7, 7, 9]);
     // The predictor starts at an offset from the oldest sample, even for zero coefficients.
-    assert_eq!(prediction(0, &[0; 8], &[1; 10]), [1, 2, 3, 4, 5, 6, 7, 8, 9, 2]);
+    assert_eq!(
+        prediction(0, &[0; 8], &[1; 10]),
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 2]
+    );
 }
 
 #[test]
