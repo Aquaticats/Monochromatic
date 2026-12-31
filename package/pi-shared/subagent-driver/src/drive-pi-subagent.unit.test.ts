@@ -40,7 +40,6 @@ import {
   describe,
   expect,
   it,
-  realHomePath,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
   NO_BUS,
@@ -130,9 +129,6 @@ import {
   RETRY_MEETS_ITS_OWN_TURN_SCENARIO,
 } from './stand-in-pi-model-error-plays-fixture.ts';
 
-// Cargo's registry and the Rust toolchain live in the real home, which the empty home does not have.
-process.env.CARGO_HOME = realHomePath('.cargo',);
-process.env.RUSTUP_HOME = realHomePath('.rustup',);
 
 /**
  Reads every file a run wrote, whole, so a test can ask what a run left behind without holding the folder it was in.

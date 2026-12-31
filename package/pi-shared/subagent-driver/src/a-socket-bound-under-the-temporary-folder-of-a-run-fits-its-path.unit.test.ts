@@ -22,6 +22,7 @@ import {
   describe,
   expect,
   it,
+  realHomePath,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
@@ -140,8 +141,8 @@ async function makeFolder(): Promise<DisposableFolder> {
  */
 async function makeShortScratchRoot(): Promise<DisposableFolder> {
   return disposable(
-    // The empty home's path is too long for the socket path, so the account's short standard runtime folder holds this fixture.
-    await mkdtemp(join('/run/user', String(process.getuid?.() ?? 1_000,), 'p',),),
+    // A socket path holds few characters, so this folder stands in the real home, whose path is shorter than an empty one's.
+    await mkdtemp(realHomePath('temp/p',),),
   );
 }
 
