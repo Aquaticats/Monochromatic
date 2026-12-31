@@ -738,7 +738,10 @@ when the driver is absent or older than `cargo-dylint`,
 resolves a throwaway crate that pins `dylint_driver` offline in a scratch directory under the per-user cache directory:
 `$XDG_CACHE_HOME/monochromatic-lint` for an absolute `XDG_CACHE_HOME`,
 `.cache/monochromatic-lint` in the home directory on Linux and macOS,
-and `%LOCALAPPDATA%\monochromatic-dev\monochromatic-lint` on Windows.
+and `%LOCALAPPDATA%\monochromatic-dev\monochromatic-lint` on Windows,
+or `AppData\Local\monochromatic-dev\monochromatic-lint` in the home directory when Windows names none.
+The folder comes from `package/fs-path/tool-folders-rust`,
+with the publisher folder on Windows alone.
 When that fails with cargo's own words that a crate,
 an archive,
 an index entry,

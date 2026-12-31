@@ -36,24 +36,34 @@ use crate::closure::closure_offline_answer::{
     offline_stop,
     whole_answer,
 };
-/// Import the cache folder rule and the platform names it reads.
-use crate::closure::closure_scratch_directory::{
-    current_cache_platform,
-    scratch_directory_from,
-};
-/// Import the owned operating-system text of the environment values the folder rule reads.
+/// Import the cache folder rule and the placement this tool chooses.
 /// What:
-///  `OsString` owns text in the operating system's own encoding,
-///  which need not be valid UTF-8;
-///  its siblings `OsStr` borrow those bytes and `String` is always UTF-8 text.
+///  `tool_folders_of_this_process` reads this system and its variables and returns the four folders;
+///  `PublisherPlacement::WindowsOnly` puts `monochromatic-dev` there on Windows alone.
 /// Why:
-///  Environment variables are returned as owned operating-system strings.
+///  The folder rule lives in `package/fs-path/tool-folders-rust`,
+///  and this tool keeps its Linux and macOS folder directly below the cache root.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in, so there is nothing to import: environment values are plain strings in TS.
+/// import { PublisherPlacement, toolFoldersOfThisProcess } from '@monochromatic-dev/fs-path-tool-folders-rust';
 /// ```
-use std::ffi::OsString;
+use monochromatic_tool_folders::{
+    PublisherPlacement,
+    tool_folders_of_this_process,
+};
+/// Import the borrowed operating-system text of the tool name.
+/// What:
+///  `OsStr` is borrowed text in the operating system's own encoding;
+///  its siblings `OsString` own those bytes and `str` is always UTF-8 text.
+/// Why:
+///  The crate's folder rule takes the tool folder name as that type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: the tool name is a plain string in TS.
+/// ```
+use std::ffi::OsStr;
 /// Import native paths for the directories and programs the facts name.
 use std::path::{
     Path,
@@ -102,11 +112,19 @@ fn dylint_drivers_directory(home: &Path) -> PathBuf {
     return home.join(".dylint_drivers");
 }
 
+/// The tool folder name this tool asks the shared folder rule for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SCRATCH_TOOL_NAME = 'monochromatic-lint';
+/// ```
+const SCRATCH_TOOL_NAME: &str = "monochromatic-lint";
+
 /// What:
 ///  Read the machine's facts from the process environment.
 /// Why:
 ///  `DYLINT_DRIVER_PATH` replaces the default driver directory as it does for `cargo-dylint`.
-///  The scratch directory follows the system's folder rule,
+///  The scratch directory comes from the shared folder rule,
 ///  because the system temporary directory is not a place this repository writes.
 ///
 /// In TS you'd write (pseudocode):
@@ -119,35 +137,18 @@ pub fn driver_site_from_environment() -> DriverSite {
         Some(set) => Some(PathBuf::from(set)),
         None => home.as_deref().map(dylint_drivers_directory),
     };
-    // What: The Windows XDG cache variable as an owned operating-system string.
-    // Why: The folder rule reads it as an input.
+    // What: This tool's scratch folder from the shared rule.
+    // Why: Its Linux and macOS folder stays directly below the cache root, while Windows gets the publisher folder.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const xdgCacheHome = process.env.XDG_CACHE_HOME;
+    // const scratch = toolFoldersOfThisProcess('monochromatic-lint', 'windows-only').cache;
     // ```
-    let xdg_cache_home: Option<OsString> = std::env::var_os("XDG_CACHE_HOME");
-    // What: The Windows local application-data variable as an owned operating-system string.
-    // Why: The Windows folder rule falls back to it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const localAppData = process.env.LOCALAPPDATA;
-    // ```
-    let local_app_data: Option<OsString> = std::env::var_os("LOCALAPPDATA");
-    // What: The scratch directory resolved from the system and the environment values.
-    // Why: The resulting `DriverSite` holds this tool's scratch folder.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const scratch = scratchDirectoryFrom(currentCachePlatform(), xdgCacheHome, home, localAppData);
-    // ```
-    let scratch: Option<PathBuf> = scratch_directory_from(
-        current_cache_platform(),
-        xdg_cache_home.as_deref(),
-        home.as_deref().map(Path::as_os_str),
-        local_app_data.as_deref(),
-    );
+    let scratch: Option<PathBuf> = tool_folders_of_this_process(
+        OsStr::new(SCRATCH_TOOL_NAME),
+        PublisherPlacement::WindowsOnly,
+    )
+    .cache;
     return DriverSite {
         rustup: PathBuf::from("rustup"),
         drivers,
@@ -599,3 +600,8 @@ fn resolve_probe(
     }
     return Ok(Some(stop.line));
 }
+
+/// Controls of the shared folder rule's linter call stay outside release artifacts.
+#[cfg(test)]
+#[path = "closure_driver_probe_tests.rs"]
+mod tests;

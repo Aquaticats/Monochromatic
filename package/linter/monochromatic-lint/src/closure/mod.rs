@@ -12,8 +12,6 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `closure_scratch_directory.rs`:
-//!   the per-user scratch folder of this tool on each system.
 //! - `closure_package_setup.rs`:
 //!   what a ready package needs added to its cargo run and the result of checking its prerequisites.
 //! - `closure_lockfile.rs`:
@@ -94,8 +92,6 @@ mod closure_probe_ghostty;
 mod closure_probe_platform;
 /// Cargo's JSON records read into closure-check reports.
 mod closure_report;
-/// The per-user scratch folder of this tool on each system.
-mod closure_scratch_directory;
 /// The closure check as a step of a lint run.
 mod closure_step;
 /// One package's outcome of the closure check,
