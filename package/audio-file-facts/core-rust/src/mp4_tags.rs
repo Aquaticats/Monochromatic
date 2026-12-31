@@ -132,8 +132,8 @@ const DATA_HEADER: usize = 2 * FULL;
 ///     `names` reads a `keys` box into the ordered list of key names its count promises.
 ///     `data` is the `keys` payload and returns `io::Result<Vec<String>>`,
 ///     where `String` owns one key's text and `Vec<String>` is the ordered list of keys.
-///     A key name is one metadata namespace atom's four bytes,
-///     such as `mdta` followed by a key name.
+///     Each child box names its namespace in the four-byte type and carries the key name in its body;
+///     only the body text is kept.
 /// Why:
 ///     A metadata item whose four-byte name is a binary one-based index selects a key from this list.
 ///     The list is capped by the shared record count,

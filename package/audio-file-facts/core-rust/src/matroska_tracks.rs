@@ -341,7 +341,7 @@ impl Entry {
     ///     It returns `Option<&'static str>`,
     ///     where `Some(name)` is a borrowed program-lifetime name and `None` means unknown codec.
     /// Why:
-    ///     File details follows the player's earlier codec display names,
+    ///     File details follows the player's former codec display names,
     ///     and an unknown CodecID must not be given a misleading label.
     ///
     /// In TS you'd write (pseudocode):
@@ -400,7 +400,7 @@ impl Entry {
         // What:
         //     `HEADER` is the four-byte `fLaC` signature plus a four-byte metadata block header.
         //     `STREAMINFO` is the 34-byte STREAMINFO body.
-        //     `usize` was explained on the import above.
+        //     `usize` was explained on the `MAX_TAG_TEXT_BYTES` import.
         // Why:
         //     The prefix is fixed-size,
         //     so one small stack array can hold the signature,

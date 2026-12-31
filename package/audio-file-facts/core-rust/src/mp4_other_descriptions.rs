@@ -168,7 +168,6 @@ pub(super) fn read(
     let channels = u16::from_be_bytes(field(entry, 16)?);
     // `word(entry, 24)? >> 16` reads the 16.16 fixed-point sample rate and keeps its whole-hertz part.
     let rate = word(entry, 24)? >> 16;
-    // Actually field reads two bytes at offset 16; field returns [u8;2] and u16::from_be_bytes reads big-endian.
     facts.channels = (channels != 0).then_some(usize::from(channels));
     facts.sample_rate = (rate != 0).then_some(rate);
     // `match &kind` maps the four-byte sample entry format to a display codec and fills its fields.

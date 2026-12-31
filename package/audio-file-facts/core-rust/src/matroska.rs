@@ -132,7 +132,7 @@ mod tracks;
 /// Why:
 ///     The first element must be this header before any Segment is accepted,
 ///     and all element identifiers in this file share the same width and lookup style.
-///     RFC 9559 section 5.1 gives the values below.
+///     RFC 9559 section 5.1 gives each constant's identifier value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -693,7 +693,7 @@ pub(crate) fn read<R: Read + Seek>(
     let Some(entries) = sections.tracks else {
         return Err(invalid("missing Matroska Tracks"));
     };
-    // `AudioFileFacts::default()` builds an empty facts record to fill below.
+    // `AudioFileFacts::default()` builds an empty facts record to fill in the reader.
     let mut facts = AudioFileFacts::default();
     // `tracks::info(...)` reads duration and fallback title and returns the Info title.
     let title = tracks::info(&mut input, info, &mut facts)?;

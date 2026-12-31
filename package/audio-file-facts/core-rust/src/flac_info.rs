@@ -118,7 +118,7 @@ fn cues(
     //     and `mut bytes` is the remaining cursor for track records.
     // Why:
     //     A cue block shorter than its fixed header cannot describe any track,
-    //     and the split proves the header indexes below stay in bounds.
+    //     and the split proves the `header` indices stay in bounds.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -140,7 +140,7 @@ fn cues(
         let Some((track, indexes)) = bytes.split_first_chunk::<36>() else {
             return;
         };
-        // `usize::from(track[35])` widens the one-byte count for the slice length below.
+        // `usize::from(track[35])` widens the one-byte count for the `split_at_checked` length.
         let count = usize::from(track[35]);
         // The index points follow the track record,
         // twelve bytes each:
@@ -331,7 +331,7 @@ pub(crate) fn read(
                 5 if size <= TAG_BYTES_LIMIT => cues(&body, sample_rate, facts),
                 // Block 6 is one FLAC picture block.
                 6 => facts.pictures.extend(vorbis_comments::picture(&body)),
-                // Other kinds reach this arm only if the guard above matched and this match did not.
+                // Other kinds reach this arm only if the block-kind match guard matched and this kind did not.
                 _ => {}
             }
         } else {

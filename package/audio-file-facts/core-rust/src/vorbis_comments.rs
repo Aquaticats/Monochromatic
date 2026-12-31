@@ -28,7 +28,9 @@
 ///     and `add_text` to append one text row.
 /// Why:
 ///     A comment block can add cover art and chapters as well as text,
-///     and both readers above this file need the same picture naming and size policy.
+///     and both callers,
+///     `crate::ogg::read` and `crate::flac_info::read`,
+///     need the same picture naming and size policy.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -316,7 +318,7 @@ fn timestamp(text: &str) -> Option<f64> {
     // `parse::<u32>()` accepts only an unsigned whole number, and `.ok()?` turns a parse failure into `None`.
     let mut fields = text.split(':');
     let hours = fields.next()?.parse::<u32>().ok()?;
-    // Minutes fit one byte and must be below sixty.
+    // Minutes fit one byte and must be less than sixty.
     let minutes = fields.next()?.parse::<u8>().ok()?;
     // Seconds are a floating-point number so fractional seconds survive.
     let seconds = fields.next()?.parse::<f64>().ok()?;
@@ -331,7 +333,7 @@ fn timestamp(text: &str) -> Option<f64> {
 /// What:
 ///     `chapter` recognises one `CHAPTER###` or `CHAPTER###NAME` tag and stores its time or title.
 ///     `chapters` maps the chapter number to a pair of optional start seconds and optional title.
-///     `BTreeMap` was explained on the import above.
+///     `BTreeMap` was explained on the `std::collections::BTreeMap` import.
 /// Why:
 ///     A file may write the title before its time or the time before its title,
 ///     and the map pairs them by number so the final chapter list is ordered and complete.
@@ -444,7 +446,7 @@ pub(crate) fn read(
             break;
         };
         // `take` returns the field only when the full declared length remains;
-        // a partial suffix breaks the loop without losing earlier fields.
+        // a partial suffix breaks the loop without losing fields already read.
         let Some(field) = take(&mut bytes, size) else {
             break;
         };
