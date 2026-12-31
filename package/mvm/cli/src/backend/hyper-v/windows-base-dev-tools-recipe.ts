@@ -7,9 +7,20 @@
 
 import { devToolsLockRoot, } from '../../dev-tools-image.ts';
 import {
+  WINDOWS_DEV_TOOLS_REPOSITORY_STORE_PATH,
+  WINDOWS_DEV_TOOLS_REPOSITORY_URL,
+  WINDOWS_DEV_TOOLS_REPOSITORY_URL_PATH,
+} from '../../windows-dev-tools-pins.ts';
+import {
   windowsDevToolsRecipeFor,
   type WindowsDevToolsRecipe,
 } from '../../windows-dev-tools-recipe.ts';
+import {
+  doneStepLineOf,
+  psQuoted,
+  startStepLineOf,
+} from '../../windows-dev-tools-recipe-helpers.ts';
+import { RUN_COMMIT_FETCH_BOUNDS, } from '../run-commit/commit-fetch-retry.ts';
 import { NO_LOCK_ROOT, } from '../run-commit/run-commit-work-needs.ts';
 import { HYPER_V_WINDOWS_BASE_BAKE_UNIT, } from './windows-base-dev-tools-start.ts';
 
@@ -30,6 +41,41 @@ export type WindowsBaseDevToolsPlain = {
 };
 
 //endregion Shapes
+
+//region Repository objects
+
+/**
+ Lines storing the objects of one commit of the repository in a bare store,
+ bounded by the same low-speed abort as the setup fetch.
+
+ @returns PowerShell lines
+ */
+function repositoryLinesOf(): readonly string[] {
+  return [
+    startStepLineOf('repository',),
+    'function Get-RepositoryObjects {',
+    '  param([string]$Store, [string]$UrlFile, [string]$Url)',
+    '  try {',
+    '    if (Test-Path -LiteralPath $Store) { Remove-Item -LiteralPath $Store -Recurse -Force }',
+    '    if (Test-Path -LiteralPath $UrlFile) { Remove-Item -LiteralPath $UrlFile -Force }',
+    "    Invoke-MvmNative -Name 'repository' -FilePath 'git.exe' -Arguments @('init', '--bare', '--quiet', $Store)",
+    `    $env:GIT_HTTP_LOW_SPEED_LIMIT = '${String(RUN_COMMIT_FETCH_BOUNDS.localLowSpeedLimitBytesPerSecond,)}'`,
+    `    $env:GIT_HTTP_LOW_SPEED_TIME = '${String(RUN_COMMIT_FETCH_BOUNDS.lowSpeedTimeSeconds,)}'`,
+    "    Invoke-MvmNative -Name 'repository' -FilePath 'git.exe' -Arguments @('-C', $Store, 'fetch', '--quiet', '--depth=1', $Url, 'main')",
+    '    [IO.File]::WriteAllText($UrlFile, $Url)',
+    "    Write-Output 'mvm dev tools: stored repository objects'",
+    '  } catch {',
+    '    Remove-Item -LiteralPath $UrlFile -Force -ErrorAction SilentlyContinue',
+    '    Remove-Item -LiteralPath $Store -Recurse -Force -ErrorAction SilentlyContinue',
+    "    Write-Output ('mvm dev tools: repository objects not stored: ' + $_.Exception.Message)",
+    '  }',
+    '}',
+    `Get-RepositoryObjects -Store ${psQuoted(WINDOWS_DEV_TOOLS_REPOSITORY_STORE_PATH,)} -UrlFile ${psQuoted(WINDOWS_DEV_TOOLS_REPOSITORY_URL_PATH,)} -Url ${psQuoted(WINDOWS_DEV_TOOLS_REPOSITORY_URL,)}`,
+    doneStepLineOf('repository',),
+  ];
+}
+
+//endregion Repository objects
 
 //region Recipe
 
@@ -70,6 +116,7 @@ export async function windowsBaseDevToolsRecipeOf({
       name: plain.fileName,
       size: plain.size,
     },
+    extraLines: repositoryLinesOf(),
     root: lockRoot,
   },);
 }

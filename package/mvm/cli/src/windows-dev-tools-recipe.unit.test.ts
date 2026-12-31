@@ -17,6 +17,7 @@ import {
 } from 'node:child_process';
 import { existsSync, } from 'node:fs';
 import {
+  chmod,
   mkdir,
   mkdtemp,
   readFile,
@@ -71,6 +72,7 @@ const {
   POWERSHELL_WINDOWS_RELEASE,
   POWERSHELL_WINDOWS_SHA256,
   POWERSHELL_WINDOWS_URL,
+  RUN_COMMIT_FETCH_BOUNDS,
   RUSTUP_WINDOWS_RELEASE,
   RUSTUP_WINDOWS_SHA256,
   RUSTUP_WINDOWS_URL,
@@ -83,6 +85,7 @@ const {
   WINDOWS_DEV_TOOLS_REPOSITORY_URL,
   WINDOWS_DEV_TOOLS_REPOSITORY_URL_PATH,
   WINDOWS_DEV_TOOLS_ROOT,
+  windowsBaseDevToolsRecipeOf,
   windowsDevToolsPinsOf,
   windowsDevToolsRecipeOf,
   windowsDevToolsScriptTemplateOf,
@@ -407,9 +410,11 @@ function powerShellQuotedOf(value: string,): string {
  @returns process result, store path and URL file path
  */
 async function runRepositoryObjectsInPwsh({
+  gitProgram = standingGitProgram,
   script,
   url,
 }: {
+  readonly gitProgram?: string;
   readonly script: string;
   readonly url: string;
 },): Promise<{
@@ -424,7 +429,7 @@ async function runRepositoryObjectsInPwsh({
   const text = [
     powerShellFunctionOf({ name: 'Invoke-MvmNative', script, },),
     powerShellFunctionOf({ name: 'Get-RepositoryObjects', script, },)
-      .replaceAll('git.exe', standingGitProgram,),
+      .replaceAll('git.exe', gitProgram,),
     `Get-RepositoryObjects -Store ${powerShellQuotedOf(store,)} -UrlFile ${powerShellQuotedOf(urlFile,)} -Url ${powerShellQuotedOf(url,)}`,
   ].join('\n',);
   await writeFile(file, text, 'utf8',);
@@ -446,6 +451,37 @@ async function runRepositoryObjectsInPwsh({
     store,
     urlFile,
   };
+}
+
+/**
+ Builds the Hyper-V recipe for one stand-in plain template.
+
+ @param options - lock folder, template path and template file name
+
+ @returns Hyper-V recipe
+ */
+async function hyperVRecipeOf({
+  root,
+  templateName,
+  templatePath,
+}: {
+  readonly root: string;
+  readonly templateName: string;
+  readonly templatePath: string;
+},): Promise<{
+  readonly digest: string;
+  readonly script: string;
+}> {
+  const recipe = await windowsBaseDevToolsRecipeOf({
+    plain: {
+      fileName: templateName,
+      size: (await stat(templatePath,)).size,
+    },
+    root,
+  },);
+  if ((typeof recipe) === 'symbol')
+    throw new Error('the checkout holds no Hyper-V recipe',);
+  return recipe;
 }
 
 //endregion Fixtures
@@ -824,15 +860,43 @@ await describe({
       },
     },),
     it({
-      name: 'stores repository objects from the recorded remote in pwsh',
+      name: 'puts the repository step only in the Hyper-V recipe and not in the libvirt recipe',
       fn: async () => {
-        const { root, } = await writeProject({
+        const templateName = 'template-windows.qcow2';
+        const { root, templatePath, } = await writeProject({
           nodeRelease: LOCK_NODE_RELEASE,
           nodeReleaseForPnpm: LOCK_PNPM_RELEASE,
           templateBytes: 'plain template\n',
-          templateName: 'template-windows.qcow2',
+          templateName,
         },);
-        const script = windowsDevToolsScriptTemplateOf(await windowsDevToolsPinsOf({ root, },),);
+        const libvirt = await windowsDevToolsRecipeOf({
+          plainTemplatePath: templatePath,
+          root,
+        },);
+        const hyperV = await hyperVRecipeOf({ root, templateName, templatePath, },);
+        for (const marker of [
+          'Get-RepositoryObjects',
+          WINDOWS_DEV_TOOLS_REPOSITORY_STORE_PATH,
+          WINDOWS_DEV_TOOLS_REPOSITORY_URL_PATH,
+          WINDOWS_DEV_TOOLS_REPOSITORY_URL,
+        ]) {
+          expect(hyperV.script,).toContain(marker,);
+          expect(libvirt.script,).not.toContain(marker,);
+        }
+        expect(hyperV.digest,).not.toBe(libvirt.digest,);
+      },
+    },),
+    it({
+      name: 'stores repository objects from the recorded remote in pwsh',
+      fn: async () => {
+        const templateName = 'template-windows.qcow2';
+        const { root, templatePath, } = await writeProject({
+          nodeRelease: LOCK_NODE_RELEASE,
+          nodeReleaseForPnpm: LOCK_PNPM_RELEASE,
+          templateBytes: 'plain template\n',
+          templateName,
+        },);
+        const { script, } = await hyperVRecipeOf({ root, templateName, templatePath, },);
         expect(script,).toContain(WINDOWS_DEV_TOOLS_REPOSITORY_URL,);
         expect(script,).toContain(WINDOWS_DEV_TOOLS_REPOSITORY_STORE_PATH,);
         expect(script,).toContain(WINDOWS_DEV_TOOLS_REPOSITORY_URL_PATH,);
@@ -850,13 +914,14 @@ await describe({
     it({
       name: 'continues and leaves no store when only the repository fetch fails in pwsh',
       fn: async () => {
-        const { root, } = await writeProject({
+        const templateName = 'template-windows.qcow2';
+        const { root, templatePath, } = await writeProject({
           nodeRelease: LOCK_NODE_RELEASE,
           nodeReleaseForPnpm: LOCK_PNPM_RELEASE,
           templateBytes: 'plain template\n',
-          templateName: 'template-windows.qcow2',
+          templateName,
         },);
-        const script = windowsDevToolsScriptTemplateOf(await windowsDevToolsPinsOf({ root, },),);
+        const { script, } = await hyperVRecipeOf({ root, templateName, templatePath, },);
         const fixture = await gitFixture();
         const result = await runRepositoryObjectsInPwsh({
           script,
@@ -866,6 +931,51 @@ await describe({
         expect(result.ran.stdout,).toContain('repository objects not stored',);
         expect(existsSync(result.store,),).toBe(false,);
         expect(existsSync(result.urlFile,),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'bounds the Hyper-V repository fetch with the setup low-speed abort in pwsh',
+      fn: async () => {
+        const templateName = 'template-windows.qcow2';
+        const { root, templatePath, } = await writeProject({
+          nodeRelease: LOCK_NODE_RELEASE,
+          nodeReleaseForPnpm: LOCK_PNPM_RELEASE,
+          templateBytes: 'plain template\n',
+          templateName,
+        },);
+        const { script, } = await hyperVRecipeOf({ root, templateName, templatePath, },);
+        const fixture = await gitFixture();
+        const wrapperFolder = await mkdtemp(join(home, 'pwsh-git-',),);
+        const wrapperPath = join(wrapperFolder, 'git',);
+        const logPath = join(wrapperFolder, 'fetch-env.json',);
+        const wrapper = [
+          `#!${process.execPath}`,
+          "const { writeFileSync } = require('node:fs');",
+          "const { spawnSync } = require('node:child_process');",
+          'const args = process.argv.slice(2);',
+          "if (args.includes('fetch')) {",
+          `  writeFileSync(${JSON.stringify(logPath,)}, JSON.stringify({`,
+          '    limit: process.env.GIT_HTTP_LOW_SPEED_LIMIT,',
+          '    time: process.env.GIT_HTTP_LOW_SPEED_TIME,',
+          '  }));',
+          '}',
+          `const result = spawnSync(${JSON.stringify(standingGitProgram,)}, args, { stdio: 'inherit' });`,
+          'process.exit(result.status ?? 1);',
+          '',
+        ].join('\n',);
+        await writeFile(wrapperPath, wrapper, 'utf8',);
+        await chmod(wrapperPath, 0o700,);
+        const result = await runRepositoryObjectsInPwsh({
+          gitProgram: wrapperPath,
+          script,
+          url: fixture.bare,
+        },);
+        if (result.ran.status !== 0)
+          throw new Error(`repository step failed: ${result.ran.stderr}`,);
+        expect(result.ran.status,).toBe(0,);
+        const logged = JSON.parse(await readFile(logPath, 'utf8',),) as Readonly<Record<string, unknown>>;
+        expect(logged.limit,).toBe(String(RUN_COMMIT_FETCH_BOUNDS.localLowSpeedLimitBytesPerSecond,),);
+        expect(logged.time,).toBe(String(RUN_COMMIT_FETCH_BOUNDS.lowSpeedTimeSeconds,),);
       },
     },),
   ],

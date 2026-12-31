@@ -20,7 +20,7 @@ import {
 } from './windows-dev-tools-pins.ts';
 import {
   WINDOWS_DEV_TOOLS_DIGEST_PLACEHOLDER,
-  windowsDevToolsScriptTemplateOf,
+  windowsDevToolsScriptTemplateWithExtraLinesOf,
 } from './windows-dev-tools-recipe-lines.ts';
 
 //region Constants
@@ -95,6 +95,8 @@ export type WindowsDevToolsRecipeBase = {
 
  @param base - file name and byte length of the plain template the layer stands on
 
+ @param extraLines - lines inserted after the Git step, none by default
+
  @param root - folder holding `chromapm.lock.json`
 
  @returns the recipe's digest, pins and PowerShell script, with the digest
@@ -112,9 +114,11 @@ export type WindowsDevToolsRecipeBase = {
  */
 export async function windowsDevToolsRecipeFor({
   base,
+  extraLines = [],
   root,
 }: {
   readonly base: WindowsDevToolsRecipeBase;
+  readonly extraLines?: readonly string[];
   readonly root: string;
 },): Promise<WindowsDevToolsRecipe> {
   /**
@@ -124,7 +128,10 @@ export async function windowsDevToolsRecipeFor({
   /**
    Script with the digest left as a placeholder so the digest covers every line.
    */
-  const template = windowsDevToolsScriptTemplateOf(pins,);
+  const template = windowsDevToolsScriptTemplateWithExtraLinesOf({
+    extraLines,
+    pins,
+  },);
   /**
    Digest of the pins, the base template and the script before the digest is
    written into it.

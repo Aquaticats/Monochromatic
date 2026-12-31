@@ -10,12 +10,7 @@
  @module
  */
 
-import {
-  WINDOWS_DEV_TOOLS_REPOSITORY_STORE_PATH,
-  WINDOWS_DEV_TOOLS_REPOSITORY_URL,
-  WINDOWS_DEV_TOOLS_REPOSITORY_URL_PATH,
-  type WindowsDevToolsPins,
-} from './windows-dev-tools-pins.ts';
+import type { WindowsDevToolsPins, } from './windows-dev-tools-pins.ts';
 import {
   doneStepLineOf,
   psQuoted,
@@ -230,34 +225,6 @@ function rustLinesOf(pins: WindowsDevToolsPins,): readonly string[] {
 }
 
 /**
- Lines storing the objects of one commit of the repository in a bare store.
-
- @returns PowerShell lines
- */
-function repositoryLinesOf(): readonly string[] {
-  return [
-    startStepLineOf('repository',),
-    'function Get-RepositoryObjects {',
-    '  param([string]$Store, [string]$UrlFile, [string]$Url)',
-    '  try {',
-    '    if (Test-Path -LiteralPath $Store) { Remove-Item -LiteralPath $Store -Recurse -Force }',
-    '    if (Test-Path -LiteralPath $UrlFile) { Remove-Item -LiteralPath $UrlFile -Force }',
-    "    Invoke-MvmNative -Name 'repository' -FilePath 'git.exe' -Arguments @('init', '--bare', '--quiet', $Store)",
-    "    Invoke-MvmNative -Name 'repository' -FilePath 'git.exe' -Arguments @('-C', $Store, 'fetch', '--quiet', '--depth=1', $Url, 'main')",
-    '    [IO.File]::WriteAllText($UrlFile, $Url)',
-    "    Write-Output 'mvm dev tools: stored repository objects'",
-    '  } catch {',
-    '    Remove-Item -LiteralPath $UrlFile -Force -ErrorAction SilentlyContinue',
-    '    Remove-Item -LiteralPath $Store -Recurse -Force -ErrorAction SilentlyContinue',
-    "    Write-Output ('mvm dev tools: repository objects not stored: ' + $_.Exception.Message)",
-    '  }',
-    '}',
-    `Get-RepositoryObjects -Store ${psQuoted(WINDOWS_DEV_TOOLS_REPOSITORY_STORE_PATH,)} -UrlFile ${psQuoted(WINDOWS_DEV_TOOLS_REPOSITORY_URL_PATH,)} -Url ${psQuoted(WINDOWS_DEV_TOOLS_REPOSITORY_URL,)}`,
-    doneStepLineOf('repository',),
-  ];
-}
-
-/**
  Lines of one marker entry, indented inside the PowerShell array literal.
 
  @param key - marker key
@@ -360,6 +327,47 @@ function markerLinesOf(pins: WindowsDevToolsPins,): readonly string[] {
 //region Script
 
 /**
+ Builds the Windows dev-tools install script with extra lines after the Git step
+ and the digest still a placeholder.
+
+ @param extraLines - lines to insert after the Git step
+
+ @param pins - releases, components and archives the script installs
+
+ @returns one PowerShell script that exits nonzero when a step fails
+
+ @example
+ ```ts
+ const template = windowsDevToolsScriptTemplateWithExtraLinesOf({ extraLines: [], pins });
+ ```
+ */
+export function windowsDevToolsScriptTemplateWithExtraLinesOf({
+  extraLines,
+  pins,
+}: {
+  readonly extraLines: readonly string[];
+  readonly pins: WindowsDevToolsPins;
+},): string {
+  return [
+    ...preludeLinesOf(),
+    'try {',
+    ...vcRuntimeLinesOf(pins,),
+    ...nodeToolLinesOf(pins,),
+    ...powershellAndMinGwLinesOf(pins,),
+    ...gitLinesOf(pins,),
+    ...extraLines,
+    ...rustLinesOf(pins,),
+    ...markerLinesOf(pins,),
+    '  exit 0',
+    '} catch {',
+    '  Write-Output ("mvm dev tools: failed: " + $_.Exception.Message)',
+    '  exit 1',
+    '}',
+    '',
+  ].join('\n',);
+}
+
+/**
  Builds the Windows dev-tools install script with the digest still a placeholder.
 
  @param pins - releases, components and archives the script installs
@@ -372,23 +380,10 @@ function markerLinesOf(pins: WindowsDevToolsPins,): readonly string[] {
  ```
  */
 export function windowsDevToolsScriptTemplateOf(pins: WindowsDevToolsPins,): string {
-  return [
-    ...preludeLinesOf(),
-    'try {',
-    ...vcRuntimeLinesOf(pins,),
-    ...nodeToolLinesOf(pins,),
-    ...powershellAndMinGwLinesOf(pins,),
-    ...gitLinesOf(pins,),
-    ...repositoryLinesOf(),
-    ...rustLinesOf(pins,),
-    ...markerLinesOf(pins,),
-    '  exit 0',
-    '} catch {',
-    '  Write-Output ("mvm dev tools: failed: " + $_.Exception.Message)',
-    '  exit 1',
-    '}',
-    '',
-  ].join('\n',);
+  return windowsDevToolsScriptTemplateWithExtraLinesOf({
+    extraLines: [],
+    pins,
+  },);
 }
 
 //endregion Script
