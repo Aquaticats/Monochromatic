@@ -257,7 +257,8 @@ fn text(
         1 | 4 => return Some(String::from_utf8_lossy(bytes)),
         // Types 2 and 5 are UTF-16BE; a leading big-endian BOM is stripped when present.
         2 | 5 => utf16(bytes.strip_prefix(&[0xfe, 0xff]).unwrap_or(bytes), false),
-        // Integer types with 1 to 8 bytes: 21 and 65 to 67 plus 74 are signed, and 75 to 78 are unsigned.
+        // The guard accepts 1 to 8 bytes for codes 21, 22, 65 to 67 and 74 to 78;
+        // 21, 65 to 67 and 74 are signed and the rest are unsigned.
         21 | 22 | 65..=67 | 74..=78 if (1..=8).contains(&bytes.len()) => {
             // `signed` is true for the signed codes, which must sign-extend when the first byte's high bit is set.
             let signed = matches!(kind, 21 | 65..=67 | 74);

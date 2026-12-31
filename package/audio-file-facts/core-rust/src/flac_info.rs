@@ -314,7 +314,7 @@ pub(crate) fn read(
             //     `Vec<u8>` is the growable heap sibling of the borrowed slice `&[u8]`.
             // Why:
             //     Only these three blocks add File details rows,
-            //     and their bodies are bounded by the shared limits before allocation.
+            //     and the outer size guard bounds each body before allocation.
             //
             // In TS you'd write (pseudocode):
             // ```ts
