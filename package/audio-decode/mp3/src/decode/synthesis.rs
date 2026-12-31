@@ -159,13 +159,13 @@ use crate::frame::{
     SUBBANDS,
 };
 
-// Monochromatic: factor the Layer III transform on AArch64. The upstream
-// dot product remains the bitwise control for its direct-kernel tests.
+// Monochromatic: factor the Layer III transform on AArch64. The plain dot
+// product in scalar.rs remains the bitwise control for the direct-kernel tests.
 /// What:
 ///     `mod dct32` declares a child file that holds four 32-point cosine transforms run side by side,
 ///     adapted from FFmpeg.
 /// Why:
-///     Upstream's direct product remains the bitwise control in the tests,
+///     The plain dot product in scalar.rs remains the bitwise control in the tests,
 ///     while AArch64 uses the grouped transform for speed;
 ///     only AArch64 and x86-64 compile it because those are the targets with a four-lane type to feed it.
 ///
@@ -559,8 +559,10 @@ fn have_simd() -> bool {
 ///     and so on for 18 passes;
 ///     `fifo` is the persistent 1,024-value history ring `V[]`.
 /// Why:
-///     Layer III's decoder and the tests need a simple call that returns a new
-///     array and leaves the ring in the form the next call expects (newest slot at index 0);
+///     The synthesis tests in `decode/mod.rs` and `synthesis_tests.rs` call this returning form;
+///     the decoder itself appends through `polyphase_into` in `decode/mod.rs` and `layer12.rs`.
+///     It returns a new array and leaves the ring in the form the next call expects
+///     (newest slot at index 0);
 ///     keeping the old shape lets the tests compare the carried-head form against it bit for bit.
 ///
 /// In TS you'd write (pseudocode):
@@ -906,8 +908,11 @@ fn polyphase_impl(
 /// Why:
 ///     Layer I delivers twelve blocks per frame and Layer II thirty-six rather
 ///     than Layer III's eighteen,
-///     so they cannot use `polyphase`'s granule shape;
-///     this entry runs the same scalar matrixing and window sums and produces
+///     so they cannot use `polyphase`'s granule shape.
+///     `layer12.rs`'s `synthesize_blocks` calls this on targets other than x86-64
+///     and AArch64 (where Layer I uses `layer1_blocks` instead),
+///     and the synthesis tests use it as the direct reference.
+///     This entry runs the same scalar matrixing and window sums and produces
 ///     exactly what `polyphase` produces for the same passes,
 ///     pinned by `polyphase_blocks_matches_polyphase`.
 ///     It stays on the scalar twins so it adds no `unsafe`,
@@ -1071,8 +1076,9 @@ pub fn polyphase_blocks(
 ///     stereo granule and writes interleaved PCM into `out` at `out[2 * n + ch]`.
 ///     `time` holds each channel's subband-major granule and `fifo` each channel's persistent history ring.
 /// Why:
-///     The stereo decoder wants both channels in one interleaved array;
-///     running the two channels side by side lets the AVX kernel load each cosine
+///     The returning form is called by `synthesis_tests.rs`;
+///     the stereo decoder in `decode/mod.rs` and `layer12.rs` appends through `polyphase_stereo_into`.
+///     Running the two channels side by side lets the AVX kernel load each cosine
 ///     and window row once and interleave with two shuffles per eight samples.
 ///     Per channel the result is exactly what `polyphase` gives,
 ///     pinned by `polyphase_stereo_matches_two_mono_passes`.

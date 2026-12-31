@@ -2,8 +2,7 @@
 use super::*;
 
 /// The scalar matrixing runs `k` outer for independent accumulators;
-/// this is
-/// the one-dot-product-per-`m` form it replaced,
+/// this is the one-dot-product-per-`m` form it replaced,
 /// and the two must agree bit
 /// for bit,
 /// signed zeros included.
@@ -67,14 +66,12 @@ fn matrixing_dense(s: &[f32; SUBBANDS]) -> [f32; 64] {
     return v;
 }
 
-/// **B3 gate.**
-/// The fast matrixing must equal the dense reference to float
-/// precision (the symmetries are exact;
-/// only ULP reassociation differs) — for
-/// many random subband inputs.
-/// A bug in the index/sign map shows up as a large
-/// error here,
-/// long before it could reach the FFmpeg-conformance check.
+/// The B3 matrixing gate:
+/// the fast matrixing must equal the dense reference to float precision
+/// (the symmetries are exact;
+/// only ULP reassociation differs) for many random subband inputs.
+/// A bug in the index or sign map shows up as a large error here,
+/// before it could reach the decoder tests.
 #[test]
 #[cfg_attr(
     miri,

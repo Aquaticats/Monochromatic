@@ -3,9 +3,8 @@ use super::super::polyphase_blocks;
 use super::layer1_blocks;
 use crate::frame::SUBBANDS;
 
-/// Exercise consecutive mono and interleaved stereo frames across multiple
-/// turns of the history ring.
-/// The upstream direct product is the reference.
+/// Exercise consecutive mono and interleaved stereo frames across multiple turns of the history ring.
+/// The direct product in `polyphase_blocks` is the reference.
 #[cfg(all(test, any(target_arch = "x86_64", target_arch = "aarch64")))]
 #[test]
 fn layer1_factored_output_matches_direct_within_one_signed_sample_step() {

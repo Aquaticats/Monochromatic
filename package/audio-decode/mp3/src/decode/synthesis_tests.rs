@@ -28,8 +28,7 @@ use crate::frame::{
     SUBBANDS,
 };
 
-/// A ring carried from granule to granule by its head gives the bits of one
-/// rotated back to 0 after each,
+/// A ring carried from granule to granule by its head gives the bits of one rotated back to 0 after each,
 /// mono and stereo,
 /// over more than one turn.
 #[test]
@@ -65,12 +64,11 @@ fn carried_head_matches_rotated_ring() {
     }
 }
 
-/// **D14 gate.**
-/// The register expand is BIT-identical to the scalar
-/// `expand_g` -- every lane,
+/// The D14 register expansion gate:
+/// the register expand is bit-identical to the scalar `expand_g` in every lane,
 /// signed zeros,
-/// infinities and NaN payloads
-/// included (negation must be a pure sign flip).
+/// infinities and NaN payloads included
+/// (negation must be a pure sign flip).
 #[test]
 #[cfg(target_arch = "x86_64")]
 fn expand_g_avx_matches_scalar() {
@@ -112,11 +110,9 @@ fn expand_g_avx_matches_scalar() {
     }
 }
 
-/// **D12 gate.**
-/// The two-channel synthesis is BIT-identical to two mono
-/// passes on the scalar oracle,
-/// interleaved -- over consecutive granules (the
-/// FIFOs carry),
+/// The D12 two-channel gate:
+/// the two-channel synthesis is bit-identical to two mono passes on the scalar oracle,
+/// interleaved over consecutive granules (the FIFOs carry),
 /// with signed zeros and silent subbands in the input.
 #[test]
 fn polyphase_stereo_matches_two_mono_passes() {
@@ -173,17 +169,14 @@ fn polyphase_stereo_matches_two_mono_passes() {
     }
 }
 
-/// **D5 gate.**
-/// The AVX matrixing must be BIT-identical to the scalar
-/// `matrixing_fast`.
-/// It can be,
-/// because `m` is the lane:
-/// each of the 32
-/// outputs accumulates its 16 terms in the original `k` order,
-/// so nothing is
-/// reassociated.
-/// (Reducing over `k` instead — the natural SIMD shape — would
-/// be a horizontal sum and would NOT be bit-identical.)
+/// The D5 matrixing gate:
+/// the AVX matrixing must be bit-identical to the scalar `matrixing_fast`.
+/// It can be because `m` is the lane:
+/// each of the 32 outputs accumulates its 16 terms in the original `k` order,
+/// so nothing is reassociated.
+/// Reducing over `k` instead,
+/// the natural SIMD shape,
+/// would be a horizontal sum and would not be bit-identical.
 #[test]
 #[cfg(target_arch = "x86_64")]
 fn matrixing_simd_matches_scalar() {
@@ -209,19 +202,15 @@ fn matrixing_simd_matches_scalar() {
     }
 }
 
-/// **D4 gate.**
-/// The AVX windowing twin must be BIT-identical to the scalar
-/// oracle — not within a tolerance.
-/// It can be,
-/// because each output stays in
-/// its own lane and accumulates in the original order,
-/// and the kernel uses
-/// separate mul+add rather than FMA (an FMA rounds once where the scalar
-/// rounds twice,
+/// The D4 windowing gate:
+/// the AVX windowing twin must be bit-identical to the scalar oracle,
+/// not within a tolerance.
+/// It can be because each output stays in its own lane and accumulates in the original order,
+/// and the kernel uses separate multiply and add rather than FMA
+/// (an FMA rounds once where the scalar rounds twice,
 /// which would change the result).
 ///
-/// Swept over every legal `head` (multiples of 64) so the circular wrap is
-/// covered,
+/// Swept over every legal `head` (multiples of 64) so the circular wrap is covered,
 /// with random FIFO contents.
 #[test]
 fn window_simd_matches_scalar() {
@@ -249,10 +238,8 @@ fn window_simd_matches_scalar() {
     }
 }
 
-/// `polyphase_blocks` (the Layer I/II entry) is BIT-identical to
-/// `polyphase` on the same passes,
-/// across consecutive calls (the FIFO
-/// carries),
+/// `polyphase_blocks` (the Layer I/II entry) is BIT-identical to `polyphase` on the same passes,
+/// across consecutive calls (the FIFO carries),
 /// whatever ISA arm `polyphase` takes.
 #[test]
 fn polyphase_blocks_matches_polyphase() {

@@ -101,8 +101,7 @@ fn matrixing4_matches_scalar() {
 
 /// The one-pass matrixing against `matrixing_fast`,
 /// bit for bit,
-/// at every
-/// pass,
+/// at every pass,
 /// on hostile inputs.
 #[test]
 #[cfg(any(
@@ -126,11 +125,9 @@ fn matrixing1_matches_scalar() {
     }
 }
 
-/// Both matrixing twins on signed-zero inputs where every product of `G[m]`
-/// is `-0.0`,
+/// Both matrixing twins on signed-zero inputs where every product of `G[m]` is `-0.0`,
 /// for each `m`:
-/// the sum is `+0.0` only because the accumulator
-/// starts at `+0.0`,
+/// the sum is `+0.0` only because the accumulator starts at `+0.0`,
 /// as in `matrixing_fast`.
 #[test]
 #[cfg(any(
@@ -176,11 +173,9 @@ fn matrixing_starts_from_positive_zero() {
     }
 }
 
-/// The two-channel windowing on FIFOs where every product of every output
-/// is `-0.0`,
+/// The two-channel windowing on FIFOs where every product of every output is `-0.0`,
 /// at every legal `head`:
-/// each sum is `+0.0` only because the
-/// accumulators start at `+0.0`,
+/// each sum is `+0.0` only because the accumulators start at `+0.0`,
 /// as in `window_scalar`.
 #[test]
 #[cfg(any(
@@ -213,10 +208,8 @@ fn window2_starts_from_positive_zero() {
 }
 
 /// The mono twin of [`window2_starts_from_positive_zero`]:
-/// every product
-/// is `-0.0`,
-/// so each sum is `+0.0` only because the accumulators start at
-/// `+0.0`,
+/// every product is `-0.0`,
+/// so each sum is `+0.0` only because the accumulators start at `+0.0`,
 /// as in `window_scalar`.
 #[test]
 #[cfg(any(
@@ -247,8 +240,7 @@ fn window_starts_from_positive_zero() {
 }
 
 /// The vector expand is a pure sign flip:
-/// every lane BIT-identical to
-/// `expand_g`,
+/// every lane BIT-identical to `expand_g`,
 /// signed zeros,
 /// infinities and NaN payloads included.
 #[test]
@@ -296,10 +288,8 @@ fn window_simd_matches_scalar_hostile() {
 }
 
 /// The shipping NEON / `simd128` synthesis against the scalar body,
-/// carried
-/// over consecutive granules from every starting `head`:
-/// the PCM and the
-/// whole FIFO,
+/// carried over consecutive granules from every starting `head`:
+/// the PCM and the whole FIFO,
 /// bit for bit.
 #[test]
 #[cfg(any(
@@ -328,11 +318,9 @@ fn polyphase_batched_matches_scalar() {
     }
 }
 
-/// The NEON / `simd128` stereo synthesis against two scalar mono passes on hostile
-/// inputs,
+/// The NEON / `simd128` stereo synthesis against two scalar mono passes on hostile inputs,
 /// carried over consecutive granules from every starting `head`:
-/// the
-/// interleaved PCM and both FIFOs,
+/// the interleaved PCM and both FIFOs,
 /// bit for bit.
 #[test]
 #[cfg(any(
