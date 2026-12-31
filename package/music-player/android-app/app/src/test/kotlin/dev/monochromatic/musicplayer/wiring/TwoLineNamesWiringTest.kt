@@ -46,6 +46,7 @@ import dev.monochromatic.musicplayer.HostKeyLocalReveal
 import dev.monochromatic.musicplayer.HostKeyLocalRevealFolder
 import dev.monochromatic.musicplayer.LocalPlayingIndex
 import dev.monochromatic.musicplayer.LocalTabletopBand
+import dev.monochromatic.musicplayer.NAME_TARGET_MIN
 import dev.monochromatic.musicplayer.TemplateEditorActions
 import dev.monochromatic.musicplayer.core.PlayingTrackFields
 import dev.monochromatic.musicplayer.core.SearchResult
@@ -284,6 +285,16 @@ class TwoLineNamesWiringTest {
         val layout: TextLayoutResult = layoutOfTitle(LONG_FOLDER)
         assertEquals("long folder name lines", 2, layout.lineCount)
         assertTrue("long folder name ends in an ellipsis", layout.isLineEllipsized(1))
+        /** Drawn bounds of the name's target, which both its visible and transparent texts size. */
+        val target = composeTestRule.onNode(hasText(LONG_FOLDER)).getUnclippedBoundsInRoot()
+        /** Height in dp of the two lines the visible text occupies. */
+        val twoLineHeightDp: Float = layout.size.height / composeTestRule.density.density
+        assertEquals(
+            "the target holds at most two lines",
+            maxOf(NAME_TARGET_MIN.value, twoLineHeightDp),
+            target.height.value,
+            ROW_SLACK_DP,
+        )
         /** Texts TalkBack receives under the real accessibility provider. */
         val spoken: List<String> = accessibilityTexts(rootView())
         assertEquals("TalkBack hears the long folder name once", 1, spoken.count { text -> text == LONG_FOLDER })
