@@ -118,7 +118,8 @@ component IconTarget inherits Rectangle {
 }
 
 // Tonal pill with the folder glyph and the Open folder label: 40 px tall visible inside a 48 px target.
-// Start padding 16 px, 18 px glyph, 8 px gap, 14 px label, and 24 px end padding, per the M3 tonal button with an icon.
+// Start padding 16 px, 18 px glyph, 8 px gap, 14 px label, and 16 px end padding on both sides, the owner's decision of
+// 2026-12-31T08:56.
 // With the glyph alone it is a 40 px circle inside the same 48 px target, so a narrow header keeps the target and gives
 // the folder title more room (D139, D166).
 component OpenPill inherits Rectangle {
@@ -139,8 +140,8 @@ component OpenPill inherits Rectangle {
         font-weight: 500;
         wrap: no-wrap;
     }
-    // Width of the pill with its label: the start padding, the glyph, the gap, the label and the end padding.
-    out property <length> labeled-width: 42px + m-label.preferred-width + 24px;
+    // Width of the pill with its label: 16 px start padding, the glyph, the gap, the label and 16 px end padding.
+    out property <length> labeled-width: 42px + m-label.preferred-width + 16px;
     // Width of the pill with the glyph alone: one 48 px target, which D139 keeps.
     out property <length> icon-width: 48px;
 

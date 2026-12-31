@@ -24,6 +24,14 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+// What:     `import androidx.compose.foundation.layout.PaddingValues` sets the Open button's room on each side.
+// Why:      The owner decided on 2026-12-31T08:56 that the Open button keeps 16 dp before its glyph and after its word.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { PaddingValues } from "compose/foundation/layout";
+// ```
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -287,6 +295,12 @@ private fun openButton(onOpen: () -> Unit, showLabel: Boolean) {
     FilledTonalButton(
         onClick = onOpen,
         modifier = Modifier.defaultMinSize(minHeight = TOUCH_TARGET).focusRing(CircleShape),
+        contentPadding = PaddingValues(
+            start = OPEN_ACTION_SIDE_PADDING,
+            end = OPEN_ACTION_SIDE_PADDING,
+            top = ButtonDefaults.ContentPadding.calculateTopPadding(),
+            bottom = ButtonDefaults.ContentPadding.calculateBottomPadding(),
+        ),
     ) {
         Icon(
             imageVector = FOLDER_OPEN_ICON,
