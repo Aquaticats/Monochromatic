@@ -769,10 +769,9 @@ jobs:
         if: ${{ !cancelled() && needs.choose-checks.outputs.check-forbidden-strings-record == 'on-success' && steps.forbidden-strings.outcome == 'success' }}
         run: echo The forbidden-strings scan passed at this commit
 # Directory walks must see the same files as the plan. The scan above reads every file Git lists, the games among them,
-# so the games leave the checkout only after it. README.md shows one game's picture, and monochromatic-lint before the
-# release that asks Git's index calls a picture that is not checked out gone.
+# so the games leave the checkout only after it.
       - name: Leave games out of the quick checks
-        run: git sparse-checkout set --no-cone '/*' '!/package/game/' '/package/game/gold-inside-out/flight.png'
+        run: git sparse-checkout set --no-cone '/*' '!/package/game/'
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
       - name: Install the repository tools the quick checks run
