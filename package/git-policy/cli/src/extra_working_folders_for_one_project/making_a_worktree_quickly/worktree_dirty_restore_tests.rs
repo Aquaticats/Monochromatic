@@ -295,6 +295,69 @@ fn the_proof_accepts_what_gits_checkout_leaves_and_names_what_it_does_not() {
     remove(root.as_path());
 }
 
+/// What:
+///  A path whose commit records a plain blob under a clean filter that writes another one is accepted
+///  when it holds the mode and bytes plain Git's checkout leaves,
+///  and an edit or a changed mode of that same path is refused.
+/// Why:
+///  Commit 389007173c8 added Git LFS rules while plain videos,
+///  fonts and PDFs stayed plain blobs,
+///  so plain Git makes a worktree with status 0 and reports those files modified;
+///  the proof must accept that state without accepting any real difference.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(await proveRestored(...)).toEqual({ ok: true });
+/// writeFileSync(join(repo, 'clip.dat'), 'edited\n');
+/// expect(await proveRestored(...)).toContain('differs');
+/// ```
+#[test]
+fn the_proof_accepts_commit_caused_filter_differences_and_refuses_edits_and_modes() {
+    let root: PathBuf = fixture("restore-proof-commit-filter");
+    let repo: PathBuf = std::fs::canonicalize(repository(root.as_path(), "restored"))
+        .expect("canonical");
+    std::fs::write(repo.join("clip.dat"), b"plain bytes\n").expect("file");
+    git(repo.as_path(), &["add", "--", "clip.dat"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=plain"]);
+    git(repo.as_path(), &["config", "filter.shift.clean", "sed s/^/clean:/"]);
+    git(repo.as_path(), &["config", "filter.shift.smudge", "cat"]);
+    git(repo.as_path(), &["config", "filter.shift.required", "true"]);
+    std::fs::write(repo.join(".gitattributes"), b"*.dat filter=shift\n")
+        .expect("attributes");
+    git(repo.as_path(), &["add", "--", ".gitattributes"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=attributes"]);
+    let target: Target = target_of(repo.as_path());
+    std::fs::remove_file(repo.join("clip.dat")).expect("remove for a fresh stat");
+    std::fs::write(repo.join("clip.dat"), b"plain bytes\n").expect("rewrite same bytes");
+    let modified: std::process::Output = git_output(repo.as_path(), &["diff-files", "--quiet"]);
+    assert!(
+        !modified.status.success(),
+        "plain Git's checkout leaves the commit's own clean filter reporting the path modified"
+    );
+    assert_eq!(
+        prove_restored(&git_context(), &target, repo.as_path(), &[]),
+        Ok(()),
+        "the commit-caused difference is what Git's checkout leaves"
+    );
+    std::fs::write(repo.join("clip.dat"), b"edited\n").expect("edit");
+    assert!(
+        prove_restored(&git_context(), &target, repo.as_path(), &[])
+            .expect_err("an edit")
+            .contains("differs"),
+        "an edit of the filtered path is refused"
+    );
+    std::fs::write(repo.join("clip.dat"), b"plain bytes\n").expect("restore bytes");
+    std::fs::set_permissions(repo.join("clip.dat"), std::fs::Permissions::from_mode(0o755))
+        .expect("executable bit");
+    assert!(
+        prove_restored(&git_context(), &target, repo.as_path(), &[])
+            .expect_err("a changed mode")
+            .contains("differs"),
+        "a changed mode of the filtered path is refused"
+    );
+    remove(root.as_path());
+}
+
 /// The restore lists the stage's ignored paths,
 /// then runs a captured `clean --force -d`,
 /// then `read-tree --reset -u <commit>` through the lifecycle's runner,

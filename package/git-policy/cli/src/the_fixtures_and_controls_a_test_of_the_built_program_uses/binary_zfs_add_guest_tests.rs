@@ -4432,6 +4432,211 @@ fn a_full_pool_at_the_snapshot_leaves_the_claim_the_slot_and_the_registration() 
     ]);
 }
 
+//region A commit whose plain Git LFS files its clean filter reports modified
+
+/// The entries directly below one folder,
+/// sorted,
+/// leaving out the top-level `.git` entry when `skip_git` says so.
+/// Why:
+///  Two worktrees of one commit differ in their `.git` pointer alone,
+///  and every other entry is compared by name and bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const names = (dir, skipGit) => readdirSync(dir).filter((name) => !(skipGit && name === '.git')).sort();
+/// ```
+fn entry_names_in(
+    directory: &Path,
+    skip_git: bool,
+) -> Vec<std::ffi::OsString> {
+    let mut names: Vec<std::ffi::OsString> = Vec::new();
+    for listed in std::fs::read_dir(directory).expect("the folder lists") {
+        let entry: std::fs::DirEntry = listed.expect("one entry");
+        let name: std::ffi::OsString = entry.file_name();
+        if skip_git && name == ".git" {
+            continue;
+        }
+        names.push(name);
+    }
+    names.sort();
+    return names;
+}
+
+/// What:
+///  Assert that two worktrees hold the same files with the same bytes and executable bits,
+///  apart from each one's top-level `.git` entry.
+/// Why:
+///  The add must leave exactly what plain Git's own checkout of the commit leaves,
+///  and comparing names,
+///  bytes and modes proves that beyond the one file the arm created.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pending = [''];
+/// while (pending.length) for (const name of names(join(left, at))) compareBytes(join(left, at, name), join(right, at, name));
+/// ```
+fn assert_the_same_worktree_files(
+    left: &Path,
+    right: &Path,
+) {
+    let mut pending: Vec<PathBuf> = vec![PathBuf::new()];
+    while let Some(relative) = pending.pop() {
+        let top: bool = relative.as_os_str().is_empty();
+        let left_names: Vec<std::ffi::OsString> =
+            entry_names_in(left.join(&relative).as_path(), top);
+        let right_names: Vec<std::ffi::OsString> =
+            entry_names_in(right.join(&relative).as_path(), top);
+        assert_eq!(
+            left_names, right_names,
+            "the entries below `{}` match",
+            relative.display()
+        );
+        for name in left_names {
+            let child: PathBuf = relative.join(&name);
+            let left_path: PathBuf = left.join(&child);
+            let right_path: PathBuf = right.join(&child);
+            let left_found: std::fs::Metadata =
+                std::fs::symlink_metadata(left_path.as_path()).expect("the left entry");
+            let right_found: std::fs::Metadata =
+                std::fs::symlink_metadata(right_path.as_path()).expect("the right entry");
+            assert_eq!(
+                left_found.file_type().is_dir(),
+                right_found.file_type().is_dir(),
+                "`{}` has the same kind",
+                child.display()
+            );
+            if left_found.file_type().is_dir() {
+                pending.push(child);
+                continue;
+            }
+            assert_eq!(
+                std::fs::read(left_path.as_path()).expect("the left file"),
+                std::fs::read(right_path.as_path()).expect("the right file"),
+                "`{}` holds the same bytes",
+                child.display()
+            );
+            assert_eq!(
+                left_found.permissions().mode() & 0o100,
+                right_found.permissions().mode() & 0o100,
+                "`{}` has the same executable bit",
+                child.display()
+            );
+        }
+    }
+}
+
+/// What:
+///  Adding a commit whose plain videos,
+///  fonts and PDFs fall under the LFS rules and whose clean filter reports them modified
+///  succeeds on the clone route and leaves exactly the files plain Git's checkout leaves.
+/// Why:
+///  Commit 389007173c8 added the LFS patterns while 36 such files stayed plain blobs;
+///  plain Git makes the worktree with status 0 and shows those files modified,
+///  and the wrapper refused its own worktree with
+///  `a tracked file of the restored worktree differs from its index entry`.
+///  The filter here has the LFS rule's shape without needing a remote:
+///  clean adds a marker and smudge leaves the bytes as they are,
+///  so only the commit-caused difference exists.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writePlainFiles(); commit(); configureShiftFilter(); writeLfsAttributes(); commit();
+/// expect(add -b branch slot target).status === 0;
+/// assertSameTree(slot, plainGitCheckout(target));
+/// ```
+#[test]
+fn an_add_accepts_plain_lfs_files_its_clean_filter_reports_modified() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let _restore = fixture.shared_restore(None);
+    let source_commit: String = fixture.head_commit();
+    let plain_files: [(&str, &[u8]); 4] = [
+        ("clip.mp4", b"plain mp4 bytes\n"),
+        ("font.woff2", b"plain woff2 bytes\n"),
+        ("font.ttf", b"plain ttf bytes\n"),
+        ("doc.pdf", b"plain pdf bytes\n"),
+    ];
+    for (name, bytes) in plain_files {
+        std::fs::write(fixture.root.join(name), bytes)
+            .expect("a plain file under a later LFS pattern");
+    }
+    fixture.git(&["add", "--", "clip.mp4", "font.woff2", "font.ttf", "doc.pdf"]);
+    fixture.git(&[
+        "-c",
+        "user.name=Fixture",
+        "-c",
+        "user.email=fixture@example.invalid",
+        "commit",
+        "--quiet",
+        "-m",
+        "plain files",
+    ]);
+    fixture.git(&["config", "filter.lfs.clean", "sed s/^/pointer:/"]);
+    fixture.git(&["config", "filter.lfs.smudge", "cat"]);
+    fixture.git(&["config", "filter.lfs.required", "true"]);
+    std::fs::write(
+        fixture.root.join(".gitattributes"),
+        b"*.mp4 filter=lfs diff=lfs merge=lfs -text\n*.woff2 filter=lfs diff=lfs merge=lfs -text\n*.ttf filter=lfs diff=lfs merge=lfs -text\n*.pdf filter=lfs diff=lfs merge=lfs -text\n",
+    )
+    .expect("the LFS rules");
+    fixture.git(&["add", "--", ".gitattributes"]);
+    fixture.git(&[
+        "-c",
+        "user.name=Fixture",
+        "-c",
+        "user.email=fixture@example.invalid",
+        "commit",
+        "--quiet",
+        "-m",
+        "LFS rules",
+    ]);
+    let target: String = fixture.head_commit();
+    let plain_slot: &str = "plain-lfs-filter-plain";
+    let plain: PathBuf = fixture.slot(plain_slot);
+    let plain_text: String = plain.display().to_string();
+    let _ = std::fs::remove_dir_all(plain.as_path());
+    fixture.git(&["worktree", "prune"]);
+    fixture.git(&["worktree", "add", "--detach", plain_text.as_str(), target.as_str()]);
+    let plain_status: String =
+        fixture.git(&["-C", plain_text.as_str(), "status", "--porcelain"]);
+    for (name, _bytes) in plain_files {
+        let wanted: String = format!(" M {name}");
+        assert!(
+            plain_status.lines().any(|line| return line == wanted.as_str()),
+            "plain Git calls {name} modified: {plain_status:?}"
+        );
+    }
+    fixture.git(&["reset", "--hard", source_commit.as_str()]);
+    let slot: &str = "plain-lfs-filter";
+    let branch: &str = "feat/plain-lfs-filter-target";
+    fixture.clear_the_slot(slot);
+    fixture.delete_branch_when_it_stands(branch);
+    let mut command: Command = fixture.add_command_making_a_branch(slot, branch);
+    command.arg(target.as_str());
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    fixture.mount_when_the_clone_appears(slot, &child);
+    let added: Output = output_of_the_started_child(child);
+    let said: String = String::from_utf8_lossy(added.stderr.as_slice()).into_owned();
+    assert!(
+        added.status.success(),
+        "the add of the commit whose plain LFS files its clean filter reports modified failed: {said}"
+    );
+    assert!(
+        said.contains("made the worktree as a ZFS clone"),
+        "the add took the clone route: {said}"
+    );
+    assert_the_same_worktree_files(fixture.slot(slot).as_path(), plain.as_path());
+    fixture.clear_the_slot(slot);
+    fixture.delete_branch_when_it_stands(branch);
+    fixture.git(&["worktree", "remove", "--force", plain_text.as_str()]);
+    fixture.git(&["config", "--remove-section", "filter.lfs"]);
+    fixture.git(&["reset", "--hard", source_commit.as_str()]);
+}
+
+//endregion A commit whose plain Git LFS files its clean filter reports modified
+
 //region The dirty checkout, restored to the commit the add asks for
 
 /// The slot the dirty arm fills.
