@@ -55,6 +55,7 @@ impl Four for std::arch::wasm32::v128 {
         unsafe { f32x4_mul(self, o) }
     }
     #[inline(always)]
+    #[cfg(test)]
     fn max(
         self,
         o: Self,

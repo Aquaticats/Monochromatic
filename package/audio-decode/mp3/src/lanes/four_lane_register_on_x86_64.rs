@@ -55,6 +55,7 @@ impl Four for std::arch::x86_64::__m128 {
         unsafe { return _mm_mul_ps(self, o) }
     }
     #[inline(always)]
+    #[cfg(test)]
     fn max(
         self,
         o: Self,

@@ -55,6 +55,7 @@ impl Four for std::arch::aarch64::float32x4_t {
         unsafe { vmulq_f32(self, o) }
     }
     #[inline(always)]
+    #[cfg(test)]
     fn max(
         self,
         o: Self,

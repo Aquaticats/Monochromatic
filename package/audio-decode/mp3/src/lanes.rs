@@ -401,7 +401,7 @@ pub trait Four: Copy {
     /// What:
     ///     `max` returns the greater value of each lane pair,
     ///     choosing `o` when either side is NaN or the two agree (including `+0.0` and `-0.0`);
-    ///     only the lane tests call it.
+    ///     it exists only in test builds (`#[cfg(test)]`).
     /// Why:
     ///     The lane tests use it to hold the register implementations to [`Plain`]'s NaN and signed-zero rule.
     ///
@@ -409,6 +409,7 @@ pub trait Four: Copy {
     /// ```ts
     /// max(o: Four): Four; // NaN and equal pairs pick o
     /// ```
+    #[cfg(test)]
     fn max(
         self,
         o: Self,
