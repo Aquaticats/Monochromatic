@@ -632,6 +632,36 @@ await describe({
       },
     },),
     it({
+      name: 'leaves a finding to the origin/main the branch holds when origin/main mends it while the checks run',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-main-mends-',),);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
+        const shared = 'The folder package/x/src holds module files but no mod.rs to list them in, so the file `shared.rs` is not listed in any top doc.';
+        const result = await runLanding({
+          fixture,
+          quickChecks: async function redWhereNotMended({ worktree, }: { readonly worktree: string; readonly environment: NodeJS.ProcessEnv; }): Promise<QuickChecksOutcome> {
+            if (worktree === fixture.worktree) {
+              await commitFile({ root: fixture.main, path: 'doc/mended.md', content: 'mended\n', message: 'mend it', environment: fixture.environment, },);
+              await gitStep({ cwd: fixture.main, args: ['push', '--quiet', 'origin', 'main',], environment: fixture.environment, },);
+            }
+            const files = await gitStep({ cwd: worktree, args: ['ls-files',], environment: fixture.environment, },);
+            return {
+              exitStatus: 1,
+              output: await redCheckReportOf({
+                worktree,
+                name: LINT_CHECK_NAME,
+                seconds: '0.2',
+                lines: files.includes('doc/mended.md',) ? ['something else is red here',] : [lintFindingLine({ message: shared, filename: 'package/x/src/shared.rs', },),],
+              },),
+            };
+          },
+        },);
+        expect(result.status,).toBe(0,);
+        expectLanded({ lines: result.lines, },);
+        expect(result.lines.some((line,) => line.includes('shared.rs',)),).toBe(true,);
+      },
+    },),
+    it({
       name: 'lands when a check with no parser has the same line on origin/main with its path and duration taken out, whatever it says of its progress',
       fn: async () => {
         await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-line-check-',),);

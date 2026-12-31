@@ -94,12 +94,14 @@ export async function acceptRedFindingsOnMain({
     },);
   if (redChecks.length === 0) return { accepted: false, };
   /**
-   The commit of `origin/main` the comparison worktree stands on.
+   The commit of `origin/main` the comparison worktree stands on: the newest one the branch holds. `origin/main` itself may
+   have moved on since, and a finding mended there would then count as one of the branch.
    */
   const mainCommit = await gitLine({
     cwd: worktree,
     args: [
-      'rev-parse',
+      'merge-base',
+      'HEAD',
       'origin/main',
     ],
     environment,
