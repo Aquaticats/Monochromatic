@@ -30,6 +30,7 @@ use music_player::search_service::SearchAnswer;
 use search_core::search_results::SearchResult;
 /// Imports the model trait and the model types of the window.
 use slint::{
+    ComponentHandle,
     Model,
     ModelRc,
     VecModel,
@@ -48,6 +49,8 @@ use crate::ui_search_anchor::{
     result_key,
     search_row_height_px,
 };
+/// Imports the two-line wrapping of a Search name and folder.
+use crate::ui_search_layout::wrap_name;
 /// Imports the row and view types and the view builder.
 use crate::ui_search_model::{
     SearchRowView,
@@ -81,6 +84,12 @@ pub struct SearchUi {
     /// The query the shown rows answer,
     /// or `None` before any answer.
     pub shown_query: Option<String>,
+    /// Height of each shown row at the last layout,
+    /// so the scroll anchor knows each row's place when the list re-ranks.
+    pub row_heights: Vec<f32>,
+    /// The pane width and font sizes the shown rows were wrapped at,
+    /// so a resize or text scale change rewraps them.
+    pub layout_key: Option<(u32, u32, u32)>,
 }
 
 thread_local! {
@@ -112,31 +121,118 @@ fn search_segment(piece: &crate::ui_search_model::Segment) -> SearchSegment {
 }
 
 /// What:
-/// `search_row` converts one row view to the window struct.
+/// `search_text_width` gives the width one Search result line has for its text at the window's present size.
 /// Why:
-/// the pure model has no Slint types.
-fn search_row(row: &SearchRowView) -> SearchRow {
-    return SearchRow {
-        kind: row.kind,
-        title_segments: model_of(row.title.iter().map(search_segment).collect()),
-        parent_segments: model_of(row.parent.iter().map(search_segment).collect()),
-        has_parent: row.has_parent,
-        current: row.current,
-        playing: row.playing,
-        spoken: row.spoken.as_str().into(),
-        index: row.index,
+/// the line break is measured against the same content width `search.slint` gives the title and folder.
+fn search_text_width(window: &AppWindow) -> f32 {
+    let logical_width: f32 = window.window().size().width as f32 / window.window().scale_factor();
+    let page_width: f32 = if window.get_unfolded() {
+        logical_width / 2.0
+    } else {
+        logical_width
     };
+    return (page_width - 16.0 - 48.0 - 16.0).max(1.0);
+}
+
+/// What:
+/// `search_layout_key` names the pane width and line sizes the shown rows were wrapped at.
+/// Why:
+/// a change of either needs every row wrapped again.
+fn search_layout_key(window: &AppWindow) -> (u32, u32, u32) {
+    let body_large: f32 = crate::ui_text_scale::scaled_px_at_factor(16.0);
+    let body_medium: f32 = crate::ui_text_scale::scaled_px_at_factor(14.0);
+    return (
+        search_text_width(window).to_bits(),
+        body_large.to_bits(),
+        body_medium.to_bits(),
+    );
+}
+
+/// What:
+/// `joined_text` joins the pieces of one raw line into the whole text.
+/// Why:
+/// the tooltip and the line wrapping need the name whole.
+fn joined_text(pieces: &[crate::ui_search_model::Segment]) -> String {
+    return pieces
+        .iter()
+        .map(|piece| return piece.text.as_str())
+        .collect();
+}
+
+/// What:
+/// `segments_model` converts the pieces of one line to the window's model.
+/// Why:
+/// the window draws each piece so a match can have its fill.
+fn segments_model(pieces: &[crate::ui_search_model::Segment]) -> ModelRc<SearchSegment> {
+    if pieces.is_empty() {
+        return model_of(Vec::<SearchSegment>::new());
+    }
+    return model_of(pieces.iter().map(search_segment).collect());
+}
+
+/// What:
+/// `search_row` converts one row view to the window struct and its height.
+/// Why:
+/// the pure model has no Slint types,
+/// and the row's own wrapped lines give the list and the anchor its height.
+fn search_row(
+    row: &SearchRowView,
+    window: &AppWindow,
+) -> (SearchRow, f32) {
+    let width: f32 = search_text_width(window);
+    let body_large: f32 = crate::ui_text_scale::scaled_px_at_factor(16.0);
+    let body_medium: f32 = crate::ui_text_scale::scaled_px_at_factor(14.0);
+    let title_full: String = joined_text(&row.title);
+    let parent_full: String = joined_text(&row.parent);
+    let title = wrap_name(&title_full, &row.title, body_large, width);
+    let parent = if row.has_parent {
+        wrap_name(&parent_full, &row.parent, body_medium, width)
+    } else {
+        crate::ui_search_layout::WrappedName {
+            first: Vec::new(),
+            second: Vec::new(),
+            cut: false,
+        }
+    };
+    let title_lines: usize = if title.second.is_empty() { 1 } else { 2 };
+    let parent_lines: usize = if row.has_parent {
+        if parent.second.is_empty() { 1 } else { 2 }
+    } else {
+        0
+    };
+    let height: f32 = search_row_height_px(title_lines, parent_lines);
+    return (
+        SearchRow {
+            kind: row.kind,
+            title_first: segments_model(&title.first),
+            title_second: segments_model(&title.second),
+            title_cut: title.cut,
+            title_full: title_full.as_str().into(),
+            parent_first: segments_model(&parent.first),
+            parent_second: segments_model(&parent.second),
+            parent_cut: parent.cut,
+            parent_full: parent_full.as_str().into(),
+            has_parent: row.has_parent,
+            current: row.current,
+            playing: row.playing,
+            spoken: row.spoken.as_str().into(),
+            index: row.index,
+        },
+        height,
+    );
 }
 
 /// What:
 /// `sync_rows` makes the model equal to `new_rows`,
-/// rewriting only rows that differ.
+/// rewriting only rows that differ unless the layout changed.
 /// Why:
 /// an untouched row keeps its widgets,
 /// so the list does not flicker or jump on a refresh.
 fn sync_rows(
     old_rows: &[SearchRowView],
     new_rows: &[SearchRowView],
+    laid: &[(SearchRow, f32)],
+    rewrite_all: bool,
 ) {
     let Some(model) = ROWS.with(std::cell::RefCell::clone).into_inner() else {
         tracing::warn!("the Search rows model was not installed");
@@ -144,16 +240,45 @@ fn sync_rows(
     };
     for (position, row) in new_rows.iter().enumerate() {
         if position < model.row_count() {
-            if old_rows.get(position) != Some(row) {
-                model.set_row_data(position, search_row(row));
+            if rewrite_all || old_rows.get(position) != Some(row) {
+                model.set_row_data(position, laid[position].0.clone());
             }
         } else {
-            model.push(search_row(row));
+            model.push(laid[position].0.clone());
         }
     }
     while model.row_count() > new_rows.len() {
         model.remove(model.row_count() - 1);
     }
+}
+
+/// What:
+/// `relayout` wraps the shown Search rows again after the pane width or the text scale changed.
+/// Why:
+/// the rows were broken for the old width and font size,
+/// and the list measures the rows it is given.
+pub(crate) fn relayout(window: &AppWindow) {
+    let rows: Vec<SearchRowView> = read_screen().search_ui.rows.clone();
+    if rows.is_empty() {
+        return;
+    }
+    let laid: Vec<(SearchRow, f32)> = rows
+        .iter()
+        .map(|row| return search_row(row, window))
+        .collect();
+    let heights: Vec<f32> = laid.iter().map(|(_row, height)| return *height).collect();
+    let Some(model) = ROWS.with(std::cell::RefCell::clone).into_inner() else {
+        tracing::warn!("the Search rows model was not installed");
+        return;
+    };
+    for (position, (row, _height)) in laid.into_iter().enumerate() {
+        if position < model.row_count() {
+            model.set_row_data(position, row);
+        }
+    }
+    let mut state = write_screen();
+    state.search_ui.row_heights = heights;
+    state.search_ui.layout_key = Some(search_layout_key(window));
 }
 
 /// What:
@@ -166,18 +291,34 @@ pub(crate) fn show_view(
     query: &str,
     anchor: bool,
 ) {
-    let old_rows: Vec<SearchRowView> = read_screen().search_ui.rows.clone();
-    let old_keys: Vec<String> = {
+    let (old_rows, old_keys, old_heights, old_layout): (
+        Vec<SearchRowView>,
+        Vec<String>,
+        Vec<f32>,
+        Option<(u32, u32, u32)>,
+    ) = {
         let state = read_screen();
-        state.search_ui.results.iter().map(result_key).collect()
+        (
+            state.search_ui.rows.clone(),
+            state.search_ui.results.iter().map(result_key).collect(),
+            state.search_ui.row_heights.clone(),
+            state.search_ui.layout_key,
+        )
     };
     let new_keys: Vec<String> = view.results.iter().map(result_key).collect();
+    let layout_key: (u32, u32, u32) = search_layout_key(window);
+    let laid: Vec<(SearchRow, f32)> = view
+        .rows
+        .iter()
+        .map(|row| return search_row(row, window))
+        .collect();
+    let new_heights: Vec<f32> = laid.iter().map(|(_row, height)| return *height).collect();
     let offset_px: f32 = -window.get_search_scroll_y();
-    sync_rows(&old_rows, &view.rows);
+    sync_rows(&old_rows, &view.rows, &laid, old_layout != Some(layout_key));
     window.set_search_status_title(view.status_title.as_str().into());
     window.set_search_status_detail(view.status_detail.as_str().into());
     let target: f32 = if anchor {
-        anchored_offset(&old_keys, &new_keys, offset_px, search_row_height_px())
+        anchored_offset(&old_keys, &old_heights, &new_keys, &new_heights, offset_px)
     } else {
         0.0
     };
@@ -190,6 +331,8 @@ pub(crate) fn show_view(
         state.search_ui.results = view.results;
         state.search_ui.rows = view.rows;
         state.search_ui.shown_query = Some(query.to_string());
+        state.search_ui.row_heights = new_heights;
+        state.search_ui.layout_key = Some(layout_key);
         // The highlighted result is the first one for a new query, stays where it is when the list is refreshed in place
         // (clamped to the list), and is none when there is no result.
         let count = state.search_ui.results.len();

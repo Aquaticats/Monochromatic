@@ -440,7 +440,12 @@ export component AppWindow inherits Window {
         if (root.details-open) {
             root.details-layout-changed();
         }
+        if (root.route == 1) {
+            root.search-width-changed();
+        }
     }
+    // Fired when the window's width changes while Search is open, so its rows wrap for the new pane width.
+    callback search-width-changed();
     callback menu-request(int);
     callback menu-select(int);
     callback menu-dismiss();

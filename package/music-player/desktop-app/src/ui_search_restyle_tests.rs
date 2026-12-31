@@ -179,11 +179,17 @@ fn result_rows(count: i32) -> Vec<crate::SearchRow> {
         .map(|index| {
             return crate::SearchRow {
                 kind: if index % 2 == 0 { 1 } else { 0 },
-                title_segments: ModelRc::new(VecModel::from(vec![
+                title_first: ModelRc::new(VecModel::from(vec![
                     segment("Lan", true),
                     segment(&format!("tern {index}"), false),
                 ])),
-                parent_segments: ModelRc::new(VecModel::from(vec![segment("Aster Vale", false)])),
+                title_second: ModelRc::new(VecModel::from(Vec::new())),
+                title_cut: false,
+                title_full: format!("Lantern {index}").into(),
+                parent_first: ModelRc::new(VecModel::from(vec![segment("Aster Vale", false)])),
+                parent_second: ModelRc::new(VecModel::from(Vec::new())),
+                parent_cut: false,
+                parent_full: "Aster Vale".into(),
                 has_parent: true,
                 current: false,
                 playing: false,
@@ -675,8 +681,14 @@ fn the_playing_result_title_is_bold() {
             let current = index == 0;
             return crate::SearchRow {
                 kind: 1,
-                title_segments: ModelRc::new(VecModel::from(vec![segment("Lantern", false)])),
-                parent_segments: ModelRc::new(VecModel::from(vec![segment("Aster Vale", false)])),
+                title_first: ModelRc::new(VecModel::from(vec![segment("Lantern", false)])),
+                title_second: ModelRc::new(VecModel::from(Vec::new())),
+                title_cut: false,
+                title_full: "Lantern".into(),
+                parent_first: ModelRc::new(VecModel::from(vec![segment("Aster Vale", false)])),
+                parent_second: ModelRc::new(VecModel::from(Vec::new())),
+                parent_cut: false,
+                parent_full: "Aster Vale".into(),
                 has_parent: true,
                 current,
                 playing: current,

@@ -476,8 +476,14 @@ fn a_search_result_title_wider_than_the_page_ends_in_an_ellipsis() {
         };
         let rows = vec![crate::SearchRow {
             kind: 1,
-            title_segments: ModelRc::new(VecModel::from(vec![segment(&"H".repeat(300))])),
-            parent_segments: ModelRc::new(VecModel::from(vec![segment("Folder")])),
+            title_first: ModelRc::new(VecModel::from(vec![segment(&"H".repeat(300))])),
+            title_second: ModelRc::new(VecModel::from(Vec::new())),
+            title_cut: false,
+            title_full: "H".repeat(300).into(),
+            parent_first: ModelRc::new(VecModel::from(vec![segment("Folder")])),
+            parent_second: ModelRc::new(VecModel::from(Vec::new())),
+            parent_cut: false,
+            parent_full: "Folder".into(),
             has_parent: true,
             current: false,
             playing: false,
