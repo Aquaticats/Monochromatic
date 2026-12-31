@@ -19,17 +19,17 @@ use music_player::accent_override::{
     ACCENT_ENV,
     accent_override,
 };
+/// Imports the color type and the component handle that fill the window's roles.
+use slint::{
+    Color,
+    ComponentHandle,
+};
 /// Imports the sRGB color type of the accent.
 use theme_roles::oklch::Srgb8;
 /// Imports the theme role derivation and the palette it returns.
 use theme_roles::{
     self,
     ThemePalette,
-};
-/// Imports the color type and the component handle that fill the window's roles.
-use slint::{
-    Color,
-    ComponentHandle,
 };
 
 /// Imports the window and the generated role set and theme global.

@@ -72,6 +72,18 @@ use crate::ui_render_support::{
     box_of,
 };
 /// What:
+/// `use theme_roles::HOVER_ALPHA;` imports the coverage the hover state layer draws with,
+/// 8 percent.
+/// Why:
+/// the action's layer is measured at that coverage,
+/// and a number typed in the test could drift from what the markup draws.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { HOVER_ALPHA } from "theme-roles";
+/// ```
+use theme_roles::HOVER_ALPHA;
+/// What:
 /// `use theme_roles::oklch::{Srgb8, composite_over};` imports the colour value the roles are held as,
 /// and the blend a translucent layer performs over an opaque surface.
 /// Why:
@@ -86,18 +98,6 @@ use theme_roles::oklch::{
     Srgb8,
     composite_over,
 };
-/// What:
-/// `use theme_roles::HOVER_ALPHA;` imports the coverage the hover state layer draws with,
-/// 8 percent.
-/// Why:
-/// the action's layer is measured at that coverage,
-/// and a number typed in the test could drift from what the markup draws.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { HOVER_ALPHA } from "theme-roles";
-/// ```
-use theme_roles::HOVER_ALPHA;
 
 /// What:
 /// `SETTLE_MS` is how long a message is given to finish its fade in before its pixels are read,
