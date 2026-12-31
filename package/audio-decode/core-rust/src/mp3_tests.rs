@@ -449,3 +449,49 @@ fn file_details_restore_the_input_and_match_tagged_and_untagged_playback() {
         assert_eq!(probe.position(), 0);
     }
 }
+
+/// Containers can combine multiple MPEG frames in one packet and trim in output samples.
+#[test]
+fn packet_decoder_preserves_every_layer_across_combinations_and_seeks() {
+    let layer1 = include_bytes!("../../../music-player/desktop-app/fixture/slope.mp1");
+    let layer2 = include_bytes!("../../../music-player/desktop-app/fixture/seek.mp2");
+    for (bytes, size, samples, rate, channels) in [
+        (layer1.as_slice(), 96, 384, 48000, 1),
+        (layer2.as_slice(), 432, 1152, 32000, 1),
+        (&TONE[AUDIO..], PACKET_BYTES, MPEG1_SAMPLES, 48000, 2),
+    ] {
+        let mut decoder = super::PacketDecoder::from_packet(bytes).expect("first header");
+        assert_eq!((decoder.rate(), decoder.channels()), (rate, channels));
+        let packet = &bytes[..3 * size];
+        let width = usize::from(channels);
+        assert_eq!(decoder.frames(packet).expect("clock"), (3 * samples) as u64);
+        let reference = decoder.decode(packet, 0, 0).expect("combined audio");
+        assert_eq!(reference.len(), 3 * samples * width);
+        assert!(reference.iter().any(|sample| return *sample != 0.0));
+        decoder.reset();
+        assert!(
+            decoder
+                .decode(&packet[..size], u64::MAX, 0)
+                .expect("history")
+                .is_empty()
+        );
+        let trimmed = decoder.decode(&packet[size..], 1, 2).expect("packet trims");
+        assert!(trimmed == reference[(samples + 1) * width..reference.len() - 2 * width]);
+        let mut other = super::PacketDecoder::new(rate, channels).expect("container shape");
+        assert!(other.decode(packet, 0, 0).expect("declared") == reference);
+        assert!(other.frames(&packet[..packet.len() - 1]).is_err());
+        assert!(other.decode(&packet[..size - 1], 0, 0).is_err());
+        assert!(
+            super::PacketDecoder::new(rate + 1, channels)
+                .expect("clock")
+                .frames(packet)
+                .is_err()
+        );
+    }
+    assert!(super::PacketDecoder::new(0, 1).is_err());
+    assert!(super::PacketDecoder::new(48000, 6).is_err());
+    assert!(super::PacketDecoder::from_packet(&[]).is_err());
+    assert!(super::PacketDecoder::from_packet(b"RIFF").is_err());
+    let mut decoder = super::PacketDecoder::from_packet(layer1).expect("Layer I");
+    assert!(decoder.decode(layer2, 0, 0).is_err());
+}
