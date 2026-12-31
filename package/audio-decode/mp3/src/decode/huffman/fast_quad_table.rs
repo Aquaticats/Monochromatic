@@ -111,7 +111,13 @@ pub(super) fn fast_quad(b: bool) -> &'static [u16; 1 << QUAD_BITS] {
     // ```ts
     // return T[b ? 1 : 0].getOrInit(() => buildQuad(b ? QUAD_B : QUAD_A));
     // ```
-    return T[usize::from(b)].get_or_init(|| return build_quad(if b { &QUAD_B } else { &QUAD_A }));
+    let codebook = if b { &QUAD_B } else { &QUAD_A };
+    loop {
+        if let Some(table) = T[usize::from(b)].get() {
+            return table;
+        }
+        let _ = T[usize::from(b)].set(build_quad(codebook));
+    }
 }
 
 /// What:

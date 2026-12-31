@@ -184,11 +184,14 @@ pub(crate) fn decode_dequant_short(
     // const last = runs.slice(0, count).find(r => nz <= r.end);
     // return [nz, Math.min(Math.max(last ? last.top : nz, nz), GRANULE_LINES)];
     // ```
-    let last = runs[..count].iter().find(|r| return nz <= r.end);
-    return (
-        nz,
-        last.map_or(nz, |r| return r.top).max(nz).min(GRANULE_LINES),
-    );
+    let mut top = nz;
+    for run in &runs[..count] {
+        if nz <= run.end {
+            top = run.top;
+            break;
+        }
+    }
+    return (nz, top.max(nz).min(GRANULE_LINES));
 }
 
 /// What:

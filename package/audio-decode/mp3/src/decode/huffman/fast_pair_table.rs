@@ -186,7 +186,12 @@ pub(super) fn fast_pair(t: usize) -> &'static FastPair {
     // ```ts
     // return T[table].getOrInit(() => buildPair(PAIR_TABLES[table]));
     // ```
-    return T[table].get_or_init(|| return build_pair(PAIR_TABLES[table]));
+    loop {
+        if let Some(fast) = T[table].get() {
+            return fast;
+        }
+        let _ = T[table].set(build_pair(PAIR_TABLES[table]));
+    }
 }
 
 // Codebook indices are below 256 and values are at most 15 in magnitude,

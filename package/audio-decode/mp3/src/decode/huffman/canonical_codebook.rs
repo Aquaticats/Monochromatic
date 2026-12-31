@@ -335,9 +335,9 @@ impl HuffBook {
     #[allow(clippy::cast_possible_truncation)]
     fn long_lut(&self) -> &LongLut {
         // What:
-        //     `self.long.get_or_init(|| { ... })` runs the closure on first call,
-        //     stores its result in the `OnceLock`, and returns a reference to it.
-        //     Later calls skip the closure and return the same reference.
+        //     The loop checks `self.long.get()` for an already stored table;
+        //     when none exists it builds one with `build_long_lut` and stores it with `set`.
+        //     The next pass returns the stored reference.
         // Why:
         //     The table costs a loop over the book and must exist only once for every caller and thread.
         //
@@ -345,161 +345,172 @@ impl HuffBook {
         // ```ts
         // return book.long.getOrInit(() => buildLongLut(book));
         // ```
-        return self.long.get_or_init(|| {
+        loop {
+            if let Some(table) = self.long.get() {
+                return table;
+            }
+            let _ = self.long.set(self.build_long_lut());
+        }
+    }
+
+    /// What:
+    ///     `build_long_lut(&self)` fills the second-level `LongLut` from this codebook.
+    /// Why:
+    ///     `long` calls it once when no stored table exists yet.
+    fn build_long_lut(&self) -> LongLut {
+        // What:
+        //     `lb` is the first-level width; `width` is how many bits follow it in the longest code.
+        // Why:
+        //     Every second-level block is indexed by those remaining bits.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const lb = book.lutBits;
+        // const width = book.maxLen - lb;
+        // ```
+        let lb = u32::from(self.lut_bits);
+        let width = u32::from(self.max_len) - lb;
+        // What:
+        //     `block` is a `vec!` of `1 << lb` zeros, one per first-level prefix,
+        //     and `slots` starts as an empty growable `Vec`.
+        //     `vec![0u16; n]` allocates `n` copies of zero on the heap;
+        //     `Vec::new()` starts empty and grows as blocks are reserved.
+        // Why:
+        //     A prefix with no long code keeps its zero sentinel;
+        //     blocks are added only for prefixes that have a long codeword.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const block = new Uint16Array(1 << lb);
+        // const slots: LutSlot[] = [];
+        // ```
+        let mut block = vec![0u16; 1usize << lb];
+        let mut slots = Vec::new();
+        // What:
+        //     `self.codes.iter().zip(self.lens.iter()).enumerate()` walks code and length together
+        //     and gives each symbol its index `i`.
+        // Why:
+        //     The code and its length share one position in the codebook,
+        //     and the index is the symbol number the table stores.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (let i = 0; i < book.codes.length; i++) { const code = book.codes[i]; const len = book.lens[i]; }
+        // ```
+        for (i, (&code, &len)) in self.codes.iter().zip(self.lens.iter()).enumerate() {
             // What:
-            //     `lb` is the first-level width; `width` is how many bits follow it in the longest code.
+            //     `len_bits` widens the length to `u32` for shifting;
+            //     a code of this length or shorter is already answered by the first level.
             // Why:
-            //     Every second-level block is indexed by those remaining bits.
+            //     Skipping short codes avoids overwriting their first-level entries.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const lb = book.lutBits;
-            // const width = book.maxLen - lb;
+            // const lenBits = len;
+            // if (lenBits <= lb) continue;
             // ```
-            let lb = u32::from(self.lut_bits);
-            let width = u32::from(self.max_len) - lb;
-            // What:
-            //     `block` is a `vec!` of `1 << lb` zeros, one per first-level prefix,
-            //     and `slots` starts as an empty growable `Vec`.
-            //     `vec![0u16; n]` allocates `n` copies of zero on the heap;
-            //     `Vec::new()` starts empty and grows as blocks are reserved.
-            // Why:
-            //     A prefix with no long code keeps its zero sentinel;
-            //     blocks are added only for prefixes that have a long codeword.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const block = new Uint16Array(1 << lb);
-            // const slots: LutSlot[] = [];
-            // ```
-            let mut block = vec![0u16; 1usize << lb];
-            let mut slots = Vec::new();
-            // What:
-            //     `self.codes.iter().zip(self.lens.iter()).enumerate()` walks code and length together
-            //     and gives each symbol its index `i`.
-            // Why:
-            //     The code and its length share one position in the codebook,
-            //     and the index is the symbol number the table stores.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // for (let i = 0; i < book.codes.length; i++) { const code = book.codes[i]; const len = book.lens[i]; }
-            // ```
-            for (i, (&code, &len)) in self.codes.iter().zip(self.lens.iter()).enumerate() {
-                // What:
-                //     `len_bits` widens the length to `u32` for shifting;
-                //     a code of this length or shorter is already answered by the first level.
-                // Why:
-                //     Skipping short codes avoids overwriting their first-level entries.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const lenBits = len;
-                // if (lenBits <= lb) continue;
-                // ```
-                let len_bits = u32::from(len);
-                if len_bits <= lb {
-                    continue;
-                }
-                // What:
-                //     `rest` is the bits left after the first-level prefix;
-                //     `code_bits` holds the codeword as a `u32`.
-                // Why:
-                //     `rest` sizes the codeword's suffix pattern and its slot run.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const rest = lenBits - lb;
-                // const codeBits = code;
-                // ```
-                let rest = len_bits - lb;
-                let code_bits = u32::from(code);
-                // What:
-                //     `prefix` is the top `lb` bits of the codeword,
-                //     found by shifting away the `rest` low bits.
-                // Why:
-                //     The first-level table stopped on this prefix and sent the reader here.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const prefix = codeBits >> rest;
-                // ```
-                let prefix = (code_bits >> rest) as usize;
-                // What:
-                //     `if block[prefix] == 0` sees a prefix with no block yet;
-                //     `slots.resize` appends one zeroed `2^width` block,
-                //     and `block[prefix] = (slots.len() >> width) as u16` stores its number plus one.
-                // Why:
-                //     Each long prefix needs its own block so suffixes of different codewords do not collide.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (block[prefix] === 0) {
-                //   slots.length += 1 << width;
-                //   block[prefix] = (slots.length >> width) + 1;
-                // }
-                // ```
-                if block[prefix] == 0 {
-                    slots.resize(
-                        slots.len() + (1usize << width),
-                        LutSlot {
-                            sym: 0,
-                            len: 0,
-                        },
-                    );
-                    block[prefix] = (slots.len() >> width) as u16;
-                }
-                // What:
-                //     `base` is the first slot of this prefix's block;
-                //     `shift` is how many bits of this codeword are fixed inside the block;
-                //     `start` is the first slot whose remaining `shift` bits are free for any suffix.
-                //     The codeword fills `1 << shift` slots because those free low bits can be anything in the stream.
-                // Why:
-                //     A shorter code matches every continuation of its low bits until the full table width is filled.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const base = (block[prefix] - 1) << width;
-                // const shift = width - rest;
-                // const start = base + ((codeBits & ((1 << rest) - 1)) << shift);
-                // ```
-                let base = (usize::from(block[prefix]) - 1) << width;
-                let shift = width - rest;
-                let start = base + (((code_bits & ((1 << rest) - 1)) as usize) << shift);
-                // What:
-                //     `for slot in &mut slots[start..start + (1usize << shift)]` borrows each slot in the matched run
-                //     as a mutable reference and stores this symbol and full length.
-                //     `*slot = ...` writes through the reference;
-                //     the `&mut` states that the loop is allowed to change the slots.
-                // Why:
-                //     Every slot in the run decodes to the same symbol and skips the same number of bits.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // for (let k = start; k < start + (1 << shift); k++) slots[k] = { sym: i, len: lenBits };
-                // ```
-                for slot in &mut slots[start..start + (1usize << shift)] {
-                    *slot = LutSlot {
-                        sym: i as u16,
-                        len: len_bits as u8,
-                    };
-                }
+            let len_bits = u32::from(len);
+            if len_bits <= lb {
+                continue;
             }
             // What:
-            //     `LongLut { width, block, slots }` packs the finished pieces into the returned value.
+            //     `rest` is the bits left after the first-level prefix;
+            //     `code_bits` holds the codeword as a `u32`.
             // Why:
-            //     The decode reads all three fields from this one stored struct.
+            //     `rest` sizes the codeword's suffix pattern and its slot run.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // return { width, block, slots };
+            // const rest = lenBits - lb;
+            // const codeBits = code;
             // ```
-            return LongLut {
-                width,
-                block,
-                slots,
-            };
-        });
+            let rest = len_bits - lb;
+            let code_bits = u32::from(code);
+            // What:
+            //     `prefix` is the top `lb` bits of the codeword,
+            //     found by shifting away the `rest` low bits.
+            // Why:
+            //     The first-level table stopped on this prefix and sent the reader here.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const prefix = codeBits >> rest;
+            // ```
+            let prefix = (code_bits >> rest) as usize;
+            // What:
+            //     `if block[prefix] == 0` sees a prefix with no block yet;
+            //     `slots.resize` appends one zeroed `2^width` block,
+            //     and `block[prefix] = (slots.len() >> width) as u16` stores its number plus one.
+            // Why:
+            //     Each long prefix needs its own block so suffixes of different codewords do not collide.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (block[prefix] === 0) {
+            //   slots.length += 1 << width;
+            //   block[prefix] = (slots.length >> width) + 1;
+            // }
+            // ```
+            if block[prefix] == 0 {
+                slots.resize(
+                    slots.len() + (1usize << width),
+                    LutSlot {
+                        sym: 0,
+                        len: 0,
+                    },
+                );
+                block[prefix] = (slots.len() >> width) as u16;
+            }
+            // What:
+            //     `base` is the first slot of this prefix's block;
+            //     `shift` is how many bits of this codeword are fixed inside the block;
+            //     `start` is the first slot whose remaining `shift` bits are free for any suffix.
+            //     The codeword fills `1 << shift` slots because those free low bits can be anything in the stream.
+            // Why:
+            //     A shorter code matches every continuation of its low bits until the full table width is filled.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const base = (block[prefix] - 1) << width;
+            // const shift = width - rest;
+            // const start = base + ((codeBits & ((1 << rest) - 1)) << shift);
+            // ```
+            let base = (usize::from(block[prefix]) - 1) << width;
+            let shift = width - rest;
+            let start = base + (((code_bits & ((1 << rest) - 1)) as usize) << shift);
+            // What:
+            //     `for slot in &mut slots[start..start + (1usize << shift)]` borrows each slot in the matched run
+            //     as a mutable reference and stores this symbol and full length.
+            //     `*slot = ...` writes through the reference;
+            //     the `&mut` states that the loop is allowed to change the slots.
+            // Why:
+            //     Every slot in the run decodes to the same symbol and skips the same number of bits.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // for (let k = start; k < start + (1 << shift); k++) slots[k] = { sym: i, len: lenBits };
+            // ```
+            for slot in &mut slots[start..start + (1usize << shift)] {
+                *slot = LutSlot {
+                    sym: i as u16,
+                    len: len_bits as u8,
+                };
+            }
+        }
+        // What:
+        //     `LongLut { width, block, slots }` packs the finished pieces into the returned value.
+        // Why:
+        //     The decode reads all three fields from this one stored struct.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { width, block, slots };
+        // ```
+        return LongLut {
+            width,
+            block,
+            slots,
+        };
     }
 
     /// What:
@@ -530,8 +541,9 @@ impl HuffBook {
     #[allow(clippy::cast_possible_truncation)]
     fn lut(&self) -> &[LutSlot] {
         // What:
-        //     `self.lut.get_or_init(|| { ... })` builds the table on first call
-        //     and returns a borrowed slice `&[LutSlot]` of the stored `Vec`.
+        //     The loop checks `self.lut.get()` for an already stored table;
+        //     when none exists it builds one with `build_lut` and stores it with `set`.
+        //     The next pass returns the stored slice.
         // Why:
         //     Every decode uses the same table;
         //     one shared build avoids repeating the fill loop per codeword.
@@ -540,90 +552,101 @@ impl HuffBook {
         // ```ts
         // return book.lut.getOrInit(() => buildLut(book));
         // ```
-        return self.lut.get_or_init(|| {
+        loop {
+            if let Some(table) = self.lut.get() {
+                return table;
+            }
+            let _ = self.lut.set(self.build_lut());
+        }
+    }
+
+    /// What:
+    ///     `build_lut(&self)` fills the first-level `LutSlot` table from this codebook.
+    /// Why:
+    ///     `lut` calls it once when no stored table exists yet.
+    fn build_lut(&self) -> Vec<LutSlot> {
+        // What:
+        //     `bits` is the table width;
+        //     `t` allocates `1 << bits` escape slots (symbol 0, length 0).
+        // Why:
+        //     Empty slots mean "not a short code", which sends the reader to the long-code path.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const bits = book.lutBits;
+        // const t = new Array(1 << bits).fill({ sym: 0, len: 0 });
+        // ```
+        let bits = u32::from(self.lut_bits);
+        let mut t = vec![
+            LutSlot {
+                sym: 0,
+                len: 0
+            };
+            1usize << bits
+        ];
+        // What:
+        //     The loop walks each codebook entry with its index `i`.
+        // Why:
+        //     Each short code fills the table range for every continuation of its bits.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (let i = 0; i < book.codes.length; i++) { const code = book.codes[i]; const len = book.lens[i]; }
+        // ```
+        for (i, (&code, &len)) in self.codes.iter().zip(self.lens.iter()).enumerate() {
             // What:
-            //     `bits` is the table width;
-            //     `t` allocates `1 << bits` escape slots (symbol 0, length 0).
+            //     An empty slot or a code longer than the table width is skipped.
             // Why:
-            //     Empty slots mean "not a short code", which sends the reader to the long-code path.
+            //     Empty slots are not codes,
+            //     and longer codes are resolved by the second-level table.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const bits = book.lutBits;
-            // const t = new Array(1 << bits).fill({ sym: 0, len: 0 });
+            // if (len === 0 || len > bits) continue;
             // ```
-            let bits = u32::from(self.lut_bits);
-            let mut t = vec![
-                LutSlot {
-                    sym: 0,
-                    len: 0
-                };
-                1usize << bits
-            ];
-            // What:
-            //     The loop walks each codebook entry with its index `i`.
-            // Why:
-            //     Each short code fills the table range for every continuation of its bits.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // for (let i = 0; i < book.codes.length; i++) { const code = book.codes[i]; const len = book.lens[i]; }
-            // ```
-            for (i, (&code, &len)) in self.codes.iter().zip(self.lens.iter()).enumerate() {
-                // What:
-                //     An empty slot or a code longer than the table width is skipped.
-                // Why:
-                //     Empty slots are not codes,
-                //     and longer codes are resolved by the second-level table.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (len === 0 || len > bits) continue;
-                // ```
-                if len == 0 || u32::from(len) > bits {
-                    continue;
-                }
-                // What:
-                //     `shift` is the number of low bits this short code leaves free;
-                //     `start` is the first table slot whose prefix is this codeword.
-                // Why:
-                //     All slots from `start` to `start + (1 << shift)` share this symbol and length.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const shift = bits - len;
-                // const start = code << shift;
-                // ```
-                let shift = bits - u32::from(len);
-                let start = (code as usize) << shift;
-                // What:
-                //     The `for` loop fills that contiguous run with this symbol and length.
-                //     `code as usize` widens the code for the array index.
-                // Why:
-                //     One lookup on any stream prefix in this range returns the symbol.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // for (let k = start; k < start + (1 << shift); k++) t[k] = { sym: i, len };
-                // ```
-                for slot in &mut t[start..start + (1usize << shift)] {
-                    *slot = LutSlot {
-                        sym: i as u16,
-                        len,
-                    };
-                }
+            if len == 0 || u32::from(len) > bits {
+                continue;
             }
             // What:
-            //     `return t;` hands the built vector to `OnceLock`, which stores it and returns the slice.
+            //     `shift` is the number of low bits this short code leaves free;
+            //     `start` is the first table slot whose prefix is this codeword.
             // Why:
-            //     The table must outlive this closure and stay borrowed by every later decode.
+            //     All slots from `start` to `start + (1 << shift)` share this symbol and length.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // return t;
+            // const shift = bits - len;
+            // const start = code << shift;
             // ```
-            return t;
-        });
+            let shift = bits - u32::from(len);
+            let start = (code as usize) << shift;
+            // What:
+            //     The `for` loop fills that contiguous run with this symbol and length.
+            //     `code as usize` widens the code for the array index.
+            // Why:
+            //     One lookup on any stream prefix in this range returns the symbol.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // for (let k = start; k < start + (1 << shift); k++) t[k] = { sym: i, len };
+            // ```
+            for slot in &mut t[start..start + (1usize << shift)] {
+                *slot = LutSlot {
+                    sym: i as u16,
+                    len,
+                };
+            }
+        }
+        // What:
+        //     `return t;` hands the built vector to `OnceLock`, which stores it and returns the slice.
+        // Why:
+        //     The table must outlive this closure and stay borrowed by every later decode.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return t;
+        // ```
+        return t;
     }
 
     /// What:

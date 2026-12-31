@@ -380,28 +380,54 @@ pub(super) fn small_powers() -> &'static [f64; 32] {
     //   return Array.from({ length: 32 }, (_, v) => v < 16 ? pow[v] : -pow[32 - v]);
     // });
     // ```
-    return T.get_or_init(|| {
-        let pow = powers::low();
-        return std::array::from_fn(|v| {
-            // What:
-            //     `if v < 16` chooses the positive half of the five-bit range;
-            //     the `else` reads `pow[32 - v]` and negates it.
-            // Why:
-            //     Five-bit two's complement encodes negative values 16 through 31 as their two's complement bit patterns.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return v < 16 ? pow[v] : -pow[32 - v];
-            // ```
-            if v < 16 {
-                return pow[v];
-            } else {
-                return -pow[32 - v];
-            }
-        });
-    });
+    return T.get_or_init(build_small_powers);
 }
 
+/// What:
+///     `build_small_powers()` builds the 32-entry signed power table from the crate low power table.
+/// Why:
+///     `small_powers` hands this named function to `OnceLock::get_or_init` without a capturing closure.
+fn build_small_powers() -> [f64; 32] {
+    // What:
+    //     `pow` borrows the low power table;
+    //     `table` is a zeroed 32-entry array that the loop fills.
+    // Why:
+    //     Every pair entry power is copied from this table.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pow = powers.low(); const table = new Float64Array(32);
+    // ```
+    let pow = powers::low();
+    let mut table = [0.0f64; 32];
+    // What:
+    //     `for v in 0..32` walks all five-bit values;
+    //     values below 16 read the positive power and values 16 through 31 negate `pow[32 - v]`.
+    // Why:
+    //     Five-bit two's complement stores negative values in the upper half.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (let v = 0; v < 32; v++) table[v] = v < 16 ? pow[v] : -pow[32 - v];
+    // ```
+    for v in 0..32 {
+        table[v] = if v < 16 {
+            pow[v]
+        } else {
+            -pow[32 - v]
+        };
+    }
+    // What:
+    //     `return table;` hands the filled array to the `OnceLock`.
+    // Why:
+    //     Every later sink borrows this stored table.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return table;
+    // ```
+    return table;
+}
 /// What:
 ///     `pair_powers(small, e)` returns the two `sign(v) * |v|^(4/3)` powers for the signed values in plain pair entry `e`.
 ///     `small: &[f64; 32]` borrows the small power table;
@@ -434,8 +460,10 @@ pub(super) fn pair_powers(
     // const at = (shift: number) => small[(e >> shift) & 31];
     // return [at(5), at(10)];
     // ```
-    let at = |shift: u32| return small[usize::from(e >> shift) & 31];
-    return [at(5), at(10)];
+    return [
+        small[usize::from(e >> 5) & 31],
+        small[usize::from(e >> 10) & 31],
+    ];
 }
 
 /// What:
@@ -741,13 +769,19 @@ impl LineSink for DeqSink<'_> {
         //   for (let k = 0; k < 4; k++) sink.out[i + k] = row[k] * scale;
         // }
         // ```
-        if let Some(o) = self
-            .out
-            .get_mut(i..)
-            .and_then(|o| return o.first_chunk_mut::<4>())
-        {
-            *o = UNITS[usize::from(e >> 4) & 0xFF].map(|v| return v * scale as f32);
-        }
+        let Some(tail) = self.out.get_mut(i..) else {
+            return;
+        };
+        let Some(o) = tail.first_chunk_mut::<4>() else {
+            return;
+        };
+        let units = UNITS[usize::from(e >> 4) & 0xFF];
+        *o = [
+            units[0] * scale as f32,
+            units[1] * scale as f32,
+            units[2] * scale as f32,
+            units[3] * scale as f32,
+        ];
     }
     /// What:
     ///     `clear4` fills four output floats with `+0.0`.
