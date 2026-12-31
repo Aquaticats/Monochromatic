@@ -119,6 +119,10 @@ I stopped to take a picture.
 Write Markdown after the closing `---`.
 The site uses `title` as the page heading and adds the post to the language index,
 tag pages and RSS feed.
+Choose tags from [the site's tag list](src/i18n/tag-names.ts).
+If you introduce a new tag,
+give it a display name in `en`, `ca` and `zh` in that file before building.
+
 For a translation,
 use the same filename in `src/content/ca/` for Catalan or `src/content/zh/` for Chinese.
 
