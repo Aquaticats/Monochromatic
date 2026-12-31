@@ -2,8 +2,24 @@
 
 Status:
 unapproved and non-final.
-A Pi run started this crate on 2026-12-30 and its first commit carries the Node-answer tests with placeholder bodies;
-what is open is the implementation and the checks listed below.
+A Pi run wrote this crate on 2026-12-30.
+What is done:
+the crate implements `normalize`,
+`join`,
+`resolve` and `relative` on text and on bytes,
+and the seven Rust copies of the Node POSIX path rule under `package/git-policy/` and `package/mutation-test/cli-cargo-mutants/` call it.
+What is checked:
+its five Node-answer tests ran red with placeholder bodies and green with the implementation on a rented Beam machine,
+and the six new tests of `package/git-policy/cli.container-tests/tests/node_posix_path_answers_tests.rs` ran red before the copies were routed.
+Clippy and rustfmt reported 0 for `cli.container-tests`,
+`cli.e2e` and `cli-cargo-mutants` on that run.
+What is open:
+the Clippy recheck after the shadowed bindings were renamed,
+the green run of the caller tests after the routing,
+the whole suite of `cli-cargo-mutants`,
+the `siblings` step,
+the wrapper source rules,
+and `pants --no-pantsd export-codegen //:check.files`.
 
 The POSIX path rules of Node's `path.posix`,
 as a Rust library:
