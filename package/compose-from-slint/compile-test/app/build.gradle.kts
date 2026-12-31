@@ -72,6 +72,11 @@ abstract class GenerateKotlinTask @Inject constructor(
             "one_text.slint" to "*",
             "touch_and_callback.slint" to "*",
             "child_component.slint" to "*",
+            "conditional_row.slint" to "*",
+            "repeated_rows.slint" to "*",
+            "if_in_for.slint" to "*",
+            "for_in_if.slint" to "*",
+            "repeated_sources.slint" to "*",
         )
         for ((name, component) in files) {
             execOperations.exec {

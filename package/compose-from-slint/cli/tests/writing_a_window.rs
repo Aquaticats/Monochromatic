@@ -319,27 +319,87 @@ fn unsupported_elements_are_refused_by_name_and_line() {
     refused_fixture("GridLayout { Rectangle { } }", "GridLayout");
 }
 
-// What: a `for` repeater stops the run naming the file and line.
-// Why: repeaters are left out of this piece.
+// What: an `if` row writes a scope state created near its condition, and its absence leaves no cell.
+// Why: the element and its state exist only while the condition is true, and a layout around it loses its place.
 #[test]
-fn a_repeater_is_refused_with_file_and_line() {
-    // A temporary `.slint` file with a repeater on line 3.
-    let folder = fixture_folder();
-    // Path of the fixture inside it.
-    let fixture = folder.path().join("repeat.slint");
-    // Write the fixture with the repeater on a known line.
-    std::fs::write(
-        &fixture,
-        "export component RepeatWindow inherits Window {\n    width: 100px;\n    for x in 3 : Rectangle { }\n}\n",
-    )
-    .expect("writing the fixture");
-    // Ask the generator for it.
-    let result = window_to_kotlin(&options_for(fixture));
-    // It must be refused.
-    let refusal = result.expect_err("a repeater must be refused");
-    // The refusal names the repeater and its line.
-    assert!(refusal.contains("repeater"), "refusal: {refusal}");
-    assert!(refusal.contains("repeat.slint:3"), "refusal: {refusal}");
+fn a_conditional_row_is_written_under_its_condition() {
+    // Generated window text.
+    let (text, _support, _name) = generate("conditional_row.slint");
+    // The condition guards the element's composable call.
+    assert!(text.contains("if ("), "text: {text}");
+    // The conditional element's state class is created only inside that branch.
+    assert!(text.contains("remember { Scope_ConditionalRow_"), "text: {text}");
+    // The conditional element keeps its Text state class under the scope class.
+    assert!(text.contains(": TextState()"), "text: {text}");
+    // The generated view of the conditional scope is its own composable.
+    assert!(text.contains("private fun Scope_ConditionalRow_"), "text: {text}");
+}
+
+// What: a `for` loop writes a keyed row state with the model item and index as ordinary state.
+// Why: rows keep their state across moves and a changed row alone gets new state, with no stale index.
+#[test]
+fn repeated_rows_are_written_with_keys_and_row_state() {
+    // Generated window text.
+    let (text, _support, _name) = generate("repeated_rows.slint");
+    // The array property is a Kotlin List the loop walks with its index and item.
+    assert!(text.contains("rows.value.forEachIndexed"), "text: {text}");
+    // Each row is keyed by its model item.
+    assert!(text.contains("key("), "text: {text}");
+    // A row has its own generated state class, remembered under its key.
+    assert!(text.contains("remember { Scope_RepeatedRows_"), "text: {text}");
+    // The written item and index names become ordinary Prop fields of the row state.
+    assert!(
+        text.contains("val row = Prop<S_RowItem>(initialRow)"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("val index = Prop<Int>(initialIndex)"),
+        "text: {text}"
+    );
+    // Use-site bindings in the row read those row state fields, never a binding installed by compose.
+    assert!(text.contains("item.bind { row.value }"), "text: {text}");
+    assert!(text.contains("rowIndex.bind { index.value }"), "text: {text}");
+    // A row view is its own composable so unchanged rows are skipped by Compose.
+    assert!(text.contains("private fun Scope_RepeatedRows_"), "text: {text}");
+    // A moved row has its index updated outside composition.
+    assert!(text.contains("SideEffect"), "text: {text}");
+}
+
+// What: an `if` inside a `for` and a `for` inside an `if` are both written.
+// Why: nesting must resolve the row item from the enclosing repeated scope and the condition from the right scope.
+#[test]
+fn nested_conditionals_and_repeaters_are_written() {
+    // The `if` inside the repeated row draws each row's note conditionally.
+    let (if_in_for, _support, _name) = generate("if_in_for.slint");
+    assert!(if_in_for.contains("lines.value.forEachIndexed"), "text: {if_in_for}");
+    assert!(if_in_for.contains("if ("), "text: {if_in_for}");
+    assert!(
+        if_in_for.contains("line.value.note.value != \"\""),
+        "text: {if_in_for}"
+    );
+    // The `for` inside the conditional lives in the conditional scope's composable.
+    let (for_in_if, _support, _name) = generate("for_in_if.slint");
+    assert!(for_in_if.contains("if ("), "text: {for_in_if}");
+    assert!(
+        for_in_if.contains("names.value.forEachIndexed"),
+        "text: {for_in_if}"
+    );
+    assert!(for_in_if.contains("key("), "text: {for_in_if}");
+}
+
+// What: loops over a number, an array literal, an array property and a model property all write rows.
+// Why: Slint's `for` takes each of those sources and the generator must map each to a Kotlin loop.
+#[test]
+fn repeated_sources_are_written() {
+    // Generated window text.
+    let (text, _support, _name) = generate("repeated_sources.slint");
+    // The number source becomes a counted loop.
+    assert!(text.contains("until"), "text: {text}");
+    // The array literal and array property become lists walked with indices.
+    assert!(text.contains("listOf("), "text: {text}");
+    assert!(text.contains("words.value.forEachIndexed"), "text: {text}");
+    // The model property is the model source.
+    assert!(text.contains("extra"), "text: {text}");
 }
 
 // What: asking for a component the file does not declare stops the run naming the component and file.
