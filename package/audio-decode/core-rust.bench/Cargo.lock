@@ -5,10 +5,6 @@ version = 4
 [[package]]
 name = "aac-decoder"
 version = "0.0.3"
-
-[[package]]
-name = "aac-decoder"
-version = "0.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "311852a19f207db3aed8f3f582a16b722ef4e32267964d026b7accd49ab3c195"
 
@@ -77,7 +73,6 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 name = "monochromatic-audio-decode"
 version = "0.1.0"
 dependencies = [
- "aac-decoder 0.0.3",
  "opus1",
  "oxideav-opus",
  "rusty-aac-decoder",
@@ -89,10 +84,11 @@ dependencies = [
 name = "monochromatic-audio-decode-bench"
 version = "0.1.0"
 dependencies = [
- "aac-decoder 0.0.3 (registry+https://github.com/rust-lang/crates.io-index)",
+ "aac-decoder",
  "monochromatic-audio-decode",
  "monochromatic-speed-comparison-in-turns",
  "opus",
+ "rusty_aac",
  "symphonia",
  "truepeak-core",
 ]
@@ -228,6 +224,12 @@ dependencies = [
 [[package]]
 name = "rusty-aac-decoder"
 version = "2.3.1"
+
+[[package]]
+name = "rusty_aac"
+version = "2.3.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ad17919c00d7ccf33302170fb417709c4090fd76d4c9e842a94043ca371aa33e"
 
 [[package]]
 name = "rusty_mp3"
@@ -493,7 +495,6 @@ dependencies = [
 name = "truepeak-core"
 version = "0.4.0"
 dependencies = [
- "monochromatic-audio-decode",
  "monochromatic-file-read-ahead",
  "symphonia",
  "tracing",

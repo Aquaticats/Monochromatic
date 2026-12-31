@@ -134,7 +134,6 @@ fn is_a_decoder(package: &DecoderPackage) -> bool {
             | "monochromatic-audio-decode"
             | "oxideav-opus"
             | "opus1"
-            | "aac-decoder"
             | "rusty-aac-decoder"
             | "rusty_mp3"
             | "rusty_vorbis"

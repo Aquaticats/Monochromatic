@@ -28,3 +28,6 @@ mod previous_seek;
 
 #[cfg(test)]
 mod alac_speed_tests;
+
+#[cfg(test)]
+mod adpcm_speed_tests;
