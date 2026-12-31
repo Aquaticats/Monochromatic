@@ -321,6 +321,7 @@ await describe({
             await testPackages({
               folders: ['package/one/core',],
               cwd: '/nowhere',
+              processors: 1,
               needsOf: needsFrom({},),
               targetsOf: async function targets() {
                 return targetsIn('adhoc_tool(\n    name="test.unit",\n)\nadhoc_tool(\n    name="test.scripts",\n)\nadhoc_tool(\n    name="test.container",\n)\n',);
@@ -357,6 +358,7 @@ await describe({
                 'package/plain/core',
               ],
               cwd: '/nowhere',
+              processors: 1,
               needsOf: needsFrom({},),
               needs: [
                 {
@@ -412,6 +414,7 @@ await describe({
                 'package/broken/core',
               ],
               cwd: '/nowhere',
+              processors: 1,
               needsOf: needsFrom({
                 'package/one/core': {
                   ownOutput: false,
@@ -490,6 +493,7 @@ await describe({
                 'package/refused/core',
               ],
               cwd: '/nowhere',
+              processors: 1,
               needsOf: needsFrom({},),
               targetsOf: async function targets({ folder, },) {
                 if (folder === 'package/plain/core') return targetsIn('',);
@@ -594,6 +598,7 @@ await describe({
                 'package/builds-apart/core',
               ],
               cwd: '/nowhere',
+              processors: 1,
               needsOf: needsFrom({},),
               targetsOf: async function targets({ folder, },) {
                 /**
@@ -670,6 +675,7 @@ await describe({
                 'package/imports-itself/core',
               ],
               cwd: '/nowhere',
+              processors: 1,
               needsOf: needsFrom({
                 'package/imports-itself/core': {
                   ownOutput: true,
@@ -781,6 +787,7 @@ await describe({
                 'package/next/core',
               ],
               cwd: '/nowhere',
+              processors: 1,
               deadline: 10,
               now: function now() {
                 return clock.at;
@@ -997,8 +1004,10 @@ await describe({
                 `${folder} tail`,
               ],);
             }
-            expect(printedErrors,).toContain('red package/red/core: its test task ended with exit status 1',);
-            expect(printed,).toContain('1 package(s) passed, 1 red',);
+            expect(printedErrors.some(function namesRed(line: string,): boolean {
+              return line.includes('::error::package/red/core is red: its test task ended with exit status 1',);
+            },),).toBe(true,);
+            expect(summaryLinesOf({ outcomes, },),).toContain('1 package(s) passed, 1 red',);
           },
         },),
         it({

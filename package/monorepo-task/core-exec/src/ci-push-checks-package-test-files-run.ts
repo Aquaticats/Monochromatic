@@ -15,6 +15,7 @@ import {
 import {
   PART_LIMIT_MILLISECONDS,
   runStreamed,
+  type OutputWriter,
   type PackageTestRun,
 } from './ci-push-checks-package-tests-task.ts';
 
@@ -37,6 +38,7 @@ export type PackageTestFilesRunner = (request: {
   readonly files: readonly string[];
   readonly cwd: string;
   readonly environment?: Readonly<Record<string, string>>;
+  readonly write?: OutputWriter;
 }) => Promise<PackageTestRun>;
 
 /**
@@ -121,11 +123,13 @@ export async function runPackageTestFiles({
   files,
   cwd,
   environment = {},
+  write,
 }: {
   readonly folder: string;
   readonly files: readonly string[];
   readonly cwd: string;
   readonly environment?: Readonly<Record<string, string>>;
+  readonly write?: OutputWriter;
 },): Promise<PackageTestRun> {
   /**
    The Pants invocation that runs the named files through the unit files target.
@@ -145,6 +149,7 @@ export async function runPackageTestFiles({
       ...invocation.env,
     },
     limitMilliseconds: PART_LIMIT_MILLISECONDS,
+    ...(write === undefined ? {} : { write, }),
   },);
 }
 

@@ -19,6 +19,7 @@ import {
   partRedReasonOf,
   redReasonOf,
   typeCheckRedReasonOf,
+  type OutputWriter,
   type PackageTestRun,
   type PackageTestRunner,
 } from './ci-push-checks-package-tests-task.ts';
@@ -35,9 +36,16 @@ export type RunTools = {
    */
   readonly cwd: string;
   /**
+   Where the run's output goes, when it is buffered for its own group.
+   */
+  readonly write?: OutputWriter;
+  /**
    Runs one package's type check task.
    */
-  readonly runTypeCheck: (task: string,) => Promise<PackageTestRun>;
+  readonly runTypeCheck: (
+    task: string,
+    write?: OutputWriter,
+  ) => Promise<PackageTestRun>;
   /**
    Runs one package's unit test task.
    */
@@ -49,17 +57,22 @@ export type RunTools = {
     readonly folder: string;
     readonly files: readonly string[];
     readonly cwd: string;
+    readonly write?: OutputWriter;
   },) => Promise<PackageTestRun>;
   /**
    Runs one package's window test task.
    */
-  readonly runWindowTest: (task: string,) => Promise<PackageTestRun>;
+  readonly runWindowTest: (
+    task: string,
+    write?: OutputWriter,
+  ) => Promise<PackageTestRun>;
   /**
    Runs one of a package's other test, check or verify tasks, with the variables that package's tests are given.
    */
   readonly runTestTask: (request: {
     readonly folder: string;
     readonly task: string;
+    readonly write?: OutputWriter;
   },) => Promise<PackageTestRun>;
   /**
    Runs several of a package's other test, check, verify or lint tasks together in one Pants call.
@@ -68,6 +81,7 @@ export type RunTools = {
     readonly folder: string;
     readonly tasks: readonly string[];
     readonly cwd: string;
+    readonly write?: OutputWriter;
   },) => Promise<PackageTestRun>;
   /**
    Reads the moment, in milliseconds since the epoch.
@@ -140,6 +154,7 @@ async function judgedPartOf({
     folder,
     files,
     cwd: tools.cwd,
+    ...(tools.write === undefined ? {} : { write: tools.write, }),
   },);
   /**
    Why it is red, or an empty string.
@@ -259,7 +274,7 @@ export async function judgedRunsOf({
     /**
      What the type check left.
      */
-    const run = await tools.runTypeCheck(typeCheckTask,);
+    const run = await tools.runTypeCheck(typeCheckTask, tools.write,);
     earlierOutputs.push(run.output,);
     runs.push(judgedRunOf({
       run,
@@ -279,6 +294,7 @@ export async function judgedRunsOf({
       const run = await tools.runTest({
         folder,
         cwd: tools.cwd,
+        ...(tools.write === undefined ? {} : { write: tools.write, }),
       },);
       earlierOutputs.push(run.output,);
       runs.push(judgedRunOf({
@@ -378,7 +394,7 @@ export async function judgedRunsOf({
     /**
      What the window test left.
      */
-    const run = await tools.runWindowTest(windowTestTask,);
+    const run = await tools.runWindowTest(windowTestTask, tools.write,);
     earlierOutputs.push(run.output,);
     runs.push(judgedRunOf({
       run,

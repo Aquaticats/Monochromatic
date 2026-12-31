@@ -26,6 +26,7 @@ import {
 import {
   failingLinesOf,
   redReasonOf,
+  type OutputWriter,
   type PackageTestRun,
 } from './ci-push-checks-package-tests-task.ts';
 import {
@@ -168,6 +169,7 @@ export function buildRefusalOf({
 export type NeededStepRunner = (request: {
   readonly step: NeededStep;
   readonly cwd: string;
+  readonly write?: OutputWriter;
 }) => Promise<PackageTestRun>;
 
 /**
@@ -246,7 +248,10 @@ export type ShardTools = RunTools & {
   /**
    Does one such step, once a run.
    */
-  readonly runNeeded: (step: NeededStep,) => Promise<PackageTestRun>;
+  readonly runNeeded: (
+    step: NeededStep,
+    write?: OutputWriter,
+  ) => Promise<PackageTestRun>;
   /**
    Reads which of one package's tasks the check runs.
    */
@@ -367,7 +372,7 @@ export async function outcomeOf({
           /**
            What doing it left.
            */
-          const ran = await tools.runNeeded(need,);
+          const ran = await tools.runNeeded(need, tools.write,);
           return buildRefusalOf({
             built: {
               // A Pants run that ran no target ends with status 0 and met nothing; a pull has no such line.

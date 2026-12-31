@@ -48,6 +48,7 @@ import type {
   PackageTasksRunner,
 } from './ci-push-checks-package-tests-other-task.ts';
 import type {
+  OutputWriter,
   PackageTestRun,
   PackageTestRunner,
 } from './ci-push-checks-package-tests-task.ts';
@@ -176,9 +177,11 @@ export function shardToolsOf(options: ShardToolsOptions,): ShardTools {
     runTest: async function testing({
       folder,
       cwd: root,
+      write,
     }: {
       readonly folder: string;
       readonly cwd: string;
+      readonly write?: OutputWriter;
     },): Promise<PackageTestRun> {
       return await runTest({
         folder,
@@ -187,6 +190,7 @@ export function shardToolsOf(options: ShardToolsOptions,): ShardTools {
           folder,
           needs,
         },),
+        ...(write === undefined ? {} : { write, }),
       },);
     },
     now,
@@ -194,9 +198,11 @@ export function shardToolsOf(options: ShardToolsOptions,): ShardTools {
     runTestTask: async function runningTestTask({
       folder,
       task,
+      write,
     }: {
       readonly folder: string;
       readonly task: string;
+      readonly write?: OutputWriter;
     },): Promise<PackageTestRun> {
       return await runTestTask({
         task,
@@ -205,15 +211,18 @@ export function shardToolsOf(options: ShardToolsOptions,): ShardTools {
           folder,
           needs,
         },),
+        ...(write === undefined ? {} : { write, }),
       },);
     },
     runTestTasks: async function runningTestTasks({
       folder,
       tasks,
+      write,
     }: {
       readonly folder: string;
       readonly tasks: readonly string[];
       readonly cwd: string;
+      readonly write?: OutputWriter;
     },): Promise<PackageTestRun> {
       return await runTestTasks({
         tasks,
@@ -222,15 +231,18 @@ export function shardToolsOf(options: ShardToolsOptions,): ShardTools {
           folder,
           needs,
         },),
+        ...(write === undefined ? {} : { write, }),
       },);
     },
     runTestFiles: async function runningTestFiles({
       folder,
       files,
+      write,
     }: {
       readonly folder: string;
       readonly files: readonly string[];
       readonly cwd: string;
+      readonly write?: OutputWriter;
     },): Promise<PackageTestRun> {
       return await runTestFiles({
         folder,
@@ -243,6 +255,7 @@ export function shardToolsOf(options: ShardToolsOptions,): ShardTools {
           folder,
           needs,
         },),
+        ...(write === undefined ? {} : { write, }),
       },);
     },
     unitTestBuildFoldersOf: async function unitTestBuildsOf(folder: string,): Promise<readonly string[]> {
@@ -304,22 +317,30 @@ export function shardToolsOf(options: ShardToolsOptions,): ShardTools {
         },),],
       },);
     },
-    runTypeCheck: async function typeChecking(task: string,): Promise<PackageTestRun> {
+    runTypeCheck: async function typeChecking(
+      task: string,
+      write?: OutputWriter,
+    ): Promise<PackageTestRun> {
       return await runTypeCheck({
         step: {
           kind: 'task',
           target: task,
         },
         cwd,
+        ...(write === undefined ? {} : { write, }),
       },);
     },
-    runWindowTest: async function windowTesting(task: string,): Promise<PackageTestRun> {
+    runWindowTest: async function windowTesting(
+      task: string,
+      write?: OutputWriter,
+    ): Promise<PackageTestRun> {
       return await runWindowTest({
         step: {
           kind: 'task',
           target: task,
         },
         cwd,
+        ...(write === undefined ? {} : { write, }),
       },);
     },
     build: async function buildImported(
@@ -368,7 +389,10 @@ export function shardToolsOf(options: ShardToolsOptions,): ShardTools {
         needs,
       },);
     },
-    runNeeded: function runOnce(step: NeededStep,): Promise<PackageTestRun> {
+    runNeeded: function runOnce(
+      step: NeededStep,
+      write?: OutputWriter,
+    ): Promise<PackageTestRun> {
       /**
        What names this step among the run's steps.
        */
@@ -384,6 +408,7 @@ export function shardToolsOf(options: ShardToolsOptions,): ShardTools {
       const ran = runNeeded({
         step,
         cwd,
+        ...(write === undefined ? {} : { write, }),
       },);
       neededRuns.set(
         key,

@@ -830,6 +830,7 @@ await describe({
               folders: [fixture.pkg,],
               works,
               cwd: fixture.root,
+              processors: 1,
               ...world.tools,
               ownBuilds: [],
             },);
@@ -896,6 +897,7 @@ await describe({
               folders: [fixture.pkg,],
               works: [partOf(1, 'src/a.unit.test.ts',),],
               cwd: fixture.root,
+              processors: 1,
               ...firstWorld.tools,
               ownBuilds: [],
             },);
@@ -903,6 +905,7 @@ await describe({
               folders: [fixture.pkg,],
               works: [partOf(2, 'src/b.unit.test.ts',),],
               cwd: fixture.root,
+              processors: 1,
               ...secondWorld.tools,
               ownBuilds: [],
             },);
@@ -952,6 +955,7 @@ await describe({
               folders: [fixture.pkg,],
               works,
               cwd: fixture.root,
+              processors: 1,
               ...world.tools,
               ownBuilds: [],
             },);
@@ -991,6 +995,7 @@ await describe({
                 longestFileMilliseconds: 0,
               },],
               cwd: fixture.root,
+              processors: 1,
               ...world.tools,
               ownBuilds: [],
             },);
@@ -1056,6 +1061,7 @@ await describe({
               folders: [fixture.pkg,],
               works: [partOf(1, 'src/a.unit.test.ts',), partOf(2, 'src/b.unit.test.ts',),],
               cwd: fixture.root,
+              processors: 1,
               ...passing.tools,
               ownBuilds: [],
             },);
@@ -1080,6 +1086,7 @@ await describe({
               folders: [fixture.pkg,],
               works: [partOf(1, 'src/a.unit.test.ts',), partOf(2, 'src/b.unit.test.ts',),],
               cwd: fixture.root,
+              processors: 1,
               ...failing.tools,
               ownBuilds: [],
             },);
