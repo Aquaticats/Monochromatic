@@ -663,9 +663,6 @@ fn the_quiet_gap_kept_for_a_call_is_the_calls_own_and_not_the_idle_waiting_threa
     /// How many body bytes the reply holds,
     /// so the call lasts many sampling intervals of the measurement.
     const BYTES: usize = 40;
-    /// How long a control lets pass between two looks,
-    /// so several bytes reach the process's socket between them.
-    const BETWEEN_LOOKS: Duration = PAUSE.saturating_mul(3);
     let mock: Mock = Mock::start(Answer::Trickle {
         bytes: BYTES,
         pause: PAUSE,
@@ -693,21 +690,28 @@ fn the_quiet_gap_kept_for_a_call_is_the_calls_own_and_not_the_idle_waiting_threa
         monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::is_a_thread_at_work::ThreadSigns::new(waiter_tid, false);
     // The first look of each has nothing to compare with, so it counts as work.
     assert!(counting_sockets.look() && own_counters_only.look());
-    // The bytes reaching the process's socket are the event that the call is under way.
-    let began: Instant = Instant::now();
-    while !counting_sockets.look() {
-        assert!(
-            began.elapsed() < CONNECTION_DEADLINE,
-            "the call's bytes never reached the process's socket within {CONNECTION_DEADLINE:?}"
-        );
-        std::thread::sleep(CHILD_POLL);
+    // What:
+    // two rounds, each ended by bytes that reached the process's socket since the look before.
+    // Why:
+    // the first round says the call is under way, the second that its later bytes count as well.
+    // Both wait for the bytes themselves:
+    // a busy machine can hold the server's thread for longer than any pause chosen here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const round of ['first', 'later']) while (!countingSockets.look()) await sleep(CHILD_POLL);
+    // ```
+    for round in ["first", "later"] {
+        let began: Instant = Instant::now();
+        while !counting_sockets.look() {
+            assert!(
+                began.elapsed() < CONNECTION_DEADLINE,
+                "the call's {round} bytes on the process's sockets did not count as the waiting thread's work within {CONNECTION_DEADLINE:?}"
+            );
+            std::thread::sleep(CHILD_POLL);
+        }
     }
-    std::thread::sleep(BETWEEN_LOOKS);
-    assert!(
-        counting_sockets.look(),
-        "the bytes the call moved on the process's sockets were not the waiting thread's work"
-    );
-    std::thread::sleep(BETWEEN_LOOKS);
+    // The same bytes moved since the first look of this one, which reads the thread's own counters only.
     assert!(
         !own_counters_only.look(),
         "a thread that moved nothing of its own was at work on its own counters alone"
