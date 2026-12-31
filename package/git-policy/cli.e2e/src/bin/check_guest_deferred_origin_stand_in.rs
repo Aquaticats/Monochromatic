@@ -15,24 +15,8 @@
 //! const answer = answers[Math.min(index, queue.length - 1)] ?? { status: 0 };
 //! ```
 
-/// Import the JSON derive and value types for its config,
-/// calls and counters.
-/// What:
-///     `Deserialize` reads the case config,
-/// `Serialize` writes one recorded call,
-/// and `BTreeMap` orders the per-program queues and counters (sibling
-///     `HashMap` is unordered and `Vec` would need linear search).
-/// Why:
-///     The stand-in's file shapes are fixed test data and recorded call lines.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readFileSync, appendFileSync } from 'node:fs';
-/// ```
-use serde::{
-    Deserialize,
-    Serialize,
-};
+/// Import the JSON derive and value types for its config and answers.
+use serde::Deserialize;
 /// Import the sorted map that keeps the stand-in's state in a fixed order.
 ///
 /// What:
@@ -47,23 +31,10 @@ use serde::{
 /// ```
 use std::collections::BTreeMap;
 
-/// Import the filesystem and write calls the stand-in uses.
-/// What:
-///     `OpenOptions` appends calls and writes a pulled file with stated mode,
-///     `read_to_string` reads config and counters,
-/// and `write` stores counters
-///     (sibling `File::create` uses default mode).
-/// Why:
-///     Calls must accumulate in order and the pulled log's mode must not depend on the test process's umask.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
-/// ```
+/// Import the filesystem calls that read the config and write a pulled file.
 use std::fs::{
     OpenOptions,
     read_to_string,
-    write,
 };
 /// Import the `Write` trait that gives a file handle its writing methods.
 ///
@@ -91,20 +62,18 @@ use std::io::Write;
 /// writeFileSync(file, text, { mode: 0o644 });
 /// ```
 use std::os::unix::fs::OpenOptionsExt;
-/// Import the borrowed filesystem path type.
-///
-/// What:
-///     `Path` is a borrowed filesystem path and `PathBuf` its owned sibling;
-///     its sibling a `&str` would keep the platform separator in the path text.
-/// Why:
-///     the stand-in reads its state and log paths as paths.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // readonly paths
-/// ```
-use std::path::Path;
+/// Import the owned filesystem path type.
+use std::path::PathBuf;
 
+/// Import the shared stand-in call recorder,
+/// counter and stream writer.
+use git_policy_cli_container_tests::stand_in_program_calls_and_answers::{
+    advance_counter,
+    append_program_call,
+    invoked_program_name,
+    required_environment,
+    write_live,
+};
 /// Import `ExitCode` for the scripted status the stand-in answers with.
 /// What:
 ///     `ExitCode` returns the status after output flushes (sibling `process::exit` skips destructors).
@@ -174,176 +143,30 @@ struct StandInAnswer {
     write_last_argument: Option<String>,
 }
 
-/// One recorded program call.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type CallRecord = { program: string; args: string[] };
-/// ```
-#[derive(Debug, Serialize)]
-struct CallRecord {
-    /// The program name the call reached through its symlink.
-    program: String,
-    /// Its complete argument array in order.
-    args: Vec<String>,
-}
-
-/// Read one required environment variable or stop with a diagnostic.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// if (!process.env.NAME) throw new Error('...');
-/// ```
-fn required_variable(name: &str) -> String {
-    // What: Read the variable's text and answer it or refuse.
-    // Why:  A stand-in without its test paths cannot record or answer a call.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const value = process.env[name]; if (value === undefined) throw new Error(`${name} is missing`);
-    // ```
-    return match std::env::var(name) {
-        Ok(value) => value,
-        Err(_missing) => {
-            eprintln!("deferred-origin stand-in: {name} is missing");
-            std::process::exit(2);
-        }
-    };
-}
-
-/// The program name this executable was reached under.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// path.posix.basename(process.argv[1]);
-/// ```
-fn program_name() -> String {
-    // What: Take the first argument's final path component.
-    // Why:  The same stand-in binary is linked as `node`, `mvm` and `tar`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const name = process.argv[1].split('/').pop() ?? '';
-    // ```
-    let first: Option<String> = std::env::args().next();
-    let Some(executable) = first else {
-        return String::new();
-    };
-    // What: Ask `Path` for its final component as text.
-    // Why:  Both a bare name and an absolute symlink path yield the link name.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return path.basename(executable);
-    // ```
-    return match Path::new(executable.as_str()).file_name() {
-        Some(name) => name.to_string_lossy().into_owned(),
-        None => String::new(),
-    };
-}
-
 /// Append one call record line and advance the program's call counter.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// fs.appendFileSync(calls, JSON.stringify({ program, args }) + '\n');
-/// const index = counters[program] ?? 0; counters[program] = index + 1;
-/// ```
 fn record_call(
     program: &str,
     args: &[String],
 ) -> usize {
-    // What: Read the calls path and build the record for this invocation.
-    // Why:  The test reads the recorded call order and arguments.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const callsPath = requiredVariable(CALLS_VARIABLE);
-    // ```
-    let calls_path: String = required_variable(CALLS_VARIABLE);
-    let record: CallRecord = CallRecord {
-        program: program.to_owned(),
-        args: args.to_vec(),
-    };
-    // What: Serialize the record into one JSON line.
-    // Why:  One line per call is the fixture reader's JSON-lines shape.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const line = JSON.stringify(record) + '\n';
-    // ```
-    let line: String = match serde_json::to_string(&record) {
-        Ok(text) => format!("{text}\n"),
-        Err(error) => {
-            eprintln!("deferred-origin stand-in: call record failed: {error}");
-            std::process::exit(2);
-        }
-    };
-    // What: Open the calls file for appending and write the line.
-    // Why:  Every call stays in invocation order.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // fs.appendFileSync(callsPath, line);
-    // ```
-    let opened = OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(calls_path.as_str());
-    let mut file = match opened {
-        Ok(file) => file,
-        Err(error) => {
-            eprintln!("deferred-origin stand-in: calls file failed: {error}");
-            std::process::exit(2);
-        }
-    };
-    if let Err(error) = file.write_all(line.as_bytes()) {
-        eprintln!("deferred-origin stand-in: call append failed: {error}");
+    let calls_path: PathBuf = PathBuf::from(required_environment(
+        CALLS_VARIABLE,
+        "deferred-origin stand-in",
+    ));
+    if let Err(error) = append_program_call(calls_path.as_path(), program, args) {
+        eprintln!("deferred-origin stand-in: call record failed: {error}");
         std::process::exit(2);
     }
-    // What: Read the per-program call counters or start an empty map.
-    // Why:  Each program consumes its answer queue in call order.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const countersPath = requiredVariable(COUNTERS_VARIABLE);
-    // const counters = existsSync(countersPath) ? JSON.parse(readFileSync(countersPath)) : {};
-    // ```
-    let counters_path: String = required_variable(COUNTERS_VARIABLE);
-    let mut counters: BTreeMap<String, usize> = match read_to_string(counters_path.as_str()) {
-        Ok(text) => {
-            serde_json::from_str::<BTreeMap<String, usize>>(text.as_str()).unwrap_or_default()
-        }
-        Err(_missing) => BTreeMap::new(),
-    };
-    // What: Read this program's call index and store the next index.
-    // Why:  The next call of the same program takes the next answer.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const index = counters[program] ?? 0; counters[program] = index + 1;
-    // ```
-    let index: usize = counters.get(program).copied().unwrap_or(0);
-    counters.insert(program.to_owned(), index.saturating_add(1));
-    // What: Write the counters map back as JSON text.
-    // Why:  The next stand-in process reads the advanced index.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // fs.writeFileSync(countersPath, JSON.stringify(counters));
-    // ```
-    let counters_text: String = match serde_json::to_string(&counters) {
-        Ok(text) => text,
+    let counters_path: PathBuf = PathBuf::from(required_environment(
+        COUNTERS_VARIABLE,
+        "deferred-origin stand-in",
+    ));
+    return match advance_counter(counters_path.as_path(), program) {
+        Ok(index) => index,
         Err(error) => {
             eprintln!("deferred-origin stand-in: counters failed: {error}");
             std::process::exit(2);
         }
     };
-    if let Err(error) = write(counters_path.as_str(), counters_text.as_bytes()) {
-        eprintln!("deferred-origin stand-in: counters write failed: {error}");
-        std::process::exit(2);
-    }
-    return index;
 }
 
 /// Read the config and pick this call's answer from its program's queue.
@@ -365,7 +188,7 @@ fn answer_of(
     // const configPath = requiredVariable(CONFIG_VARIABLE);
     // const config = JSON.parse(readFileSync(configPath, 'utf8'));
     // ```
-    let config_path: String = required_variable(CONFIG_VARIABLE);
+    let config_path: String = required_environment(CONFIG_VARIABLE, "deferred-origin stand-in");
     let text: String = match read_to_string(config_path.as_str()) {
         Ok(text) => text,
         Err(error) => {
@@ -421,7 +244,7 @@ fn main() -> ExitCode {
     // ```ts
     // const program = path.basename(process.argv[1]);
     // ```
-    let program: String = program_name();
+    let program: String = invoked_program_name();
     // What: Copy the complete argument array after the program name.
     // Why:  The stand-in records and answers every word the driver passed.
     //
@@ -491,11 +314,11 @@ fn main() -> ExitCode {
     // if (typeof answer.stdout === 'string') process.stdout.write(answer.stdout);
     // if (typeof answer.stderr === 'string') process.stderr.write(answer.stderr);
     // ```
-    if let Some(stdout) = answer.stdout.as_ref() {
-        print!("{stdout}");
+    if let Some(stdout) = answer.stdout.as_deref() {
+        write_live(std::io::stdout(), stdout, false);
     }
-    if let Some(stderr) = answer.stderr.as_ref() {
-        eprint!("{stderr}");
+    if let Some(stderr) = answer.stderr.as_deref() {
+        write_live(std::io::stderr(), stderr, false);
     }
     // What: Return the scripted status or zero.
     // Why:  The driver treats zero as success and any other status as refusal.

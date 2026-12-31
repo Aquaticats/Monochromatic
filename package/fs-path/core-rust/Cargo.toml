@@ -20,7 +20,7 @@ license = "LGPL-3.0-or-later"
 publish = false
 readme = "README.md"
 repository = "https://github.com/Aquaticats/Monochromatic.git"
-description = "The POSIX path rules of Node's path.posix, as a Rust library: normalize, join, resolve and relative on text and on bytes."
+description = "The POSIX path rules of Node's path.posix, as a Rust library: basename, normalize, join, resolve and relative."
 
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }

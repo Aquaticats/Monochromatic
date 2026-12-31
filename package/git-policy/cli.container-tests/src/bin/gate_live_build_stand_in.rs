@@ -13,24 +13,8 @@
 //! // An inert fake cargo and podman written for a disposable capture folder.
 //! ```
 
-/// Import the file calls of the call log and the response templates.
-///
-/// What:
-///     `OpenOptions` builds how a file is opened (here create and append),
-///     `read_to_string` reads one whole text file,
-///     and `remove_file` deletes one file;
-///     their sibling `std::fs::write` truncates a file and cannot append.
-/// Why:
-///     the stand-in appends each call to `calls.jsonl`,
-///     reads `responses.json`,
-///     and removes its own executable when a template asks that the next call fail to start.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { appendFileSync, readFileSync, unlinkSync } from 'node:fs';
-/// ```
+/// Import the file calls that read responses and remove this executable.
 use std::fs::{
-    OpenOptions,
     read_to_string,
     remove_file,
 };
@@ -79,6 +63,8 @@ use std::path::{
 /// ```
 use std::process::ExitCode;
 
+/// Import the shared stand-in call recorder.
+use git_policy_cli_container_tests::stand_in_program_calls_and_answers::append_record_line;
 /// Import serde's writing and reading traits.
 ///
 /// What:
@@ -321,20 +307,8 @@ fn record_call(
         role: role.to_owned(),
         args: args.to_vec(),
     };
-    let serialized: String = match serde_json::to_string(&record) {
-        Ok(text) => text,
-        Err(_error) => return,
-    };
     let path: PathBuf = case_directory.join("calls.jsonl");
-    let mut file = match OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(path.as_path())
-    {
-        Ok(opened) => opened,
-        Err(_error) => return,
-    };
-    let _written = file.write_all(format!("{serialized}\n").as_bytes());
+    let _recorded = append_record_line(path.as_path(), &record);
 }
 
 /// Answer as the scripted Cargo or Podman stand-in.

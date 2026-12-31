@@ -139,3 +139,21 @@ pub fn run_folder_rule_pure_case(
         _ => None,
     };
 }
+
+/// What:
+///  A folder path ending in a slash names its folder,
+///  as Node's `path.posix.basename` answers,
+///  so the link is named after the folder and not left empty.
+/// Why:
+///  The link plan names the entry after the target folder's last segment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(linkOf({ crateRoot: "/c", from: "src/native/a", to: "src/native/b/" }).entryPath).toBe("src/native/a/uses/b");
+/// ```
+#[test]
+fn link_of_takes_the_folder_base_name_as_node_posix_basename() {
+    // Node.js v26.15.1: path.posix.basename("src/native/b/") is "b".
+    let plan = link_of(Path::new("/c"), "src/native/a", "src/native/b/");
+    assert_eq!(plan.entry_path, "src/native/a/uses/b");
+}

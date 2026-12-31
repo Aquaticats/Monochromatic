@@ -40,7 +40,7 @@ import {
   NO_BUS,
   startRecordingService,
 } from '@monochromatic-dev/desktop-notification-core/ts/recording-service-fixture.ts';
-import { buildRustPrograms, } from '@monochromatic-dev/desktop-notification-core/ts/rust-programs-fixture.ts';
+import { buildRecordingService, } from '@monochromatic-dev/desktop-notification-core/ts/rust-programs-fixture.ts';
 import { createSopsFixture, } from '@monochromatic-dev/env-local-json-core/ts/fixture.ts';
 import { SOPS_TIMEOUT_MS, } from '@monochromatic-dev/env-local-json-core/ts/constants.ts';
 import {
@@ -284,6 +284,11 @@ const SHORT_WALL_SECONDS = 1;
 const IDLE_SECONDS = 0.2;
 /** Seconds of idle wait in tests that end the run with the stop file. */
 const LONG_IDLE_SECONDS = 60;
+/**
+ Seconds of idle wait in a test whose message has to reach a settled run that then ends by itself: long enough for the
+ message on a slow machine, and short enough that the other tests of this file still end after it.
+ */
+const MESSAGE_IDLE_SECONDS = 10;
 /** Turns allowed, below the stand-in's many-turns scenario and above every other. */
 const TURN_CAP = 3;
 /**
@@ -388,13 +393,6 @@ const NAMING_WALL_SECONDS = 30;
  the naming: one finished call is a sample too small for the percentile asked of it, so it answers its own longest value.
  */
 const CLOSED_CALL_LIMIT_MILLISECONDS = 2 * MILLISECONDS_PER_SECOND;
-
-/**
- The notification service of these tests, which runs a private bus of its own and records each call. Cargo builds it once,
- before the first case. A case that asks what a driver posted starts one; every other case is given a bus address that leads
- nowhere, so no case reaches a desktop.
- */
-const { recordingService, } = await buildRustPrograms();
 
 /**
  The byte of the urgency hint that stands for a normal urgency, as the notification specification counts them.
@@ -2529,7 +2527,8 @@ await describe({
       fn: async () => {
         const run = await runDriver({
           scenario: 'spent-retries-then-inbox',
-          idleSeconds: LONG_IDLE_SECONDS,
+          // The message has to arrive in this time, and the run ends this long after the reply it brought.
+          idleSeconds: MESSAGE_IDLE_SECONDS,
           turnCap: TURN_CAP_ABOVE_RETRIES,
           extraOptions: [
             '--retry-cap=1',
@@ -3694,7 +3693,7 @@ await describe({
          */
         await using person = await makeFolder();
         await using desktop = await startRecordingService({
-          program: recordingService,
+          program: await buildRecordingService({ fromTheReleaseBuild: true, },),
           args: ['--plasma',],
         },);
         const run = await runDriver({
@@ -3884,7 +3883,7 @@ await describe({
     it({
       name: 'names no call that is still inside the limit the finished runs give',
       fn: async () => {
-        await using desktop = await startRecordingService({ program: recordingService, },);
+        await using desktop = await startRecordingService({ program: await buildRecordingService({ fromTheReleaseBuild: true, },), },);
         const run = await runDriver({
           environment: { DBUS_SESSION_BUS_ADDRESS: desktop.address, },
           scenario: 'call-never-returns',

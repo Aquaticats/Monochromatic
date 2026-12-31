@@ -25,7 +25,6 @@ mod check_guest_cancel_and_settle_stand_in_answers;
 ///     `StandInSharedEntry` is one file a rule writes into the shared folder,
 ///     `choose_rule` picks the first matching rule,
 ///     `read_answers` reads the scripted rules,
-///     `record_call` appends one invocation to the call log,
 ///     `read_counters` and `write_counters` read and write the call counters,
 ///     and `write_readable_file` writes a shared-folder file a rule names;
 ///     their sibling inlining them would bloat this program.
@@ -42,7 +41,6 @@ use self::check_guest_cancel_and_settle_stand_in_answers::{
     choose_rule,
     read_answers,
     read_counters,
-    record_call,
     write_counters,
     write_readable_file,
 };
@@ -60,6 +58,13 @@ use self::check_guest_cancel_and_settle_stand_in_answers::{
 /// import { basenamePosix } from '@monochromatic-dev/git-policy-cli-container-tests';
 /// ```
 use git_policy_cli_container_tests::guest_script_host_paths::basename_posix;
+/// Import the shared stand-in call recorder and stream writer.
+use git_policy_cli_container_tests::stand_in_program_calls_and_answers::{
+    append_program_call,
+    case_directory,
+    invoked_program_name,
+    write_live,
+};
 /// Import the filesystem calls the stand-in makes for its controls and shared folder.
 ///
 /// What:
@@ -80,19 +85,6 @@ use std::fs::{
     read_to_string,
     remove_file,
 };
-/// Import the `Write` trait that gives a file handle its writing methods.
-///
-/// What:
-///     `Write` is the trait with the writing methods of a byte sink;
-///     its sibling `BufWriter` would buffer the lines instead of writing each at once.
-/// Why:
-///     each traced invocation is written to the call log as one whole line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// fs.appendFileSync(callsPath, `${line}\n`);
-/// ```
-use std::io::Write;
 /// Import the borrowed and owned path types.
 ///
 /// What:
@@ -373,31 +365,6 @@ fn handle_mvm(
     };
 }
 
-/// Write text to one standard stream and flush it before exiting.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.stdout.write(text);
-/// ```
-fn write_stream(
-    standard_output: bool,
-    text: &str,
-) {
-    // Write the exact bytes to stdout or stderr and flush.
-    if text.is_empty() {
-        return;
-    }
-    if standard_output {
-        let mut stream = std::io::stdout();
-        let _ = stream.write_all(text.as_bytes());
-        let _ = stream.flush();
-    } else {
-        let mut stream = std::io::stderr();
-        let _ = stream.write_all(text.as_bytes());
-        let _ = stream.flush();
-    }
-}
-
 /// Run the stand-in for the role named by this executable's file name.
 ///
 /// In TS you'd write (pseudocode):
@@ -406,25 +373,17 @@ fn write_stream(
 /// ```
 fn main() {
     // Read the invoked program word and its arguments.
-    let mut words = std::env::args();
-    let program_word: String = words.next().unwrap_or_default();
-    let role: String = Path::new(program_word.as_str())
-        .file_name()
-        .and_then(|name| return name.to_str())
-        .unwrap_or("")
-        .to_owned();
-    let args: Vec<String> = words.collect();
-    // Require the case folder environment variable.
-    let case_text: String = match std::env::var("GUEST_CANCEL_SETTLE_CASE") {
-        Ok(value) => value,
-        Err(_missing) => {
-            eprintln!("guest-cancel-and-settle stand-in: GUEST_CANCEL_SETTLE_CASE is missing");
-            exit(2);
-        }
-    };
-    let case_dir: PathBuf = PathBuf::from(case_text);
-    // Record this invocation before answering it.
-    if let Err(message) = record_call(case_dir.as_path(), role.as_str(), args.as_slice()) {
+    let role: String = invoked_program_name();
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let case_dir: PathBuf = case_directory(
+        "GUEST_CANCEL_SETTLE_CASE",
+        "guest-cancel-and-settle stand-in",
+    );
+    if let Err(message) = append_program_call(
+        case_dir.join("calls.jsonl").as_path(),
+        role.as_str(),
+        args.as_slice(),
+    ) {
         eprintln!("guest-cancel-and-settle stand-in: {message}");
         exit(2);
     }
@@ -462,10 +421,10 @@ fn main() {
     }
     // Emit scripted streams and exit with the final status.
     if let Some(text) = stdout {
-        write_stream(true, text.as_str());
+        write_live(std::io::stdout(), text.as_str(), false);
     }
     if let Some(text) = stderr {
-        write_stream(false, text.as_str());
+        write_live(std::io::stderr(), text.as_str(), false);
     }
     exit(status.unwrap_or(0));
 }

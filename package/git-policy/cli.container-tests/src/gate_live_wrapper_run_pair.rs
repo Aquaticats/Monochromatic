@@ -169,7 +169,7 @@ fn prepare_gate_run(
             NativeVerificationError::new(reports.join("\n")),
         ));
     }
-    let image_tag: String = gate_image_tag_of(&configuration.environment);
+    let image_tag: &str = gate_image_tag_of(&configuration.environment);
     let test_image: String = format!("{NATIVE_TEST_IMAGE_REPOSITORY}:{image_tag}");
     let names_before = local_gate_live_image_names(
         configuration.podman_program.as_str(),

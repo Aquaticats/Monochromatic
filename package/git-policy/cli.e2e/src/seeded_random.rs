@@ -152,162 +152,29 @@ const SHIFT_C: u32 = 14;
 /// ```
 const MIX_MULTIPLIER: u32 = 61;
 
-/// What:
-///  An invalid seed text,
-///  seed number,
-///  integer range or empty pick request.
-/// Why:
-///  Every rejected seeded-random operation reports the same error type and exact message as the JavaScript reference,
-///  so callers can distinguish it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class SeededRandomError extends Error {
-///   constructor(message: string) {
-///     super(message);
-///     this.name = 'SeededRandomError';
-///   }
-/// }
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct SeededRandomError {
+git_policy_cli_container_tests::message_only_error!(
+    /// An invalid seed text,
+    /// seed number,
+    /// integer range or empty pick request.
+    ///
     /// What:
-    ///  The human-readable reason carried by the error.
+    ///  Every rejected seeded-random operation reports the same class name and exact message as the JavaScript reference,
+    ///  so callers can distinguish it.
     /// Why:
-    ///  `String` owns the message so the error can outlive the call that made it.
+    ///  The generator refuses invalid seeds and ranges without panicking.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// message: string;
+    /// class SeededRandomError extends Error {
+    ///   constructor(message: string) {
+    ///     super(message);
+    ///     this.name = 'SeededRandomError';
+    ///   }
+    /// }
     /// ```
-    message: String,
-}
-
-/// What:
-///  Construction and inspection of a `SeededRandomError`.
-/// Why:
-///  Tests and callers compare its name and message against the captured TypeScript oracle.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class SeededRandomError { name = 'SeededRandomError'; message: string; }
-/// ```
-impl SeededRandomError {
-    /// What:
-    ///  Build an error with the given message.
-    /// Why:
-    ///  Validation paths and callers both need one constructor for a reason string.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// new SeededRandomError(message);
-    /// ```
-    pub fn new(message: impl Into<String>) -> Self {
-        // What: `.into()` converts the borrowed or owned input into the owned `String` field.
-        // Why: The error keeps its message after the caller's source value is gone.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return { message: String(message) };
-        // ```
-        let owned: String = message.into();
-        // What: Construct the error with the owned message field.
-        // Why: The struct has one private field that owns the text.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return new SeededRandomError(owned);
-        // ```
-        return Self {
-            message: owned,
-        };
-    }
-
-    /// What:
-    ///  Borrow the error's message.
-    /// Why:
-    ///  Fixtures compare exact rejection text without moving the error.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// error.message
-    /// ```
-    pub fn message(&self) -> &str {
-        // What: `.as_str()` borrows the owned String as a string slice.
-        // Why: The caller reads the text without taking ownership.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return this.message;
-        // ```
-        return self.message.as_str();
-    }
-
-    /// What:
-    ///  The JavaScript error class name.
-    /// Why:
-    ///  Captured error objects record `name: "SeededRandomError"` beside the message.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// error.name // 'SeededRandomError'
-    /// ```
-    pub const fn name(&self) -> &'static str {
-        // What: Return the fixed class name string.
-        // Why: Every error of this type has the same JavaScript name.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return 'SeededRandomError';
-        // ```
-        return "SeededRandomError";
-    }
-}
-
-/// What:
-///  Display a `SeededRandomError` as its message.
-/// Why:
-///  Rust diagnostics print the error's reason using its `Display` implementation.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// error.message
-/// ```
-impl std::fmt::Display for SeededRandomError {
-    /// What:
-    ///  Write the error's message into the formatter.
-    /// Why:
-    ///  `format!("{error}")` and error reporting show the captured reason.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// formatter.write(this.message);
-    /// ```
-    fn fmt(
-        &self,
-        formatter: &mut std::fmt::Formatter<'_>,
-    ) -> std::fmt::Result {
-        // What: `.fmt(formatter)` writes the owned message through `Display for String`.
-        // Why: It preserves the exact reason text without adding a prefix.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // formatter.write(this.message);
-        // ```
-        return self.message.fmt(formatter);
-    }
-}
-
-/// What:
-///  Mark `SeededRandomError` as a standard library error.
-/// Why:
-///  Callers and `?` can use the error with `Box<dyn std::error::Error>` and error chains.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // extends Error
-/// ```
-impl std::error::Error for SeededRandomError {}
+    SeededRandomError,
+    "SeededRandomError"
+);
 
 /// What:
 ///  The result of parsing seed text:

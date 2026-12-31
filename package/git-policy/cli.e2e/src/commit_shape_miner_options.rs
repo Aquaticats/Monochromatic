@@ -15,17 +15,6 @@
 //! ```
 
 /// What:
-///  `fmt` supplies the `Display` implementation for the option error.
-/// Why:
-///  The CLI prints the error name and message without a conversion helper.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // No import needed: toString is built in.
-/// ```
-use std::fmt;
-
-/// What:
 ///  The JavaScript number rules the limit validation uses.
 /// Why:
 ///  `Number(values.limit)` accepts whitespace and exponent spellings,
@@ -61,100 +50,23 @@ pub const DEFAULT_COMMIT_LIMIT: &str = "4000";
 /// ```
 pub const DEFAULT_REVISION: &str = "HEAD";
 
-/// What:
-///  The miner rejected an option value.
-/// Why:
-///  The reference throws `RangeError` for a bad `--limit`,
-///  and the fixture records its name and message.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// throw new RangeError(`--limit must be a positive integer, got ${value}`);
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct CommitShapeMinerOptionError {
-    /// The pinned range error text.
-    message: String,
-}
-
-/// What:
-///  Build and describe an option rejection.
-/// Why:
-///  Fixture comparisons check the `RangeError` name and exact message.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// { name: error.name, message: error.message }
-/// ```
-impl CommitShapeMinerOptionError {
+git_policy_cli_container_tests::message_only_error!(
+    /// The miner rejected an option value.
+    ///
     /// What:
-    ///  Create an option rejection carrying its message.
+    ///  The reference throws `RangeError` for a bad `--limit`,
+    ///  and the fixture records its class name and message.
     /// Why:
-    ///  `parse_commit_limit` is the only producer of this error.
+    ///  `parse_commit_limit` refuses a non-positive or unsafe limit before Git runs.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// new CommitShapeMinerOptionError(message);
+    /// throw new RangeError(`--limit must be a positive integer, got ${value}`);
     /// ```
-    fn new(message: String) -> CommitShapeMinerOptionError {
-        return CommitShapeMinerOptionError {
-            message,
-        };
-    }
-
-    /// What:
-    ///  The error name captured by the limit fixtures.
-    /// Why:
-    ///  The CLI prints the same name Node raised.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// return 'RangeError';
-    /// ```
-    pub fn name(&self) -> &'static str {
-        return "RangeError";
-    }
-
-    /// What:
-    ///  The error message captured by the limit fixtures.
-    /// Why:
-    ///  The option tests compare it byte for byte with each fixture.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// return error.message;
-    /// ```
-    pub fn message(&self) -> &str {
-        return &self.message;
-    }
-}
-
-/// What:
-///  Print only the rejection message.
-/// Why:
-///  The fixture split keeps the error name beside the message.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// String(error);
-/// ```
-impl fmt::Display for CommitShapeMinerOptionError {
-    /// What:
-    ///  Write the stored reason.
-    /// Why:
-    ///  `Error` displays use the message field.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// write(this.message);
-    /// ```
-    fn fmt(
-        &self,
-        formatter: &mut fmt::Formatter<'_>,
-    ) -> fmt::Result {
-        return formatter.write_str(&self.message);
-    }
-}
+    CommitShapeMinerOptionError,
+    "RangeError",
+    private constructor
+);
 
 /// What:
 ///  Validate the `--limit` text as a positive safe integer.

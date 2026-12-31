@@ -55,8 +55,6 @@ use crate::remote_verdict_program_operations::{
     ProgramContainerBounds,
     SyscallProfile,
 };
-/// Import the default image tag a call uses when no environment value names one.
-use crate::remote_verdict_script_constants::DEFAULT_GATE_IMAGE_TAG;
 
 /// Label every container of one gate run carries.
 const GATE_RUN_LABEL_NAME: &str = "dev.monochromatic.git-policy.gate-run";
@@ -64,13 +62,6 @@ const GATE_RUN_LABEL_NAME: &str = "dev.monochromatic.git-policy.gate-run";
 const GATE_CONTAINER_NAME_PREFIX: &str = "gpc-gate";
 /// Environment variable moving the Rust test fixture root.
 const GATE_FIXTURE_ROOT_VARIABLE: &str = "CLI_GIT_TEST_ROOT";
-
-/// Read the image tag from an optional environment value.
-pub fn gate_image_tag_of(environment_value: Option<&str>) -> String {
-    return environment_value
-        .unwrap_or(DEFAULT_GATE_IMAGE_TAG)
-        .to_string();
-}
 
 /// The run id every container of one run carries.
 pub fn gate_run_id_of(evidence_directory: &Path) -> String {

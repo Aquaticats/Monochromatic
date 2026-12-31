@@ -7,6 +7,17 @@
 //!  so the byte cases pin the segment rule Node applies to text.
 
 /// What:
+///  `basename` takes the last component of a path.
+/// Why:
+///  The tests compare its answers with Node's `path.posix.basename`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { basename } from './basename.ts';
+/// ```
+use crate::basename::basename;
+
+/// What:
 ///  `join` and `join_bytes` concatenate path parts and normalize the result.
 /// Why:
 ///  The tests compare their answers with Node's `path.posix.join`.
@@ -66,7 +77,7 @@ use crate::resolve::resolve;
 /// // The capture command recorded beside the expected answers.
 /// ```
 const NODE_CAPTURE_COMMAND: &str = "Node.js v26.15.1 on 2026-12-30: \
-node --eval 'const p=require(\"node:path\").posix; const out={normalize:{},join:{},resolve:{},relative:{}}; \
+node --eval 'const p=require(\"node:path\").posix; const out={normalize:{},join:{},resolve:{},relative:{},basename:{}}; \
 for (const s of [\"\",\"/\",\"//a\",\"a/..\",\"../a\",\"/../a\",\"a//b/\",\"a/b/\",\"./\",\"/a/./\",\"a/../../b\",\"/../..\",\"a/ÿ/../b\",\"/ÿ//c/\",\"a/.\"]) \
 out.normalize[s]=p.normalize(s); \
 for (const parts of [[],[\"\"],[\"\",\"\"],[\"a\",\"b/\"],[\"/logs\",\"../x\"],[\"a//b/\"],[\"/\",\"..\",\"a\"],[\"a\",\"..\"],[\"/logs/\",\"x\"],[\"a\",\"\",\"b\"],[\"a\",\"b\",\"\"],[\".\",\"\"]]) \
@@ -74,7 +85,9 @@ out.join[JSON.stringify(parts)]=p.join(...parts); \
 for (const [cwd,path] of [[\"/foo\",\"\"],[\"/foo\",\"/\"],[\"/foo\",\"//a\"],[\"/foo\",\"a/..\"],[\"/foo\",\"../a\"],[\"/foo\",\"/../a\"],[\"/foo\",\"a//b/\"],[\"/foo/\",\"\"],[\"/foo/\",\"a\"],[\"/\",\"../a\"],[\"/\",\"a/..\"],[\"/foo\",\"..\"],[\"/foo\",\".\"]]) \
 out.resolve[cwd+\" + \"+JSON.stringify(path)]=p.resolve(cwd,path); \
 for (const [a,b] of [[\"/a/b\",\"/a/b/c\"],[\"/a/b/c\",\"/a/b\"],[\"/a\",\"/a\"],[\"a/b\",\"a/b/c\"],[\"/a/b\",\"/a/c\"],[\"a\",\"b\"],[\"/a/b/\",\"/a/b\"],[\"a/../b\",\"b\"]]) \
-out.relative[a+\" -> \"+b]=p.relative(a,b); console.log(JSON.stringify(out,null,1)); \
+out.relative[a+\" -> \"+b]=p.relative(a,b); \
+for (const s of [\"\",\"/\",\"//\",\"///\",\"a\",\"a/\",\"a/b\",\"a/b/\",\"a//b/\",\"..\",\".\",\"a/.\",\"a/..\",\"/a\",\"/a/\",\"a/b/.\",\"a\\\\b\"]) \
+out.basename[s]=p.basename(s); console.log(JSON.stringify(out,null,1)); \
 try{p.normalize(Buffer.from([0x61,0x2f,0xff]))}catch(e){console.log(\"buffer\",e.code)}'";
 
 /// What:
@@ -211,4 +224,37 @@ fn relative_answers_from_a_real_node_run_hold() {
     assert_eq!(relative("a", "b"), "../b");
     assert_eq!(relative("/a/b/", "/a/b"), "");
     assert_eq!(relative("a/../b", "b"), "");
+}
+
+/// What:
+///  Every `path.posix.basename` answer a real Node run printed.
+/// Why:
+///  Trailing slashes are dropped,
+///  only slashes answer empty text,
+///  and `.` and `..` stay the last component.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // expect(basename(path)).toBe(captured.basename[path]);
+/// ```
+#[test]
+fn basename_answers_from_a_real_node_run_hold() {
+    // Node.js v26.15.1, from NODE_CAPTURE_COMMAND.
+    assert_eq!(basename(""), "", "{NODE_CAPTURE_COMMAND}");
+    assert_eq!(basename("/"), "");
+    assert_eq!(basename("//"), "");
+    assert_eq!(basename("///"), "");
+    assert_eq!(basename("a"), "a");
+    assert_eq!(basename("a/"), "a");
+    assert_eq!(basename("a/b"), "b");
+    assert_eq!(basename("a/b/"), "b");
+    assert_eq!(basename("a//b/"), "b");
+    assert_eq!(basename(".."), "..");
+    assert_eq!(basename("."), ".");
+    assert_eq!(basename("a/."), ".");
+    assert_eq!(basename("a/.."), "..");
+    assert_eq!(basename("/a"), "a");
+    assert_eq!(basename("/a/"), "a");
+    assert_eq!(basename("a/b/."), ".");
+    assert_eq!(basename("a\\b"), "a\\b");
 }

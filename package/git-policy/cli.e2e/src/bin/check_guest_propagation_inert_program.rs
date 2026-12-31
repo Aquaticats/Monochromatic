@@ -10,6 +10,16 @@
 //!  container service,
 //!  ZFS tool or network.
 
+/// What:
+///  `basename` takes the last component of a path as Node's `path.posix.basename` does.
+/// Why:
+///  The stand-in names control files and dispatch programs by their last component.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { posix } from 'node:path'; posix.basename(value);
+/// ```
+use monochromatic_fs_path::basename;
 /// Import the serde derive that writes each recorded call as JSON.
 ///
 /// What:
@@ -88,10 +98,9 @@ use std::os::unix::fs::{
     OpenOptionsExt,
     PermissionsExt,
 };
-/// Import the borrowed and owned path types.
+/// Import the owned path type.
 ///
 /// What:
-///     `Path` is a borrowed filesystem path and `PathBuf` its owned sibling;
 ///     `PathBuf` holds the joined state and log paths the stand-in returns.
 /// Why:
 ///     the stand-in joins its folder with its file names and reads them back.
@@ -100,10 +109,7 @@ use std::os::unix::fs::{
 /// ```ts
 /// import { join } from 'node:path';
 /// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 /// Import the function that ends the process with a status code.
 ///
 /// What:
@@ -149,21 +155,6 @@ struct TraceRecord<'text> {
     arguments: &'text [String],
     /// The selected child environment keys.
     environment: BTreeMap<String, String>,
-}
-
-/// The file name of one path or word.
-fn basename(value: &str) -> String {
-    // Take the last path component when one exists.
-    // Why: Control files and dispatch use the base name.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // path.basename(value);
-    // ```
-    return Path::new(value)
-        .file_name()
-        .map(|name| return name.to_string_lossy().into_owned())
-        .unwrap_or_else(|| return value.to_owned());
 }
 
 /// Append one JSON trace line when the trace variable names a file.
@@ -395,7 +386,7 @@ fn handle_pull(arguments: &[String]) {
     // ```ts
     // const base = path.basename(source);
     // ```
-    let base: String = basename(source.as_str());
+    let base: String = basename(source.as_str()).to_owned();
     let status: i32 = control_status(&format!("{base}.pull-status"), 0);
     if status != 0 {
         exit(status);
@@ -470,7 +461,7 @@ fn handle_exec(arguments: &[String]) {
     // if (last.endsWith('.launch.sh')) process.exit(controlStatus(log + '.launcher-status', 0));
     // ```
     if last.ends_with(".launch.sh") {
-        let base: String = basename(last.as_str());
+        let base: String = basename(last.as_str()).to_owned();
         let log: String = base
             .strip_suffix(".launch.sh")
             .map(str::to_owned)
@@ -485,7 +476,7 @@ fn handle_exec(arguments: &[String]) {
     // if (after.includes('tail')) { ... }
     // ```
     if after.iter().any(|word| return word == "tail") {
-        let base: String = basename(last.as_str());
+        let base: String = basename(last.as_str()).to_owned();
         let tail_text: Option<String> = control_text(&format!("{base}.tail"));
         let tail_source: Option<String> = match tail_text {
             Some(found) => Some(found),
@@ -510,7 +501,7 @@ fn handle_exec(arguments: &[String]) {
     if after.iter().any(|word| return word == "test")
         && after.iter().any(|word| return word == "-e")
     {
-        let base: String = basename(last.as_str());
+        let base: String = basename(last.as_str()).to_owned();
         exit(control_status(&format!("{base}.test"), 1));
     }
     // Answer a shared-folder preparation command.
@@ -613,7 +604,7 @@ fn main() {
     } else {
         &args[1..]
     };
-    let program: String = basename(program_word.as_str());
+    let program: String = basename(program_word.as_str()).to_owned();
     trace(program.as_str(), rest);
     if program == "node" {
         handle_node(rest);
