@@ -15,9 +15,9 @@ macro_rules! go {
     };
 }
 
-fn reported_catch_unwind() {
+fn allowed_catch_unwind() {
     let v = vec![1];
-    // verdict: reported
+    // verdict: allowed
     let _ = std::panic::catch_unwind(|| v.len());
 }
 fn reported_iterator_adaptor() {
@@ -51,11 +51,11 @@ fn reported_box_with_short_lifetime() {
     // verdict: reported
     run_boxed_short(Box::new(|| { let _ = &s; }));
 }
-fn reported_scoped_threads() {
+fn allowed_scoped_threads() {
     let v = vec![1];
-    // verdict: reported
+    // verdict: allowed
     thread::scope(|s| {
-        // verdict: reported
+        // verdict: allowed
         s.spawn(|| v.len());
     });
 }

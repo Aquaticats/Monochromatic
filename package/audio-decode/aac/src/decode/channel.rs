@@ -1,36 +1,153 @@
-//! One `individual_channel_stream` (ISO 14496-3 §4.4.2.7):
-//! `ics_info` (with Main
-//! prediction / LTP side info and SSR gain control),
-//! section data,
-//! scalefactors,
-//! pulse data,
-//! TNS,
-//! spectral data — and its dequantisation,
-//! including PNS noise from the reference decoder's generator so noise bands are
-//! sample-identical across decoders rather than merely energy-equal.
+//! Side information of one AAC channel and the syntax around it.
+//!
+//! What:
+//!     This file holds what a decoder must know about one channel before its
+//!     spectral coefficients can be decoded:
+//!     the stream profile (`Syntax`),
+//!     the window layout and prediction flags of one block (`Ics`,
+//!     `IcsInfo`),
+//!     the long-term prediction side information (`Ltp`),
+//!     the scalefactor-band tables and limits,
+//!     the parser for `ics_info()` and LTP data (ISO/IEC 14496-3 §4.4.2.1 and §4.4.2.7),
+//!     the SSR gain-control skipper,
+//!     the per-channel output record (`ChannelData`),
+//!     the pulse record (`Pulse`)
+//!     and the linear-congruential noise step used by perceptual noise substitution.
+//! Why:
+//!     Every element parser in a frame reaches one channel through these records.
+//!     Keeping the tables and the small parsers in one file lets the spectral
+//!     decoder,
+//!     the dequantiser and the stereo tools share one description of a
+//!     channel without repeating table lookups or range checks.
+//!     The ISO profile check and the stream's sampling-frequency index both
+//!     influence which tables exist,
+//!     so they live beside the records that hold them.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! type Syntax = { aot: number; sfIndex: number; frameLen: number };
+//! type Ics = { info: IcsInfo; prevSeq: WindowSequence; prevKbd: boolean; swb: number[]; tnsMaxBands: number; predictorPresent: boolean; predictorResetGroup: number; predictionUsed: boolean[]; ltp: Ltp };
+//! type ChannelData = { bandType: number[]; sfo: number[]; tns: Tns; coeffs: number[]; quant: number[] };
+//! function parseIcsInfo(r: BitReader, sx: Syntax, ics: Ics): void { /* §4.4.2.1 */ }
+//! ```
 
 // Untrusted input: narrowing casts are lint-enforced here (H-17).
+// What:
+//     The three warnings below make a narrowing integer cast a lint error in this file.
+// Why:
+//     AAC bitstreams are untrusted 8- to 16-bit fields; a cast such as `as u8` or
+//     `as usize` must be deliberate because a wrapped value would select a wrong
+//     table row or slice index.
 #![warn(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     clippy::cast_possible_wrap
 )]
 
+/// What:
+///     `BitReader` is this crate's MSB-first cursor over the bytes of one AAC packet.
+///     Its methods read one bit,
+///     several bits,
+///     a signed field or a boolean and
+///     advance the cursor;
+///     a read past the end returns an error.
+/// Why:
+///     Every parser in this file reads fields in the order they appear in the
+///     bitstream,
+///     so one borrowed reader is threaded through all of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { BitReader } from '../bits.ts';
+/// ```
 use crate::bits::BitReader;
-use crate::codebook::{
-    CODEBOOKS,
-    INTENSITY_HCB,
-    INTENSITY_HCB2,
-    NOISE_HCB,
-    ZERO_HCB,
-};
+/// What:
+///     `aot` is the module of Audio Object Type numbers from ISO/IEC 14496-3
+///     Table 1.18;
+///     for example `AAC_LC = 2`,
+///     `AAC_MAIN = 1`,
+///     `ER_AAC_LD = 23`,
+///     `ER_AAC_ELD = 39`.
+/// Why:
+///     The same bitstream field means different syntax in different profiles
+///     (for example TNS appears before gain control in ER profiles and after it
+///     elsewhere),
+///     so the parser compares the stream's object type with these names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { aot } from '../config.ts';
+/// ```
 use crate::config::aot;
+/// What:
+///     `IcsInfo` is the parsed window and band layout of one block:
+///     window sequence,
+///     window shape,
+///     `max_sfb`,
+///     window counts and group lengths.
+///     Its sibling `WindowSequence` is the four-way enum of block shapes
+///     (`OnlyLong`,
+///     `LongStart`,
+///     `EightShort`,
+///     `LongStop`).
+/// Why:
+///     `parse_ics_info` fills one `IcsInfo` per block and every later stage
+///     (scalefactors,
+///     spectral decode,
+///     dequantisation,
+///     stereo tools,
+///     filterbank)
+///     reads the same layout from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import type { IcsInfo, WindowSequence } from '../ics.ts';
+/// ```
 use crate::ics::{
     IcsInfo,
     WindowSequence,
 };
+/// What:
+///     `swb_offsets` returns the scalefactor-band offset table for the standard
+///     transform lengths:
+///     `swb_offsets(true, index)` for long windows and
+///     `swb_offsets(false, index)` for short windows.
+/// Why:
+///     The 1024/128-sample tables depend only on the sampling-frequency index
+///     and long-versus-short shape,
+///     so the standard tables are computed here
+///     while the rarer 960/120 and low-delay tables come from constants below.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { swbOffsets } from '../swb.ts';
+/// ```
 use crate::swb::swb_offsets;
-use crate::tables::SCALEFACTOR_BOOK;
+/// What:
+///     The names below are ISO/IEC 14496-3 table rows for transform lengths
+///     other than the standard ones,
+///     plus two limits:
+///     `AAC_PRED_SFB_MAX` is the highest band Main prediction predicts at a
+///     sampling-frequency index;
+///     `SWB_OFFSET_120`,
+///     `SWB_OFFSET_480`,
+///     `SWB_OFFSET_512` and `SWB_OFFSET_960`
+///     are optional scalefactor-band boundary tables for 120,
+///     480,
+///     512 and 960
+///     sample transforms (960 long and 120 short are the 960-frame pair);
+///     `TNS_MAX_BANDS_480` and `TNS_MAX_BANDS_512` are the highest TNS band
+///     for low-delay 480- and 512-sample transforms.
+/// Why:
+///     The 960/120 and low-delay tables are fixed data generated from the
+///     standard,
+///     and keeping them in one module lets this file choose a table
+///     by profile and frame length without parsing them again per stream.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { AAC_PRED_SFB_MAX, SWB_OFFSET_120, SWB_OFFSET_480, SWB_OFFSET_512, SWB_OFFSET_960, TNS_MAX_BANDS_480, TNS_MAX_BANDS_512 } from '../tables_ext.ts';
+/// ```
 use crate::tables_ext::{
     AAC_PRED_SFB_MAX,
     SWB_OFFSET_120,
@@ -40,73 +157,456 @@ use crate::tables_ext::{
     TNS_MAX_BANDS_480,
     TNS_MAX_BANDS_512,
 };
+/// What:
+///     `Error` is the crate's enum of decoding failures (`InvalidData` for a
+///     malformed frame,
+///     `Unsupported` for a syntax the decoder does not implement);
+///     `Result<T>` is the alias for `std::result::Result<T, Error>`.
+/// Why:
+///     A malformed side-information field returns `InvalidData` and an
+///     unimplemented profile option returns `Unsupported`,
+///     so callers can
+///     tell a damaged file from a legal feature left out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { Error, Result } from '../error.ts';
+/// ```
 use crate::{
     Error,
     Result,
 };
 
-/// Max TNS-affected band per sampling-frequency index (ISO Table 4.A.45/46).
+/// What:
+///     `TNS_MAX_LONG` is ISO/IEC 14496-3 Table 4.A.45's highest scalefactor band
+///     that a long-window TNS filter may cover,
+///     indexed by sampling-frequency
+///     index 0..=12 (96 kHz down to 7.35 kHz).
+///     Example:
+///     index 4 (44.1 kHz)
+///     allows 42 bands,
+///     index 0 (96 kHz) allows 31.
+/// Why:
+///     `parse_ics_info` copies this limit into `Ics::tns_max_bands` per frame,
+///     and the TNS filter stops at the limit so a corrupt filter length cannot
+///     reach the uncoded tail of the spectrum.
+///     `u8` holds every band count (the largest is 51) and has the signed
+///     sibling `i8` and the wider siblings `u16` and `usize`;
+///     `u8` matches the
+///     table's standard width and the band index stored in `IcsInfo::max_sfb`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TNS_MAX_LONG: number[] = [31, 31, 34, 40, 42, 51, 46, 46, 42, 42, 42, 39, 39];
+/// ```
 pub const TNS_MAX_LONG: [u8; 13] = [31, 31, 34, 40, 42, 51, 46, 46, 42, 42, 42, 39, 39];
+/// What:
+///     `TNS_MAX_SHORT` is the short-window limit from the same Table 4.A.45/46
+///     pair for eight-short windows:
+///     at most 14 bands per short window (nine
+///     at the first two sampling-frequency indices).
+/// Why:
+///     A short window is 128 samples wide,
+///     so its TNS filter covers far fewer
+///     scalefactor bands than a long 1024-sample window;
+///     the parser still uses
+///     one field so the filter stage reads the same limit either way.
+///     `u8` stays because the values are single-digit band counts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TNS_MAX_SHORT: number[] = [9, 9, 10, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14];
+/// ```
 pub const TNS_MAX_SHORT: [u8; 13] = [9, 9, 10, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14];
 
+/// What:
+///     `MAX_LTP_LONG_SFB` is 40,
+///     the most scalefactor bands a long window may
+///     carry long-term prediction for.
+/// Why:
+///     `Ltp::used` is a fixed 40-entry array,
+///     and both `decode_ltp` and the
+///     synthesis prediction loop stop at `min(max_sfb, 40)` so a legal
+///     `max_sfb` above 40 cannot read past the array.
+///     `usize` is the index and length type used by slice bounds;
+///     its siblings
+///     `u8`,
+///     `u32` and `isize` would need casts at each use,
+///     and `usize`
+///     matches `max_sfb as usize` in the loops that take the minimum.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MAX_LTP_LONG_SFB = 40;
+/// ```
 pub const MAX_LTP_LONG_SFB: usize = 40;
+
+/// What:
+///     `MAX_PREDICTORS` is 672,
+///     the number of spectral lines the AAC-Main
+///     backward predictor can carry state for,
+///     as `element.rs` documents
+///     when it sizes the predictor array.
+/// Why:
+///     `element.rs` allocates one `PredState` per entry only for AAC Main,
+///     and
+///     `apply_prediction` guards `k < ps.len()` so a corrupt `max_sfb` cannot
+///     index past this fixed capacity.
+///     `usize` is the length type of the `Vec<PredState>` it sizes;
+///     `u32`
+///     or `u16` would need a cast when the vector is built.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MAX_PREDICTORS = 672;
+/// ```
 pub const MAX_PREDICTORS: usize = 672;
 
-/// What the stream is,
-/// as far as one channel's syntax is concerned.
+/// What:
+///     `Syntax` is the three stream facts every channel parser needs:
+///     `aot` is the Audio Object Type number (for example 2 for AAC-LC),
+///     `sf_index` is the 4-bit sampling-frequency index into the 13 standard
+///     AAC sample rates (0 is 96 kHz,
+///     4 is 44.1 kHz),
+///     `frame_len` is the transform length in samples (1024,
+///     960,
+///     512 or 480).
+/// Why:
+///     The same one-channel parser serves every supported profile and frame
+///     length,
+///     and passing this small `Copy` record avoids lending the whole
+///     decoder configuration to every call.
+///     `#[derive(Clone, Copy)]` writes the code that copies the three
+///     scalars,
+///     so passing a `Syntax` value never moves it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Syntax = { aot: number; sfIndex: number; frameLen: number };
+/// ```
 #[derive(Clone, Copy)]
 pub struct Syntax {
+    /// What:
+    ///     `aot: u8` is the Audio Object Type number from ISO/IEC 14496-3
+    ///     Table 1.18 (AAC Main 1,
+    ///     AAC-LC 2,
+    ///     SSR 3,
+    ///     LTP 4,
+    ///     ER AAC-LD 23,
+    ///     ER AAC-ELD 39,
+    ///     and so on).
+    /// Why:
+    ///     Profile-specific syntax and table choices depend on it:
+    ///     low-delay
+    ///     profiles use different band tables,
+    ///     Main allows order-20 TNS and
+    ///     prediction,
+    ///     and ELD has no pulse or gain-control fields.
+    ///     `u8` holds every object type number (the largest supported is 39);
+    ///     its siblings are `u16`,
+    ///     `u32` and `i32`.
+    ///     `u8` matches the byte-sized
+    ///     type field and keeps `Syntax` small enough to copy by value.
     pub aot: u8,
+    /// What:
+    ///     `sf_index: u8` is the 4-bit sampling-frequency index (0..=12) into
+    ///     the standard AAC rate table,
+    ///     used to pick scalefactor-band,
+    ///     TNS and
+    ///     prediction tables.
+    /// Why:
+    ///     Every table row below is indexed by this number,
+    ///     so the parser keeps
+    ///     the index rather than recomputing it from a sample rate per band.
+    ///     `u8` holds 0..=12 and is the narrowest unsigned type;
+    ///     `u16` or
+    ///     `usize` would be wider than the 4-bit field it came from.
     pub sf_index: u8,
-    /// 1024 / 960 / 512 / 480.
+    /// What:
+    ///     `frame_len: usize` is the transform length in samples for this
+    ///     stream:
+    ///     1024 or 960 for standard and 960-frame streams,
+    ///     512 or 480
+    ///     for low-delay profiles.
+    /// Why:
+    ///     `long_swb` chooses the 480 or 512 band table by comparing it,
+    ///     and
+    ///     `short_swb` chooses the 120 table only for a 960-sample stream.
+    ///     `usize` is compared against literal sample counts and used in slice
+    ///     arithmetic;
+    ///     its unsigned siblings `u16` and `u32` would need casts,
+    ///     and `isize` is signed when a length never is.
     pub frame_len: usize,
 }
 
+/// What:
+///     The methods on `Syntax` answer the profile questions and choose the
+///     scalefactor-band table that every later stage indexes.
+/// Why:
+///     The same comparisons (low delay,
+///     ER,
+///     which band table) appear in ICS
+///     parsing,
+///     TNS parsing and error-resistant frame parsing;
+///     keeping them
+///     here means a profile change is one edit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Syntax {
+///   eld(): boolean; er(): boolean; lowDelay(): boolean;
+///   longSwb(): number[]; shortSwb(): number[];
+/// }
+/// ```
 impl Syntax {
+    /// What:
+    ///     `eld()` reports whether the stream is ER AAC-ELD (object type 39).
+    /// Why:
+    ///     ELD omits the reserved bit,
+    ///     pulse tool and gain-control fields from
+    ///     `ics_info` and `individual_channel_stream`,
+    ///     so the parser must
+    ///     skip reading bits that an ELD bitstream does not carry.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// eld(): boolean { return this.aot === 39; }
+    /// ```
     pub fn eld(&self) -> bool {
         return self.aot == aot::ER_AAC_ELD;
     }
+    /// What:
+    ///     `er()` reports whether the stream is one of the four error-resistant
+    ///     profiles:
+    ///     ER AAC-LC,
+    ///     ER AAC-LTP,
+    ///     ER AAC-LD or ER AAC-ELD.
+    /// Why:
+    ///     In ER profiles the TNS data follows the gain-control field in the
+    ///     bitstream (ISO/IEC 14496-3 §4.4.2.7 syntax order),
+    ///     whereas plain
+    ///     AAC reads TNS before gain control;
+    ///     the spectral parser branches on it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// er(): boolean { return [17, 19, 23, 39].includes(this.aot); }
+    /// ```
     pub fn er(&self) -> bool {
+        // `matches!` is Rust's pattern test: true when `self.aot` equals any
+        // of the listed constants. It compiles to the same comparisons as a
+        // chain of `||`.
         return matches!(
             self.aot,
             aot::ER_AAC_LC | aot::ER_AAC_LTP | aot::ER_AAC_LD | aot::ER_AAC_ELD
         );
     }
+    /// What:
+    ///     `low_delay()` reports whether the stream is ER AAC-LD or ER AAC-ELD.
+    /// Why:
+    ///     Low-delay transforms are 512 or 480 samples instead of 1024/960 and
+    ///     use their own scalefactor-band and TNS tables,
+    ///     so table choice and
+    ///     validation both consult it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// lowDelay(): boolean { return this.aot === 23 || this.aot === 39; }
+    /// ```
     pub fn low_delay(&self) -> bool {
+        // `matches!` against the two low-delay object types.
         return matches!(self.aot, aot::ER_AAC_LD | aot::ER_AAC_ELD);
     }
+    /// What:
+    ///     `long_swb()` returns the long-window scalefactor-band boundary table
+    ///     for this stream's sampling-frequency index and transform length:
+    ///     480 for low delay at 480 samples,
+    ///     512 for other low-delay lengths,
+    ///     960 for a 960-sample standard stream,
+    ///     otherwise the standard
+    ///     1024-sample table from `swb_offsets`.
+    /// Why:
+    ///     The boundaries are the band edges the spectral decoder and
+    ///     dequantiser slice a window with;
+    ///     a profile without a table for the
+    ///     rate returns `Unsupported` instead of indexing a missing row.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// longSwb(): number[] {
+    ///   const t = this.lowDelay() ? (this.frameLen === 480 ? SWB_OFFSET_480[this.sfIndex] : SWB_OFFSET_512[this.sfIndex])
+    ///                             : (this.frameLen === 960 ? SWB_OFFSET_960[this.sfIndex] : swbOffsets(true, this.sfIndex));
+    ///   if (t === undefined) throw new Error('unsupported');
+    ///   return t;
+    /// }
+    /// ```
     fn long_swb(&self) -> Result<&'static [u16]> {
+        // `as usize` widens the 4-bit index for the array lookup; the index is
+        // range-checked by `sf_index` parsing upstream.
         let i = self.sf_index as usize;
+        // `match` on the pair `(low delay, frame length)` is an explicit
+        // if/else chain over the three non-standard table families.
         let t = match (self.low_delay(), self.frame_len) {
+            // Low-delay 480-sample transforms use the 480 table.
             (true, 480) => SWB_OFFSET_480[i],
+            // Other low-delay lengths (512) use the 512 table.
             (true, _) => SWB_OFFSET_512[i],
+            // A standard 960-sample stream uses the 960 long table.
             (false, 960) => SWB_OFFSET_960[i],
+            // Everything else uses the standard 1024-sample table.
             (false, _) => Some(swb_offsets(true, self.sf_index)),
         };
-        return t.ok_or_else(|| {
-            return Error::unsupported("aac: no scalefactor-band table for this low-delay rate");
-        });
+        // `match` on the optional table: present is success, absent is a
+        // profile/sample-rate pair this decoder does not tabulate.
+        return match t {
+            // `Some(table)` extracts the borrowed table row.
+            Some(table) => Ok(table),
+            // `None` becomes the unsupported-profile error.
+            None => Err(Error::unsupported(
+                "aac: no scalefactor-band table for this low-delay rate",
+            )),
+        };
     }
+    /// What:
+    ///     `short_swb()` returns the short-window (128-sample) band table:
+    ///     the 120-sample table for a 960-frame stream when that row exists,
+    ///     otherwise the standard 128-sample table from `swb_offsets`.
+    /// Why:
+    ///     An eight-short block uses the short band table for its 8 windows;
+    ///     a 960-sample stream uses 120-sample windows and their own boundaries.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// shortSwb(): number[] {
+    ///   if (this.frameLen === 960) return SWB_OFFSET_120[this.sfIndex] ?? swbOffsets(false, this.sfIndex);
+    ///   return swbOffsets(false, this.sfIndex);
+    /// }
+    /// ```
     fn short_swb(&self) -> &'static [u16] {
+        // Only a 960-sample stream has 120-sample short windows.
         if self.frame_len == 960 {
-            return SWB_OFFSET_120[self.sf_index as usize]
-                .unwrap_or_else(|| return swb_offsets(false, self.sf_index));
+            // `match` on the optional 120 table: present row or fallback.
+            return match SWB_OFFSET_120[self.sf_index as usize] {
+                // `Some(table)` is the standard row for this rate.
+                Some(table) => table,
+                // Rates without a 120 table use the computed standard one.
+                None => swb_offsets(false, self.sf_index),
+            };
         } else {
             return swb_offsets(false, self.sf_index);
         }
     }
 }
 
+/// What:
+///     `Ltp` is the long-term prediction side information of one channel:
+///     `present` says whether the block predicts,
+///     `lag` is the distance in samples back to the copied history (11 bits),
+///     `coef` is the prediction gain from the eight-entry `LTP_COEF` table,
+///     and `used` marks which scalefactor bands receive the prediction.
+/// Why:
+///     AAC-LTP predicts a block's tone-like spectral lines from time samples
+///     of earlier frames (a pitch predictor),
+///     which sharpens transients and
+///     periodic sounds at low bitrate.
+///     The syntax tells the decoder the lag,
+///     gain and per-band on/off flags;
+///     synthesis adds the filtered prediction
+///     only to the flagged bands.
+///     `#[derive(Clone, Copy)]` copies the 40 booleans with the rest,
+///     so the
+///     state can be read while the channel is mutated elsewhere.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Ltp = { present: boolean; lag: number; coef: number; used: boolean[] };
+/// ```
 #[derive(Clone, Copy)]
 pub struct Ltp {
+    /// What:
+    ///     `present: bool` says whether this block carries LTP data at all
+    ///     (the `ltp_data_present` flag in `ics_info` for non-Main profiles).
+    /// Why:
+    ///     Absent LTP means the synthesis step must not read `lag`,
+    ///     `coef` or
+    ///     `used`;
+    ///     the flag gates the whole long-term prediction path.
     pub present: bool,
+    /// What:
+    ///     `lag: usize` is the 11-bit pitch lag:
+    ///     how many samples back in the
+    ///     channel's time history the prediction copies from (1..=2047).
+    /// Why:
+    ///     The analysis filter copies `lag` samples back into the current
+    ///     block before transforming it to frequency;
+    ///     the synthesis step adds
+    ///     the transformed prediction to flagged spectral bands.
+    ///     `usize` is used in the history index arithmetic (`i + 2048 - lag`);
+    ///     its siblings `u16` or `u32` would need casts at each indexing use.
     pub lag: usize,
+    /// What:
+    ///     `coef: f32` is the prediction coefficient,
+    ///     one of the eight values
+    ///     of the crate's `LTP_COEF` table (0.570829 to 1.369533),
+    ///     selected by a 3-bit code in the bitstream.
+    /// Why:
+    ///     The prediction is the earlier time signal multiplied by this
+    ///     coefficient;
+    ///     the table values match the reference decoder bit for
+    ///     bit so a predicted frame compares sample-exact.
+    ///     `f32` is the decoder's sample format throughout (its siblings are
+    ///     `f64`,
+    ///     which no kernel here uses,
+    ///     and integer types,
+    ///     which cannot
+    ///     hold the fractional gain).
     pub coef: f32,
+    /// What:
+    ///     `used: [bool; MAX_LTP_LONG_SFB]` has one flag per long-window
+    ///     scalefactor band (up to 40) saying which bands add the prediction.
+    /// Why:
+    ///     The syntax may enable LTP only for selected bands so a prediction
+    ///     error on noise-like highs does not harm the spectrum;
+    ///     `synthesis`
+    ///     checks `used[sfb]` before adding the predicted band.
+    ///     `[bool; 40]` is a fixed inline array;
+    ///     its siblings `Vec<bool>`
+    ///     would allocate on the heap for a per-frame flag set bounded by the
+    ///     standard,
+    ///     and `&[bool]` cannot be owned per channel.
     pub used: [bool; MAX_LTP_LONG_SFB],
 }
 
+/// What:
+///     `impl Default for Ltp` builds LTP side information with prediction
+///     absent,
+///     lag zero,
+///     gain zero and no band flagged.
+/// Why:
+///     Every new channel or AAC-LC frame resets the record to this neutral
+///     state so a previous frame's prediction flags cannot leak through when
+///     the profile stops sending LTP data.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function defaultLtp(): Ltp { return { present: false, lag: 0, coef: 0, used: Array(40).fill(false) }; }
+/// ```
 impl Default for Ltp {
+    /// What:
+    ///     `Ltp::default()` returns the neutral LTP record described above.
+    /// Why:
+    ///     `Ics::default` and frame resets need one value with every field
+    ///     defined,
+    ///     and `..Default::default()` in tests relies on it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function defaultLtp(): Ltp { return { present: false, lag: 0, coef: 0, used: Array(40).fill(false) }; }
+    /// ```
     fn default() -> Self {
+        // `Self { ... }` constructs the struct with every field initialised;
+        // `0.0` is a float literal and `[false; 40]` repeats false 40 times
+        // (equivalent to `Array(40).fill(false)`).
         return Self {
             present: false,
             lag: 0,
@@ -116,22 +616,193 @@ impl Default for Ltp {
     }
 }
 
-/// Persistent + per-frame ICS state (FFmpeg's `IndividualChannelStream`).
+/// What:
+///     `Ics` is the persistent side information of one channel (FFmpeg's
+///     `IndividualChannelStream`):
+///     this block's layout (`info`),
+///     the previous
+///     block's window shape and sequence (needed for the window transition),
+///     the band table in use (`swb`),
+///     the TNS band limit and the AC/Main
+///     prediction fields,
+///     plus the LTP record.
+/// Why:
+///     Some fields carry history from the previous frame:
+///     the filterbank needs
+///     `prev_seq` and `prev_kbd` to choose the overlap window,
+///     and the
+///     predictor reset group is shared between the two channels of a common
+///     window.
+///     One record per channel lets all stages read the layout instead
+///     of recomputing it.
+///     `#[derive(Clone)]` copies the record,
+///     including the owned group-length
+///     vector,
+///     when a common window copies one channel's layout to the other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Ics = { info: IcsInfo; prevSeq: WindowSequence; prevKbd: boolean; swb: number[]; tnsMaxBands: number; predictorPresent: boolean; predictorResetGroup: number; predictionUsed: boolean[]; ltp: Ltp };
+/// ```
 #[derive(Clone)]
 pub struct Ics {
+    /// What:
+    ///     `info: IcsInfo` is this block's parsed window sequence,
+    ///     window
+    ///     shape,
+    ///     `max_sfb`,
+    ///     window count,
+    ///     group lengths and band count.
+    /// Why:
+    ///     Every stage of one frame reads the same layout:
+    ///     the scalefactor
+    ///     loop iterates its groups and bands,
+    ///     dequantisation slices windows
+    ///     with it,
+    ///     and synthesis chooses the transform shape from it.
+    ///     `IcsInfo` is the crate's shared description type (its sibling is
+    ///     this struct,
+    ///     which adds stream history and tables).
     pub info: IcsInfo,
+    /// What:
+    ///     `prev_seq: WindowSequence` is the window sequence of the previous
+    ///     block,
+    ///     kept so the overlap-add filterbank knows which long/start/
+    ///     short/stop transition window its left half uses.
+    /// Why:
+    ///     A block's first half overlaps the previous block's second half;
+    ///     the
+    ///     pair of sequences selects the exact window pair (for example
+    ///     LONG_START followed by EIGHT_SHORT),
+    ///     so `ics_info()` updates this
+    ///     history exactly as the reference decoder does.
     pub prev_seq: WindowSequence,
+    /// What:
+    ///     `prev_kbd: bool` says whether the previous block used the
+    ///     Kaiser-Bessel-derived window shape (`true`) or the sine shape
+    ///     (`false`).
+    /// Why:
+    ///     Two different window shapes must not be mixed across an overlap,
+    ///     so the filterbank needs the previous shape beside the current
+    ///     `info.window_shape_kbd`.
     pub prev_kbd: bool,
+    /// What:
+    ///     `swb: &'static [u16]` borrows the scalefactor-band boundary table
+    ///     chosen for this block:
+    ///     band `i` covers coefficients `swb[i]` up to
+    ///     `swb[i + 1]`.
+    /// Why:
+    ///     All banded loops (spectral decode,
+    ///     dequantisation,
+    ///     TNS,
+    ///     M/S,
+    ///     intensity,
+    ///     prediction) index the same table;
+    ///     borrowing the static
+    ///     table costs no allocation and lives as long as the decoder.
+    ///     Its siblings are `Vec<u16>` (owned,
+    ///     allocated per block) and
+    ///     `[u16; N]` (fixed length,
+    ///     cannot represent the variable band count).
     pub swb: &'static [u16],
+    /// What:
+    ///     `tns_max_bands: u8` is the highest scalefactor band index a TNS
+    ///     filter of this block may cover,
+    ///     copied from `TNS_MAX_LONG`,
+    ///     `TNS_MAX_SHORT` or the low-delay tables by sampling-frequency index.
+    /// Why:
+    ///     The filter stage caps its band loop with this value so a corrupt
+    ///     filter length cannot reach bands where TNS is not defined.
+    ///     `u8` holds a band index below 64;
+    ///     its wider siblings `u16` and
+    ///     `usize` would need casts when compared with `max_sfb as usize`.
     pub tns_max_bands: u8,
+    /// What:
+    ///     `predictor_present: bool` is the `predictor_data_present` bit of
+    ///     `ics_info`:
+    ///     true when this block carries prediction side data
+    ///     (Main prediction or LTP,
+    ///     depending on profile).
+    /// Why:
+    ///     The flag gates reading `predictor_reset_group`,
+    ///     `prediction_used`
+    ///     and `ltp`;
+    ///     `apply_prediction` also checks it per band.
     pub predictor_present: bool,
+    /// What:
+    ///     `predictor_reset_group: u8` is the Main profile's predictor reset
+    ///     group (1..=30,
+    ///     or 0 when no reset is signalled);
+    ///     every 30th
+    ///     spectral line is reset starting at group - 1.
+    /// Why:
+    ///     The decoder and encoder must reset the same lattice predictors at
+    ///     the same lines so prediction stays in step across frames;
+    ///     a
+    ///     reset group of 0 or above 30 is refused while parsing.
+    ///     `u8` holds 0..=30 from the 5-bit field;
+    ///     `u32` or `usize` would be
+    ///     wider than the syntax and need no advantage.
     pub predictor_reset_group: u8,
+    /// What:
+    ///     `prediction_used: [bool; 41]` marks which of the first 41
+    ///     scalefactor bands enable Main prediction in this block.
+    /// Why:
+    ///     Main prediction predicts selected lines only;
+    ///     the flag array is
+    ///     read once per band by `apply_prediction`.
+    ///     41 is the largest `AAC_PRED_SFB_MAX` entry,
+    ///     so every legal flag
+    ///     fits inline without a heap allocation.
     pub prediction_used: [bool; 41],
+    /// What:
+    ///     `ltp: Ltp` is this block's long-term prediction data (present,
+    ///     lag,
+    ///     gain and per-band flags).
+    /// Why:
+    ///     It is part of one channel's side information and survives from the
+    ///     `ics_info` parse to the LTP synthesis step in `synthesis.rs`.
     pub ltp: Ltp,
 }
 
+/// What:
+///     `impl Default for Ics` builds a neutral long-window state:
+///     ONLY_LONG
+///     sequence,
+///     sine window shape,
+///     `max_sfb` 0,
+///     one window in one group,
+///     a
+///     one-entry band table and no prediction.
+/// Why:
+///     A freshly opened or rewound channel has no previous block,
+///     and the
+///     filterbank must start from a defined long-window state;
+///     AAC-LC never
+///     signals prediction,
+///     so the neutral values are also the AAC-LC norm.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function defaultIcs(): Ics { return { info: {windowSequence: 'ONLY_LONG', windowShapeKbd: false, maxSfb: 0, numWindows: 1, numWindowGroups: 1, windowGroupLength: [1], numSwb: 0}, prevSeq: 'ONLY_LONG', prevKbd: false, swb: [0], tnsMaxBands: 0, predictorPresent: false, predictorResetGroup: 0, predictionUsed: Array(41).fill(false), ltp: defaultLtp() }; }
+/// ```
 impl Default for Ics {
+    /// What:
+    ///     `Ics::default()` returns the neutral long-window record above.
+    /// Why:
+    ///     `Sce::new` and `rewind_lc` initialise every channel with it,
+    ///     and
+    ///     `parse_ics_info` reads the previous sequence and shape from it on
+    ///     the first frame.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function defaultIcs(): Ics { /* fields as on the struct */ }
+    /// ```
     fn default() -> Self {
+        // `Self { ... }` builds the struct; `vec![1]` allocates a one-entry
+        // length list (the sibling `&[1]` would be borrowed and immutable, but
+        // `parse_ics_info` later clears and refills this Vec in place).
         return Self {
             info: IcsInfo {
                 window_sequence: WindowSequence::OnlyLong,
@@ -144,323 +815,530 @@ impl Default for Ics {
             },
             prev_seq: WindowSequence::OnlyLong,
             prev_kbd: false,
+            // `&[0]` is a static one-entry slice: band 0 starts at coefficient 0.
             swb: &[0],
             tns_max_bands: 0,
             predictor_present: false,
             predictor_reset_group: 0,
+            // `[false; 41]` is a fixed inline array of 41 false flags.
             prediction_used: [false; 41],
+            // `Ltp::default()` is the neutral long-term prediction record.
             ltp: Ltp::default(),
         };
     }
 }
 
+/// What:
+///     `seq_from_bits` maps the two-bit `window_sequence` field of `ics_info`
+///     to the enum variant:
+///     0 ONLY_LONG,
+///     1 LONG_START,
+///     2 EIGHT_SHORT,
+///     3 LONG_STOP (ISO/IEC 14496-3 §4.4.2.1).
+/// Why:
+///     The bitstream stores the sequence as a two-bit number,
+///     while all later
+///     code matches on the enum so an impossible value cannot be mistaken for
+///     a real shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function seqFromBits(v: number): WindowSequence {
+///   return [WindowSequence.OnlyLong, WindowSequence.LongStart, WindowSequence.EightShort, WindowSequence.LongStop][v];
+/// }
+/// ```
 fn seq_from_bits(v: u32) -> WindowSequence {
+    // `match` on the two-bit integer; `_` catches 3, the only remaining value.
     match v {
+        // 0 = one long 1024/960-sample window.
         0 => return WindowSequence::OnlyLong,
+        // 1 = a long window shaped to start into short windows.
         1 => return WindowSequence::LongStart,
+        // 2 = eight 128/120-sample short windows.
         2 => return WindowSequence::EightShort,
+        // 3 = a long window shaped to stop after short windows.
         _ => return WindowSequence::LongStop,
     }
 }
 
+/// What:
+///     `decode_ltp` reads the three LTP fields of one channel:
+///     the 11-bit
+///     lag,
+///     the 3-bit gain-code index into `LTP_COEF`,
+///     and one `using_ltp`
+///     flag per scalefactor band up to `max_sfb` (capped at 40 bands).
+/// Why:
+///     The bitstream stores prediction as a lag,
+///     a gain code and band flags;
+///     reading them in order (the syntax is 11 + 3 + `min(max_sfb, 40)` bits)
+///     leaves the reader positioned at the next syntax field,
+///     and the caller
+///     "if ltp present" already set `ltp.present`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function decodeLtp(r: BitReader, ltp: Ltp, maxSfb: number): void {
+///   ltp.lag = r.readBits(11); ltp.coef = LTP_COEF[r.readBits(3)];
+///   for (let i = 0; i < Math.min(maxSfb, 40); i++) ltp.used[i] = r.readBool();
+/// }
+/// ```
 pub fn decode_ltp(
     r: &mut BitReader,
     ltp: &mut Ltp,
     max_sfb: usize,
 ) -> Result<()> {
+    // `as usize` turns the 11-bit unsigned field into an index/lag; the value
+    // is at most 2047, which fits the history offset in synthesis.
     ltp.lag = r.read_bits(11)? as usize;
+    // `as usize` indexes the eight-entry gain table; `?` returns early if
+    // fewer than 3 bits remain.
     ltp.coef = crate::tables_ext::LTP_COEF[r.read_bits(3)? as usize];
+    // `iter_mut` walks the flags in place and `&mut` lends each slot for
+    // writing; `take(n)` stops at the smaller of `max_sfb` and 40, so a long
+    // window's large `max_sfb` cannot write past the fixed array.
     for used in ltp.used.iter_mut().take(max_sfb.min(MAX_LTP_LONG_SFB)) {
+        // `read_bool()` reads one bit; `?` propagates a truncated stream.
         *used = r.read_bool()?;
     }
+    // `Ok(())` is the success variant of `Result` with no value; no trailing
+    // semicolon makes it this function's return value.
     return Ok(());
 }
 
-/// `ics_info()` — updates the window history exactly as the reference does.
+/// What:
+///     `parse_ics_info` reads the `ics_info()` side information of one block
+///     (ISO/IEC 14496-3 §4.4.2.1) into `ics`:
+///     the window sequence and shape
+///     (updating the previous-block history),
+///     the scalefactor grouping of an
+///     eight-short block,
+///     `max_sfb`,
+///     the band table,
+///     the TNS band limit and,
+///     for long non-ELD windows,
+///     the Main or LTP prediction data.
+/// Why:
+///     Every channel stream starts with its block layout.
+///     Parsing it in one
+///     place keeps the bitstream order exact (five fields for long,
+///     eight for
+///     short),
+///     validates `max_sfb` against the table,
+///     and updates the two
+///     history fields the filterbank needs for its overlap window.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function parseIcsInfo(r: BitReader, sx: Syntax, ics: Ics): void {
+///   // read sequence, shape, max_sfb, grouping or predictor flags; set ics.swb and tnsMaxBands
+/// }
+/// ```
 pub fn parse_ics_info(
     r: &mut BitReader,
     sx: &Syntax,
     ics: &mut Ics,
 ) -> Result<()> {
+    // ELD omits the reserved bit, sequence field and window shape, so the
+    // parser leaves the window history as it stands.
     if !sx.eld() {
+        // `let _reserved ... ?` reads the one reserved bit; the leading
+        // underscore names it as unused while `?` still fails on a short frame.
         let _reserved = r.read_bit()?;
+        // Carry this block's upcoming sequence into history before overwriting
+        // it: the filterbank pairs previous and current shapes.
         ics.prev_seq = ics.info.window_sequence;
+        // `read_bits(2)?` reads the two-bit window sequence; `?` returns early
+        // on a truncated stream and `seq_from_bits` maps it to the enum.
         ics.info.window_sequence = seq_from_bits(r.read_bits(2)?);
+        // AAC-LD is defined only with a single long window, so any other
+        // sequence is a malformed or unsupported frame.
         if sx.aot == aot::ER_AAC_LD && ics.info.window_sequence != WindowSequence::OnlyLong {
+            // Force a defined state before reporting the error so a reused
+            // channel does not keep a half-updated window shape.
             ics.info.window_sequence = WindowSequence::OnlyLong;
+            // `Err(Error::invalid(...))` is the failure variant for malformed
+            // input; the string names the profile restriction.
             return Err(Error::invalid(
                 "aac: AAC-LD is only defined for ONLY_LONG_SEQUENCE",
             ));
         }
+        // Save the previous window shape for the overlap-add transition.
         ics.prev_kbd = ics.info.window_shape_kbd;
+        // `read_bool()?` reads the one window_shape bit: false sine, true KBD.
         ics.info.window_shape_kbd = r.read_bool()?;
     }
     // The grouping is rebuilt in the Vec the ICS already owns (capacity <= 8
     // after the first short block): a fresh `vec!` per channel per frame was
     // an allocation plus a free.
     ics.info.num_window_groups = 1;
+    // `&mut` borrows the length vector for mutation so `clear`/`push` reuse its
+    // allocation instead of building a new Vec.
     let groups = &mut ics.info.window_group_length;
+    // `clear()` keeps the allocation and drops the logical entries.
     groups.clear();
+    // `push(1)` starts with one group holding one window.
     groups.push(1);
+    // No prediction unless the fields below say otherwise.
     ics.predictor_present = false;
+    // Short windows have their own branch: eight windows, 4-bit max_sfb,
+    // seven grouping bits and the short band table.
     if ics.info.window_sequence == WindowSequence::EightShort {
+        // `read_u8(4)?` reads the 4-bit max_sfb and `?` checks the read.
         ics.info.max_sfb = r.read_u8(4)?;
+        // Borrow the group lengths again to append per the seven grouping bits.
         let group_lengths = &mut ics.info.window_group_length;
+        // Seven bits describe windows 1..7 relative to the group before: a 1
+        // adds the window to the current group, a 0 starts a new group.
         for _ in 0..7 {
+            // `read_bool()?` reads one grouping bit.
             if r.read_bool()? {
-                // Cannot fail: `group_lengths` was given its first entry just above.
+                // `last_mut()` borrows the current group and `unwrap()` reads
+                // its count; the group was pushed above, so it exists.
+                // `+= 1` adds one more window to the group.
                 *group_lengths.last_mut().unwrap() += 1;
             } else {
+                // `push(1)` opens a new one-window group.
                 group_lengths.push(1);
             }
         }
+        // `len()` counts groups after the seven bits.
         ics.info.num_window_groups = ics.info.window_group_length.len();
+        // Eight short windows make this block.
         ics.info.num_windows = 8;
+        // `short_swb()` lends the 120- or 128-sample band table.
         ics.swb = sx.short_swb();
+        // `as usize` indexes the 13-entry TNS table by the rate index.
         ics.tns_max_bands = TNS_MAX_SHORT[sx.sf_index as usize];
     } else {
+        // Long windows signal a 6-bit max_sfb (up to 63 bands).
         ics.info.max_sfb = r.read_u8(6)?;
+        // One long window covers the block.
         ics.info.num_windows = 1;
+        // `long_swb()?` selects the long band table or fails for an
+        // unsupported low-delay rate; `?` returns the unsupported error.
         ics.swb = sx.long_swb()?;
+        // `as usize` indexes the TNS table rows by the rate index.
         let i = sx.sf_index as usize;
+        // Low-delay lengths use the 480/512 table, standard long windows the
+        // 1024/960 table; the match is an explicit if/else chain.
         ics.tns_max_bands = match (sx.low_delay(), sx.frame_len) {
+            // Low-delay 480-sample tables.
             (true, 480) => TNS_MAX_BANDS_480[i],
+            // Other low-delay lengths use the 512 table.
             (true, _) => TNS_MAX_BANDS_512[i],
+            // Standard long windows use the main table.
             _ => TNS_MAX_LONG[i],
         };
+        // ELD has no predictor_data_present field in its syntax.
         if !sx.eld() {
+            // `read_bool()?` reads predictor_data_present.
             ics.predictor_present = r.read_bool()?;
+            // No reset group unless Main signals one below.
             ics.predictor_reset_group = 0;
         }
+        // Only a block that signalled predictor data carries any prediction fields.
         if ics.predictor_present {
+            // Main uses the backward-adaptive prediction fields; the other
+            // profiles carry LTP, and AAC-LC has no prediction at all.
             if sx.aot == aot::AAC_MAIN {
+                // `read_bool()?` reads predictor_reset.
                 if r.read_bool()? {
+                    // `read_u8(5)?` reads the 5-bit reset group (1..=30).
                     ics.predictor_reset_group = r.read_u8(5)?;
+                    // Group 0 and groups above 30 are invalid per the syntax.
                     if ics.predictor_reset_group == 0 || ics.predictor_reset_group > 30 {
+                        // Malformed reset group.
                         return Err(Error::invalid("aac: invalid predictor reset group"));
                     }
                 }
+                // `min` caps the flag count at the profile's band limit, and
+                // `as usize` makes the table value a length.
                 let pred_count = (ics.info.max_sfb as usize).min(AAC_PRED_SFB_MAX[i] as usize);
+                // `iter_mut` borrows the fixed flag array; `take(pred_count)`
+                // stops at the legal band count.
                 for used in ics.prediction_used.iter_mut().take(pred_count) {
+                    // `read_bool()?` reads one prediction_used flag.
                     *used = r.read_bool()?;
                 }
             } else if sx.aot == aot::AAC_LC || sx.aot == aot::ER_AAC_LC {
+                // AAC-LC has no prediction tool, so the bit cannot be set in a
+                // legal LC stream.
                 return Err(Error::invalid("aac: prediction is not allowed in AAC-LC"));
             } else {
+                // ER AAC-LD's LTP syntax is parsed nowhere in this decoder.
                 if sx.aot == aot::ER_AAC_LD {
+                    // Legal stream, unsupported feature.
                     return Err(Error::unsupported("aac: LTP in ER AAC-LD is not supported"));
                 }
+                // `read_bool()?` reads ltp_data_present for this channel.
                 ics.ltp.present = r.read_bool()?;
+                // Only a present LTP record has lag, gain and band flags.
                 if ics.ltp.present {
+                    // `as usize` supplies the band count as a length.
                     let m = ics.info.max_sfb as usize;
+                    // `&mut ics.ltp` borrows the record for decoding while
+                    // `ics` also supplies the band count; `?` propagates a
+                    // truncated LTP field.
                     decode_ltp(r, &mut ics.ltp, m)?;
                 }
             }
         }
     }
+    // A table with N+1 boundaries has N bands; the last entry is the end of
+    // the highest band, not the start of another.
     ics.info.num_swb = ics.swb.len() - 1;
+    // A max_sfb above the table's band count would index past the table in
+    // later loops, so refuse the frame and clear max_sfb so a reused channel
+    // stays in a defined state.
     if ics.info.max_sfb as usize > ics.info.num_swb {
         ics.info.max_sfb = 0;
         return Err(Error::invalid(
             "aac: max_sfb exceeds the number of scalefactor bands",
         ));
     }
+    // `Ok(())` reports a fully parsed side-information block.
     return Ok(());
 }
 
-/// Dequantised TNS reflection coefficients `sin(c / iqfac)` (ISO 14496-3
-/// §4.6.9.3),
-/// indexed by the raw two's-complement code,
-/// for
-/// [`coef_compress·2` + `coef_res`]:
-/// 3-bit,
-/// 4-bit,
-/// compressed 3-bit,
-/// compressed
-/// 4-bit.
-/// These are the 8-digit values the reference decoders tabulate (not
-/// correctly-rounded sines):
-/// matching them keeps the recursive TNS filter
-/// sample-exact.
-const TNS_PARCOR: [&[f32]; 4] = [
-    &[
-        0.0,
-        0.43388373,
-        0.781_831_5,
-        0.974_927_9,
-        -0.984_807_7,
-        -0.866_025_4,
-        -0.642_787_6,
-        -0.34202015,
-    ],
-    &[
-        0.0,
-        0.207_911_7,
-        0.40673664,
-        0.58778524,
-        0.743_144_8,
-        0.866_025_4,
-        0.95105654,
-        0.994_521_9,
-        -0.99573416,
-        -0.961_825_6,
-        -0.895_163_3,
-        -0.798_017_2,
-        -0.673_695_6,
-        -0.52643216,
-        -0.36124167,
-        -0.18374951,
-    ],
-    &[0.0, 0.43388373, -0.642_787_6, -0.34202015],
-    &[
-        0.0,
-        0.207_911_7,
-        0.40673664,
-        0.58778524,
-        -0.673_695_6,
-        -0.52643216,
-        -0.36124167,
-        -0.18374951,
-    ],
-];
+/// What:
+///     `decode_ics` is the one-channel spectral parser re-exported from
+///     `channel_spectral.rs`,
+///     so callers read one channel's `individual_channel_stream`
+///     through this module.
+/// Why:
+///     The frame and element parsers import channel helpers from `channel`;
+///     re-exporting the entry point keeps that import surface stable while the
+///     implementation lives beside its siblings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // export { decodeIcs } from './channel_spectral.ts';
+/// ```
+pub(crate) use super::channel_spectral::decode_ics;
+/// What:
+///     `Tns` is the parsed TNS record (present flag and per-window filters),
+///     re-exported from `channel_tns.rs` for the same import surface.
+/// Why:
+///     The frame parser,
+///     channel data and tools all name one `Tns` type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // export type { Tns } from './channel_tns.ts';
+/// ```
+pub(crate) use super::channel_tns::Tns;
 
-/// One TNS filter:
-/// band span,
-/// order,
-/// direction,
-/// LPC (lpc[0] = 1).
-#[derive(Clone, Default)]
-pub struct TnsFilter {
-    pub length: usize,
-    pub order: usize,
-    pub direction: bool,
-    pub lpc: Vec<f32>,
-}
-
-#[derive(Clone, Default)]
-pub struct Tns {
-    pub present: bool,
-    pub windows: Vec<Vec<TnsFilter>>,
-}
-
-fn parcor_to_lpc(parcor: &[f32]) -> Vec<f32> {
-    let order = parcor.len();
-    let mut lpc = vec![0f32; order + 1];
-    lpc[0] = 1.0;
-    for m in 1..=order {
-        let mut tmp = lpc.clone();
-        for i in 1..m {
-            tmp[i] = lpc[i] + parcor[m - 1] * lpc[m - i];
-        }
-        lpc[..m].copy_from_slice(&tmp[..m]);
-        lpc[m] = parcor[m - 1];
-    }
-    return lpc;
-}
-
-pub fn parse_tns(
-    r: &mut BitReader,
-    sx: &Syntax,
-    info: &IcsInfo,
-) -> Result<Tns> {
-    let short = info.window_sequence == WindowSequence::EightShort;
-    let max_order = if short {
-        7
-    } else if sx.aot == aot::AAC_MAIN {
-        20
-    } else {
-        12
-    };
-    let (nf_bits, len_bits, ord_bits) = if short { (1, 4, 3) } else { (2, 6, 5) };
-    let mut windows = Vec::with_capacity(info.num_windows);
-    for _ in 0..info.num_windows {
-        let mut filters = Vec::new();
-        let n_filt = r.read_bits(nf_bits)?;
-        let coef_res = if n_filt > 0 { r.read_bits(1)? } else { 0 };
-        for _ in 0..n_filt {
-            let length = r.read_bits(len_bits)? as usize;
-            let order = r.read_bits(ord_bits)? as usize;
-            if order > max_order {
-                return Err(Error::invalid("aac: TNS filter order too large"));
-            }
-            let (mut direction, mut lpc) = (false, Vec::new());
-            if order > 0 {
-                direction = r.read_bool()?;
-                let coef_compress = r.read_bits(1)?;
-                let res_bits = 3 + coef_res;
-                let coef_bits = res_bits - coef_compress;
-                let table = TNS_PARCOR[2 * coef_compress as usize + coef_res as usize];
-                let mut parcor = vec![0f32; order];
-                for p in &mut parcor {
-                    *p = table[r.read_bits(coef_bits)? as usize];
-                }
-                lpc = parcor_to_lpc(&parcor);
-            }
-            filters.push(TnsFilter {
-                length,
-                order,
-                direction,
-                lpc,
-            });
-        }
-        windows.push(filters);
-    }
-    return Ok(Tns {
-        present: true,
-        windows,
-    });
-}
-
-/// SSR `gain_control_data` — parsed and discarded (the reference decoders do the
-/// same:
-/// the SSR filterbank is not implemented anywhere in practice).
-fn skip_gain_control(
+/// What:
+///     `skip_gain_control` consumes the SSR `gain_control_data` fields of one
+///     channel without storing them (ISO/IEC 14496-3 §4.4.2.7's
+///     `ssr_gain_control_data`).
+/// Why:
+///     SSR's gain-control filterbank is not implemented anywhere in practice,
+///     and the reference decoders discard the data too;
+///     skipping the exact
+///     bit count keeps the reader at the right position for the spectral data
+///     that follows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function skipGainControl(r: BitReader, seq: WindowSequence): void {
+///   const [wdNum, wdTest, aloc] = [[1,false,5],[2,true,2],[8,false,2],[2,true,5]][seq];
+///   const maxBand = r.readBits(2);
+///   for (let band = 0; band < maxBand; band++) for (let wd = 0; wd < wdNum; wd++) {
+///     const n = r.readBits(3);
+///     for (let i = 0; i < n; i++) r.skip(4 + ((wd === 0 && wdTest) ? 4 : aloc));
+///   }
+/// }
+/// ```
+pub(crate) fn skip_gain_control(
     r: &mut BitReader,
     seq: WindowSequence,
 ) -> Result<()> {
+    // Per window sequence: how many window groups' gain data follow, whether
+    // the first group carries a test bit, and how many allocation bits each
+    // band adjustment has. Indexed by `seq as usize` (0 long, 1 start,
+    // 2 eight short, 3 stop).
+    // `[(usize, bool, u32); 4]` is a fixed inline array of triples; each
+    // triple holds an unsigned count, a flag and a bit count. `usize` is the
+    // loop bound, `bool` the test flag, `u32` the bit count accepted by
+    // `read_bits`.
     let mode: [(usize, bool, u32); 4] = [(1, false, 5), (2, true, 2), (8, false, 2), (2, true, 5)];
+    // `as usize` converts the enum's numeric discriminant to an index.
     let (wd_num, wd_test, aloc) = mode[seq as usize];
+    // `read_bits(2)?` reads max_band (0..=3) and `?` checks truncation.
     let max_band = r.read_bits(2)?;
+    // Each band has gain data for every window in the active groups.
     for _ in 0..max_band {
+        // `wd` counts the window groups.
         for wd in 0..wd_num {
+            // `read_bits(3)?` reads how many adjustments follow for this band.
             let adjust_num = r.read_bits(3)?;
+            // Each adjustment is one 4-bit level field plus `aloc` bits, or 4
+            // bits more for the first group of a start/stop window that has a
+            // test bit.
             for _ in 0..adjust_num {
+                // `r.skip(...)` consumes the bits; `as usize` widens the count.
                 r.skip(4 + if wd == 0 && wd_test { 4 } else { aloc as usize })?;
             }
         }
     }
+    // `Ok(())` reports that the reader now sits at the next syntax field.
     return Ok(());
 }
 
-/// Decoded channel payload (FFmpeg's `SingleChannelElement`,
-/// per-frame part).
+/// What:
+///     `ChannelData` is one channel's decoded payload for the current frame:
+///     `band_type` (one codebook or special marker per group-band slot),
+///     `sfo` (one scalefactor offset,
+///     intensity position or noise energy per
+///     slot),
+///     the four TNS filter lists (`tns`),
+///     the dequantised spectrum
+///     (`coeffs`,
+///     1024 coefficients with 8 short windows at stride 128) and the
+///     reused integer scratch buffer (`quant`).
+/// Why:
+///     The spectral decoder fills these fields from the bitstream;
+///     dequantisation,
+///     stereo tools,
+///     prediction,
+///     TNS and the filterbank then
+///     read them.
+///     Keeping the records per channel lets a frame reuse the
+///     buffers instead of allocating a spectrum per packet.
+///     `#[derive(Clone)]` copies the payload when a channel element is cloned
+///     in the decoder's element table.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ChannelData = { bandType: number[]; sfo: number[]; tns: Tns; coeffs: number[]; quant: number[] };
+/// ```
 #[derive(Clone)]
 pub struct ChannelData {
+    /// What:
+    ///     `band_type: [u8; 128]` holds one 4-bit codebook number per
+    ///     `group * max_sfb + band` slot:
+    ///     0 zero band,
+    ///     1..=11 Huffman
+    ///     codebooks,
+    ///     13 perceptual noise,
+    ///     14/15 intensity stereo.
+    /// Why:
+    ///     Scalefactor decoding needs to know which marker each band carries
+    ///     before reading deltas,
+    ///     and dequantisation needs the codebook per
+    ///     band to choose zero,
+    ///     noise or regular scaling;
+    ///     128 slots cover the
+    ///     largest eight-short grouping (8 groups times at most 14 bands) and
+    ///     every long layout (at most 51 bands).
+    ///     `u8` holds the 4-bit codebook field;
+    ///     `u16` or `usize` would waste
+    ///     space in a table cleared every frame,
+    ///     and the array is fixed because
+    ///     the largest possible band count is known at compile time.
     pub band_type: [u8; 128],
-    /// Regular:
-    /// scalefactor offset;
-    /// intensity:
-    /// position;
-    /// noise:
-    /// energy (each
-    /// range-checked by `decode_ics`).
+    /// What:
+    ///     `sfo: [i32; 128]` holds the per-slot scalefactor value: for regular
+    ///     bands the absolute scalefactor (0..=255), for intensity bands the
+    ///     intensity position (-155..=100), for noise bands the noise energy
+    ///     (-100..=155).
+    /// Why:
+    ///     The dequantiser turns a regular value into `2^(0.25 * (sf - 100))`
+    ///     and a noise energy into `2^(0.25 * energy)`; intensity stereo
+    ///     turns a position into `2^(-0.25 * pos)`. One signed slot per band
+    ///     carries all three because the parser decodes them with separate
+    ///     running offsets but stores one number each.
+    ///     `i32` is the parser's delta-accumulated signed width (deltas are
+    ///     -60 plus a Huffman code and the ranges fit easily); `i16` would hold
+    ///     the final values but not the running offsets before range checks.
     pub sfo: [i32; 128],
+    /// What:
+    ///     `tns: Tns` is this frame's TNS filter list,
+    ///     reset to empty when
+    ///     the channel has no TNS data.
+    /// Why:
+    ///     `apply_tns` reads the filters after dequantisation,
+    ///     and a frame
+    ///     without TNS must clear the previous frame's filters so they are not
+    ///     applied twice.
     pub tns: Tns,
-    /// Spectral coefficients,
-    /// windows at a stride of 128.
+    /// What:
+    ///     `coeffs: Vec<f32>` is the channel's 1024 dequantised spectral
+    ///     coefficients (or eight 128-coefficient short windows laid out back
+    ///     to back),
+    ///     the input to TNS,
+    ///     prediction,
+    ///     coupling and the inverse
+    ///     transform.
+    /// Why:
+    ///     The buffer is owned and reused across frames so the hot decode path
+    ///     does not allocate a spectrum per packet;
+    ///     its sibling `[f32; 1024]`
+    ///     would also work but moving or cloning a channel would copy it by
+    ///     value,
+    ///     while `Vec<f32>` moves a pointer.
+    ///     `f32` is the sample type of the decoder and the player.
     pub coeffs: Vec<f32>,
-    /// Quantized-integer scratch,
-    /// reused across frames.
-    /// Never needs clearing:
-    /// the dequantiser reads exactly the bands the spectral decode wrote.
+    /// What:
+    ///     `quant: Vec<i32>` is a 1024-entry integer scratch buffer for the
+    ///     signed quantised coefficients,
+    ///     reused across frames.
+    /// Why:
+    ///     Without a pulse tool,
+    ///     spectral decoding writes dequantised floats
+    ///     straight into `coeffs`;
+    ///     with pulses,
+    ///     the integers must first be
+    ///     decoded,
+    ///     pulse-edited and only then raised to the 4/3 power.
+    ///     The
+    ///     scratch keeps that two-step path allocation-free.
+    ///     Its value is never relied on between frames:
+    ///     the spectral decoder
+    ///     fills exactly the bands it reads back.
+    ///     `Vec<i32>` is chosen over an
+    ///     inline array for the same move-cheap reason as `coeffs`,
+    ///     and `i32`
+    ///     holds signed quantised values and escape magnitudes up to 8191.
     pub quant: Vec<i32>,
 }
 
+/// What:
+///     `impl Default for ChannelData` builds an empty channel payload:
+///     zeroed band types and scalefactors,
+///     no TNS filters,
+///     a zeroed 1024-float
+///     spectrum and a zeroed 1024-integer scratch.
+/// Why:
+///     `Sce::new` starts every channel from this record,
+///     and `rewind_lc`
+///     overwrites it field by field.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function defaultChannelData(): ChannelData { return { bandType: zeros(128), sfo: zeros(128), tns: defaultTns(), coeffs: zeros(1024), quant: zeros(1024) }; }
+/// ```
 impl Default for ChannelData {
+    /// What:
+    ///     `ChannelData::default()` returns the zeroed payload above.
+    /// Why:
+    ///     Every channel slot is created with defined silence and scratch
+    ///     buffers before its first frame is parsed.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function defaultChannelData(): ChannelData { /* fields as on the struct */ }
+    /// ```
     fn default() -> Self {
+        // `Self { ... }` builds the record; `[0; 128]` and `[0; 128]` are
+        // fixed inline zero arrays, `vec![0.0; 1024]` and `vec![0; 1024]`
+        // allocate the two reusable buffers once per channel.
         return Self {
             band_type: [0; 128],
             sfo: [0; 128],
+            // `Tns::default()` is the empty filter list record.
             tns: Tns::default(),
             coeffs: vec![0.0; 1024],
             quant: vec![0; 1024],
@@ -468,496 +1346,106 @@ impl Default for ChannelData {
     }
 }
 
-/// `lcg_random`,
-/// the reference decoder's PNS generator.
+/// What:
+///     `lcg_random` advances the reference decoder's perceptual-noise generator
+///     by one step:
+///     `state * 1664525 + 1013904223` modulo 2^32.
+/// Why:
+///     A noise band carries only its energy,
+///     not its samples;
+///     the decoder must
+///     invent noise of that energy.
+///     Using the reference's exact linear
+///     congruential recurrence (and seed `INITIAL_RNG`) makes every decoder
+///     produce the same noise samples,
+///     so a PNS song compares sample-exact
+///     with FFmpeg rather than merely sounding equally loud.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lcgRandom(prev: number): number { return (Math.imul(prev, 1664525) + 1013904223) >>> 0; }
+/// ```
 #[inline]
 pub fn lcg_random(prev: u32) -> u32 {
+    // `wrapping_mul` and `wrapping_add` keep the arithmetic modulo 2^32;
+    // plain `*` and `+` would panic on overflow in debug builds.
     return prev.wrapping_mul(1664525).wrapping_add(1013904223);
 }
 
-struct Pulse {
-    pos: [usize; 4],
-    amp: [i32; 4],
-    n: usize,
+/// What:
+///     `Pulse` is the pulse tool's payload for one long window:
+///     up to four
+///     pulse positions (`pos`) and signed amplitudes (`amp`),
+///     and the count
+///     `n` (1..=4) that is present.
+/// Why:
+///     The AAC pulse tool refines the quantised integers at up to four
+///     coefficients to sharpen transients without spending bits on the whole
+///     band.
+///     The parser fills this record during `decode_ics`,
+///     and
+///     `dequantise_bands` applies it to the integer spectrum before the 4/3
+///     power curve,
+///     which is why a pulsed frame cannot use the fused
+///     decode-and-dequantise path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Pulse = { pos: number[]; amp: number[]; n: number };
+/// ```
+pub(crate) struct Pulse {
+    /// What:
+    ///     `pos: [usize; 4]` holds the spectral line index of each pulse
+    ///     (0-based within the long window,
+    ///     below the last band boundary).
+    /// Why:
+    ///     The dequantiser looks up the band containing each pulse position to
+    ///     check it is a regular band,
+    ///     then edits that integer coefficient.
+    ///     `usize` indexes the coefficient slices;
+    ///     its siblings `u16` and
+    ///     `u32` would each need casts,
+    ///     and four entries cover the syntax's
+    ///     maximum.
+    pub(crate) pos: [usize; 4],
+    /// What:
+    ///     `amp: [i32; 4]` holds each pulse's signed magnitude change (the
+    ///     syntax stores a 4-bit value 0..=15;
+    ///     the reference treats it as a
+    ///     positive amount added to a positive coefficient or subtracted from
+    ///     a negative one).
+    /// Why:
+    ///     The quantiser turned the pulse into a bitstream field;
+    ///     the
+    ///     dequantiser adds it back to the unsigned magnitude with the
+    ///     coefficient's own sign.
+    ///     `i32` matches the integer spectrum's type;
+    ///     `i8` would hold the
+    ///     4-bit value but need a cast before adding.
+    pub(crate) amp: [i32; 4],
+    /// What:
+    ///     `n: usize` is the number of valid pulses in the arrays (1..=4).
+    /// Why:
+    ///     The syntax stores `number_pulse + 1`;
+    ///     loops use `n` so the unused
+    ///     array entries stay zero.
+    ///     `usize` is the loop bound,
+    ///     matching `0..p.n`.
+    pub(crate) n: usize,
 }
 
-/// `individual_channel_stream()` from `global_gain` to dequantised spectrum.
-pub fn decode_ics(
-    r: &mut BitReader,
-    sx: &Syntax,
-    ics: &mut Ics,
-    cd: &mut ChannelData,
-    common_window: bool,
-    rng: &mut u32,
-) -> Result<()> {
-    let prof_ics = crate::prof::scope(crate::prof::Stage::DecIcs);
-    let global_gain = r.read_i32(8)?;
-    if !common_window {
-        parse_ics_info(r, sx, ics)?;
-    }
-    let info = &ics.info;
-    let max_sfb = info.max_sfb as usize;
-    let short = info.window_sequence == WindowSequence::EightShort;
-
-    // section_data
-    let bits = if short { 3 } else { 5 };
-    let esc = (1u32 << bits) - 1;
-    cd.band_type = [0; 128];
-    for g in 0..info.num_window_groups {
-        let mut k = 0usize;
-        while k < max_sfb {
-            let cb = r.read_u8(4)?;
-            if cb == 12 {
-                return Err(Error::invalid("aac: invalid band type 12"));
-            }
-            let mut end = k;
-            loop {
-                let incr = r.read_bits(bits)?;
-                end += incr as usize;
-                if end > max_sfb {
-                    return Err(Error::invalid("aac: section overruns max_sfb"));
-                }
-                if incr != esc {
-                    break;
-                }
-            }
-            for b in k..end {
-                cd.band_type[g * max_sfb + b] = cb;
-            }
-            k = end;
-        }
-    }
-
-    // scale_factor_data
-    let (mut off0, mut off1, mut off2) = (global_gain, global_gain - 90, 0i32);
-    let mut noise_flag = true;
-    for g in 0..info.num_window_groups {
-        for sfb in 0..max_sfb {
-            let idx = g * max_sfb + sfb;
-            match cd.band_type[idx] {
-                ZERO_HCB => cd.sfo[idx] = 0,
-                INTENSITY_HCB | INTENSITY_HCB2 => {
-                    off2 += i32::from(SCALEFACTOR_BOOK.decode(r)?) - 60;
-                    // Intensity positions and noise energies share the
-                    // regular scalefactor's dynamic range (0..=255 there, so
-                    // a gain of 2^(-100/4)..2^(155/4)). FFmpeg clips values
-                    // outside it and reports the case as unimplemented; only
-                    // a damaged frame reaches it, and a clipped noise band at
-                    // 2^(155/4) decodes ~10^4 over full scale. Refuse the
-                    // frame instead, like an out-of-range scalefactor.
-                    if !(-155..=100).contains(&off2) {
-                        return Err(Error::invalid("aac: intensity position out of range"));
-                    }
-                    cd.sfo[idx] = off2;
-                }
-                NOISE_HCB => {
-                    if noise_flag {
-                        noise_flag = false;
-                        off1 += r.read_i32(9)? - 256;
-                    } else {
-                        off1 += i32::from(SCALEFACTOR_BOOK.decode(r)?) - 60;
-                    }
-                    if !(-100..=155).contains(&off1) {
-                        return Err(Error::invalid("aac: noise energy out of range"));
-                    }
-                    cd.sfo[idx] = off1;
-                }
-                _ => {
-                    off0 += i32::from(SCALEFACTOR_BOOK.decode(r)?) - 60;
-                    if !(0..=255).contains(&off0) {
-                        return Err(Error::invalid("aac: scalefactor out of range"));
-                    }
-                    cd.sfo[idx] = off0;
-                }
-            }
-        }
-    }
-
-    // pulse / tns / gain control
-    let mut pulse = None;
-    cd.tns = Tns::default();
-    if !sx.eld() && r.read_bool()? {
-        if short {
-            return Err(Error::invalid(
-                "aac: pulse tool not allowed in eight short sequence",
-            ));
-        }
-        let n = r.read_bits(2)? as usize + 1;
-        let start = r.read_bits(6)? as usize;
-        if start >= info.num_swb {
-            return Err(Error::invalid("aac: pulse data corrupt"));
-        }
-        let limit = ics.swb[info.num_swb] as usize;
-        let mut p = Pulse {
-            pos: [0; 4],
-            amp: [0; 4],
-            n,
-        };
-        p.pos[0] = ics.swb[start] as usize + r.read_bits(5)? as usize;
-        if p.pos[0] >= limit {
-            return Err(Error::invalid("aac: pulse data corrupt"));
-        }
-        p.amp[0] = r.read_i32(4)?;
-        for i in 1..n {
-            p.pos[i] = r.read_bits(5)? as usize + p.pos[i - 1];
-            if p.pos[i] >= limit {
-                return Err(Error::invalid("aac: pulse data corrupt"));
-            }
-            p.amp[i] = r.read_i32(4)?;
-        }
-        pulse = Some(p);
-    }
-    let tns_present = r.read_bool()?;
-    if tns_present && !sx.er() {
-        cd.tns = parse_tns(r, sx, info)?;
-    }
-    if !sx.eld() && r.read_bool()? {
-        skip_gain_control(r, info.window_sequence)?;
-    }
-    if tns_present && sx.er() {
-        cd.tns = parse_tns(r, sx, info)?;
-    }
-
-    // spectral_data (integers first, so pulses stay exact)
-    drop(prof_ics); // the stages must not nest, or shares double-count
-    let prof_spec = crate::prof::scope(crate::prof::Stage::DecSpectral);
-    crate::prof::bump(crate::prof::Counter::ChannelFrames, 1);
-    crate::prof::bump(crate::prof::Counter::ShortFrames, usize::from(short));
-    crate::prof::bump(
-        crate::prof::Counter::TnsChannels,
-        usize::from(cd.tns.present),
-    );
-    let swb = ics.swb;
-    // Taken for the call (a failed frame just reallocates it next time).
-    let mut quant = std::mem::take(&mut cd.quant);
-    quant.resize(1024, 0);
-    // Without pulses (which edit the integers before dequantisation) a coded
-    // band is dequantised as it is decoded, straight into the coefficients:
-    // the same `dequant_with(q) * gain` on the same integers, minus a pass over
-    // the integer scratch. `fused[idx]` marks the bands done that way.
-    let fuse = pulse.is_none();
-    let mut fused = [false; 128];
-    let pow43 = crate::dsp::pow43_table();
-    let small = super::spectral::SmallPow43::get();
-    let mut wbase = 0usize;
-    for g in 0..info.num_window_groups {
-        let glen = info.window_group_length[g] as usize;
-        for sfb in 0..max_sfb {
-            let cb = cd.band_type[g * max_sfb + sfb];
-            if cb == ZERO_HCB || cb == NOISE_HCB || cb >= INTENSITY_HCB2 {
-                continue;
-            }
-            let (s, e) = (swb[sfb] as usize, swb[sfb + 1] as usize);
-            let meta = CODEBOOKS
-                .get(cb as usize)
-                .ok_or_else(|| return Error::invalid("aac: bad spectral codebook"))?;
-            let fb = super::spectral::fast_book(cb);
-            let dim = meta.dim as usize;
-            crate::prof::bump(crate::prof::Counter::Codewords, glen * (e - s) / dim);
-            crate::prof::bump(crate::prof::Counter::CodedCoeffs, glen * (e - s));
-            // Whole tuples only (band widths are multiples of 4 in every table).
-            let n = (e - s) / dim * dim;
-            if fuse && n == e - s {
-                let idx = g * max_sfb + sfb;
-                fused[idx] = true;
-                let gain = crate::dsp::sf_gain(cd.sfo[idx]);
-                for w in 0..glen {
-                    let base = (wbase + w) * 128;
-                    let out = &mut cd.coeffs[base + s..base + e];
-                    if dim == 4 {
-                        super::spectral::decode_run_dequant::<4>(
-                            cb, fb, r, out, gain, small, pow43,
-                        )?;
-                    } else {
-                        super::spectral::decode_run_dequant::<2>(
-                            cb, fb, r, out, gain, small, pow43,
-                        )?;
-                    }
-                }
-                continue;
-            }
-            for w in 0..glen {
-                let base = (wbase + w) * 128;
-                let out = &mut quant[base + s..base + s + n];
-                if dim == 4 {
-                    super::spectral::decode_run::<4>(cb, fb, r, out)?;
-                } else {
-                    super::spectral::decode_run::<2>(cb, fb, r, out)?;
-                }
-            }
-        }
-        wbase += glen;
-    }
-
-    // Pulses add to single long-window coefficients of regular bands, away from 0.
-    if let Some(p) = pulse {
-        let mut band = 0usize;
-        for i in 0..p.n {
-            let k = p.pos[i];
-            while swb[band + 1] as usize <= k {
-                band += 1;
-            }
-            let bt = cd.band_type[band];
-            if bt == ZERO_HCB || bt == NOISE_HCB || bt >= INTENSITY_HCB2 {
-                continue;
-            }
-            if quant[k] > 0 {
-                quant[k] += p.amp[i];
-            } else {
-                quant[k] -= p.amp[i];
-            }
-        }
-    }
-
-    // Dequantisation; PNS bands from the reference generator.
-    drop(prof_spec); // the stages must not nest, or shares double-count
-    let _prof = crate::prof::scope(crate::prof::Stage::DecDequant);
-    // Every coefficient gets exactly one write: coded bands are dequantised or
-    // noise-filled below, and only the uncoded spans - zero / intensity bands
-    // and each window's tail above swb[max_sfb] - are zeroed. (Zeroing all
-    // 1024 first, then overwriting the coded bands, was a 4 KB memset per
-    // channel per frame.)
-    let win_len = if info.num_windows == 8 {
-        128
-    } else {
-        cd.coeffs.len()
-    };
-    let top = swb[max_sfb] as usize;
-    let mut dequant_wbase = 0usize;
-    for (g, &group_len) in info
-        .window_group_length
-        .iter()
-        .enumerate()
-        .take(info.num_window_groups)
-    {
-        let glen = group_len as usize;
-        for w in 0..glen {
-            let base = (dequant_wbase + w) * 128;
-            cd.coeffs[base + top..base + win_len].fill(0.0);
-        }
-        for sfb in 0..max_sfb {
-            let idx = g * max_sfb + sfb;
-            let cb = cd.band_type[idx];
-            if cb == ZERO_HCB || cb >= INTENSITY_HCB2 {
-                let (s, e) = (swb[sfb] as usize, swb[sfb + 1] as usize);
-                crate::prof::bump(crate::prof::Counter::ZeroCoeffs, glen * (e - s));
-                for w in 0..glen {
-                    let base = (dequant_wbase + w) * 128;
-                    cd.coeffs[base + s..base + e].fill(0.0);
-                }
-                continue;
-            }
-            let (s, e) = (swb[sfb] as usize, swb[sfb + 1] as usize);
-            if cb == NOISE_HCB {
-                crate::prof::bump(crate::prof::Counter::PnsCoeffs, glen * (e - s));
-                let g_amp = 2f32.powf(0.25 * cd.sfo[idx] as f32);
-                for w in 0..glen {
-                    let base = (dequant_wbase + w) * 128;
-                    let band = &mut cd.coeffs[base + s..base + e];
-                    for v in band.iter_mut() {
-                        *rng = lcg_random(*rng);
-                        #[allow(
-                            clippy::cast_possible_wrap,
-                            reason = "the reference generator reinterprets its u32 state as signed"
-                        )]
-                        let signed = *rng as i32;
-                        *v = signed as f32;
-                    }
-                    let energy: f32 = band.iter().map(|v| return v * v).sum();
-                    let scale = g_amp / energy.sqrt();
-                    for v in band.iter_mut() {
-                        *v *= scale;
-                    }
-                }
-                continue;
-            }
-            if fused[idx] {
-                continue;
-            }
-            let gain = crate::dsp::sf_gain(cd.sfo[idx]);
-            for w in 0..glen {
-                let base = (dequant_wbase + w) * 128;
-                let (out, quant_band) = (
-                    &mut cd.coeffs[base + s..base + e],
-                    &quant[base + s..base + e],
-                );
-                for (c, &q) in out.iter_mut().zip(quant_band) {
-                    *c = crate::dsp::dequant_with(pow43, q) * gain;
-                }
-            }
-        }
-        dequant_wbase += glen;
-    }
-    cd.quant = quant;
-    return Ok(());
-}
-
+/// What:
+///     Unit tests for the per-channel side information and TNS parsing in
+///     this file (and for the dequantiser,
+///     through `channel_tests.rs`).
+/// Why:
+///     The rule `rust/tests-in-sidecars` keeps test code out of the shipped
+///     channel module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import './channel_tests.ts';
+/// ```
 #[cfg(test)]
-mod tests {
-    use crate::encode::BitWriter;
-    use crate::tables::SCALEFACTOR_BOOK;
-    use crate::{
-        AacDecoder,
-        AudioSpecificConfig,
-        Error,
-    };
-
-    fn decoder(channels: u16) -> AacDecoder {
-        return AacDecoder::with_config(AudioSpecificConfig {
-            object_type: 2,
-            sample_rate: 44_100,
-            channels,
-        });
-    }
-
-    fn sf_delta(
-        w: &mut BitWriter,
-        delta: i32,
-    ) {
-        let (code, len) =
-            SCALEFACTOR_BOOK.code(usize::try_from(delta + 60).expect("fixture delta fits usize"));
-        w.write(code, u32::from(len));
-    }
-
-    /// `ics_info` for one long window,
-    /// `max_sfb` bands,
-    /// no prediction.
-    fn ics_info(
-        w: &mut BitWriter,
-        max_sfb: u32,
-    ) {
-        w.write(0, 1); // ics_reserved_bit
-        w.write(0, 2); // ONLY_LONG_SEQUENCE
-        w.write(0, 1); // window_shape
-        w.write(max_sfb, 6);
-        w.write(0, 1); // predictor_data_present
-    }
-
-    /// One section of `cb` over `n` bands (long window:
-    /// 5-bit lengths).
-    fn section(
-        w: &mut BitWriter,
-        cb: u32,
-        n: u32,
-    ) {
-        w.write(cb, 4);
-        w.write(n, 5);
-    }
-
-    fn no_tools(w: &mut BitWriter) {
-        w.write(0, 1); // pulse_data_present
-        w.write(0, 1); // tns_data_present
-        w.write(0, 1); // gain_control_data_present
-    }
-
-    /// A mono access unit:
-    /// one SCE whose bands are all PNS.
-    /// The first noise
-    /// energy is the 9-bit PCM value `first9` (offset `- 256` from
-    /// `global_gain - 90`),
-    /// the rest are Huffman deltas.
-    fn sce_noise(
-        global_gain: u32,
-        first9: u32,
-        deltas: &[i32],
-    ) -> Vec<u8> {
-        let n = 1 + u32::try_from(deltas.len()).expect("fixture has few deltas");
-        let mut w = BitWriter::new();
-        w.write(0, 3); // ID_SCE
-        w.write(0, 4);
-        w.write(global_gain, 8);
-        ics_info(&mut w, n);
-        section(&mut w, 13, n); // NOISE_HCB
-        w.write(first9, 9);
-        for &d in deltas {
-            sf_delta(&mut w, d);
-        }
-        no_tools(&mut w);
-        w.write(7, 3); // ID_END
-        return w.into_bytes();
-    }
-
-    /// A stereo access unit:
-    /// a common-window CPE,
-    /// channel 0 silent and every
-    /// band of channel 1 intensity-coded with the given position deltas.
-    fn cpe_intensity(deltas: &[i32]) -> Vec<u8> {
-        let n = u32::try_from(deltas.len()).expect("fixture has few deltas");
-        let mut w = BitWriter::new();
-        w.write(1, 3); // ID_CPE
-        w.write(0, 4);
-        w.write(1, 1); // common_window
-        ics_info(&mut w, n);
-        w.write(0, 2); // ms_mask_present
-        w.write(100, 8); // channel 0: global_gain
-        section(&mut w, 0, n); // ZERO_HCB
-        no_tools(&mut w);
-        w.write(100, 8); // channel 1: global_gain
-        section(&mut w, 15, n); // INTENSITY_HCB
-        for &d in deltas {
-            sf_delta(&mut w, d);
-        }
-        no_tools(&mut w);
-        w.write(7, 3); // ID_END
-        return w.into_bytes();
-    }
-
-    fn peak(samples: &[f32]) -> f32 {
-        return samples.iter().fold(0f32, |m, &x| return m.max(x.abs()));
-    }
-
-    /// The mechanism behind a damaged `corrupt_pce_6_1.aac`:
-    /// one flipped bit sends a
-    /// PNS energy to 254/255,
-    /// which used to be clipped to 155 and decoded at
-    /// 3.99e4 x full scale (FFmpeg 8.0.1 does the same on that packet).
-    #[test]
-    fn noise_energy_outside_window_refuses_the_frame() {
-        let mut dec = decoder(1);
-        // global_gain 100: energies start at 10.
-        let ok = dec
-            .decode(&sce_noise(100, 256 + 10, &[]), None)
-            .expect("fixture frame decodes");
-        assert!(
-            peak(&ok.samples) <= 1.0,
-            "valid PNS frame peaks at {}",
-            peak(&ok.samples)
-        );
-        // The window's edges still decode (bit-identical to before)...
-        dec.decode(&sce_noise(100, 256 + 145, &[]), None)
-            .expect("fixture frame decodes");
-        dec.decode(&sce_noise(0, 256 - 10, &[]), None)
-            .expect("fixture frame decodes");
-        // ...one step past either edge is refused, by the PCM start or a delta.
-        for au in [
-            sce_noise(100, 256 + 146, &[]),
-            sce_noise(100, 511, &[]),
-            sce_noise(0, 256 - 11, &[]),
-            sce_noise(100, 256 + 100, &[46]),
-            sce_noise(100, 256 + 145, &[1]),
-        ] {
-            let err = decoder(1).decode(&au, None).unwrap_err();
-            assert!(matches!(err, Error::InvalidData(_)), "{err:?}");
-        }
-        // A refused frame leaves the decoder usable.
-        assert!(dec.decode(&sce_noise(100, 511, &[]), None).is_err());
-        let next = dec
-            .decode(&sce_noise(100, 256 + 10, &[]), None)
-            .expect("fixture frame decodes");
-        assert!(peak(&next.samples) <= 1.0);
-    }
-
-    #[test]
-    fn intensity_position_outside_window_refuses_the_frame() {
-        decoder(2)
-            .decode(&cpe_intensity(&[60, 40]), None)
-            .expect("fixture frame decodes");
-        decoder(2)
-            .decode(&cpe_intensity(&[-60, -60, -35]), None)
-            .expect("fixture frame decodes");
-        for au in [cpe_intensity(&[60, 41]), cpe_intensity(&[-60, -60, -36])] {
-            let err = decoder(2).decode(&au, None).unwrap_err();
-            assert!(matches!(err, Error::InvalidData(_)), "{err:?}");
-        }
-    }
-}
+#[path = "channel_tests.rs"]
+mod tests;

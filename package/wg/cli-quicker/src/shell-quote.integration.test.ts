@@ -82,6 +82,13 @@ function disposableEnvironment({ home, }: { readonly home: string; },): NodeJS.P
 }
 
 /**
+ Longest a shell may take for one word, which only ends a shell that is stuck.
+ Of 24 PowerShell starts with an empty home on 2026-12-31, at a load of 277,
+ most took a quarter of a second and the slowest took 15.
+ */
+const SHELL_START_LIMIT_MILLISECONDS = 120_000;
+
+/**
  Runs a shell that starts a real node program with one quoted argument,
  and returns the hex of the bytes the program received.
 
@@ -142,7 +149,7 @@ function printedBy(
     encoding: 'utf8',
     env: disposableEnvironment({ home, },),
     cwd: home,
-    timeout: 20_000,
+    timeout: SHELL_START_LIMIT_MILLISECONDS,
   },);
   if (result.error !== undefined)
     return `could not start ${shell.program}: ${String(result.error,)}`;

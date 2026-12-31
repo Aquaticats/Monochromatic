@@ -15,6 +15,18 @@
 #[cfg(test)]
 use monochromatic_empty_home as _;
 
+/// What:
+///     Answers `--help` calls with the command line declared in the library.
+/// Why:
+///     The help pages are printed without starting Node or reading the checkout's script.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { helpError } from './help_answer.ts';
+/// ```
+#[cfg(unix)]
+mod help_answer;
+
 /// Import the string types that carry one argument without requiring UTF-8.
 /// What:
 ///     `OsStr` is a borrowed operating-system string and `OsString` owns one.
@@ -181,6 +193,32 @@ const NODE_PROGRAM: &str = "node";
 /// ```
 #[cfg(unix)]
 fn main() {
+    // What:     read every caller argument as an owned operating-system string.
+    // Why:      the help answer and the hand-over both need the caller's words.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const args = process.argv.slice(2);
+    // ```
+    let arguments: Vec<OsString> = std::env::args_os().skip(1).collect();
+    // What:     ask whether this command line is a help call the Rust program prints itself.
+    // Why:      such a call must answer without starting Node or reading the checkout's script.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer = helpAnswer(args);
+    // ```
+    if let Some(error) = help_answer::help_error(arguments.as_slice()) {
+        // What:     `error.print()` writes clap's help to standard output with clap's colour choice.
+        // Why:      a help call prints on standard output and exits zero.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // process.stdout.write(answer.message); return;
+        // ```
+        let _ = error.print();
+        return;
+    }
     // What:     `if let Err(message) = ...` runs the body only when the call answered an error.
     // Why:      On success `exec` never returns; an error is the one time this program speaks.
     //

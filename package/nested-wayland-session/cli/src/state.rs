@@ -424,6 +424,36 @@ pub struct Compositor {
     ///  Declared before the private bus so the services' connection closes first.
     pub notifications: Option<PlasmaServices>,
 
+    /// The input method session,
+    ///  when `--input-method` started fcitx or its launcher.
+    ///
+    /// What:
+    ///      `None` without `--input-method`;
+    ///  `Some` owns the private HOME and XDG directories and the started helper handles.
+    /// Why:
+    ///       Dropping it stops the helper this session started and removes its disposable folders.
+    ///  Declared before the private bus so the launcher stops before the bus it talks to.
+    pub input_method: Option<crate::input_method::InputMethodSession>,
+
+    /// What the compositor observed of the input method's composition and popup.
+    ///
+    /// What:
+    ///      `pub ime: ImeState`.
+    /// Why:
+    ///       The `ime` control command reports its fields as numbers.
+    pub ime: crate::ime_state::ImeState,
+
+    /// The input method protocol globals,
+    ///  when `--input-method` asked for them.
+    ///
+    /// What:
+    ///      `None` leaves text-input-v3,
+    ///      input-method-v2 and virtual-keyboard unadvertised;
+    ///  `Some` holds the three protocol states for the session's lifetime.
+    /// Why:
+    ///       A session without the option must behave exactly as before.
+    pub input_method_globals: Option<crate::handler::input_method::InputMethodGlobals>,
+
     /// The private session bus,
     ///  when an option that needs one started it.
     ///

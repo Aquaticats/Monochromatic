@@ -72,6 +72,10 @@ fn a_program_that_cannot_start_reports_code_one_and_the_reason() {
     ));
     assert_eq!(outcome.code, 1);
     assert!(
+        outcome.could_not_start(),
+        "the system's refusal to start it is not a status the program returned"
+    );
+    assert!(
         outcome
             .stderr
             .contains("cannot start /nonexistent/definitely-not-a-program"),

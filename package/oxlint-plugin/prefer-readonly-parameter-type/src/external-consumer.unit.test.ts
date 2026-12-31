@@ -25,6 +25,18 @@ import { version as tsrsVersion, } from 'tsrs';
 /** Package root whose built publication artifact is staged. */
 const PACKAGE_ROOT = fileURLToPath(new URL('../', import.meta.url,),);
 
+/** Checkout root whose installed dependencies the consumer links instead of fetching. */
+const CHECKOUT_ROOT = resolve(PACKAGE_ROOT, '../../..',);
+
+/** Local links for every runtime dependency the packed plugin asks for. */
+const DEPENDENCY_OVERRIDES = {
+  '@oxlint/plugins': `link:${join(CHECKOUT_ROOT, 'node_modules', '@oxlint/plugins',)}`,
+  'tsrs': `link:${join(CHECKOUT_ROOT, 'node_modules', 'tsrs',)}`,
+};
+
+/** Local link for the Oxlint binary the consumer takes from the checkout. */
+const OXLINT_LINK = `link:${join(CHECKOUT_ROOT, 'node_modules', 'oxlint',)}`;
+
 /** Disposable external-consumer workspace. */
 type ExternalConsumer = {
   readonly path: string;
@@ -104,12 +116,21 @@ await describe({
             type: 'module',
             dependencies: {
               '@monochromatic-dev/oxlint-plugin-prefer-readonly-parameter-type': `file:${tarballPath}`,
+              'oxlint': OXLINT_LINK,
             },
           }, null, 2,)}\n`,
         );
+        writeFileSync(
+          join(consumer.path, 'pnpm-workspace.yaml',),
+          `overrides:\n${Object.entries(DEPENDENCY_OVERRIDES,)
+            .map(function overrideLine([name, target,],): string {
+              return `  '${name}': '${target}'\n`;
+            },)
+            .join('',)}storeDir: \${HOME}/.local/share/pnpm/store\n`,
+        );
         await spawn(
           'pnpm',
-          ['install', '--ignore-workspace',],
+          ['install', '--offline',],
           { cwd: consumer.path, },
         );
         /** Consumer input loaded through local configured project. */

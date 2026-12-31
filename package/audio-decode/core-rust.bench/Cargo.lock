@@ -74,9 +74,9 @@ name = "monochromatic-audio-decode"
 version = "0.1.0"
 dependencies = [
  "monochromatic-audio-decode-aac",
+ "monochromatic-audio-decode-mp3",
  "opus1",
  "oxideav-opus",
- "rusty-mp3-decoder",
  "rusty_vorbis",
 ]
 
@@ -96,6 +96,10 @@ dependencies = [
  "symphonia",
  "truepeak-core",
 ]
+
+[[package]]
+name = "monochromatic-audio-decode-mp3"
+version = "0.1.0"
 
 [[package]]
 name = "monochromatic-speed-comparison-in-turns"
@@ -217,10 +221,6 @@ dependencies = [
  "strength_reduce",
  "transpose",
 ]
-
-[[package]]
-name = "rusty-mp3-decoder"
-version = "1.9.0"
 
 [[package]]
 name = "rusty_aac"

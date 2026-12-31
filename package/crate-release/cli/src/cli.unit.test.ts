@@ -68,6 +68,11 @@ const awaitBin = resolve(import.meta.dirname, '..', 'bin', 'await-release.ts');
 const pushBin = resolve(import.meta.dirname, '..', 'bin', 'push-release.ts');
 
 /**
+ Path of the program that starts the publish workflow for a release branch.
+ */
+const startCargoPublishBin = resolve(import.meta.dirname, '..', 'bin', 'start-cargo-publish.ts');
+
+/**
  The package's own registry, which the executables read whatever `--root` names.
  */
 const packageRegistry = await loadCrateRegistry({
@@ -1140,6 +1145,48 @@ await describe({
             const child = spawnSync('node', [awaitBin], { env: fixture.environment(), encoding: 'utf8' });
             expect(child.status).toBe(usageExitCode);
             expect(child.stderr).toContain('Usage: crate-release-await');
+          },
+        }),
+      ],
+    }),
+    describe({
+      name: 'start cargo-publish executable',
+      children: [
+        it({
+          name: 'passes build-and-test-only to cargo-publish without asking for the two Git wrapper checks',
+          fn: async () => {
+            await using fixture = await createStubFixture();
+            await fixture.script({
+              key: 'gh.api-repos_o_r_actions_workflows_cargo-publish.yml_runs?per_page=20',
+              stdout: JSON.stringify({ workflow_runs: [] }),
+            });
+            await fixture.script({
+              key: 'gh.workflow-run',
+              stdout: 'https://github.com/o/r/actions/runs/9\n',
+            });
+            const child = spawnSync('node', [startCargoPublishBin], {
+              cwd: fixture.directory,
+              env: {
+                ...fixture.environment(),
+                CRATE: 'c',
+                DRY_RUN: 'true',
+                BUILD_AND_TEST_ONLY: 'true',
+                BRANCH: 'release/dry-run-c-1.0.0',
+                RELEASE_COMMIT: 'a'.repeat(40),
+                GITHUB_REPOSITORY: 'o/r',
+              },
+              encoding: 'utf8',
+            });
+            expect(child.status).toBe(0);
+            /**
+             The call that starts cargo-publish.
+             */
+            const dispatch = (await fixture.calls())
+              .find(function isDispatch(call) {
+                return (call.program === 'gh') && (call.args[0] === 'workflow');
+              });
+            expect(dispatch?.args).toContain('--raw-field=build-and-test-only=true');
+            expect(dispatch?.args.join(' ')).not.toContain('run-git-wrapper-release-checks');
           },
         }),
       ],

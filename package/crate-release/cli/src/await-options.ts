@@ -64,6 +64,10 @@ export type AwaitOptions = PublishCheckSettings & {
    */
   readonly rehearsal?: boolean;
   /**
+   True when the rehearsal started only the archive builds and crate tests, never the two Git wrapper checks.
+   */
+  readonly buildAndTestOnly?: boolean;
+  /**
    What becomes of the crate's older versions on crates.io once this one is out.
    */
   readonly olderVersions: OlderVersionsRule;
@@ -78,6 +82,7 @@ const awaitOptionDefinitions = {
   'wait-for-checks': { type: 'boolean' },
   'no-wait-for-checks': { type: 'boolean' },
   'dry-run': { type: 'boolean' },
+  'build-and-test-only': { type: 'boolean' },
   ...publishCheckOptionDefinitions,
 } as const;
 
@@ -177,6 +182,22 @@ export async function parseAwaitArguments({
   if (waitForChecks && noWaitForChecks)
     throw new CrateReleaseError('--wait-for-checks and --no-wait-for-checks cannot be combined.');
   /**
+   Whether the command line names the run as a rehearsal.
+   */
+  const dryRun = switchGiven({
+    raw,
+    name: 'dry-run'
+  });
+  /**
+   Whether the rehearsal started only the archive builds and crate tests, never the two Git wrapper checks.
+   */
+  const buildAndTestOnly = switchGiven({
+    raw,
+    name: 'build-and-test-only'
+  });
+  if (buildAndTestOnly && (!dryRun))
+    throw new CrateReleaseError('--build-and-test-only only applies to a --dry-run rehearsal: a published version keeps all its checks.');
+  /**
    The repository snapshot whose pin files name the dependents.
    */
   const repositoryFiles = await readRepositoryReleaseFiles({ root: rootPath });
@@ -191,10 +212,8 @@ export async function parseAwaitArguments({
     }),
     waitForChecks,
     ...(noWaitForChecks ? { noWaitForChecks: true } : {}),
-    ...(switchGiven({
-      raw,
-      name: 'dry-run'
-    }) ? { rehearsal: true } : {}),
+    ...(dryRun ? { rehearsal: true } : {}),
+    ...(buildAndTestOnly ? { buildAndTestOnly: true } : {}),
     ...parsePublishCheckSettings({
       raw,
       entry,

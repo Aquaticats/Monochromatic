@@ -1,2004 +1,593 @@
-//! **SBR reconstruction** (ISO/IEC 14496-3 §4.6.18):
-//! QMF analysis of the core
-//! output,
-//! the frequency-band tables,
-//! envelope/noise decoding,
-//! HF generation by
-//! patching with inverse filtering,
-//! HF adjustment (envelope gains,
-//! limiter,
-//! smoothing,
-//! noise floor,
-//! sinusoids) and the 64-band synthesis — plus the hook
-//! for Parametric Stereo.
+//! What:
+//!     Spectral Band Replication (SBR) rebuilds the high half of an HE-AAC sound
+//!     from the low half that the AAC core already decoded.
+//!     The core AAC decoder in this crate produces sound at half the output rate
+//!     and only below the middle of the output spectrum,
+//!     for example 22.05 kHz of a 44.1 kHz song.
+//!     The SBR stream adds a small parameter side stream:
+//!     where the high bands start,
+//!     how the high bands are copied from low ones,
+//!     and one loudness number per band and time slice.
+//!     This module turns those parameters into the missing high tones,
+//!     so a 44.1 kHz song plays at 44.1 kHz instead of sounding dull and half speed.
+//!     Parametric Stereo (PS) is the related extension that turns one such channel into two.
+//! Why:
+//!     HE-AAC stores about half the data by coding only the lower 11 kHz of a 22.05 kHz signal
+//!     plus a few hundred bytes per frame that describe the upper 11 kHz.
+//!     The listener hears the full band because the upper half is rebuilt from the lower half,
+//!     and the decoder is the part that performs that rebuild.
 //!
-//! The QMF banks are evaluated directly from the standard's complex-exponential
-//! definitions (in f64).
-//! The buffer timing (`X_low` with its 8-slot history,
-//! the
-//! two-frame `Y` toggle,
-//! the envelope-adjustment offset of 2) is the standard's,
-//! so frame boundaries line up with other conforming decoders.
+//! # What SBR does to the sound, in numbers
+//!
+//!     Take a 44.1 kHz HE-AAC song.
+//!     Its AAC core runs at 22.05 kHz and hands this module 1024 time samples per frame,
+//!     which is `n = 1024`, so the frame has `nts = n / 64 = 16` SBR time slots.
+//!     A filter bank called QMF analysis split the 1024 samples into
+//!     32 complex subbands per slot:
+//!     each number has a real and an imaginary part,
+//!     so magnitude says how loud that band is and phase says where in the wave it sits.
+//!     For example a 1 kHz tone at 22.05 kHz input shows up as a large magnitude in QMF band 1,
+//!     as the worked example in `qmf.rs` shows.
+//!
+//!     SBR then fills the empty high subbands, the ones above the crossover band `kx`.
+//!     Suppose the header sets `kx = 16` and the patch table says
+//!     "high band 20 copies low band 4".
+//!     The decoder takes the complex values of low band 4 as they are,
+//!     predicts the two previous slots with a small inverse filter so the copied band
+//!     keeps the low band's spectral shape instead of a blurred one,
+//!     and multiplies the copy by a gain.
+//!     If the side stream codes envelope index `q = 2` for that band and time slice,
+//!     the linear gain is `2^(2/2 + 6) = 128`,
+//!     and `q = 1` would give `2^(1/2 + 6) ≈ 90.5`,
+//!     so each index step changes the loudness of the copied band.
+//!     Bands with no tonal content get a random noise value of the coded level instead of a copy,
+//!     and bands marked with a sinusoid flag get a pure tone added at the band center,
+//!     which keeps a whistle or a cymbal edge from sounding smeared.
+//!
+//!     Finally a 64-band QMF synthesis bank turns the 16 slots of 64 complex subbands
+//!     back into 2048 time samples at 44.1 kHz.
+//!     The listener hears 2048 samples where the core delivered 1024,
+//!     and the upper half of those samples contains the copied and adjusted high bands.
+//!
+//! # How the files fit together
+//!
+//!     The work follows the order of the standard (ISO/IEC 14496-3 section 4.6.18).
+//!     `dec.rs` holds the shared small types, the constants,
+//!     the module list and the `apply` entry point that drives the pipeline for one frame.
+//!     `state.rs` holds the per-channel arrays and the element-level state kept between frames.
+//!     `work_scratch.rs` holds the scratch arrays reused across frames.
+//!     `syntax_bounded_numbers.rs` holds the three casts from bitstream counts to integers.
+//!     `huffman.rs` reads the variable-length codes that encode envelope and noise levels.
+//!     `sbr_payload_reading.rs` reads the SBR header, its data elements and the PS hook.
+//!     `envelope_time_grid.rs` reads the envelope time borders and copies them to a coupled channel.
+//!     `envelope_and_noise_levels.rs` reads envelope levels, noise levels, inverse-filter modes
+//!     and sinusoid flags.
+//!     `frequency_band_tables.rs` builds the master band table,
+//!     `patches_and_limiter_bands.rs` builds the copy patches and limiter borders,
+//!     and `dequantisation.rs` turns coded indices into linear gains.
+//!     `inverse_filter.rs` and its x86-64 twin `inverse_filter_avx.rs`
+//!     compute the inverse filter of each low band.
+//!     `hf_generation.rs` copies low bands up and applies the inverse filter,
+//!     `hf_adjustment.rs` maps parameters onto bands and computes noise, sinusoid and band gains,
+//!     and `hf_assembly.rs` writes the adjusted high band and builds the synthesis input.
+//!     `dec_tests.rs` holds the tests of these modules.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export function apply(dec: Decoder, el: Element, type: number, n: number, saved?: SbrPhase): SbrPhase | undefined;
+//! ```
 
-use super::qmf::{
-    QmfSynthState,
-    qmf_analysis,
-    qmf_synthesis,
-};
-use super::tables::{
-    HUFF_ENV_1_5DB_F,
-    HUFF_ENV_1_5DB_T,
-    HUFF_ENV_3_0DB_F,
-    HUFF_ENV_3_0DB_T,
-    HUFF_ENV_BAL_1_5DB_F,
-    HUFF_ENV_BAL_1_5DB_T,
-    HUFF_ENV_BAL_3_0DB_F,
-    HUFF_ENV_BAL_3_0DB_T,
-    HUFF_NOISE_3_0DB_T,
-    HUFF_NOISE_BAL_3_0DB_T,
-    NOISE_TABLE,
-    SBR_OFFSET,
-};
-use crate::Result;
-use crate::bits::BitReader;
-use crate::decode::layout::{
-    TYPE_CCE,
-    TYPE_CPE,
-    TYPE_SCE,
-};
-use crate::decode::{
-    Decoder,
-    Element,
-};
-use std::sync::OnceLock;
+/// What:
+///     `hf_inverse_filter` is the function from `inverse_filter.rs`
+///     that predicts each low band's next sample with a two-tap filter.
+///     `self::` means "inside this same module folder",
+///     like `./inverse_filter.ts` beside the calling file.
+/// Why:
+///     The `apply` entry point calls it once per channel and frame
+///     before copying low bands into high bands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { hfInverseFilter } from './dec/inverse_filter.ts';
+/// ```
+use self::inverse_filter::hf_inverse_filter;
 
-/// A syntax-bounded count or position (envelope borders <= 38,
-/// band and
-/// envelope counts <= 64,
-/// bit budgets within one frame) as `i64`.
-#[allow(
-    clippy::cast_possible_wrap,
-    reason = "syntax-bounded values are far below 2^63"
-)]
-const fn sx64(v: usize) -> i64 {
-    return v as i64;
-}
+/// What:
+///     `SbrChannel` is the per-channel state struct from `dec/state.rs`,
+///     holding one channel's arrays and sequence positions.
+/// Why:
+///     The helper `phase_positions` accepts a reference to it to copy out the two positions
+///     without capturing anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { SbrChannel } from './dec/state.ts';
+/// ```
+use self::state::SbrChannel;
 
-/// A syntax-bounded count or position as `i32` (see [`sx64`]).
-#[allow(
-    clippy::cast_possible_wrap,
-    clippy::cast_possible_truncation,
-    reason = "syntax-bounded values are far below 2^31"
-)]
-const fn sx32(v: usize) -> i32 {
-    return v as i32;
-}
+/// What:
+///     `Work` is the struct from `work_scratch.rs` holding the arrays one element reuses while processing a frame:
+///     the low-band window,
+///     the high-band copy,
+///     and the temporary envelope,
+///     noise and gain tables.
+///     Its siblings are the per-channel `SbrChannel` and the element-level `SbrChannelState`;
+///     `Work` is borrowed for the duration of one `apply` call and stored back afterwards.
+/// Why:
+///     A frame writes the same several thousand floats every time,
+///     and keeping one `Work` value per element avoids allocating them per frame.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Work } from './dec/work_scratch.ts';
+/// ```
+use self::work_scratch::Work;
 
-/// A value the caller has made non-negative,
-/// as `usize`.
-#[allow(
-    clippy::cast_sign_loss,
-    clippy::cast_possible_truncation,
-    reason = "callers clamp or check `v >= 0`; magnitudes are syntax-bounded"
-)]
-const fn ux(v: i64) -> usize {
-    return v as usize;
-}
+/// What:
+///     `qmf_analysis` is the 32-band Quadrature Mirror Filter analysis bank from `qmf.rs`:
+///     it turns time samples into complex subbands.
+///     Its sibling `qmf_synthesis` is the reverse bank and is imported in the same group below.
+/// Why:
+///     SBR edits the sound in the subband domain,
+///     so the core output must first become subbands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { qmfAnalysis } from '../qmf.ts';
+/// ```
+use super::qmf::qmf_analysis;
 
-/// `t_HFAdj`:
-/// the envelope adjuster runs two slots behind the HF generator.
+/// What:
+///     `qmf_synthesis` is the 64-band (or downsampled 32-band) QMF synthesis bank from `qmf.rs`:
+///     it turns complex subbands back into time samples.
+/// Why:
+///     After SBR fills the high subbands,
+///     this bank produces the 2048 (or 1024 downsampled) output samples of the frame.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { qmfSynthesis } from '../qmf.ts';
+/// ```
+use super::qmf::qmf_synthesis;
+
+/// What:
+///     `TYPE_CPE` is the element type number of a Channel Pair Element,
+///     one AAC bitstream block carrying two coupled channels.
+///     Its siblings `TYPE_SCE` (single channel) and `TYPE_CCE` (coupling channel)
+///     are tested in `sbr_payload_reading.rs`;
+///     here only the pair case changes the channel count from one to two.
+/// Why:
+///     A pair element needs two output channels,
+///     while a single element needs one,
+///     and the code asks `ty == TYPE_CPE` to choose.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TYPE_CPE } from '../../decode/layout.ts';
+/// ```
+use crate::decode::layout::TYPE_CPE;
+
+/// What:
+///     `Decoder` is the crate's AAC decoder state passed into `apply`
+///     so SBR can read the core sample rate,
+///     the extension rate and whether Parametric Stereo is active.
+///     Its sibling `Element` is one decoded channel element whose output samples `apply` replaces.
+/// Why:
+///     The SBR unit has no configuration of its own;
+///     it reads the stream configuration from the decoder
+///     and rewrites the element's channel buffers in place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Decoder } from '../../decode/index.ts';
+/// ```
+use crate::decode::Decoder;
+
+/// What:
+///     `Element` is one decoded channel element of the current AAC frame,
+///     holding one or two output channel buffers and the optional SBR state and payload.
+/// Why:
+///     `apply` takes one element,
+///     reads its SBR payload and core sample buffers,
+///     and writes the SBR-rate samples back into the same buffers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Element } from '../../decode/index.ts';
+/// ```
+use crate::decode::Element;
+
+/// What:
+///     `dequantisation` is the module file `dec/dequantisation.rs`,
+///     holding the functions that turn coded envelope and noise indices into linear gains.
+/// Why:
+///     The bitstream stores logarithmic indices that save bits;
+///     the gain computation needs linear loudness factors,
+///     and this module keeps that conversion in one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as dequantisation from './dec/dequantisation.ts';
+/// ```
+mod dequantisation;
+
+/// What:
+///     `envelope_and_noise_levels` is the module file `dec/envelope_and_noise_levels.rs`,
+///     holding the bitstream readers for envelope levels,
+///     noise levels,
+///     inverse-filter modes and sinusoid flags of one or two channels.
+/// Why:
+///     These are the parameters that tell SBR how loud each high band should be;
+///     reading them lives apart from the time-grid reader so each file stays short.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as envelopeAndNoiseLevels from './dec/envelope_and_noise_levels.ts';
+/// ```
+mod envelope_and_noise_levels;
+
+/// What:
+///     `envelope_time_grid` is the module file `dec/envelope_time_grid.rs`,
+///     holding the reader of the envelope time borders and their copy to a coupled channel.
+/// Why:
+///     The time borders say which slots share one loudness parameter;
+///     they are read first and then reused for every level read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as envelopeTimeGrid from './dec/envelope_time_grid.ts';
+/// ```
+mod envelope_time_grid;
+
+/// What:
+///     `frequency_band_tables` is the module file `dec/frequency_band_tables.rs`,
+///     holding the builders of the master frequency band table and the tables derived from it.
+/// Why:
+///     Every band index in the payload refers to these computed QMF band borders;
+///     building them from the header's start and stop frequency keeps the rest of SBR index-based.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as frequencyBandTables from './dec/frequency_band_tables.ts';
+/// ```
+mod frequency_band_tables;
+
+/// What:
+///     `hf_adjustment` is the module file `dec/hf_adjustment.rs`,
+///     holding the functions that map coded parameters onto QMF bands
+///     and compute the noise,
+///     sinusoid and band gains.
+/// Why:
+///     The high band is not just a copy of the low band;
+///     it needs the right loudness,
+///     a limiter against sharp jumps,
+///     and noise and sinusoids,
+///     and this module computes those numbers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as hfAdjustment from './dec/hf_adjustment.ts';
+/// ```
+mod hf_adjustment;
+
+/// What:
+///     `hf_assembly` is the module file `dec/hf_assembly.rs`,
+///     holding the function that writes the adjusted high band and the function that builds
+///     the 38-slot synthesis input from low and high bands.
+/// Why:
+///     This is where the copied,
+///     adjusted values become the complex array the QMF synthesis bank reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as hfAssembly from './dec/hf_assembly.ts';
+/// ```
+mod hf_assembly;
+
+/// What:
+///     `hf_generation` is the module file `dec/hf_generation.rs`,
+///     holding the bandwidth smoothing,
+///     the low-band history window and the patched high-band copy.
+/// Why:
+///     Copying a low band into a high band is the core of SBR,
+///     and keeping it separate names the stage that makes the raw high band before adjustment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as hfGeneration from './dec/hf_generation.ts';
+/// ```
+mod hf_generation;
+
+/// What:
+///     `huffman` is the module file `dec/huffman.rs`,
+///     holding the Huffman book type and the ten tables used for envelope and noise levels.
+///     A Huffman book maps a variable-length bit pattern to the small integer it stands for.
+/// Why:
+///     Envelope differences are read millions of times and a lookup table makes each read fast;
+///     one module owns that code and the lazy static tables.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as huffman from './dec/huffman.ts';
+/// ```
+mod huffman;
+
+/// What:
+///     `inverse_filter` is the module file `dec/inverse_filter.rs`,
+///     holding the covariance-method inverse filter of each low band and its scalar window sums.
+/// Why:
+///     Copying a low band to a high band without undoing its tilt gives a blurred high band;
+///     this filter is the standard's correction and its scalar sums are the oracle for the SIMD twin.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as inverseFilter from './dec/inverse_filter.ts';
+/// ```
+mod inverse_filter;
+
+/// What:
+///     `inverse_filter_avx` is the module file `dec/inverse_filter_avx.rs`,
+///     holding the AVX twin of the window sums,
+///     compiled only for x86-64 builds with the `simd` feature.
+///     AVX is an x86-64 instruction set that computes eight single-precision floats at once.
+/// Why:
+///     The inverse filter dominates the SBR frame cost on x86-64;
+///     the twin runs eight bands per instruction and is tested bit for bit against the scalar sums.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Only on x86-64 with SIMD: import * as inverseFilterAvx from './dec/inverse_filter_avx.ts';
+/// ```
+#[cfg(all(feature = "simd", target_arch = "x86_64"))]
+mod inverse_filter_avx;
+
+/// What:
+///     `patches_and_limiter_bands` is the module file `dec/patches_and_limiter_bands.rs`,
+///     holding the builder of the high-band copy patches and the builder of the limiter band borders.
+/// Why:
+///     Patches say which low band feeds each high band,
+///     and limiter bands say which groups of high bands share one gain ceiling;
+///     both are small tables derived from the master band table.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as patchesAndLimiterBands from './dec/patches_and_limiter_bands.ts';
+/// ```
+mod patches_and_limiter_bands;
+
+/// What:
+///     `sbr_payload_reading` is the module file `dec/sbr_payload_reading.rs`,
+///     holding the reader of an SBR extension payload:
+///     the optional header,
+///     the data element of each channel type and the PS extension hook.
+/// Why:
+///     The payload is the only bitstream input of SBR;
+///     one module reads it and leaves the decoded fields in `SbrChannelState`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as sbrPayloadReading from './dec/sbr_payload_reading.ts';
+/// ```
+mod sbr_payload_reading;
+
+/// What:
+///     `state` is the module file `dec/state.rs`,
+///     holding the per-channel arrays,
+///     the element-level state kept across frames and the seek-phase snapshot.
+/// Why:
+///     SBR is stateful:
+///     the QMF history,
+///     the previous envelope positions and the previous frame's high band must survive from one frame to the next,
+///     and this module defines that state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as state from './dec/state.ts';
+/// ```
+mod state;
+
+/// What:
+///     `syntax_bounded_numbers` is the module file `dec/syntax_bounded_numbers.rs`,
+///     holding three tiny conversion functions between `usize`,
+///     `i64` and `i32`
+///     for values the bitstream syntax bounds.
+/// Why:
+///     The standard writes border and band counts as signed numbers while Rust arrays index with `usize`;
+///     these functions concentrate the casts and their safety argument in one file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as syntaxBoundedNumbers from './dec/syntax_bounded_numbers.ts';
+/// ```
+mod syntax_bounded_numbers;
+
+/// What:
+///     `work_scratch` is the module file `dec/work_scratch.rs`,
+///     holding the `Work` struct with the arrays reused across frames by one element.
+/// Why:
+///     Keeping the scratch buffer in its own module keeps the state definitions readable
+///     and makes clear which arrays are temporary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as workScratch from './dec/work_scratch.ts';
+/// ```
+mod work_scratch;
+
+/// What:
+///     `SbrBook` is the Huffman book type from `dec/huffman.rs`,
+///     re-exported under its old path so the Parametric Stereo module beside this folder
+///     keeps importing `super::dec::SbrBook`.
+/// Why:
+///     Moving the type into a submodule must not move its import path for `ps.rs`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { SbrBook } from './dec/huffman.ts';
+/// ```
+pub(super) use self::huffman::SbrBook;
+
+/// What:
+///     `SbrChannelState` is the element-level SBR state type from `dec/state.rs`,
+///     the box stored in each AAC element and constructed by `new`.
+///     It is re-exported so other decoder modules keep writing `crate::sbr::dec::SbrChannelState`.
+/// Why:
+///     The decode pipeline owns one `Box<SbrChannelState>` per element through this path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { SbrChannelState } from './dec/state.ts';
+/// ```
+pub use self::state::SbrChannelState;
+
+/// What:
+///     `SbrPhase` is the small copyable snapshot type from `dec/state.rs`
+///     that records the noise and sinusoid sequence positions for restoring a repeated header.
+///     It is re-exported publicly so `decode/mod.rs` can expose the snapshot through the decoder.
+/// Why:
+///     The player's seek restoration stores this value across packets,
+///     so its path in this crate must stay `sbr::dec::SbrPhase`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { SbrPhase } from './dec/state.ts';
+/// ```
+pub use self::state::SbrPhase;
+
+/// What:
+///     `ENV_ADJ` is the standard's `t_HFAdj`,
+///     the delay in QMF time slots
+///     between the slot where a high band is generated and the slot where its envelope is adjusted.
+///     It is a `usize` (unsigned machine-width index,
+///     siblings `u32`,
+///     `u64`,
+///     `i32`) because it is added to time slots used as array indices.
+/// Why:
+///     The high-band copy needs two future slots of the low band to sound smooth;
+///     generating the copy two slots early and adjusting it later lets both read the same slot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ENV_ADJ = 2;
+/// ```
 const ENV_ADJ: usize = 2;
-/// `t_HFGen`:
-/// slots of the previous frame kept in `X_low`.
-const HF_GEN: usize = 8;
-const NOISE_FLOOR_OFFSET: i32 = 6;
 
-const FIXFIX: u32 = 0;
-const VARFIX: u32 = 2;
-
+/// What:
+///     `Cpx` is a complex number stored as a two-element `f32` array `[real, imaginary]`.
+///     `f32` is a 32-bit float (siblings `f64` and integer types);
+///     the standard's arithmetic is single precision and the SIMD kernels load eight `f32` lanes,
+///     so `f64` would halve the SIMD width and change rounding.
+///     A two-element array rather than a struct lets the kernels view consecutive values as floats.
+/// Why:
+///     Every QMF subband value in SBR is complex,
+///     and the same type is shared by every module in this folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Cpx = [number, number]; // [real, imaginary]
+/// ```
 type Cpx = [f32; 2];
 
-// ---------------------------------------------------------------------------
-// Huffman decoding of the SBR codebooks.
-// ---------------------------------------------------------------------------
-
-pub(super) struct SbrBook {
-    /// (code,
-    /// len,
-    /// value),
-    /// in canonical order.
-    entries: Vec<(u32, u8, i32)>,
-    /// Index into `entries` + 1 (0 = longer than the table),
-    /// by the next bits.
-    lut: Vec<u16>,
-}
-
-const SBR_LUT_BITS: u32 = 9;
-
-impl SbrBook {
-    pub(super) fn new(tab: &(&[(u8, u8)], i32)) -> Self {
-        let (syms, off) = *tab;
-        let mut acc: u64 = 0;
-        let mut entries = Vec::with_capacity(syms.len());
-        for &(s, l) in syms {
-            let code = (acc >> (32 - u32::from(l))) as u32;
-            entries.push((code, l, i32::from(s) + off));
-            acc += 1u64 << (32 - u32::from(l));
-        }
-        let mut lut = vec![0u16; 1 << SBR_LUT_BITS];
-        for (i, &(c, l, _)) in entries.iter().enumerate() {
-            if u32::from(l) <= SBR_LUT_BITS {
-                let span = 1usize << (SBR_LUT_BITS - u32::from(l));
-                let base = (c as usize) << (SBR_LUT_BITS - u32::from(l));
-                lut[base..base + span]
-                    .iter_mut()
-                    .for_each(|e| *e = i as u16 + 1);
-            }
-        }
-        return Self {
-            entries,
-            lut,
-        };
-    }
-
-    #[warn(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        clippy::cast_possible_wrap
-    )]
-    pub(super) fn decode(
-        &self,
-        r: &mut BitReader,
-    ) -> Result<i32> {
-        let i = self.lut[r.peek_bits(SBR_LUT_BITS) as usize];
-        if i != 0 {
-            let (_, l, v) = self.entries[i as usize - 1];
-            r.skip(l as usize)?;
-            return Ok(v);
-        }
-        let peek = r.peek_bits(24);
-        for &(c, l, v) in &self.entries {
-            if u32::from(l) > SBR_LUT_BITS && (peek >> (24 - u32::from(l))) == c {
-                r.skip(l as usize)?;
-                return Ok(v);
-            }
-        }
-        return Err(crate::Error::invalid("sbr: invalid Huffman codeword"));
-    }
-}
-
-struct Books {
-    env_1_5_t: SbrBook,
-    env_1_5_f: SbrBook,
-    bal_1_5_t: SbrBook,
-    bal_1_5_f: SbrBook,
-    env_3_0_t: SbrBook,
-    env_3_0_f: SbrBook,
-    bal_3_0_t: SbrBook,
-    bal_3_0_f: SbrBook,
-    noise_t: SbrBook,
-    noise_bal_t: SbrBook,
-}
-
-fn books() -> &'static Books {
-    static B: OnceLock<Books> = OnceLock::new();
-    return B.get_or_init(|| {
-        return Books {
-            env_1_5_t: SbrBook::new(&HUFF_ENV_1_5DB_T),
-            env_1_5_f: SbrBook::new(&HUFF_ENV_1_5DB_F),
-            bal_1_5_t: SbrBook::new(&HUFF_ENV_BAL_1_5DB_T),
-            bal_1_5_f: SbrBook::new(&HUFF_ENV_BAL_1_5DB_F),
-            env_3_0_t: SbrBook::new(&HUFF_ENV_3_0DB_T),
-            env_3_0_f: SbrBook::new(&HUFF_ENV_3_0DB_F),
-            bal_3_0_t: SbrBook::new(&HUFF_ENV_BAL_3_0DB_T),
-            bal_3_0_f: SbrBook::new(&HUFF_ENV_BAL_3_0DB_F),
-            noise_t: SbrBook::new(&HUFF_NOISE_3_0DB_T),
-            noise_bal_t: SbrBook::new(&HUFF_NOISE_BAL_3_0DB_T),
-        };
-    });
-}
-
-// ---------------------------------------------------------------------------
-// State.
-// ---------------------------------------------------------------------------
-
-/// Per-channel SBR data and filterbank state.
-#[derive(Clone)]
-pub struct SbrChannel {
-    bs_num_env: usize,
-    bs_freq_res: [u8; 7],
-    t_env: [usize; 7],
-    t_env_num_env_old: usize,
-    t_q: [usize; 3],
-    bs_num_noise: usize,
-    bs_amp_res: bool,
-    e_a: [i32; 2],
-    bs_df_env: [bool; 5],
-    bs_df_noise: [bool; 2],
-    bs_invf_mode: [[u8; 5]; 2],
-    env_facs_q: [[i32; 48]; 6],
-    env_facs: [[f32; 48]; 6],
-    noise_facs_q: [[i32; 5]; 3],
-    noise_facs: [[f32; 5]; 3],
-    bs_add_harmonic_flag: bool,
-    bs_add_harmonic: [bool; 48],
-    s_indexmapped: [[bool; 48]; 8],
-    bw_array: [f32; 5],
-    /// QMF analysis input:
-    /// 288 history samples,
-    /// then room for a frame.
-    ana_buf: Vec<f32>,
-    w: Vec<[[Cpx; 32]; 32]>,
-    ypos: usize,
-    y: Vec<Vec<[Cpx; 64]>>,
-    syn_v: QmfSynthState,
-    g_temp: Vec<[f32; 48]>,
-    q_temp: Vec<[f32; 48]>,
-    f_indexnoise: usize,
-    f_indexsine: usize,
-}
-
-impl SbrChannel {
-    fn new() -> Self {
-        return Self {
-            bs_num_env: 0,
-            bs_freq_res: [0; 7],
-            t_env: [0; 7],
-            t_env_num_env_old: 0,
-            t_q: [0; 3],
-            bs_num_noise: 0,
-            bs_amp_res: false,
-            e_a: [-1, -1],
-            bs_df_env: [false; 5],
-            bs_df_noise: [false; 2],
-            bs_invf_mode: [[0; 5]; 2],
-            env_facs_q: [[0; 48]; 6],
-            env_facs: [[0.0; 48]; 6],
-            noise_facs_q: [[0; 5]; 3],
-            noise_facs: [[0.0; 5]; 3],
-            bs_add_harmonic_flag: false,
-            bs_add_harmonic: [false; 48],
-            s_indexmapped: [[false; 48]; 8],
-            bw_array: [0.0; 5],
-            ana_buf: vec![0.0; 288 + 1024],
-            w: vec![[[[0.0; 2]; 32]; 32]; 2],
-            ypos: 0,
-            y: vec![vec![[[0.0; 2]; 64]; 38]; 2],
-            syn_v: QmfSynthState::new(),
-            g_temp: vec![[0.0; 48]; 42],
-            q_temp: vec![[0.0; 48]; 42],
-            f_indexnoise: 0,
-            f_indexsine: 0,
-        };
-    }
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-struct Spectrum {
-    start_freq: i32,
-    stop_freq: i32,
-    xover_band: i32,
-    freq_scale: i32,
-    alter_scale: i32,
-    noise_bands: i32,
-}
-
-const SPECTRUM_UNSET: Spectrum = Spectrum {
-    start_freq: -1,
-    stop_freq: -1,
-    xover_band: -1,
-    freq_scale: -1,
-    alter_scale: -1,
-    noise_bands: -1,
-};
-
-/// Monochromatic:
-/// the sequence indices just before hf_assemble.
-/// A repeated header with unchanged spectrum preserves them in uninterrupted
-/// playback.
-/// A new decoder starts both channels at phase zero.
-#[derive(Clone, Copy)]
-pub struct SbrPhase {
-    spectrum: Spectrum,
-    positions: [(usize, usize); 2],
-}
-
-/// Element-level SBR state.
-#[derive(Clone)]
-pub struct SbrChannelState {
-    /// The SBR rate (twice the core rate);
-    /// 0 until the first SBR payload.
-    sample_rate: u32,
-    start: bool,
-    reset: bool,
-    ready_for_dequant: bool,
-    id_aac: u8,
-    spectrum: Spectrum,
-    bs_amp_res_header: bool,
-    bs_limiter_bands: i32,
-    bs_limiter_gains: usize,
-    bs_interpol_freq: bool,
-    bs_smoothing_mode: bool,
-    bs_coupling: bool,
-    k: [usize; 3],
-    kx: [usize; 2],
-    m: [usize; 2],
-    kx_and_m_pushed: bool,
-    n_master: usize,
-    n: [usize; 2],
-    n_q: usize,
-    n_lim: usize,
-    f_master: [i32; 49],
-    f_tablelow: [usize; 25],
-    f_tablehigh: [usize; 49],
-    f_tablenoise: [usize; 6],
-    f_tablelim: [usize; 30],
-    num_patches: usize,
-    patch_num_subbands: [usize; 6],
-    patch_start_subband: [usize; 6],
-    data: [SbrChannel; 2],
-    ps: Option<Box<super::ps::PsState>>,
-    /// Processing scratch kept across frames:
-    /// every read in a call hits a value
-    /// written earlier in that call,
-    /// so it never needs re-zeroing.
-    wk: Option<Box<Work>>,
-    /// The synthesis inputs X[38][64] per output channel,
-    /// reused across frames.
-    xs: Option<Box<[Vec<[Cpx; 64]>; 2]>>,
-}
-
-impl SbrChannelState {
-    pub(crate) fn new(id_aac: u8) -> Self {
-        let mut s = Self {
-            sample_rate: 0,
-            start: false,
-            reset: false,
-            ready_for_dequant: false,
-            id_aac,
-            spectrum: SPECTRUM_UNSET,
-            bs_amp_res_header: false,
-            bs_limiter_bands: 0,
-            bs_limiter_gains: 0,
-            bs_interpol_freq: false,
-            bs_smoothing_mode: false,
-            bs_coupling: false,
-            k: [0; 3],
-            kx: [0; 2],
-            m: [0; 2],
-            kx_and_m_pushed: false,
-            n_master: 0,
-            n: [0; 2],
-            n_q: 0,
-            n_lim: 0,
-            f_master: [0; 49],
-            f_tablelow: [0; 25],
-            f_tablehigh: [0; 49],
-            f_tablenoise: [0; 6],
-            f_tablelim: [0; 30],
-            num_patches: 0,
-            patch_num_subbands: [0; 6],
-            patch_start_subband: [0; 6],
-            data: [SbrChannel::new(), SbrChannel::new()],
-            ps: None,
-            wk: None,
-            xs: None,
-        };
-        s.turnoff();
-        return s;
-    }
-
-    /// Pure-upsampling mode until the next valid header.
-    fn turnoff(&mut self) {
-        self.start = false;
-        self.ready_for_dequant = false;
-        self.kx[1] = 32;
-        self.m[1] = 0;
-        self.data[0].e_a[1] = -1;
-        self.data[1].e_a[1] = -1;
-        self.spectrum = SPECTRUM_UNSET;
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Frequency band tables (§4.6.18.3).
-// ---------------------------------------------------------------------------
-
-fn lrintf(x: f32) -> i32 {
-    return x.round_ties_even() as i32;
-}
-
-fn make_bands(
-    start: i32,
-    stop: i32,
-    num_bands: usize,
-) -> Vec<i32> {
-    let mut bands = vec![0i32; num_bands];
-    let base = (stop as f32 / start as f32).powf(1.0 / num_bands as f32);
-    let mut prod = start as f32;
-    let mut previous = start;
-    for b in bands.iter_mut().take(num_bands - 1) {
-        prod *= base;
-        let present = lrintf(prod);
-        *b = present - previous;
-        previous = present;
-    }
-    bands[num_bands - 1] = stop - previous;
-    return bands;
-}
-
-impl SbrChannelState {
-    fn make_f_master(&mut self) -> bool {
-        let sp = self.spectrum;
-        let sr = self.sample_rate;
-        let row = match sr {
-            16000 => 0,
-            22050 => 1,
-            24000 => 2,
-            32000 => 3,
-            44100 | 48000 | 64000 => 4,
-            88200 | 96000 | 128000 | 176400 | 192000 => 5,
-            _ => return false,
-        };
-        let temp: u32 = if sr < 32000 {
-            3000
-        } else if sr < 64000 {
-            4000
-        } else {
-            5000
-        };
-        let start_min = (((temp << 7) + (sr >> 1)) / sr) as i32;
-        let stop_min = (((temp << 8) + (sr >> 1)) / sr) as i32;
-        let k0 = start_min + i32::from(SBR_OFFSET[row][sp.start_freq as usize]);
-        let k2 = match sp.stop_freq {
-            0..=13 => {
-                let mut dk = make_bands(stop_min, 64, 13);
-                dk.sort_unstable();
-                stop_min + dk[..sp.stop_freq as usize].iter().sum::<i32>()
-            }
-            14 => 2 * k0,
-            15 => 3 * k0,
-            _ => return false,
-        }
-        .min(64);
-        let max_qmf: i32 = if sr <= 32000 {
-            48
-        } else if sr == 44100 {
-            35
-        } else {
-            32
-        };
-        if k2 - k0 > max_qmf || k0 <= 0 {
-            return false;
-        }
-        self.k[0] = k0 as usize;
-        self.k[2] = k2 as usize;
-
-        if sp.freq_scale == 0 {
-            let dk = sp.alter_scale + 1;
-            let n_master = ((k2 - k0 + (dk & 2)) >> dk) << 1;
-            if n_master <= 0 || sp.xover_band >= n_master || n_master > 48 {
-                return false;
-            }
-            let n_master_usize = n_master as usize;
-            for entry in self.f_master.iter_mut().take(n_master_usize + 1).skip(1) {
-                *entry = dk;
-            }
-            let k2diff = k2 - k0 - n_master_usize as i32 * dk;
-            if k2diff < 0 {
-                self.f_master[1] -= 1;
-                self.f_master[2] -= i32::from(k2diff < -1);
-            } else if k2diff != 0 {
-                self.f_master[n_master_usize] += 1;
-            }
-            self.f_master[0] = k0;
-            for k in 1..=n_master_usize {
-                self.f_master[k] += self.f_master[k - 1];
-            }
-            self.n_master = n_master_usize;
-        } else {
-            let half_bands = (7 - sp.freq_scale) as f32;
-            let two_regions = 49 * k2 > 110 * k0;
-            let k1 = if two_regions { 2 * k0 } else { k2 };
-            self.k[1] = k1 as usize;
-            let num_bands_0 = lrintf(half_bands * (k1 as f32 / k0 as f32).log2()) * 2;
-            if num_bands_0 <= 0 || num_bands_0 > 48 {
-                return false;
-            }
-            let nb0 = num_bands_0 as usize;
-            let mut vk0 = make_bands(k0, k1, nb0);
-            vk0.sort_unstable();
-            let vdk0_max = vk0[nb0 - 1];
-            let mut vk0c = vec![k0; nb0 + 1];
-            for k in 1..=nb0 {
-                if vk0[k - 1] <= 0 {
-                    return false;
-                }
-                vk0c[k] = vk0c[k - 1] + vk0[k - 1];
-            }
-            if two_regions {
-                let invwarp = if sp.alter_scale != 0 {
-                    0.769_230_8_f32
-                } else {
-                    1.0
-                };
-                let num_bands_1 = lrintf(half_bands * invwarp * (k2 as f32 / k1 as f32).log2()) * 2;
-                if num_bands_1 <= 0 {
-                    return false;
-                }
-                let nb1 = num_bands_1 as usize;
-                let mut vk1 = make_bands(k1, k2, nb1);
-                // Cannot fail: `num_bands_1 > 0` was checked above, so `vk1` is non-empty.
-                let vdk1_min = *vk1.iter().min().expect("vk1 has entries");
-                if vdk1_min < vdk0_max {
-                    vk1.sort_unstable();
-                    let change = (vdk0_max - vk1[0]).min((vk1[nb1 - 1] - vk1[0]) >> 1);
-                    vk1[0] += change;
-                    vk1[nb1 - 1] -= change;
-                }
-                vk1.sort_unstable();
-                let mut vk1c = vec![k1; nb1 + 1];
-                for k in 1..=nb1 {
-                    if vk1[k - 1] <= 0 {
-                        return false;
-                    }
-                    vk1c[k] = vk1c[k - 1] + vk1[k - 1];
-                }
-                let n_master = nb0 + nb1;
-                if n_master > 48 || sp.xover_band as usize >= n_master {
-                    return false;
-                }
-                self.f_master[..=nb0].copy_from_slice(&vk0c);
-                self.f_master[nb0 + 1..=n_master].copy_from_slice(&vk1c[1..]);
-                self.n_master = n_master;
-            } else {
-                if sp.xover_band as usize >= nb0 {
-                    return false;
-                }
-                self.f_master[..=nb0].copy_from_slice(&vk0c);
-                self.n_master = nb0;
-            }
-        }
-        return true;
-    }
-
-    fn calc_patches(&mut self) -> bool {
-        let (mut last_k, mut last_msb) = (-1i64, -1i64);
-        let mut sb: i32;
-        let k0 = self.k[0] as i32;
-        let mut msb = k0;
-        let mut usb = self.kx[1] as i32;
-        let goal_sb = (((1000u32 << 11) + (self.sample_rate >> 1)) / self.sample_rate) as i32;
-        let top = (self.kx[1] + self.m[1]) as i32;
-        self.num_patches = 0;
-        let mut k = if goal_sb < top {
-            let mut k = 0;
-            while self.f_master[k] < goal_sb {
-                k += 1;
-            }
-            k
-        } else {
-            self.n_master
-        };
-        loop {
-            let mut odd;
-            if k as i64 == last_k && i64::from(msb) == last_msb {
-                return false;
-            }
-            last_k = k as i64;
-            last_msb = i64::from(msb);
-            let mut i = k as i64;
-            loop {
-                sb = self.f_master[i as usize];
-                odd = (sb + k0) & 1;
-                i -= 1;
-                if (sb <= k0 - 1 + msb - odd) || i < 0 {
-                    break;
-                }
-            }
-            if self.num_patches > 5 {
-                return false;
-            }
-            let nsub = (sb - usb).max(0);
-            self.patch_num_subbands[self.num_patches] = nsub as usize;
-            self.patch_start_subband[self.num_patches] = (k0 - odd - nsub).max(0) as usize;
-            if nsub > 0 {
-                usb = sb;
-                msb = sb;
-                self.num_patches += 1;
-            } else {
-                msb = self.kx[1] as i32;
-            }
-            if self.f_master[k] - sb < 3 {
-                k = self.n_master;
-            }
-            if sb == top {
-                break;
-            }
-        }
-        if self.num_patches > 1 && self.patch_num_subbands[self.num_patches - 1] < 3 {
-            self.num_patches -= 1;
-        }
-        return true;
-    }
-
-    fn make_f_tablelim(&mut self) {
-        if self.bs_limiter_bands > 0 {
-            let warped =
-                [1.327_151_8f32, 1.185_092_8, 1.119_871_6][self.bs_limiter_bands as usize - 1];
-            let np = self.num_patches;
-            let mut borders = [0usize; 7];
-            borders[0] = self.kx[1];
-            for k in 1..=np {
-                borders[k] = borders[k - 1] + self.patch_num_subbands[k - 1];
-            }
-            let mut lim: Vec<usize> = self.f_tablelow[..=self.n[0]].to_vec();
-            if np > 1 {
-                lim.extend_from_slice(&borders[1..np]);
-            }
-            lim.sort_unstable();
-            let is_border = |v: usize| return borders[..=np].contains(&v);
-            // Merge bands narrower than the limiter resolution, keeping patch
-            // borders where possible.
-            let mut n_lim = (self.n[0] + np).saturating_sub(1);
-            let (mut out, mut inp) = (0usize, 1usize);
-            while out < n_lim {
-                if lim[inp] as f32 >= lim[out] as f32 * warped {
-                    out += 1;
-                    lim[out] = lim[inp];
-                    inp += 1;
-                } else if lim[inp] == lim[out] || !is_border(lim[inp]) {
-                    inp += 1;
-                    n_lim -= 1;
-                } else if !is_border(lim[out]) {
-                    lim[out] = lim[inp];
-                    inp += 1;
-                    n_lim -= 1;
-                } else {
-                    out += 1;
-                    lim[out] = lim[inp];
-                    inp += 1;
-                }
-            }
-            self.f_tablelim[..=n_lim].copy_from_slice(&lim[..=n_lim]);
-            self.n_lim = n_lim;
-        } else {
-            self.f_tablelim[0] = self.f_tablelow[0];
-            self.f_tablelim[1] = self.f_tablelow[self.n[0]];
-            self.n_lim = 1;
-        }
-    }
-
-    fn make_f_derived(&mut self) -> bool {
-        let xover = self.spectrum.xover_band as usize;
-        self.n[1] = self.n_master - xover;
-        self.n[0] = (self.n[1] + 1) >> 1;
-        for k in 0..=self.n[1] {
-            self.f_tablehigh[k] = self.f_master[xover + k] as usize;
-        }
-        self.m[1] = self.f_tablehigh[self.n[1]] - self.f_tablehigh[0];
-        self.kx[1] = self.f_tablehigh[0];
-        if self.kx[1] + self.m[1] > 64 || self.kx[1] > 32 || self.kx[1] == 0 {
-            return false;
-        }
-        self.f_tablelow[0] = self.f_tablehigh[0];
-        let odd = self.n[1] & 1;
-        for k in 1..=self.n[0] {
-            self.f_tablelow[k] = self.f_tablehigh[2 * k - odd];
-        }
-        let nq = lrintf(
-            self.spectrum.noise_bands as f32 * (self.k[2] as f32 / self.kx[1] as f32).log2(),
-        )
-        .max(1);
-        if nq > 5 {
-            self.n_q = 1;
-            return false;
-        }
-        self.n_q = nq as usize;
-        self.f_tablenoise[0] = self.f_tablelow[0];
-        let mut temp = 0usize;
-        for k in 1..=self.n_q {
-            temp += (self.n[0] - temp) / (self.n_q + 1 - k);
-            self.f_tablenoise[k] = self.f_tablelow[temp];
-        }
-        if !self.calc_patches() {
-            return false;
-        }
-        self.make_f_tablelim();
-        self.data[0].f_indexnoise = 0;
-        self.data[1].f_indexnoise = 0;
-        return true;
-    }
-
-    fn sbr_reset(&mut self) {
-        if !(self.make_f_master() && self.make_f_derived()) {
-            self.turnoff();
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Bitstream (§4.4.2.8).
-// ---------------------------------------------------------------------------
-
-impl SbrChannelState {
-    #[warn(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        clippy::cast_possible_wrap
-    )]
-    fn read_header(
-        &mut self,
-        r: &mut BitReader,
-    ) -> Result<()> {
-        self.start = true;
-        self.ready_for_dequant = false;
-        let old = self.spectrum;
-        let old_lim = self.bs_limiter_bands;
-        self.bs_amp_res_header = r.read_bool()?;
-        let mut sp = Spectrum {
-            start_freq: r.read_i32(4)?,
-            stop_freq: r.read_i32(4)?,
-            xover_band: r.read_i32(3)?,
-            ..old
-        };
-        r.skip(2)?;
-        let extra1 = r.read_bool()?;
-        let extra2 = r.read_bool()?;
-        if extra1 {
-            sp.freq_scale = r.read_i32(2)?;
-            sp.alter_scale = r.read_i32(1)?;
-            sp.noise_bands = r.read_i32(2)?;
-        } else {
-            sp.freq_scale = 2;
-            sp.alter_scale = 1;
-            sp.noise_bands = 2;
-        }
-        self.spectrum = sp;
-        if sp != old {
-            self.reset = true;
-        }
-        if extra2 {
-            self.bs_limiter_bands = r.read_i32(2)?;
-            self.bs_limiter_gains = r.read_bits(2)? as usize;
-            self.bs_interpol_freq = r.read_bool()?;
-            self.bs_smoothing_mode = r.read_bool()?;
-        } else {
-            self.bs_limiter_bands = 2;
-            self.bs_limiter_gains = 2;
-            self.bs_interpol_freq = true;
-            self.bs_smoothing_mode = true;
-        }
-        if self.bs_limiter_bands != old_lim && !self.reset {
-            self.make_f_tablelim();
-        }
-        return Ok(());
-    }
-
-    #[warn(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        clippy::cast_possible_wrap
-    )]
-    fn read_grid(
-        &mut self,
-        r: &mut BitReader,
-        ch: usize,
-        num_time_slots: usize,
-    ) -> Result<bool> {
-        const CEIL_LOG2: [u32; 6] = [0, 1, 2, 2, 3, 3];
-        let d = &mut self.data[ch];
-        let mut bs_pointer = 0usize;
-        let mut abs_bord_trail = num_time_slots;
-        let bs_num_env_old = d.bs_num_env;
-        d.bs_freq_res[0] = d.bs_freq_res[d.bs_num_env];
-        d.bs_amp_res = self.bs_amp_res_header;
-        d.t_env_num_env_old = d.t_env[bs_num_env_old];
-        let class = r.read_bits(2)?;
-        // Relative borders count back from the trailing border; an underflow
-        // is caught by the monotonicity check below.
-        let mut t_env = d.t_env.map(sx64);
-        let n = match class {
-            FIXFIX => {
-                let n = 1usize << r.read_bits(2)?;
-                if n > 5 {
-                    return Ok(false);
-                }
-                if n == 1 {
-                    d.bs_amp_res = false;
-                }
-                t_env[0] = 0;
-                t_env[n] = sx64(abs_bord_trail);
-                let step = sx64((abs_bord_trail + (n >> 1)) / n);
-                for i in 0..n - 1 {
-                    t_env[i + 1] = t_env[i] + step;
-                }
-                d.bs_freq_res[1] = r.read_u8(1)?;
-                for i in 1..n {
-                    d.bs_freq_res[i + 1] = d.bs_freq_res[1];
-                }
-                n
-            }
-            1 => {
-                abs_bord_trail += r.read_bits(2)? as usize;
-                let num_rel_trail = r.read_bits(2)? as usize;
-                let n = num_rel_trail + 1;
-                t_env[0] = 0;
-                t_env[n] = sx64(abs_bord_trail);
-                for i in 0..num_rel_trail {
-                    t_env[n - 1 - i] = t_env[n - i] - 2 * i64::from(r.read_bits(2)?) - 2;
-                }
-                bs_pointer = r.read_bits(CEIL_LOG2[n])? as usize;
-                for i in 0..n {
-                    d.bs_freq_res[n - i] = r.read_u8(1)?;
-                }
-                n
-            }
-            VARFIX => {
-                t_env[0] = i64::from(r.read_bits(2)?);
-                let num_rel_lead = r.read_bits(2)? as usize;
-                let n = num_rel_lead + 1;
-                t_env[n] = sx64(abs_bord_trail);
-                for i in 0..num_rel_lead {
-                    t_env[i + 1] = t_env[i] + 2 * i64::from(r.read_bits(2)?) + 2;
-                }
-                bs_pointer = r.read_bits(CEIL_LOG2[n])? as usize;
-                for i in 0..n {
-                    d.bs_freq_res[i + 1] = r.read_u8(1)?;
-                }
-                n
-            }
-            _ => {
-                t_env[0] = i64::from(r.read_bits(2)?);
-                abs_bord_trail += r.read_bits(2)? as usize;
-                let num_rel_lead = r.read_bits(2)? as usize;
-                let num_rel_trail = r.read_bits(2)? as usize;
-                let n = num_rel_lead + num_rel_trail + 1;
-                if n > 5 {
-                    return Ok(false);
-                }
-                t_env[n] = sx64(abs_bord_trail);
-                for i in 0..num_rel_lead {
-                    t_env[i + 1] = t_env[i] + 2 * i64::from(r.read_bits(2)?) + 2;
-                }
-                for i in 0..num_rel_trail {
-                    t_env[n - 1 - i] = t_env[n - i] - 2 * i64::from(r.read_bits(2)?) - 2;
-                }
-                bs_pointer = r.read_bits(CEIL_LOG2[n])? as usize;
-                for i in 0..n {
-                    d.bs_freq_res[i + 1] = r.read_u8(1)?;
-                }
-                n
-            }
-        };
-        if bs_pointer > n + 1 {
-            return Ok(false);
-        }
-        for i in 1..=n {
-            if t_env[i - 1] >= t_env[i] || t_env[i - 1] < 0 {
-                return Ok(false);
-            }
-        }
-        for (dst, &src) in d.t_env.iter_mut().zip(&t_env) {
-            *dst = ux(src.max(0));
-        }
-        d.bs_num_env = n;
-        d.bs_num_noise = usize::from(n > 1) + 1;
-        d.t_q[0] = d.t_env[0];
-        d.t_q[d.bs_num_noise] = d.t_env[n];
-        if d.bs_num_noise > 1 {
-            let idx = if class == FIXFIX {
-                n >> 1
-            } else if class & 1 == 1 {
-                n - bs_pointer.saturating_sub(1).max(1)
-            } else if bs_pointer == 0 {
-                1
-            } else if bs_pointer == 1 {
-                n - 1
-            } else {
-                bs_pointer - 1
-            };
-            d.t_q[1] = d.t_env[idx];
-        }
-        d.e_a[0] = -i32::from(d.e_a[1] != sx32(bs_num_env_old));
-        d.e_a[1] = -1;
-        if class & 1 == 1 && bs_pointer != 0 {
-            d.e_a[1] = sx32(n + 1 - bs_pointer);
-        } else if class == VARFIX && bs_pointer > 1 {
-            d.e_a[1] = sx32(bs_pointer) - 1;
-        }
-        return Ok(true);
-    }
-
-    fn copy_grid(&mut self) {
-        let [src, dst] = &mut self.data;
-        dst.bs_freq_res[0] = dst.bs_freq_res[dst.bs_num_env];
-        dst.t_env_num_env_old = dst.t_env[dst.bs_num_env];
-        dst.e_a[0] = -i32::from(dst.e_a[1] != dst.bs_num_env as i32);
-        dst.bs_freq_res[1..].copy_from_slice(&src.bs_freq_res[1..]);
-        dst.t_env = src.t_env;
-        dst.t_q = src.t_q;
-        dst.bs_num_env = src.bs_num_env;
-        dst.bs_amp_res = src.bs_amp_res;
-        dst.bs_num_noise = src.bs_num_noise;
-        dst.e_a[1] = src.e_a[1];
-    }
-
-    #[warn(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        clippy::cast_possible_wrap
-    )]
-    fn read_dtdf(
-        &mut self,
-        r: &mut BitReader,
-        ch: usize,
-    ) -> Result<()> {
-        let d = &mut self.data[ch];
-        for i in 0..d.bs_num_env {
-            d.bs_df_env[i] = r.read_bool()?;
-        }
-        for i in 0..d.bs_num_noise {
-            d.bs_df_noise[i] = r.read_bool()?;
-        }
-        return Ok(());
-    }
-
-    #[warn(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        clippy::cast_possible_wrap
-    )]
-    fn read_invf(
-        &mut self,
-        r: &mut BitReader,
-        ch: usize,
-    ) -> Result<()> {
-        let n_q = self.n_q;
-        let d = &mut self.data[ch];
-        d.bs_invf_mode[1] = d.bs_invf_mode[0];
-        for mode in d.bs_invf_mode[0].iter_mut().take(n_q) {
-            *mode = r.read_u8(2)?;
-        }
-        return Ok(());
-    }
-
-    #[warn(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        clippy::cast_possible_wrap
-    )]
-    fn read_envelope(
-        &mut self,
-        r: &mut BitReader,
-        ch: usize,
-    ) -> Result<bool> {
-        let b = books();
-        let coupled = self.bs_coupling && ch == 1;
-        let delta = if coupled { 2 } else { 1 };
-        let odd = self.n[1] & 1;
-        let n = self.n;
-        let d = &mut self.data[ch];
-        let (bits, t_huff, f_huff) = match (coupled, d.bs_amp_res) {
-            (true, true) => (5, &b.bal_3_0_t, &b.bal_3_0_f),
-            (true, false) => (6, &b.bal_1_5_t, &b.bal_1_5_f),
-            (false, true) => (6, &b.env_3_0_t, &b.env_3_0_f),
-            (false, false) => (7, &b.env_1_5_t, &b.env_1_5_f),
-        };
-        for i in 0..d.bs_num_env {
-            let res = d.bs_freq_res[i + 1] as usize;
-            if d.bs_df_env[i] {
-                for j in 0..n[res] {
-                    // Map to the previous envelope's resolution.
-                    let k = if d.bs_freq_res[i + 1] == d.bs_freq_res[i] {
-                        j
-                    } else if res == 1 {
-                        (j + odd) >> 1
-                    } else if j == 0 {
-                        0
-                    } else {
-                        2 * j - odd
-                    };
-                    let v = d.env_facs_q[i][k] + delta * t_huff.decode(r)?;
-                    if !(0..=127).contains(&v) {
-                        return Ok(false);
-                    }
-                    d.env_facs_q[i + 1][j] = v;
-                }
-            } else {
-                d.env_facs_q[i + 1][0] = delta * r.read_i32(bits)?;
-                for j in 1..n[res] {
-                    let v = d.env_facs_q[i + 1][j - 1] + delta * f_huff.decode(r)?;
-                    if !(0..=127).contains(&v) {
-                        return Ok(false);
-                    }
-                    d.env_facs_q[i + 1][j] = v;
-                }
-            }
-        }
-        d.env_facs_q[0] = d.env_facs_q[d.bs_num_env];
-        return Ok(true);
-    }
-
-    #[warn(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        clippy::cast_possible_wrap
-    )]
-    fn read_noise(
-        &mut self,
-        r: &mut BitReader,
-        ch: usize,
-    ) -> Result<bool> {
-        let b = books();
-        let coupled = self.bs_coupling && ch == 1;
-        let delta = if coupled { 2 } else { 1 };
-        let n_q = self.n_q;
-        let d = &mut self.data[ch];
-        let (t_huff, f_huff) = if coupled {
-            (&b.noise_bal_t, &b.bal_3_0_f)
-        } else {
-            (&b.noise_t, &b.env_3_0_f)
-        };
-        for i in 0..d.bs_num_noise {
-            if d.bs_df_noise[i] {
-                for j in 0..n_q {
-                    let v = d.noise_facs_q[i][j] + delta * t_huff.decode(r)?;
-                    if !(0..=30).contains(&v) {
-                        return Ok(false);
-                    }
-                    d.noise_facs_q[i + 1][j] = v;
-                }
-            } else {
-                d.noise_facs_q[i + 1][0] = delta * r.read_i32(5)?;
-                for j in 1..n_q {
-                    let v = d.noise_facs_q[i + 1][j - 1] + delta * f_huff.decode(r)?;
-                    if !(0..=30).contains(&v) {
-                        return Ok(false);
-                    }
-                    d.noise_facs_q[i + 1][j] = v;
-                }
-            }
-        }
-        d.noise_facs_q[0] = d.noise_facs_q[d.bs_num_noise];
-        return Ok(true);
-    }
-
-    #[warn(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        clippy::cast_possible_wrap
-    )]
-    fn read_harmonics(
-        &mut self,
-        r: &mut BitReader,
-        ch: usize,
-    ) -> Result<()> {
-        let n1 = self.n[1];
-        let d = &mut self.data[ch];
-        d.bs_add_harmonic_flag = r.read_bool()?;
-        if d.bs_add_harmonic_flag {
-            for harmonic in d.bs_add_harmonic.iter_mut().take(n1) {
-                *harmonic = r.read_bool()?;
-            }
-        }
-        return Ok(());
-    }
-
-    /// `sbr_data()`;
-    /// Ok(false) = invalid data (SBR turns off).
-    #[warn(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        clippy::cast_possible_wrap
-    )]
-    fn read_data(
-        &mut self,
-        r: &mut BitReader,
-        id_aac: u8,
-        nts: usize,
-        ps_allowed: bool,
-    ) -> Result<bool> {
-        self.id_aac = id_aac;
-        self.ready_for_dequant = true;
-        if id_aac == TYPE_SCE || id_aac == TYPE_CCE {
-            if r.read_bool()? {
-                r.skip(4)?; // bs_reserved
-            }
-            if !self.read_grid(r, 0, nts)? {
-                return Ok(false);
-            }
-            self.read_dtdf(r, 0)?;
-            self.read_invf(r, 0)?;
-            if !self.read_envelope(r, 0)? || !self.read_noise(r, 0)? {
-                return Ok(false);
-            }
-            self.read_harmonics(r, 0)?;
-        } else if id_aac == TYPE_CPE {
-            if r.read_bool()? {
-                r.skip(8)?; // bs_reserved
-            }
-            self.bs_coupling = r.read_bool()?;
-            if self.bs_coupling {
-                if !self.read_grid(r, 0, nts)? {
-                    return Ok(false);
-                }
-                self.copy_grid();
-                self.read_dtdf(r, 0)?;
-                self.read_dtdf(r, 1)?;
-                self.read_invf(r, 0)?;
-                self.data[1].bs_invf_mode[1] = self.data[1].bs_invf_mode[0];
-                self.data[1].bs_invf_mode[0] = self.data[0].bs_invf_mode[0];
-                for ch in 0..2 {
-                    if !self.read_envelope(r, ch)? || !self.read_noise(r, ch)? {
-                        return Ok(false);
-                    }
-                }
-            } else {
-                if !self.read_grid(r, 0, nts)? || !self.read_grid(r, 1, nts)? {
-                    return Ok(false);
-                }
-                self.read_dtdf(r, 0)?;
-                self.read_dtdf(r, 1)?;
-                self.read_invf(r, 0)?;
-                self.read_invf(r, 1)?;
-                if !self.read_envelope(r, 0)? || !self.read_envelope(r, 1)? {
-                    return Ok(false);
-                }
-                if !self.read_noise(r, 0)? || !self.read_noise(r, 1)? {
-                    return Ok(false);
-                }
-            }
-            self.read_harmonics(r, 0)?;
-            self.read_harmonics(r, 1)?;
-        } else {
-            return Ok(false);
-        }
-        if r.read_bool()? {
-            // bs_extended_data: sbr_extension() elements (PS is id 2).
-            let mut cnt = i64::from(r.read_bits(4)?);
-            if cnt == 15 {
-                cnt += i64::from(r.read_bits(8)?);
-            }
-            let mut bits_left = cnt * 8;
-            while bits_left > 7 {
-                bits_left -= 2;
-                let id = r.read_bits(2)?;
-                if id == 2 && ps_allowed {
-                    let ps = self
-                        .ps
-                        .get_or_insert_with(|| return Box::new(super::ps::PsState::new()));
-                    bits_left -= sx64(ps.read_data(r, ux(bits_left), 2 * nts));
-                } else {
-                    r.skip(ux(bits_left))?;
-                    bits_left = 0;
-                }
-            }
-            if bits_left > 0 {
-                r.skip(ux(bits_left))?;
-            }
-        }
-        return Ok(true);
-    }
-
-    /// `sbr_extension_data()` from a fill element payload (after its 4-bit
-    /// extension type):
-    /// `bits` payload bits,
-    /// `crc` = `EXT_SBR_DATA_CRC`.
-    #[allow(clippy::too_many_arguments)]
-    fn decode_extension(
-        &mut self,
-        payload: &[u8],
-        bits: usize,
-        crc: bool,
-        id_aac: u8,
-        nts: usize,
-        ps_allowed: bool,
-        rate: u32,
-    ) -> bool {
-        if self.sample_rate == 0 {
-            self.sample_rate = rate;
-        }
-        let mut r = BitReader::new(payload);
-        self.reset = false;
-        let mut header = false;
-        let res = (|| -> Result<bool> {
-            if crc {
-                r.skip(10)?; // bs_sbr_crc_bits
-            }
-            self.kx[0] = self.kx[1];
-            self.m[0] = self.m[1];
-            self.kx_and_m_pushed = true;
-            header = r.read_bool()?;
-            if header {
-                self.read_header(&mut r)?;
-            }
-            if self.reset {
-                self.sbr_reset();
-            }
-            if self.start {
-                return self.read_data(&mut r, id_aac, nts, ps_allowed);
-            }
-            return Ok(true);
-        })();
-        match res {
-            Ok(true) if r.position() <= bits => return header,
-            _ => {
-                self.turnoff();
-                return false;
-            }
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Processing (§4.6.18.5-4.6.18.7).
-// ---------------------------------------------------------------------------
-
-#[inline]
-fn exp2i(x: i32) -> f32 {
-    return 2f32.powi(x);
-}
-
-/// 2^(q/2) for the 1.5 dB resolution:
-/// the odd half-step is √2,
-/// applied in double.
-#[inline]
-fn exp2_half(
-    q: i32,
-    base: i32,
-) -> f32 {
-    let odd = if q & 1 == 1 {
-        std::f64::consts::SQRT_2
-    } else {
-        1.0
-    };
-    return (f64::from(exp2i((q >> 1) + base)) * odd) as f32;
-}
-
-impl SbrChannelState {
-    fn dequant(
-        &mut self,
-        id_aac: u8,
-    ) {
-        let n = self.n;
-        let n_q = self.n_q;
-        if id_aac == TYPE_CPE && self.bs_coupling {
-            let amp = self.data[0].bs_amp_res;
-            let pan_offset = if amp { 12 } else { 24 };
-            let [d0, d1] = &mut self.data;
-            for e in 1..=d0.bs_num_env {
-                for k in 0..n[d0.bs_freq_res[e] as usize] {
-                    let (q0, q1) = (d0.env_facs_q[e][k], d1.env_facs_q[e][k]);
-                    let (mut t1, t2) = if amp {
-                        (exp2i(q0 + 7), exp2i(pan_offset - q1))
-                    } else {
-                        (exp2_half(q0, 7), exp2_half(pan_offset - q1, 0))
-                    };
-                    if t1 > 1e20 {
-                        t1 = 1.0;
-                    }
-                    let fac = t1 / (1.0 + t2);
-                    d0.env_facs[e][k] = fac;
-                    d1.env_facs[e][k] = fac * t2;
-                }
-            }
-            for e in 1..=d0.bs_num_noise {
-                for k in 0..n_q {
-                    let t1 = exp2i(NOISE_FLOOR_OFFSET - d0.noise_facs_q[e][k] + 1);
-                    let t2 = exp2i(12 - d1.noise_facs_q[e][k]);
-                    let fac = t1 / (1.0 + t2);
-                    d0.noise_facs[e][k] = fac;
-                    d1.noise_facs[e][k] = fac * t2;
-                }
-            }
-        } else {
-            let nch = usize::from(id_aac == TYPE_CPE) + 1;
-            for d in self.data.iter_mut().take(nch) {
-                for e in 1..=d.bs_num_env {
-                    for k in 0..n[d.bs_freq_res[e] as usize] {
-                        let q = d.env_facs_q[e][k];
-                        let v = if d.bs_amp_res {
-                            exp2i(q + 6)
-                        } else {
-                            exp2_half(q, 6)
-                        };
-                        d.env_facs[e][k] = if v > 1e20 { 1.0 } else { v };
-                    }
-                }
-                for e in 1..=d.bs_num_noise {
-                    for k in 0..n_q {
-                        d.noise_facs[e][k] = exp2i(NOISE_FLOOR_OFFSET - d.noise_facs_q[e][k]);
-                    }
-                }
-            }
-        }
-    }
-}
-
-/// Scratch shared by one element's processing.
-#[derive(Clone)]
-struct Work {
-    x_low: Vec<[Cpx; 40]>,
-    /// Rows of `x_low` at and above this are all zero (see `lf_gen`).
-    x_low_rows: usize,
-    x_high: Vec<[Cpx; 40]>,
-    alpha0: [Cpx; 64],
-    alpha1: [Cpx; 64],
-    e_origmapped: [[f32; 48]; 7],
-    q_mapped: [[f32; 48]; 7],
-    s_mapped: [[bool; 48]; 7],
-    e_curr: [[f32; 48]; 7],
-    q_m: [[f32; 48]; 7],
-    s_m: [[f32; 48]; 7],
-    gain: [[f32; 48]; 7],
-}
-
-impl Work {
-    fn new() -> Self {
-        return Self {
-            x_low: vec![[[0.0; 2]; 40]; 32],
-            x_low_rows: 0,
-            x_high: vec![[[0.0; 2]; 40]; 64],
-            alpha0: [[0.0; 2]; 64],
-            alpha1: [[0.0; 2]; 64],
-            e_origmapped: [[0.0; 48]; 7],
-            q_mapped: [[0.0; 48]; 7],
-            s_mapped: [[false; 48]; 7],
-            e_curr: [[0.0; 48]; 7],
-            q_m: [[0.0; 48]; 7],
-            s_m: [[0.0; 48]; 7],
-            gain: [[0.0; 48]; 7],
-        };
-    }
-}
-
-/// Covariance-method LPC of order 2 per low band (§4.6.18.6.2).
-fn hf_inverse_filter(
-    x_low: &[[Cpx; 40]],
-    band_count: usize,
-    alpha0: &mut [Cpx; 64],
-    alpha1: &mut [Cpx; 64],
-) {
-    // The window sums of every band first: eight bands per AVX pass where the
-    // CPU has it (each lane one band's own sequential sums), the rest scalar.
-    let mut sums = [[0f32; 5]; 64];
-    let k0 = band_count.min(64).min(x_low.len());
-    // `k`: the bands the AVX pass covered.
-    #[cfg(all(feature = "simd", target_arch = "x86_64"))]
-    let k = {
-        let mut k = 0;
-        if std::is_x86_feature_detected!("avx") {
-            while k + 8 <= k0 {
-                let (rows, out) = (&x_low[k..k + 8], &mut sums[k..k + 8]);
-                // SAFETY: AVX detected just above; `rows` and `out` are exactly
-                // the eight entries `hf_sums_avx` reads and writes.
-                unsafe { hf_sums_avx(rows, out) };
-                k += 8;
-            }
-        }
-        k
-    };
-    #[cfg(not(all(feature = "simd", target_arch = "x86_64")))]
-    let k = 0;
-    for (x, out) in x_low[k..k0].iter().zip(&mut sums[k..k0]) {
-        *out = hf_sums_scalar(x);
-    }
-    for (band, x) in x_low.iter().enumerate().take(k0) {
-        let [r0, r1, i1, r2, i2] = sums[band];
-        // phi(i, j) over the window, in the standard's notation.
-        let phi01 = [
-            r2 + x[0][0] * x[2][0] + x[0][1] * x[2][1],
-            i2 + x[0][0] * x[2][1] - x[0][1] * x[2][0],
-        ];
-        let phi22 = r0 + x[0][0] * x[0][0] + x[0][1] * x[0][1];
-        let phi11 = r0 + x[38][0] * x[38][0] + x[38][1] * x[38][1];
-        let phi12 = [
-            r1 + x[0][0] * x[1][0] + x[0][1] * x[1][1],
-            i1 + x[0][0] * x[1][1] - x[0][1] * x[1][0],
-        ];
-        let phi00 = [
-            r1 + x[38][0] * x[39][0] + x[38][1] * x[39][1],
-            i1 + x[38][0] * x[39][1] - x[38][1] * x[39][0],
-        ];
-
-        let dk = phi22 * phi11 - (phi12[0] * phi12[0] + phi12[1] * phi12[1]) / 1.000_001;
-        let a1 = if dk == 0.0 {
-            [0.0, 0.0]
-        } else {
-            let tr = phi00[0] * phi12[0] - phi00[1] * phi12[1] - phi01[0] * phi11;
-            let ti = phi00[0] * phi12[1] + phi00[1] * phi12[0] - phi01[1] * phi11;
-            [tr / dk, ti / dk]
-        };
-        let a0 = if phi11 == 0.0 {
-            [0.0, 0.0]
-        } else {
-            let tr = phi00[0] + a1[0] * phi12[0] + a1[1] * phi12[1];
-            let ti = phi00[1] + a1[1] * phi12[0] - a1[0] * phi12[1];
-            [-tr / phi11, -ti / phi11]
-        };
-        if a1[0] * a1[0] + a1[1] * a1[1] >= 16.0 || a0[0] * a0[0] + a0[1] * a0[1] >= 16.0 {
-            alpha0[band] = [0.0, 0.0];
-            alpha1[band] = [0.0, 0.0];
-        } else {
-            alpha0[band] = a0;
-            alpha1[band] = a1;
-        }
-    }
-}
-
-/// One band's covariance window sums `[r0, r1, i1, r2, i2]`:
-/// `Σ x[i]·x[i]*`,
-/// `Σ x[i]·x[i+1]*` (real and imaginary) and `Σ x[i]·x[i+2]*` over
-/// `i = 1..38`,
-/// accumulated in that order (the scalar oracle of
-/// [`hf_sums_avx`]).
-#[inline]
-fn hf_sums_scalar(x: &[Cpx; 40]) -> [f32; 5] {
-    let (mut r0, mut r1, mut i1, mut r2, mut i2) = (0f32, 0f32, 0f32, 0f32, 0f32);
-    for i in 1..38 {
-        r0 += x[i][0] * x[i][0] + x[i][1] * x[i][1];
-        r1 += x[i][0] * x[i + 1][0] + x[i][1] * x[i + 1][1];
-        i1 += x[i][0] * x[i + 1][1] - x[i][1] * x[i + 1][0];
-        r2 += x[i][0] * x[i + 2][0] + x[i][1] * x[i + 2][1];
-        i2 += x[i][0] * x[i + 2][1] - x[i][1] * x[i + 2][0];
-    }
-    return [r0, r1, i1, r2, i2];
-}
-
-/// AVX twin of [`hf_sums_scalar`] for eight bands at once:
-/// lane `l` carries
-/// band `LANE_BAND[l]`,
-/// whose slot `i` is gathered from its row,
-/// so every lane
-/// performs exactly that band's scalar sequence (the same two products,
-/// one
-/// sum or difference and one accumulation per step,
-/// no FMA,
-/// no reordering
-/// across steps).
-/// Bit-identical (`hf_sums_avx_matches_scalar`).
-/// Slots
-/// `i + 1` and `i + 2` are carried in registers,
-/// so each step gathers one.
+/// What:
+///     `phase_positions` copies one channel's noise and sinusoid sequence positions
+///     out of its state as a pair of `usize` values.
+///     `usize` is the unsigned machine-width integer used for indices (siblings `u32`,
+///     `u64`,
+///     `i32`);
+///     the positions index the 512-entry noise table and the four-entry sinusoid phase pattern.
+/// Why:
+///     `SbrPhase` stores these two positions per channel,
+///     and a named function lets the map call hand over a function instead of a closure.
 ///
-/// # Safety
-/// AVX must be available;
-/// `rows.len() >= 8` and `out.len() >= 8`.
-/// Reads
-/// `rows[r][i]` for `r < 8`,
-/// `i < 40`.
-#[cfg(all(feature = "simd", target_arch = "x86_64"))]
-#[target_feature(enable = "avx")]
-unsafe fn hf_sums_avx(
-    rows: &[[Cpx; 40]],
-    out: &mut [[f32; 5]],
-) {
-    // SAFETY: the caller meets this function's # Safety contract: feature check and listed slice bounds.
-    unsafe {
-        use std::arch::x86_64::*;
-        /// The band each lane holds after the even/odd split below.
-        const LANE_BAND: [usize; 8] = [0, 1, 4, 5, 2, 3, 6, 7];
-        debug_assert!(rows.len() >= 8 && out.len() >= 8);
-        let base = rows.as_ptr().cast::<u8>();
-        // Slot `i` of all eight bands as (re, im) vectors; a row is 40 complex
-        // values of 8 bytes, read with unaligned 64-bit loads (`Cpx` is only
-        // 4-aligned).
-        let slot = |i: usize| {
-            let pair = |a: usize, b: usize| {
-                return _mm_castsi128_ps(_mm_unpacklo_epi64(
-                    _mm_loadu_si64(base.add(8 * (40 * a + i))),
-                    _mm_loadu_si64(base.add(8 * (40 * b + i))),
-                ));
-            };
-            let lo = _mm256_set_m128(pair(2, 3), pair(0, 1));
-            let hi = _mm256_set_m128(pair(6, 7), pair(4, 5));
-            return (
-                _mm256_shuffle_ps::<0b10_00_10_00>(lo, hi),
-                _mm256_shuffle_ps::<0b11_01_11_01>(lo, hi),
-            );
-        };
-        let z = _mm256_setzero_ps();
-        let (mut r0, mut r1, mut i1, mut r2, mut i2) = (z, z, z, z, z);
-        let (mut a, mut b, mut c) = (slot(1), slot(2), slot(3));
-        for i in 1..38 {
-            r0 = _mm256_add_ps(
-                r0,
-                _mm256_add_ps(_mm256_mul_ps(a.0, a.0), _mm256_mul_ps(a.1, a.1)),
-            );
-            r1 = _mm256_add_ps(
-                r1,
-                _mm256_add_ps(_mm256_mul_ps(a.0, b.0), _mm256_mul_ps(a.1, b.1)),
-            );
-            i1 = _mm256_add_ps(
-                i1,
-                _mm256_sub_ps(_mm256_mul_ps(a.0, b.1), _mm256_mul_ps(a.1, b.0)),
-            );
-            r2 = _mm256_add_ps(
-                r2,
-                _mm256_add_ps(_mm256_mul_ps(a.0, c.0), _mm256_mul_ps(a.1, c.1)),
-            );
-            i2 = _mm256_add_ps(
-                i2,
-                _mm256_sub_ps(_mm256_mul_ps(a.0, c.1), _mm256_mul_ps(a.1, c.0)),
-            );
-            if i + 3 < 40 {
-                (a, b, c) = (b, c, slot(i + 3));
-            }
-        }
-        let mut lanes = [[0f32; 8]; 5];
-        for (dst, v) in lanes.iter_mut().zip([r0, r1, i1, r2, i2]) {
-            _mm256_storeu_ps(dst.as_mut_ptr(), v);
-        }
-        for (l, &band) in LANE_BAND.iter().enumerate() {
-            out[band] = [
-                lanes[0][l],
-                lanes[1][l],
-                lanes[2][l],
-                lanes[3][l],
-                lanes[4][l],
-            ];
-        }
-    }
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function phasePositions(channel: SbrChannel): [number, number] {
+///   return [channel.fIndexNoise, channel.fIndexSine];
+/// }
+/// ```
+fn phase_positions(channel: &SbrChannel) -> (usize, usize) {
+    // What:     The tail expression reads the two fields through the shared reference `channel`
+    //           and groups them in a tuple; no `;` returns the tuple.
+    // Why:      SbrPhase stores exactly this pair per channel.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [channel.fIndexNoise, channel.fIndexSine];
+    // ```
+    return (channel.f_indexnoise, channel.f_indexsine);
 }
 
-#[inline]
-fn sum_square(
-    row: &[Cpx; 40],
-    lo: usize,
-    hi: usize,
-) -> f32 {
-    let (mut s0, mut s1) = (0f32, 0f32);
-    let mut i = lo;
-    while i + 1 < hi {
-        s0 += row[i][0] * row[i][0];
-        s1 += row[i][1] * row[i][1];
-        s0 += row[i + 1][0] * row[i + 1][0];
-        s1 += row[i + 1][1] * row[i + 1][1];
-        i += 2;
-    }
-    if i < hi {
-        s0 += row[i][0] * row[i][0];
-        s1 += row[i][1] * row[i][1];
-    }
-    return s0 + s1;
+/// What:
+///     `new_work` allocates a fresh `Work` scratch struct on the heap.
+/// Why:
+///     `Option<Box<Work>>::unwrap_or_else` takes a zero-argument function;
+///     passing this named function replaces a capture-free closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function newWork(): Work {
+///   return new Work();
+/// }
+/// ```
+fn new_work() -> Box<Work> {
+    // What:     `Box::new(Work::new())` moves the struct built by `Work::new` into a heap box;
+    //           no `;` returns the box.
+    // Why:      The box is stored in the element state and moved out for one frame.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return new Work();
+    // ```
+    return Box::new(Work::new());
 }
 
-impl SbrChannelState {
-    fn chirp(
-        &mut self,
-        ch: usize,
-    ) {
-        const BW_TAB: [f32; 4] = [0.0, 0.75, 0.9, 0.98];
-        let n_q = self.n_q;
-        let d = &mut self.data[ch];
-        for i in 0..n_q {
-            let mut nb = if d.bs_invf_mode[0][i] + d.bs_invf_mode[1][i] == 1 {
-                0.6
-            } else {
-                BW_TAB[d.bs_invf_mode[0][i] as usize]
-            };
-            if nb < d.bw_array[i] {
-                nb = 0.75 * nb + 0.25 * d.bw_array[i];
-            } else {
-                nb = 0.90625 * nb + 0.09375 * d.bw_array[i];
-            }
-            d.bw_array[i] = if nb < 0.015625 { 0.0 } else { nb };
-        }
-    }
-
-    /// `X_low`:
-    /// this frame's slots for bands < kx',
-    /// plus 8 slots of the previous
-    /// frame for bands < kx (the previous frame's crossover).
-    fn lf_gen(
-        &self,
-        wk: &mut Work,
-        ch: usize,
-        buf_idx: usize,
-        nts: usize,
-    ) {
-        let d = &self.data[ch];
-        let i_f = 2 * nts;
-        // Every element gets exactly one write, data or zero: in each row the
-        // spans the copies below leave alone are zeroed, and rows past both
-        // crossovers only if an earlier call left data there (`x_low_rows`).
-        // A blanket zero fill of all 32x40 first was ~10 KB of memset per
-        // channel per frame, most of it overwritten at once.
-        let (kx0, kx1) = (self.kx[0], self.kx[1]);
-        let live = kx0.max(kx1);
-        let rows = live.max(wk.x_low_rows).min(wk.x_low.len());
-        for (k, row) in wk.x_low[..rows].iter_mut().enumerate() {
-            if k >= kx0 {
-                row[..HF_GEN].fill([0.0; 2]);
-            }
-            if k >= kx1 {
-                row[HF_GEN..i_f + HF_GEN].fill([0.0; 2]);
-            }
-            row[i_f + HF_GEN..].fill([0.0; 2]);
-        }
-        wk.x_low_rows = live;
-        for k in 0..self.kx[1] {
-            for i in HF_GEN..i_f + HF_GEN {
-                wk.x_low[k][i] = d.w[buf_idx][i - HF_GEN][k];
-            }
-        }
-        for k in 0..self.kx[0] {
-            for i in 0..HF_GEN {
-                wk.x_low[k][i] = d.w[1 - buf_idx][i + i_f - HF_GEN][k];
-            }
-        }
-    }
-
-    fn hf_gen(
-        &self,
-        wk: &mut Work,
-        ch: usize,
-    ) -> bool {
-        let d = &self.data[ch];
-        let mut g = 0usize;
-        let mut k = self.kx[1];
-        let (start, end) = (2 * d.t_env[0], 2 * d.t_env[d.bs_num_env]);
-        for j in 0..self.num_patches {
-            for x in 0..self.patch_num_subbands[j] {
-                let p = self.patch_start_subband[j] + x;
-                while g <= self.n_q && k >= self.f_tablenoise[g] {
-                    g += 1;
-                }
-                if g == 0 {
-                    return false;
-                }
-                g -= 1;
-                let bw = d.bw_array[g];
-                let (a0, a1) = (wk.alpha0[p], wk.alpha1[p]);
-                let al = [a1[0] * bw * bw, a1[1] * bw * bw, a0[0] * bw, a0[1] * bw];
-                // Borrowed, not copied: `let xl = wk.x_low[p]` moved a 320-byte
-                // row per patched band through memcpy just to read it.
-                let (xl, xh) = (&wk.x_low[p], &mut wk.x_high[k]);
-                for i in start + ENV_ADJ..end + ENV_ADJ {
-                    xh[i] = [
-                        xl[i - 2][0] * al[0] - xl[i - 2][1] * al[1] + xl[i - 1][0] * al[2]
-                            - xl[i - 1][1] * al[3]
-                            + xl[i][0],
-                        xl[i - 2][1] * al[0]
-                            + xl[i - 2][0] * al[1]
-                            + xl[i - 1][1] * al[2]
-                            + xl[i - 1][0] * al[3]
-                            + xl[i][1],
-                    ];
-                }
-                k += 1;
-            }
-        }
-        while k < self.m[1] + self.kx[1] {
-            wk.x_high[k] = [[0.0; 2]; 40];
-            k += 1;
-        }
-        return true;
-    }
-
-    fn mapping(
-        &mut self,
-        wk: &mut Work,
-        ch: usize,
-    ) -> bool {
-        let kx = self.kx[1];
-        let d = &mut self.data[ch];
-        let e_a = d.e_a;
-        for mapped in d.s_indexmapped.iter_mut().skip(1) {
-            *mapped = [false; 48];
-        }
-        for e in 0..d.bs_num_env {
-            let res = d.bs_freq_res[e + 1] as usize;
-            let ilim = self.n[res];
-            let table: &[usize] = if res == 1 {
-                &self.f_tablehigh
-            } else {
-                &self.f_tablelow
-            };
-            if kx != table[0] {
-                return false;
-            }
-            for i in 0..ilim {
-                for m in table[i]..table[i + 1] {
-                    wk.e_origmapped[e][m - kx] = d.env_facs[e + 1][i];
-                }
-            }
-            let k = usize::from(d.bs_num_noise > 1 && d.t_env[e] >= d.t_q[1]);
-            for i in 0..self.n_q {
-                for m in self.f_tablenoise[i]..self.f_tablenoise[i + 1] {
-                    wk.q_mapped[e][m - kx] = d.noise_facs[k + 1][i];
-                }
-            }
-            if d.bs_add_harmonic_flag {
-                for i in 0..self.n[1] {
-                    let mid = (self.f_tablehigh[i] + self.f_tablehigh[i + 1]) >> 1;
-                    d.s_indexmapped[e + 1][mid - kx] = d.bs_add_harmonic[i]
-                        && (e as i32 >= e_a[1] || d.s_indexmapped[0][mid - kx]);
-                }
-            }
-            for i in 0..ilim {
-                let present =
-                    (table[i]..table[i + 1]).any(|m| return d.s_indexmapped[e + 1][m - kx]);
-                for m in table[i]..table[i + 1] {
-                    wk.s_mapped[e][m - kx] = present;
-                }
-            }
-        }
-        d.s_indexmapped[0] = d.s_indexmapped[d.bs_num_env];
-        return true;
-    }
-
-    fn env_estimate(
-        &self,
-        wk: &mut Work,
-        ch: usize,
-    ) {
-        let d = &self.data[ch];
-        let kx = self.kx[1];
-        for e in 0..d.bs_num_env {
-            let ilb = d.t_env[e] * 2 + ENV_ADJ;
-            let iub = (d.t_env[e + 1] * 2 + ENV_ADJ).min(40);
-            if self.bs_interpol_freq {
-                let recip = 0.5f32 / (d.t_env[e + 1] - d.t_env[e]) as f32;
-                for m in 0..self.m[1] {
-                    wk.e_curr[e][m] = sum_square(&wk.x_high[m + kx], ilb, iub) * recip;
-                }
-            } else {
-                let env_size = 2 * (d.t_env[e + 1] - d.t_env[e]);
-                let res = d.bs_freq_res[e + 1] as usize;
-                let table: &[usize] = if res == 1 {
-                    &self.f_tablehigh
-                } else {
-                    &self.f_tablelow
-                };
-                for p in 0..self.n[res] {
-                    let den = (env_size * (table[p + 1] - table[p])) as f32;
-                    let mut sum = 0f32;
-                    for row in wk.x_high.iter().take(table[p + 1]).skip(table[p]) {
-                        sum += sum_square(row, ilb, iub);
-                    }
-                    sum /= den;
-                    for k in table[p]..table[p + 1] {
-                        wk.e_curr[e][k - kx] = sum;
-                    }
-                }
-            }
-        }
-    }
-
-    fn gain_calc(
-        &self,
-        wk: &mut Work,
-        ch: usize,
-    ) {
-        // Limiter: -3 dB, 0 dB, +3 dB, off.
-        const LIMGAIN: [f32; 4] = [0.70795, 1.0, 1.41254, 10_000_000_000.0];
-        let d = &self.data[ch];
-        let kx = self.kx[1];
-        for e in 0..d.bs_num_env {
-            let delta = !(e as i32 == d.e_a[1] || e as i32 == d.e_a[0]);
-            let deltaf = f32::from(u8::from(delta));
-            for k in 0..self.n_lim {
-                let (lo, hi) = (self.f_tablelim[k] - kx, self.f_tablelim[k + 1] - kx);
-                for m in lo..hi {
-                    let (eo, qm, ec) = (wk.e_origmapped[e][m], wk.q_mapped[e][m], wk.e_curr[e][m]);
-                    let temp = eo / (1.0 + qm);
-                    wk.q_m[e][m] = (temp * qm).sqrt();
-                    wk.s_m[e][m] = (temp * f32::from(u8::from(d.s_indexmapped[e + 1][m]))).sqrt();
-                    let g = if !wk.s_mapped[e][m] {
-                        (eo / ((1.0 + ec) * (1.0 + qm * deltaf))).sqrt()
-                    } else {
-                        (eo * qm / ((1.0 + ec) * (1.0 + qm))).sqrt()
-                    };
-                    wk.gain[e][m] = g + f32::MIN_POSITIVE;
-                }
-                let (mut s0, mut s1) = (0f32, 0f32);
-                for m in lo..hi {
-                    s0 += wk.e_origmapped[e][m];
-                    s1 += wk.e_curr[e][m];
-                }
-                let gain_max = (LIMGAIN[self.bs_limiter_gains]
-                    * ((f32::EPSILON + s0) / (f32::EPSILON + s1)).sqrt())
-                .min(100_000.0);
-                for m in lo..hi {
-                    let q_m_max = wk.q_m[e][m] * gain_max / wk.gain[e][m];
-                    wk.q_m[e][m] = wk.q_m[e][m].min(q_m_max);
-                    wk.gain[e][m] = wk.gain[e][m].min(gain_max);
-                }
-                let (mut s0_final, mut s1_final) = (0f32, 0f32);
-                for m in lo..hi {
-                    s0_final += wk.e_origmapped[e][m];
-                    let noise = if delta && wk.s_m[e][m] == 0.0 {
-                        wk.q_m[e][m] * wk.q_m[e][m]
-                    } else {
-                        0.0
-                    };
-                    s1_final += wk.e_curr[e][m] * wk.gain[e][m] * wk.gain[e][m]
-                        + wk.s_m[e][m] * wk.s_m[e][m]
-                        + noise;
-                }
-                let boost = ((f32::EPSILON + s0_final) / (f32::EPSILON + s1_final))
-                    .sqrt()
-                    .min(1.584_893_2);
-                for m in lo..hi {
-                    wk.gain[e][m] *= boost;
-                    wk.q_m[e][m] *= boost;
-                    wk.s_m[e][m] *= boost;
-                }
-            }
-        }
-    }
-
-    fn hf_assemble(
-        &mut self,
-        wk: &Work,
-        ch: usize,
-    ) {
-        const H_SMOOTH: [f32; 5] = [
-            0.333_333_33,
-            0.301_502_83,
-            0.218_169_5,
-            0.115_163_83,
-            0.031_830_5,
-        ];
-        let h_sl = if self.bs_smoothing_mode { 0 } else { 4 };
-        let kx = self.kx[1];
-        let m_max = self.m[1];
-        let reset = self.reset;
-        let d = &mut self.data[ch];
-        let e_a = d.e_a;
-        let mut indexnoise = d.f_indexnoise;
-        let mut indexsine = d.f_indexsine;
-        let t0 = 2 * d.t_env[0];
-        if reset {
-            for i in 0..h_sl {
-                d.g_temp[i + t0][..m_max].copy_from_slice(&wk.gain[0][..m_max]);
-                d.q_temp[i + t0][..m_max].copy_from_slice(&wk.q_m[0][..m_max]);
-            }
-        } else if h_sl > 0 {
-            let old = 2 * d.t_env_num_env_old;
-            for i in 0..4 {
-                d.g_temp[i + t0] = d.g_temp[i + old];
-                d.q_temp[i + t0] = d.q_temp[i + old];
-            }
-        }
-        for e in 0..d.bs_num_env {
-            for i in 2 * d.t_env[e]..2 * d.t_env[e + 1] {
-                d.g_temp[h_sl + i][..m_max].copy_from_slice(&wk.gain[e][..m_max]);
-                d.q_temp[h_sl + i][..m_max].copy_from_slice(&wk.q_m[e][..m_max]);
-            }
-        }
-        let ypos = d.ypos;
-        for e in 0..d.bs_num_env {
-            let transient = e as i32 == e_a[0] || e as i32 == e_a[1];
-            let s_m = &wk.s_m[e];
-            for i in 2 * d.t_env[e]..2 * d.t_env[e + 1] {
-                let (mut g_sm, mut q_sm) = ([0f32; 48], [0f32; 48]);
-                // Unsmoothed, the filtered gains ARE history rows: borrow them
-                // rather than copy them out (two memcpy calls per slot).
-                let (g_filt, q_filt): (&[f32; 48], &[f32; 48]) = if h_sl > 0 && !transient {
-                    for m in 0..m_max {
-                        for (j, h) in H_SMOOTH.iter().enumerate() {
-                            g_sm[m] += d.g_temp[i + h_sl - j][m] * h;
-                            q_sm[m] += d.q_temp[i + h_sl - j][m] * h;
-                        }
-                    }
-                    (&g_sm, &q_sm)
-                } else {
-                    (&d.g_temp[i + h_sl], &d.q_temp[i])
-                };
-                let y = &mut d.y[ypos][i];
-                for m in 0..m_max {
-                    let xh = wk.x_high[kx + m][i + ENV_ADJ];
-                    y[kx + m] = [xh[0] * g_filt[m], xh[1] * g_filt[m]];
-                }
-                if !transient {
-                    // Sinusoid phase φ_sin[indexsine]; the imaginary part
-                    // alternates sign per band, starting from (-1)^kx.
-                    let alt = 1.0 - 2.0 * (kx & 1) as f32;
-                    let (p0, mut p1): (f32, f32) = match indexsine {
-                        0 => (1.0, 0.0),
-                        1 => (0.0, alt),
-                        2 => (-1.0, 0.0),
-                        _ => (0.0, -alt),
-                    };
-                    let mut noise = indexnoise;
-                    for m in 0..m_max {
-                        noise = (noise + 1) & 0x1ff;
-                        let yy = &mut y[kx + m];
-                        if s_m[m] != 0.0 {
-                            yy[0] += s_m[m] * p0;
-                            yy[1] += s_m[m] * p1;
-                        } else {
-                            yy[0] += q_filt[m] * NOISE_TABLE[2 * noise];
-                            yy[1] += q_filt[m] * NOISE_TABLE[2 * noise + 1];
-                        }
-                        p1 = -p1;
-                    }
-                } else {
-                    // Transient envelope: sinusoids only, on one component.
-                    let idx = indexsine & 1;
-                    let a: f32 = 1.0 - ((indexsine + (kx & 1)) & 2) as f32;
-                    let b = if idx == 1 { -a } else { a };
-                    let mut m = 0;
-                    while m + 1 < m_max {
-                        y[kx + m][idx] += s_m[m] * a;
-                        y[kx + m + 1][idx] += s_m[m + 1] * b;
-                        m += 2;
-                    }
-                    if m_max & 1 == 1 {
-                        y[kx + m][idx] += s_m[m] * a;
-                    }
-                }
-                indexnoise = (indexnoise + m_max) & 0x1ff;
-                indexsine = (indexsine + 1) & 3;
-            }
-        }
-        d.f_indexnoise = indexnoise;
-        d.f_indexsine = indexsine;
-    }
-
-    /// The synthesis input X[38][64]:
-    /// low band from `X_low`,
-    /// high band from the
-    /// adjusted Y of this frame and (for the first slots) the previous one.
-    fn x_gen(
-        &self,
-        wk: &Work,
-        ch: usize,
-        nts: usize,
-        x: &mut [[Cpx; 64]],
-    ) {
-        let d = &self.data[ch];
-        let i_f = 2 * nts;
-        let i_temp = (2 * d.t_env_num_env_old).saturating_sub(i_f);
-        // Zero exactly the entries the copies below leave alone (every element
-        // gets one value, data or zero): above kx0+m0 in the carried-over
-        // slots, above kx1+m1 in this frame's slots, above kx1 in the lookahead.
-        let hi0 = (self.kx[0] + self.m[0]).min(64);
-        let hi1 = (self.kx[1] + self.m[1]).min(64);
-        let i_f_c = i_f.min(38);
-        for (i, row) in x.iter_mut().enumerate().take(38) {
-            let from = if i < i_temp {
-                hi0
-            } else if i < i_f_c {
-                hi1
-            } else {
-                self.kx[1]
-            };
-            row[from..].fill([0.0; 2]);
-        }
-        let (y0, y1) = (&d.y[1 - d.ypos], &d.y[d.ypos]);
-        for k in 0..self.kx[0] {
-            for i in 0..i_temp {
-                x[i][k] = wk.x_low[k][i + ENV_ADJ];
-            }
-        }
-        for k in self.kx[0]..(self.kx[0] + self.m[0]).min(64) {
-            for i in 0..i_temp {
-                x[i][k] = y0[i + i_f][k];
-            }
-        }
-        for k in 0..self.kx[1] {
-            for i in i_temp..38 {
-                x[i][k] = wk.x_low[k][i + ENV_ADJ];
-            }
-        }
-        for k in self.kx[1]..(self.kx[1] + self.m[1]).min(64) {
-            for i in i_temp..i_f {
-                x[i][k] = y1[i][k];
-            }
-        }
-    }
+/// What:
+///     `new_synthesis_inputs` allocates the two 38-slot arrays of 64 complex subbands used as synthesis input,
+///     one per output channel,
+///     zero-filled.
+/// Why:
+///     The same allocation is needed whenever an element processes its first frame;
+///     a named function replaces a capture-free closure in `unwrap_or_else`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function newSynthesisInputs(): Cpx[][][] {
+///   const slots = () => Array.from({ length: 38 }, () => Array.from({ length: 64 }, () => [0, 0] as [number, number]));
+///   return [slots(), slots()];
+/// }
+/// ```
+fn new_synthesis_inputs() -> Box<[Vec<[Cpx; 64]>; 2]> {
+    // What:     The tail expression builds an array of two vectors, each a 38-entry vector of
+    //           64 `[0f32, 0f32]` pairs, and boxes the array.
+    // Why:      The synthesis bank reads 38 slots of 64 complex bands per channel.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [zeroSlots(), zeroSlots()];
+    // ```
+    return Box::new([vec![[[0f32; 2]; 64]; 38], vec![[[0f32; 2]; 64]; 38]]);
 }
 
-/// Apply SBR (and PS) to an element after the core synthesis.
-/// `n` is the
-/// core frame length;
-/// the element's outputs are replaced with the SBR rate
-/// output (2n samples,
-/// or n when downsampled).
+/// What:
+///     `apply` runs one frame of SBR on one AAC element after the core's inverse transform:
+///     it reads the optional SBR payload,
+///     filters the core samples into 32 subbands,
+///     copies and adjusts the high subbands,
+///     applies Parametric Stereo when the stream uses it,
+///     and synthesizes the element's output buffers at the SBR rate.
+///     `n` is the core frame length in samples (1024 for a standard frame),
+///     `ty` is the element type byte (`TYPE_CPE` for a stereo pair),
+///     and `saved` is an optional phase snapshot from the player's seek restoration.
+///     The return value is the new phase snapshot when a validated header was read,
+///     else `None`.
+/// Why:
+///     The decode pipeline calls one entry point per element per frame,
+///     and the whole SBR stage order lives here so a reader can follow the pipeline in one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function apply(dec: Decoder, el: Element, ty: number, n: number, saved?: SbrPhase): SbrPhase | undefined
+/// ```
 pub fn apply(
     dec: &Decoder,
     el: &mut Element,
@@ -2006,105 +595,486 @@ pub fn apply(
     n: usize,
     saved: Option<SbrPhase>,
 ) -> Option<SbrPhase> {
+    // What:     `n / 64` is the number of SBR time slots in the frame:
+    //           each slot spans 64 core samples, so a 1024-sample frame gives 16 slots.
+    //           `usize` is the index type used by every array below.
+    // Why:      The slot count is the length the SBR loops read in `w`, `y` and `x`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const nts = Math.floor(n / 64);
+    // ```
     let nts = n / 64;
+    // What:     `dec.stream_config().sample_rate` reads the AAC core's sample rate
+    //           (for example 22050 for a 44.1 kHz HE-AAC song).
+    // Why:      The QMF analysis samples are at the core rate; the SBR sample rate is twice that.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const coreRate = dec.streamConfig().sampleRate;
+    // ```
     let core_rate = dec.stream_config().sample_rate;
+    // What:     `dec.sbr_ext_rate()` returns the stream's SBR output rate
+    //           (twice the core rate, or equal to it when the stream asks for downsampled SBR).
+    // Why:      Comparing it with the rate the payload stated decides whether the synthesis
+    //           output is half length.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const extRate = dec.sbrExtRate();
+    // ```
     let ext_rate = dec.sbr_ext_rate();
+    // What:     `dec.ps_on()` reports whether the stream's configuration enables Parametric Stereo.
+    // Why:      PS needs the second output channel and the subband copy path below.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const psOn = dec.psOn();
+    // ```
     let ps_on = dec.ps_on();
-    let sbr = el
-        .sbr
-        .get_or_insert_with(|| return Box::new(SbrChannelState::new(ty)));
-    let header = el.sbr_payload.take().is_some_and(|(payload, bits, crc)| {
-        return sbr.decode_extension(&payload, bits, crc, ty, nts, ps_on, 2 * core_rate);
-    });
+    // What:     The first branch allocates the element's boxed SBR state on first use;
+    //           the `let ... else` then borrows it mutably as `sbr` (`&mut Box<SbrChannelState>`).
+    //           `let ... else` is Rust's early-exit binding:
+    //           the `else` block must diverge, here with `unreachable!`.
+    //           `Box` is an owning pointer to a heap value (siblings `Rc` and an inline value);
+    //           the heap keeps the element struct small and the state has one owner, the element.
+    // Why:      A stream without SBR never calls this function, and a stream with SBR allocates
+    //           its state once and reuses it every frame.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!el.sbr) el.sbr = new SbrChannelState(ty);
+    // const sbr = el.sbr;
+    // ```
+    if el.sbr.is_none() {
+        el.sbr = Some(Box::new(SbrChannelState::new(ty)));
+    }
+    let Some(sbr) = el.sbr.as_mut() else {
+        unreachable!("SBR state was just created");
+    };
+    // What:     `el.sbr_payload.take()` takes the optional `(payload, bits, crc)` tuple out of
+    //           the element, leaving `None` for the next frame; `if let Some(...)` destructures it.
+    //           `sbr.decode_extension(...)` reads the payload and answers whether it was a valid header.
+    //           `&payload` and `&[u8]` borrow the bytes without copying.
+    // Why:      The payload is consumed by this frame only;
+    //           whether it carried a valid header controls the seek-phase snapshot below.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let header = false;
+    // if (el.sbrPayload) {
+    //   const { payload, bits, crc } = el.sbrPayload;
+    //   el.sbrPayload = undefined;
+    //   header = sbr.decodeExtension(payload, bits, crc, ty, nts, psOn, 2 * coreRate);
+    // }
+    // ```
+    let mut header = false;
+    if let Some((payload, bits, crc)) = el.sbr_payload.take() {
+        header = sbr.decode_extension(&payload, bits, crc, ty, nts, ps_on, 2 * core_rate);
+    }
+    // What:     `ext_rate < sbr.sample_rate` compares the stream's extension rate with the rate
+    //           the SBR payload itself stated; true means downsampled SBR, whose synthesis output is
+    //           `n` samples instead of `2 * n`.
+    // Why:      A stream may signal a lower output rate than twice the core rate;
+    //           the synthesis call below needs to know the output length.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const downsampled = extRate < sbr.sampleRate;
+    // ```
     let downsampled = ext_rate < sbr.sample_rate;
+    // What:     `nch` is the number of SBR channels: 2 for a Channel Pair Element,
+    //           otherwise 1. `if ty == TYPE_CPE { 2 } else { 1 }` is a ternary expression.
+    // Why:      Every per-channel loop below runs once or twice according to the element type.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const nch = ty === TYPE_CPE ? 2 : 1;
+    // ```
     let nch = if ty == TYPE_CPE { 2 } else { 1 };
+    // What:     `ty != sbr.id_aac` checks whether this frame's element type differs from the
+    //           type the SBR state was built for; `turnoff` resets the state to pure upsampling.
+    // Why:      Reusing one state for a different channel layout would mix two streams' parameters.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (ty !== sbr.idAac) sbr.turnoff();
+    // ```
     if ty != sbr.id_aac {
         sbr.turnoff();
     }
+    // What:     This checks `sbr.start && !sbr.ready_for_dequant`:
+    //           an SBR stream is started but the payload did not provide fresh data to dequantise,
+    //           so `turnoff` falls back to upsampling for this frame.
+    // Why:      A missing SBR payload in the middle of a stream must not leave stale parameters
+    //           playing as if they were current.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (sbr.start && !sbr.readyForDequant) sbr.turnoff();
+    // ```
     if sbr.start && !sbr.ready_for_dequant {
         sbr.turnoff();
     }
+    // What:     `!sbr.kx_and_m_pushed` means the current frame's payload did not push the previous
+    //           crossover band `kx` and high-band width `m` into slot `[0]`;
+    //           the code copies slot `[1]` into `[0]` so both arrays hold the previous frame's values.
+    //           In the other branch it clears the push flag for the next frame.
+    // Why:      The low-band window from the previous frame needs the previous crossover,
+    //           and the two-element arrays hold "previous" in index 0 and "current" in index 1.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!sbr.kxAndMPushed) { sbr.kx[0] = sbr.kx[1]; sbr.m[0] = sbr.m[1]; }
+    // else { sbr.kxAndMPushed = false; }
+    // ```
     if !sbr.kx_and_m_pushed {
         sbr.kx[0] = sbr.kx[1];
         sbr.m[0] = sbr.m[1];
     } else {
         sbr.kx_and_m_pushed = false;
     }
-    // Monochromatic: only restore a validated header that rebuilt the
-    // frequency tables. Keep upstream synthesis for every other packet.
-    let observed = (sbr.start && header).then(|| {
-        if let Some(phase) = saved.filter(|p| return sbr.reset && p.spectrum == sbr.spectrum) {
+    // What:     This comment marks the Monochromatic change:
+    //           the phase snapshot is taken only when an SBR stream has started and this frame
+    //           read a valid header that rebuilt the frequency tables.
+    // Why:      The player repeats seeks by restoring the noise and sinusoid positions only from
+    //           such a validated header; every other packet keeps the ordinary upstream behaviour.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // // Monochromatic: only restore a validated header that rebuilt the frequency tables.
+    // ```
+    // What:     `sbr.start && header` is true when SBR is active and this frame had a valid header;
+    //           the `if`/`else` expression then yields `Some(SbrPhase)` or `None`,
+    //           the two variants of `Option`.
+    //           The snapshot holds the spectrum and both channels' positions.
+    // Why:      The caller (`decode/mod.rs`) records this snapshot so a later replayed header can
+    //           restart the noise and sinusoid sequences at the same index as uninterrupted playback.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const observed = sbr.start && header
+    //   ? { spectrum: sbr.spectrum, positions: sbr.data.map(c => [c.fIndexNoise, c.fIndexSine] as [number, number]) }
+    //   : undefined;
+    // ```
+    let observed = if sbr.start && header {
+        // What:     `if let Some(phase) = saved` runs only when a snapshot was passed in;
+        //           the inner `if` requires `sbr.reset` and an equal spectrum.
+        //           When both hold, each channel's noise and sinusoid indices are restored from it.
+        // Why:      A new decoder starts those sequences at zero,
+        //           so restoring them from a repeated, matching header makes a seek sound the same.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (saved && sbr.reset && saved.spectrum === sbr.spectrum) {
+        //   for (let c = 0; c < 2; c++) {
+        //     sbr.data[c].fIndexNoise = saved.positions[c][0];
+        //     sbr.data[c].fIndexSine = saved.positions[c][1];
+        //   }
+        // }
+        // ```
+        if let Some(phase) = saved
+            && sbr.reset
+            && phase.spectrum == sbr.spectrum
+        {
             for (channel, (noise, sine)) in sbr.data.iter_mut().zip(phase.positions) {
                 channel.f_indexnoise = noise;
                 channel.f_indexsine = sine;
             }
         }
-        return SbrPhase {
+        // What:     This builds the `SbrPhase` value with the current spectrum and each channel's
+        //           `(f_indexnoise, f_indexsine)` pair. `each_ref()` borrows both channels;
+        //           `.map(phase_positions)` calls the named helper on each.
+        //           The whole expression is wrapped in `Some(...)` to answer "a snapshot exists".
+        // Why:      The snapshot must describe the state after restoration,
+        //           so the player can store the sequence positions to repeat them on another seek.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return {
+        //   spectrum: sbr.spectrum,
+        //   positions: [0, 1].map(i => phasePositions(sbr.data[i])),
+        // };
+        // ```
+        Some(SbrPhase {
             spectrum: sbr.spectrum,
-            positions: sbr
-                .data
-                .each_ref()
-                .map(|channel| return (channel.f_indexnoise, channel.f_indexsine)),
-        };
-    });
+            positions: sbr.data.each_ref().map(phase_positions),
+        })
+    } else {
+        // What:     `None` is the absent variant of `Option<SbrPhase>`.
+        // Why:      No validated header means no snapshot to report to the caller.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // undefined;
+        // ```
+        None
+    };
+    // What:     When SBR is started, `dequant` turns the coded envelope and noise indices into
+    //           linear gains for this frame, then `ready_for_dequant` is cleared so one payload
+    //           is dequantised only once.
+    // Why:      Every later stage reads the linear gain arrays,
+    //           and dequantising twice would waste work and could use stale indices.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (sbr.start) { sbr.dequant(ty); sbr.readyForDequant = false; }
+    // ```
     if sbr.start {
         sbr.dequant(ty);
         sbr.ready_for_dequant = false;
     }
-    let mut wk = sbr
-        .wk
-        .take()
-        .unwrap_or_else(|| return Box::new(Work::new()));
-    let mut xs = sbr
-        .xs
-        .take()
-        .unwrap_or_else(|| return Box::new([vec![[[0f32; 2]; 64]; 38], vec![[[0f32; 2]; 64]; 38]]));
+    // What:     `sbr.wk.take()` moves the optional boxed `Work` out of the state (leaving `None`),
+    //           and `unwrap_or_else` calls the named `new_work` only when the slot was empty.
+    //           `Box::new` inside `new_work` puts the large scratch struct on the heap.
+    // Why:      `apply` borrows the state and the scratch separately,
+    //           so the scratch is taken out for the loop and stored back at the end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let wk = sbr.wk ??= newWork(); sbr.wk = undefined;
+    // ```
+    let mut wk = sbr.wk.take().unwrap_or_else(new_work);
+    // What:     The same take-and-default for the synthesis input `xs`, using the named
+    //           `new_synthesis_inputs`: an array of two 38-slot arrays of 64 complex subbands.
+    // Why:      The synthesis input is written every frame but allocated once per element.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let xs = sbr.xs ??= newSynthesisInputs(); sbr.xs = undefined;
+    // ```
+    let mut xs = sbr.xs.take().unwrap_or_else(new_synthesis_inputs);
+    // What:     `for ch in 0..nch` loops over the element's one or two channels.
+    // Why:      Each channel has its own QMF history, payload fields and output buffer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (let ch = 0; ch < nch; ch++) {
+    // ```
     for ch in 0..nch {
+        // What:     `yp` is the current synthesis slot index of this channel, either 0 or 1;
+        //           the two-slot `y` buffer alternates which entry is the current frame.
+        // Why:      `qmf_analysis` writes this frame's slots into `w[yp]`
+        //           while the previous frame's slots stay in `w[1 - yp]`.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const yp = sbr.data[ch].ypos;
+        // ```
         let yp = sbr.data[ch].ypos;
+        // What:     A block scope borrows channel `ch` mutably as `d` for one call:
+        //           `qmf_analysis` reads the core output slice `&el.ch[ch].output[..n]` (first `n` samples),
+        //           and writes the analysis history `ana_buf` and the 32-band subbands `d.w[yp]`.
+        //           `&mut` is an exclusive borrow, `&` a shared one.
+        // Why:      The analysis bank needs to append this frame's samples to the channel history
+        //           and produce the subbands SBR will edit.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // {
+        //   const d = sbr.data[ch];
+        //   qmfAnalysis(el.ch[ch].output.slice(0, n), d.anaBuf, d.w[yp], nts);
+        // }
+        // ```
         {
             let d = &mut sbr.data[ch];
-            let _prof = crate::prof::scope(crate::prof::Stage::DecSbrAnalysis);
             qmf_analysis(&el.ch[ch].output[..n], &mut d.ana_buf, &mut d.w[yp], nts);
         }
-        let prof_hf = crate::prof::scope(crate::prof::Stage::DecSbrHf);
+        // What:     `lf_gen` builds `wk.x_low` from this frame's slots plus 8 slots of the previous
+        //           frame; then `ypos ^= 1` flips the channel's current slot between 0 and 1.
+        // Why:      The high band copies low bands from the previous slots too;
+        //           flipping the slot index makes the frame just analysed the previous one next time.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // sbr.lfGen(wk, ch, yp, nts);
+        // sbr.data[ch].ypos ^= 1;
+        // ```
         sbr.lf_gen(&mut wk, ch, yp, nts);
         sbr.data[ch].ypos ^= 1;
+        // What:     `if sbr.start` enters the high-band stages only while SBR is switched on;
+        //           otherwise the frame is pure upsampling and the low bands pass through.
+        // Why:      A stream can turn SBR off mid-stream, and its missing high bands then stay zero.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (sbr.start) {
+        // ```
         if sbr.start {
+            // What:     `hf_inverse_filter` computes the two-tap prediction coefficients `alpha0`
+            //           and `alpha1` for every low band below the crossover `sbr.k[0]`.
+            //           Its second argument is `band_count`, the number of low bands.
+            // Why:      `hf_gen` uses these coefficients to flatten each copied band's spectrum.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // hfInverseFilter(wk.xLow, sbr.k[0], wk.alpha0, wk.alpha1);
+            // ```
             hf_inverse_filter(&wk.x_low, sbr.k[0], &mut wk.alpha0, &mut wk.alpha1);
+            // What:     `chirp` smooths the inverse-filter bandwidth array `bw_array` for channel `ch`,
+            //           damping sudden changes in how strongly each band is filtered.
+            // Why:      Bandwidth values come from 2-bit codes that can jump;
+            //           smoothing keeps the high band from flickering between frames.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // sbr.chirp(ch);
+            // ```
             sbr.chirp(ch);
+            // What:     This condition runs the high-band stages only when the channel has envelopes
+            //           (`bs_num_env > 0`) and `hf_gen` succeeds (returns false for invalid patches).
+            // Why:      Without time borders there is nothing to fill;
+            //           an invalid patch layout must leave the band zero rather than read out of range.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (sbr.data[ch].bsNumEnv > 0 && sbr.hfGen(wk, ch)) {
+            // ```
             if sbr.data[ch].bs_num_env > 0 && sbr.hf_gen(&mut wk, ch) {
+                // What:     `mapping` spreads the coded envelope, noise and sinusoid parameters from
+                //           their bands onto every QMF band; on failure it returns false and SBR turns off.
+                // Why:      The gain stage indexes by QMF band `m`, while the payload used its own band
+                //           numbers, and this maps one onto the other.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (sbr.mapping(wk, ch)) {
+                // ```
                 if sbr.mapping(&mut wk, ch) {
+                    // What:     The three calls in order:
+                    //           `env_estimate` measures the current high-band energy `e_curr`,
+                    //           `gain_calc` turns target and current energy into gains and noise scales,
+                    //           and `hf_assemble` writes the scaled high band and adds noise and sinusoids.
+                    // Why:      This is the adjustment chain described in the module overview,
+                    //           and each step reads what the previous one wrote into `wk`.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // sbr.envEstimate(wk, ch);
+                    // sbr.gainCalc(wk, ch);
+                    // sbr.hfAssemble(wk, ch);
+                    // ```
                     sbr.env_estimate(&mut wk, ch);
                     sbr.gain_calc(&mut wk, ch);
                     sbr.hf_assemble(&wk, ch);
                 } else {
+                    // What:     `turnoff` puts the whole element into pure upsampling mode.
+                    // Why:      Invalid band parameters turn SBR off for this and following frames.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // } else { sbr.turnoff(); }
+                    // ```
                     sbr.turnoff();
                 }
             }
         }
+        // What:     `x_gen` fills `xs[ch]`, the 38-slot synthesis input array,
+        //           from the low-band window and the adjusted high band of this and the previous frame.
+        // Why:      The QMF synthesis bank below reads this array and nothing else.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // sbr.xGen(wk, ch, nts, xs[ch]);
+        // ```
         sbr.x_gen(&wk, ch, nts, &mut xs[ch]);
-        drop(prof_hf);
     }
+    // What:     `sbr.wk = Some(wk)` puts the boxed scratch back into the element state;
+    //           the `Box` is moved, not copied.
+    // Why:      The next frame takes it out again, so the allocation survives across frames.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // sbr.wk = wk;
+    // ```
     sbr.wk = Some(wk);
+    // What:     `out_ch` starts as the element's channel count `nch`
+    //           and becomes 2 when Parametric Stereo is on, because PS turns a mono channel into two.
+    // Why:      The synthesis loop below produces output for `out_ch` channels.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let outCh = nch;
+    // ```
     let mut out_ch = nch;
+    // What:     `if ps_on` runs the Parametric Stereo block when the stream requests it.
+    // Why:      PS works on the stereo pair of subband arrays `x0` and `x1` before synthesis.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (psOn) {
+    // ```
     if ps_on {
-        // PS writes every band of every synthesized slot of the right channel
-        // without reading it, so it needs the left channel copied only when PS
-        // has not started.
+        // What:     The comment explains the asymmetry:
+        //           PS writes every band of every synthesized slot of the right channel without
+        //           reading it, so copying left into right is needed only before PS has started.
+        // Why:      Avoiding the copy once PS runs saves a per-frame memory pass;
+        //           before PS starts, the right channel must still sound as the left.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // // PS writes every band of every synthesized slot of the right channel ...
+        // ```
+        // What:     `top` is the highest band that PS must process: the crossover `kx[1]`
+        //           plus the high-band width `m[1]`, both current-frame values.
+        //           `[x0, x1]` destructures the two elements of `xs` as mutable references
+        //           (`&mut *xs` re-borrows the boxed array).
+        // Why:      PS mixes only the low bands up to the crossover, plus whatever high bands exist;
+        //           passing `top` tells it where the active bands end.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const top = sbr.kx[1] + sbr.m[1];
+        // const [x0, x1] = xs;
+        // ```
         let top = sbr.kx[1] + sbr.m[1];
         let [x0, x1] = &mut *xs;
-        match sbr.ps.as_mut().filter(|p| return p.started()) {
-            Some(ps) => {
-                let _prof = crate::prof::scope(crate::prof::Stage::DecPs);
-                ps.apply(x0, x1, top);
-            }
-            None => x1.copy_from_slice(x0),
+        // What:     `sbr.ps.as_mut()` borrows the optional PS state mutably as `Option<&mut Box<PsState>>`;
+        //           `match` then chooses between the started PS state and every other case.
+        //           `Some(ps) if ps.started()` calls `ps.apply(x0, x1, top)`;
+        //           `Some(_) | None` copies the left subbands into the right with `copy_from_slice`.
+        // Why:      PS can be configured but not yet started by a payload,
+        //           and a mono core in that state plays as dual mono until PS starts.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const ps = sbr.ps;
+        // if (ps && ps.started()) ps.apply(x0, x1, top); else x1.set(x0);
+        // ```
+        match sbr.ps.as_mut() {
+            Some(ps) if ps.started() => ps.apply(x0, x1, top),
+            Some(_) | None => x1.copy_from_slice(x0),
         }
+        // What:     `out_ch = 2` tells the synthesis loop to produce two channels.
+        // Why:      A mono HE-AAC v2 element with PS writes stereo output.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // outCh = 2;
+        // ```
         out_ch = 2;
     }
+    // What:     `outn = if downsampled { n } else { 2 * n }` is the number of output samples
+    //           per channel: the core length `n` for downsampled SBR, else twice it.
+    // Why:      The synthesis call writes exactly this many samples back into the element buffer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const outn = downsampled ? n : 2 * n;
+    // ```
     let outn = if downsampled { n } else { 2 * n };
+    // What:     `xs.iter().enumerate().take(out_ch)` walks the synthesis input arrays of the output
+    //           channels with their index `ch`; `x` is one channel's 38 slots of 64 subbands.
+    //           `&mut el.ch[ch].output[..outn]` borrows the first `outn` samples of the output buffer.
+    // Why:      Each channel's QMF synthesis filters read its own subbands and history.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (let ch = 0; ch < outCh; ch++) {
+    //   qmfSynthesis(el.ch[ch].output.subarray(0, outn), xs[ch], sbr.data[ch].synV, nts, downsampled);
+    // }
+    // ```
     for (ch, x) in xs.iter().enumerate().take(out_ch) {
-        let _prof = crate::prof::scope(crate::prof::Stage::DecSbrSynthesis);
         qmf_synthesis(
             &mut el.ch[ch].output[..outn],
             x,
@@ -2113,64 +1083,37 @@ pub fn apply(
             downsampled,
         );
     }
+    // What:     `sbr.xs = Some(xs)` stores the synthesis input arrays back into the element state.
+    // Why:      They are reused by the next frame instead of allocating new vectors each time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // sbr.xs = xs;
+    // ```
     sbr.xs = Some(xs);
+    // What:     The tail expression returns `observed`, the `Option<SbrPhase>` snapshot computed
+    //           earlier; no `;` means this is the function's return value.
+    // Why:      The decoder records it for seek restoration and gets `None` for packets that did not
+    //           carry a validated header.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return observed;
+    // ```
     return observed;
 }
 
+/// What:
+///     `tests` is the sidecar test module `dec_tests.rs` beside this file,
+///     holding the AVX-oracle test and the Huffman prefix-completeness test.
+/// Why:
+///     The tests stay out of this file so the pipeline reads without test code,
+///     and the repository requires tests in sidecar files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './dec_tests.ts'; // only in the test runner
+/// ```
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// The eight-band AVX window sums equal each band's scalar sums bit for
-    /// bit,
-    /// on rows mixing magnitudes over a wide exponent range.
-    #[cfg(all(feature = "simd", target_arch = "x86_64"))]
-    #[test]
-    fn hf_sums_avx_matches_scalar() {
-        if !std::is_x86_feature_detected!("avx") {
-            return;
-        }
-        let mut seed = 0x6a09_e667u32;
-        let mut rnd = || {
-            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            let e = (seed >> 24) as i32 - 128;
-            return (seed as i32 as f32) * 2f32.powi(e / 10 - 31);
-        };
-        for _ in 0..200 {
-            let rows: Vec<[Cpx; 40]> = (0..8)
-                .map(|_| return std::array::from_fn(|_| return [rnd(), rnd()]))
-                .collect();
-            let mut got = [[0f32; 5]; 8];
-            // SAFETY: AVX checked above; eight rows and eight outputs.
-            unsafe { hf_sums_avx(&rows, &mut got) };
-            for (r, g) in rows.iter().zip(&got) {
-                let want = hf_sums_scalar(r);
-                assert_eq!(g.map(f32::to_bits), want.map(f32::to_bits));
-            }
-        }
-    }
-
-    #[test]
-    fn sbr_books_are_prefix_complete() {
-        let b = books();
-        for book in [
-            &b.env_1_5_t,
-            &b.env_1_5_f,
-            &b.bal_1_5_t,
-            &b.bal_1_5_f,
-            &b.env_3_0_t,
-            &b.env_3_0_f,
-            &b.bal_3_0_t,
-            &b.bal_3_0_f,
-            &b.noise_t,
-            &b.noise_bal_t,
-        ] {
-            let kraft: f64 = book
-                .entries
-                .iter()
-                .map(|e| return 0.5f64.powi(i32::from(e.1)))
-                .sum();
-            assert!((kraft - 1.0).abs() < 1e-9, "kraft {kraft}");
-        }
-    }
-}
+#[path = "dec_tests.rs"]
+mod tests;

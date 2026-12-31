@@ -148,6 +148,7 @@ function lineOf(finding: Finding,): string {
   if (finding.problem === 'unclear') return `unclear ${finding.folder}`;
   if (finding.problem === 'no-format-check') return `no-format-check ${finding.folder}`;
   if (finding.problem === 'no-run-rust-tests') return `no-run-rust-tests ${finding.folder}`;
+  if (finding.problem === 'rust-tests-for-release') return `rust-tests-for-release ${finding.folder} ${finding.place}`;
   if (finding.problem === 'covering-without-speed-test')
     return `covering-without-speed-test ${finding.folder} ${finding.covering}`;
   if (finding.problem === 'speed-test-stale')
@@ -817,6 +818,123 @@ await describe({
 
     //endregion Format checks of crates
 
+    //region Rust tests compiled for release
+
+    describe({
+      name: 'Rust tests compiled for release',
+      children: [
+        ...[
+          {
+            name: 'is refused in a task that runs the tests',
+            target: { name: 'test', runnable: 'cargo', args: ['nextest', 'run', '--release',], },
+            refused: true,
+          },
+          {
+            name: 'is refused in a task that packs the tests for another machine',
+            target: { name: 'test.archive', runnable: 'cargo', args: ['nextest', 'archive', '--release',], },
+            refused: true,
+          },
+          {
+            name: 'passes with the quick profile',
+            target: { name: 'test', runnable: 'cargo', args: ['nextest', 'run',], },
+            refused: false,
+          },
+          {
+            name: 'passes in a task that only builds the program',
+            target: { name: 'build', runnable: 'cargo', args: ['build', '--release',], },
+            refused: false,
+          },
+          {
+            name: 'passes in a task whose name says that it measures speed',
+            target: { name: 'test.link-timing', runnable: 'cargo', args: ['nextest', 'run', '--release',], },
+            refused: false,
+          },
+          {
+            name: 'is refused when a speed word is only a part of another word',
+            target: { name: 'test.speedometer', runnable: 'cargo', args: ['nextest', 'run', '--release',], },
+            refused: true,
+          },
+        ].map(function releaseCase({ name, target, refused, },) {
+          return it({
+            name,
+            fn: async () => {
+              const { findings, } = await checkPackageTestKinds({
+                tree: plantedTreeOf({ files: inPackage({ BUILD: buildFileOf([target,],), },), },),
+              },);
+              expect(findings.map(lineOf,)
+                .filter(function isAboutRelease(line,): boolean {
+                  return line.startsWith('rust-tests-for-release',);
+                },),).toEqual(refused ? [`rust-tests-for-release ${FOLDER} ${target.name}`,] : [],);
+            },
+          },);
+        },),
+        it({
+          name: 'is refused in a program the package starts, and not in its test',
+          fn: async () => {
+            const program = "spawnSync('cargo', ['nextest', 'run', '--release'])\n";
+            const { findings, } = await checkPackageTestKinds({
+              tree: plantedTreeOf({
+                files: inPackage({
+                  'bin/test-suite.ts': program,
+                  'bin/test-suite.unit.test.ts': program,
+                  'bin/measure-speed.ts': program,
+                },),
+              },),
+            },);
+            expect(findings.map(lineOf,)
+              .filter(function isAboutRelease(line,): boolean {
+                return line.startsWith('rust-tests-for-release',);
+              },),).toEqual([`rust-tests-for-release ${FOLDER} bin/test-suite.ts`,],);
+          },
+        },),
+        it({
+          name: 'is excused for the one task an entry names, which is refused once the task is quick',
+          fn: async () => {
+            const list = excusing({ [FOLDER]: { 'rust-tests-for-release': { 'test.window': 'starts the release build', }, }, },);
+            const release = ['nextest', 'run', '--release',];
+            async function linesFor(windowArguments: readonly string[],): Promise<readonly string[]> {
+              const { findings, } = await checkPackageTestKinds({
+                tree: plantedTreeOf({
+                  files: {
+                    ...inPackage({
+                      BUILD: buildFileOf([
+                        { name: 'test.window', runnable: 'cargo', args: windowArguments, },
+                        { name: 'test', runnable: 'cargo', args: release, },
+                      ],),
+                    },),
+                    ...list,
+                  },
+                },),
+              },);
+              return findings.map(lineOf,)
+                .filter(function isAboutRelease(line,): boolean {
+                  return line.includes('rust-tests-for-release',);
+                },);
+            }
+            expect(await linesFor(release,),).toEqual([`rust-tests-for-release ${FOLDER} test`,],);
+            expect(await linesFor(['nextest', 'run',],),).toEqual([
+              `rust-tests-for-release ${FOLDER} test`,
+              `stale ${FOLDER} rust-tests-for-release test.window`,
+            ],);
+          },
+        },),
+        it({
+          name: 'is told what to remove, how to make slow tests quicker and what to write in the list',
+          fn: async () => {
+            const message = messageOf({ problem: 'rust-tests-for-release', folder: FOLDER, place: 'test', },);
+            for (const part of [
+              'Remove --release there',
+              '[profile.test]',
+              'timing',
+              `"${FOLDER}": { "rust-tests-for-release": { "test": "<why>" } }`,
+            ]) expect(message,).toContain(part,);
+          },
+        },),
+      ],
+    },),
+
+    //endregion Rust tests compiled for release
+
     //region Rust tests no push check runs
 
     describe({
@@ -1225,6 +1343,45 @@ await describe({
                 },
               },),
             }, { coverSpeed: false, },),).toEqual([],);
+          },
+        },),
+        it({
+          name: 'passes with an entry that names the benchmark sidecar of the crate itself',
+          fn: async () => {
+            const cargoTasks = buildFileOf([
+              { name: 'test', runnable: 'cargo', args: ['nextest', 'run',], },
+              FORMAT_CHECK,
+            ],);
+            const covered = (benchTest: string,) => ({
+              ...inPackage({
+                'Cargo.toml': '[package]\nname = "a"\n',
+                BUILD: cargoTasks,
+                'src/lib.rs': '',
+                'tests/one.rs': '#[test]\nfn one() { assert_eq!(1, 1); }\n',
+              },),
+              ...inPackage({
+                'Cargo.toml': '[package]\nname = "a-bench"\n',
+                BUILD: cargoTasks,
+                'src/lib.rs': '',
+                'tests/turns.rs': benchTest,
+              }, `${FOLDER}.bench`,),
+              'speed_test_entries.json': JSON.stringify({
+                [FOLDER]: {
+                  'covered-by': { package: `${FOLDER}.bench`, reason: 'its speed tests stand there', },
+                },
+              },),
+            });
+            expect(await refusedIn(
+              covered('#[test]\nfn turns() { let _ = monochromatic_speed_comparison_in_turns::compare_two_programs(); }\n',),
+              { coverSpeed: false, },
+            ),).toEqual([],);
+            expect(await refusedIn(
+              covered('#[test]\nfn turns() { assert_eq!(1, 1); }\n',),
+              { coverSpeed: false, },
+            ),).toEqual([
+              `covering-without-speed-test ${FOLDER} ${FOLDER}.bench`,
+              `missing ${FOLDER} speed-test`,
+            ],);
           },
         },),
         it({

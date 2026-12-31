@@ -4095,6 +4095,17 @@ with the same force:
   and it is not the main checkout.
   A worktree that another repository registered is Git's:
   it answers that the name is not a working tree.
+  One folder without a registration is served too:
+  one whose `.git` file names an entry directly below this repository's `worktrees` directory that does not exist,
+  as a killed `git worktree add` can leave it
+  (`src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/worktree_removal_of_a_folder_whose_registration_is_gone.rs`).
+  With `--force`,
+  the command the notice about an interrupted add prints,
+  the folder is renamed aside and the commit service deletes it.
+  Without a force the command refuses with exit status 1,
+  changes nothing,
+  and names the forced command,
+  because the folder may hold somebody's files.
 - Git resolves the operand first by the last path components of every registered worktree path,
   and by the real path only
   when that gives no unique match (`find_worktree` in Git's `worktree.c`).
@@ -28744,7 +28755,17 @@ For injected commit-only semantics:
     and a path whose `text` or `eol` attribute lets Git change its line endings while its bytes hold a carriage return,
     are asked of Git in one `git check-attr -z --stdin` start over the whole selection
     and staged by the start below,
-    so the filter runs and the stored bytes are Git's
+    so the filter runs and the stored bytes are Git's.
+    When the commit names a `.gitattributes` file above a named path,
+    or one in the worktree above a named path differs from its base index entry,
+    the named paths whose new rules rewrite them are staged with `git add --renormalize`,
+    so a stat match does not leave the old rules' bytes stored.
+    Only those named files are re-read;
+    tracked files the commit did not name whose rules differ between the base tree and today are counted from their
+    `git check-attr` answers,
+    and one line prints their number,
+    the first few names,
+    and `git add --renormalize -- <paths>`.
     (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
     "The 10,000-file commit is built inside the cost rule").
     A selected element that names one file of the worktree is an exact path:

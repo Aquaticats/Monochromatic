@@ -147,6 +147,18 @@ const LISTED: &[ListedSite] = &[
         how_many: 2,
         why: "both sentences are about the machine-wide lock's own absence, reachable only from a repository scope\n              (`Scope::other_scope_lock` is `None` for the machine), so the machine's install with `--global` is that scope's own",
     },
+    ListedSite {
+        file: "toolchain/worktrees.rs",
+        command: "chromapm forget {folder}",
+        how_many: 1,
+        why: "a recorded folder whose parent is missing is the account's own entry, so the command that drops it\n              takes no scope word and works from any folder",
+    },
+    ListedSite {
+        file: "toolchain/worktrees.rs",
+        command: "chromapm install",
+        how_many: 1,
+        why: "an unreadable folder record entry is rewritten by an install in the folder whose record it is,\n              which is where the person runs the unqualified command",
+    },
     // What: the two commands the round that built the cleanup pass's units prints, and the reason each spelling is
     //  the right one for the run that prints it.
     // Why: each is a note about this tool's own command, and each is printed where that spelling works:

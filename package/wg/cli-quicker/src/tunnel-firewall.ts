@@ -1,6 +1,3 @@
-import { writeFile, } from 'node:fs/promises';
-import { join, } from 'node:path';
-
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import type { WireguardConfig, } from './config.ts';
@@ -8,7 +5,6 @@ import {
   run,
   runAllowingFailure,
 } from './runner.ts';
-import { makeTempDir, } from './tempdir.ts';
 import { isV6, } from './tunnel-util.ts';
 
 /**
@@ -68,7 +64,7 @@ export async function addKillSwitch(
    */
   const nftable = killSwitchTable({ interfaceName: iface, },);
   /**
-   nft statements built up and applied atomically via `nft -f`.
+   nft statements built up and applied atomically in one `nft` call.
    */
   const statements: string[] = [`add table inet ${nftable}`,];
   for (const proto of [
@@ -102,28 +98,10 @@ export async function addKillSwitch(
     `add chain inet ${nftable} premangle { type filter hook prerouting priority -150; }`,
     `add rule inet ${nftable} premangle meta l4proto udp meta mark set ct mark`,
   );
-  /**
-   Temp file holding the nft script; `nft -f` reads a seekable file as
-   `/dev/stdin`, which a pipe from a spawned child is not.
-   */
-  await using dir = await makeTempDir();
-  /**
-   Path of the nft script file.
-   */
-  const scriptPath = join(
-    dir.path,
-    'kill-switch.nft',
-  );
-  await writeFile(
-    scriptPath,
-    `${statements.join('\n',)}\n`,
-  );
   await run({
     command: 'nft',
-    args: [
-      '-f',
-      scriptPath,
-    ],
+    // An argument, because an AppArmor profile of nft may refuse a file, and nft 1.0.9 refuses standard input.
+    args: [`${statements.join('\n',)}\n`,],
   },);
 }
 

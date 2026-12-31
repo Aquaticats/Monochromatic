@@ -1,11 +1,7 @@
-import { writeFile, } from 'node:fs/promises';
-import { join, } from 'node:path';
-
 import {
   run,
   runAllowingFailure,
 } from './runner.ts';
-import { makeTempDir, } from './tempdir.ts';
 import {
   isV6,
   protoFlag,
@@ -203,29 +199,15 @@ export async function addRoutes(
     }
     if (commands.length === 0)
       continue;
-    /**
-     Temp file holding the batch commands; `ip -batch` reads a seekable file
-     as `/dev/stdin`, which a pipe from a spawned child is not.
-     */
-    await using dir = await makeTempDir();
-    /**
-     Path of the batch file.
-     */
-    const batchPath = join(
-      dir.path,
-      'routes.batch',
-    );
-    await writeFile(
-      batchPath,
-      `${commands.join('\n',)}\n`,
-    );
     await run({
       command: 'ip',
+      // Standard input, because an AppArmor profile of ip may refuse to read a file.
       args: [
         proto,
         '-batch',
-        batchPath,
+        '-',
       ],
+      input: `${commands.join('\n',)}\n`,
     },);
   }
   /* oxlint-enable eslint/no-await-in-loop */

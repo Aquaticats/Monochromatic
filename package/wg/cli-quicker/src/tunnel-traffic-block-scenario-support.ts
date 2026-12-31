@@ -9,19 +9,10 @@
  */
 
 import {
-  mkdtemp,
-  rm,
-} from 'node:fs/promises';
-import { join, } from 'node:path';
-
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-
-import {
   run,
   runAllowingFailure,
 } from '../dist/final/node/runner.mjs';
 import { trafficBlockTable, } from '../dist/final/node/tunnel-traffic-block.mjs';
-import type { TempDir, } from './tempdir.ts';
 
 /**
  Rule kinds the scenarios tell apart:
@@ -116,40 +107,6 @@ function isListing(value: unknown,): value is Listing {
   return ((typeof value) === 'object') && (value !== null)
     && ('nftables' in value)
     && Array.isArray(value.nftables,);
-}
-
-/**
- Makes a scratch directory in the test scratch root,
- removed when the scope exits,
- because the real one may belong to another user inside the namespace.
-
- @returns A disposable directory.
-
- @example
- ```ts
- await using dir = await scratchDirectory();
- ```
- */
-export async function scratchDirectory(): Promise<TempDir> {
-  /**
-   Path of the new directory.
-   */
-  const path = await mkdtemp(join(
-    scratchRoot(),
-    'wg-quicker-scenario-',
-  ),);
-  return {
-    path,
-    [Symbol.asyncDispose]: async function removeScratchDirectory(): Promise<void> {
-      await rm(
-        path,
-        {
-          recursive: true,
-          force: true,
-        },
-      );
-    },
-  };
 }
 
 /**
