@@ -4,7 +4,8 @@
 //! Two small concerns share one identifier (`APP_ID`),
 //!  so they live together:
 //!
-//! - `slint::set_xdg_app_id` stamps the Wayland app id before the first window is shown.
+//! - The Wayland app id is stamped with `slint::set_xdg_app_id` in `src/main_startup_backend.rs`
+//!    before the first window is shown;
 //!    KDE matches a running window to a `.desktop` file by that id,
 //!    which is how the progress badge finds the window.
 //! - `Launcher` emits the `com.canonical.Unity.LauncherEntry` `Update` signal on the session bus,

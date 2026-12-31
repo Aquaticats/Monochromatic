@@ -328,7 +328,7 @@ pub(super) fn install_explicit_backend() -> Result<InitialWindowHandle> {
     //           so the server would never bind AND `SLINT_BACKEND=headless` would be
     //           ignored (a real window would open). When the port is set we therefore
     //           let Slint pick the backend, honoring SLINT_BACKEND; the Wayland app-id
-    //           hook is the only thing dropped, and only for that test-only run.
+    //           call is the only thing dropped, and only for that test-only run.
     if std::env::var_os("SLINT_MCP_PORT").is_none() {
         // What:     `let mut builder = Backend::builder().with_custom_application_handler(...)`.
         //           `Backend::builder()` starts a backend builder; `.with_custom_application_handler`
