@@ -433,3 +433,18 @@ pub(super) fn decode(
     // Return the accumulated samples; for first-sound this is only reached if the track produced no sound.
     return output;
 }
+
+/// What:
+///     `#[cfg(test)] #[path = "previous_player_tests.rs"] mod tests;`
+///     declares the sidecar module holding the HE-AAC trim conversion test.
+/// Why:
+///     The package keeps tests in sidecars,
+///     and this test can still call the private `decode` control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import "./previous_player_tests.ts"; // tests only
+/// ```
+#[cfg(test)]
+#[path = "previous_player_tests.rs"]
+mod tests;
