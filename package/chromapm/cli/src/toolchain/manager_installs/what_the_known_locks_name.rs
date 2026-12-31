@@ -135,6 +135,8 @@ pub struct NamedInstalls {
     /// Every known lock this run could not read,
     /// with the words about it.
     pub unreadable: Vec<UnreadableLock>,
+    /// The manager install ids the first-run hold keeps.
+    pub held_manager_installs: std::collections::BTreeSet<String>,
 }
 
 /// The methods of `NamedInstalls`.
@@ -146,6 +148,11 @@ impl NamedInstalls {
         entry: &super::the_record::Entry,
         own: bool,
     ) -> Option<String> {
+        if self.held_manager_installs.contains(&entry.id) {
+            return Some(super::super::installed_folders::first_run_hold_line(
+                &entry.id,
+            ));
+        }
         if let Some(lock) = self.naming(entry) {
             return Some(the_lock_names_it_sentence(entry, lock));
         }
@@ -288,6 +295,7 @@ pub fn named_installs(
 ) -> Result<NamedInstalls, ToolchainError> {
     let mut named: NamedInstalls = NamedInstalls {
         unreadable: locks.unreadable.clone(),
+        held_manager_installs: locks.held_manager_installs.clone(),
         rustup_host: rustup_host.map(str::to_string),
         ..NamedInstalls::default()
     };

@@ -4791,3 +4791,52 @@ fn a_lock_reclaiming_a_package_during_the_listing_keeps_the_install_and_record()
 fn a_lock_damaged_during_the_listing_keeps_the_install_and_record() {
     check_the_lock_change_during_a_listing("{".to_string());
 }
+
+#[test]
+fn a_recorded_folder_whose_lock_is_away_keeps_the_install_its_entry_names() {
+    let rig = Rig::new();
+    let entry = an_entry(
+        &rig,
+        "npm:gone",
+        Route::Pnpm,
+        Manager::Pnpm,
+        "gone",
+        "1.0.0",
+        &["gone"],
+    );
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    rig.install_binary("pnpm", "pnpm");
+    rig.runner
+        .answer("pnpm list --global", &a_pnpm_listing("gone", "1.0.0"), 0);
+    rig.runner.answer_after(
+        "pnpm remove",
+        "pnpm list --global",
+        "[{\"dependencies\": {}}]",
+        0,
+    );
+    let other = rig._directory.path().join("a-folder-whose-lock-is-away");
+    fs::create_dir_all(&other).expect("make the other folder");
+    let lock = a_lock_naming_a_pnpm_package("gone");
+    fs::write(other.join("chromapm.lock.json"), &lock).expect("write the other lock");
+    super::installed_folders::record_folder(&rig.scope.state_dir, &other, Some(&lock))
+        .expect("record the other folder");
+    fs::remove_file(other.join("chromapm.lock.json")).expect("the lock is away");
+    let host = Host::current();
+    let retirement = retire_with(
+        &without_a_lock(&rig, &host),
+        false,
+        Some(an_install_run_nobody_failed()),
+        &[],
+    )
+    .expect("a line, not a failure");
+    assert!(retirement.removed.is_empty(), "{retirement:?}");
+    assert!(
+        retirement.left.iter().any(|line| {
+            return line.contains(&other.join("chromapm.lock.json").display().to_string())
+                && line.contains("still names it");
+        }),
+        "the line names the lock that still asks for it: {:?}",
+        retirement.left
+    );
+    assert!(installs_on_disk(&rig).contains_key("npm:gone"));
+}

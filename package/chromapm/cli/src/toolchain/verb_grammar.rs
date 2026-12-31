@@ -107,6 +107,12 @@ fn prune_command(description: &'static str) -> Command {
                 .value_name("FILE")
                 .action(ArgAction::Append)
                 .help("Keep the tools in this additional lockfile (repeatable)"),
+        )
+        .arg(
+            Arg::new("yes")
+                .long("yes")
+                .action(ArgAction::SetTrue)
+                .help("Accept what the first cleanup of the folder record held"),
         );
 }
 

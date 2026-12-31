@@ -41,6 +41,8 @@ use std::path::{
 
 /// The entries on disk and how their folders' evidence stands.
 mod the_entries_it_reads;
+/// The items that stood when the folder record was first made and stay until `--yes`.
+mod the_first_run_hold;
 
 /// Imports the metadata reading a parent's device number and inode.
 pub(in crate::toolchain::installed_folders) use self::the_entries_it_reads::parent_device_and_inode;
@@ -48,6 +50,20 @@ pub(in crate::toolchain::installed_folders) use self::the_entries_it_reads::pare
 pub use self::the_entries_it_reads::{
     FolderEvidence,
     evidence_of,
+};
+/// Re-exports the first-run hold helpers,
+/// which every deletion path asks.
+pub use self::the_first_run_hold::{
+    clear as clear_first_run_hold,
+    held_manager_install_ids as manager_installs_held_by_first_run,
+    held_path_subject,
+    held_version_paths,
+    hold_active as first_run_hold_active,
+    hold_line as first_run_hold_line,
+    manager_install_is_held as manager_install_held_by_first_run,
+    old_copy_is_held as old_copy_held_by_first_run,
+    version_is_held as version_held_by_first_run,
+    write_if_record_absent,
 };
 
 /// Imports `ToolchainError` from `super::error`.
@@ -396,6 +412,7 @@ pub(in crate::toolchain::installed_folders) fn write_the_entry(
 /// }
 /// ```
 pub fn record_this_scope(scope: &Scope) -> Result<(), ToolchainError> {
+    the_first_run_hold::write_if_record_absent(scope)?;
     let lock_text: Option<String> = match fs::read_to_string(&scope.lock_file) {
         Ok(text) => Some(text),
         Err(error) if error.kind() == ErrorKind::NotFound => None,

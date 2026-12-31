@@ -207,6 +207,8 @@ pub(crate) struct NamedByTheLocks {
     pub(crate) copies: BTreeMap<String, NamedCopies>,
     /// The directory names a lock row of a route this build does not know names.
     pub(crate) unknown_route_directories: BTreeSet<String>,
+    /// The version paths the first-run hold keeps.
+    pub(crate) held_paths: BTreeSet<PathBuf>,
 }
 
 /// What:
@@ -226,6 +228,19 @@ pub(crate) struct NamedByTheLocks {
 /// }
 /// ```
 impl NamedByTheLocks {
+    /// What:
+    /// Keeps the given version paths as if a lock named them.
+    /// Why:
+    /// The first-run hold keeps a version that stood when the folder record was made out of every deletion plan.
+    pub(crate) fn hold_paths(
+        &mut self,
+        paths: &[PathBuf],
+    ) {
+        for path in paths {
+            self.held_paths.insert(path.clone());
+        }
+    }
+
     /// What:
     /// Whether any of these locks names this tool folder at all,
     /// in any version and through any row.
@@ -349,6 +364,9 @@ impl NamedByTheLocks {
         &self,
         about: &TheVersionADeletionWouldTake,
     ) -> bool {
+        if self.held_paths.contains(&about.path) {
+            return true;
+        }
         // What: the version's own text, borrowed once for the four questions below.
         // Why: each map answers with the versions it holds, and the question is whether this one is there.
         //

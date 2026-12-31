@@ -119,10 +119,11 @@ pub(super) fn the_effect_a_control_armed_now() {
     // THE_EFFECT_A_CONTROL_ARMED = undefined;
     // if (effect !== undefined) effect();
     // ```
-    let effect: Option<Box<dyn Fn()>> = THE_EFFECT_A_CONTROL_ARMED.with(|held| {
+    let armed: Option<Box<dyn Fn()>> = THE_EFFECT_A_CONTROL_ARMED.with(|held| {
         return held.borrow_mut().take();
     });
-    if let Some(effect) = effect {
+    if let Some(effect) = armed {
         effect();
     }
+    return;
 }

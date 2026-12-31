@@ -383,7 +383,16 @@ pub(crate) fn prune_toolchain_report(
             &scope.lock_file,
         ));
     }
-    let names: NamedByTheLocks = named_by_known_locks(&locks)?;
+    let mut names: NamedByTheLocks = named_by_known_locks(&locks)?;
+    let held_versions: Vec<PathBuf> = super::super::installed_folders::held_version_paths(scope);
+    names.hold_paths(&held_versions);
+    for held in &held_versions {
+        if held.is_dir() {
+            crate::notices::say(&super::super::installed_folders::first_run_hold_line(
+                &super::super::installed_folders::held_path_subject(held),
+            ));
+        }
+    }
     // What: one line on standard error for each tool folder under this account's root that no lock this run reads
     //  names at all, said before the first deletion of this run.
     // Why: the root is one per account, so a repository whose lock is none of the files this run reads installs into

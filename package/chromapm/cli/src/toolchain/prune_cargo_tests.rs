@@ -2042,3 +2042,69 @@ mod the_flat_downloads_a_finished_install_left_tests;
 /// and the dotted names the release read used as its control are unchanged.
 #[path = "prune_cargo_tests/the_order_the_cleanup_uses_for_version_names_tests.rs"]
 mod the_order_the_cleanup_uses_for_version_names_tests;
+
+#[test]
+fn a_recorded_folder_whose_lock_is_away_keeps_the_version_its_entry_names() {
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    let kept = version_directory(&root, "fd-find", "1.1.0");
+    finish_install(&kept, "fd-find", "1.1.0", &["fd"]);
+    two_newer_versions(&root, "fd-find");
+    fs::write(rig.scope.root.join("chromapm.lock.json"), "{\"tools\":{}}").expect("write");
+    let other = rig._directory.path().join("a-folder-whose-lock-is-away");
+    fs::create_dir_all(&other).expect("make the other folder");
+    let lock = "{\"schemaVersion\":1,\"tools\":{\"cargo:fd-find\":{\"request\":\"cargo:fd-find@latest\",\"version\":\"1.1.0\",\"route\":\"cargo-binstall\"}}}";
+    fs::write(other.join("chromapm.lock.json"), lock).expect("write the other lock");
+    rig.record_folder_listing(
+        "git -C",
+        &format!(
+            "worktree {}\nHEAD a\n\nworktree {}\nHEAD b\n\n",
+            root.display(),
+            other.display()
+        ),
+        0,
+    );
+    fs::remove_file(other.join("chromapm.lock.json")).expect("the lock is away");
+    let removed = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("pruned");
+    assert!(
+        kept.is_dir(),
+        "the version the gone lock names stays: {removed:?}"
+    );
+}
+
+#[test]
+fn the_first_cleanup_holds_the_versions_that_stood_when_the_record_was_made() {
+    let _scan = read_the_table_as(a_scan_that_holds_nothing());
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    let kept = version_directory(&root, "fd-find", "1.1.0");
+    finish_install(&kept, "fd-find", "1.1.0", &["fd"]);
+    two_newer_versions(&root, "fd-find");
+    fs::write(rig.scope.root.join("chromapm.lock.json"), "{\"tools\":{}}").expect("write");
+    let other = rig._directory.path().join("a-folder-no-seed-knows");
+    fs::create_dir_all(&other).expect("make the other folder");
+    fs::write(other.join("chromapm.lock.json"), "{\"schemaVersion\":1,\"tools\":{\"cargo:fd-find\":{\"request\":\"cargo:fd-find@latest\",\"version\":\"1.1.0\",\"route\":\"cargo-binstall\"}}}").expect("write the unknown lock");
+    let first = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("first prune");
+    assert!(
+        first.is_empty(),
+        "the first cleanup deletes nothing: {first:?}"
+    );
+    assert!(kept.is_dir(), "the version that stood then stays");
+    let second = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("second prune");
+    assert!(
+        kept.is_dir(),
+        "the second cleanup leaves it too: {second:?}"
+    );
+    let later = version_directory(&root, "fd-find", "1.0.5");
+    finish_install(&later, "fd-find", "1.0.5", &["fd"]);
+    let third = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("third prune");
+    assert!(
+        !later.exists(),
+        "a version installed after the record was made goes: {third:?}"
+    );
+    assert!(kept.is_dir(), "the version that stood then still stays");
+    super::installed_folders::clear_first_run_hold(&rig.scope);
+    let _ = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect("prune after yes");
+    assert!(!kept.exists(), "the held version goes after --yes");
+}

@@ -196,6 +196,8 @@ pub struct KnownLocks {
     pub unreadable: Vec<UnreadableLock>,
     /// The recorded tool rows of every folder whose lock cannot be read.
     pub recorded: Vec<RecordedLock>,
+    /// The manager install ids the first-run hold keeps.
+    pub held_manager_installs: std::collections::BTreeSet<String>,
 }
 
 /// What:
@@ -224,6 +226,8 @@ pub fn known_locks(
     let mut discovered: Vec<PathBuf> = vec![scope.lock_file.clone()];
     let mut unreadable: Vec<UnreadableLock> = Vec::new();
     let mut recorded: Vec<RecordedLock> = Vec::new();
+    let mut held_manager_installs: std::collections::BTreeSet<String> =
+        std::collections::BTreeSet::new();
     let evidence = evidence_of(scope, false)?;
     let mut seen: std::collections::BTreeSet<PathBuf> = std::collections::BTreeSet::new();
     let own_physical: PathBuf = fs::canonicalize(&scope.lock_file)
@@ -233,6 +237,25 @@ pub fn known_locks(
     for entry in evidence.existing {
         let lock: PathBuf = entry.folder.join(LOCK_FILE_NAME);
         if lock.symlink_metadata().is_err() {
+            if !entry.tools.is_empty() {
+                recorded.push(RecordedLock {
+                    file: lock,
+                    text: lock_text_of(&entry.tools),
+                });
+            } else {
+                unreadable.push(UnreadableLock {
+                    file: lock,
+                    state: format!(
+                        "is behind the folder {}, which holds no lock and whose lock was not recorded when the record was made, \
+                         so what it might name cannot be read",
+                        shown_in_a_sentence(&entry.folder)
+                    ),
+                    remedy: format!(
+                        "put the lock back if the folder is on a disk that is not mounted, or run `chromapm forget {folder}` if it is gone",
+                        folder = quoted_for_a_shell(&entry.folder)
+                    ),
+                });
+            }
             continue;
         }
         let physical: PathBuf = fs::canonicalize(&lock).unwrap_or_else(|_| return lock.clone());
@@ -301,10 +324,14 @@ pub fn known_locks(
             unreadable.push(word);
         }
     }
+    if super::installed_folders::first_run_hold_active(scope) {
+        held_manager_installs = super::installed_folders::manager_installs_held_by_first_run(scope);
+    }
     return Ok(KnownLocks {
         discovered,
         explicit: extra_locks.to_vec(),
         unreadable,
         recorded,
+        held_manager_installs,
     });
 }

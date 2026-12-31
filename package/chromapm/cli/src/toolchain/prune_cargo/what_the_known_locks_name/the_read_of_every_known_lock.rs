@@ -381,6 +381,7 @@ pub(crate) fn what_a_locks_text_names(
         every_archive,
         copies,
         unknown_route_directories,
+        ..NamedByTheLocks::default()
     });
 }
 

@@ -1299,3 +1299,16 @@ fn malformed_cargo_ownership_keeps_the_installed_program() {
     );
     assert_eq!(scene.uninstalls(), 0);
 }
+
+#[test]
+fn the_first_cleanup_keeps_an_old_copy_until_yes_is_asked() {
+    let scene = Scene::new();
+    scene.write_old_copy();
+    scene.install_managed("0.4.5");
+    let plans = plan_old_copies(&scene.context(), &[]);
+    let kept = plans.plans[0].kept.clone().unwrap_or_default();
+    assert!(
+        kept.contains("chromapm store prune --yes"),
+        "the old copy that stood before the folder record stays and names --yes: {plans:?}"
+    );
+}
