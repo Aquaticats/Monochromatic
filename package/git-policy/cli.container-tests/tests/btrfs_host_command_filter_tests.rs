@@ -14,6 +14,8 @@
 //! for await (const chunk of stream) { buffer.pending += String(chunk); ... }
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the filter under test.
 ///
 /// What:

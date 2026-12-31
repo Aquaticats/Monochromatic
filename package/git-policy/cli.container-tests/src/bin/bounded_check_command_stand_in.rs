@@ -13,6 +13,10 @@
 //! // stand-in-scope-programs-for-tests.ts and stand-in-node-program-files-for-tests.ts
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the Git stand-in role.
 ///
 /// What:

@@ -13,6 +13,10 @@
 //! // const plan = JSON.parse(process.env.FRESH_BUILD_STAND_IN_PLAN);
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import `Deserialize` and `Serialize` for the typed plan and invocation records.
 ///
 /// What:

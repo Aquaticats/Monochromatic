@@ -6,6 +6,10 @@
 //!  and prints the summary of controls that reported they did not run.
 //!  This is the actual executable the btrfs host task and fixture tests call.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the environment argument iterator.
 ///
 /// What:

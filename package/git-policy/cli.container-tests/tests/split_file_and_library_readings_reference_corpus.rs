@@ -11,5 +11,7 @@
 //! // package/git-policy/cli/bin/the-crate-split-rounds-left-library-and-folder-readings.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "split_file_and_library_readings_support/mod.rs"]
 mod support;

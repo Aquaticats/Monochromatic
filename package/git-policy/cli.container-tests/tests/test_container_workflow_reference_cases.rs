@@ -9,6 +9,8 @@
 //! // await describe({ name: '', children: cases.map(replay) });
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the SHA-256 helper for fixture digest verification.
 use git_policy_cli_container_tests::container_image_sha256::sha256_hex;
 

@@ -8,6 +8,10 @@
 //! // #!/usr/bin/env node stand-in `git` fixture program
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the stand-in's answer body.
 use git_policy_cli_container_tests::apply_source_move_git_stand_in_program::run_git_stand_in;
 /// Import the process exit status type.

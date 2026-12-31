@@ -12,6 +12,8 @@
 //! const recorded = JSON.parse(readFileSync('fixtures/release-smoke-execution/run-command.json', 'utf8'));
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///  Declares the shared fixture helper module.
 /// Why:

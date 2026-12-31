@@ -10,6 +10,10 @@
 //! // a disposable Node program started first on PATH for each fixture case
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import rustix's self signal for the signal-ended command scenario.
 use rustix::process::{
     Signal,

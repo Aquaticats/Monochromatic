@@ -12,6 +12,10 @@
 //! // A throwaway Node script named systemd-run or podman.
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import filesystem types for the recording files.
 ///
 /// What:

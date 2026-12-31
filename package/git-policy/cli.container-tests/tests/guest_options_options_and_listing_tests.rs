@@ -6,6 +6,8 @@
 //! describe('mvm-guest options fixtures', () => { ... });
 //! ```
 
+use monochromatic_empty_home as _;
+
 // Share fixture loading and JSON summary helpers.
 pub mod guest_options_support;
 

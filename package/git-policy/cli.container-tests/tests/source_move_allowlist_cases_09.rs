@@ -1,5 +1,7 @@
 //! Captured source-move allow-list cases batch 09.
 
+use monochromatic_empty_home as _;
+
 #[path = "source_move_allowlist_support/source_move_allowlist_support.rs"]
 mod source_move_allowlist_support;
 

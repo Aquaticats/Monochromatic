@@ -1,5 +1,7 @@
 //! Tests for the captured compile refusal functions and sidecar problem records.
 
+use monochromatic_empty_home as _;
+
 mod sidecar_command_fixture_support;
 
 use git_policy_cli_container_tests::sidecar_command_compile_problem::SidecarCompileProblem;

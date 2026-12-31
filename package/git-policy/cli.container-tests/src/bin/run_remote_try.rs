@@ -1,6 +1,10 @@
 //! The rented try command line:
 //! one worktree's wrapper check on a rented machine.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the command line parser,
 /// which makes the options out of the fields of one type,
 /// so the help text and the checks cannot drift apart.

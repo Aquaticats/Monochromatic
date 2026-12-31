@@ -5,6 +5,8 @@
 //!  including absent,
 //!  partial and lost-part readings.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::gate_measurements_cgroup_memory::read_container_memory;
 use git_policy_cli_container_tests::gate_measurements_cgroup_path::container_cgroup_path_of;
 use git_policy_cli_container_tests::gate_measurements_memory::{

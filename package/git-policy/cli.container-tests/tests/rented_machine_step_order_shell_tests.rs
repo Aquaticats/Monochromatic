@@ -12,6 +12,8 @@
 //! describe('the order of the rented machine steps', () => {});
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the preparation script of a gate or checks call.
 ///
 /// In TS you'd write (pseudocode):

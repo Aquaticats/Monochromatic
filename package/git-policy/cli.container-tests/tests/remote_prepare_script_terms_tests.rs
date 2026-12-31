@@ -1,6 +1,8 @@
 //! TypeScript unit-test terms for the preparation and gate scripts,
 //! checked in Rust.
 
+use monochromatic_empty_home as _;
+
 #[path = "remote_prepare_script_terms_support/mod.rs"]
 mod script_support;
 

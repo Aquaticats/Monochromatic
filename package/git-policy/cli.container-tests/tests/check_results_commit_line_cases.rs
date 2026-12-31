@@ -1,3 +1,5 @@
+use monochromatic_empty_home as _;
+
 mod check_results_commit_support;
 mod check_results_support;
 mod check_results_tree_support;

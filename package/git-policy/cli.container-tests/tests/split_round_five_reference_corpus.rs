@@ -10,6 +10,8 @@
 //! // package/git-policy/cli/bin/the-crate-split-rounds-left-round-five-the-reading.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Shared fixture,
 /// normalization,
 /// runner and case modules.

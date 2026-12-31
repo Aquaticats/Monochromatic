@@ -14,6 +14,8 @@
 //! const recorded = JSON.parse(readFileSync('fixtures/release-host-command/cases.json', 'utf8'));
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///  Imports the typed fixture response record for the recorded answers helper.
 ///  The sibling raw JSON map would repeat every camelCase response field;

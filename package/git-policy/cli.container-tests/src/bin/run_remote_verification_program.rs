@@ -1,6 +1,10 @@
 //! The rented gate program entry point:
 //! parses the command line with clap and runs the whole gate program through the production program operations.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the process argument and environment readers.
 ///
 /// What:

@@ -1,5 +1,7 @@
 //! Captured TypeScript unit cases reaching the split placement destination rules.
 
+use monochromatic_empty_home as _;
+
 mod split_placement_destinations_support;
 
 use split_placement_destinations_support::run_case;

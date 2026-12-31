@@ -6,6 +6,10 @@
 //!  All work and its refusals live in the library,
 //!  and the workflow only calls this one program.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import clap's parser and subcommand derives.
 use clap::{
     Parser,

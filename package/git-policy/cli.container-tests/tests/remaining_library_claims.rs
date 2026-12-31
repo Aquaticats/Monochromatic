@@ -13,5 +13,7 @@
 //! // package/git-policy/cli/bin/the-crate-split-rounds-left-whether-a-lifted-file-stands-at-the-path-its-placement-names.unit.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "remaining_library_claims_support/mod.rs"]
 mod support;

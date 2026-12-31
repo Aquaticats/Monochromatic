@@ -13,6 +13,10 @@
 //! // a stand-in cargo program that records { cwd, args } and prints a recorded outcome
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the process identity and signal call to end this disposable stand-in.
 /// What:
 ///     `getpid` returns this process number and `kill_process` sends a signal to it;

@@ -9,6 +9,8 @@
 //! // for (const fixture of fixtures) for (const item of fixture.cases) assertReplay(item);
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Replay of `file-operations.json` against file reading and Git common-directory queries.
 #[path = "installation_steps_fixture_cases/installation_file_operation_cases.rs"]
 mod installation_file_operation_cases;

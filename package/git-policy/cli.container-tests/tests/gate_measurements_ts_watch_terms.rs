@@ -3,6 +3,8 @@
 //! Why:
 //!  A watch must keep the last whole reading while a container's scope goes away.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::gate_measurements_memory::{
     GATE_MEMORY_POLL_MILLISECONDS,
     MemoryKillLine,

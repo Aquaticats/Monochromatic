@@ -12,6 +12,8 @@
 //! // node package/git-policy/cli/bin/the-crate-split-rounds-left-round-seven-reads-the-whole-path-from-the-group-file.unit.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 mod split_sidecar_positions_support;
 
 use split_sidecar_positions_support::{

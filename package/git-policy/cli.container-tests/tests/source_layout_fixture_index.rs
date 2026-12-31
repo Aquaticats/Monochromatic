@@ -1,5 +1,7 @@
 //! Checks the committed source-layout fixture index against the files it names.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::container_image_sha256::sha256_hex;
 use serde_json::Value;
 use std::fs;

@@ -1,6 +1,8 @@
 //! Replays every committed TypeScript case of `fixtures/remote-verification-machine` against the production machine
 //! binding and its disposable stand-in executables.
 
+use monochromatic_empty_home as _;
+
 #[path = "remote_verification_machine_support/capture.rs"]
 mod capture;
 #[path = "remote_verification_machine_support/case_paths.rs"]

@@ -12,6 +12,8 @@
 //! await replayServiceRuns(); await replayInstallRuns(); await replayMachineCommands();
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "service_manager_proof_records_support/mod.rs"]
 mod support;
 

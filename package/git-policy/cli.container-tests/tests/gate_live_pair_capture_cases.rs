@@ -12,6 +12,8 @@
 //! // The captured native-gate-checks and native-gate-container unit tests around the live pair.
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the shared corpus helpers.
 #[path = "gate_live_pair_fixture_support/gate_live_pair_support_common.rs"]
 mod gate_live_pair_support_common;

@@ -13,6 +13,10 @@
 //! await runStepCommand({ logDirectory, program, argumentWords, log, timeoutMilliseconds });
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///  `Parser` is clap's derive that turns a struct's fields into long options
 ///  and parses one argument array into that struct.

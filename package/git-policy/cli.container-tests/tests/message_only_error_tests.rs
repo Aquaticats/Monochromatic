@@ -1,5 +1,7 @@
 //! Integration controls for the message-only error definition the library exports.
 
+use monochromatic_empty_home as _;
+
 git_policy_cli_container_tests::message_only_error!(
     /// What:
     ///  An exported probe refusal built the way `cli.e2e` builds its refusals.

@@ -1,6 +1,8 @@
 //! The gate's Git line and its refusal,
 //! from answers given by hand.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::gate_git_release_line::gate_git_line_of;
 use git_policy_cli_container_tests::remote_verdict_production_program::SystemProgramOperations;
 use git_policy_cli_container_tests::remote_verdict_program_operations::{

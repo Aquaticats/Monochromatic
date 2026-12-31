@@ -10,6 +10,8 @@
 //! // import './fuzz_options_images.ts';
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///  Shared JSON and disposable fixture tree helpers for the fuzz plan replays.
 /// Why:

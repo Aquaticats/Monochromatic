@@ -10,6 +10,10 @@
 //! process.exitCode = await smokeStep(process.argv.slice(2));
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///  Imports the library entry that parses the arguments and runs the checks.
 ///  The sibling putting the logic in `main` would make it hard to test from the integration fixture suite.

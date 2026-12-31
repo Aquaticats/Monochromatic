@@ -1,5 +1,7 @@
 //! Checks the typed new-text collaborator points and their call wiring.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::source_move_path_new_text::the_new_text_of_every_file;
 use git_policy_cli_container_tests::source_move_path_new_text_types::CrateRootTextRequest;
 use git_policy_cli_container_tests::source_move_path_new_text_types::MoveTextCollaborators;

@@ -12,6 +12,8 @@
 //! spawnSync('sh', ['-c', guestCommandLine(...)], { env });
 //! ```
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::guest_options_backend::{
     GuestBackendKind,
     guest_backend_of,

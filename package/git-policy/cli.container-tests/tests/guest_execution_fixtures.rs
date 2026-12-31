@@ -1,5 +1,7 @@
 //! Fixture comparisons for the guest execution group.
 
+use monochromatic_empty_home as _;
+
 // Share the fixture readers and disposable case builders.
 #[path = "guest_execution_fixture_support/mod.rs"]
 mod support;

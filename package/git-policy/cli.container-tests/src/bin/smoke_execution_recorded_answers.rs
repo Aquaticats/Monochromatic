@@ -12,6 +12,10 @@
 //! ...
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///  Imports the wrapper's ZED history event name and root group word.
 ///  The sibling literal strings would drift from the smoke checks;

@@ -3,6 +3,8 @@
 //! refuse a circle,
 //! refuse an overlong chain.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::source_placement::{
     OneFilesPlacement,
     PlacementData,

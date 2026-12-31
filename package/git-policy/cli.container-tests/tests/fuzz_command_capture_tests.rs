@@ -12,6 +12,8 @@
 //! // for (const case of fixture.cliCases) assert.deepEqual(await run(case), case.outcome);
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "fuzz_command_capture_tests/fuzz_command_pure_tests.rs"]
 mod fuzz_command_pure_tests;
 mod fuzz_command_support;

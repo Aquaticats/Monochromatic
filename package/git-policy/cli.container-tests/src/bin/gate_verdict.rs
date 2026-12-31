@@ -7,6 +7,10 @@
 //! nextest prints its summary and failed tests last,
 //! and the printed exit-status line carries the gate's own status.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import `env` to read the process arguments.
 ///
 /// What:

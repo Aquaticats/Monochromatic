@@ -11,6 +11,8 @@
 //! // package/git-policy/cli/bin/the-crate-split-rounds-left-what-the-program-may-take.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "split_package_contents_support/mod.rs"]
 mod support;
 

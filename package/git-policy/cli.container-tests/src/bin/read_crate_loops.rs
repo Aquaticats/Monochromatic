@@ -1,6 +1,10 @@
 //! Report dependencies that loop between files or future crates.
 //! Preserve the report even when it names a loop or cannot write the optional JSON copy.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the repository root finder.
 ///
 /// What:

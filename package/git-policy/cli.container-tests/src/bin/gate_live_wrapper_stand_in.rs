@@ -13,6 +13,10 @@
 //! // A tiny program installed under each program name that logs argv and exits from a scenario.
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the file reading call.
 ///
 /// What:

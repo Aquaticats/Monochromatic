@@ -13,6 +13,8 @@
 //! // spawn check_wrapper with a PATH of inert stand-ins and compare the recorded run.
 //! ```
 
+use monochromatic_empty_home as _;
+
 use std::fs;
 use std::process::{
     Command,

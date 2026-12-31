@@ -1,3 +1,5 @@
+use monochromatic_empty_home as _;
+
 mod check_results_support;
 
 use check_results_support::{

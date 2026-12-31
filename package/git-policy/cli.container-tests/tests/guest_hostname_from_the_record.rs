@@ -1,6 +1,8 @@
 //! The virtual backend decides where a guest runs only after creation.
 //! A command made before that choice must read the record again when it checks a hostname.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::{
     execution_backend_words_of,
     execution_backend_words_with_provider,
@@ -42,6 +44,17 @@ fn a_virtual_backend_rechecks_the_machine_record() {
             .env_clear()
             .env("HOME", home)
             .env(stage, &records);
+        // What:
+        //  `MONOCHROMATIC_REAL_HOME` tells `monochromatic_empty_home` this child was handed its home on purpose.
+        // Why:
+        //  the child starts with a cleared environment,
+        //  so the harness would otherwise replace its stand-in home with an empty one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // // process.env.MONOCHROMATIC_REAL_HOME = home;
+        // ```
+        child.env("MONOCHROMATIC_REAL_HOME", home);
         if use_override {
             child.env(PROVIDER_RECORDS_DIR_ENV, format!(" {} ", records.display()));
         }
