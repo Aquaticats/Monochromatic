@@ -2,7 +2,7 @@
 //! The check that the three shadow crates carry one copy of the rule "a shadow never starts a shadow".
 //! Why:
 //! `cargo-shadow`,
-//! `pnpm-shadow` and `search-shadow` share no dependency,
+//! `pnpm-shadow` and `search-shadow` share no shipped dependency,
 //! so `src/shadow_identity.rs`,
 //! every file in `src/shadow_identity/` and the tests are byte-identical copies,
 //! one per crate.
