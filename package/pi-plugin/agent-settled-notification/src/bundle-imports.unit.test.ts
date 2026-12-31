@@ -52,5 +52,26 @@ await describe({
         expect(lodgedImportsIn({ bundle: '', },),).toEqual([],);
       },
     },),
+    it({
+      name: 'reads a bare import only behind a statement boundary, and a long run of semicolons once',
+      fn: async () => {
+        expect(lodgedImportsIn({ bundle: 'import"pkg-one";;; import"pkg-two";}\nimport"pkg-three";word import"pkg-four"', },),)
+          .toEqual(['pkg-one', 'pkg-two', 'pkg-three',],);
+        /**
+         A text on which a search that starts again at each character takes many seconds, and one that does not a few milliseconds.
+         */
+        const text = `${';'.repeat(300_000,)}x`;
+        /**
+         The processor time used before the search, in microseconds.
+         */
+        const before = process.cpuUsage();
+        expect(lodgedImportsIn({ bundle: text, },),).toEqual([],);
+        /**
+         What the search used.
+         */
+        const { user, } = process.cpuUsage(before,);
+        expect(user,).toBeLessThan(1_000_000,);
+      },
+    },),
   ],
 },);

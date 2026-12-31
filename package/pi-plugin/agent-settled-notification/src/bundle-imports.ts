@@ -38,8 +38,8 @@ const IMPORT_PATTERNS: readonly RegExp[] = [
   /\bimport\s*\(\s*(?<open>["'])(?<specifier>[^"'\n]+)\k<open>/gu,
   // oxlint-disable-next-line no-restricted-syntax/no-regex -- a CommonJS require in a bundle rolldown left alone has one shape.
   /\brequire\s*\(\s*(?<open>["'])(?<specifier>[^"'\n]+)\k<open>/gu,
-  // oxlint-disable-next-line no-restricted-syntax/no-regex -- a bare import is the one shape the patterns above do not read, and a minified bundle puts it after a statement boundary.
-  /(?:^|[;}])[\s;]*import\s*(?<open>["'])(?<specifier>[^"'\n]+)\k<open>/gu,
+  // oxlint-disable-next-line no-restricted-syntax/no-regex -- a bare import is the one shape the patterns above do not read, and a minified bundle puts it after a statement boundary. The boundary is looked for behind each `import`, not from each `;`, so a long run of `;` is read once.
+  /import(?<=(?:^|[;}])[\s;]*import)\s*(?<open>["'])(?<specifier>[^"'\n]+)\k<open>/gu,
 ];
 
 /**
