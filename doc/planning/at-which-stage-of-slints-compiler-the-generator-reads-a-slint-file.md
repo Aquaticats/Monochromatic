@@ -361,3 +361,205 @@ boxes,
 flexbox,
 lists.
 Each rule names its numeric test so a writer or reviewer can check the numbers without reading Slint's source.
+
+### Boxes: `VerticalLayout` and `HorizontalLayout`
+
+Both become one support composable in the generator's Kotlin support library,
+`SlintBoxLayout`,
+which takes the axis,
+padding,
+spacing,
+alignment,
+cross-axis alignment,
+and each cell's generated info functions.
+It solves Slint's rules and places cells;
+it does not use Compose's `Row` or `Column` measure policies.
+The measured reason:
+a column with `stretch` growing a child with `min-height: 40px` to 80 is not what Compose `Column` does
+(Compose leaves it at 40 and puts the next child at 40,
+not 80),
+and a hidden cell keeps its cell and spacing,
+which a `Row` or `Column` without a placeholder does not.
+
+This is a deviation from D214's sentence that a row or column of Slint becomes a `Row` or `Column` of Compose.
+The sentence's goal is ordinary Compose layouts and reflow,
+but Compose's own distribution rules differ in the cases 200 percent text and hidden cells hit first.
+The owner should accept this deviation or reject it;
+the page recommends the custom support layout for both boxes and flexboxes.
+
+#### Box rules
+
+1.  Cell constraints and sums.
+    For each cell take `min`,
+    `preferred`,
+    `max` and
+    `stretch` from its `h()` or `v(assignedWidth)` function,
+    then apply the cell's explicit `min-width`,
+    `max-width`,
+    `preferred-width`,
+    `min-height`,
+    `max-height`,
+    `preferred-height`,
+    `horizontal-stretch` and
+    `vertical-stretch` properties as overrides.
+    A cell's own length width or height binding is a fixed size,
+    which sets min,
+    max and preferred to that value.
+    A percent width or height binding becomes min and max percent of that value
+    and leaves preferred unchanged;
+    it is not one of the explicit min or max bounds reported in layout info.
+    Padding adds around all cells;
+    spacing multiplies by `cells - 1` and is inside the main-axis content size.
+2.  Percent basis.
+    On the main axis the percent basis is
+    `content = inner - spacing * (cells - 1)`,
+    after subtracting padding and every spacing.
+    On the cross axis the basis is `inner`,
+    without subtracting spacing.
+    A percent is resolved only when its basis is finite and known;
+    an unbounded parent leaves it unresolved and uses the absolute bounds.
+3.  Main-axis info for the parent.
+    With `n` cells and `extra = padding-start + padding-end + spacing * (n - 1)`:
+    `min = sum(cell.min) + extra`,
+    `preferred = sum(clamp(cell.preferred, cell.min, cell.max)) + extra`,
+    `max = max(sum(cell.max) + extra, min)` when `alignment` is `stretch`,
+    otherwise unbounded,
+    and `stretch = sum(cell.stretch)`.
+    On its main axis an empty layout has `min = preferred = padding-start + padding-end`,
+    and `max = min` under `stretch`,
+    else unbounded.
+4.  Solve order.
+    Effective min and max are `max(min, minPercent * content / 100)` and
+    `min(max, maxPercent * content / 100)`.
+    Start every cell at its preferred size clamped to those effective bounds.
+    If the sum exceeds the available content,
+    shrink the cells by rule 5;
+    otherwise grow them by rule 5 only under `alignment: stretch`,
+    or place them at preferred by rule 6.
+5.  Grow and shrink loop.
+    Repeat until no free room remains or no open cell can move:
+    take the open cells that can still grow (or shrink) toward their max (or min);
+    their weight is their stretch factor,
+    or 1 for each open cell when every open cell's stretch is 0;
+    give each `room / totalWeight * weight`,
+    clamped by the smallest remaining capacity among the open cells;
+    cells that reach a bound leave the open set and the remainder is redistributed in the next round.
+    When every cell is capped,
+    the leftover room stays free;
+    the solver does not force sizes beyond max.
+    Overflow past a cell's min draws past the layout's box;
+    cells are never shrunk below min or clamped to the assigned box.
+6.  Alignment when there is spare room.
+    `start`,
+    `center`,
+    `end`,
+    `space-between`,
+    `space-around` and `space-evenly`
+    keep each cell at its preferred (bounded) size and place it:
+    `start` at padding-begin,
+    `center` with half the remainder before the cells,
+    `end` with the whole remainder before the cells,
+    `space-between` dividing the remainder among the gaps,
+    `space-around` adding half a gap at each end,
+    `space-evenly` adding a full gap at each end.
+    When there is no spare room under a non-stretch alignment,
+    the cells shrink by rule 5 like `stretch`.
+7.  Cross axis.
+    `cross-axis-alignment` defaults to `auto`,
+    which means `stretch`;
+    a cell's `cross-axis-self-alignment` overrides the container and `auto` on the cell means the container's setting.
+    Under `stretch` every cell gets the inner cross size,
+    clamped to its effective min and max.
+    Under `start`,
+    `center` or `end` it gets its preferred bounded size,
+    placed at the start,
+    centered,
+    or at the end of the inner cross size.
+8.  Cross-axis info for the parent.
+    Merge the cell infos by taking
+    `min = max(cell.min)`,
+    `max = min(cell.max)`,
+    `preferred = max(cell.preferred)`,
+    `stretch = min(cell.stretch)`,
+    and clamping preferred between min and max;
+    add padding;
+    report `minPercent = 0` and `maxPercent = 100`.
+    The `max = max(max, min)` clamp runs before padding is added.
+9.  Hidden,
+    absent and ordered cells.
+    A cell with `visible: false` keeps its solved size and contributes its spacing to the solver,
+    but is not composed for drawing,
+    touch or semantics;
+    the generator emits a placeholder of the solved size so the other cells stay put.
+    An `if` cell whose condition is false is absent from the solver:
+    it contributes no cell and no spacing.
+    `layout-order` sorts only visual placement,
+    stable for equal values;
+    focus order and screen-reader order remain declaration order,
+    so children are composed in declaration order and placed at the solved positions.
+
+#### Box numeric tests
+
+- Stretch and minimum:
+  a 200x100 column with default `alignment: stretch`,
+  red `min-height: 40px` and `vertical-stretch: 1`,
+  blue fixed height 20:
+  Slint measured red at y=0 h=80 and blue at y=80 h=20.
+  Compose `Column` gives red h=40 and blue y=40;
+  the test for `SlintBoxLayout` asserts 80 and 80.
+- All-zero stretches:
+  a 120 wide row with three cells of preferred 10 and stretch 0 under `alignment: stretch`
+  has 90 free,
+  so each cell gets 30 and becomes 40 wide.
+- A capped cell loops:
+  a 100 wide row with spacing 0,
+  A preferred 0 max 20 stretch 1,
+  B and C preferred 0 max 100 stretch 1:
+  first round gives 33.33 each but A caps at 20,
+  leaving 80 to split between B and C,
+  so the widths are 20,
+  40,
+  40;
+  total 100 with no free room.
+- Hidden cell:
+  three 20x20 boxes with spacing 10 and the middle `visible: false`:
+  red is at x=0,
+  hidden cell at x=30 w=20,
+  blue at x=60.
+  A Compose `Row` omitting the hidden child puts blue at x=30;
+  a zero-width placeholder puts blue at x=30 too,
+  so the test feeds the hidden cell's solved 20 size.
+- Percent spacing:
+  a 100 wide row with 10 spacing between two cells and the first `width: 100%`:
+  content is 100 - 10 = 90,
+  so the percent cell resolves to 90,
+  not 100.
+  A 100 wide column with 10 cross padding and a cell `width: 50%`:
+  the cross basis is 90,
+  so it resolves to 45.
+- Visibility and `if`:
+  `bars.slint:173-189` has a label `visible: !root.icon-only` with changing padding and spacing,
+  and `file_details.slint:70-170` has an `if` cell per fact kind.
+  Tests replay both:
+  hidden keeps its cell and spacing,
+  false `if` removes both.
+- Cross alignment:
+  a 200x100 row with a 30 tall cell under default cross alignment gets height 100;
+  with `cross-axis-alignment: center` and a fixed 30 height it sits at y=35;
+  with `cross-axis-self-alignment: end` on that cell it sits at y=70.
+- Order:
+  three 20 wide cells with `layout-order` 2,
+  0,
+  1 draw at x=40,
+  0,
+  20,
+  while TalkBack and focus stay in declaration order 1,
+  2, 3.
+- Empty box:
+  an empty vertical layout with top 4,
+  bottom 6 padding has preferred 10;
+  with `alignment: stretch` max is 10,
+  otherwise max is unbounded.
+- Overflow:
+  a 100 wide box with two cells each min 80 under stretch lays them 80 wide and draws past 100;
+  the test asserts no clamp to 100.
