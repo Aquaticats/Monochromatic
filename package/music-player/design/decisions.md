@@ -7618,3 +7618,19 @@ What the owner set for it by 11:10 of the same day:
   while the player and its libraries stay as they are.
   Claude proposed this in the review,
   and the owner answered "Okay."
+
+### D212. Android's backup holds only the settings (2026-12-31T12:15:28-05:00)
+
+Shown that the phone's backup and a move to a new phone copy the settings and the saved session,
+with the opened folder in plain text,
+the owner chose "Only the settings".
+Templates,
+text sizes and the like come along to a new phone;
+the opened folder,
+the last song and its place do not.
+
+Rejected:
+the backup switched off.
+It loses the settings with every new phone,
+and [Android's page on backups](https://developer.android.com/identity/data/autobackup)
+says that on devices of some makers `android:allowBackup="false"` does not stop a transfer from one device to another.
