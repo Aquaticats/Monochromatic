@@ -54,7 +54,9 @@ fn encoded_adts_frames() -> Vec<Vec<u8>> {
         pcm.push((phase.sin() * 0.5) as f32);
     }
     let mut encoder = AacEncoder::new(AacEncoderConfig::default());
-    encoder.push_pcm(&pcm, CHANNELS, SAMPLE_RATE).expect("encode tone");
+    encoder
+        .push_pcm(&pcm, CHANNELS, SAMPLE_RATE)
+        .expect("encode tone");
     encoder.finish();
     let mut frames: Vec<Vec<u8>> = Vec::new();
     while let Ok(packet) = encoder.next_packet() {
@@ -77,7 +79,9 @@ fn decode_subject(frames: &[Vec<u8>]) -> usize {
     let mut decoder = AacDecoder::new();
     let mut frames_decoded: usize = 0;
     for frame in frames {
-        let decoded = decoder.decode(frame, None).expect("subject decodes the generated tone");
+        let decoded = decoder
+            .decode(frame, None)
+            .expect("subject decodes the generated tone");
         frames_decoded += decoded.frames();
     }
     return frames_decoded;
@@ -88,7 +92,9 @@ fn decode_control(frames: &[Vec<u8>]) -> usize {
     let mut decoder = ReferenceAacDecoder::new();
     let mut frames_decoded: usize = 0;
     for frame in frames {
-        let decoded = decoder.decode(frame, None).expect("upstream decodes the generated tone");
+        let decoded = decoder
+            .decode(frame, None)
+            .expect("upstream decodes the generated tone");
         frames_decoded += decoded.frames();
     }
     return frames_decoded;
@@ -112,7 +118,10 @@ impl TimeASide for DecoderArms {
             Side::Subject => decode_subject(&self.frames),
             Side::Control => decode_control(&self.frames),
         };
-        assert_eq!(decoded, self.expected_frames, "both decoders decode the generated tone");
+        assert_eq!(
+            decoded, self.expected_frames,
+            "both decoders decode the generated tone"
+        );
         black_box(decoded);
         return started.elapsed();
     }
@@ -125,7 +134,11 @@ fn decoding_stays_within_the_upstream_decoders_time() {
     assert!(!frames.is_empty(), "encoder produced ADTS frames");
     let expected_frames = decode_subject(&frames);
     assert!(expected_frames > 0, "subject decoded PCM");
-    assert_eq!(decode_control(&frames), expected_frames, "controls decode the same sample count");
+    assert_eq!(
+        decode_control(&frames),
+        expected_frames,
+        "controls decode the same sample count"
+    );
     let mut arms = DecoderArms {
         frames,
         expected_frames,
@@ -142,5 +155,6 @@ fn decoding_stays_within_the_upstream_decoders_time() {
             most_times: MOST_TIMES_OF_UPSTREAM,
             most_control_spread: MOST_CONTROL_SPREAD,
         },
-    ).expect_within("speed: AAC decode against upstream rusty_aac");
+    )
+    .expect_within("speed: AAC decode against upstream rusty_aac");
 }

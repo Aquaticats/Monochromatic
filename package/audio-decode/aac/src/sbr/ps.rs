@@ -14,9 +14,12 @@
 //! 10/20/34 stereo bands and IPD/OPD.
 
 use super::dec::SbrBook;
-use crate::bits::BitReader;
 use crate::Result;
-use std::f64::consts::{PI, SQRT_2};
+use crate::bits::BitReader;
+use std::f64::consts::{
+    PI,
+    SQRT_2,
+};
 use std::sync::OnceLock;
 
 /// A syntax-bounded count or position (envelope borders <= 38,
@@ -28,7 +31,7 @@ use std::sync::OnceLock;
     reason = "syntax-bounded values are far below 2^63"
 )]
 const fn sx64(v: usize) -> i64 {
-    return v as i64
+    return v as i64;
 }
 
 /// A syntax-bounded count or position as `i32` (see [`sx64`]).
@@ -38,7 +41,7 @@ const fn sx64(v: usize) -> i64 {
     reason = "syntax-bounded values are far below 2^31"
 )]
 const fn sx32(v: usize) -> i32 {
-    return v as i32
+    return v as i32;
 }
 
 /// A value the caller has made non-negative,
@@ -49,7 +52,7 @@ const fn sx32(v: usize) -> i32 {
     reason = "callers clamp or check `v >= 0`; magnitudes are syntax-bounded"
 )]
 const fn ux(v: i64) -> usize {
-    return v as usize
+    return v as usize;
 }
 
 type Cpx = [f32; 2];
@@ -396,16 +399,18 @@ struct PsBooks {
 
 fn books() -> &'static PsBooks {
     static B: OnceLock<PsBooks> = OnceLock::new();
-    return B.get_or_init(|| return PsBooks {
-        iid_df: [SbrBook::new(&HUFF_IID_DF0), SbrBook::new(&HUFF_IID_DF1)],
-        iid_dt: [SbrBook::new(&HUFF_IID_DT0), SbrBook::new(&HUFF_IID_DT1)],
-        icc_df: SbrBook::new(&HUFF_ICC_DF),
-        icc_dt: SbrBook::new(&HUFF_ICC_DT),
-        ipd_df: SbrBook::new(&HUFF_IPD_DF),
-        ipd_dt: SbrBook::new(&HUFF_IPD_DT),
-        opd_df: SbrBook::new(&HUFF_OPD_DF),
-        opd_dt: SbrBook::new(&HUFF_OPD_DT),
-    })
+    return B.get_or_init(|| {
+        return PsBooks {
+            iid_df: [SbrBook::new(&HUFF_IID_DF0), SbrBook::new(&HUFF_IID_DF1)],
+            iid_dt: [SbrBook::new(&HUFF_IID_DT0), SbrBook::new(&HUFF_IID_DT1)],
+            icc_df: SbrBook::new(&HUFF_ICC_DF),
+            icc_dt: SbrBook::new(&HUFF_ICC_DT),
+            ipd_df: SbrBook::new(&HUFF_IPD_DF),
+            ipd_dt: SbrBook::new(&HUFF_IPD_DT),
+            opd_df: SbrBook::new(&HUFF_OPD_DF),
+            opd_dt: SbrBook::new(&HUFF_OPD_DT),
+        };
+    });
 }
 
 // ---------------------------------------------------------------------------
@@ -425,7 +430,10 @@ struct PsTables {
     phi_fract: [Vec<Cpx>; 2],
 }
 
-fn filters_from_proto(proto: &[f32; 7], bands: usize) -> Vec<[Cpx; 8]> {
+fn filters_from_proto(
+    proto: &[f32; 7],
+    bands: usize,
+) -> Vec<[Cpx; 8]> {
     return (0..bands)
         .map(|q| {
             let mut f = [[0f32; 2]; 8];
@@ -436,9 +444,9 @@ fn filters_from_proto(proto: &[f32; 7], bands: usize) -> Vec<[Cpx; 8]> {
                     (f64::from(p) * -theta.sin()) as f32,
                 ];
             }
-            return f
+            return f;
         })
-        .collect()
+        .collect();
 }
 
 fn tables() -> &'static PsTables {
@@ -537,16 +545,16 @@ fn tables() -> &'static PsTables {
                 ];
                 // Mixing procedure R_B (ICC modes 3-5).
                 let rho = icc_invq[icc].max(0.05);
-                let mut alpha = 0.5f32 * (2.0 * c * rho).atan2(c * c - 1.0);
-                let mu = c + 1.0 / c;
-                let mu = (1.0 + (4.0 * rho * rho - 4.0) / (mu * mu)).sqrt();
+                let mut alpha_b = 0.5f32 * (2.0 * c * rho).atan2(c * c - 1.0);
+                let mu_base = c + 1.0 / c;
+                let mu = (1.0 + (4.0 * rho * rho - 4.0) / (mu_base * mu_base)).sqrt();
                 let gamma = ((1.0 - mu) / (1.0 + mu)).sqrt().atan();
-                if alpha < 0.0 {
-                    alpha = (f64::from(alpha) + PI / 2.0) as f32;
+                if alpha_b < 0.0 {
+                    alpha_b = (f64::from(alpha_b) + PI / 2.0) as f32;
                 }
                 let (ac, as_, gc, gs) = (
-                    f64::from(alpha.cos()),
-                    f64::from(alpha.sin()),
+                    f64::from(alpha_b.cos()),
+                    f64::from(alpha_b.sin()),
                     f64::from(gamma.cos()),
                     f64::from(gamma.sin()),
                 );
@@ -640,8 +648,8 @@ fn tables() -> &'static PsTables {
             ),
             q_fract_allpass,
             phi_fract,
-        }
-    })
+        };
+    });
 }
 
 /// Real 2-band split filter (center tap 0.5,
@@ -742,11 +750,11 @@ impl PsState {
             h: [[[[0.0; MAX_PAR]; MAX_ENV + 1]; 2]; 4],
             opd_hist: [0; MAX_PAR],
             ipd_hist: [0; MAX_PAR],
-        }
+        };
     }
 
     pub(crate) fn started(&self) -> bool {
-        return self.start
+        return self.start;
     }
 }
 
@@ -763,7 +771,10 @@ enum Par {
 }
 
 impl PsState {
-    fn par(&mut self, p: Par) -> &mut [[i8; MAX_PAR]; MAX_ENV] {
+    fn par(
+        &mut self,
+        p: Par,
+    ) -> &mut [[i8; MAX_PAR]; MAX_ENV] {
         match p {
             Par::Iid => return &mut self.iid_par,
             Par::Icc => return &mut self.icc_par,
@@ -827,7 +838,7 @@ impl PsState {
                 return Ok(false);
             }
         }
-        return Ok(true)
+        return Ok(true);
     }
 
     #[warn(
@@ -835,7 +846,11 @@ impl PsState {
         clippy::cast_sign_loss,
         clippy::cast_possible_wrap
     )]
-    fn read_extension(&mut self, r: &mut BitReader, id: u32) -> Result<usize> {
+    fn read_extension(
+        &mut self,
+        r: &mut BitReader,
+        id: u32,
+    ) -> Result<usize> {
         if id != 0 {
             return Ok(0);
         }
@@ -846,12 +861,18 @@ impl PsState {
             for e in 0..self.num_env {
                 let dt = r.read_bool()?;
                 self.read_par(r, Par::Ipd, if dt { &bk.ipd_dt } else { &bk.ipd_df }, e, dt)?;
-                let dt = r.read_bool()?;
-                self.read_par(r, Par::Opd, if dt { &bk.opd_dt } else { &bk.opd_df }, e, dt)?;
+                let dt_opd = r.read_bool()?;
+                self.read_par(
+                    r,
+                    Par::Opd,
+                    if dt_opd { &bk.opd_dt } else { &bk.opd_df },
+                    e,
+                    dt_opd,
+                )?;
             }
         }
         r.skip(1)?; // reserved_ps
-        return Ok(r.position() - start)
+        return Ok(r.position() - start);
     }
 
     /// Parse `ps_data()` within `bits_left` bits;
@@ -863,7 +884,12 @@ impl PsState {
         clippy::cast_sign_loss,
         clippy::cast_possible_wrap
     )]
-    pub(crate) fn read_data(&mut self, r: &mut BitReader, bits_left: usize, slots: usize) -> usize {
+    pub(crate) fn read_data(
+        &mut self,
+        r: &mut BitReader,
+        bits_left: usize,
+        slots: usize,
+    ) -> usize {
         self.slots = slots;
         let start = r.position();
         match self.read_data_inner(r) {
@@ -875,7 +901,7 @@ impl PsState {
                 self.ipd_par = [[0; MAX_PAR]; MAX_ENV];
                 self.opd_par = [[0; MAX_PAR]; MAX_ENV];
                 r.set_position(start + bits_left);
-                return bits_left
+                return bits_left;
             }
         }
     }
@@ -885,7 +911,10 @@ impl PsState {
         clippy::cast_sign_loss,
         clippy::cast_possible_wrap
     )]
-    fn read_data_inner(&mut self, r: &mut BitReader) -> Result<bool> {
+    fn read_data_inner(
+        &mut self,
+        r: &mut BitReader,
+    ) -> Result<bool> {
         let bk = books();
         let header = r.read_bool()?;
         if header {
@@ -1018,7 +1047,7 @@ impl PsState {
         if header {
             self.start = true;
         }
-        return Ok(true)
+        return Ok(true);
     }
 }
 
@@ -1028,7 +1057,10 @@ impl PsState {
 
 /// One complex hybrid filter output for a 13-tap window `x` (symmetric indexing).
 #[inline]
-fn hybrid_filter(x: &[Cpx], filter: &[Cpx; 8]) -> Cpx {
+fn hybrid_filter(
+    x: &[Cpx],
+    filter: &[Cpx; 8],
+) -> Cpx {
     let mut re = filter[6][0] * x[6][0];
     let mut im = filter[6][0] * x[6][1];
     for j in 0..6 {
@@ -1039,11 +1071,16 @@ fn hybrid_filter(x: &[Cpx], filter: &[Cpx; 8]) -> Cpx {
         re += filter[j][0] * inre0 - filter[j][1] * inre1;
         im += filter[j][0] * inim0 + filter[j][1] * inim1;
     }
-    return [re, im]
+    return [re, im];
 }
 
 impl PsState {
-    fn hybrid_analysis(&mut self, out: &mut [[Cpx; 32]], l: &[[Cpx; 64]], is34: bool) {
+    fn hybrid_analysis(
+        &mut self,
+        out: &mut [[Cpx; 32]],
+        l: &[[Cpx; 64]],
+        is34: bool,
+    ) {
         let t = tables();
         let len = self.slots;
         for i in 0..5 {
@@ -1119,7 +1156,12 @@ impl PsState {
     }
 }
 
-fn hybrid_synthesis(out: &mut [[Cpx; 64]], inp: &[[Cpx; 32]], is34: bool, len: usize) {
+fn hybrid_synthesis(
+    out: &mut [[Cpx; 64]],
+    inp: &[[Cpx; 32]],
+    is34: bool,
+    len: usize,
+) {
     let add = |a: Cpx, b: Cpx| return [a[0] + b[0], a[1] + b[1]];
     for n in 0..len {
         let o = &mut out[n];
@@ -1129,7 +1171,7 @@ fn hybrid_synthesis(out: &mut [[Cpx; 64]], inp: &[[Cpx; 32]], is34: bool, len: u
                 for i in range {
                     s = add(s, inp[i][n]);
                 }
-                return s
+                return s;
             };
             o[0] = sum(0..12);
             o[1] = sum(12..20);
@@ -1141,8 +1183,8 @@ fn hybrid_synthesis(out: &mut [[Cpx; 64]], inp: &[[Cpx; 32]], is34: bool, len: u
             }
         } else {
             let mut s = inp[0][n];
-            for i in 1..6 {
-                s = add(s, inp[i][n]);
+            for slot in inp.iter().take(6).skip(1) {
+                s = add(s, slot[n]);
             }
             o[0] = s;
             o[1] = add(inp[6][n], inp[7][n]);
@@ -1159,7 +1201,12 @@ fn hybrid_synthesis(out: &mut [[Cpx; 64]], inp: &[[Cpx; 32]], is34: bool, len: u
 // ---------------------------------------------------------------------------
 
 impl PsState {
-    fn decorrelation(&mut self, out: &mut [[Cpx; 32]], s: &[[Cpx; 32]], is34: bool) {
+    fn decorrelation(
+        &mut self,
+        out: &mut [[Cpx; 32]],
+        s: &[[Cpx; 32]],
+        is34: bool,
+    ) {
         const TRANSIENT_IMPACT: f32 = 1.5;
         const A_SMOOTH: f32 = 0.25;
         const PEAK_DECAY: f32 = 0.765_928_3;
@@ -1255,7 +1302,11 @@ impl PsState {
 // Parameter mapping (Tables 8.46/8.47) and stereo processing (§8.6.4.6).
 // ---------------------------------------------------------------------------
 
-fn map_idx_10_to_20(out: &mut [i8; MAX_PAR], par: &[i8; MAX_PAR], full: bool) {
+fn map_idx_10_to_20(
+    out: &mut [i8; MAX_PAR],
+    par: &[i8; MAX_PAR],
+    full: bool,
+) {
     let top = if full {
         9
     } else {
@@ -1268,34 +1319,42 @@ fn map_idx_10_to_20(out: &mut [i8; MAX_PAR], par: &[i8; MAX_PAR], full: bool) {
     }
 }
 
-fn map_idx_34_to_20(out: &mut [i8; MAX_PAR], p: &[i8; MAX_PAR], full: bool) {
-    let p = p.map(i32::from);
+fn map_idx_34_to_20(
+    out: &mut [i8; MAX_PAR],
+    p: &[i8; MAX_PAR],
+    full: bool,
+) {
+    let idx = p.map(i32::from);
     let o = |v: i32| return v as i8;
-    out[0] = o((2 * p[0] + p[1]) / 3);
-    out[1] = o((p[1] + 2 * p[2]) / 3);
-    out[2] = o((2 * p[3] + p[4]) / 3);
-    out[3] = o((p[4] + 2 * p[5]) / 3);
-    out[4] = o((p[6] + p[7]) / 2);
-    out[5] = o((p[8] + p[9]) / 2);
-    out[6] = o(p[10]);
-    out[7] = o(p[11]);
-    out[8] = o((p[12] + p[13]) / 2);
-    out[9] = o((p[14] + p[15]) / 2);
-    out[10] = o(p[16]);
+    out[0] = o((2 * idx[0] + idx[1]) / 3);
+    out[1] = o((idx[1] + 2 * idx[2]) / 3);
+    out[2] = o((2 * idx[3] + idx[4]) / 3);
+    out[3] = o((idx[4] + 2 * idx[5]) / 3);
+    out[4] = o((idx[6] + idx[7]) / 2);
+    out[5] = o((idx[8] + idx[9]) / 2);
+    out[6] = o(idx[10]);
+    out[7] = o(idx[11]);
+    out[8] = o((idx[12] + idx[13]) / 2);
+    out[9] = o((idx[14] + idx[15]) / 2);
+    out[10] = o(idx[16]);
     if full {
-        out[11] = o(p[17]);
-        out[12] = o(p[18]);
-        out[13] = o(p[19]);
-        out[14] = o((p[20] + p[21]) / 2);
-        out[15] = o((p[22] + p[23]) / 2);
-        out[16] = o((p[24] + p[25]) / 2);
-        out[17] = o((p[26] + p[27]) / 2);
-        out[18] = o((p[28] + p[29] + p[30] + p[31]) / 4);
-        out[19] = o((p[32] + p[33]) / 2);
+        out[11] = o(idx[17]);
+        out[12] = o(idx[18]);
+        out[13] = o(idx[19]);
+        out[14] = o((idx[20] + idx[21]) / 2);
+        out[15] = o((idx[22] + idx[23]) / 2);
+        out[16] = o((idx[24] + idx[25]) / 2);
+        out[17] = o((idx[26] + idx[27]) / 2);
+        out[18] = o((idx[28] + idx[29] + idx[30] + idx[31]) / 4);
+        out[19] = o((idx[32] + idx[33]) / 2);
     }
 }
 
-fn map_idx_10_to_34(out: &mut [i8; MAX_PAR], p: &[i8; MAX_PAR], full: bool) {
+fn map_idx_10_to_34(
+    out: &mut [i8; MAX_PAR],
+    p: &[i8; MAX_PAR],
+    full: bool,
+) {
     if full {
         out[28..34].fill(p[9]);
         out[24..28].fill(p[8]);
@@ -1312,7 +1371,11 @@ fn map_idx_10_to_34(out: &mut [i8; MAX_PAR], p: &[i8; MAX_PAR], full: bool) {
     out[0..3].fill(p[0]);
 }
 
-fn map_idx_20_to_34(out: &mut [i8; MAX_PAR], p: &[i8; MAX_PAR], full: bool) {
+fn map_idx_20_to_34(
+    out: &mut [i8; MAX_PAR],
+    p: &[i8; MAX_PAR],
+    full: bool,
+) {
     if full {
         out[32..34].fill(p[19]);
         out[28..32].fill(p[18]);
@@ -1409,7 +1472,13 @@ type ParRows = [[i8; MAX_PAR]; MAX_ENV];
 /// Map a parameter set onto the processing band resolution;
 /// `full` maps every
 /// band (IID/ICC) rather than only the IPD/OPD range.
-fn remap(par: &ParRows, num_par: usize, num_env: usize, full: bool, is34: bool) -> ParRows {
+fn remap(
+    par: &ParRows,
+    num_par: usize,
+    num_env: usize,
+    full: bool,
+    is34: bool,
+) -> ParRows {
     let mut out = *par;
     for e in 0..num_env {
         match (is34, num_par) {
@@ -1420,11 +1489,16 @@ fn remap(par: &ParRows, num_par: usize, num_env: usize, full: bool, is34: bool) 
             _ => {}
         }
     }
-    return out
+    return out;
 }
 
 impl PsState {
-    fn stereo_processing(&mut self, l: &mut [[Cpx; 32]], r: &mut [[Cpx; 32]], is34: bool) {
+    fn stereo_processing(
+        &mut self,
+        l: &mut [[Cpx; 32]],
+        r: &mut [[Cpx; 32]],
+        is34: bool,
+    ) {
         let t = tables();
         let i34 = usize::from(is34);
         let k_to_i: &[u8] = if is34 { &K_TO_I_34 } else { &K_TO_I_20 };
@@ -1521,12 +1595,13 @@ impl PsState {
                     let neg = (is34 && (9..=13).contains(&k)) || (!is34 && k <= 1);
                     h1 = std::array::from_fn(|j| {
                         if neg {
-                            return -self.h[j][1][e][b]
+                            return -self.h[j][1][e][b];
                         } else {
-                            return self.h[j][1][e][b]
+                            return self.h[j][1][e][b];
                         }
                     });
-                    step1 = std::array::from_fn(|j| return (self.h[j][1][e + 1][b] - h1[j]) * width);
+                    step1 =
+                        std::array::from_fn(|j| return (self.h[j][1][e + 1][b] - h1[j]) * width);
                 }
                 if len == 0 {
                     continue;
@@ -1561,18 +1636,23 @@ impl PsState {
 
     /// Turn the mono QMF matrix `l` (38 slots x 64 bands) into stereo `l`/`r`.
     /// `top` is the highest QMF band carrying signal.
-    pub(crate) fn apply(&mut self, l: &mut [[Cpx; 64]], r: &mut [[Cpx; 64]], top: usize) {
+    pub(crate) fn apply(
+        &mut self,
+        l: &mut [[Cpx; 64]],
+        r: &mut [[Cpx; 64]],
+        top: usize,
+    ) {
         let is34 = self.is34bands;
         let i34 = usize::from(is34);
-        let top = (top + NR_BANDS[i34]).saturating_sub(64);
-        for d in self.delay.iter_mut().take(NR_BANDS[i34]).skip(top) {
+        let top_band = (top + NR_BANDS[i34]).saturating_sub(64);
+        for d in self.delay.iter_mut().take(NR_BANDS[i34]).skip(top_band) {
             *d = [[0.0; 2]; QMF_SLOTS + MAX_DELAY];
         }
         for d in self
             .ap_delay
             .iter_mut()
             .take(NR_ALLPASS_BANDS[i34])
-            .skip(top)
+            .skip(top_band)
         {
             *d = [[[0.0; 2]; QMF_SLOTS + MAX_AP_DELAY]; AP_LINKS];
         }

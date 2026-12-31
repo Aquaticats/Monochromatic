@@ -51,20 +51,26 @@ impl Windows {
             long_kbd: dsp::kbd_window(2 * frame_len, 4.0)[..frame_len].to_vec(),
             short_sine: dsp::sine_window(2 * short)[..short].to_vec(),
             short_kbd: dsp::kbd_window(2 * short, 6.0)[..short].to_vec(),
+        };
+    }
+    fn long(
+        &self,
+        kbd: bool,
+    ) -> &[f32] {
+        if kbd {
+            return &self.long_kbd;
+        } else {
+            return &self.long_sine;
         }
     }
-    fn long(&self, kbd: bool) -> &[f32] {
+    fn short(
+        &self,
+        kbd: bool,
+    ) -> &[f32] {
         if kbd {
-            return &self.long_kbd
+            return &self.short_kbd;
         } else {
-            return &self.long_sine
-        }
-    }
-    fn short(&self, kbd: bool) -> &[f32] {
-        if kbd {
-            return &self.short_kbd
-        } else {
-            return &self.short_sine
+            return &self.short_sine;
         }
     }
 }
@@ -74,7 +80,13 @@ impl Windows {
 /// through the half window `win` (`2·len` samples),
 /// writing `2·len` outputs.
 #[inline]
-pub fn fmul_window(dst: &mut [f32], src0: &[f32], src1: &[f32], win: &[f32], len: usize) {
+pub fn fmul_window(
+    dst: &mut [f32],
+    src0: &[f32],
+    src1: &[f32],
+    win: &[f32],
+    len: usize,
+) {
     let dst_slice = &mut dst[..2 * len];
     let src0_slice = &src0[..len];
     let src1_slice = &src1[..len];
@@ -135,30 +147,36 @@ fn fmul_window_scalar(
 /// at `t` (`t + 4 <= len`) touches `src0/win/dst[t..t+4]`,
 /// `src1[len-4-t..len-t]` and `win/dst[2len-4-t..2len-t]`.
 #[cfg(all(feature = "simd", target_arch = "x86_64"))]
-unsafe fn fmul_window_sse(dst: &mut [f32], src0: &[f32], src1: &[f32], win: &[f32], len: usize) {
+unsafe fn fmul_window_sse(
+    dst: &mut [f32],
+    src0: &[f32],
+    src1: &[f32],
+    win: &[f32],
+    len: usize,
+) {
     // SAFETY: the caller meets this function's # Safety contract: feature check and listed slice bounds.
     unsafe {
-    use std::arch::x86_64::*;
-    let (d, s0p, s1p, w) = (dst.as_mut_ptr(), src0.as_ptr(), src1.as_ptr(), win.as_ptr());
-    let mut t = 0;
-    while t + 4 <= len {
-        let s0 = _mm_loadu_ps(s0p.add(t));
-        let wi = _mm_loadu_ps(w.add(t));
-        let s1 = _mm_shuffle_ps::<0x1B>(
-            _mm_loadu_ps(s1p.add(len - 4 - t)),
-            _mm_loadu_ps(s1p.add(len - 4 - t)),
-        );
-        let wj = _mm_shuffle_ps::<0x1B>(
-            _mm_loadu_ps(w.add(2 * len - 4 - t)),
-            _mm_loadu_ps(w.add(2 * len - 4 - t)),
-        );
-        _mm_storeu_ps(d.add(t), _mm_sub_ps(_mm_mul_ps(s0, wj), _mm_mul_ps(s1, wi)));
-        let hi = _mm_add_ps(_mm_mul_ps(s0, wi), _mm_mul_ps(s1, wj));
-        _mm_storeu_ps(d.add(2 * len - 4 - t), _mm_shuffle_ps::<0x1B>(hi, hi));
-        t += 4;
+        use std::arch::x86_64::*;
+        let (d, s0p, s1p, w) = (dst.as_mut_ptr(), src0.as_ptr(), src1.as_ptr(), win.as_ptr());
+        let mut t = 0;
+        while t + 4 <= len {
+            let s0 = _mm_loadu_ps(s0p.add(t));
+            let wi = _mm_loadu_ps(w.add(t));
+            let s1 = _mm_shuffle_ps::<0x1B>(
+                _mm_loadu_ps(s1p.add(len - 4 - t)),
+                _mm_loadu_ps(s1p.add(len - 4 - t)),
+            );
+            let wj = _mm_shuffle_ps::<0x1B>(
+                _mm_loadu_ps(w.add(2 * len - 4 - t)),
+                _mm_loadu_ps(w.add(2 * len - 4 - t)),
+            );
+            _mm_storeu_ps(d.add(t), _mm_sub_ps(_mm_mul_ps(s0, wj), _mm_mul_ps(s1, wi)));
+            let hi = _mm_add_ps(_mm_mul_ps(s0, wi), _mm_mul_ps(s1, wj));
+            _mm_storeu_ps(d.add(2 * len - 4 - t), _mm_shuffle_ps::<0x1B>(hi, hi));
+            t += 4;
+        }
+        fmul_window_scalar(dst, src0, src1, win, len, t);
     }
-    fmul_window_scalar(dst, src0, src1, win, len, t);
-}
 }
 
 /// NEON twin of [`fmul_window`].
@@ -167,7 +185,13 @@ unsafe fn fmul_window_sse(dst: &mut [f32], src0: &[f32], src1: &[f32], win: &[f3
 /// As for `fmul_window_sse`.
 #[cfg(all(feature = "simd", target_arch = "aarch64"))]
 #[target_feature(enable = "neon")]
-unsafe fn fmul_window_neon(dst: &mut [f32], src0: &[f32], src1: &[f32], win: &[f32], len: usize) {
+unsafe fn fmul_window_neon(
+    dst: &mut [f32],
+    src0: &[f32],
+    src1: &[f32],
+    win: &[f32],
+    len: usize,
+) {
     // SAFETY: the caller meets this function's # Safety contract: NEON is
     // baseline on aarch64 and every pointer offset stays within the listed slices.
     unsafe {
@@ -206,7 +230,13 @@ unsafe fn fmul_window_neon(dst: &mut [f32], src0: &[f32], src1: &[f32], win: &[f
 /// The indexed form `fmul_window` replaced,
 /// kept as the bit-exact oracle.
 #[cfg(test)]
-fn fmul_window_reference(dst: &mut [f32], src0: &[f32], src1: &[f32], win: &[f32], len: usize) {
+fn fmul_window_reference(
+    dst: &mut [f32],
+    src0: &[f32],
+    src1: &[f32],
+    win: &[f32],
+    len: usize,
+) {
     for t in 0..len {
         let jj = 2 * len - 1 - t;
         let s0 = src0[t];
@@ -219,7 +249,7 @@ fn fmul_window_reference(dst: &mut [f32], src0: &[f32], src1: &[f32], win: &[f32
 }
 
 fn is_long_end(s: WindowSequence) -> bool {
-    return matches!(s, WindowSequence::OnlyLong | WindowSequence::LongStop)
+    return matches!(s, WindowSequence::OnlyLong | WindowSequence::LongStop);
 }
 
 /// The inputs to one channel's synthesis.
@@ -539,7 +569,11 @@ pub fn imdct_and_window_eld(
 /// sequence and take the forward MDCT (2048 → 1024),
 /// in the decoder's coefficient
 /// domain.
-pub fn ltp_analysis(w: &Windows, s: &SynthIn, input: &mut [f32]) -> Vec<f32> {
+pub fn ltp_analysis(
+    w: &Windows,
+    s: &SynthIn,
+    input: &mut [f32],
+) -> Vec<f32> {
     let lwin = w.long(s.kbd);
     let swin = w.short(s.kbd);
     let lwin_prev = w.long(s.prev_kbd);
@@ -566,7 +600,10 @@ pub fn ltp_analysis(w: &Windows, s: &SynthIn, input: &mut [f32]) -> Vec<f32> {
     }
     // Our coefficient domain: synthesis output = imdct(c)/32768, so the inverse is
     // 32768 · mdct(time).
-    return dsp::mdct_fast(input).iter().map(|v| return v * 32768.0).collect()
+    return dsp::mdct_fast(input)
+        .iter()
+        .map(|v| return v * 32768.0)
+        .collect();
 }
 
 /// The LTP history update after synthesis (`saved_ltp` derivation + shift).
@@ -615,9 +652,15 @@ mod fmul_window_twin {
     #[test]
     fn fmul_window_matches_reference() {
         for len in [1usize, 2, 3, 7, 32, 60, 64, 120, 128, 240, 480, 512] {
-            let src0: Vec<f32> = (0..len).map(|i| return (i as f32 * 0.7).sin() * 1000.0).collect();
-            let src1: Vec<f32> = (0..len).map(|i| return (i as f32 * 1.3).cos() * 900.0).collect();
-            let win: Vec<f32> = (0..2 * len).map(|i| return (i as f32 * 0.01).sin()).collect();
+            let src0: Vec<f32> = (0..len)
+                .map(|i| return (i as f32 * 0.7).sin() * 1000.0)
+                .collect();
+            let src1: Vec<f32> = (0..len)
+                .map(|i| return (i as f32 * 1.3).cos() * 900.0)
+                .collect();
+            let win: Vec<f32> = (0..2 * len)
+                .map(|i| return (i as f32 * 0.01).sin())
+                .collect();
             let (mut got, mut want) = (vec![0f32; 2 * len], vec![0f32; 2 * len]);
             super::fmul_window(&mut got, &src0, &src1, &win, len);
             super::fmul_window_reference(&mut want, &src0, &src1, &win, len);
@@ -646,8 +689,18 @@ mod fmul_window_twin {
 /// both frame lengths.
 #[cfg(test)]
 mod iso_filterbank {
-    use super::{imdct_and_window, SynthIn, Windows};
-    use crate::ics::WindowSequence::{self, EightShort, LongStart, LongStop, OnlyLong};
+    use super::{
+        SynthIn,
+        Windows,
+        imdct_and_window,
+    };
+    use crate::ics::WindowSequence::{
+        self,
+        EightShort,
+        LongStart,
+        LongStop,
+        OnlyLong,
+    };
     use std::f64::consts::PI;
 
     const SEQS: [WindowSequence; 4] = [OnlyLong, LongStart, EightShort, LongStop];
@@ -666,12 +719,12 @@ mod iso_filterbank {
                     .enumerate()
                     .map(|(k, &x)| {
                         return f64::from(x)
-                            * (2.0 * PI / n as f64 * (i as f64 + n0) * (k as f64 + 0.5)).cos()
+                            * (2.0 * PI / n as f64 * (i as f64 + n0) * (k as f64 + 0.5)).cos();
                     })
                     .sum();
-                return 2.0 / n as f64 * acc
+                return 2.0 / n as f64 * acc;
             })
-            .collect()
+            .collect();
     }
 
     fn bessel_i0(x: f64) -> f64 {
@@ -680,11 +733,14 @@ mod iso_filterbank {
             term *= x / 2.0 / f64::from(k);
             sum += term * term;
         }
-        return sum
+        return sum;
     }
 
     /// The rising half (`n < N/2`) of the length-`N` window of one shape.
-    fn rising(n_win: usize, kbd: bool) -> Vec<f64> {
+    fn rising(
+        n_win: usize,
+        kbd: bool,
+    ) -> Vec<f64> {
         let half = n_win / 2;
         if !kbd {
             return (0..half)
@@ -701,9 +757,9 @@ mod iso_filterbank {
         return (0..half)
             .map(|n| {
                 acc += k[n];
-                return (acc / total).sqrt()
+                return (acc / total).sqrt();
             })
-            .collect()
+            .collect();
     }
 
     /// The windowed time signal `z[0..2L]` of one frame (frame length `l`).
@@ -750,7 +806,7 @@ mod iso_filterbank {
             };
             *zn = y[n] * win;
         }
-        return z
+        return z;
     }
 
     fn coeffs(seed: u32) -> Vec<f32> {
@@ -761,9 +817,9 @@ mod iso_filterbank {
             .map(|k| {
                 s = s.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
                 let u = (s >> 8) as f32 / (1u32 << 24) as f32 - 0.5;
-                return u * 4.0e6 / (1.0 + (k % 128) as f32 / 16.0)
+                return u * 4.0e6 / (1.0 + (k % 128) as f32 / 16.0);
             })
-            .collect()
+            .collect();
     }
 
     #[test]
@@ -804,7 +860,7 @@ mod iso_filterbank {
                             let err = (0..l)
                                 .map(|n| {
                                     let want = (zb[n] + za[n + l]) / 32768.0;
-                                    return (f64::from(out[n]) - want).abs()
+                                    return (f64::from(out[n]) - want).abs();
                                 })
                                 .fold(0f64, f64::max);
                             let regular = matches!(prev, OnlyLong | LongStop)

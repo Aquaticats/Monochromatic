@@ -6,8 +6,16 @@
 //! AAC-Main backward-adaptive prediction,
 //! and channel coupling.
 
-use super::channel::{ChannelData, Ics, Tns};
-use crate::codebook::{INTENSITY_HCB, INTENSITY_HCB2, NOISE_HCB};
+use super::channel::{
+    ChannelData,
+    Ics,
+    Tns,
+};
+use crate::codebook::{
+    INTENSITY_HCB,
+    INTENSITY_HCB2,
+    NOISE_HCB,
+};
 use crate::ics::WindowSequence;
 use crate::tables_ext::AAC_PRED_SFB_MAX;
 
@@ -16,17 +24,28 @@ use crate::tables_ext::AAC_PRED_SFB_MAX;
 /// alone:
 /// M/S on a PNS band signals noise correlation,
 /// not a rotation.
-pub fn apply_ms(ics: &Ics, ms_mask: &[bool], c0: &mut ChannelData, c1: &mut ChannelData) {
+pub fn apply_ms(
+    ics: &Ics,
+    ms_mask: &[bool],
+    c0: &mut ChannelData,
+    c1: &mut ChannelData,
+) {
     let _prof = crate::prof::scope(crate::prof::Stage::DecTools);
     let info = &ics.info;
     let max_sfb = info.max_sfb as usize;
     let mut wbase = 0usize;
-    for g in 0..info.num_window_groups {
+    for (g, &group_len) in info
+        .window_group_length
+        .iter()
+        .enumerate()
+        .take(info.num_window_groups)
+    {
+        let glen = group_len as usize;
         for sfb in 0..max_sfb {
             let idx = g * max_sfb + sfb;
             if ms_mask[idx] && c0.band_type[idx] < NOISE_HCB && c1.band_type[idx] < NOISE_HCB {
                 let (s, e) = (ics.swb[sfb] as usize, ics.swb[sfb + 1] as usize);
-                for w in 0..info.window_group_length[g] as usize {
+                for w in 0..glen {
                     let base = (wbase + w) * 128;
                     for i in base + s..base + e {
                         let (m, sd) = (c0.coeffs[i], c1.coeffs[i]);
@@ -36,7 +55,7 @@ pub fn apply_ms(ics: &Ics, ms_mask: &[bool], c0: &mut ChannelData, c1: &mut Chan
                 }
             }
         }
-        wbase += info.window_group_length[g] as usize;
+        wbase += glen;
     }
 }
 
@@ -55,7 +74,13 @@ pub fn apply_is(
     let info = &ics1.info;
     let max_sfb = info.max_sfb as usize;
     let mut wbase = 0usize;
-    for g in 0..info.num_window_groups {
+    for (g, &group_len) in info
+        .window_group_length
+        .iter()
+        .enumerate()
+        .take(info.num_window_groups)
+    {
+        let glen = group_len as usize;
         for sfb in 0..max_sfb {
             let idx = g * max_sfb + sfb;
             let bt = c1.band_type[idx];
@@ -66,7 +91,7 @@ pub fn apply_is(
                 }
                 let scale = c * 2f32.powf(-0.25 * c1.sfo[idx] as f32);
                 let (s, e) = (ics1.swb[sfb] as usize, ics1.swb[sfb + 1] as usize);
-                for w in 0..info.window_group_length[g] as usize {
+                for w in 0..glen {
                     let base = (wbase + w) * 128;
                     for i in base + s..base + e {
                         c1.coeffs[i] = scale * c0.coeffs[i];
@@ -74,7 +99,7 @@ pub fn apply_is(
                 }
             }
         }
-        wbase += info.window_group_length[g] as usize;
+        wbase += glen;
     }
 }
 
@@ -82,7 +107,12 @@ pub fn apply_is(
 /// `decode = true` runs the all-pole synthesis filter;
 /// `false`
 /// the moving-average analysis filter LTP applies to its prediction.
-pub fn apply_tns(coef: &mut [f32], tns: &Tns, ics: &Ics, decode: bool) {
+pub fn apply_tns(
+    coef: &mut [f32],
+    tns: &Tns,
+    ics: &Ics,
+    decode: bool,
+) {
     let _prof = crate::prof::scope(crate::prof::Stage::DecTools);
     let info = &ics.info;
     let mmm = (ics.tns_max_bands as usize).min(info.max_sfb as usize);
@@ -161,26 +191,30 @@ impl Default for PredState {
             cor1: 0.0,
             var0: 1.0,
             var1: 1.0,
-        }
+        };
     }
 }
 
 #[inline]
 fn flt16_round(x: f32) -> f32 {
-    return f32::from_bits((x.to_bits().wrapping_add(0x0000_8000)) & 0xFFFF_0000)
+    return f32::from_bits((x.to_bits().wrapping_add(0x0000_8000)) & 0xFFFF_0000);
 }
 #[inline]
 fn flt16_even(x: f32) -> f32 {
     let i = x.to_bits();
-    return f32::from_bits(i.wrapping_add(0x0000_7FFF).wrapping_add(i & 1) & 0xFFFF_0000)
+    return f32::from_bits(i.wrapping_add(0x0000_7FFF).wrapping_add(i & 1) & 0xFFFF_0000);
 }
 #[inline]
 fn flt16_trunc(x: f32) -> f32 {
-    return f32::from_bits(x.to_bits() & 0xFFFF_0000)
+    return f32::from_bits(x.to_bits() & 0xFFFF_0000);
 }
 
 #[inline]
-fn predict(ps: &mut PredState, coef: &mut f32, output_enable: bool) {
+fn predict(
+    ps: &mut PredState,
+    coef: &mut f32,
+    output_enable: bool,
+) {
     let a = 0.953125f32;
     let alpha = 0.90625f32;
     let (r0, r1, cor0, cor1, var0, var1) = (ps.r0, ps.r1, ps.cor0, ps.cor1, ps.var0, ps.var1);
@@ -273,13 +307,19 @@ pub fn apply_dependent_coupling(
     let info = &cce_ics.info;
     let max_sfb = info.max_sfb as usize;
     let mut wbase = 0usize;
-    for g in 0..info.num_window_groups {
+    for (g, &group_len) in info
+        .window_group_length
+        .iter()
+        .enumerate()
+        .take(info.num_window_groups)
+    {
+        let glen = group_len as usize;
         for sfb in 0..max_sfb {
             let idx = g * max_sfb + sfb;
             if cce.band_type[idx] != 0 {
                 let gain = gains[idx];
                 let (s, e) = (cce_ics.swb[sfb] as usize, cce_ics.swb[sfb + 1] as usize);
-                for w in 0..info.window_group_length[g] as usize {
+                for w in 0..glen {
                     let base = (wbase + w) * 128;
                     for k in base + s..base + e {
                         target[k] += gain * cce.coeffs[k];
@@ -287,6 +327,6 @@ pub fn apply_dependent_coupling(
                 }
             }
         }
-        wbase += info.window_group_length[g] as usize;
+        wbase += glen;
     }
 }

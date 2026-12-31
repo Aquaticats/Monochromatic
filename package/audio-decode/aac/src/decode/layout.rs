@@ -50,13 +50,24 @@ pub struct Tag {
     pub pos: u8,
 }
 
-const fn t(syn_ele: u8, id: u8, pos: u8) -> Tag {
-    return Tag { syn_ele, id, pos }
+const fn t(
+    syn_ele: u8,
+    id: u8,
+    pos: u8,
+) -> Tag {
+    return Tag {
+        syn_ele,
+        id,
+        pos,
+    };
 }
 
 /// Element rows per `channelConfiguration` (ISO Table 1.19 / 23003-3).
 #[must_use]
-pub fn default_layout(cc: u8, strict_71_wide: bool) -> Option<Vec<Tag>> {
+pub fn default_layout(
+    cc: u8,
+    strict_71_wide: bool,
+) -> Option<Vec<Tag>> {
     let (s, c, l) = (TYPE_SCE, TYPE_CPE, TYPE_LFE);
     let (f, b, si, lf) = (POS_FRONT, POS_BACK, POS_SIDE, POS_LFE);
     let mut v = match cc {
@@ -96,7 +107,7 @@ pub fn default_layout(cc: u8, strict_71_wide: bool) -> Option<Vec<Tag>> {
     if cc == 7 && !strict_71_wide {
         v[2].pos = b;
     }
-    return Some(v)
+    return Some(v);
 }
 
 /// The rows a PCE describes,
@@ -154,7 +165,7 @@ pub fn pce_layout(p: &Pce) -> Vec<Tag> {
         }
         return out;
     }
-    return rows
+    return rows;
 }
 
 /// The PCE height extension carried in the comment field (ISO 14496-3,
@@ -172,7 +183,10 @@ pub fn pce_layout(p: &Pce) -> Vec<Tag> {
 /// The
 /// heights are honoured only when the CRC verifies — a comment that merely
 /// starts with 0xAC must not move speakers.
-fn height_extension(c: &[u8], n: usize) -> Option<Vec<u8>> {
+fn height_extension(
+    c: &[u8],
+    n: usize,
+) -> Option<Vec<u8>> {
     let hbytes = (2 * n).div_ceil(8);
     if n == 0 || c.len() < 2 + hbytes || c[0] != 0xAC {
         return None;
@@ -200,7 +214,7 @@ fn height_extension(c: &[u8], n: usize) -> Option<Vec<u8>> {
         }
         heights.push(h);
     }
-    return Some(heights)
+    return Some(heights);
 }
 
 // AVChannel numbers (bit index in the channel mask).
@@ -295,13 +309,17 @@ const E2C_ZERO: E2c = E2c {
 
 fn bit(ch: i16) -> u64 {
     if ch < 0 {
-        return u64::MAX
+        return u64::MAX;
     } else {
-        return 1u64 << ch
+        return 1u64 << ch;
     }
 }
 
-fn count_paired_channels(map: &[Tag], pos: u8, current: usize) -> i32 {
+fn count_paired_channels(
+    map: &[Tag],
+    pos: u8,
+    current: usize,
+) -> i32 {
     let (mut n, mut first_cpe, mut sce_parity) = (0i32, false, false);
     for row in &map[current..] {
         if row.pos != pos {
@@ -325,7 +343,7 @@ fn count_paired_channels(map: &[Tag], pos: u8, current: usize) -> i32 {
     if sce_parity && pos == POS_FRONT && first_cpe {
         return -1;
     }
-    return n
+    return n;
 }
 
 fn assign_pair(
@@ -347,7 +365,7 @@ fn assign_pair(
         if e2c[off].av_position != u64::MAX {
             *layout |= e2c[off].av_position;
         }
-        return 1
+        return 1;
     } else {
         e2c[off] = E2c {
             av_position: left,
@@ -367,7 +385,7 @@ fn assign_pair(
         if right != u64::MAX {
             *layout |= right;
         }
-        return 2
+        return 2;
     }
 }
 
@@ -450,7 +468,7 @@ fn assign_channels(
         return Err(());
     }
     *current = i;
-    return Ok(())
+    return Ok(());
 }
 
 /// FFmpeg's `sniff_channel_order`:
@@ -472,7 +490,7 @@ fn sniff_channel_order(map: &mut [Tag]) -> u64 {
         n += 1;
     }
     let total = i;
-    let mut n = i;
+    let mut order_n = i;
     if layout == LAYOUT_22POINT2 {
         e2c.swap(2, 0);
         e2c.swap(2, 1);
@@ -486,14 +504,14 @@ fn sniff_channel_order(map: &mut [Tag]) -> u64 {
     } else {
         loop {
             let mut next_n = 0;
-            for k in 1..n {
+            for k in 1..order_n {
                 if e2c[k - 1].av_position > e2c[k].av_position {
                     e2c.swap(k - 1, k);
                     next_n = k;
                 }
             }
-            n = next_n;
-            if n == 0 {
+            order_n = next_n;
+            if order_n == 0 {
                 break;
             }
         }
@@ -505,7 +523,7 @@ fn sniff_channel_order(map: &mut [Tag]) -> u64 {
             pos: e2c[k].aac_position,
         };
     }
-    return layout
+    return layout;
 }
 
 /// The resolved output configuration.
@@ -533,7 +551,10 @@ impl OutputConfig {
     /// allocate elements and fix the output order.
     /// `ps` = an SCE carries Parametric Stereo (two outputs per mono element).
     #[must_use]
-    pub fn configure(mut map: Vec<Tag>, ps: bool) -> Self {
+    pub fn configure(
+        mut map: Vec<Tag>,
+        ps: bool,
+    ) -> Self {
         let mut oc = Self::default();
         let mut id_map = [[0u8; 16]; 4];
         let mut counts = [0u8; 4];
@@ -558,12 +579,12 @@ impl OutputConfig {
             oc.tag_to_instance[ty][(r.id & 15) as usize] = Some(iid);
         }
         oc.map = map;
-        return oc
+        return oc;
     }
 
     #[must_use]
     pub fn channels(&self) -> usize {
-        return self.outputs.len()
+        return self.outputs.len();
     }
 }
 
@@ -572,7 +593,11 @@ mod tests {
     use super::*;
 
     fn order(cc: u8) -> Vec<(u8, u8, u8)> {
-        return OutputConfig::configure(default_layout(cc, false).expect("fixture channel count has a layout"), false).outputs
+        return OutputConfig::configure(
+            default_layout(cc, false).expect("fixture channel count has a layout"),
+            false,
+        )
+        .outputs;
     }
 
     /// 5.1 (config 6):

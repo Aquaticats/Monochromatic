@@ -3,7 +3,10 @@
 //! §4.4.2.1) and the derived short-window grouping.
 
 #[cfg(test)]
-use crate::{Error, Result};
+use crate::{
+    Error,
+    Result,
+};
 
 #[cfg(test)]
 use crate::bits::BitReader;
@@ -32,7 +35,7 @@ impl WindowSequence {
 
     #[cfg(test)]
     pub fn is_short(self) -> bool {
-        return self == Self::EightShort
+        return self == Self::EightShort;
     }
 }
 
@@ -58,7 +61,10 @@ pub struct IcsInfo {
 
 /// Parse `ics_info` from the bitstream for sampling-frequency index `fs_index`.
 #[cfg(test)]
-pub fn parse_ics_info(r: &mut BitReader, fs_index: u8) -> Result<IcsInfo> {
+pub fn parse_ics_info(
+    r: &mut BitReader,
+    fs_index: u8,
+) -> Result<IcsInfo> {
     let _ics_reserved = r.read_bit()?;
     let window_sequence = WindowSequence::from_bits(r.read_bits(2)?);
     let window_shape_kbd = r.read_bool()?;
@@ -107,7 +113,7 @@ pub fn parse_ics_info(r: &mut BitReader, fs_index: u8) -> Result<IcsInfo> {
         num_window_groups,
         window_group_length,
         num_swb,
-    })
+    });
 }
 
 #[cfg(test)]

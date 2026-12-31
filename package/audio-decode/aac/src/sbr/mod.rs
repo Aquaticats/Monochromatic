@@ -135,7 +135,7 @@ pub fn parse_sbr_config(data: &[u8]) -> Result<SbrConfig> {
             c.sample_rate
         },
         core_object_type: c.object_type,
-    })
+    });
 }
 
 /// Does this `fill_element` payload carry SBR data?
@@ -153,7 +153,7 @@ pub fn fil_payload_is_sbr(payload: &[u8]) -> bool {
         return false;
     }
     let ext = u32::from(payload[0] >> 4);
-    return ext == EXT_SBR_DATA || ext == EXT_SBR_DATA_CRC
+    return ext == EXT_SBR_DATA || ext == EXT_SBR_DATA_CRC;
 }
 
 #[cfg(test)]
@@ -330,13 +330,16 @@ mod tests {
     #[test]
     #[cfg_attr(miri, ignore = "too slow to interpret: over 2 minutes under Miri")]
     fn plain_aac_still_decodes_through_the_new_path() {
-        use crate::{AacEncoder, AacEncoderConfig};
+        use crate::{
+            AacEncoder,
+            AacEncoderConfig,
+        };
         let sr = 44100u32;
         let n = 6 * 1024;
         let pcm: Vec<f32> = (0..n)
             .map(|i| {
                 let t = i as f32 / sr as f32;
-                return 0.3 * (2.0 * std::f32::consts::PI * 440.0 * t).sin()
+                return 0.3 * (2.0 * std::f32::consts::PI * 440.0 * t).sin();
             })
             .collect();
         let mut enc = AacEncoder::new(AacEncoderConfig::default());

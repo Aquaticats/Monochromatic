@@ -30,9 +30,17 @@ mod tables_ext;
 
 pub use bits::BitReader;
 // The reference package supplies encoder utilities to the upstream tests only.
+pub use error::{
+    Error,
+    Result,
+};
 #[cfg(test)]
-use rusty_aac::{audio_specific_config_bytes, encode, AacEncoder, AacEncoderConfig};
-pub use error::{Error, Result};
+use rusty_aac::{
+    AacEncoder,
+    AacEncoderConfig,
+    audio_specific_config_bytes,
+    encode,
+};
 
 pub const SAMPLE_RATES: [u32; 13] = [
     96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350,
@@ -43,7 +51,7 @@ pub const SAMPLE_RATES: [u32; 13] = [
 /// which require an explicit 24-bit rate).
 #[must_use]
 pub fn sample_rate_for_index(idx: u8) -> u32 {
-    return SAMPLE_RATES.get(idx as usize).copied().unwrap_or(0)
+    return SAMPLE_RATES.get(idx as usize).copied().unwrap_or(0);
 }
 
 /// Map a sampling rate to its 4-bit index,
@@ -54,7 +62,7 @@ pub fn sf_index_for_rate(rate: u32) -> Option<u8> {
     return SAMPLE_RATES
         .iter()
         .position(|&r| return r == rate)
-        .map(|i| return i as u8)
+        .map(|i| return i as u8);
 }
 
 // ---------------------------------------------------------------------------
@@ -96,16 +104,16 @@ pub fn parse_audio_specific_config(data: &[u8]) -> Result<AudioSpecificConfig> {
         object_type,
         sample_rate,
         channels,
-    })
+    });
 }
 
 /// Read the (possibly escaped) 5-bit Audio Object Type.
 fn read_object_type(r: &mut BitReader) -> Result<u8> {
     let ot = r.read_u8(5)?;
     if ot == 31 {
-        return Ok((32 + r.read_bits(6)?) as u8)
+        return Ok((32 + r.read_bits(6)?) as u8);
     } else {
-        return Ok(ot)
+        return Ok(ot);
     }
 }
 
@@ -131,7 +139,7 @@ pub struct AdtsHeader {
 /// layer 00).
 #[must_use]
 pub fn is_adts(data: &[u8]) -> bool {
-    return data.len() >= 2 && data[0] == 0xFF && (data[1] & 0xF6) == 0xF0
+    return data.len() >= 2 && data[0] == 0xFF && (data[1] & 0xF6) == 0xF0;
 }
 
 /// Parse an ADTS header from the start of `data`.
@@ -166,7 +174,7 @@ pub fn parse_adts(data: &[u8]) -> Result<AdtsHeader> {
         channels: channel_config,
         frame_length,
         header_len: if protection_absent { 7 } else { 9 },
-    })
+    });
 }
 
 // ---------------------------------------------------------------------------
@@ -191,7 +199,7 @@ impl DecodedAudio {
     /// Number of PCM frames (samples per channel).
     #[must_use]
     pub fn frames(&self) -> usize {
-        return self.samples.len() / self.channels.max(1) as usize
+        return self.samples.len() / self.channels.max(1) as usize;
     }
 }
 
@@ -225,7 +233,7 @@ impl AacDecoder {
     /// A decoder that learns its parameters from the stream (ADTS headers).
     #[must_use]
     pub fn new() -> Self {
-        return Self::default()
+        return Self::default();
     }
 
     /// A decoder pre-configured from an out-of-band [`AudioSpecificConfig`]
@@ -240,7 +248,7 @@ impl AacDecoder {
             )),
             config: Some(cfg),
             ..Default::default()
-        }
+        };
     }
 
     /// A decoder configured from the **raw** `AudioSpecificConfig` bytes.
@@ -262,7 +270,7 @@ impl AacDecoder {
     /// the decoder cannot run.
     pub fn with_config_bytes(data: &[u8]) -> Result<Self> {
         let stream = config::parse(data)?;
-        return Ok(Self::with_stream_config(stream))
+        return Ok(Self::with_stream_config(stream));
     }
 
     /// A decoder for an already-parsed [`config::StreamConfig`].
@@ -290,14 +298,14 @@ impl AacDecoder {
             decoder: None,
             sbr: Some(sbr),
             adts_key: None,
-        }
+        };
     }
 
     /// HE-AAC parameters,
     /// when the decoder was built from raw config bytes.
     #[must_use]
     pub fn sbr_config(&self) -> Option<sbr::SbrConfig> {
-        return self.sbr
+        return self.sbr;
     }
 
     /// How much of this stream can actually be reconstructed.
@@ -332,7 +340,7 @@ impl AacDecoder {
             self.decoder = Some(decode::Decoder::with_stream_config(stream)?);
         }
         // Cannot fail: `self.decoder` was filled just above when absent.
-        return Ok(self.decoder.as_mut().unwrap())
+        return Ok(self.decoder.as_mut().unwrap());
     }
 
     /// Decode one packet (an ADTS frame or a bare raw access unit) into PCM.
@@ -354,7 +362,11 @@ impl AacDecoder {
     /// one and [`Error::Unsupported`] for unimplemented syntax.
     /// A failed packet
     /// leaves the decoder usable.
-    pub fn decode(&mut self, packet: &[u8], pts: Option<i64>) -> Result<DecodedAudio> {
+    pub fn decode(
+        &mut self,
+        packet: &[u8],
+        pts: Option<i64>,
+    ) -> Result<DecodedAudio> {
         if !is_adts(packet) {
             if packet.is_empty() {
                 return Err(Error::Again);
@@ -407,7 +419,7 @@ impl AacDecoder {
                 None => out = Some(frame),
             }
         }
-        return out.ok_or(Error::Again)
+        return out.ok_or(Error::Again);
     }
 }
 
@@ -516,7 +528,8 @@ mod tests {
         let n = 4096usize;
         let pcm: Vec<f32> = (0..n)
             .map(|i| {
-                return ((i as f64 * 2.0 * std::f64::consts::PI * 440.0 / f64::from(sr)).sin() * 0.5) as f32
+                return ((i as f64 * 2.0 * std::f64::consts::PI * 440.0 / f64::from(sr)).sin() * 0.5)
+                    as f32;
             })
             .collect();
         let mut enc = AacEncoder::new(AacEncoderConfig::default());

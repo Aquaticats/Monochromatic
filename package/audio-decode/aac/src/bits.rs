@@ -7,7 +7,10 @@
     clippy::cast_possible_wrap
 )]
 
-use crate::{Error, Result};
+use crate::{
+    Error,
+    Result,
+};
 
 /// Reads bits most-significant-first from a byte slice (the order AAC uses).
 pub struct BitReader<'a> {
@@ -19,13 +22,16 @@ pub struct BitReader<'a> {
 impl<'a> BitReader<'a> {
     #[must_use]
     pub fn new(data: &'a [u8]) -> Self {
-        return BitReader { data, pos: 0 }
+        return BitReader {
+            data,
+            pos: 0,
+        };
     }
 
     /// Total bits remaining.
     #[must_use]
     pub fn bits_left(&self) -> usize {
-        return (self.data.len() * 8).saturating_sub(self.pos)
+        return (self.data.len() * 8).saturating_sub(self.pos);
     }
 
     /// Read a single bit.
@@ -41,7 +47,7 @@ impl<'a> BitReader<'a> {
         let shift = 7 - (self.pos % 8);
         let bit = (self.data[byte] >> shift) & 1;
         self.pos += 1;
-        return Ok(u32::from(bit))
+        return Ok(u32::from(bit));
     }
 
     /// Read `n` bits (0..=32) into a `u32`,
@@ -60,7 +66,10 @@ impl<'a> BitReader<'a> {
     ///
     /// Returns [`Error::InvalidData`] if `n > 32` or fewer than `n` bits remain.
     #[inline]
-    pub fn read_bits(&mut self, n: u32) -> Result<u32> {
+    pub fn read_bits(
+        &mut self,
+        n: u32,
+    ) -> Result<u32> {
         if n > 32 {
             return Err(Error::invalid("aac: read_bits > 32"));
         }
@@ -77,7 +86,7 @@ impl<'a> BitReader<'a> {
             reason = "a 64-bit window shifted right by 64 - n (n <= 32) fits in u32"
         )]
         let out = (v >> (64 - n)) as u32;
-        return Ok(out)
+        return Ok(out);
     }
 
     /// The 64 bits starting at the current position,
@@ -100,7 +109,7 @@ impl<'a> BitReader<'a> {
         if byte < end {
             buf[..end - byte].copy_from_slice(&self.data[byte..end]);
         }
-        return u64::from_be_bytes(buf) << (self.pos % 8)
+        return u64::from_be_bytes(buf) << (self.pos % 8);
     }
 
     /// Look at the next `n` (<= 32) bits without consuming them;
@@ -108,7 +117,10 @@ impl<'a> BitReader<'a> {
     /// read as zero (for table-driven Huffman decoding).
     #[inline]
     #[must_use]
-    pub fn peek_bits(&self, n: u32) -> u32 {
+    pub fn peek_bits(
+        &self,
+        n: u32,
+    ) -> u32 {
         if n == 0 {
             return 0;
         }
@@ -117,14 +129,14 @@ impl<'a> BitReader<'a> {
             reason = "a 64-bit window shifted right by 64 - n (n <= 32) fits in u32"
         )]
         let out = (self.peek_window() >> (64 - n)) as u32;
-        return out
+        return out;
     }
 
     /// The whole byte slice being read (for decoders that keep their own bit
     /// cache over it and hand the position back with `set_position`).
     #[inline]
     pub(crate) fn data(&self) -> &'a [u8] {
-        return self.data
+        return self.data;
     }
 
     /// The 64 bits starting at bit `pos` of `data`,
@@ -132,7 +144,10 @@ impl<'a> BitReader<'a> {
     /// bytes past
     /// the end read as zero (the free form of `peek_window`).
     #[inline(always)]
-    pub(crate) fn window_at(data: &[u8], pos: usize) -> u64 {
+    pub(crate) fn window_at(
+        data: &[u8],
+        pos: usize,
+    ) -> u64 {
         let byte = pos / 8;
         if let Some(w) = data.get(byte..byte + 8) {
             // Cannot fail: `get(byte..byte + 8)` returned exactly eight bytes.
@@ -144,27 +159,33 @@ impl<'a> BitReader<'a> {
         if byte < end {
             buf[..end - byte].copy_from_slice(&data[byte..end]);
         }
-        return u64::from_be_bytes(buf) << (pos % 8)
+        return u64::from_be_bytes(buf) << (pos % 8);
     }
 
     /// Absolute bit position from the start of the data.
     #[must_use]
     pub fn position(&self) -> usize {
-        return self.pos
+        return self.pos;
     }
 
     /// Seek to an absolute bit position (clamped to the end of the data).
-    pub fn set_position(&mut self, pos: usize) {
+    pub fn set_position(
+        &mut self,
+        pos: usize,
+    ) {
         self.pos = pos.min(self.data.len() * 8);
     }
 
     #[cfg(test)]
-    fn read_bits_slow(&mut self, n: u32) -> Result<u32> {
+    fn read_bits_slow(
+        &mut self,
+        n: u32,
+    ) -> Result<u32> {
         let mut v = 0u32;
         for _ in 0..n {
             v = (v << 1) | self.read_bit()?;
         }
-        return Ok(v)
+        return Ok(v);
     }
 
     /// Read `n` (<= 8) bits as a `u8`:
@@ -174,10 +195,13 @@ impl<'a> BitReader<'a> {
     ///
     /// As [`read_bits`](Self::read_bits).
     #[inline]
-    pub fn read_u8(&mut self, n: u32) -> Result<u8> {
+    pub fn read_u8(
+        &mut self,
+        n: u32,
+    ) -> Result<u8> {
         debug_assert!(n <= 8);
         // An `n`-bit read is below 2^n <= 256; the mask makes that local.
-        return Ok((self.read_bits(n)? & 0xFF) as u8)
+        return Ok((self.read_bits(n)? & 0xFF) as u8);
     }
 
     /// Read `n` (<= 16) bits as a `u16`:
@@ -187,10 +211,13 @@ impl<'a> BitReader<'a> {
     ///
     /// As [`read_bits`](Self::read_bits).
     #[inline]
-    pub fn read_u16(&mut self, n: u32) -> Result<u16> {
+    pub fn read_u16(
+        &mut self,
+        n: u32,
+    ) -> Result<u16> {
         debug_assert!(n <= 16);
         // An `n`-bit read is below 2^n <= 65536; the mask makes that local.
-        return Ok((self.read_bits(n)? & 0xFFFF) as u16)
+        return Ok((self.read_bits(n)? & 0xFFFF) as u16);
     }
 
     /// Read `n` (<= 31) bits as a non-negative `i32`:
@@ -201,7 +228,10 @@ impl<'a> BitReader<'a> {
     ///
     /// As [`read_bits`](Self::read_bits).
     #[inline]
-    pub fn read_i32(&mut self, n: u32) -> Result<i32> {
+    pub fn read_i32(
+        &mut self,
+        n: u32,
+    ) -> Result<i32> {
         debug_assert!(n <= 31);
         // An `n`-bit read is below 2^n <= 2^31; the mask makes that local.
         let v = self.read_bits(n)? & 0x7FFF_FFFF;
@@ -210,7 +240,7 @@ impl<'a> BitReader<'a> {
             reason = "masked to 31 bits, so the value is below 2^31"
         )]
         let out = v as i32;
-        return Ok(out)
+        return Ok(out);
     }
 
     /// Read one bit as a bool.
@@ -219,7 +249,7 @@ impl<'a> BitReader<'a> {
     ///
     /// Returns [`Error::InvalidData`] when no bits remain.
     pub fn read_bool(&mut self) -> Result<bool> {
-        return Ok(self.read_bit()? != 0)
+        return Ok(self.read_bit()? != 0);
     }
 
     /// Skip `n` bits.
@@ -228,12 +258,15 @@ impl<'a> BitReader<'a> {
     ///
     /// Returns [`Error::InvalidData`] if fewer than `n` bits remain;
     /// the position is then unchanged.
-    pub fn skip(&mut self, n: usize) -> Result<()> {
+    pub fn skip(
+        &mut self,
+        n: usize,
+    ) -> Result<()> {
         if self.pos + n > self.data.len() * 8 {
             return Err(Error::invalid("aac: skip past end of data"));
         }
         self.pos += n;
-        return Ok(())
+        return Ok(());
     }
 
     /// Advance to the next byte boundary.

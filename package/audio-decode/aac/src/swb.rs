@@ -71,7 +71,10 @@ const SHORT_8: &[u16] = &[
 /// Returns the
 /// full offset array (ending in 1024 long / 128 short);
 /// `num_swb = len - 1`.
-pub fn swb_offsets(long: bool, fs_index: u8) -> &'static [u16] {
+pub fn swb_offsets(
+    long: bool,
+    fs_index: u8,
+) -> &'static [u16] {
     if long {
         match fs_index {
             0 | 1 => return LONG_96,
@@ -98,9 +101,16 @@ pub fn swb_offsets(long: bool, fs_index: u8) -> &'static [u16] {
 mod tests {
     use super::*;
 
-    fn check(table: &[u16], end: u16) {
+    fn check(
+        table: &[u16],
+        end: u16,
+    ) {
         assert_eq!(table[0], 0, "must start at 0");
-        assert_eq!(*table.last().expect("table has entries"), end, "must end at {end}");
+        assert_eq!(
+            *table.last().expect("table has entries"),
+            end,
+            "must end at {end}"
+        );
         assert!(
             table.windows(2).all(|w| return w[1] > w[0]),
             "offsets must be strictly increasing"

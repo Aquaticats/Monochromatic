@@ -41,17 +41,20 @@ pub enum Error {
 impl Error {
     /// Convenience constructor for `InvalidData` from anything string-like.
     pub fn invalid(msg: impl Into<String>) -> Self {
-        return Self::InvalidData(msg.into())
+        return Self::InvalidData(msg.into());
     }
 
     /// Convenience constructor for `Unsupported`.
     pub fn unsupported(msg: impl Into<String>) -> Self {
-        return Self::Unsupported(msg.into())
+        return Self::Unsupported(msg.into());
     }
 }
 
 impl std::fmt::Display for Error {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn fmt(
+        &self,
+        f: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
         match self {
             Self::Unimplemented(what) => return write!(f, "not yet implemented: {what}"),
             Self::Eof => return write!(f, "end of stream"),

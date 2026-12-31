@@ -17,16 +17,33 @@
 )]
 
 use crate::bits::BitReader;
-use crate::codebook::{CODEBOOKS, INTENSITY_HCB, INTENSITY_HCB2, NOISE_HCB, ZERO_HCB};
+use crate::codebook::{
+    CODEBOOKS,
+    INTENSITY_HCB,
+    INTENSITY_HCB2,
+    NOISE_HCB,
+    ZERO_HCB,
+};
 use crate::config::aot;
-use crate::ics::{IcsInfo, WindowSequence};
+use crate::ics::{
+    IcsInfo,
+    WindowSequence,
+};
 use crate::swb::swb_offsets;
 use crate::tables::SCALEFACTOR_BOOK;
 use crate::tables_ext::{
-    AAC_PRED_SFB_MAX, SWB_OFFSET_120, SWB_OFFSET_480, SWB_OFFSET_512, SWB_OFFSET_960,
-    TNS_MAX_BANDS_480, TNS_MAX_BANDS_512,
+    AAC_PRED_SFB_MAX,
+    SWB_OFFSET_120,
+    SWB_OFFSET_480,
+    SWB_OFFSET_512,
+    SWB_OFFSET_960,
+    TNS_MAX_BANDS_480,
+    TNS_MAX_BANDS_512,
 };
-use crate::{Error, Result};
+use crate::{
+    Error,
+    Result,
+};
 
 /// Max TNS-affected band per sampling-frequency index (ISO Table 4.A.45/46).
 pub const TNS_MAX_LONG: [u8; 13] = [31, 31, 34, 40, 42, 51, 46, 46, 42, 42, 42, 39, 39];
@@ -47,16 +64,16 @@ pub struct Syntax {
 
 impl Syntax {
     pub fn eld(&self) -> bool {
-        return self.aot == aot::ER_AAC_ELD
+        return self.aot == aot::ER_AAC_ELD;
     }
     pub fn er(&self) -> bool {
         return matches!(
             self.aot,
             aot::ER_AAC_LC | aot::ER_AAC_LTP | aot::ER_AAC_LD | aot::ER_AAC_ELD
-        )
+        );
     }
     pub fn low_delay(&self) -> bool {
-        return matches!(self.aot, aot::ER_AAC_LD | aot::ER_AAC_ELD)
+        return matches!(self.aot, aot::ER_AAC_LD | aot::ER_AAC_ELD);
     }
     fn long_swb(&self) -> Result<&'static [u16]> {
         let i = self.sf_index as usize;
@@ -67,15 +84,15 @@ impl Syntax {
             (false, _) => Some(swb_offsets(true, self.sf_index)),
         };
         return t.ok_or_else(|| {
-            return Error::unsupported("aac: no scalefactor-band table for this low-delay rate")
-        })
+            return Error::unsupported("aac: no scalefactor-band table for this low-delay rate");
+        });
     }
     fn short_swb(&self) -> &'static [u16] {
         if self.frame_len == 960 {
             return SWB_OFFSET_120[self.sf_index as usize]
-                .unwrap_or_else(|| return swb_offsets(false, self.sf_index))
+                .unwrap_or_else(|| return swb_offsets(false, self.sf_index));
         } else {
-            return swb_offsets(false, self.sf_index)
+            return swb_offsets(false, self.sf_index);
         }
     }
 }
@@ -95,7 +112,7 @@ impl Default for Ltp {
             lag: 0,
             coef: 0.0,
             used: [false; MAX_LTP_LONG_SFB],
-        }
+        };
     }
 }
 
@@ -133,7 +150,7 @@ impl Default for Ics {
             predictor_reset_group: 0,
             prediction_used: [false; 41],
             ltp: Ltp::default(),
-        }
+        };
     }
 }
 
@@ -146,17 +163,25 @@ fn seq_from_bits(v: u32) -> WindowSequence {
     }
 }
 
-pub fn decode_ltp(r: &mut BitReader, ltp: &mut Ltp, max_sfb: usize) -> Result<()> {
+pub fn decode_ltp(
+    r: &mut BitReader,
+    ltp: &mut Ltp,
+    max_sfb: usize,
+) -> Result<()> {
     ltp.lag = r.read_bits(11)? as usize;
     ltp.coef = crate::tables_ext::LTP_COEF[r.read_bits(3)? as usize];
-    for sfb in 0..max_sfb.min(MAX_LTP_LONG_SFB) {
-        ltp.used[sfb] = r.read_bool()?;
+    for used in ltp.used.iter_mut().take(max_sfb.min(MAX_LTP_LONG_SFB)) {
+        *used = r.read_bool()?;
     }
-    return Ok(())
+    return Ok(());
 }
 
 /// `ics_info()` — updates the window history exactly as the reference does.
-pub fn parse_ics_info(r: &mut BitReader, sx: &Syntax, ics: &mut Ics) -> Result<()> {
+pub fn parse_ics_info(
+    r: &mut BitReader,
+    sx: &Syntax,
+    ics: &mut Ics,
+) -> Result<()> {
     if !sx.eld() {
         let _reserved = r.read_bit()?;
         ics.prev_seq = ics.info.window_sequence;
@@ -180,13 +205,13 @@ pub fn parse_ics_info(r: &mut BitReader, sx: &Syntax, ics: &mut Ics) -> Result<(
     ics.predictor_present = false;
     if ics.info.window_sequence == WindowSequence::EightShort {
         ics.info.max_sfb = r.read_u8(4)?;
-        let groups = &mut ics.info.window_group_length;
+        let group_lengths = &mut ics.info.window_group_length;
         for _ in 0..7 {
             if r.read_bool()? {
-                // Cannot fail: `groups` was given its first entry just above.
-                *groups.last_mut().unwrap() += 1;
+                // Cannot fail: `group_lengths` was given its first entry just above.
+                *group_lengths.last_mut().unwrap() += 1;
             } else {
-                groups.push(1);
+                group_lengths.push(1);
             }
         }
         ics.info.num_window_groups = ics.info.window_group_length.len();
@@ -215,9 +240,9 @@ pub fn parse_ics_info(r: &mut BitReader, sx: &Syntax, ics: &mut Ics) -> Result<(
                         return Err(Error::invalid("aac: invalid predictor reset group"));
                     }
                 }
-                let n = (ics.info.max_sfb as usize).min(AAC_PRED_SFB_MAX[i] as usize);
-                for sfb in 0..n {
-                    ics.prediction_used[sfb] = r.read_bool()?;
+                let pred_count = (ics.info.max_sfb as usize).min(AAC_PRED_SFB_MAX[i] as usize);
+                for used in ics.prediction_used.iter_mut().take(pred_count) {
+                    *used = r.read_bool()?;
                 }
             } else if sx.aot == aot::AAC_LC || sx.aot == aot::ER_AAC_LC {
                 return Err(Error::invalid("aac: prediction is not allowed in AAC-LC"));
@@ -240,7 +265,7 @@ pub fn parse_ics_info(r: &mut BitReader, sx: &Syntax, ics: &mut Ics) -> Result<(
             "aac: max_sfb exceeds the number of scalefactor bands",
         ));
     }
-    return Ok(())
+    return Ok(());
 }
 
 /// Dequantised TNS reflection coefficients `sin(c / iqfac)` (ISO 14496-3
@@ -330,10 +355,14 @@ fn parcor_to_lpc(parcor: &[f32]) -> Vec<f32> {
         lpc[..m].copy_from_slice(&tmp[..m]);
         lpc[m] = parcor[m - 1];
     }
-    return lpc
+    return lpc;
 }
 
-pub fn parse_tns(r: &mut BitReader, sx: &Syntax, info: &IcsInfo) -> Result<Tns> {
+pub fn parse_tns(
+    r: &mut BitReader,
+    sx: &Syntax,
+    info: &IcsInfo,
+) -> Result<Tns> {
     let short = info.window_sequence == WindowSequence::EightShort;
     let max_order = if short {
         7
@@ -379,13 +408,16 @@ pub fn parse_tns(r: &mut BitReader, sx: &Syntax, info: &IcsInfo) -> Result<Tns> 
     return Ok(Tns {
         present: true,
         windows,
-    })
+    });
 }
 
 /// SSR `gain_control_data` — parsed and discarded (the reference decoders do the
 /// same:
 /// the SSR filterbank is not implemented anywhere in practice).
-fn skip_gain_control(r: &mut BitReader, seq: WindowSequence) -> Result<()> {
+fn skip_gain_control(
+    r: &mut BitReader,
+    seq: WindowSequence,
+) -> Result<()> {
     let mode: [(usize, bool, u32); 4] = [(1, false, 5), (2, true, 2), (8, false, 2), (2, true, 5)];
     let (wd_num, wd_test, aloc) = mode[seq as usize];
     let max_band = r.read_bits(2)?;
@@ -397,7 +429,7 @@ fn skip_gain_control(r: &mut BitReader, seq: WindowSequence) -> Result<()> {
             }
         }
     }
-    return Ok(())
+    return Ok(());
 }
 
 /// Decoded channel payload (FFmpeg's `SingleChannelElement`,
@@ -432,7 +464,7 @@ impl Default for ChannelData {
             tns: Tns::default(),
             coeffs: vec![0.0; 1024],
             quant: vec![0; 1024],
-        }
+        };
     }
 }
 
@@ -440,7 +472,7 @@ impl Default for ChannelData {
 /// the reference decoder's PNS generator.
 #[inline]
 pub fn lcg_random(prev: u32) -> u32 {
-    return prev.wrapping_mul(1664525).wrapping_add(1013904223)
+    return prev.wrapping_mul(1664525).wrapping_add(1013904223);
 }
 
 struct Pulse {
@@ -691,11 +723,16 @@ pub fn decode_ics(
         cd.coeffs.len()
     };
     let top = swb[max_sfb] as usize;
-    let mut wbase = 0usize;
-    for g in 0..info.num_window_groups {
-        let glen = info.window_group_length[g] as usize;
+    let mut dequant_wbase = 0usize;
+    for (g, &group_len) in info
+        .window_group_length
+        .iter()
+        .enumerate()
+        .take(info.num_window_groups)
+    {
+        let glen = group_len as usize;
         for w in 0..glen {
-            let base = (wbase + w) * 128;
+            let base = (dequant_wbase + w) * 128;
             cd.coeffs[base + top..base + win_len].fill(0.0);
         }
         for sfb in 0..max_sfb {
@@ -705,7 +742,7 @@ pub fn decode_ics(
                 let (s, e) = (swb[sfb] as usize, swb[sfb + 1] as usize);
                 crate::prof::bump(crate::prof::Counter::ZeroCoeffs, glen * (e - s));
                 for w in 0..glen {
-                    let base = (wbase + w) * 128;
+                    let base = (dequant_wbase + w) * 128;
                     cd.coeffs[base + s..base + e].fill(0.0);
                 }
                 continue;
@@ -715,7 +752,7 @@ pub fn decode_ics(
                 crate::prof::bump(crate::prof::Counter::PnsCoeffs, glen * (e - s));
                 let g_amp = 2f32.powf(0.25 * cd.sfo[idx] as f32);
                 for w in 0..glen {
-                    let base = (wbase + w) * 128;
+                    let base = (dequant_wbase + w) * 128;
                     let band = &mut cd.coeffs[base + s..base + e];
                     for v in band.iter_mut() {
                         *rng = lcg_random(*rng);
@@ -739,46 +776,56 @@ pub fn decode_ics(
             }
             let gain = crate::dsp::sf_gain(cd.sfo[idx]);
             for w in 0..glen {
-                let base = (wbase + w) * 128;
-                let (out, q) = (
+                let base = (dequant_wbase + w) * 128;
+                let (out, quant_band) = (
                     &mut cd.coeffs[base + s..base + e],
                     &quant[base + s..base + e],
                 );
-                for (c, &q) in out.iter_mut().zip(q) {
+                for (c, &q) in out.iter_mut().zip(quant_band) {
                     *c = crate::dsp::dequant_with(pow43, q) * gain;
                 }
             }
         }
-        wbase += glen;
+        dequant_wbase += glen;
     }
     cd.quant = quant;
-    return Ok(())
+    return Ok(());
 }
 
 #[cfg(test)]
 mod tests {
     use crate::encode::BitWriter;
     use crate::tables::SCALEFACTOR_BOOK;
-    use crate::{AacDecoder, AudioSpecificConfig, Error};
+    use crate::{
+        AacDecoder,
+        AudioSpecificConfig,
+        Error,
+    };
 
     fn decoder(channels: u16) -> AacDecoder {
         return AacDecoder::with_config(AudioSpecificConfig {
             object_type: 2,
             sample_rate: 44_100,
             channels,
-        })
+        });
     }
 
-    fn sf_delta(w: &mut BitWriter, delta: i32) {
-        let (code, len) = SCALEFACTOR_BOOK
-            .code(usize::try_from(delta + 60).expect("fixture delta fits usize"));
+    fn sf_delta(
+        w: &mut BitWriter,
+        delta: i32,
+    ) {
+        let (code, len) =
+            SCALEFACTOR_BOOK.code(usize::try_from(delta + 60).expect("fixture delta fits usize"));
         w.write(code, u32::from(len));
     }
 
     /// `ics_info` for one long window,
     /// `max_sfb` bands,
     /// no prediction.
-    fn ics_info(w: &mut BitWriter, max_sfb: u32) {
+    fn ics_info(
+        w: &mut BitWriter,
+        max_sfb: u32,
+    ) {
         w.write(0, 1); // ics_reserved_bit
         w.write(0, 2); // ONLY_LONG_SEQUENCE
         w.write(0, 1); // window_shape
@@ -788,7 +835,11 @@ mod tests {
 
     /// One section of `cb` over `n` bands (long window:
     /// 5-bit lengths).
-    fn section(w: &mut BitWriter, cb: u32, n: u32) {
+    fn section(
+        w: &mut BitWriter,
+        cb: u32,
+        n: u32,
+    ) {
         w.write(cb, 4);
         w.write(n, 5);
     }
@@ -805,7 +856,11 @@ mod tests {
     /// energy is the 9-bit PCM value `first9` (offset `- 256` from
     /// `global_gain - 90`),
     /// the rest are Huffman deltas.
-    fn sce_noise(global_gain: u32, first9: u32, deltas: &[i32]) -> Vec<u8> {
+    fn sce_noise(
+        global_gain: u32,
+        first9: u32,
+        deltas: &[i32],
+    ) -> Vec<u8> {
         let n = 1 + u32::try_from(deltas.len()).expect("fixture has few deltas");
         let mut w = BitWriter::new();
         w.write(0, 3); // ID_SCE
@@ -819,7 +874,7 @@ mod tests {
         }
         no_tools(&mut w);
         w.write(7, 3); // ID_END
-        return w.into_bytes()
+        return w.into_bytes();
     }
 
     /// A stereo access unit:
@@ -844,11 +899,11 @@ mod tests {
         }
         no_tools(&mut w);
         w.write(7, 3); // ID_END
-        return w.into_bytes()
+        return w.into_bytes();
     }
 
     fn peak(samples: &[f32]) -> f32 {
-        return samples.iter().fold(0f32, |m, &x| return m.max(x.abs()))
+        return samples.iter().fold(0f32, |m, &x| return m.max(x.abs()));
     }
 
     /// The mechanism behind a damaged `corrupt_pce_6_1.aac`:
@@ -860,15 +915,19 @@ mod tests {
     fn noise_energy_outside_window_refuses_the_frame() {
         let mut dec = decoder(1);
         // global_gain 100: energies start at 10.
-        let ok = dec.decode(&sce_noise(100, 256 + 10, &[]), None).expect("fixture frame decodes");
+        let ok = dec
+            .decode(&sce_noise(100, 256 + 10, &[]), None)
+            .expect("fixture frame decodes");
         assert!(
             peak(&ok.samples) <= 1.0,
             "valid PNS frame peaks at {}",
             peak(&ok.samples)
         );
         // The window's edges still decode (bit-identical to before)...
-        dec.decode(&sce_noise(100, 256 + 145, &[]), None).expect("fixture frame decodes");
-        dec.decode(&sce_noise(0, 256 - 10, &[]), None).expect("fixture frame decodes");
+        dec.decode(&sce_noise(100, 256 + 145, &[]), None)
+            .expect("fixture frame decodes");
+        dec.decode(&sce_noise(0, 256 - 10, &[]), None)
+            .expect("fixture frame decodes");
         // ...one step past either edge is refused, by the PCM start or a delta.
         for au in [
             sce_noise(100, 256 + 146, &[]),
@@ -882,7 +941,9 @@ mod tests {
         }
         // A refused frame leaves the decoder usable.
         assert!(dec.decode(&sce_noise(100, 511, &[]), None).is_err());
-        let next = dec.decode(&sce_noise(100, 256 + 10, &[]), None).expect("fixture frame decodes");
+        let next = dec
+            .decode(&sce_noise(100, 256 + 10, &[]), None)
+            .expect("fixture frame decodes");
         assert!(peak(&next.samples) <= 1.0);
     }
 

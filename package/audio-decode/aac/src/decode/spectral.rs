@@ -35,10 +35,15 @@
     clippy::cast_possible_wrap
 )]
 
-use crate::bits::BitReader;
-use crate::codebook::{finish_tuple, tuple_table, Codebook, CODEBOOKS};
-use crate::tables::spectral_book;
 use crate::Result;
+use crate::bits::BitReader;
+use crate::codebook::{
+    CODEBOOKS,
+    Codebook,
+    finish_tuple,
+    tuple_table,
+};
+use crate::tables::spectral_book;
 use std::sync::OnceLock;
 
 /// Width of the per-book window (2^11 entries x 4 bytes = 8 KiB per book).
@@ -88,7 +93,10 @@ fn build(cbn: u8) -> FastBook {
         }
         let dim = cb.dim as usize;
         let nz = if cb.unsigned {
-            t[..dim].iter().map(|&v| return u32::from(v != 0)).sum::<u32>()
+            t[..dim]
+                .iter()
+                .map(|&v| return u32::from(v != 0))
+                .sum::<u32>()
         } else {
             0
         };
@@ -104,11 +112,7 @@ fn build(cbn: u8) -> FastBook {
                     vals[k] = if cb.unsigned && v != 0 {
                         let neg = signs & 1 != 0;
                         signs >>= 1;
-                        if neg {
-                            -v
-                        } else {
-                            v
-                        }
+                        if neg { -v } else { v }
                     } else {
                         v
                     };
@@ -146,21 +150,29 @@ fn build(cbn: u8) -> FastBook {
             lut[base + suffix as usize] = e;
         }
     }
-    return FastBook { lut }
+    return FastBook {
+        lut,
+    };
 }
 
 /// The fast table for spectral book `cbn` (1..=11),
 /// built on first use.
 pub fn fast_book(cbn: u8) -> &'static FastBook {
     static T: [OnceLock<FastBook>; 12] = [const { OnceLock::new() }; 12];
-    return T[cbn as usize].get_or_init(|| return build(cbn))
+    return T[cbn as usize].get_or_init(|| return build(cbn));
 }
 
 /// The generic decode of one tuple (the oracle path,
 /// and the fallback).
 #[inline(never)]
 #[cold]
-fn slow_tuple(cbn: u8, cb: Codebook, r: &mut BitReader, e: u32, out: &mut [i32]) -> Result<()> {
+fn slow_tuple(
+    cbn: u8,
+    cb: Codebook,
+    r: &mut BitReader,
+    e: u32,
+    out: &mut [i32],
+) -> Result<()> {
     crate::prof::bump(crate::prof::Counter::SlowTuples, 1);
     let tab = tuple_table(cbn);
     let sym = if e & KIND_MASK == KIND_SYM {
@@ -179,7 +191,7 @@ fn slow_tuple(cbn: u8, cb: Codebook, r: &mut BitReader, e: u32, out: &mut [i32])
     }
     finish_tuple(&cb, r, &mut tuple)?;
     out.copy_from_slice(&tuple[..out.len()]);
-    return Ok(())
+    return Ok(());
 }
 
 /// Book 11 after a FULL entry flagged ESC:
@@ -188,7 +200,10 @@ fn slow_tuple(cbn: u8, cb: Codebook, r: &mut BitReader, e: u32, out: &mut [i32])
 /// keeping the sign.
 #[inline(never)]
 #[cold]
-fn escapes(r: &mut BitReader, out: &mut [i32]) -> Result<()> {
+fn escapes(
+    r: &mut BitReader,
+    out: &mut [i32],
+) -> Result<()> {
     crate::prof::bump(crate::prof::Counter::EscTuples, 1);
     let mut t = [0i32; 4];
     t[..2].copy_from_slice(out);
@@ -201,7 +216,7 @@ fn escapes(r: &mut BitReader, out: &mut [i32]) -> Result<()> {
     };
     finish_tuple(&esc_only, r, &mut t)?;
     out.copy_from_slice(&t[..2]);
-    return Ok(())
+    return Ok(());
 }
 
 /// A 64-bit bit cache over the reader's bytes for one run of tuples:
@@ -240,7 +255,7 @@ impl<'a> Cache<'a> {
             limit: data.len() * 8,
         };
         c.load();
-        return c
+        return c;
     }
 
     #[inline(always)]
@@ -255,27 +270,33 @@ impl<'a> Cache<'a> {
     }
 
     #[inline(always)]
-    fn consume(&mut self, n: u32) -> Result<()> {
+    fn consume(
+        &mut self,
+        n: u32,
+    ) -> Result<()> {
         self.buf <<= n;
         self.valid -= n;
         self.pos += n as usize;
         if self.pos > self.limit {
             return Err(crate::Error::invalid("aac: skip past end of data"));
         }
-        return Ok(())
+        return Ok(());
     }
 
     /// Hand the position to the generic reader,
     /// run `f`,
     /// take it back.
     #[inline(always)]
-    fn via_reader<T>(&mut self, f: impl FnOnce(&mut BitReader<'a>) -> Result<T>) -> Result<T> {
+    fn via_reader<T>(
+        &mut self,
+        f: impl FnOnce(&mut BitReader<'a>) -> Result<T>,
+    ) -> Result<T> {
         let mut r = BitReader::new(self.data);
         r.set_position(self.pos);
         let out = f(&mut r)?;
         self.pos = r.position();
         self.load();
-        return Ok(out)
+        return Ok(out);
     }
 }
 
@@ -314,11 +335,11 @@ fn tuple<const DIM: usize>(
     } else {
         c.via_reader(|r| return slow_tuple(cbn, cb, r, e, &mut o))?;
     }
-    return Ok(o)
+    return Ok(o);
 }
 
 fn lut_of(fb: &FastBook) -> &[u32; 1 << FAST_BITS] {
-    return fb.lut[..].try_into().expect("a full window table")
+    return fb.lut[..].try_into().expect("a full window table");
 }
 
 /// Decode `out.len() / DIM` tuples of spectral book `cbn` into `out`.
@@ -336,7 +357,7 @@ pub fn decode_run<const DIM: usize>(
         o.copy_from_slice(&tuple::<DIM>(cbn, cb, lut, &mut c)?);
     }
     r.set_position(c.pos);
-    return Ok(())
+    return Ok(());
 }
 
 /// Use the raw bits packed by the fast Huffman table as signed indices.
@@ -361,8 +382,8 @@ fn signed_powers() -> &'static SignedPowers {
                 let nibble = i32::try_from(i).expect("quad index fits in i32");
                 return crate::dsp::dequant_with(table, nibble << 28 >> 28);
             }),
-        }
-    })
+        };
+    });
 }
 
 /// `|q|^(4/3)` for the magnitudes a non-escaped tuple can hold (0..=16,
@@ -377,8 +398,8 @@ impl SmallPow43 {
         static T: OnceLock<SmallPow43> = OnceLock::new();
         return T.get_or_init(|| {
             let t = crate::dsp::pow43_table();
-            return Self(std::array::from_fn(|i| return t[i]))
-        })
+            return Self(std::array::from_fn(|i| return t[i]));
+        });
     }
 
     /// Exactly `dsp::dequant_with(pow43, q)`:
@@ -387,14 +408,18 @@ impl SmallPow43 {
     /// so the
     /// branch on the sign (a misprediction per random sign) becomes an OR.
     #[inline(always)]
-    fn dequant(&self, pow43: &[f32], q: i32) -> f32 {
+    fn dequant(
+        &self,
+        pow43: &[f32],
+        q: i32,
+    ) -> f32 {
         let a = q.unsigned_abs();
         if a < 32 {
             #[allow(clippy::cast_sign_loss, reason = "isolating the sign bit")]
             let sign = (q as u32) & 0x8000_0000;
-            return f32::from_bits(self.0[a as usize].to_bits() | sign)
+            return f32::from_bits(self.0[a as usize].to_bits() | sign);
         } else {
-            return crate::dsp::dequant_with(pow43, q)
+            return crate::dsp::dequant_with(pow43, q);
         }
     }
 }
@@ -449,7 +474,7 @@ pub fn decode_run_dequant<const DIM: usize>(
         }
     }
     r.set_position(c.pos);
-    return Ok(())
+    return Ok(());
 }
 
 #[cfg(test)]
@@ -480,8 +505,10 @@ mod tests {
                     0x8000_0001,
                 ] {
                     // codeword, then 32 tail bits, then zero padding.
-                    let mut bits: Vec<u8> =
-                        (0..len).rev().map(|b| return ((code >> b) & 1) as u8).collect();
+                    let mut bits: Vec<u8> = (0..len)
+                        .rev()
+                        .map(|b| return ((code >> b) & 1) as u8)
+                        .collect();
                     bits.extend((0..32).rev().map(|b| return ((tail >> b) & 1) as u8));
                     let mut bytes = vec![0u8; bits.len().div_ceil(8) + 8];
                     for (k, &b) in bits.iter().enumerate() {

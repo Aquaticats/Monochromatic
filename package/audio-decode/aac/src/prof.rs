@@ -116,8 +116,18 @@ pub const COUNTERS: [&str; 10] = [
 
 #[cfg(feature = "profile")]
 mod imp {
-    use super::{Counter, Kernel, Stage, COUNTERS, KERNELS, STAGES};
-    use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+    use super::{
+        COUNTERS,
+        Counter,
+        KERNELS,
+        Kernel,
+        STAGES,
+        Stage,
+    };
+    use std::sync::atomic::{
+        AtomicU64,
+        Ordering::Relaxed,
+    };
     use std::time::Instant;
 
     static NS: [AtomicU64; STAGES.len()] = [const { AtomicU64::new(0) }; STAGES.len()];
@@ -134,7 +144,10 @@ mod imp {
     }
 
     #[inline]
-    pub fn bump(c: Counter, n: usize) {
+    pub fn bump(
+        c: Counter,
+        n: usize,
+    ) {
         COUNT.with(|t| t[c as usize].set(t[c as usize].get() + n as u64));
     }
 
@@ -165,7 +178,11 @@ mod imp {
     }
 
     #[inline]
-    pub fn count(k: Kernel, simd: bool, elems: usize) {
+    pub fn count(
+        k: Kernel,
+        simd: bool,
+        elems: usize,
+    ) {
         let t = if simd { &SIMD } else { &SCALAR };
         t[k as usize].fetch_add(elems as u64, Relaxed);
     }
@@ -201,7 +218,11 @@ mod imp {
 
 #[cfg(not(feature = "profile"))]
 mod imp {
-    use super::{Counter, Kernel, Stage};
+    use super::{
+        Counter,
+        Kernel,
+        Stage,
+    };
 
     pub struct Scope;
 
@@ -210,15 +231,24 @@ mod imp {
     }
 
     #[inline(always)]
-    pub fn bump(_: Counter, _: usize) {}
-
-    #[inline(always)]
-    pub fn scope(_: Stage) -> Scope {
-        return Scope
+    pub fn bump(
+        _: Counter,
+        _: usize,
+    ) {
     }
 
     #[inline(always)]
-    pub fn count(_: Kernel, _: bool, _: usize) {}
+    pub fn scope(_: Stage) -> Scope {
+        return Scope;
+    }
+
+    #[inline(always)]
+    pub fn count(
+        _: Kernel,
+        _: bool,
+        _: usize,
+    ) {
+    }
 }
 
 pub use imp::*;
