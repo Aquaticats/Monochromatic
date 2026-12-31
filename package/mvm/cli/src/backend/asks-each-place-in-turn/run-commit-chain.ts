@@ -59,6 +59,7 @@ const l = tagged({ tag: 'mvm', },);
  The parsed arguments one virtual `run-commit` receives.
  */
 export type VirtualRunCommitArgs = {
+  readonly commit?: string;
   readonly name?: string;
   readonly prefix?: string;
   readonly quotaWaitSeconds?: number;

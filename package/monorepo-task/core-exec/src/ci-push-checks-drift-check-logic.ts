@@ -1,5 +1,5 @@
 /**
- The four drift checks of `.github/workflows/push-checks.yml`, run as one step each.
+ The drift checks of `.github/workflows/push-checks.yml`, run as one step each.
 
  A drift check compares what a tool renders with what the commit holds, and a reader of the run needs the command that
  repairs it: the replaced `advisory-core.yml` printed that `::error::` line from its own shell step. A new workflow file's
@@ -18,7 +18,7 @@ import {
   pantsExportCodegenArgsOf,
 } from './pants-task-invocation.ts';
 
-//region The four checks
+//region The drift checks
 
 /**
  One program a drift check runs, and what a failure of it tells the reader to do.
@@ -57,7 +57,7 @@ export type DriftCheck = {
 };
 
 /**
- The four drift checks, by the name the workflow gives each one.
+ The drift checks, by the name the workflow gives each one.
  */
 export const DRIFT_CHECKS: readonly DriftCheck[] = [
   {
@@ -124,6 +124,20 @@ export const DRIFT_CHECKS: readonly DriftCheck[] = [
       pantsCommandLineOf({ task: '//package/config/pnpr:generate:config', },)
     }\` and commit the result (package/config/pnpr/README.md).`,
   },
+  {
+    name: 'sandbox-deps-manifest',
+    title: 'the sandbox dependency manifest against pnpm-lock.yaml',
+    commands: [{
+      file: 'node',
+      args: [
+        'package/monorepo-task/pants-build/src/generate.ts',
+        '--check',
+      ],
+    },],
+    remedy: `sandbox-deps.json does not match the manifest built from pnpm-lock.yaml; run \`${
+      pantsCommandLineOf({ task: '//package/monorepo-task/pants-build:write:sandbox-deps', },)
+    }\` and commit the result (package/monorepo-task/pants-build/README.md).`,
+  },
 ];
 
 /**
@@ -152,7 +166,7 @@ export function checkNamed({ name, }: { readonly name: string; },): DriftCheck {
     .join(', ')}`,);
 }
 
-//endregion The four checks
+//endregion The drift checks
 
 //region Running one check
 

@@ -129,7 +129,9 @@ node package/monorepo-task/pants-build/src/generate.ts --check
 `--root <path>` selects another repository root.
 `write` and `check` are also accepted as the first word.
 `--all` is accepted for compatibility with older callers and changes nothing.
-`check` exits 1 and names `sandbox-deps.json` when it is missing or differs from the manifest built from the lockfile.
+`check` exits 1,
+names `sandbox-deps.json` when it is missing or differs from the manifest built from the lockfile,
+and names the task that writes it.
 
 `builtFiles` in `monochromatic-git-policy-cli.config.jsonc` names
 `write:sandbox-deps` for `/sandbox-deps.json` so the wrapper can rebuild the manifest after a merge conflict.

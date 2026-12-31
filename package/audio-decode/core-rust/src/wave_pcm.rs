@@ -30,10 +30,15 @@ use super::format::{
 /// Shared conversion includes the vectorized signed sixteen-bit loop.
 use crate::pcm::{
     alaw,
+    float64_little,
     floats,
     integers,
     mulaw,
     signed16,
+    signed24_little,
+    signed32_little,
+    signed64,
+    unsigned8,
 };
 
 /// Select the unpacking loop once per block.
@@ -42,7 +47,9 @@ pub(super) fn decode(
     bytes: &[u8],
     format: &Format,
 ) -> io::Result<Vec<f32>> {
-    let mask = format.mask;
+    // WAVE keeps a 64-bit mask for its 64-bit PCM layout; every narrower layout uses its low 32 bits.
+    let full_mask = format.mask;
+    let mask = full_mask as i32;
     let decoded = match format.encoding {
         Encoding::ALaw => alaw(bytes),
         Encoding::MuLaw => mulaw(bytes),
@@ -52,25 +59,14 @@ pub(super) fn decode(
                 "ADPCM needs block decoding",
             ));
         }
-        Encoding::Unsigned8 => integers(bytes, mask, |[sample]| {
-            // The midpoint is silence, so move it to zero before normalization.
-            return i64::from(sample) + i64::from(i8::MIN);
-        }),
+        Encoding::Unsigned8 => integers(bytes, mask, unsigned8),
         Encoding::Signed16 => signed16(bytes, mask, i16::from_le_bytes),
-        Encoding::Signed24 => integers(bytes, mask, |[low, middle, high]| {
-            // Align the high byte with the sign bit and shift back, repeating that sign.
-            let aligned = i32::from_le_bytes([0, low, middle, high]);
-            return i64::from(aligned >> u8::BITS);
-        }),
-        Encoding::Signed32 => integers(bytes, mask, |sample| {
-            return i64::from(i32::from_le_bytes(sample));
-        }),
-        Encoding::Signed64 => integers(bytes, mask, i64::from_le_bytes),
+        Encoding::Signed24 => integers(bytes, mask, signed24_little),
+        Encoding::Signed32 => integers(bytes, mask, signed32_little),
+        Encoding::Signed64 => signed64(bytes, full_mask),
         Encoding::Float32 => return floats(bytes, f32::from_le_bytes),
         Encoding::Float64 => {
-            return floats(bytes, |sample| {
-                return f64::from_le_bytes(sample) as f32;
-            });
+            return floats(bytes, float64_little);
         }
     };
     return Ok(decoded);
