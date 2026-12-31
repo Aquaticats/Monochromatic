@@ -89,10 +89,10 @@ function recordingLogger(): RecordingLogger {
   /**
    Flush calls so far.
    */
-  let flushes = 0;
+  const state = { flushes: 0, };
   return {
     errors,
-    flushCount: (): number => flushes,
+    flushCount: (): number => state.flushes,
     logger: {
       debug: (): void => undefined,
       error: (message: string,): void => {
@@ -100,7 +100,7 @@ function recordingLogger(): RecordingLogger {
       },
       fatal: (): void => undefined,
       flush: (): Promise<void> => {
-        flushes += 1;
+        state.flushes += 1;
         return Promise.resolve();
       },
       info: (): void => undefined,
@@ -434,9 +434,9 @@ await describe({
              */
             let loggerCalls = 0;
             /**
-             Logger the handler received.
+             Loggers the handler received.
              */
-            let handledLogger: Logger | undefined;
+            const handledLoggers: Logger[] = [];
             /**
              Worker under test.
              */
@@ -446,7 +446,7 @@ await describe({
                 return recorded.logger;
               },
               handle(_request, _env, _ctx, l,): Response {
-                handledLogger = l;
+                handledLoggers.push(l,);
                 return new Response('ok',);
               },
             },);
@@ -458,7 +458,7 @@ await describe({
             expect(response.status,).toBe(200,);
             expect(await response.text(),).toBe('ok',);
             expect(loggerCalls,).toBe(1,);
-            expect(handledLogger,).toBe(recorded.logger,);
+            expect(handledLoggers,).toEqual([recorded.logger,],);
             expect(pending,).toHaveLength(1,);
             await Promise.all(pending,);
             expect(recorded.flushCount(),).toBe(1,);
