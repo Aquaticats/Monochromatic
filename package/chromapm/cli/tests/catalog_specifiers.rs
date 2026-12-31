@@ -99,18 +99,25 @@ fn run_command(
     workspace: Option<&[u8]>,
     manifests: &[Manifest],
 ) -> Output {
-    return run_with_stream(folder, framed_input(workspace, manifests).as_slice());
+    return run_with_stream(
+        folder,
+        manifests,
+        framed_input(workspace, manifests).as_slice(),
+    );
 }
 
-/// Runs the built command with raw standard input and a controlled environment.
+/// Runs the built command with the manifest paths,
+/// raw standard input and a controlled environment.
 fn run_with_stream(
     folder: &Path,
+    manifests: &[Manifest],
     input: &[u8],
 ) -> Output {
     let home: PathBuf = folder.join("home-that-the-command-never-reads");
     let mut child = Command::new(env!("CARGO_BIN_EXE_chromapm"))
         .args(["catalog-specifiers", "--folder"])
         .arg(folder)
+        .args(manifests.iter().map(|entry| return entry.path.as_os_str()))
         .env_clear()
         .env("HOME", &home)
         .env("PATH", "/usr/bin:/bin")
@@ -546,11 +553,12 @@ fn no_candidates_check_nothing_and_a_truncated_frame_fails() {
     let folder: tempfile::TempDir = fixture_folder();
     let empty: Output = run_command(folder.path(), None, &[]);
     assert_eq!(success_findings(&empty), Vec::<Value>::new());
-    let truncated: Output = run_with_stream(folder.path(), &[1, 0, 0, 0, 0, 0, 0, 0, 10]);
+    let truncated: Output =
+        run_with_stream(folder.path(), &[], &[1, 0, 0, 0, 0, 0, 0, 0, 10]);
     assert_eq!(truncated.status.code(), Some(1));
     let stderr: String = String::from_utf8_lossy(truncated.stderr.as_slice()).into_owned();
     assert!(stderr.contains("standard input"), "{stderr}");
-    let bad_flag: Output = run_with_stream(folder.path(), &[2]);
+    let bad_flag: Output = run_with_stream(folder.path(), &[], &[2]);
     assert_eq!(bad_flag.status.code(), Some(1));
 }
 
@@ -651,6 +659,7 @@ fn starts_no_program_and_writes_nothing_with_a_path_of_stand_ins() {
     let mut child = Command::new(env!("CARGO_BIN_EXE_chromapm"))
         .args(["catalog-specifiers", "--folder"])
         .arg(&work)
+        .args(manifests.iter().map(|entry| return entry.path.as_os_str()))
         .env_clear()
         .env("HOME", folder.path())
         .env("PATH", &stand_ins)
