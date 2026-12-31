@@ -1,0 +1,32 @@
+// A right-to-left example: a progress rectangle whose fill follows the reading direction, and a label.
+import "../../fonts/roboto-flex-variable.ttf";
+
+export component Status inherits Window {
+    in property <bool> bench-dark: false;
+    in property <float> bench-text-scale: 1.0;
+    in property <bool> bench-rtl: false;
+    background: root.bench-dark ? #14181F : #FFFFFF;
+    track := Rectangle {
+        x: 16px;
+        y: 16px;
+        width: 208px;
+        height: 8px;
+        background: root.bench-dark ? #44464F : #C5C6D0;
+    }
+    fill := Rectangle {
+        x: root.bench-rtl ? 16px + 208px - 64px : 16px;
+        y: 16px;
+        width: 64px;
+        height: 8px;
+        background: root.bench-dark ? #BAC5EE : #455481;
+    }
+    caption := Text {
+        x: 16px;
+        y: 40px;
+        text: "42% done";
+        font-family: "Roboto Flex";
+        font-size: 14px * root.bench-text-scale;
+        color: root.bench-dark ? #C5C6D0 : #585A65;
+        accessible-role: text;
+    }
+}

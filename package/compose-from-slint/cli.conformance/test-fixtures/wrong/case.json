@@ -1,0 +1,9 @@
+{
+  "component": "Right",
+  "slint": "../../examples/right/right.slint",
+  "width": 320,
+  "height": 160,
+  "rtl": false,
+  "package": "fixtures.wrong",
+  "entry": "WrongExampleContent"
+}
