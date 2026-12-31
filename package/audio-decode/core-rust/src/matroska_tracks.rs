@@ -286,9 +286,9 @@ pub(super) struct Track {
 
 /// What:
 ///     `entry` inspects one TrackEntry and returns a `Track` only when it is the first audio track and
-///     `selected` is false.
+///     `selection_done` is false.
 ///     `end` is the entry's byte limit,
-///     `selected` means an audio track was already chosen,
+///     `selection_done` means an audio track was already chosen,
 ///     and `summary` records whether any audio and moving video tracks exist.
 ///     `Option<Track>` is `Track | undefined`;
 ///     `None` means this entry is not chosen for decoding.
@@ -298,12 +298,12 @@ pub(super) struct Track {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function entry(input: Input, end: bigint, selected: boolean, summary: Summary): Track | undefined { /* walk fields */ }
+/// function entry(input: Input, end: bigint, selectionDone: boolean, summary: Summary): Track | undefined { /* walk fields */ }
 /// ```
 fn entry(
     input: &mut Input<impl Read + Seek>,
     end: u64,
-    selected: bool,
+    selection_done: bool,
     summary: &mut Summary,
 ) -> io::Result<Option<Track>> {
     let mut number = 0;
@@ -331,7 +331,7 @@ fn entry(
                 used = size as usize;
                 input.fill(&mut id[..used], Some(limit))?;
             }
-            PRIVATE if !selected && kind != VIDEO => {
+            PRIVATE if !selection_done && kind != VIDEO => {
                 if fixed_size != 0 || !setup.is_empty() {
                     return Err(invalid("Duplicate Matroska CodecPrivate records"));
                 }
@@ -368,7 +368,7 @@ fn entry(
     // A still cover image does not make the file a moving picture.
     summary.video |=
         kind == VIDEO && !matches!(codec_id, b"V_MJPEG" | b"V_PNG" | b"V_WEBP" | b"V_GIF");
-    if kind != AUDIO || selected {
+    if kind != AUDIO || selection_done {
         return Ok(None);
     }
     if number == 0 {

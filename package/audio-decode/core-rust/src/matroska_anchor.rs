@@ -96,7 +96,8 @@ impl Clock {
         let Some(start) = self.origin else {
             return measured;
         };
-        // A non-zero Vorbis window means the primer has passed, so snapping is only a jump correction.
+        // Snapping applies only to the first block after a cluster jump;
+        // for Vorbis the origin stays through the primer until a real window arrives.
         if self.window != Some(0) {
             self.origin = None;
         }
