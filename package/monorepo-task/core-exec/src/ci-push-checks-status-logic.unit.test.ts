@@ -905,7 +905,7 @@ await describe({
         it({
           name: 'names every job the catalogue\'s checks run in but the quick job, sorted, so the workflow env and this program agree',
           fn: async () => {
-            // The plan and quick jobs are read outside this list, under `PLAN`, `PLAN_RESULT`, `QUICK_RESULT` and
+            // The plan and quick jobs are read outside this list, under `PLAN`, `CHOOSE_CHECKS_RESULT`, `QUICK_RESULT` and
             // `QUICK_OUTPUTS`, because the quick job's checks report their outcomes through its own outputs.
             expect(allJobs(),).toStrictEqual([
               'browser-tests',
@@ -995,7 +995,7 @@ await describe({
             expect(report.passed,).toBe(false,);
             expect(report.problem,).toContain('checks-run',);
             expect(report.failedJobs,).toStrictEqual([
-              `plan ended "${CANCELLED}"`,
+              `choose-checks ended "${CANCELLED}"`,
               `quick ended "${CANCELLED}"`,
             ],);
           },
@@ -1020,7 +1020,7 @@ await describe({
               },),
             },);
             expect(report.passed,).toBe(false,);
-            expect(report.failedJobs,).toStrictEqual([`plan ended "${FAILED}"`,],);
+            expect(report.failedJobs,).toStrictEqual([`choose-checks ended "${FAILED}"`,],);
             expect(verdictOfCheck({ report, id: LINT, },).verdict,).toBe('passed',);
           },
         },),

@@ -897,7 +897,7 @@ async function runStatus({
       env: {
         ...environmentOf({ fixture, },),
         PLAN: JSON.stringify(plan,),
-        PLAN_RESULT: planResult,
+        CHOOSE_CHECKS_RESULT: planResult,
         QUICK_RESULT: quickResult,
         QUICK_OUTPUTS: JSON.stringify(quickOutputs,),
         ...heavyJobs,
@@ -1182,7 +1182,7 @@ await describe({
           planResult: FAILED,
         },);
         expect(status.status,).toBe(1,);
-        expect(status.stderr,).toContain(`::error::plan ended "${FAILED}"`,);
+        expect(status.stderr,).toContain(`::error::choose-checks ended "${FAILED}"`,);
         expect(status.stderr,).toContain('No check is called failed, yet a job did not pass',);
         expect(status.stdout,).not.toContain('did not pass:',);
         for (const id of selected) {

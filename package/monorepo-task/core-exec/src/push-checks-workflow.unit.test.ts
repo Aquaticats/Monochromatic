@@ -2403,7 +2403,11 @@ await describe({
             // its own, so it reads no annotation and needs no token.
             expect(text,).not.toContain('GH_TOKEN');
             // The plan and quick jobs each report through their own result and outputs.
-            expect(text,).toContain(`PLAN_RESULT: \${{ needs.choose-checks.result }}`,);
+            // Built from the job's own name, as the last job builds it, so a renamed job cannot leave the old variable behind.
+            expect(text,).toContain(`${jobVariableOf({
+              job: CHECK_CHOOSER_JOB,
+              suffix: '_RESULT',
+            },)}: \${{ needs.${CHECK_CHOOSER_JOB}.result }}`,);
             expect(text,).toContain(`QUICK_RESULT: \${{ needs.quick.result }}`,);
             expect(text,).toContain(`QUICK_OUTPUTS: \${{ toJSON(needs.quick.outputs) }}`,);
             for (const id of HEAVY_JOB_IDS) {

@@ -2770,7 +2770,7 @@ jobs:
 # chooser's job, that job's own conclusion, the quick job's conclusion and outputs, and every other job's conclusion
 # and its checks' own outcomes.
           PLAN: ${{ toJSON(needs.choose-checks.outputs) }}
-          PLAN_RESULT: ${{ needs.choose-checks.result }}
+          CHOOSE_CHECKS_RESULT: ${{ needs.choose-checks.result }}
           QUICK_RESULT: ${{ needs.quick.result }}
           QUICK_OUTPUTS: ${{ toJSON(needs.quick.outputs) }}
           OXLINT_PACKAGES_RESULT: ${{ needs.oxlint-packages.result }}
