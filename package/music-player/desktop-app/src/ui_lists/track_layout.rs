@@ -332,7 +332,7 @@ fn update_widths(
     match current_position {
         Some(index) => {
             let row: &ListRow = &rows[index];
-            let title_changed: bool = match previous_rows.and_then(|previous| previous.get(index)) {
+            let title_changed: bool = match previous_rows.and_then(|previous| return previous.get(index)) {
                 Some(old_row) => old_row.kind != row.kind || old_row.title != row.title,
                 None => false,
             };
@@ -512,6 +512,7 @@ pub(crate) fn published_tops() -> Vec<f32> {
 /// ```ts
 /// const publishedHeights = (): number[] => published().heights.slice();
 /// ```
+#[cfg(test)]
 pub(crate) fn published_heights() -> Vec<f32> {
     return published().borrow().heights.clone();
 }
