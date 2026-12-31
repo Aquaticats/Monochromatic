@@ -51,6 +51,11 @@ use std::{
         Path,
         PathBuf,
     },
+    process::{
+        Command,
+        Output,
+        Stdio,
+    },
     sync::{
         Mutex,
         MutexGuard,
@@ -105,8 +110,8 @@ pub enum LfsImageTarget {
     },
     /// The path exists as an ordinary git blob.
     Plain,
-    /// The path does not exist in the repository's working tree,
-    ///  or was never referenced.
+    /// Neither the working tree nor Git's index holds the path,
+    ///  or it was never referenced.
     Missing,
 }
 
@@ -339,7 +344,8 @@ pub fn is_excluded(
 }
 
 /// What:
-///  Repository operations that read the working tree.
+///  Repository operations that read the working tree,
+///  and Git's index for a path the working tree does not hold.
 /// Why:
 ///  Target resolution owns the cache lock;
 ///  callers see only resolved values.
@@ -373,7 +379,7 @@ impl LfsImageRepo {
             }
             Err(error) => {
                 if error.kind() == ErrorKind::NotFound || error.kind() == ErrorKind::NotADirectory {
-                    return Ok(LfsImageTarget::Missing);
+                    return Ok(self.read_index_target(relative));
                 }
                 return Err(LfsConfigError {
                     message: format!(
@@ -421,6 +427,52 @@ impl LfsImageRepo {
         return Ok(LfsImageTarget::Lfs {
             oid: lfs_oid_of_bytes(bytes.as_slice()),
         });
+    }
+
+    /// What:
+    ///  Read a path the working tree does not hold from Git's index.
+    /// Why:
+    ///  A sparse checkout leaves tracked files out of the working tree,
+    ///  and such a file has not left the repository.
+    ///  The index holds the pointer of a file Git LFS keeps,
+    ///  and the pointer names the current object id.
+    ///  Git starts only for a path that is not on disk.
+    ///  Where it has no answer,
+    ///  outside a repository or for an untracked path,
+    ///  the path is missing.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function readIndexTarget(relative: string): LfsImageTarget;
+    /// ```
+    fn read_index_target(
+        &self,
+        relative: &str,
+    ) -> LfsImageTarget {
+        // What: Git's answer to "what does the index hold at this path", read from the repository's top.
+        // Why: `:0:./path` names the path from the folder `-C` gives, so a repository inside another one answers for itself.
+        let asked: std::io::Result<Output> = Command::new("git")
+            .arg("--no-optional-locks")
+            .arg("-C")
+            .arg(&self.repo_root)
+            .arg("cat-file")
+            .arg("blob")
+            .arg(format!(":0:./{relative}"))
+            .stdin(Stdio::null())
+            .stderr(Stdio::null())
+            .output();
+        let Ok(answer): std::io::Result<Output> = asked else {
+            return LfsImageTarget::Missing;
+        };
+        if !answer.status.success() {
+            return LfsImageTarget::Missing;
+        }
+        if !self.tracked.matches(relative) {
+            return LfsImageTarget::Plain;
+        }
+        return LfsImageTarget::Lfs {
+            oid: lfs_oid_of_bytes(answer.stdout.as_slice()),
+        };
     }
 
     /// What:

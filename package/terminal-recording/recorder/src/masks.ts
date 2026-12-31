@@ -168,10 +168,11 @@ export const PROCESS_MASK: TextMask = {
  Two replays in throwaway containers see different `f_fsid` and device numbers,
  while the mechanism name and the rest of the line stay the same. The
  mechanism stays visible so a recording still shows which answer came from
- where.
+ where. The blanks behind the value fill its column, so their number follows its
+ length, and one of them stands for all.
  */
 // oxlint-disable-next-line no-restricted-syntax/no-regex -- fixed identity syntax with a bounded value length; linear scan.
-const FS_ID_PATTERN = /(?<![a-z0-9-])(?<mechanism>fs-uuid|volume-uuid|volume-serial|zfs-fsid|f-fsid|device-number)_[a-z0-9.-]{1,512}/gu;
+const FS_ID_PATTERN = /(?<![a-z0-9-])(?<mechanism>fs-uuid|volume-uuid|volume-serial|zfs-fsid|f-fsid|device-number)_[a-z0-9.-]{1,512}(?:(?<gap>[ \t])[ \t]{0,512})?/gu;
 
 /**
  Declared mask for filesystem identities.
@@ -183,7 +184,7 @@ export const FS_ID_MASK: TextMask = {
   apply: function applyFsIdMask(text,): string {
     return text.replaceAll(
       FS_ID_PATTERN,
-      '$<mechanism>_<fs-id>',
+      '$<mechanism>_<fs-id>$<gap>',
     );
   },
 };

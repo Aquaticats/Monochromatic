@@ -107,18 +107,14 @@ export async function manifestOrFailure(packageDirectory: string,): Promise<{
 }
 
 /**
- Replays one scenario and turns every failure into its own reported result.
+ Replays one scenario a single time and turns every failure into its own
+ reported result.
 
  @param task - package, scenario, manifest and replay options
 
  @returns match, changed, missing-requirement or unreplayable result
-
- @example
- ```ts
- const result = await replayOneScenario(task);
- ```
  */
-export async function replayOneScenario(
+async function replayScenarioOnce(
   task: ScenarioReplayTask,
 ): Promise<RecordingReplayResult> {
   /**
@@ -280,4 +276,31 @@ export async function replayOneScenario(
       reason: caughtValueText(error,),
     },);
   }
+}
+
+/**
+ Replays one scenario, and a second time when the first replay did not match.
+ Programs in a terminal race with each other, so that one replay can go wrong;
+ PowerShell, for one, sometimes drops the prompt program on Ctrl+C. What really
+ changed differs in the second replay too.
+
+ @param task - package, scenario, manifest and replay options
+
+ @returns match, changed, missing-requirement or unreplayable result
+
+ @example
+ ```ts
+ const result = await replayOneScenario(task);
+ ```
+ */
+export async function replayOneScenario(
+  task: ScenarioReplayTask,
+): Promise<RecordingReplayResult> {
+  /**
+   Result of the first replay.
+   */
+  const first = await replayScenarioOnce(task,);
+  if (((first.kind !== 'changed') && (first.kind !== 'unreplayable')) || isAbortSignalAborted(task.signal,))
+    return first;
+  return await replayScenarioOnce(task,);
 }

@@ -1,8 +1,6 @@
 # Pants task definitions for this package.
 
 files(name="sources", sources=["**/*", "!dist/**", "!target/**"])
-files(name="build_outputs", sources=["dist/**"])
-
 # Files outside this package that its build, lint and type-check tasks read.
 core_exec_shared_reads = [
     "LICENSES/**",
@@ -234,6 +232,8 @@ core_exec_test_reads = [
     "../../audio-file-facts/core-rust/Cargo.toml",
     "../../audio-file-facts/core-rust/src/*",
     "../../before-enter/cli/BUILD",
+    "../../browser-selector/desktop-app/Cargo.lock",
+    "../../browser-selector/desktop-app/Cargo.toml",
     "../../browserslist/core-rust/BUILD",
     "../../cargo-shadow/cli/BUILD",
     "../../catalog-specifier/core-rust/BUILD",
@@ -708,11 +708,10 @@ adhoc_tool(
         ":lint.types",
         ":_dependency_lint.oxlint",
         ":_dependency_lint.parse",
-        ":build_outputs",
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",
-        "//:sandbox_tools_without_built_config_oxlint",
+        "//:sandbox_tools",
         "//:workspace_sources_package_monorepo-task_core-exec",
         "//:external_inputs_package_monorepo-task_core-exec",
     ],
@@ -771,12 +770,11 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:workspace_sources_package_monorepo-task_core-exec",
     ],
     workdir=".",
     environment="workspace",
-    cache_scope="success",
+    cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=core_exec_shared_reads,
     extra_env_vars=[
@@ -900,7 +898,6 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:workspace_sources_package_monorepo-task_core-exec",
     ],
     log_output=True,
@@ -918,7 +915,7 @@ adhoc_tool(
     workdir=".",
     workspace_invalidation_sources=core_exec_shared_reads,
     outputs_match_mode="allow_empty",
-    cache_scope="success",
+    cache_scope="session",
     environment="workspace",
 )
 
@@ -942,7 +939,6 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:workspace_sources_package_monorepo-task_core-exec",
     ],
     log_output=True,
@@ -960,7 +956,7 @@ adhoc_tool(
     workdir=".",
     workspace_invalidation_sources=core_exec_shared_reads,
     outputs_match_mode="allow_empty",
-    cache_scope="success",
+    cache_scope="session",
     environment="workspace",
 )
 
@@ -1170,7 +1166,7 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
+        ":dist_final_node_after_build",
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",
@@ -1334,6 +1330,25 @@ adhoc_tool(
         "SLINT_EMIT_DEBUG_INFO",
         "SLINT_ENABLE_EXPERIMENTAL_FEATURES",
     ],
+    timeout=900,
+    log_output=True,
+)
+
+# Hands the built folder to a task that runs in a sandbox, after the build: Pants reads no built file of the checkout.
+adhoc_tool(
+    name="dist_final_node_after_build",
+    runnable="//:node",
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        "const { cpSync } = await import('node:fs')\ncpSync('package/monorepo-task/core-exec/dist/final/node', '{chroot}/package/monorepo-task/core-exec/dist/final/node', { recursive: true })",
+    ],
+    execution_dependencies=[":build.js.node"],
+    workdir="/",
+    environment="workspace",
+    cache_scope="session",
+    output_directories=["package/monorepo-task/core-exec/dist/final/node"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
     timeout=900,
     log_output=True,
 )

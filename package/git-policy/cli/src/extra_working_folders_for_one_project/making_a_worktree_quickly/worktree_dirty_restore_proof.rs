@@ -3,24 +3,49 @@
 //! plus the ignored paths the restore carried:
 //! the index equals the commit's tree,
 //! Git shows no untracked file besides those,
-//! and no tracked file differs from the index.
+//! and no tracked file differs from the index except where the commit's own blob and its clean filter differ,
+//! while the file holds exactly the mode and bytes Git's checkout of the index entry writes.
 //! Why:
 //!   The restore trusts Git's reset and clean,
 //! so the proof asks Git again from the other side,
 //! and a state either of them left ends the rung instead of reaching the person.
+//! A commit can record a plain blob under a clean filter that writes another one,
+//! as 389007173c8 did for plain videos,
+//! fonts and PDFs under Git LFS,
+//! so Git's own checkout leaves those files equal to the smudged index entry and `git diff-files` still names them;
+//! the proof accepts such a path only when both its mode and its bytes are the checkout's.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! await proveRestored({ context, target, workTree, carried }); // throws the first thing that is not as Git's checkout leaves it
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::{
+    is_nul_byte,
+    is_space_byte,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+    open_plain_file,
+    read_bounded,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_stage_git_questions::{
     ask,
+    ask_with_arguments,
     is_nonempty_name,
 };
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_ladder_target::Target;
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::{
+    CandidateMode,
+    mode_from_git,
+    parse_object_id,
+};
+use std::ffi::{
+    OsStr,
+    OsString,
+};
+use std::os::unix::ffi::OsStrExt;
+use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 /// What:
@@ -98,11 +123,137 @@ fn lies_below(
 }
 
 /// What:
+///  Whether one path Git calls changed holds exactly what a checkout of its index entry writes:
+/// its bytes are the filtered bytes of the index object at that path,
+///  and its owner-execute bit is the entry's.
+/// Why:
+///   `git diff-files` compares the file through its clean filter with the recorded blob,
+///  while a checkout writes the blob through its smudge side.
+/// Where a commit records a blob the clean filter does not reproduce,
+///  Git's own checkout leaves a file Git calls modified;
+///  the filtered index object is the bytes that checkout writes,
+///  and matching those bytes and the entry's mode accepts no other difference.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pathIsWhatGitsCheckoutWrites(context, target, workTree, path, mode, object): boolean;
+/// ```
+fn path_is_what_gits_checkout_writes(
+    context: &GitContext,
+    target: &Target,
+    work_tree: &Path,
+    path: &[u8],
+    mode: CandidateMode,
+    object: &str,
+) -> Result<bool, String> {
+    let mut arguments: Vec<OsString> =
+        vec![OsString::from("cat-file"), OsString::from("--filters")];
+    let mut path_option: OsString = OsString::from("--path=");
+    path_option.push(OsStr::from_bytes(path));
+    arguments.push(path_option);
+    arguments.push(OsString::from(object));
+    let (code, expected): (Option<i32>, Vec<u8>) =
+        ask_with_arguments(context, target, work_tree, arguments.as_slice())?;
+    if code != Some(0) {
+        return Ok(false);
+    }
+    let location: std::path::PathBuf = work_tree.join(OsStr::from_bytes(path));
+    let file: std::fs::File = match open_plain_file(location.as_path()) {
+        Ok(opened) => opened,
+        Err(_) => return Ok(false),
+    };
+    let metadata: std::fs::Metadata = match file.metadata() {
+        Ok(found) => found,
+        Err(_) => return Ok(false),
+    };
+    let executable: bool = metadata.permissions().mode() & 0o100 != 0;
+    if executable != (mode == CandidateMode::Executable) {
+        return Ok(false);
+    }
+    let actual: Vec<u8> = match read_bounded(file, expected.len() as u64) {
+        Ok(bytes) => bytes,
+        Err(_) => return Ok(false),
+    };
+    return Ok(actual == expected);
+}
+
+/// What:
+///  Whether every path `git diff-files` reports is one the commit's own conversion makes Git call modified.
+/// Why:
+///   Only a failure of `diff-files --quiet` asks this.
+///  The raw `-z` listing names each changed path with its index mode and object,
+///  and a status other than a plain content modification,
+///  a link or a gitlink,
+///  or a path whose mode or bytes differ from its checked-out index entry is refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function everyDifferenceIsCommitCaused(context, target, workTree): boolean;
+/// ```
+fn every_difference_is_commit_caused(
+    context: &GitContext,
+    target: &Target,
+    work_tree: &Path,
+) -> Result<bool, String> {
+    let (code, listed): (Option<i32>, Vec<u8>) = ask(
+        context,
+        target,
+        work_tree,
+        &["diff-files", "--raw", "-z", "--no-abbrev"],
+    )?;
+    if code != Some(0) {
+        return Ok(false);
+    }
+    let Some(body) = listed.strip_suffix(&[0_u8]) else {
+        return Ok(false);
+    };
+    if body.is_empty() {
+        return Ok(false);
+    }
+    let mut chunks = body.split(is_nul_byte);
+    loop {
+        let Some(header) = chunks.next() else {
+            break;
+        };
+        let Some(path) = chunks.next() else {
+            return Ok(false);
+        };
+        let fields: Vec<&[u8]> = header.split(is_space_byte).collect();
+        if fields.len() != 5 || fields[4] != b"M" {
+            return Ok(false);
+        }
+        let Some(old_mode_text) = fields[0].strip_prefix(b":") else {
+            return Ok(false);
+        };
+        let Some(mode) = mode_from_git(old_mode_text) else {
+            return Ok(false);
+        };
+        if !matches!(mode, CandidateMode::Regular | CandidateMode::Executable) {
+            return Ok(false);
+        }
+        let Some(object) = parse_object_id(fields[2]) else {
+            return Ok(false);
+        };
+        if !path_is_what_gits_checkout_writes(
+            context,
+            target,
+            work_tree,
+            path,
+            mode,
+            object.as_str(),
+        )? {
+            return Ok(false);
+        }
+    }
+    return Ok(true);
+}
+
+/// What:
 ///  Prove that the stage equals what Git's checkout of the target commit makes,
 /// plus the ignored paths the restore carried:
 /// the index equals the commit's tree,
 /// Git shows no untracked file besides those,
-/// and no tracked file differs from the index.
+/// and every tracked file matches its index or is the file Git's checkout leaves for a commit whose clean filter differs.
 /// Why:
 ///   The restore trusts Git's reset and clean;
 /// the proof asks Git again from the other side,
@@ -246,7 +397,7 @@ fn prove_restored_asking(
     }
     if ask_tracked {
         let files: Option<i32> = ask(context, target, work_tree, &["diff-files", "--quiet"])?.0;
-        if files != Some(0) {
+        if files != Some(0) && !every_difference_is_commit_caused(context, target, work_tree)? {
             return Err(String::from(
                 "a tracked file of the restored worktree differs from its index entry",
             ));

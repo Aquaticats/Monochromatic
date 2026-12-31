@@ -15,6 +15,7 @@
 
 import { readFile, } from 'node:fs/promises';
 
+import { highestNdkIn, } from './android-ndk-highest-on-github.ts';
 import { androidAppRustToolRowsDigestOf, } from './ci-push-checks-android-app-rust-tool-rows.ts';
 import {
   appendToRunnerFile,
@@ -31,10 +32,21 @@ await runStep(async function androidAppRustToolRowsKey(): Promise<void> {
     'utf8',
   );
   /**
-   The digest of the rows the two tasks use.
+   The SDK of this job: the installed one, or the machine's own on a leg that installs none. Both hold the same highest NDK.
    */
-  const digest = androidAppRustToolRowsDigestOf({ lockText, },);
-  say(`Android app Rust tool lock rows digest: ${digest}`,);
+  const { ANDROID_HOME: sdk = '', } = process.env;
+  /**
+   Its highest NDK, which is the one the app's tasks build with.
+   */
+  const ndk = await highestNdkIn(sdk,);
+  /**
+   The digest of the rows and the NDK the two tasks use.
+   */
+  const digest = androidAppRustToolRowsDigestOf({
+    lockText,
+    ndk: ndk.present ? ndk.value : '',
+  },);
+  say(`Android app Rust tool lock rows digest: ${digest}, with NDK ${ndk.present ? ndk.value : 'none'}`,);
   await appendToRunnerFile({
     variable: 'GITHUB_OUTPUT',
     text: `tool-rows=${digest}\n`,

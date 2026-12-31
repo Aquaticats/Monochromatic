@@ -2178,7 +2178,7 @@ await describe({
           },
           {
             name: 'other',
-            dependencies: '":sources", ":build_outputs"',
+            dependencies: '":sources", "//:gitignore"',
           },
         ].map(async function writePackage({ name, dependencies, },) {
           await mkdir(

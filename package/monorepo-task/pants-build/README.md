@@ -201,15 +201,21 @@ generator and build-chain target must not use a cross-checkout `cache_scope="suc
 and a stand-in package in two checkouts must write its built file in both.
 The same test checks the committed targets whose responses stay cached across checkouts.
 
-`src/no-task-lists-a-folder-while-it-is-built.unit.test.ts` guards the lists a task names.
-No task may name a `files` list holding what one of its build steps writes,
-because Pants reads the listed files while that step runs
-([why](../../../doc/troubleshooting/pants-reads-a-listed-file-after-the-build-step-beside-it-deleted-it.md)).
-A list that leaves a built folder out is allowed only where the task rebuilds that folder in every run
-and declares what the rebuild reads.
-A task that runs in a sandbox takes a built folder from a step that copies it after the build.
-The test names the task,
-the build step and the list.
+`src/pants-takes-no-file-that-a-build-writes.unit.test.ts` guards that Pants is given no file a build step writes
+([decision](../../../doc/decision/pants-takes-no-file-that-a-build-writes.md)).
+`pants_ignore` of the root `pants.toml` hides every `dist` folder,
+and a list leaves out what a generator writes elsewhere.
+
+- A task that runs in a sandbox takes a built folder from a step that copies it after the build,
+  named like `dist_final_node_after_build`.
+- A task that runs in the checkout reads the built file there.
+  It keeps `cache_scope="success"` only when it builds that file first.
+  A type check or Oxlint task builds nothing,
+  so it has `cache_scope="session"` when its package imports a built file,
+  and Pants answers it anew in every run.
+
+The test names the list or the task,
+the built file and what to do.
 A new kind of build step is taken to write its package's whole `dist`
 until `src/what-a-step-writes-fixture.ts` says otherwise.
 

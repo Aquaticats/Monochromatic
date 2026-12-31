@@ -133,6 +133,16 @@ with `:app:generateUniffiKotlin` and `:app:buildHeadingHost` logged as `FROM-CAC
 In that second run the digest matched the restored key,
 so the key step named the same key and the save step was skipped.
 
+Since 2026-12-31 `:app:buildKotlinBindgen` builds the UniFFI generator as a task of its own.
+Its inputs are the generator's source,
+its lock and the compiler,
+so a changed crate of the app no longer makes each of the three Android jobs compile the generator again.
+That compile took 94 to 138 seconds a job
+(runs `53003165743` and `53021641747`).
+Without `--release` it takes less than half of that when the cache cannot help,
+and the Kotlin files are the same.
+The entry is 4.5 MB.
+
 Its key is `music-player-gradle-build-v1-<runner.os>-<runner.arch>-<digest>`,
 where `<digest>` is the SHA-256 of the sorted names of the files in `caches/build-cache-1` after the build.
 Gradle names each entry by the content of its inputs:

@@ -23,6 +23,10 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     tracked,
 };
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source_changed_paths::changed_paths;
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source_refusal::{
+    Refusal,
+    RefusalKind,
+};
 
 /// What:
 ///  The three checks of a source are waits of the process's runtime,
@@ -342,6 +346,52 @@ fn changed_paths_names_the_run_the_exit_code_and_what_git_said_when_git_fails() 
     assert!(
         unstarted.contains("`git status`") && unstarted.contains("could not be started"),
         "{unstarted}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A changed `.gitattributes` file is a refusal of its own kind,
+///  never `Unsupported` with the other features a copy does not reproduce.
+/// Why:
+///  The ZFS preflight declines this state of the checkout to Git's own checkout by its kind,
+///  so the kind must tell it from a sparse checkout or a worktree-scope configuration.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refusal = sourceOrDirty(ctx, identity); // throws
+/// expect(refusal.kind).not.toBe('unsupported');
+/// ```
+#[test]
+fn a_changed_attributes_file_refusal_has_a_kind_of_its_own() {
+    let root: PathBuf =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("source-changed-attributes");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    tracked(repo.as_path(), ".gitattributes", b"*.txt text eol=crlf\n");
+    commit_all(repo.as_path(), "attributes");
+    std::fs::write(repo.join(".gitattributes"), b"*.txt text eol=lf\n")
+        .expect("the changed attributes");
+    let identity: WorktreeIdentity = main_identity(repo.as_path());
+    let refusal: Refusal = source_or_dirty(&git_context(), &identity)
+        .expect_err("a changed .gitattributes refuses the copy");
+    assert!(
+        refusal.reason.contains(".gitattributes"),
+        "the refusal names the file: {}",
+        refusal.reason
+    );
+    assert_ne!(
+        refusal.kind,
+        RefusalKind::Unsupported,
+        "the changed attributes kind is its own, not Unsupported: {:?}",
+        refusal.kind
+    );
+    assert!(
+        !matches!(
+            refusal.kind,
+            RefusalKind::Unclean(_) | RefusalKind::StatusFailed
+        ),
+        "the changed attributes kind is its own: {:?}",
+        refusal.kind
     );
     remove(root.as_path());
 }
