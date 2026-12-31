@@ -13,10 +13,10 @@
 #[path = "decode_ffmpeg.rs"]
 mod ffmpeg;
 
-/// File details can still use ffprobe until the native metadata readers cover supported files.
+/// The reference test locates FFmpeg independently of the application.
+#[cfg(test)]
 #[path = "decode_ffmpeg_lookup.rs"]
 mod lookup;
-pub(crate) use lookup::installed_ffprobe;
 
 /// Probing a stream and picking its decoder.
 #[path = "decode_open_from.rs"]

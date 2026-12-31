@@ -916,6 +916,13 @@ function quotedListAfter({
 }
 
 /**
+ Longest command line `cmd.exe` takes, which OpenSSH for Windows starts for each
+ command:
+ https://learn.microsoft.com/en-us/troubleshoot/windows-client/shell-experience/command-line-string-limitation
+ */
+const WINDOWS_COMMAND_LINE_LIMIT = 8_191;
+
+/**
  Reads this invocation's standard input as text, empty when none arrives.
 
  @returns standard input text
@@ -7315,6 +7322,16 @@ async function main(): Promise<number> {
     && (deadAddresses.length > 0)
     && ((world.deadAddressDelayMs ?? 0) > 0)) {
     await delay((deadAddresses.length * (world.deadAddressDelayMs ?? 0)),);
+  }
+  /**
+   Command line the shell of a Windows host is handed.
+   */
+  const hostCommandLine = parsed.remoteWords
+    .join(' ',);
+  if ((parsed.remoteWords[0] === 'powershell') && (hostCommandLine.length > WINDOWS_COMMAND_LINE_LIMIT)) {
+    process.stderr
+      .write('The command line is too long.\n',);
+    return 1;
   }
   /**
    Index of the encoded script word in the remote command, or -1 when none.
