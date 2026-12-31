@@ -98,7 +98,6 @@ pub fn fmul_window(
     // sample as the scalar path, so bit-identical (`fmul_window_matches_reference`).
     #[cfg(all(feature = "simd", target_arch = "x86_64"))]
     {
-        crate::prof::count(crate::prof::Kernel::FmulWindow, true, len);
         // SAFETY: SSE2 is baseline on x86-64; the slices are re-bounded above to
         // exactly the lengths `fmul_window_sse` reads and writes.
         unsafe { fmul_window_sse(dst_slice, src0_slice, src1_slice, win_slice, len) };
@@ -106,7 +105,6 @@ pub fn fmul_window(
     }
     #[cfg(all(feature = "simd", target_arch = "aarch64"))]
     {
-        crate::prof::count(crate::prof::Kernel::FmulWindow, true, len);
         // SAFETY: NEON is baseline on aarch64; bounds as above.
         unsafe { fmul_window_neon(dst_slice, src0_slice, src1_slice, win_slice, len) };
         return;
@@ -114,7 +112,6 @@ pub fn fmul_window(
     // On SIMD targets a twin above returns first; this is the scalar fallback.
     #[allow(unreachable_code)]
     {
-        crate::prof::count(crate::prof::Kernel::FmulWindow, false, len);
         fmul_window_scalar(dst_slice, src0_slice, src1_slice, win_slice, len, 0);
     }
 }

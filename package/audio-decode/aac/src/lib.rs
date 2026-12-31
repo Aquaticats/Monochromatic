@@ -13,9 +13,6 @@ mod dsp;
 mod error;
 mod huffman;
 mod ics;
-/// Stage profiler + SIMD-arm census (feature `profile`;
-/// no-ops without it).
-pub mod prof;
 /// HE-AAC (SBR / Parametric Stereo):
 /// signalling,
 /// capability reporting,

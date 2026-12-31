@@ -796,7 +796,6 @@ impl Radix2Fft {
         let buf_slice = &mut buf[..self.n];
         #[cfg(all(feature = "simd", target_arch = "x86_64"))]
         if self.avx {
-            crate::prof::count(crate::prof::Kernel::Fft, true, self.n);
             // SAFETY: AVX detected at construction; `buf_slice` is exactly `n` long and
             // `stw` holds every stage's twiddles (see `run_avx`).
             unsafe { self.run_avx(buf_slice, permuted) };
@@ -804,7 +803,6 @@ impl Radix2Fft {
         }
         #[cfg(all(feature = "simd", target_arch = "aarch64"))]
         {
-            crate::prof::count(crate::prof::Kernel::Fft, true, self.n);
             // SAFETY: NEON is baseline on aarch64; same bounds as `run_avx`.
             unsafe { self.run_neon(buf_slice, permuted) };
             return;
@@ -812,7 +810,6 @@ impl Radix2Fft {
         // On SIMD targets a twin above returns first; this is the scalar fallback.
         #[allow(unreachable_code)]
         {
-            crate::prof::count(crate::prof::Kernel::Fft, false, self.n);
             self.run_scalar_from(buf_slice, permuted);
         }
     }

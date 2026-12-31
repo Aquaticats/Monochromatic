@@ -129,7 +129,6 @@ pub(crate) fn dequantise_bands(
             let cb = cd.band_type[idx];
             if cb == ZERO_HCB || cb >= INTENSITY_HCB2 {
                 let (s, e) = (swb[sfb] as usize, swb[sfb + 1] as usize);
-                crate::prof::bump(crate::prof::Counter::ZeroCoeffs, glen * (e - s));
                 for w in 0..glen {
                     let base = (dequant_wbase + w) * 128;
                     cd.coeffs[base + s..base + e].fill(0.0);
@@ -138,7 +137,6 @@ pub(crate) fn dequantise_bands(
             }
             let (s, e) = (swb[sfb] as usize, swb[sfb + 1] as usize);
             if cb == NOISE_HCB {
-                crate::prof::bump(crate::prof::Counter::PnsCoeffs, glen * (e - s));
                 let g_amp = 2f32.powf(0.25 * cd.sfo[idx] as f32);
                 for w in 0..glen {
                     let base = (dequant_wbase + w) * 128;

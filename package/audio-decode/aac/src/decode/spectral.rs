@@ -173,10 +173,8 @@ fn slow_tuple(
     e: u32,
     out: &mut [i32],
 ) -> Result<()> {
-    crate::prof::bump(crate::prof::Counter::SlowTuples, 1);
     let tab = tuple_table(cbn);
     let sym = if e & KIND_MASK == KIND_SYM {
-        crate::prof::bump(crate::prof::Counter::SymTuples, 1);
         r.skip((e & 31) as usize)?;
         (e >> 8) as usize
     } else {
@@ -204,7 +202,6 @@ fn escapes(
     r: &mut BitReader,
     out: &mut [i32],
 ) -> Result<()> {
-    crate::prof::bump(crate::prof::Counter::EscTuples, 1);
     let mut t = [0i32; 4];
     t[..2].copy_from_slice(out);
     // Signs are already applied, so only the escape half of `finish_tuple` runs.
