@@ -4,5 +4,11 @@
     "folder": "running_the_doctor_command_and_deciding_its_exit_status",
     "file": "what_a_short_report_counts",
     "why": "It holds the parts of the doctor's own report that a short report counts instead of printing."
+  },
+  "native/extra_working_folders_for_one_project/running_the_doctor_command_and_deciding_its_exit_status/doctor_service_with_another_home.rs": {
+    "crate": "cli",
+    "folder": "running_the_doctor_command_and_deciding_its_exit_status",
+    "file": "doctor_service_with_another_home",
+    "why": "It names the running commit services of this repository whose home differs from this command's, which the doctor report prints."
   }
 }

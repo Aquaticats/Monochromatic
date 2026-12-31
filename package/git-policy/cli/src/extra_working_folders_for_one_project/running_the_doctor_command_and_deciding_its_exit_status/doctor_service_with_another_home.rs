@@ -93,11 +93,11 @@ pub(crate) fn lines_with(
     git_dir: &Path,
     common_dir: &Path,
 ) -> String {
-    let Some(home) = home else {
+    let Some(the_home) = home else {
         return String::new();
     };
     let root: PathBuf = proc_root.to_path_buf();
-    let own_home: PathBuf = home.to_path_buf();
+    let own_home: PathBuf = the_home.to_path_buf();
     let instances: Vec<String> = repository_instances(git_dir, common_dir);
     let said: Option<String> = work_within(PROCESS_LOOK_CEILING, move || {
         return lines_in(root.as_path(), own_home.as_path(), instances.as_slice());
@@ -231,18 +231,18 @@ fn other_home_value(
     theirs: Option<PathBuf>,
     own_home: &Path,
 ) -> Option<PathBuf> {
-    let theirs: PathBuf = theirs?;
-    if theirs == own_home {
+    let found: PathBuf = theirs?;
+    if found == own_home {
         return None;
     }
     let same: bool = matches!(
-        (std::fs::canonicalize(theirs.as_path()), std::fs::canonicalize(own_home)),
+        (std::fs::canonicalize(found.as_path()), std::fs::canonicalize(own_home)),
         (Ok(first), Ok(second)) if first == second
     );
     if same {
         return None;
     }
-    return Some(theirs);
+    return Some(found);
 }
 
 /// What:
@@ -284,10 +284,11 @@ fn lines_in(
         if !instances.iter().any(|known| return known == &instance) {
             continue;
         }
-        let Some(bytes) = environment_of(entry.path().as_path()) else {
+        let Some(environment) = environment_of(entry.path().as_path()) else {
             continue;
         };
-        let Some(service_home) = other_home_value(home_in_environment(bytes.as_slice()), own_home)
+        let Some(service_home) =
+            other_home_value(home_in_environment(environment.as_slice()), own_home)
         else {
             continue;
         };

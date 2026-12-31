@@ -96,6 +96,11 @@ use crate::running_every_check_in_order::running_the_policies_at_one_point_and_d
 };
 /// Import the lifecycle point the gate runs at.
 use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
+/// Import the decision which commands need no repository.
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_require_root::{
+    RequireRootDecision,
+    decide_require_root,
+};
 /// Import the invocation without its wrapper controls,
 ///  and the command word and region it holds.
 use crate::extra_working_folders_for_one_project::reading_the_wrapper_words_out_of_one_invocation::wrapper_invocation::{
@@ -344,6 +349,12 @@ pub(super) fn stop_when_the_home_is_not_the_accounts<F: RepositoryFacts>(
     config: &PolicyConfig,
     checks: &mut ShippedChecks<F>,
 ) -> Option<WrappedOutcome> {
+    // What: A command that needs no repository never serves one.
+    // Why:  `git config --global`, `git init`, `git clone`, `git version` and `git help` start no Git query and no service.
+    if decide_require_root(stripped.arguments.as_slice(), &[]) != RequireRootDecision::NeedsRepositoryRoot
+    {
+        return None;
+    }
     let request: StageRequest = StageRequest {
         trigger: Trigger::PreForward,
         config: config.clone(),

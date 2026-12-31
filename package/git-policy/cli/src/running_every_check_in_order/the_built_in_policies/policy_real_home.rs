@@ -32,7 +32,10 @@ use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_po
 /// Import the home of this account from the password database.
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_home_and_cache::passwd_home_of;
 /// Import the instance name of a worktree and its own Git directory.
-use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::git_directory;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::{
+    common_directory,
+    git_directory,
+};
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
 /// Import the program's own names on disk.
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_UNIT;
@@ -416,7 +419,7 @@ pub(crate) fn check_real_home_with(
     environment: &[(OsString, OsString)],
     account_home: Option<&Path>,
 ) -> PolicyOutcome {
-    let Some(account_home) = account_home else {
+    let Some(the_home) = account_home else {
         return clean();
     };
     let Ok(location) = facts.location() else {
@@ -425,11 +428,19 @@ pub(crate) fn check_real_home_with(
     let Some(git_dir) = git_directory(&location.identity) else {
         return clean();
     };
-    let instance: String = instance_of(git_dir);
-    let Some(evidence) = account_state_for(account_home, instance.as_str()) else {
+    // What: The state of this worktree's instance, and of the repository's main worktree when they differ.
+    // Why:  A new linked worktree of a repository whose state stands under the account's home is that repository's too.
+    let mut evidence: Option<PathBuf> = account_state_for(the_home, instance_of(git_dir).as_str());
+    if evidence.is_none()
+        && let Some(common) = common_directory(&location.identity)
+        && common != git_dir
+    {
+        evidence = account_state_for(the_home, instance_of(common).as_str());
+    }
+    let Some(evidence) = evidence else {
         return clean();
     };
-    let differences: Vec<HomeDifference> = home_differences(environment, account_home);
+    let differences: Vec<HomeDifference> = home_differences(environment, the_home);
     if differences.is_empty() {
         return clean();
     }
@@ -438,7 +449,7 @@ pub(crate) fn check_real_home_with(
         REAL_HOME_CODE,
         refusal(
             differences.as_slice(),
-            account_home,
+            the_home,
             evidence.as_path(),
             real_git.as_path(),
         ),
