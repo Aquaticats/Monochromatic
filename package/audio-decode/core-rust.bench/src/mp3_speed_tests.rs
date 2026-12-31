@@ -229,7 +229,17 @@ fn timed(
         phase,
         passes,
     };
-    let mut turns = Turns::after_warm_up(&mut batch, 3, 1);
+    compare_turns(name, &mut batch, failures);
+}
+
+/// Apply the same comparison bounds to playback,
+/// held starts and peak scans.
+pub(super) fn compare_turns(
+    name: &str,
+    batch: &mut impl TakeATurn,
+    failures: &mut Vec<String>,
+) {
+    let mut turns = Turns::after_warm_up(batch, 3, 1);
     let compare = |observed: &Turns| {
         return judge(
             observed,
@@ -245,12 +255,12 @@ fn timed(
             },
         );
     };
-    turns.take_rounds(&mut batch, ROUNDS);
+    turns.take_rounds(batch, ROUNDS);
     let mut verdict = compare(&turns);
     if verdict.verdict == Verdict::SaysNothing {
         // Keep all original measurements when the controls disagree.
         eprintln!("{}", verdict.line(&format!("{name} initial")));
-        turns.take_rounds(&mut batch, ROUNDS);
+        turns.take_rounds(batch, ROUNDS);
         verdict = compare(&turns);
     }
     let report = verdict.line(name);

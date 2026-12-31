@@ -23,10 +23,10 @@ const SONG: &[u8] = include_bytes!("../../../music-player/desktop-app/fixture/to
 /// The next attempt must
 /// reposition from the packet's real offset,
 /// not the partially advanced cursor.
-struct Partial<'a> {
-    file: Cursor<&'a [u8]>,
-    interrupt_after: &'a Cell<Option<usize>>,
-    bytes: &'a Cell<usize>,
+pub(super) struct Partial<'a> {
+    pub(super) file: Cursor<&'a [u8]>,
+    pub(super) interrupt_after: &'a Cell<Option<usize>>,
+    pub(super) bytes: &'a Cell<usize>,
 }
 
 impl Read for Partial<'_> {
@@ -180,7 +180,7 @@ fn multiple_chunks_switch_packet_counts_and_preserve_wide_offsets() {
 /// Even a read straddling the first unavailable packet can block startup.
 /// In TypeScript,
 /// `read(offset, length) { if (offset + length > held) throw cancelled }`.
-struct Held<'a>(Cursor<&'a [u8]>);
+pub(super) struct Held<'a>(pub(super) Cursor<&'a [u8]>);
 
 impl Seek for Held<'_> {
     fn seek(
