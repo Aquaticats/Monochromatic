@@ -9,14 +9,10 @@
 //! // A fixture Node program named `git` on PATH writes git.jsonl and answers rev-parse, status and ls-tree.
 //! ```
 
+/// Import the shared stand-in call recorder.
+use git_policy_cli_container_tests::stand_in_program_calls_and_answers::append_record_line;
 /// Import serialization for one recorded call line.
 use serde::Serialize;
-/// Import formatting for writing one recorded call line.
-use std::fmt::Write as _;
-/// Import filesystem types for opening the call log.
-use std::fs::OpenOptions;
-/// Import the write trait for appending one call line to its file.
-use std::io::Write as _;
 /// Import path types for the call log and repository root check.
 use std::path::{
     Path,
@@ -83,34 +79,12 @@ fn record_call(args: &[String]) -> Result<(), String> {
     // ```ts
     // const line = JSON.stringify({ args });
     // ```
-    let line: String = serde_json::to_string(&LoggedGitCall {
-        args: args.to_vec(),
-    })
-    .map_err(|error| return error.to_string())?;
-    // What: The log file opened for appending.
-    // Why: A run makes several Git calls in order and each appends one line.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const file = fs.openSync(log, 'a');
-    // ```
-    let mut file = OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(Path::new(log_path.as_os_str()))
-        .map_err(|error| return error.to_string())?;
-    // What: The call line written with its newline.
-    // Why: The fixture reads records one line at a time.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // fs.writeSync(file, line + '\n');
-    // ```
-    let mut block: String = String::new();
-    writeln!(block, "{line}").map_err(|error| return error.to_string())?;
-    return file
-        .write_all(block.as_bytes())
-        .map_err(|error| return error.to_string());
+    return append_record_line(
+        Path::new(log_path.as_os_str()),
+        &LoggedGitCall {
+            args: args.to_vec(),
+        },
+    );
 }
 
 /// What:

@@ -9,6 +9,8 @@
 //! // shared helpers of stand-in-scope-programs-for-tests.ts
 //! ```
 
+/// Re-export the shared stand-in call line writer.
+pub use crate::stand_in_program_calls_and_answers::append_json_line;
 /// Import rustix's uid and process probe calls.
 ///
 /// What:
@@ -26,18 +28,6 @@ use rustix::process::{
     getuid,
     test_kill_process,
 };
-/// Import serde's serializer for recorded calls.
-///
-/// What:
-///     `Serialize` turns one argument array or record into JSON text.
-/// Why:
-///     the fixture reads recorded calls as JSON lines.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // JSON.stringify(...)
-/// ```
-use serde::Serialize;
 /// Import filesystem operations for recording and the fixture cgroup.
 ///
 /// What:
@@ -54,8 +44,6 @@ use serde::Serialize;
 /// import { appendFileSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 /// ```
 use std::fs::{
-    OpenOptions,
-    create_dir_all,
     read_to_string,
     remove_dir_all,
     remove_file,
@@ -153,77 +141,6 @@ pub fn write_quietly(
     // try { stream.write(bytes); } catch {}
     // ```
     let _written: std::io::Result<()> = stream.write_all(bytes);
-}
-
-/// Append one JSON record as a line to a fixture file.
-///
-/// What:
-///     creates the folder,
-///     serializes the record and appends it plus a newline.
-/// Why:
-///     tests read each recorded call in order.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// mkdirSync(dir, { recursive: true }); appendFileSync(path, JSON.stringify(record) + '\n');
-/// ```
-pub fn append_json_line<T: Serialize>(
-    directory: &Path,
-    file_name: &str,
-    record: &T,
-) {
-    // What: `create_dir_all` makes the recording folder if absent.
-    // Why:  a fresh fixture has no folder yet.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // fs.mkdirSync(directory, { recursive: true });
-    // ```
-    let _made = create_dir_all(directory);
-    // What: `serde_json::to_string` serializes the record.
-    // Why:  the fixture lines hold JSON.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const text = JSON.stringify(record);
-    // ```
-    let text: String = match serde_json::to_string(record) {
-        Ok(serialized) => serialized,
-        Err(_error) => String::from("null"),
-    };
-    // What: `OpenOptions::new().create(true).append(true).open(...)` opens the call log.
-    // Why:  every call appends one line.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // fs.appendFileSync(path, text + '\n');
-    // ```
-    match OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(directory.join(file_name))
-    {
-        Ok(mut file) => {
-            // What: `write_all` appends the record and newline.
-            // Why:  each line is one recorded call.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // file.write(text + '\n');
-            // ```
-            let line: String = format!("{text}\n");
-            let _written: std::io::Result<()> = file.write_all(line.as_bytes());
-        }
-        Err(_error) => {
-            // What: drops a failed open of the recording file.
-            // Why:  the recorded call is test evidence and a fresh folder is expected to open.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // // appendFileSync throws
-            // ```
-        }
-    }
 }
 
 /// Whether one process number is still known to the kernel.

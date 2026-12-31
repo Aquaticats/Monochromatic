@@ -9,6 +9,8 @@
 //! registry,
 //! toolchain or network.
 
+/// Import the shared stand-in call recorder.
+use git_policy_cli_container_tests::stand_in_program_calls_and_answers::append_record_line;
 /// Import the map kept sorted by key.
 ///
 /// What:
@@ -39,20 +41,6 @@ use std::collections::BTreeMap;
 /// process.argv; process.env.RV_SCENARIO;
 /// ```
 use std::env;
-/// Import the file opening builder for the call log.
-///
-/// What:
-///     `OpenOptions` builds how a file is opened (here create and append);
-///     its sibling `std::fs::write` truncates the file and cannot append.
-/// Why:
-///     each invocation appends one record line to `RV_CALLS`,
-///     so several calls in one case accumulate in that file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// appendFileSync(callsPath, line);
-/// ```
-use std::fs::OpenOptions;
 /// Import the stream writing trait.
 ///
 /// What:
@@ -231,17 +219,7 @@ fn main() -> ExitCode {
             args: child_arguments.clone(),
             cwd,
         };
-        let line: String = format!(
-            "{}\n",
-            serde_json::to_string(&record).expect("recorded call serializes")
-        );
-        if let Ok(mut file) = OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(calls_path.as_str())
-        {
-            let _written = file.write_all(line.as_bytes());
-        }
+        let _recorded = append_record_line(Path::new(calls_path.as_str()), &record);
     }
     let answer: Answer = next_answer(
         program.as_str(),

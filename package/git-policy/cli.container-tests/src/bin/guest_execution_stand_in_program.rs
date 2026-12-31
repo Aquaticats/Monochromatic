@@ -18,37 +18,8 @@
 //! const answer = answers[Math.min(index, answers.length - 1)] ?? { status: 0 };
 //! ```
 
-/// What:
-///  `BTreeMap` is a map kept sorted by its key;
-///  its sibling `HashMap` makes no order promise.
-/// Why:
-///  `next_answer` keeps one call counter per stand-in program name in a `BTreeMap`,
-///  so the written `standin-counters.json` keeps a fixed key order.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const counters: Record<string, number> = {};
-/// ```
-use std::collections::BTreeMap;
-/// What:
-///  `OpenOptions` builds how a file is opened for appending,
-///  `read_to_string` reads one whole text file,
-///  and `write` replaces a file's contents in one call;
-///  their sibling `File::open` only opens an existing file for reading.
-/// Why:
-///  the stand-in reads its answers and counters,
-///  writes the counters and the recorded process numbers,
-///  and appends one line per call to `standin-calls.jsonl`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readFileSync, appendFileSync, writeFileSync } from 'node:fs';
-/// ```
-use std::fs::{
-    OpenOptions,
-    read_to_string,
-    write,
-};
+/// Import the whole-file write the stand-in uses for a process number and copied file.
+use std::fs::write;
 /// What:
 ///  `Write` is the trait whose `write_all` puts bytes on a stream;
 ///  its sibling `println!` always writes the process's own standard output and adds a newline.
@@ -61,22 +32,8 @@ use std::fs::{
 /// process.stdout.write(answer.stdout);
 /// ```
 use std::io::Write;
-/// What:
-///  `Path` is a borrowed filesystem path and `PathBuf` is an owned growable one;
-///  their sibling `String` cannot join or split path components.
-/// Why:
-///  the case folder is joined with `answers.json`,
-///  `standin-counters.json` and `standin-calls.jsonl`,
-///  and `case_directory` answers a `PathBuf`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { join } from 'node:path';
-/// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
+/// Import the owned case folder path type.
+use std::path::PathBuf;
 /// What:
 ///  `exit` ends the process at once with the given status and runs no destructors;
 ///  its sibling `ExitCode` returned from `main` lets the streams flush first.
@@ -103,17 +60,16 @@ use std::process::exit;
 /// ```
 use std::time::Duration;
 
-/// What:
-///  `Serialize` is serde's trait that turns a value into JSON;
-///  its sibling `Deserialize` rebuilds a value from JSON text.
-/// Why:
-///  `CallRecord` derives it so each logged call becomes one JSON line in `standin-calls.jsonl`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.stringify(call);
-/// ```
-use serde::Serialize;
+/// Import the shared stand-in call recorder,
+/// answer reader and stream writer.
+use git_policy_cli_container_tests::stand_in_program_calls_and_answers::{
+    case_directory,
+    invoked_program_name,
+    next_answer_of,
+    record_program_call,
+    text_field,
+    write_stream,
+};
 /// What:
 ///  `Value` is one JSON value of any shape;
 ///  its sibling typed structs would need one layout per scripted answer text.
@@ -160,165 +116,6 @@ unsafe extern "C" {
         signum: i32,
         handler: usize,
     ) -> usize;
-}
-
-/// One recorded program call.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type CallRecord = { program: string; args: string[] };
-/// ```
-#[derive(Serialize)]
-struct CallRecord<'args> {
-    /// The program name the case asked for.
-    program: &'args str,
-    /// Its complete argument array.
-    args: &'args [String],
-}
-
-/// Read one fixture directory from the stand-in environment variable.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const directory = process.env.GUEST_EXECUTION_STANDIN_DIR;
-/// ```
-fn case_directory() -> PathBuf {
-    // Require the variable and fail loudly when it is absent.
-    // Why: A stand-in with no case directory has no scripted answer.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const directory = process.env.GUEST_EXECUTION_STANDIN_DIR;
-    // if (directory === undefined) throw new Error('GUEST_EXECUTION_STANDIN_DIR is missing');
-    // ```
-    match std::env::var("GUEST_EXECUTION_STANDIN_DIR") {
-        Ok(text) => return PathBuf::from(text),
-        Err(_missing) => {
-            eprintln!("guest execution stand-in: GUEST_EXECUTION_STANDIN_DIR is missing");
-            exit(2);
-        }
-    }
-}
-
-/// Read one optional text field from an answer object.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// typeof answer.stdout === 'string' ? answer.stdout : undefined;
-/// ```
-fn text_field<'answer>(
-    answer: &'answer Value,
-    key: &str,
-) -> Option<&'answer str> {
-    // Read a string member of the answer object.
-    // Why: Each optional behavior is present only when its field is a string.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return typeof answer[key] === 'string' ? answer[key] : undefined;
-    // ```
-    return answer.get(key).and_then(Value::as_str);
-}
-
-/// Read the answer list for this program from its case file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.parse(readFileSync(join(directory, 'standins', `${program}.json`), 'utf8'));
-/// ```
-fn answers_of(
-    case_dir: &Path,
-    program: &str,
-) -> Vec<Value> {
-    // Read and parse the answer file, or use one zero-status answer.
-    // Why: A program with no scripted answers still runs and exits zero.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let answers = []; try { answers = JSON.parse(readFileSync(path, 'utf8')); } catch {}
-    // ```
-    let answers_path: PathBuf = case_dir.join("standins").join(format!("{program}.json"));
-    let text: String = match read_to_string(answers_path.as_path()) {
-        Ok(read) => read,
-        Err(_missing) => return vec![Value::Null],
-    };
-    return match serde_json::from_str::<Vec<Value>>(text.as_str()) {
-        Ok(parsed) => parsed,
-        Err(_malformed) => vec![Value::Null],
-    };
-}
-
-/// Choose the answer for one call and advance that program's counter.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const index = counters[program] ?? 0; counters[program] = index + 1;
-/// return answers[Math.min(index, answers.length - 1)] ?? { status: 0 };
-/// ```
-fn next_answer(
-    case_dir: &Path,
-    program: &str,
-    answers: &[Value],
-) -> Value {
-    // Read the counters file, take this call's index, write the next counter.
-    // Why: A sequence of answers is consumed in call order and its last repeats.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let counters = {}; try { counters = JSON.parse(readFileSync(countersPath, 'utf8')); } catch {}
-    // const index = counters[program] ?? 0; counters[program] = index + 1; writeFileSync(countersPath, JSON.stringify(counters));
-    // ```
-    let counters_path: PathBuf = case_dir.join("standin-counters.json");
-    let mut counters: BTreeMap<String, usize> = match read_to_string(counters_path.as_path()) {
-        Ok(text) => serde_json::from_str(text.as_str()).unwrap_or_default(),
-        Err(_missing) => BTreeMap::new(),
-    };
-    let index: usize = counters.get(program).copied().unwrap_or(0);
-    counters.insert(program.to_owned(), index.saturating_add(1));
-    if let Ok(text) = serde_json::to_string(&counters) {
-        let _written = write(counters_path.as_path(), text);
-    }
-    if answers.is_empty() {
-        return Value::Null;
-    }
-    let chosen_index: usize = index.min(answers.len().saturating_sub(1));
-    return answers[chosen_index].clone();
-}
-
-/// Record this invocation's call object.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// appendFileSync(callsPath, JSON.stringify({ program, args }) + '\n');
-/// ```
-fn record_call(
-    case_dir: &Path,
-    program: &str,
-    argument_words: &[String],
-) {
-    // Append one JSON call record and one newline.
-    // Why: Tests read the exact program and arguments in call order.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // appendFileSync(callsPath, JSON.stringify({ program, args }) + '\n');
-    // ```
-    let calls_path: PathBuf = case_dir.join("standin-calls.jsonl");
-    let record = CallRecord {
-        program,
-        args: argument_words,
-    };
-    let text: String = match serde_json::to_string(&record) {
-        Ok(serialized) => serialized,
-        Err(_malformed) => return,
-    };
-    if let Ok(mut file) = OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(calls_path.as_path())
-    {
-        let _written = file.write_all(format!("{text}\n").as_bytes());
-    }
 }
 
 /// End this process by one named signal.
@@ -375,26 +172,18 @@ fn main() {
     // ```ts
     // const args = process.argv.slice(2); recordCall(...); const answer = nextAnswer(...); ...
     // ```
-    let argv: Vec<String> = std::env::args().collect();
-    let program_name: String = argv
-        .first()
-        .and_then(|word| return Path::new(word).file_name())
-        .and_then(|name| return name.to_str())
-        .map(str::to_owned)
-        .unwrap_or_else(|| return String::from("stand-in"));
-    let argument_words: Vec<String> = argv.into_iter().skip(1).collect();
-    let case_dir: PathBuf = case_directory();
-    record_call(
+    let program_name: String = invoked_program_name();
+    let argument_words: Vec<String> = std::env::args().skip(1).collect();
+    let case_dir: PathBuf =
+        case_directory("GUEST_EXECUTION_STANDIN_DIR", "guest execution stand-in");
+    record_program_call(
         case_dir.as_path(),
+        "standin-calls.jsonl",
         program_name.as_str(),
         argument_words.as_slice(),
+        None,
     );
-    let answers: Vec<Value> = answers_of(case_dir.as_path(), program_name.as_str());
-    let answer: Value = next_answer(
-        case_dir.as_path(),
-        program_name.as_str(),
-        answers.as_slice(),
-    );
+    let answer: Value = next_answer_of(case_dir.as_path(), program_name.as_str());
     // What: Holds the handle of a descendant whose standard streams are pipes,
     // so both pipe ends stay open while this stand-in sleeps.
     // Why: A step timeout must stop a descendant that holds an output pipe
@@ -408,11 +197,7 @@ fn main() {
     if let Some(pid_path) = text_field(&answer, "write_pid_to") {
         let _written = write(pid_path, getpid().as_raw_nonzero().to_string());
     }
-    if let Some(stdout_text) = text_field(&answer, "stdout") {
-        let mut stdout = std::io::stdout();
-        let _written = stdout.write_all(stdout_text.as_bytes());
-        let _flushed = stdout.flush();
-    }
+    write_stream(&mut std::io::stdout(), text_field(&answer, "stdout"));
     if let Some(byte_text) = text_field(&answer, "stdout_byte")
         && let Some(count) = answer.get("stdout_count").and_then(Value::as_u64)
     {
@@ -427,11 +212,7 @@ fn main() {
         }
         let _flushed = stdout.flush();
     }
-    if let Some(stderr_text) = text_field(&answer, "stderr") {
-        let mut stderr = std::io::stderr();
-        let _written = stderr.write_all(stderr_text.as_bytes());
-        let _flushed = stderr.flush();
-    }
+    write_stream(&mut std::io::stderr(), text_field(&answer, "stderr"));
     if let Some(copy_text) = text_field(&answer, "copy_to_last")
         && let Some(last_path) = argument_words.last()
     {

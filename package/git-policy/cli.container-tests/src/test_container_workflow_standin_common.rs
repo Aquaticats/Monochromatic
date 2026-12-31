@@ -14,6 +14,10 @@
 //! // const scenario = JSON.parse(readFileSync(process.env.WORKFLOW_STANDIN_SCENARIO, 'utf8'));
 //! ```
 
+/// Import the shared stand-in call recorder.
+use crate::stand_in_program_calls_and_answers::append_record_line;
+/// Re-export the shared stand-in stream writer.
+pub use crate::stand_in_program_calls_and_answers::write_live;
 /// Import the serializer that writes the stand-in's recorded calls as JSON.
 ///
 /// What:
@@ -31,20 +35,6 @@ use serde::Serialize;
 /// Import filesystem operations for logs,
 /// state and markers.
 use std::fs;
-/// Import the standard file open options the stand-in writes its log and state with.
-///
-/// What:
-///     `OpenOptions` builds a file handle with chosen create,
-///     append and truncate flags;
-///     its sibling `fs::write` would overwrite the log on every call.
-/// Why:
-///     the stand-in appends each call record to its log and writes state files.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { appendFileSync } from 'node:fs';
-/// ```
-use std::fs::OpenOptions;
 /// Import `Write` for log lines and child streams.
 use std::io::Write;
 /// Import path types for state files.
@@ -132,17 +122,6 @@ pub fn wait_forever() -> ExitCode {
     }
 }
 
-/// Write one stream immediately so a parent watching a pipe sees it live.
-pub fn write_live(
-    mut stream: impl Write,
-    text: &str,
-) {
-    if !text.is_empty() {
-        let _written: std::io::Result<()> = stream.write_all(text.as_bytes());
-        let _flushed: std::io::Result<()> = stream.flush();
-    }
-}
-
 /// Read one environment variable's text.
 pub fn environment(name: &str) -> Option<String> {
     return std::env::var(name).ok();
@@ -223,17 +202,7 @@ pub fn log_call(
         args: arguments,
         path: recorded_path,
     };
-    let line: String = match serde_json::to_string(&record) {
-        Ok(text) => text,
-        Err(_error) => return,
-    };
-    if let Ok(mut file) = OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(path.as_str())
-    {
-        let _written: std::io::Result<()> = file.write_all(format!("{line}\n").as_bytes());
-    }
+    let _recorded: Result<(), String> = append_record_line(Path::new(path.as_str()), &record);
 }
 
 /// Path of one file in the stand-in state directory.

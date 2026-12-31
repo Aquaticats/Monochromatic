@@ -8,7 +8,7 @@
 use serde::Serialize;
 /// Import the filesystem calls the tests use to seed and read case files.
 use std::fs;
-/// Import the trait that reads a file mode in a test.
+/// Import the trait that reads a file's mode in a test.
 use std::os::unix::fs::PermissionsExt;
 /// Import the borrowed and owned path types.
 use std::path::{
@@ -18,19 +18,18 @@ use std::path::{
 
 use super::{
     OWNER_ONLY_MODE,
-    append_json_line_in_directory,
-    append_record_line,
     advance_counter,
     answers_of,
+    append_json_line_in_directory,
+    append_program_call,
+    append_record_line,
+    append_record_line_owner_only,
     next_answer_of,
     next_call_index,
     program_name_of,
     record_program_call,
-    record_program_call_owner_only,
     text_at,
     text_field,
-    try_record_program_call,
-    write_line_stream,
     write_live,
     write_stream,
 };
@@ -89,8 +88,7 @@ fn write_counters(
     key: &str,
     count: usize,
 ) {
-    let mut counters: std::collections::BTreeMap<String, usize> =
-        std::collections::BTreeMap::new();
+    let mut counters: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
     counters.insert(key.to_owned(), count);
     fs::write(
         path,
@@ -162,28 +160,37 @@ fn next_answer_of_a_missing_answers_file_is_null() {
 }
 
 #[test]
-fn next_call_index_and_advance_counter_return_the_previous_count() {
+fn next_call_index_returns_and_advances_the_previous_count() {
     let scratch: tempfile::TempDir = scratch_case();
-    let case_dir: &str = scratch.path().to_str().expect("scratch path is text");
-    let case: &Path = Path::new(case_dir);
-    let counters_path: PathBuf = case.join(COUNTERS_FILE);
+    let case_dir: &Path = scratch.path();
+    let counters_path: PathBuf = case_dir.join(COUNTERS_FILE);
     let seeded: usize = 7;
     write_counters(counters_path.as_path(), PROGRAM, seeded);
-    assert_eq!(next_call_index(case, COUNTERS_FILE, PROGRAM), seeded);
-    assert_eq!(next_call_index(case, COUNTERS_FILE, PROGRAM), seeded + 1);
+    assert_eq!(next_call_index(case_dir, COUNTERS_FILE, PROGRAM), seeded);
+    assert_eq!(
+        next_call_index(case_dir, COUNTERS_FILE, PROGRAM),
+        seeded + 1
+    );
     assert_eq!(
         read_counters(counters_path.as_path()).get(PROGRAM),
         Some(&(seeded + 2))
     );
-    let explicit_path: PathBuf = case.join("counters.json");
+}
+
+#[test]
+fn advance_counter_returns_the_previous_count_and_reports_a_failed_write() {
+    let scratch: tempfile::TempDir = scratch_case();
+    let counters_path: PathBuf = scratch.path().join(COUNTERS_FILE);
     assert_eq!(
-        advance_counter(explicit_path.as_path(), PROGRAM).expect("counter advances"),
+        advance_counter(counters_path.as_path(), PROGRAM).expect("counter advances"),
         0
     );
     assert_eq!(
-        read_counters(explicit_path.as_path()).get(PROGRAM),
+        read_counters(counters_path.as_path()).get(PROGRAM),
         Some(&1)
     );
+    let missing: PathBuf = scratch.path().join("missing/counters.json");
+    assert!(advance_counter(missing.as_path(), PROGRAM).is_err());
 }
 
 #[test]
@@ -191,41 +198,47 @@ fn record_program_call_appends_one_json_line_per_call() {
     let scratch: tempfile::TempDir = scratch_case();
     let case_dir: &Path = scratch.path();
     let words: Vec<String> = argument_words();
-    record_program_call(case_dir, CALLS_FILE, PROGRAM, words.as_slice());
-    record_program_call(case_dir, CALLS_FILE, PROGRAM, words.as_slice());
+    record_program_call(case_dir, CALLS_FILE, PROGRAM, words.as_slice(), None);
+    record_program_call(case_dir, CALLS_FILE, PROGRAM, words.as_slice(), None);
     let text: String =
         fs::read_to_string(case_dir.join(CALLS_FILE).as_path()).expect("calls file is read");
-    let expected_line: String = format!(
-        "{{\"program\":\"{PROGRAM}\",\"args\":[\"{FIRST_WORD}\",\"{SECOND_WORD}\"]}}\n"
-    );
+    let expected_line: String =
+        format!("{{\"program\":\"{PROGRAM}\",\"args\":[\"{FIRST_WORD}\",\"{SECOND_WORD}\"]}}\n");
     assert_eq!(text, format!("{expected_line}{expected_line}"));
 }
 
 #[test]
-fn record_program_call_owner_only_sets_the_mode_and_appends() {
+fn record_program_call_creates_the_log_owner_only_when_a_mode_is_given() {
     let scratch: tempfile::TempDir = scratch_case();
     let case_dir: &Path = scratch.path();
     let words: Vec<String> = argument_words();
-    record_program_call_owner_only(case_dir, CALLS_FILE, PROGRAM, words.as_slice());
+    record_program_call(
+        case_dir,
+        CALLS_FILE,
+        PROGRAM,
+        words.as_slice(),
+        Some(OWNER_ONLY_MODE),
+    );
     let calls_path: PathBuf = case_dir.join(CALLS_FILE);
     let metadata = fs::metadata(calls_path.as_path()).expect("calls file metadata reads");
     assert_eq!(metadata.permissions().mode() & 0o777, OWNER_ONLY_MODE);
-    let text: String = fs::read_to_string(calls_path.as_path()).expect("calls file is read");
-    assert!(text.ends_with('\n'));
 }
 
 #[test]
-fn try_record_program_call_reports_a_failed_write() {
+fn append_program_call_appends_the_shared_record_at_an_explicit_path() {
     let scratch: tempfile::TempDir = scratch_case();
-    let missing: PathBuf = scratch.path().join("missing");
+    let path: PathBuf = scratch.path().join(CALLS_FILE);
     let words: Vec<String> = argument_words();
-    assert!(
-        try_record_program_call(missing.as_path(), CALLS_FILE, PROGRAM, words.as_slice()).is_err()
+    append_program_call(path.as_path(), PROGRAM, words.as_slice()).expect("call appends");
+    let text: String = fs::read_to_string(path.as_path()).expect("calls file is read");
+    assert_eq!(
+        text,
+        format!("{{\"program\":\"{PROGRAM}\",\"args\":[\"{FIRST_WORD}\",\"{SECOND_WORD}\"]}}\n")
     );
 }
 
 #[test]
-fn append_record_line_appends_a_custom_record() {
+fn append_record_line_appends_a_custom_record_and_reports_a_failed_write() {
     #[derive(Serialize)]
     struct CustomRecord<'call> {
         role: &'call str,
@@ -242,10 +255,20 @@ fn append_record_line_appends_a_custom_record() {
     let text: String = fs::read_to_string(path.as_path()).expect("custom calls file is read");
     assert_eq!(
         text,
-        format!(
-            "{{\"role\":\"{PROGRAM}\",\"args\":[\"{FIRST_WORD}\",\"{SECOND_WORD}\"]}}\n"
-        )
+        format!("{{\"role\":\"{PROGRAM}\",\"args\":[\"{FIRST_WORD}\",\"{SECOND_WORD}\"]}}\n")
     );
+    let missing: PathBuf = scratch.path().join("missing/calls.jsonl");
+    assert!(append_record_line(missing.as_path(), &record).is_err());
+}
+
+#[test]
+fn append_record_line_owner_only_creates_the_file_with_its_mode() {
+    let scratch: tempfile::TempDir = scratch_case();
+    let path: PathBuf = scratch.path().join(CALLS_FILE);
+    let words: Vec<String> = argument_words();
+    append_record_line_owner_only(path.as_path(), &words).expect("record appends");
+    let metadata = fs::metadata(path.as_path()).expect("record metadata reads");
+    assert_eq!(metadata.permissions().mode() & 0o777, OWNER_ONLY_MODE);
 }
 
 #[test]
@@ -256,10 +279,7 @@ fn append_json_line_in_directory_makes_the_folder_and_appends() {
     append_json_line_in_directory(directory.as_path(), INVOCATIONS_FILE, &words);
     let path: PathBuf = directory.join(INVOCATIONS_FILE);
     let text: String = fs::read_to_string(path.as_path()).expect("invocations file is read");
-    assert_eq!(
-        text,
-        format!("[\"{FIRST_WORD}\",\"{SECOND_WORD}\"]\n")
-    );
+    assert_eq!(text, format!("[\"{FIRST_WORD}\",\"{SECOND_WORD}\"]\n"));
 }
 
 #[test]
@@ -273,19 +293,16 @@ fn write_stream_writes_only_a_present_stream_and_flushes() {
 }
 
 #[test]
-fn write_live_and_write_line_stream_skip_empty_text() {
-    let mut live_empty: Vec<u8> = Vec::new();
-    write_live(&mut live_empty, "");
-    assert!(live_empty.is_empty());
-    let mut live: Vec<u8> = Vec::new();
-    write_live(&mut live, FIRST_WORD);
-    assert_eq!(live, FIRST_WORD.as_bytes());
-    let mut line_empty: Vec<u8> = Vec::new();
-    write_line_stream(&mut line_empty, "");
-    assert!(line_empty.is_empty());
-    let mut line: Vec<u8> = Vec::new();
-    write_line_stream(&mut line, SECOND_WORD);
-    assert_eq!(line, format!("{SECOND_WORD}\n").as_bytes());
+fn write_live_skips_empty_text_and_adds_a_newline_only_when_asked() {
+    let mut empty: Vec<u8> = Vec::new();
+    write_live(&mut empty, "", false);
+    assert!(empty.is_empty());
+    let mut bare: Vec<u8> = Vec::new();
+    write_live(&mut bare, FIRST_WORD, false);
+    assert_eq!(bare, FIRST_WORD.as_bytes());
+    let mut lined: Vec<u8> = Vec::new();
+    write_live(&mut lined, SECOND_WORD, true);
+    assert_eq!(lined, format!("{SECOND_WORD}\n").as_bytes());
 }
 
 #[test]

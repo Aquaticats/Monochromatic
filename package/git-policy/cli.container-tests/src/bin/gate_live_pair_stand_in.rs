@@ -12,16 +12,16 @@
 //! // the disposable stand-in podman Node program in the capture probe
 //! ```
 
+/// Import the shared stand-in call recorder and stream writer.
+use git_policy_cli_container_tests::stand_in_program_calls_and_answers::{
+    append_record_line,
+    write_live,
+};
 /// Import filesystem operations for markers,
 /// ID files and the manifest.
 use std::fs;
-/// Import file opening for the argument log.
-use std::fs::OpenOptions;
-/// Import `Write` for output and the argument log.
-use std::io::{
-    self,
-    Write,
-};
+/// Import the standard I/O result type.
+use std::io;
 /// Import paths for disposable fixtures.
 use std::path::PathBuf;
 /// Import the exit status type.
@@ -158,17 +158,7 @@ fn append_call(arguments: &[String]) {
         Some(found) => found,
         None => return,
     };
-    let line: String = match serde_json::to_string(arguments) {
-        Ok(serialized) => serialized,
-        Err(_) => return,
-    };
-    let mut file = match OpenOptions::new().create(true).append(true).open(log_path) {
-        Ok(found) => found,
-        Err(_) => return,
-    };
-    let _written: io::Result<()> = file
-        .write_all(line.as_bytes())
-        .and_then(|_| return file.write_all(b"\n"));
+    let _recorded = append_record_line(log_path.as_path(), arguments);
 }
 
 /// Write one synchronization marker file.
@@ -229,17 +219,6 @@ fn write_id_file(
     let _written: io::Result<()> = fs::write(cid_file, format!("{id}\n"));
 }
 
-/// Write one optional output stream without failing on a closed pipe.
-fn write_stream(
-    mut stream: impl Write,
-    text: &str,
-) {
-    if text.is_empty() {
-        return;
-    }
-    let _written: io::Result<()> = stream.write_all(text.as_bytes());
-}
-
 /// Sleep until the runner stops this hanging client.
 fn hang_forever() -> ExitCode {
     loop {
@@ -267,8 +246,8 @@ fn run_container(arguments: &[String]) -> ExitCode {
         if let Err(code) = wait_manifest_contains(clippy_id.as_str()) {
             return code;
         }
-        write_stream(std::io::stdout(), suite.stdout.as_str());
-        write_stream(std::io::stderr(), suite.stderr.as_str());
+        write_live(std::io::stdout(), suite.stdout.as_str());
+        write_live(std::io::stderr(), suite.stderr.as_str());
         return ExitCode::from(u8::try_from(suite.exit).unwrap_or(0));
     }
     if let Err(code) = wait_marker(SUITE_RUN_MARKER) {
@@ -287,8 +266,8 @@ fn run_container(arguments: &[String]) -> ExitCode {
     {
         return code;
     }
-    write_stream(std::io::stdout(), clippy.stdout.as_str());
-    write_stream(std::io::stderr(), clippy.stderr.as_str());
+    write_live(std::io::stdout(), clippy.stdout.as_str());
+    write_live(std::io::stderr(), clippy.stderr.as_str());
     return ExitCode::from(u8::try_from(clippy.exit).unwrap_or(0));
 }
 
