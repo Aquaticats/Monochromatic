@@ -28,7 +28,8 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Decoder as Synthesis } from 'rusty_vorbis';
+/// // No TypeScript module: the synthesis decoder comes from the Rust `rusty_vorbis` crate,
+/// // so a TS port would keep its decoder class in this file's scope.
 /// ```
 use rusty_vorbis::decode::Decoder as Synthesis;
 /// What:

@@ -32,7 +32,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { matroska, ogg, opus } from './index.ts';
+/// import { matroska, ogg, opus } from './lib.ts';
 /// ```
 use crate::{
     matroska,

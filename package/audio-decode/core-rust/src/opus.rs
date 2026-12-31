@@ -49,7 +49,8 @@ pub use opus1::Channels;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { OpusDecoder, SampleRate } from 'opus1';
+/// // No TypeScript module: the decoder comes from the Rust `opus1` crate,
+/// // so a TS port would keep its decoder class and sample rate local.
 /// ```
 use opus1::{
     OpusDecoder,

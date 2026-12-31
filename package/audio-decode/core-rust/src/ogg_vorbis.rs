@@ -84,7 +84,8 @@ mod seek;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { OpusReader, Pages, invalid } from './ogg.ts';
+/// import { OpusReader } from './ogg.ts';
+/// import { Pages, invalid } from './ogg_page.ts';
 /// ```
 use crate::ogg::{
     OpusReader,

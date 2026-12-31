@@ -34,7 +34,8 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Packet, Page, invalid } from './ogg.ts';
+/// import { Packet } from './ogg.ts';
+/// import { Page, invalid } from './ogg_page.ts';
 /// ```
 use super::{
     Packet,
