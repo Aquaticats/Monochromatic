@@ -223,6 +223,125 @@ fn median(times: &[Duration]) -> Duration {
     return sorted[sorted.len() / 2];
 }
 
+/// The word a control writes once it has read both files whole and found them equal.
+/// Why:
+/// A control that breaks off half way is quicker than the hook for the wrong reason,
+/// so every timed control run is asked for this word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const READ_BOTH = 'control read-both';
+/// ```
+const READ_BOTH: &str = "control read-both";
+
+/// The line both shells run last,
+/// which prints [`READ_BOTH`] in a control that did its work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ASK_THE_CONTROL = 'echo "control $__speed_control"\n';
+/// ```
+const ASK_THE_CONTROL: &str = "echo \"control $__speed_control\"\n";
+
+/// Bash's control:
+/// what the hook's read of the list and its allowed copy cannot avoid.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BASH_CONTROL = '…';
+/// ```
+const BASH_CONTROL: &str = r#"
+__speed_prompt_control() {
+  local list_text='' allowed_text=''
+  [[ -f '@LIST@' ]] && IFS= read -r -d '' list_text < '@LIST@'
+  [[ -f '@ALLOWED@' ]] && IFS= read -r -d '' allowed_text < '@ALLOWED@'
+  [[ -n $list_text && $list_text == "$allowed_text" ]] && __speed_control=read-both
+}
+PROMPT_COMMAND=__speed_prompt_control
+"#;
+
+/// Zsh's control,
+/// with the same large reads as the hook.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ZSH_CONTROL = '…';
+/// ```
+const ZSH_CONTROL: &str = r#"
+zmodload zsh/system
+__speed_read_whole() {
+  local piece='' read_status=0
+  REPLY=''
+  while (( read_status == 0 )); do
+    sysread -s 65536 piece
+    read_status=$?
+    if (( read_status == 0 )); then REPLY+=$piece; fi
+  done
+}
+__speed_prompt_control() {
+  emulate -L zsh
+  local list_text='' allowed_text='' REPLY=''
+  if [[ -f '@LIST@' ]]; then __speed_read_whole < '@LIST@'; list_text=$REPLY; fi
+  if [[ -f '@ALLOWED@' ]]; then __speed_read_whole < '@ALLOWED@'; allowed_text=$REPLY; fi
+  if [[ -n $list_text && $list_text == "$allowed_text" ]]; then typeset -g __speed_control=read-both; fi
+}
+autoload -Uz add-zsh-hook
+add-zsh-hook preexec __speed_prompt_control
+"#;
+
+/// Fish's control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FISH_CONTROL = '…';
+/// ```
+const FISH_CONTROL: &str = r#"
+function __speed_prompt_control --on-event fish_preexec
+    set --local list_text ''
+    set --local list_rest ''
+    set --local allowed_text ''
+    set --local allowed_rest ''
+    if test -f '@LIST@'
+        begin
+            read -z list_text
+            read -z list_rest
+        end < '@LIST@'
+    end
+    if test -f '@ALLOWED@'
+        begin
+            read -z allowed_text
+            read -z allowed_rest
+        end < '@ALLOWED@'
+    end
+    if test -n "$list_text"; and test "x$list_text" = "x$allowed_text"
+        set --global __speed_control read-both
+    end
+end
+"#;
+
+/// PowerShell's control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PWSH_CONTROL = '…';
+/// ```
+const PWSH_CONTROL: &str = r#"
+function global:__speed_read_whole([string]$file) {
+  $bytes = [System.IO.File]::ReadAllBytes($file)
+  if ([System.Array]::IndexOf($bytes, [byte]0) -ge 0) { return '' }
+  $null = [System.Text.Encoding]::UTF8.GetString($bytes)
+  return [System.Convert]::ToBase64String($bytes)
+}
+function global:prompt {
+  $list_key = ''
+  $allowed_key = ''
+  if ([System.IO.File]::Exists('@LIST@')) { $list_key = __speed_read_whole '@LIST@' }
+  if ([System.IO.File]::Exists('@ALLOWED@')) { $allowed_key = __speed_read_whole '@ALLOWED@' }
+  if ($list_key -ne '' -and $list_key -ceq $allowed_key) { $global:__speed_control = 'read-both' }
+  return ''
+}
+"#;
+
 /// What:
 /// The start-file text of a control shell that does the same file work a prompt refresh cannot avoid:
 /// it checks the checkout's list and its allowed copy and reads both in one piece with the shell's own builtins,
@@ -250,20 +369,15 @@ fn prompt_control(
     let allowed: String = shell_hooks::allowed_file(&fixture.state, &fixture.project)
         .display()
         .to_string();
-    return match shell {
-        "bash" => format!(
-            "__speed_prompt_control() {{\n  local list_text=''\n  local allowed_text=''\n  if [[ -f '{list}' ]]; then IFS= read -r -d '' list_text < '{list}' || true; fi\n  if [[ -f '{allowed}' ]]; then IFS= read -r -d '' allowed_text < '{allowed}' || true; fi\n  [[ $list_text == \"$allowed_text\" ]]\n  return 0\n}}\nPROMPT_COMMAND=__speed_prompt_control\n"
-        ),
-        "zsh" => format!(
-            "__speed_prompt_control() {{\n  emulate -L zsh\n  local list_text=''\n  local allowed_text=''\n  local piece=''\n  local status=0\n  if [[ -f '{list}' ]]; then\n    {{ local status=0; while (( status == 0 )); do sysread -s 65536 piece; status=$?; if (( status == 0 )); then list_text+=$piece; fi; done; }} < '{list}'\n  fi\n  if [[ -f '{allowed}' ]]; then\n    {{ local status=0; while (( status == 0 )); do sysread -s 65536 piece; status=$?; if (( status == 0 )); then allowed_text+=$piece; fi; done; }} < '{allowed}'\n  fi\n  [[ $list_text == \"$allowed_text\" ]]\n  return 0\n}}\nautoload -Uz add-zsh-hook\nadd-zsh-hook preexec __speed_prompt_control\n"
-        ),
-        "fish" => format!(
-            "function __speed_prompt_control --on-event fish_preexec\n    set --local list_text ''\n    set --local list_rest ''\n    set --local allowed_text ''\n    set --local allowed_rest ''\n    if test -f '{list}'\n        begin\n            read -z list_text\n            read -z list_rest\n        end < '{list}'\n    end\n    if test -f '{allowed}'\n        begin\n            read -z allowed_text\n            read -z allowed_rest\n        end < '{allowed}'\n    end\n    test \"x$list_text\" = \"x$allowed_text\"\nend\n"
-        ),
-        _ => format!(
-            "function global:__speed_prompt_read([string]$file) {{\n  $bytes = [System.IO.File]::ReadAllBytes($file)\n  if ([System.Array]::IndexOf($bytes, [byte]0) -ge 0) {{ return '' }}\n  $null = [System.Text.Encoding]::UTF8.GetString($bytes)\n  return [System.Convert]::ToBase64String($bytes)\n}}\nfunction global:prompt {{\n  $list_key = ''\n  $allowed_key = ''\n  if ([System.IO.File]::Exists('{list}')) {{ $list_key = __speed_prompt_read '{list}' }}\n  if ([System.IO.File]::Exists('{allowed}')) {{ $allowed_key = __speed_prompt_read '{allowed}' }}\n  if ($list_key -ceq $allowed_key) {{ return '' }}\n  return ''\n}}\n"
-        ),
+    let template: &str = match shell {
+        "bash" => BASH_CONTROL,
+        "zsh" => ZSH_CONTROL,
+        "fish" => FISH_CONTROL,
+        _ => PWSH_CONTROL,
     };
+    return template
+        .replace("@LIST@", &list)
+        .replace("@ALLOWED@", &allowed);
 }
 
 /// What:
@@ -284,58 +398,39 @@ fn prompt_times(
     fixture: &shell_hooks::Fixture,
     shell: &str,
 ) -> (Duration, Duration) {
-    let commands: String = format!("{}\n", shell_hooks::noop_line(shell)).repeat(PROMPT_LINES);
+    let mut commands: String = format!("{}\n", shell_hooks::noop_line(shell)).repeat(PROMPT_LINES);
+    commands.push_str(ASK_THE_CONTROL);
     let control: String = prompt_control(fixture, shell);
     let mut control_times: Vec<Duration> = Vec::new();
     let mut hook_times: Vec<Duration> = Vec::new();
     for round in 0..ROUNDS {
-        let control_first: bool = round % 2 == 0;
-        if control_first {
-            let started = Instant::now();
-            let _ = shell_hooks::run_shell_arm_from(
-                fixture,
-                shell,
-                &fixture.project,
-                &[],
-                &control,
-                &commands,
-                false,
-            );
-            control_times.push(started.elapsed());
-            let started_hook = Instant::now();
-            let _ = shell_hooks::run_shell_arm_from(
-                fixture,
-                shell,
-                &fixture.project,
-                &[],
-                "",
-                &commands,
-                true,
-            );
-            hook_times.push(started_hook.elapsed());
+        let arms: [bool; 2] = if round % 2 == 0 {
+            [false, true]
         } else {
-            let started_hook = Instant::now();
-            let _ = shell_hooks::run_shell_arm_from(
-                fixture,
-                shell,
-                &fixture.project,
-                &[],
-                "",
-                &commands,
-                true,
-            );
-            hook_times.push(started_hook.elapsed());
+            [true, false]
+        };
+        for with_hook in arms {
+            let prelude: &str = if with_hook { "" } else { &control };
             let started = Instant::now();
-            let _ = shell_hooks::run_shell_arm_from(
+            let output: String = shell_hooks::run_shell_arm_from(
                 fixture,
                 shell,
                 &fixture.project,
                 &[],
-                &control,
+                prelude,
                 &commands,
-                false,
+                with_hook,
             );
-            control_times.push(started.elapsed());
+            let took: Duration = started.elapsed();
+            if with_hook {
+                hook_times.push(took);
+                continue;
+            }
+            assert!(
+                output.contains(READ_BOTH),
+                "{shell}'s control did not read the list and its allowed copy whole:\n{output}"
+            );
+            control_times.push(took);
         }
     }
     return (median(&control_times), median(&hook_times));
