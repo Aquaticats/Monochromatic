@@ -628,9 +628,9 @@ Tradeoffs:
 
 ### Use a program that tries all addresses of a name at once
 
-The `mvm` change on branch `fix/mvm-cli-reach-a-host-over-the-address-that-answers`
-reached both computers in 12 of 12 calls in 0.7 to 1.6 s on 2026-12-31,
-while the unchanged program reached them in 3 of 12 and spent its bound on dead IPv6 addresses
+`mvm` asks all addresses of a name at once since 2026-12-31
+and reached both computers in 12 of 12 calls in 0.7 to 1.6 s that day,
+while the program before it reached them in 3 of 12 and spent its bound on dead IPv6 addresses
 ([issue 7378][issue-7378]).
 Tradeoff:
 it sends each connection to an address that answers instead of waiting on dead IPv6 addresses,
