@@ -156,8 +156,9 @@ const TRUE_PROGRAM: &str = "/usr/bin/true";
 ///     The body of the stand-in `findmnt`:
 ///     a shell script that ends with status 1 and prints nothing.
 /// Why:
-///     The fixture's answer then takes its runtime-number path on every machine,
-///     independent of the computer's real mounts;
+///     The fixture's answer then does not depend on the computer's real mounts:
+///     it is the runtime number,
+///     or on ZFS the identity the kernel gives;
 ///     this is a stand-in,
 ///     not a capture of any program's output.
 ///
