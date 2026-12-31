@@ -16,7 +16,11 @@
 
 use core::f64::consts::FRAC_PI_2;
 
-use super::{k_cosf, k_sinf, rem_pio2f};
+use super::{
+    k_cosf,
+    k_sinf,
+    rem_pio2f,
+};
 
 /* Small multiples of pi/2 rounded to double precision. */
 const C1_PIO2: f64 = 1. * FRAC_PI_2; /* 0x3FF921FB, 0x54442D18 */
@@ -77,9 +81,9 @@ pub(crate) fn cosf(x: f32) -> f32 {
     /* general argument reduction needed */
     let (n, y) = rem_pio2f(x);
     match n & 3 {
-        0 => k_cosf(y),
-        1 => k_sinf(-y),
-        2 => -k_cosf(y),
-        _ => k_sinf(y),
+        0 => return k_cosf(y),
+        1 => return k_sinf(-y),
+        2 => return -k_cosf(y),
+        _ => return k_sinf(y),
     }
 }

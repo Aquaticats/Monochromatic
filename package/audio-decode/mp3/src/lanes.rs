@@ -16,16 +16,31 @@
 #[allow(clippy::return_self_not_must_use)]
 pub trait Lanes: Copy {
     fn load(from: &[f32; 8]) -> Self;
-    fn store(self, to: &mut [f32; 8]);
+    fn store(
+        self,
+        to: &mut [f32; 8],
+    );
     #[cfg(test)]
     fn all(x: f32) -> Self;
-    fn add(self, o: Self) -> Self;
-    fn sub(self, o: Self) -> Self;
-    fn mul(self, o: Self) -> Self;
+    fn add(
+        self,
+        o: Self,
+    ) -> Self;
+    fn sub(
+        self,
+        o: Self,
+    ) -> Self;
+    fn mul(
+        self,
+        o: Self,
+    ) -> Self;
     /// The greater of each two,
     /// `o` if one is NaN.
     #[cfg(test)]
-    fn max(self, o: Self) -> Self;
+    fn max(
+        self,
+        o: Self,
+    ) -> Self;
     /// Last value first.
     fn reversed(self) -> Self;
     /// Rows to columns.
@@ -35,69 +50,98 @@ pub trait Lanes: Copy {
 
 /// [`Lanes`] as an array.
 #[derive(Clone, Copy)]
-#[cfg(any(test, not(any(target_arch = "x86_64", target_arch = "aarch64", all(target_arch = "wasm32", target_feature = "simd128")))))]
+#[cfg(any(
+    test,
+    not(any(
+        target_arch = "x86_64",
+        target_arch = "aarch64",
+        all(target_arch = "wasm32", target_feature = "simd128")
+    ))
+))]
 pub struct Plain([f32; 8]);
 
 #[allow(clippy::inline_always)] // compiled for its caller's lanes
-#[cfg(any(test, not(any(target_arch = "x86_64", target_arch = "aarch64", all(target_arch = "wasm32", target_feature = "simd128")))))]
+#[cfg(any(
+    test,
+    not(any(
+        target_arch = "x86_64",
+        target_arch = "aarch64",
+        all(target_arch = "wasm32", target_feature = "simd128")
+    ))
+))]
 impl Lanes for Plain {
     #[inline(always)]
     fn load(from: &[f32; 8]) -> Self {
-        Self(*from)
+        return Self(*from);
     }
     #[inline(always)]
-    fn store(self, to: &mut [f32; 8]) {
+    fn store(
+        self,
+        to: &mut [f32; 8],
+    ) {
         *to = self.0;
     }
     #[inline(always)]
     #[cfg(test)]
     fn all(x: f32) -> Self {
-        Self([x; 8])
+        return Self([x; 8]);
     }
     #[inline(always)]
-    fn add(mut self, o: Self) -> Self {
+    fn add(
+        mut self,
+        o: Self,
+    ) -> Self {
         for (a, b) in self.0.iter_mut().zip(o.0) {
             *a += b;
         }
-        self
+        return self;
     }
     #[inline(always)]
-    fn sub(mut self, o: Self) -> Self {
+    fn sub(
+        mut self,
+        o: Self,
+    ) -> Self {
         for (a, b) in self.0.iter_mut().zip(o.0) {
             *a -= b;
         }
-        self
+        return self;
     }
     #[inline(always)]
-    fn mul(mut self, o: Self) -> Self {
+    fn mul(
+        mut self,
+        o: Self,
+    ) -> Self {
         for (a, b) in self.0.iter_mut().zip(o.0) {
             *a *= b;
         }
-        self
+        return self;
     }
     #[inline(always)]
     #[cfg(test)]
-    fn max(mut self, o: Self) -> Self {
+    fn max(
+        mut self,
+        o: Self,
+    ) -> Self {
         for (a, b) in self.0.iter_mut().zip(o.0) {
             *a = if *a > b { *a } else { b };
         }
-        self
+        return self;
     }
     #[inline(always)]
     fn reversed(self) -> Self {
         let [a, b, c, d, e, f, g, h] = self.0;
-        Self([h, g, f, e, d, c, b, a])
+        return Self([h, g, f, e, d, c, b, a]);
     }
     #[inline(always)]
     #[cfg(test)]
     fn transpose(rows: [Self; 8]) -> [Self; 8] {
         let mut out = [Self([0.0; 8]); 8];
-        for (i, out) in out.iter_mut().enumerate() {
-            for (out, row) in out.0.iter_mut().zip(&rows) {
-                *out = row.0[i];
+        for (i, out_row) in out.iter_mut().enumerate() {
+            for (value, row) in out_row.0.iter_mut().zip(&rows) {
+                *value = row.0[i];
             }
         }
-        out
+        return out;
     }
 }
 
@@ -122,12 +166,27 @@ pub type Here = Plain;
 #[allow(dead_code)] // on a target without one
 pub trait Four: Copy {
     fn load(from: &[f32; 4]) -> Self;
-    fn store(self, to: &mut [f32; 4]);
+    fn store(
+        self,
+        to: &mut [f32; 4],
+    );
     fn all(x: f32) -> Self;
-    fn add(self, o: Self) -> Self;
-    fn sub(self, o: Self) -> Self;
-    fn mul(self, o: Self) -> Self;
-    fn max(self, o: Self) -> Self;
+    fn add(
+        self,
+        o: Self,
+    ) -> Self;
+    fn sub(
+        self,
+        o: Self,
+    ) -> Self;
+    fn mul(
+        self,
+        o: Self,
+    ) -> Self;
+    fn max(
+        self,
+        o: Self,
+    ) -> Self;
     fn reversed(self) -> Self;
     fn transpose(rows: [Self; 4]) -> [Self; 4];
 }
@@ -142,10 +201,13 @@ impl<F: Four> Lanes for Two<F> {
     #[inline(always)]
     fn load(from: &[f32; 8]) -> Self {
         let [a, b, c, d, e, f, g, h] = *from;
-        Self(F::load(&[a, b, c, d]), F::load(&[e, f, g, h]))
+        return Self(F::load(&[a, b, c, d]), F::load(&[e, f, g, h]));
     }
     #[inline(always)]
-    fn store(self, to: &mut [f32; 8]) {
+    fn store(
+        self,
+        to: &mut [f32; 8],
+    ) {
         let (mut low, mut high) = ([0.0; 4], [0.0; 4]);
         self.0.store(&mut low);
         self.1.store(&mut high);
@@ -155,28 +217,40 @@ impl<F: Four> Lanes for Two<F> {
     #[inline(always)]
     #[cfg(test)]
     fn all(x: f32) -> Self {
-        Self(F::all(x), F::all(x))
+        return Self(F::all(x), F::all(x));
     }
     #[inline(always)]
-    fn add(self, o: Self) -> Self {
-        Self(self.0.add(o.0), self.1.add(o.1))
+    fn add(
+        self,
+        o: Self,
+    ) -> Self {
+        return Self(self.0.add(o.0), self.1.add(o.1));
     }
     #[inline(always)]
-    fn sub(self, o: Self) -> Self {
-        Self(self.0.sub(o.0), self.1.sub(o.1))
+    fn sub(
+        self,
+        o: Self,
+    ) -> Self {
+        return Self(self.0.sub(o.0), self.1.sub(o.1));
     }
     #[inline(always)]
-    fn mul(self, o: Self) -> Self {
-        Self(self.0.mul(o.0), self.1.mul(o.1))
+    fn mul(
+        self,
+        o: Self,
+    ) -> Self {
+        return Self(self.0.mul(o.0), self.1.mul(o.1));
     }
     #[inline(always)]
     #[cfg(test)]
-    fn max(self, o: Self) -> Self {
-        Self(self.0.max(o.0), self.1.max(o.1))
+    fn max(
+        self,
+        o: Self,
+    ) -> Self {
+        return Self(self.0.max(o.0), self.1.max(o.1));
     }
     #[inline(always)]
     fn reversed(self) -> Self {
-        Self(self.1.reversed(), self.0.reversed())
+        return Self(self.1.reversed(), self.0.reversed());
     }
     #[inline(always)]
     #[cfg(test)]
@@ -185,7 +259,7 @@ impl<F: Four> Lanes for Two<F> {
         let [e, f, g, h] = F::transpose([x[0].1, x[1].1, x[2].1, x[3].1]);
         let [i, j, k, l] = F::transpose([x[4].0, x[5].0, x[6].0, x[7].0]);
         let [m, n, o, p] = F::transpose([x[4].1, x[5].1, x[6].1, x[7].1]);
-        [
+        return [
             Self(a, i),
             Self(b, j),
             Self(c, k),
@@ -194,7 +268,7 @@ impl<F: Four> Lanes for Two<F> {
             Self(f, n),
             Self(g, o),
             Self(h, p),
-        ]
+        ];
     }
 }
 
@@ -207,10 +281,13 @@ impl Four for std::arch::x86_64::__m128 {
     fn load(from: &[f32; 4]) -> Self {
         use std::arch::x86_64::*;
         // SAFETY: see the `impl`.
-        unsafe { _mm_loadu_ps(from.as_ptr()) }
+        unsafe { return _mm_loadu_ps(from.as_ptr()) }
     }
     #[inline(always)]
-    fn store(self, to: &mut [f32; 4]) {
+    fn store(
+        self,
+        to: &mut [f32; 4],
+    ) {
         use std::arch::x86_64::*;
         // SAFETY: see the `impl`.
         unsafe { _mm_storeu_ps(to.as_mut_ptr(), self) }
@@ -219,37 +296,49 @@ impl Four for std::arch::x86_64::__m128 {
     fn all(x: f32) -> Self {
         use std::arch::x86_64::*;
         // SAFETY: see the `impl`.
-        unsafe { _mm_set1_ps(x) }
+        unsafe { return _mm_set1_ps(x) }
     }
     #[inline(always)]
-    fn add(self, o: Self) -> Self {
+    fn add(
+        self,
+        o: Self,
+    ) -> Self {
         use std::arch::x86_64::*;
         // SAFETY: see the `impl`.
-        unsafe { _mm_add_ps(self, o) }
+        unsafe { return _mm_add_ps(self, o) }
     }
     #[inline(always)]
-    fn sub(self, o: Self) -> Self {
+    fn sub(
+        self,
+        o: Self,
+    ) -> Self {
         use std::arch::x86_64::*;
         // SAFETY: see the `impl`.
-        unsafe { _mm_sub_ps(self, o) }
+        unsafe { return _mm_sub_ps(self, o) }
     }
     #[inline(always)]
-    fn mul(self, o: Self) -> Self {
+    fn mul(
+        self,
+        o: Self,
+    ) -> Self {
         use std::arch::x86_64::*;
         // SAFETY: see the `impl`.
-        unsafe { _mm_mul_ps(self, o) }
+        unsafe { return _mm_mul_ps(self, o) }
     }
     #[inline(always)]
-    fn max(self, o: Self) -> Self {
+    fn max(
+        self,
+        o: Self,
+    ) -> Self {
         use std::arch::x86_64::*;
         // SAFETY: see the `impl`.
-        unsafe { _mm_max_ps(self, o) }
+        unsafe { return _mm_max_ps(self, o) }
     }
     #[inline(always)]
     fn reversed(self) -> Self {
         use std::arch::x86_64::*;
         // SAFETY: see the `impl`.
-        unsafe { _mm_shuffle_ps::<0x1B>(self, self) }
+        unsafe { return _mm_shuffle_ps::<0x1B>(self, self) }
     }
     #[inline(always)]
     fn transpose(x: [Self; 4]) -> [Self; 4] {
@@ -258,12 +347,12 @@ impl Four for std::arch::x86_64::__m128 {
         unsafe {
             let (ab, ab2) = (_mm_unpacklo_ps(x[0], x[1]), _mm_unpackhi_ps(x[0], x[1]));
             let (cd, cd2) = (_mm_unpacklo_ps(x[2], x[3]), _mm_unpackhi_ps(x[2], x[3]));
-            [
+            return [
                 _mm_movelh_ps(ab, cd),
                 _mm_movehl_ps(cd, ab),
                 _mm_movelh_ps(ab2, cd2),
                 _mm_movehl_ps(cd2, ab2),
-            ]
+            ];
         }
     }
 }
@@ -280,7 +369,10 @@ impl Four for std::arch::aarch64::float32x4_t {
         unsafe { vld1q_f32(from.as_ptr()) }
     }
     #[inline(always)]
-    fn store(self, to: &mut [f32; 4]) {
+    fn store(
+        self,
+        to: &mut [f32; 4],
+    ) {
         use std::arch::aarch64::*;
         // SAFETY: see the `impl`.
         unsafe { vst1q_f32(to.as_mut_ptr(), self) }
@@ -292,25 +384,37 @@ impl Four for std::arch::aarch64::float32x4_t {
         unsafe { vdupq_n_f32(x) }
     }
     #[inline(always)]
-    fn add(self, o: Self) -> Self {
+    fn add(
+        self,
+        o: Self,
+    ) -> Self {
         use std::arch::aarch64::*;
         // SAFETY: see the `impl`.
         unsafe { vaddq_f32(self, o) }
     }
     #[inline(always)]
-    fn sub(self, o: Self) -> Self {
+    fn sub(
+        self,
+        o: Self,
+    ) -> Self {
         use std::arch::aarch64::*;
         // SAFETY: see the `impl`.
         unsafe { vsubq_f32(self, o) }
     }
     #[inline(always)]
-    fn mul(self, o: Self) -> Self {
+    fn mul(
+        self,
+        o: Self,
+    ) -> Self {
         use std::arch::aarch64::*;
         // SAFETY: see the `impl`.
         unsafe { vmulq_f32(self, o) }
     }
     #[inline(always)]
-    fn max(self, o: Self) -> Self {
+    fn max(
+        self,
+        o: Self,
+    ) -> Self {
         use std::arch::aarch64::*;
         // SAFETY: see the `impl`.
         unsafe {
@@ -353,7 +457,10 @@ impl Four for std::arch::wasm32::v128 {
         unsafe { v128_load(from.as_ptr().cast()) }
     }
     #[inline(always)]
-    fn store(self, to: &mut [f32; 4]) {
+    fn store(
+        self,
+        to: &mut [f32; 4],
+    ) {
         use std::arch::wasm32::*;
         // SAFETY: see the `impl`.
         unsafe { v128_store(to.as_mut_ptr().cast(), self) }
@@ -365,25 +472,37 @@ impl Four for std::arch::wasm32::v128 {
         unsafe { f32x4_splat(x) }
     }
     #[inline(always)]
-    fn add(self, o: Self) -> Self {
+    fn add(
+        self,
+        o: Self,
+    ) -> Self {
         use std::arch::wasm32::*;
         // SAFETY: see the `impl`.
         unsafe { f32x4_add(self, o) }
     }
     #[inline(always)]
-    fn sub(self, o: Self) -> Self {
+    fn sub(
+        self,
+        o: Self,
+    ) -> Self {
         use std::arch::wasm32::*;
         // SAFETY: see the `impl`.
         unsafe { f32x4_sub(self, o) }
     }
     #[inline(always)]
-    fn mul(self, o: Self) -> Self {
+    fn mul(
+        self,
+        o: Self,
+    ) -> Self {
         use std::arch::wasm32::*;
         // SAFETY: see the `impl`.
         unsafe { f32x4_mul(self, o) }
     }
     #[inline(always)]
-    fn max(self, o: Self) -> Self {
+    fn max(
+        self,
+        o: Self,
+    ) -> Self {
         use std::arch::wasm32::*;
         // SAFETY: see the `impl`.
         unsafe {
@@ -439,10 +558,13 @@ impl Lanes for Avx {
     #[inline(always)]
     fn load(from: &[f32; 8]) -> Self {
         // SAFETY: see the `impl`.
-        Self(unsafe { std::arch::x86_64::_mm256_loadu_ps(from.as_ptr()) })
+        return Self(unsafe { std::arch::x86_64::_mm256_loadu_ps(from.as_ptr()) });
     }
     #[inline(always)]
-    fn store(self, to: &mut [f32; 8]) {
+    fn store(
+        self,
+        to: &mut [f32; 8],
+    ) {
         // SAFETY: see the `impl`.
         unsafe { std::arch::x86_64::_mm256_storeu_ps(to.as_mut_ptr(), self.0) }
     }
@@ -450,37 +572,52 @@ impl Lanes for Avx {
     #[cfg(test)]
     fn all(x: f32) -> Self {
         // SAFETY: see the `impl`.
-        Self(unsafe { std::arch::x86_64::_mm256_set1_ps(x) })
+        return Self(unsafe { std::arch::x86_64::_mm256_set1_ps(x) });
     }
     #[inline(always)]
-    fn add(self, o: Self) -> Self {
+    fn add(
+        self,
+        o: Self,
+    ) -> Self {
         // SAFETY: see the `impl`.
-        Self(unsafe { std::arch::x86_64::_mm256_add_ps(self.0, o.0) })
+        return Self(unsafe { std::arch::x86_64::_mm256_add_ps(self.0, o.0) });
     }
     #[inline(always)]
-    fn sub(self, o: Self) -> Self {
+    fn sub(
+        self,
+        o: Self,
+    ) -> Self {
         // SAFETY: see the `impl`.
-        Self(unsafe { std::arch::x86_64::_mm256_sub_ps(self.0, o.0) })
+        return Self(unsafe { std::arch::x86_64::_mm256_sub_ps(self.0, o.0) });
     }
     #[inline(always)]
-    fn mul(self, o: Self) -> Self {
+    fn mul(
+        self,
+        o: Self,
+    ) -> Self {
         // SAFETY: see the `impl`.
-        Self(unsafe { std::arch::x86_64::_mm256_mul_ps(self.0, o.0) })
+        return Self(unsafe { std::arch::x86_64::_mm256_mul_ps(self.0, o.0) });
     }
     #[inline(always)]
     #[cfg(test)]
-    fn max(self, o: Self) -> Self {
+    fn max(
+        self,
+        o: Self,
+    ) -> Self {
         // SAFETY: see the `impl`.
-        Self(unsafe { std::arch::x86_64::_mm256_max_ps(self.0, o.0) })
+        return Self(unsafe { std::arch::x86_64::_mm256_max_ps(self.0, o.0) });
     }
     #[inline(always)]
     fn reversed(self) -> Self {
-        use std::arch::x86_64::{_mm256_permute2f128_ps, _mm256_permute_ps};
+        use std::arch::x86_64::{
+            _mm256_permute_ps,
+            _mm256_permute2f128_ps,
+        };
         // SAFETY: see the `impl`.
-        Self(unsafe {
+        return Self(unsafe {
             let swapped = _mm256_permute2f128_ps::<0x01>(self.0, self.0);
             _mm256_permute_ps::<0x1B>(swapped)
-        })
+        });
     }
     #[inline(always)]
     #[cfg(test)]
@@ -488,8 +625,10 @@ impl Lanes for Avx {
         // Pairs of lanes, then pairs of those, then halves. All spelled out: a
         // closure would be compiled for the baseline.
         use std::arch::x86_64::{
-            _mm256_permute2f128_ps as halves, _mm256_shuffle_ps as fours,
-            _mm256_unpackhi_ps as high, _mm256_unpacklo_ps as low,
+            _mm256_permute2f128_ps as halves,
+            _mm256_shuffle_ps as fours,
+            _mm256_unpackhi_ps as high,
+            _mm256_unpacklo_ps as low,
         };
         // SAFETY: see the `impl`.
         unsafe {
@@ -501,7 +640,7 @@ impl Lanes for Avx {
             let (c, d) = (fours::<0x44>(ab2, cd2), fours::<0xEE>(ab2, cd2));
             let (e, f) = (fours::<0x44>(ef, gh), fours::<0xEE>(ef, gh));
             let (g, h) = (fours::<0x44>(ef2, gh2), fours::<0xEE>(ef2, gh2));
-            [
+            return [
                 Self(halves::<0x20>(a, e)),
                 Self(halves::<0x20>(b, f)),
                 Self(halves::<0x20>(c, g)),
@@ -510,14 +649,18 @@ impl Lanes for Avx {
                 Self(halves::<0x31>(b, f)),
                 Self(halves::<0x31>(c, g)),
                 Self(halves::<0x31>(d, h)),
-            ]
+            ];
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Here, Lanes, Plain};
+    use super::{
+        Here,
+        Lanes,
+        Plain,
+    };
 
     /// Every operation on `rows`,
     /// as bits.
@@ -534,9 +677,15 @@ mod tests {
             let mut out = [0.0; 8];
             l.store(&mut out);
             // Which NaN comes of arithmetic is the CPU's business.
-            bits.extend(out.map(|x| if x.is_nan() { u32::MAX } else { x.to_bits() }));
+            bits.extend(out.map(|sample| {
+                if sample.is_nan() {
+                    return u32::MAX;
+                } else {
+                    return sample.to_bits();
+                }
+            }));
         }
-        bits
+        return bits;
     }
 
     #[test]
@@ -544,17 +693,17 @@ mod tests {
         let mut state = 1u32;
         for _ in 0..200 {
             let rows = std::array::from_fn(|_| {
-                std::array::from_fn(|_| {
+                return std::array::from_fn(|_| {
                     state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
                     match state >> 28 {
-                        0 => 0.0,
-                        1 => -0.0,
-                        2 => f32::NAN,
-                        3 => f32::INFINITY,
-                        4 => f32::MIN_POSITIVE / 4.0,
-                        _ => f32::from_bits(state.rotate_left(9) & 0xBFFF_FFFF),
+                        0 => return 0.0,
+                        1 => return -0.0,
+                        2 => return f32::NAN,
+                        3 => return f32::INFINITY,
+                        4 => return f32::MIN_POSITIVE / 4.0,
+                        _ => return f32::from_bits(state.rotate_left(9) & 0xBFFF_FFFF),
                     }
-                })
+                });
             });
             assert_eq!(everything::<Here>(&rows), everything::<Plain>(&rows));
         }

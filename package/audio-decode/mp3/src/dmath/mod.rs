@@ -82,20 +82,40 @@ mod sinf;
 mod sinh;
 
 use self::{
-    cos::cos, k_cos::k_cos, k_sin::k_sin, pow::pow, rem_pio2::rem_pio2, sin::sin,
+    cos::cos,
+    k_cos::k_cos,
+    k_sin::k_sin,
+    pow::pow,
+    rem_pio2::rem_pio2,
+    sin::sin,
 };
 // The upstream pinned-bits test exercises the complete original math library.
 #[cfg(test)]
 use self::{
-    asinh::asinh, atanf::atanf, log2f::log2f, sinh::sinh, cosf::cosf, exp::exp, expf::expf,
-    expm1::expm1, k_cosf::k_cosf, k_sinf::k_sinf, log::log, log1p::log1p, powf::powf,
-    rem_pio2f::rem_pio2f, sinf::sinf,
+    asinh::asinh,
+    atanf::atanf,
+    cosf::cosf,
+    exp::exp,
+    expf::expf,
+    expm1::expm1,
+    k_cosf::k_cosf,
+    k_sinf::k_sinf,
+    log::log,
+    log1p::log1p,
+    log2f::log2f,
+    powf::powf,
+    rem_pio2f::rem_pio2f,
+    sinf::sinf,
+    sinh::sinh,
 };
 
 /// The functions wanted in both widths,
 /// as methods.
 pub(crate) trait Det {
-    fn dpowf(self, y: Self) -> Self;
+    fn dpowf(
+        self,
+        y: Self,
+    ) -> Self;
     #[cfg(test)]
     fn dexp(self) -> Self;
     fn dcos(self) -> Self;
@@ -105,18 +125,21 @@ pub(crate) trait Det {
 macro_rules! det {
     ($t:ty, $pow:ident, $exp:ident, $cos:ident, $sin:ident) => {
         impl Det for $t {
-            fn dpowf(self, y: $t) -> $t {
-                $pow(self, y)
+            fn dpowf(
+                self,
+                y: $t,
+            ) -> $t {
+                return $pow(self, y);
             }
             #[cfg(test)]
             fn dexp(self) -> $t {
-                $exp(self)
+                return $exp(self);
             }
             fn dcos(self) -> $t {
-                $cos(self)
+                return $cos(self);
             }
             fn dsin(self) -> $t {
-                $sin(self)
+                return $sin(self);
             }
         }
     };
@@ -132,28 +155,31 @@ det!(f32, powf, expf, cosf, sinf);
 /// none above a few thousand.
 fn out_of_range() -> (i32, f64, f64) {
     debug_assert!(false, "sin/cos argument out of range");
-    (0, f64::NAN, f64::NAN)
+    return (0, f64::NAN, f64::NAN);
 }
 
 // Square root, absolute value: exact on every IEEE 754 target.
 fn sqrt(x: f64) -> f64 {
-    x.sqrt()
+    return x.sqrt();
 }
 #[cfg(test)]
 fn sqrtf(x: f32) -> f32 {
-    x.sqrt()
+    return x.sqrt();
 }
 fn fabs(x: f64) -> f64 {
-    x.abs()
+    return x.abs();
 }
 #[cfg(test)]
 fn fabsf(x: f32) -> f32 {
-    x.abs()
+    return x.abs();
 }
 
 /// `x * 2^n`,
 /// rounded once.
-fn scalbn(mut x: f64, mut n: i32) -> f64 {
+fn scalbn(
+    mut x: f64,
+    mut n: i32,
+) -> f64 {
     let top = f64::from_bits(0x7fe0_0000_0000_0000); // 2^1023
     let low = f64::from_bits(0x0360_0000_0000_0000); // 2^-1022 * 2^53
     for _ in 0..2 {
@@ -165,13 +191,16 @@ fn scalbn(mut x: f64, mut n: i32) -> f64 {
             n += 1022 - 53;
         }
     }
-    x * f64::from_bits(((0x3ff + n.clamp(-1022, 1023)) as u64) << 52)
+    return x * f64::from_bits(((0x3ff + n.clamp(-1022, 1023)) as u64) << 52);
 }
 
 /// `x * 2^n`,
 /// rounded once.
 #[cfg(test)]
-fn scalbnf(mut x: f32, mut n: i32) -> f32 {
+fn scalbnf(
+    mut x: f32,
+    mut n: i32,
+) -> f32 {
     let top = f32::from_bits(0x7f00_0000); // 2^127
     let low = f32::from_bits(0x0c80_0000); // 2^-126 * 2^24
     for _ in 0..2 {
@@ -183,7 +212,7 @@ fn scalbnf(mut x: f32, mut n: i32) -> f32 {
             n += 126 - 24;
         }
     }
-    x * f32::from_bits(((0x7f + n.clamp(-126, 127)) as u32) << 23)
+    return x * f32::from_bits(((0x7f + n.clamp(-126, 127)) as u32) << 23);
 }
 
 /// `exp(x) / 2` for `x` at or above `log(f64::MAX)`.
@@ -192,17 +221,23 @@ fn expo2(x: f64) -> f64 {
     const K: i32 = 2043;
     let kln2 = f64::from_bits(0x4096_2066_151a_dd8b);
     let scale = f64::from_bits(((0x3ff + K / 2) as u64) << 52);
-    exp(x - kln2) * scale * scale
+    return exp(x - kln2) * scale * scale;
 }
 
 fn get_high_word(x: f64) -> u32 {
-    (x.to_bits() >> 32) as u32
+    return (x.to_bits() >> 32) as u32;
 }
-fn with_set_high_word(f: f64, hi: u32) -> f64 {
-    f64::from_bits((f.to_bits() & 0xffff_ffff) | (u64::from(hi) << 32))
+fn with_set_high_word(
+    f: f64,
+    hi: u32,
+) -> f64 {
+    return f64::from_bits((f.to_bits() & 0xffff_ffff) | (u64::from(hi) << 32));
 }
-fn with_set_low_word(f: f64, lo: u32) -> f64 {
-    f64::from_bits((f.to_bits() & !0xffff_ffff) | u64::from(lo))
+fn with_set_low_word(
+    f: f64,
+    lo: u32,
+) -> f64 {
+    return f64::from_bits((f.to_bits() & !0xffff_ffff) | u64::from(lo));
 }
 
 #[cfg(test)]

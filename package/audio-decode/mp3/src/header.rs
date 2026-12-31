@@ -19,7 +19,10 @@
     clippy::cast_possible_wrap
 )]
 
-use crate::{Error, Result};
+use crate::{
+    Error,
+    Result,
+};
 
 use crate::frame::ChannelMode;
 use crate::tables;
@@ -44,14 +47,14 @@ impl MpegVersion {
     #[must_use]
     pub fn granules(self) -> usize {
         match self {
-            Self::V1 => 2,
-            _ => 1,
+            Self::V1 => return 2,
+            _ => return 1,
         }
     }
     /// Decoded PCM samples per channel per frame.
     #[must_use]
     pub fn samples_per_frame(self) -> usize {
-        self.granules() * crate::frame::GRANULE_LINES
+        return self.granules() * crate::frame::GRANULE_LINES;
     }
 }
 
@@ -139,7 +142,7 @@ impl FrameHeader {
             _ => ChannelMode::Mono,
         };
 
-        Ok(Self {
+        return Ok(Self {
             version,
             crc_protected,
             bitrate_kbps,
@@ -149,7 +152,7 @@ impl FrameHeader {
             copyright: (h >> 3) & 1 == 1,
             original: (h >> 2) & 1 == 1,
             emphasis: (h & 0x3) as u8,
-        })
+        });
     }
 
     /// Total frame size in bytes,
@@ -166,7 +169,7 @@ impl FrameHeader {
         // is a cmov; the branch and its panic block go.
         let rate = (self.sample_rate as usize).max(1);
         let bytes = (spf / 8) * (self.bitrate_kbps as usize * 1000) / rate;
-        bytes + usize::from(self.padding)
+        return bytes + usize::from(self.padding);
     }
 
     /// Bytes of side information following the header (+CRC):
@@ -183,9 +186,9 @@ impl FrameHeader {
     pub fn side_info_len(&self) -> usize {
         let stereo = self.channel_mode.channels() == 2;
         match (self.version, stereo) {
-            (MpegVersion::V1, true) => 32,
-            (MpegVersion::V1, false) | (_, true) => 17,
-            (_, false) => 9,
+            (MpegVersion::V1, true) => return 32,
+            (MpegVersion::V1, false) | (_, true) => return 17,
+            (_, false) => return 9,
         }
     }
 }

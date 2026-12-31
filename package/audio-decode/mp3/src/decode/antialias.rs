@@ -11,8 +11,17 @@
 
 use std::sync::OnceLock;
 
-use crate::frame::{BlockType, GranuleSideInfo, GRANULE_LINES, SUBBANDS, SUBBAND_LINES};
-use crate::lanes::{Here, Lanes};
+use crate::frame::{
+    BlockType,
+    GRANULE_LINES,
+    GranuleSideInfo,
+    SUBBAND_LINES,
+    SUBBANDS,
+};
+use crate::lanes::{
+    Here,
+    Lanes,
+};
 
 /// The eight alias-reduction `ci` coefficients (ISO 11172-3 Table B.9).
 const CI: [f32; 8] = [
@@ -24,7 +33,7 @@ const CI: [f32; 8] = [
 /// `ca = ci/√(1+ci²)`.
 fn weights() -> &'static ([f32; 8], [f32; 8]) {
     static T: OnceLock<([f32; 8], [f32; 8])> = OnceLock::new();
-    T.get_or_init(|| {
+    return T.get_or_init(|| {
         let mut cs = [0f32; 8];
         let mut ca = [0f32; 8];
         for i in 0..8 {
@@ -32,12 +41,15 @@ fn weights() -> &'static ([f32; 8], [f32; 8]) {
             cs[i] = 1.0 / d;
             ca[i] = CI[i] / d;
         }
-        (cs, ca)
-    })
+        return (cs, ca);
+    });
 }
 
 /// Apply the cross-subband alias-cancellation butterflies in place.
-pub fn reduce(gi: &GranuleSideInfo, lines: &mut [f32; GRANULE_LINES]) {
+pub fn reduce(
+    gi: &GranuleSideInfo,
+    lines: &mut [f32; GRANULE_LINES],
+) {
     reduce_live(gi, lines, SUBBANDS);
 }
 
@@ -57,23 +69,26 @@ pub(super) fn reduce_live(
     let is_short = gi.window_switching && gi.block_type == BlockType::Short;
     // Subband boundaries to butterfly: none for pure short, 1 for the long part
     // of a mixed block, all 31 for long blocks.
-    let boundaries = if is_short {
+    let wanted = if is_short {
         usize::from(gi.mixed_block)
     } else {
         31
     };
-    let boundaries = boundaries.min(live);
+    let boundaries = wanted.min(live);
     butterflies(lines, boundaries);
     // The edge above the last live subband carries values across it.
     if boundaries > 0 {
         return live.max(boundaries + 1).min(SUBBANDS);
     }
-    live
+    return live;
 }
 
 /// The butterflies at the first `boundaries` subband edges,
 /// by this CPU's kernel.
-fn butterflies(lines: &mut [f32; GRANULE_LINES], boundaries: usize) {
+fn butterflies(
+    lines: &mut [f32; GRANULE_LINES],
+    boundaries: usize,
+) {
     #[cfg(target_arch = "x86_64")]
     if super::isa::use_simd() {
         // SAFETY: `use_simd()` means AVX here.
@@ -88,21 +103,28 @@ fn butterflies(lines: &mut [f32; GRANULE_LINES], boundaries: usize) {
 /// The CPU must have AVX.
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "avx")]
-unsafe fn butterflies_avx(lines: &mut [f32; GRANULE_LINES], boundaries: usize) {
+unsafe fn butterflies_avx(
+    lines: &mut [f32; GRANULE_LINES],
+    boundaries: usize,
+) {
     butterflies_on::<crate::lanes::Avx>(lines, boundaries);
 }
 
 #[allow(clippy::inline_always)] // compiled for its caller's lanes
 #[inline(always)]
-fn butterflies_on<L: Lanes>(lines: &mut [f32; GRANULE_LINES], boundaries: usize) {
-    let (cs, ca) = weights();
-    let (cs, ca) = (L::load(cs), L::load(ca));
+fn butterflies_on<L: Lanes>(
+    lines: &mut [f32; GRANULE_LINES],
+    boundaries: usize,
+) {
+    let (cs_weights, ca_weights) = weights();
+    let cs = L::load(cs_weights);
+    let ca = L::load(ca_weights);
     for edge in lines[10..].chunks_mut(SUBBAND_LINES).take(boundaries) {
         // The eight lines below the edge, nearest first, and the eight above.
-        let Some((below, above)) = edge.split_first_chunk_mut::<8>() else {
+        let Some((below, rest)) = edge.split_first_chunk_mut::<8>() else {
             return;
         };
-        let Some(above) = above.first_chunk_mut::<8>() else {
+        let Some(above) = rest.first_chunk_mut::<8>() else {
             return;
         };
         let (a, b) = (L::load(below).reversed(), L::load(above));
@@ -118,12 +140,12 @@ mod tests {
     #[test]
     fn butterfly_preserves_energy_long_block() {
         let mut lines = [0f32; GRANULE_LINES];
-        for i in 10..26 {
-            lines[i] = i as f32 * 0.1; // energy straddling the first boundary (18)
+        for (i, line) in lines.iter_mut().enumerate().take(26).skip(10) {
+            *line = i as f32 * 0.1; // energy straddling the first boundary (18)
         }
-        let before: f32 = lines.iter().map(|v| v * v).sum();
+        let before: f32 = lines.iter().map(|v| return v * v).sum();
         reduce(&GranuleSideInfo::default(), &mut lines); // long block
-        let after: f32 = lines.iter().map(|v| v * v).sum();
+        let after: f32 = lines.iter().map(|v| return v * v).sum();
         // Orthogonal rotations conserve energy.
         assert!(
             (before - after).abs() < 1e-2,

@@ -8,7 +8,11 @@
 //! Validated Kraft-complete +
 //! prefix-free in huffman.rs tests.
 #![allow(clippy::all)]
-use super::huffman::{HuffBook, PairTable, QuadTable};
+use super::huffman::{
+    HuffBook,
+    PairTable,
+    QuadTable,
+};
 
 static HC_0: [u16; 4] = [1, 1, 1, 0];
 static HL_0: [u8; 4] = [1, 3, 2, 3];

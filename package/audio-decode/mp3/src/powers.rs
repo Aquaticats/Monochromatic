@@ -53,28 +53,28 @@ pub const fn exp2_16(n: i32) -> f64 {
     if n == 8 {
         return std::f64::consts::SQRT_2;
     }
-    SIXTEENTHS[(n & 15) as usize] * whole
+    return SIXTEENTHS[(n & 15) as usize] * whole;
 }
 
 /// `level^(4/3)` for the levels below [`LOW`].
 #[inline]
 pub fn low() -> &'static [f64; LOW] {
     static T: OnceLock<[f64; LOW]> = OnceLock::new();
-    T.get_or_init(|| std::array::from_fn(four_thirds))
+    return T.get_or_init(|| return std::array::from_fn(four_thirds));
 }
 
 /// `level^(4/3)` for the levels below [`MID`].
 #[inline]
 pub fn mid() -> &'static [f64; MID] {
     static T: OnceLock<Box<[f64; MID]>> = OnceLock::new();
-    T.get_or_init(|| longer(low()))
+    return T.get_or_init(|| return longer(low()));
 }
 
 /// `level^(4/3)` for every level.
 #[inline]
 pub fn all() -> &'static [f64; LEVELS] {
     static T: OnceLock<Box<[f64; LEVELS]>> = OnceLock::new();
-    T.get_or_init(|| longer(mid()))
+    return T.get_or_init(|| return longer(mid()));
 }
 
 /// The table that goes on from `start`.
@@ -82,16 +82,19 @@ pub fn all() -> &'static [f64; LEVELS] {
 fn longer<const N: usize>(start: &[f64]) -> Box<[f64; N]> {
     let mut all = start.to_vec();
     all.extend((start.len()..N).map(four_thirds));
-    all.try_into().expect("one entry a level")
+    return all.try_into().expect("one entry a level");
 }
 
 /// `level^(4/3)`,
 /// from `low` (the table of [`low`]) if it is there.
 #[inline]
-pub fn power(low: &[f64; LOW], level: u32) -> f64 {
+pub fn power(
+    low: &[f64; LOW],
+    level: u32,
+) -> f64 {
     match low.get(level as usize) {
-        Some(&p) => p,
-        None => high(level as usize),
+        Some(&p) => return p,
+        None => return high(level as usize),
     }
 }
 
@@ -99,14 +102,14 @@ pub fn power(low: &[f64; LOW], level: u32) -> f64 {
 #[inline(never)]
 fn high(level: usize) -> f64 {
     let table: &[f64] = if level < MID { mid() } else { all() };
-    table
+    return table
         .get(level)
         .copied()
-        .unwrap_or_else(|| four_thirds(level))
+        .unwrap_or_else(|| return four_thirds(level));
 }
 
 fn four_thirds(level: usize) -> f64 {
-    (level as f64).dpowf(4.0 / 3.0)
+    return (level as f64).dpowf(4.0 / 3.0);
 }
 
 #[cfg(test)]

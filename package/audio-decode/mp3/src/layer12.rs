@@ -52,10 +52,17 @@
 
 use crate::bitio::BitReader;
 use crate::decode::synthesis;
-use crate::frame::{GRANULE_LINES, SUBBANDS, SUBBAND_LINES};
+use crate::frame::{
+    GRANULE_LINES,
+    SUBBAND_LINES,
+    SUBBANDS,
+};
 use crate::header::MpegVersion;
 use crate::tables::SAMPLE_RATE;
-use crate::{Error, Result};
+use crate::{
+    Error,
+    Result,
+};
 
 /// Which of the two subband layers a frame uses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -191,7 +198,7 @@ impl Layer12Header {
             0b10 => Layer12Mode::DualChannel,
             _ => Layer12Mode::Mono,
         };
-        Ok(Self {
+        return Ok(Self {
             version,
             layer,
             crc_protected: (h >> 16) & 1 == 0,
@@ -205,7 +212,7 @@ impl Layer12Header {
             copyright: (h >> 3) & 1 == 1,
             original: (h >> 2) & 1 == 1,
             emphasis: (h & 0x3) as u8, // 2-bit field
-        })
+        });
     }
 
     /// Coded channels:
@@ -214,8 +221,8 @@ impl Layer12Header {
     #[must_use]
     pub fn channels(&self) -> usize {
         match self.mode {
-            Layer12Mode::Mono => 1,
-            _ => 2,
+            Layer12Mode::Mono => return 1,
+            _ => return 2,
         }
     }
 
@@ -224,8 +231,8 @@ impl Layer12Header {
     #[must_use]
     pub fn samples_per_frame(&self) -> usize {
         match self.layer {
-            Layer::I => 384,
-            Layer::II => 1152,
+            Layer::I => return 384,
+            Layer::II => return 1152,
         }
     }
 
@@ -235,8 +242,8 @@ impl Layer12Header {
     #[must_use]
     pub fn slot_bytes(&self) -> usize {
         match self.layer {
-            Layer::I => 4,
-            Layer::II => 1,
+            Layer::I => return 4,
+            Layer::II => return 1,
         }
     }
 
@@ -244,28 +251,31 @@ impl Layer12Header {
     #[must_use]
     pub fn padding_bytes(&self) -> usize {
         if self.padding {
-            self.slot_bytes()
+            return self.slot_bytes();
         } else {
-            0
+            return 0;
         }
     }
 
     /// Whether this is a free-format frame (bitrate index 0).
     #[must_use]
     pub fn is_free_format(&self) -> bool {
-        self.bitrate_index == 0
+        return self.bitrate_index == 0;
     }
 
     /// Frame size in bytes for a bitrate `kbps` (header and CRC included):
     /// Layer I `(12 * bitrate / rate + padding) * 4`,
     /// Layer II
     /// `144 * bitrate / rate + padding`.
-    fn size_at(&self, kbps: u32) -> usize {
+    fn size_at(
+        &self,
+        kbps: u32,
+    ) -> usize {
         let rate = (self.sample_rate as usize).max(1);
         let bps = kbps as usize * 1000;
         match self.layer {
-            Layer::I => (12 * bps / rate + usize::from(self.padding)) * 4,
-            Layer::II => 144 * bps / rate + usize::from(self.padding),
+            Layer::I => return (12 * bps / rate + usize::from(self.padding)) * 4,
+            Layer::II => return 144 * bps / rate + usize::from(self.padding),
         }
     }
 
@@ -274,7 +284,7 @@ impl Layer12Header {
     /// is the distance to the next header).
     #[must_use]
     pub fn frame_size(&self) -> Option<usize> {
-        (!self.is_free_format()).then(|| self.size_at(self.bitrate_kbps))
+        return (!self.is_free_format()).then(|| return self.size_at(self.bitrate_kbps));
     }
 
     /// The smallest distance the free-format search accepts to the next header:
@@ -287,7 +297,7 @@ impl Layer12Header {
             (MpegVersion::V1, _) | (_, Layer::I) => 32,
             _ => 8,
         };
-        (self.size_at(table_min) / 2).max(8)
+        return (self.size_at(table_min) / 2).max(8);
     }
 
     /// The largest free-format frame of this stream,
@@ -311,7 +321,7 @@ impl Layer12Header {
             (_, Layer::I) => 256,
             (_, Layer::II) => 160,
         };
-        self.size_at(top)
+        return self.size_at(top);
     }
 
     /// The bitrate (kbps) of a frame `frame_len` bytes long:
@@ -326,7 +336,10 @@ impl Layer12Header {
     /// at 44.1 kHz (626-byte frames) as 191 kbps and pick the wrong Layer II
     /// allocation table.
     #[must_use]
-    pub fn effective_bitrate_kbps(&self, frame_len: usize) -> u32 {
+    pub fn effective_bitrate_kbps(
+        &self,
+        frame_len: usize,
+    ) -> u32 {
         if !self.is_free_format() {
             return self.bitrate_kbps;
         }
@@ -339,7 +352,7 @@ impl Layer12Header {
         };
         let num = bytes_per_slot_unit * 8 * rate;
         let den = spf * 1000;
-        u32::try_from((num + den / 2) / den).unwrap_or(u32::MAX)
+        return u32::try_from((num + den / 2) / den).unwrap_or(u32::MAX);
     }
 
     /// First subband of the joint-stereo (intensity) region:
@@ -349,8 +362,8 @@ impl Layer12Header {
     #[must_use]
     pub fn bound(&self) -> usize {
         match self.mode {
-            Layer12Mode::JointStereo => 4 * (usize::from(self.mode_extension) + 1),
-            _ => SUBBANDS,
+            Layer12Mode::JointStereo => return 4 * (usize::from(self.mode_extension) + 1),
+            _ => return SUBBANDS,
         }
     }
 
@@ -359,11 +372,14 @@ impl Layer12Header {
     /// layer and sample rate,
     /// and both free-format or neither.
     #[must_use]
-    pub fn same_stream(&self, other: &Self) -> bool {
-        self.version == other.version
+    pub fn same_stream(
+        &self,
+        other: &Self,
+    ) -> bool {
+        return self.version == other.version
             && self.layer == other.layer
             && self.sample_rate_index == other.sample_rate_index
-            && self.is_free_format() == other.is_free_format()
+            && self.is_free_format() == other.is_free_format();
     }
 }
 
@@ -442,15 +458,19 @@ const L2_MULT: [[i32; 3]; 3] = {
 /// FFmpeg's `l1_unscale`,
 /// in Q23.
 #[inline]
-fn l1_unscale(n: u32, mant: u32, scale: u8) -> i32 {
+fn l1_unscale(
+    n: u32,
+    mant: u32,
+    scale: u8,
+) -> i32 {
     let shift = u32::from(scale / 3) + n; // 1..=36: `n` is 1..=15, `scale / 3` 0..=21
     let mult = L1_MULT[(n as usize).saturating_sub(1).min(14)][usize::from(scale % 3)];
     let val = (i64::from(mant) - (1i64 << n) + 1) * mult;
-    let r = (val + (1i64 << (shift - 1))) >> shift;
+    let shifted = (val + (1i64 << (shift - 1))) >> shift;
     // |val| < 2^16 * 2^25, and the shift is at least `n`, so |r| < 2^26.
     #[allow(clippy::cast_possible_truncation)]
-    let r = r as i32;
-    r
+    let result = shifted as i32;
+    return result;
 }
 
 /// Requantize one sample of a grouped triple:
@@ -462,16 +482,20 @@ fn l1_unscale(n: u32, mant: u32, scale: u8) -> i32 {
 /// FFmpeg's `l2_unscale_group`,
 /// in Q23.
 #[cfg(test)]
-fn l2_unscale_group(steps: u32, mant: u32, scale: u8) -> i32 {
+fn l2_unscale_group(
+    steps: u32,
+    mant: u32,
+    scale: u8,
+) -> i32 {
     let shift = u32::from(scale / 3); // 0..=21
-                                      // `mant` < 16 and `steps / 2` <= 4: the difference fits easily.
+    // `mant` < 16 and `steps / 2` <= 4: the difference fits easily.
     #[allow(clippy::cast_possible_wrap)]
     let level = mant as i32 - (steps >> 1) as i32;
     let val = level * L2_MULT[(steps >> 2) as usize][usize::from(scale % 3)];
     if shift > 0 {
-        (val + (1 << (shift - 1))) >> shift
+        return (val + (1 << (shift - 1))) >> shift;
     } else {
-        val
+        return val;
     }
 }
 
@@ -548,8 +572,14 @@ struct AllocTable {
     sblimit: usize,
 }
 
-const fn table(rows: [&'static AllocRow; 30], sblimit: usize) -> AllocTable {
-    AllocTable { rows, sblimit }
+const fn table(
+    rows: [&'static AllocRow; 30],
+    sblimit: usize,
+) -> AllocTable {
+    return AllocTable {
+        rows,
+        sblimit,
+    };
 }
 
 /// Fill `n` row slots:
@@ -568,7 +598,7 @@ const fn rows(spans: &[(usize, &'static AllocRow)]) -> [&'static AllocRow; 30] {
         }
         s += 1;
     }
-    out
+    return out;
 }
 
 /// Tables 3-B.2a (27 subbands),
@@ -597,19 +627,24 @@ static ALLOC_TABLES: [AllocTable; 5] = [
 /// MPEG-2/2.5 always use the
 /// LSF table;
 /// MPEG-1 picks by bitrate per channel and sample rate.
-fn select_table(bitrate_kbps: u32, channels: usize, sample_rate: u32, lsf: bool) -> usize {
+fn select_table(
+    bitrate_kbps: u32,
+    channels: usize,
+    sample_rate: u32,
+    lsf: bool,
+) -> usize {
     if lsf {
         return 4;
     }
     let ch_bitrate = bitrate_kbps / u32::try_from(channels.max(1)).unwrap_or(1);
     if (sample_rate == 48_000 && ch_bitrate >= 56) || (56..=80).contains(&ch_bitrate) {
-        0
+        return 0;
     } else if sample_rate != 48_000 && ch_bitrate >= 96 {
-        1
+        return 1;
     } else if sample_rate != 32_000 && ch_bitrate <= 48 {
-        2
+        return 2;
     } else {
-        3
+        return 3;
     }
 }
 
@@ -645,18 +680,18 @@ pub struct Layer12Decode {
 
 impl Default for Layer12Decode {
     fn default() -> Self {
-        Self {
+        return Self {
             fifo: [[0.0; 1024]; 2],
             head: [0; 2],
             decoded: false,
-        }
+        };
     }
 }
 
 impl Layer12Decode {
     #[must_use]
     pub fn new() -> Self {
-        Self::default()
+        return Self::default();
     }
 
     /// Decode one whole frame (`frame` starts at the 4 header bytes and runs to
@@ -684,11 +719,17 @@ impl Layer12Decode {
     ///
     /// Call that method to tell a refused frame from real silence and drop it.
     #[must_use]
-    pub fn decode_frame(&mut self, header: &Layer12Header, frame: &[u8]) -> Vec<f32> {
+    pub fn decode_frame(
+        &mut self,
+        header: &Layer12Header,
+        frame: &[u8],
+    ) -> Vec<f32> {
         match self.try_decode_frame(header, frame) {
-            Ok(pcm) => pcm,
-            Err(_) if self.decoded => vec![0f32; header.samples_per_frame() * header.channels()],
-            Err(_) => Vec::new(),
+            Ok(pcm) => return pcm,
+            Err(_) if self.decoded => {
+                return vec![0f32; header.samples_per_frame() * header.channels()];
+            }
+            Err(_) => return Vec::new(),
         }
     }
 
@@ -721,12 +762,16 @@ impl Layer12Decode {
     ///
     /// # Errors
     /// [`Error::InvalidData`] for a frame refused as above.
-    pub fn try_decode_frame(&mut self, header: &Layer12Header, frame: &[u8]) -> Result<Vec<f32>> {
+    pub fn try_decode_frame(
+        &mut self,
+        header: &Layer12Header,
+        frame: &[u8],
+    ) -> Result<Vec<f32>> {
         let start = 4 + if header.crc_protected { 2 } else { 0 };
         let payload = frame.get(start..).unwrap_or(&[]);
         let mut br = BitReader::new(payload);
         let channels = header.channels();
-        let over = |br: &BitReader<'_>| br.bit_pos() > payload.len() * 8;
+        let over = |reader: &BitReader<'_>| return reader.bit_pos() > payload.len() * 8;
         let pcm = match header.layer {
             Layer::I => {
                 let mut sb: SbSamples = [[[0.0; SUBBANDS]; 12]; 2];
@@ -756,12 +801,12 @@ impl Layer12Decode {
             ));
         }
         self.decoded = true;
-        Ok(pcm)
+        return Ok(pcm);
     }
 
     fn too_short(&mut self) -> Error {
         self.reset();
-        Error::invalid("mpa frame: allocation asks for more bits than the frame holds")
+        return Error::invalid("mpa frame: allocation asks for more bits than the frame holds");
     }
 
     /// The PCM of a Layer I frame.
@@ -787,13 +832,17 @@ impl Layer12Decode {
                 synthesis::polyphase_blocks(&sb[ch], &mut self.fifo[ch], &mut pcm[ch..], channels);
             }
         }
-        pcm
+        return pcm;
     }
 
     /// The PCM of a Layer II frame:
     /// two 18-pass granules through the Layer III
     /// filterbank entries and their SIMD kernels.
-    fn synthesize_halves(&mut self, time: &Halves, channels: usize) -> Vec<f32> {
+    fn synthesize_halves(
+        &mut self,
+        time: &Halves,
+        channels: usize,
+    ) -> Vec<f32> {
         let mut pcm = vec![0f32; 2 * GRANULE_LINES * channels];
         let ([f0, f1], [h0, h1]) = (&mut self.fifo, &mut self.head);
         if channels == 2 && h0 != h1 {
@@ -805,19 +854,24 @@ impl Layer12Decode {
             .zip(pcm.chunks_exact_mut(GRANULE_LINES * channels))
         {
             if channels == 2 {
-                if let Some(out) = out.first_chunk_mut() {
-                    let out = synthesis::as_uninit(out);
-                    synthesis::polyphase_stereo_into::<true>([t0, t1], [&mut *f0, &mut *f1], *h0, out);
+                if let Some(frame) = out.first_chunk_mut() {
+                    let uninit = synthesis::as_uninit(frame);
+                    synthesis::polyphase_stereo_into::<true>(
+                        [t0, t1],
+                        [&mut *f0, &mut *f1],
+                        *h0,
+                        uninit,
+                    );
                 }
-            } else if let Some(out) = out.first_chunk_mut() {
-                synthesis::polyphase_into::<true>(t0, f0, *h0, synthesis::as_uninit(out));
+            } else if let Some(frame) = out.first_chunk_mut() {
+                synthesis::polyphase_into::<true>(t0, f0, *h0, synthesis::as_uninit(frame));
             }
             *h0 = synthesis::head_after(*h0);
         }
         if channels == 2 {
             *h1 = *h0;
         }
-        pcm
+        return pcm;
     }
 
     /// Clear the filterbank memory (after a refused frame,
@@ -834,7 +888,11 @@ impl Layer12Decode {
 /// Layer I side information and samples (ISO/IEC 11172-3 2.4.1.5 / 2.4.3.2).
 /// `false`:
 /// the frame carries the forbidden allocation 15 (nothing is decoded).
-fn read_layer1(br: &mut BitReader<'_>, header: &Layer12Header, sb: &mut SbSamples) -> bool {
+fn read_layer1(
+    br: &mut BitReader<'_>,
+    header: &Layer12Header,
+    sb: &mut SbSamples,
+) -> bool {
     let channels = header.channels();
     let bound = header.bound().min(SUBBANDS);
     let mut alloc = [[0u8; SUBBANDS]; 2];
@@ -851,7 +909,7 @@ fn read_layer1(br: &mut BitReader<'_>, header: &Layer12Header, sb: &mut SbSample
         }
     }
     // "1111" is forbidden (2.4.2.5): no encoder writes it, damage does.
-    if alloc.iter().flatten().any(|&a| a == 15) {
+    if alloc.iter().flatten().any(|&a| return a == 15) {
         return false;
     }
     // Layer I sends no code at all for a silent subband. Collect the
@@ -896,7 +954,7 @@ fn read_layer1(br: &mut BitReader<'_>, header: &Layer12Header, sb: &mut SbSample
             }
         }
     }
-    true
+    return true;
 }
 
 /// How one subband's codewords are read and scaled for a third of a frame.
@@ -952,16 +1010,22 @@ struct Field {
 #[allow(clippy::cast_possible_truncation)] // |the value| < 2^26
 #[allow(clippy::inline_always)]
 #[inline(always)]
-fn requantize(level: i32, scale: f64) -> f32 {
+fn requantize(
+    level: i32,
+    scale: f64,
+) -> f32 {
     let x = f64::from(level) * scale + 0.5;
     let cut = x as i32; // towards zero: one too high below it, unless whole
-    (cut - i32::from(f64::from(cut) > x)) as f32 * FRAC_SCALE
+    return (cut - i32::from(f64::from(cut) > x)) as f32 * FRAC_SCALE;
 }
 
 /// `mult / 2^shift` for [`requantize`].
 #[allow(clippy::cast_precision_loss)] // `mult` < 2^26
-fn per_level(mult: i64, shift: u32) -> f64 {
-    mult as f64 / (1u64 << shift) as f64
+fn per_level(
+    mult: i64,
+    shift: u32,
+) -> f64 {
+    return mult as f64 / (1u64 << shift) as f64;
 }
 
 /// The levels of every grouped codeword of `BITS` bits:
@@ -985,7 +1049,7 @@ const fn grouped<const N: usize>(steps: usize) -> [[i8; 4]; N] {
         ];
         v += 1;
     }
-    t
+    return t;
 }
 
 static GROUPED_3: [[i8; 4]; 32] = grouped(3);
@@ -995,7 +1059,13 @@ static GROUPED_9: [[i8; 4]; 1024] = grouped(9);
 impl Field {
     /// For qindex `q`,
     /// the scalefactors in `scales` and the samples at `at`.
-    fn new(q: usize, scales: [u8; 2], at: usize, ch: usize, shared: bool) -> Self {
+    fn new(
+        q: usize,
+        scales: [u8; 2],
+        at: usize,
+        ch: usize,
+        shared: bool,
+    ) -> Self {
         let bits = u32::from(QUANT_BITS[q].unsigned_abs());
         let levels: &[[i8; 4]] = match (QUANT_BITS[q] < 0, QUANT_STEPS[q]) {
             (false, _) => &[],
@@ -1007,15 +1077,15 @@ impl Field {
         let scale = scales.map(|s| {
             let (oct, third) = (u32::from(s / 3), usize::from(s % 3));
             if grouped {
-                per_level(
+                return per_level(
                     i64::from(L2_MULT[(QUANT_STEPS[q] >> 2) as usize][third]),
                     oct,
-                )
+                );
             } else {
-                per_level(L1_MULT[bits as usize - 2][third], oct + bits - 1)
+                return per_level(L1_MULT[bits as usize - 2][third], oct + bits - 1);
             }
         });
-        Self {
+        return Self {
             at,
             ch,
             shared,
@@ -1030,20 +1100,23 @@ impl Field {
             #[cfg(target_arch = "x86_64")]
             above: 4_503_599_627_370_496.0 + f64::from((1 << (bits - 1)) - 1),
             scale,
-        }
+        };
     }
 
     /// The three levels in the bits at the top of `word`.
     #[allow(clippy::cast_possible_truncation, clippy::cast_possible_wrap)] // 16 bits at most
     #[allow(clippy::inline_always)]
     #[inline(always)]
-    fn read(&self, word: u64) -> [i32; 3] {
+    fn read(
+        &self,
+        word: u64,
+    ) -> [i32; 3] {
         let v = word >> (64 - self.width);
         if let Some(&[a, b, c, _]) = self.levels.get(v as usize) {
             return [i32::from(a), i32::from(b), i32::from(c)];
         }
         let mask = (1 << self.bits) - 1;
-        [2, 1, 0].map(|m| ((v >> (m * self.bits)) & mask) as i32 - self.zero)
+        return [2, 1, 0].map(|m| return ((v >> (m * self.bits)) & mask) as i32 - self.zero);
     }
 }
 
@@ -1060,7 +1133,7 @@ fn read_twelfth_plain(
         for ch in f.ch..=f.ch + usize::from(f.shared) {
             let Some(out) = half[ch & 1]
                 .get_mut(f.at + v..)
-                .and_then(|o| o.first_chunk_mut::<3>())
+                .and_then(|o| return o.first_chunk_mut::<3>())
             else {
                 return;
             };
@@ -1118,34 +1191,43 @@ unsafe fn read_twelfth_avx2(
             br.skip(f.width);
             let levels = if let Some(levels) = f.levels.get(word as usize) {
                 _mm256_cvtepi32_pd(_mm_cvtepi8_epi32(_mm_cvtsi32_si128(i32::from_le_bytes(
-                    levels.map(|x| x.to_le_bytes()[0]),
+                    levels.map(|x| return x.to_le_bytes()[0]),
                 ))))
             } else {
                 let all = _mm256_set1_epi64x(word as i64);
-                let each = _mm256_and_si256(
+                let extracted = _mm256_and_si256(
                     _mm256_srlv_epi64(all, _mm256_loadu_si256(f.down.as_ptr().cast())),
                     _mm256_set1_epi64x(f.mask),
                 );
-                let each = _mm256_or_pd(_mm256_castsi256_pd(each), big);
-                _mm256_sub_pd(each, _mm256_set1_pd(f.above))
+                let biased = _mm256_or_pd(_mm256_castsi256_pd(extracted), big);
+                _mm256_sub_pd(biased, _mm256_set1_pd(f.above))
             };
             for ch in f.ch..=f.ch + usize::from(f.shared) {
-                let out = half[ch & 1].get_mut(f.at + v..);
-                let Some(out) = out.and_then(|o| o.first_chunk_mut::<3>()) else {
+                let destination = half[ch & 1].get_mut(f.at + v..);
+                let Some(out_slot) = destination.and_then(|o| return o.first_chunk_mut::<3>())
+                else {
                     return;
                 };
-                let x = _mm256_mul_pd(levels, _mm256_set1_pd(f.scale[ch & 1]));
-                let x = _mm256_cvtpd_ps(_mm256_floor_pd(_mm256_add_pd(x, near)));
-                let x = _mm_mul_ps(x, unit);
-                _mm_storel_epi64(out.as_mut_ptr().cast(), _mm_castps_si128(x));
-                _mm_store_ss(out.as_mut_ptr().add(2), _mm_movehl_ps(x, x));
+                let scaled = _mm256_mul_pd(levels, _mm256_set1_pd(f.scale[ch & 1]));
+                let rounded = _mm256_cvtpd_ps(_mm256_floor_pd(_mm256_add_pd(scaled, near)));
+                let quantized = _mm_mul_ps(rounded, unit);
+                _mm_storel_epi64(out_slot.as_mut_ptr().cast(), _mm_castps_si128(quantized));
+                _mm_store_ss(
+                    out_slot.as_mut_ptr().add(2),
+                    _mm_movehl_ps(quantized, quantized),
+                );
             }
         }
     }
 }
 
 /// Layer II side information and samples (ISO/IEC 11172-3 2.4.1.6 / 2.4.3.3).
-fn read_layer2(br: &mut BitReader<'_>, header: &Layer12Header, kbps: u32, time: &mut Halves) {
+fn read_layer2(
+    br: &mut BitReader<'_>,
+    header: &Layer12Header,
+    kbps: u32,
+    time: &mut Halves,
+) {
     let channels = header.channels();
     let lsf = header.version != MpegVersion::V1;
     let table = &ALLOC_TABLES[select_table(kbps, channels, header.sample_rate, lsf)];
@@ -1213,10 +1295,11 @@ fn read_layer2(br: &mut BitReader<'_>, header: &Layer12Header, kbps: u32, time: 
         let mut n = 0;
         for i in 0..sblimit {
             let shared = i >= bound;
-            for ch in 0..if shared { 1 } else { channels } {
-                let b = usize::from(alloc[ch][i]);
+            let channel_count = if shared { 1 } else { channels };
+            for (ch, allocation) in alloc.iter().enumerate().take(channel_count) {
+                let b = usize::from(allocation[i]);
                 let classes = table.rows[i].classes;
-                if let Some(&q) = b.checked_sub(1).and_then(|k| classes.get(k)) {
+                if let Some(&q) = b.checked_sub(1).and_then(|k| return classes.get(k)) {
                     let scales = [scale[0][i][part], scale[1][i][part]];
                     fields[n] = Field::new(usize::from(q), scales, i * SUBBAND_LINES, ch, shared);
                     n += 1;
@@ -1238,7 +1321,8 @@ mod tests {
     #[test]
     fn header_parses_layer2_and_sizes_frames() {
         // MPEG-1 Layer II, 192 kbps, 44.1 kHz, stereo, no CRC (sox's default).
-        let h = Layer12Header::parse([0xFF, 0xFD, 0xA0, 0x04]).unwrap();
+        let h =
+            Layer12Header::parse([0xFF, 0xFD, 0xA0, 0x04]).expect("fixture MPEG-1 Layer II header");
         assert_eq!(h.layer, Layer::II);
         assert_eq!(h.version, MpegVersion::V1);
         assert_eq!(h.bitrate_kbps, 192);
@@ -1248,23 +1332,29 @@ mod tests {
         assert_eq!(h.frame_size(), Some(626)); // 144 * 192000 / 44100
         assert_eq!(h.samples_per_frame(), 1152);
         // MPEG-1 Layer I, 384 kbps, 44.1 kHz, padded: (12*384000/44100 + 1) * 4.
-        let h = Layer12Header::parse([0xFF, 0xFF, 0xC2, 0x00]).unwrap();
-        assert_eq!(h.layer, Layer::I);
-        assert_eq!(h.frame_size(), Some((104 + 1) * 4));
-        assert_eq!(h.samples_per_frame(), 384);
+        let layer1 =
+            Layer12Header::parse([0xFF, 0xFF, 0xC2, 0x00]).expect("fixture MPEG-1 Layer I header");
+        assert_eq!(layer1.layer, Layer::I);
+        assert_eq!(layer1.frame_size(), Some((104 + 1) * 4));
+        assert_eq!(layer1.samples_per_frame(), 384);
         // MPEG-2 Layer II, 24 kHz, 96 kbps: 144 * 96000 / 24000 = 576.
-        let h = Layer12Header::parse([0xFF, 0xF5, 0xA4, 0xC0]).unwrap();
-        assert_eq!((h.version, h.sample_rate), (MpegVersion::V2, 24000));
-        assert_eq!(h.frame_size(), Some(576));
-        assert_eq!(h.channels(), 1);
+        let layer2 =
+            Layer12Header::parse([0xFF, 0xF5, 0xA4, 0xC0]).expect("fixture MPEG-2 Layer II header");
+        assert_eq!(
+            (layer2.version, layer2.sample_rate),
+            (MpegVersion::V2, 24000)
+        );
+        assert_eq!(layer2.frame_size(), Some(576));
+        assert_eq!(layer2.channels(), 1);
         // Layer III and the reserved layer are not ours; reserved fields fail.
         assert!(Layer12Header::parse([0xFF, 0xFB, 0x90, 0x00]).is_err());
         assert!(Layer12Header::parse([0xFF, 0xF9, 0x90, 0x00]).is_err());
         assert!(Layer12Header::parse([0xFF, 0xFD, 0xF0, 0x00]).is_err());
         assert!(Layer12Header::parse([0xFF, 0xFD, 0x0C, 0x00]).is_err());
         // Free format: no table size.
-        let h = Layer12Header::parse([0xFF, 0xFD, 0x00, 0x00]).unwrap();
-        assert!(h.is_free_format() && h.frame_size().is_none());
+        let free_format =
+            Layer12Header::parse([0xFF, 0xFD, 0x00, 0x00]).expect("fixture free-format header");
+        assert!(free_format.is_free_format() && free_format.frame_size().is_none());
     }
 
     #[test]
@@ -1304,22 +1394,29 @@ mod tests {
                     1 + (1 << bits) / 1024
                 };
                 for v in (0..1u32 << bits).step_by(stride) {
-                    let word = |v: u32| u64::from(v) << (64 - f.width);
-                    let (levels, want): (_, [[i32; 2]; 3]) = if f.levels.is_empty() {
+                    let word = |value: u32| return u64::from(value) << (64 - f.width);
+                    let (levels, expected): (_, [[i32; 2]; 3]) = if f.levels.is_empty() {
                         let level = f.read(word(v))[2];
-                        let want = [s, 63 - s].map(|s| l1_unscale(bits - 1, v, s));
-                        ([level; 3], [want; 3])
+                        let expected_row =
+                            [s, 63 - s].map(|scale| return l1_unscale(bits - 1, v, scale));
+                        ([level; 3], [expected_row; 3])
                     } else {
                         let digits = [v % steps, v / steps % steps, v / steps / steps];
-                        let want =
-                            digits.map(|d| [s, 63 - s].map(|s| l2_unscale_group(steps, d, s)));
-                        (f.read(word(v)), want)
+                        let expected_rows = digits.map(|digit| {
+                            return [s, 63 - s]
+                                .map(|scale| return l2_unscale_group(steps, digit, scale));
+                        });
+                        (f.read(word(v)), expected_rows)
                     };
-                    for (level, want) in levels.into_iter().zip(want) {
-                        for (scale, want) in f.scale.into_iter().zip(want) {
+                    for (level, expected_row) in levels.into_iter().zip(expected) {
+                        for (scale, expected_level) in f.scale.into_iter().zip(expected_row) {
                             let got = requantize(level, scale);
-                            let want = want as f32 * FRAC_SCALE;
-                            assert_eq!(got.to_bits(), want.to_bits(), "q {q} s {s} v {v}");
+                            let expected_value = expected_level as f32 * FRAC_SCALE;
+                            assert_eq!(
+                                got.to_bits(),
+                                expected_value.to_bits(),
+                                "q {q} s {s} v {v}"
+                            );
                         }
                     }
                 }
@@ -1342,24 +1439,26 @@ mod tests {
             st ^= st << 13;
             st ^= st >> 17;
             st ^= st << 5;
-            st
+            return st;
         };
         for round in 0..if cfg!(miri) { 2 } else { 400 } {
             let data: Vec<u8> = (0..next() % 300)
-                .map(|_| (next() >> 24) as u8 | if round % 5 == 0 { 0xF0 } else { 0 })
+                .map(|_| return (next() >> 24) as u8 | if round % 5 == 0 { 0xF0 } else { 0 })
                 .collect();
             let fields: Vec<Field> = (0..54)
                 .map(|i| {
-                    let scales = [next() % 64, next() % 64].map(|s| u8::try_from(s).unwrap());
+                    let scales = [next() % 64, next() % 64].map(|scale| {
+                        return u8::try_from(scale).expect("scale below 64 fits in u8");
+                    });
                     let shared = next() % 2 == 0;
                     let ch = if shared { 0 } else { i & 1 };
-                    Field::new(
+                    return Field::new(
                         next() as usize % 17,
                         scales,
                         i / 2 * SUBBAND_LINES,
                         ch,
                         shared,
-                    )
+                    );
                 })
                 .collect();
             let (mut a, mut b) = (BitReader::new(&data), BitReader::new(&data));
@@ -1371,7 +1470,7 @@ mod tests {
                 read_twelfth_plain(&mut b, &fields, &mut want, v);
             }
             assert_eq!(a.bit_pos(), b.bit_pos());
-            let bits = |t: &[[f32; GRANULE_LINES]; 2]| t.map(|c| c.map(f32::to_bits));
+            let bits = |t: &[[f32; GRANULE_LINES]; 2]| return t.map(|c| return c.map(f32::to_bits));
             assert_eq!(bits(&got), bits(&want), "round {round}");
         }
     }

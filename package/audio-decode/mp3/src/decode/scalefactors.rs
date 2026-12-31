@@ -20,8 +20,15 @@
 )]
 
 use crate::bitio::BitReader;
-use crate::frame::{BlockType, GranuleSideInfo, SideInfo};
-use crate::header::{FrameHeader, MpegVersion};
+use crate::frame::{
+    BlockType,
+    GranuleSideInfo,
+    SideInfo,
+};
+use crate::header::{
+    FrameHeader,
+    MpegVersion,
+};
 use crate::tables;
 
 /// Decoded scalefactors for one granule/channel.
@@ -66,8 +73,8 @@ pub fn decode(
             // rest. Reading them window-major scrambles values when slen1 ≠ slen2.
             let start = if gi.mixed_block {
                 // Mixed: long bands 0..8 (slen1), then short bands 3..12.
-                for b in 0..8 {
-                    sf.long[b] = r.read_u8(s1);
+                for value in sf.long.iter_mut().take(8) {
+                    *value = r.read_u8(s1);
                 }
                 3
             } else {
@@ -75,8 +82,8 @@ pub fn decode(
             };
             for sfb in start..12 {
                 let slen = if sfb < 6 { s1 } else { s2 };
-                for window in 0..3 {
-                    sf.short[window][sfb] = r.read_u8(slen);
+                for window in sf.short.iter_mut() {
+                    window[sfb] = r.read_u8(slen);
                 }
             }
         } else {
@@ -85,7 +92,7 @@ pub fn decode(
                 for b in lo..hi {
                     let slen = if b < 11 { s1 } else { s2 };
                     if gr == 1 && si.scfsi[ch][g] {
-                        sf.long[b] = prev.map_or(0, |p| p.long[b]);
+                        sf.long[b] = prev.map_or(0, |p| return p.long[b]);
                     } else {
                         sf.long[b] = r.read_u8(slen);
                     }
@@ -104,11 +111,7 @@ pub fn decode(
         // (see `region_bounds` in huffman.rs), NOT here.
         let is_short = gi.window_switching && gi.block_type == BlockType::Short;
         let blocktype = if is_short {
-            if gi.mixed_block {
-                2
-            } else {
-                1
-            }
+            if gi.mixed_block { 2 } else { 1 }
         } else {
             0
         };
@@ -162,13 +165,16 @@ pub fn decode(
     }
 
     *bit_pos = r.bit_pos();
-    sf
+    return sf;
 }
 
 /// Is this the intensity-coded right channel of an MPEG-2/2.5 joint-stereo pair?
 #[must_use]
-pub fn is_intensity_right(header: &FrameHeader, ch: usize) -> bool {
-    ch == 1
+pub fn is_intensity_right(
+    header: &FrameHeader,
+    ch: usize,
+) -> bool {
+    return ch == 1
         && !matches!(header.version, MpegVersion::V1)
         && matches!(
             header.channel_mode,
@@ -176,7 +182,7 @@ pub fn is_intensity_right(header: &FrameHeader, ch: usize) -> bool {
                 intensity_stereo: true,
                 ..
             }
-        )
+        );
 }
 
 /// The ILLEGAL intensity position per band for the MPEG-2 right channel:
@@ -230,7 +236,7 @@ pub fn lsf_intensity_illegal(gi: &GranuleSideInfo) -> ScaleFactors {
             idx += 1;
         }
     }
-    out
+    return out;
 }
 
 #[cfg(test)]
@@ -238,10 +244,14 @@ pub fn lsf_intensity_illegal(gi: &GranuleSideInfo) -> ScaleFactors {
 mod tests {
     use super::*;
     use crate::bitio::BitWriter;
-    use crate::frame::{BlockType, ChannelMode, GranuleSideInfo};
+    use crate::frame::{
+        BlockType,
+        ChannelMode,
+        GranuleSideInfo,
+    };
 
     fn hdr() -> FrameHeader {
-        FrameHeader {
+        return FrameHeader {
             version: MpegVersion::V1,
             crc_protected: false,
             bitrate_kbps: 128,
@@ -251,7 +261,7 @@ mod tests {
             copyright: false,
             original: true,
             emphasis: 0,
-        }
+        };
     }
 
     #[test]
@@ -263,10 +273,10 @@ mod tests {
         let mut expect = [[0u8; crate::frame::SFB_SHORT]; 3];
         for sfb in 0..12 {
             let slen = if sfb < 6 { 3 } else { 2 };
-            for window in 0..3 {
+            for (window, values) in expect.iter_mut().enumerate() {
                 let v = ((sfb * 3 + window) as u32) & ((1 << slen) - 1);
                 w.write(v, slen);
-                expect[window][sfb] = v as u8;
+                values[sfb] = v as u8;
             }
         }
         let data = w.finish();
@@ -290,11 +300,11 @@ mod tests {
         // bands 11..21 use 3 bits. 11*4 + 10*3 = 74 bits total.
         let mut w = BitWriter::new();
         let mut expect = [0u8; 22];
-        for b in 0..21 {
+        for (b, expected) in expect.iter_mut().enumerate().take(21) {
             let slen = if b < 11 { 4 } else { 3 };
             let v = (b as u32 + 1) & ((1 << slen) - 1);
             w.write(v, slen);
-            expect[b] = v as u8;
+            *expected = v as u8;
         }
         let data = w.finish();
 
@@ -314,8 +324,8 @@ mod tests {
     fn scfsi_reuses_granule0_in_granule1() {
         // Granule 1 with scfsi group 0 set reuses granule 0's bands 0..6.
         let mut prev = ScaleFactors::default();
-        for b in 0..6 {
-            prev.long[b] = (b as u8) + 1;
+        for (band, value) in prev.long.iter_mut().enumerate().take(6) {
+            *value = (band as u8) + 1;
         }
         let mut si = SideInfo::default();
         si.scfsi[0][0] = true; // reuse group 0 (bands 0..6)

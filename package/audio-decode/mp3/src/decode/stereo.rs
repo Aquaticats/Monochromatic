@@ -15,8 +15,17 @@
 
 use std::sync::OnceLock;
 
-use crate::frame::{BlockType, ChannelMode, GranuleSideInfo, GranuleSpectrum, GRANULE_LINES};
-use crate::header::{FrameHeader, MpegVersion};
+use crate::frame::{
+    BlockType,
+    ChannelMode,
+    GRANULE_LINES,
+    GranuleSideInfo,
+    GranuleSpectrum,
+};
+use crate::header::{
+    FrameHeader,
+    MpegVersion,
+};
 use crate::tables;
 
 use super::scalefactors::ScaleFactors;
@@ -35,7 +44,7 @@ const INV_SQRT2: f32 = std::f32::consts::FRAC_1_SQRT_2;
 /// `[1]` = right gain.
 fn is_table_v1() -> &'static [[f32; 7]; 2] {
     static T: OnceLock<[[f32; 7]; 2]> = OnceLock::new();
-    T.get_or_init(|| {
+    return T.get_or_init(|| {
         let mut t = [[0f32; 7]; 2];
         for i in 0..7 {
             let v = if i == 6 {
@@ -48,8 +57,8 @@ fn is_table_v1() -> &'static [[f32; 7]; 2] {
             t[0][i] = v;
             t[1][6 - i] = v;
         }
-        t
-    })
+        return t;
+    });
 }
 
 /// MPEG-2 intensity panning (ISO 13818-3 2.4.3.2):
@@ -71,7 +80,7 @@ fn is_table_v1() -> &'static [[f32; 7]; 2] {
 /// which is where it parts from minimp3 and the spec on ISO l3-test45/46.
 fn is_table_lsf() -> &'static [[[f32; 32]; 2]; 2] {
     static T: OnceLock<[[[f32; 32]; 2]; 2]> = OnceLock::new();
-    T.get_or_init(|| {
+    return T.get_or_init(|| {
         let mut t = [[[0f32; 32]; 2]; 2];
         for i in 0..32 {
             for (j, tj) in t.iter_mut().enumerate() {
@@ -82,8 +91,8 @@ fn is_table_lsf() -> &'static [[[f32; 32]; 2]; 2] {
                 tj[k][i] = 1.0;
             }
         }
-        t
-    })
+        return t;
+    });
 }
 
 /// Undo M/S on `idx` lines (no-op unless `ms`).
@@ -166,10 +175,11 @@ pub fn process(
     let pan = |sf: u8, illegal: u8| -> Option<(f32, f32)> {
         if lsf {
             let t = &is_table_lsf()[(g1.scalefac_compress & 1) as usize];
-            (sf < 32 && sf != illegal).then(|| (t[0][sf as usize], t[1][sf as usize]))
+            return (sf < 32 && sf != illegal)
+                .then(|| return (t[0][sf as usize], t[1][sf as usize]));
         } else {
             let t = is_table_v1();
-            (sf < 7).then(|| (t[0][sf as usize], t[1][sf as usize]))
+            return (sf < 7).then(|| return (t[0][sf as usize], t[1][sf as usize]));
         }
     };
     let default_pos: u8 = if lsf { 0 } else { 3 };
@@ -183,17 +193,17 @@ pub fn process(
         let sfi = if i == 12 { 11 } else { i };
         for w in (0..3).rev() {
             let lines = (0..width)
-                .map(|f| 3 * start + w + 3 * f)
-                .filter(|&j| j < GRANULE_LINES);
+                .map(|f| return 3 * start + w + 3 * f)
+                .filter(|&j| return j < GRANULE_LINES);
             if !nz_short[w] {
-                if lines.clone().any(|j| r[j] != 0.0) {
+                if lines.clone().any(|j| return r[j] != 0.0) {
                     nz_short[w] = true;
                 } else if let Some((v1, v2)) = {
                     // The top band has no position of its own.
                     let (pos, ill) = if i == 12 {
                         let prev_nz = (0..(so[12] - so[11]) as usize)
-                            .map(|f| 3 * so[11] as usize + w + 3 * f)
-                            .any(|j| j < GRANULE_LINES && r[j] != 0.0);
+                            .map(|f| return 3 * so[11] as usize + w + 3 * f)
+                            .any(|j| return j < GRANULE_LINES && r[j] != 0.0);
                         if prev_nz {
                             (default_pos, 0xFF)
                         } else {
@@ -218,17 +228,17 @@ pub fn process(
 
     // Long bands. Band 21 has no scalefactor and reuses band 20's.
     let lo = tables::sfb_long_offsets(header.sample_rate);
-    let mut nz = nz_short.iter().any(|&b| b);
+    let mut nz = nz_short.iter().any(|&value| return value);
     for i in (0..long_end).rev() {
         let lines = (lo[i] as usize).min(GRANULE_LINES)..(lo[i + 1] as usize).min(GRANULE_LINES);
         if !nz {
-            if r[lines.clone()].iter().any(|&v| v != 0.0) {
+            if r[lines.clone()].iter().any(|&v| return v != 0.0) {
                 nz = true;
             } else if let Some((v1, v2)) = {
                 let (pos, ill) = if i == 21 {
-                    let a = (lo[20] as usize).min(GRANULE_LINES);
-                    let b = (lo[21] as usize).min(GRANULE_LINES);
-                    if r[a..b].iter().any(|&v| v != 0.0) {
+                    let low = (lo[20] as usize).min(GRANULE_LINES);
+                    let high = (lo[21] as usize).min(GRANULE_LINES);
+                    if r[low..high].iter().any(|&v| return v != 0.0) {
                         (default_pos, 0xFF)
                     } else {
                         (sf_right.long[20], lim.long[20])
@@ -256,8 +266,11 @@ mod tests {
     use super::*;
     use crate::header::MpegVersion;
 
-    fn joint(ms: bool, is: bool) -> FrameHeader {
-        FrameHeader {
+    fn joint(
+        ms: bool,
+        is: bool,
+    ) -> FrameHeader {
+        return FrameHeader {
             version: MpegVersion::V1,
             crc_protected: false,
             bitrate_kbps: 128,
@@ -270,7 +283,7 @@ mod tests {
             copyright: false,
             original: true,
             emphasis: 0,
-        }
+        };
     }
 
     #[test]

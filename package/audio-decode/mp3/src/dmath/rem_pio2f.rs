@@ -51,5 +51,5 @@ pub(crate) fn rem_pio2f(x: f32) -> (i32, f64) {
         return (0, x64 - x64);
     }
     let (n, y, _) = out_of_range();
-    (n, y)
+    return (n, y);
 }

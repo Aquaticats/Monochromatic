@@ -27,27 +27,36 @@ pub struct BitReader<'a> {
 impl<'a> BitReader<'a> {
     #[must_use]
     pub fn new(data: &'a [u8]) -> Self {
-        BitReader { data, pos: 0 }
+        return BitReader {
+            data,
+            pos: 0,
+        };
     }
 
     /// Current bit position (used to enforce `part2_3_length` boundaries).
     #[must_use]
     pub fn bit_pos(&self) -> usize {
-        self.pos
+        return self.pos;
     }
 
     /// Seek to an absolute bit position (Huffman decode stops at the granule's
     /// `part2_3_length`;
     /// the next granule resumes from there).
-    pub fn seek_bits(&mut self, bit: usize) {
+    pub fn seek_bits(
+        &mut self,
+        bit: usize,
+    ) {
         self.pos = bit;
     }
 
     /// Read `n` bits (0..=32) MSB-first as an unsigned integer.
-    pub fn read(&mut self, n: u32) -> u32 {
+    pub fn read(
+        &mut self,
+        n: u32,
+    ) -> u32 {
         let v = self.peek(n);
         self.pos += n as usize;
-        v
+        return v;
     }
 
     /// [`read`](Self::read) a field of at most 8 bits as a `u8`.
@@ -58,15 +67,21 @@ impl<'a> BitReader<'a> {
     /// under
     /// a mask,
     /// keeps every parser free of bare `as u8` casts on read values.
-    pub fn read_u8(&mut self, n: u32) -> u8 {
+    pub fn read_u8(
+        &mut self,
+        n: u32,
+    ) -> u8 {
         debug_assert!(n <= 8, "read_u8 of a {n}-bit field");
-        (self.read(n) & 0xFF) as u8
+        return (self.read(n) & 0xFF) as u8;
     }
 
     /// [`read`](Self::read) a field of at most 16 bits as a `u16` (see [`read_u8`](Self::read_u8)).
-    pub fn read_u16(&mut self, n: u32) -> u16 {
+    pub fn read_u16(
+        &mut self,
+        n: u32,
+    ) -> u16 {
         debug_assert!(n <= 16, "read_u16 of a {n}-bit field");
-        (self.read(n) & 0xFFFF) as u16
+        return (self.read(n) & 0xFFFF) as u16;
     }
 
     /// Look at the next `n` bits (0..=32) MSB-first without consuming them,
@@ -94,7 +109,10 @@ impl<'a> BitReader<'a> {
     /// Never:
     /// the one `unwrap` converts a slice already proven 8 bytes long.
     #[must_use]
-    pub fn peek(&self, n: u32) -> u32 {
+    pub fn peek(
+        &self,
+        n: u32,
+    ) -> u32 {
         if n == 0 {
             return 0; // `>> 64` would overflow; the old loop returned 0 here.
         }
@@ -107,7 +125,7 @@ impl<'a> BitReader<'a> {
         // on 2026-10-04.
         let word = if let Some(w) = self.data.get(byte_idx..byte_idx + 8) {
             // Cannot fail: `get(byte_idx..byte_idx + 8)` returned exactly 8 bytes.
-            u64::from_be_bytes(w.try_into().unwrap())
+            u64::from_be_bytes(w.try_into().expect("slice is eight bytes"))
         } else {
             // Tail: zero-fill past the end, as the bitwise loop did. `byte_idx`
             // may be entirely past `data`, so clamp the start before slicing —
@@ -122,9 +140,8 @@ impl<'a> BitReader<'a> {
         // contract; `n == 0` returned above), so the narrowing is exact.
         #[allow(clippy::cast_possible_truncation)]
         let bits = ((word << bit_off) >> (64 - n)) as u32;
-        bits
+        return bits;
     }
-
 
     /// The bits from here on,
     /// 57 of them or more,
@@ -135,7 +152,7 @@ impl<'a> BitReader<'a> {
     #[inline]
     pub(crate) fn window(&self) -> u64 {
         let at = self.pos >> 3;
-        let word = if let Some(w) = self.data.get(at..).and_then(|d| d.first_chunk()) {
+        let word = if let Some(w) = self.data.get(at..).and_then(|d| return d.first_chunk()) {
             u64::from_be_bytes(*w)
         } else {
             let mut buf = [0u8; 8];
@@ -144,17 +161,20 @@ impl<'a> BitReader<'a> {
             }
             u64::from_be_bytes(buf)
         };
-        word << (self.pos & 7)
+        return word << (self.pos & 7);
     }
 
     /// Advance the bit cursor by `n` bits (after a [`peek`](Self::peek)).
-    pub fn skip(&mut self, n: u32) {
+    pub fn skip(
+        &mut self,
+        n: u32,
+    ) {
         self.pos += n as usize;
     }
 
     /// Read a single bit as a bool.
     pub fn read_bool(&mut self) -> bool {
-        self.read(1) != 0
+        return self.read(1) != 0;
     }
 }
 
@@ -176,7 +196,7 @@ pub struct BitWriter {
 impl BitWriter {
     #[must_use]
     pub fn new() -> Self {
-        Self::default()
+        return Self::default();
     }
 
     /// A writer whose byte buffer is reserved for `bytes` up front.
@@ -190,11 +210,11 @@ impl BitWriter {
     /// Every caller here knows its exact output size from the header.
     #[must_use]
     pub fn with_capacity(bytes: usize) -> Self {
-        Self {
+        return Self {
             bytes: Vec::with_capacity(bytes),
             nbits: 0,
             cur: 0,
-        }
+        };
     }
 
     /// Append the low `n` bits of `v` (`n <= 32`),
@@ -209,7 +229,11 @@ impl BitWriter {
     // The four bytes are the low 32 bits of a shift.
     #[allow(clippy::cast_possible_truncation)]
     #[inline]
-    pub fn write(&mut self, v: u32, n: u32) {
+    pub fn write(
+        &mut self,
+        v: u32,
+        n: u32,
+    ) {
         debug_assert!(n <= 32, "write takes at most 32 bits");
         self.cur = (self.cur << n) | (u64::from(v) & ((1u64 << n) - 1));
         self.nbits += n;
@@ -223,7 +247,7 @@ impl BitWriter {
     /// Bits written so far.
     #[must_use]
     pub fn bit_len(&self) -> usize {
-        self.bytes.len() * 8 + self.nbits as usize
+        return self.bytes.len() * 8 + self.nbits as usize;
     }
 
     /// Flush the pending bits,
@@ -240,7 +264,7 @@ impl BitWriter {
         if self.nbits > 0 {
             self.bytes.push((self.cur << (8 - self.nbits)) as u8);
         }
-        self.bytes
+        return self.bytes;
     }
 }
 
@@ -256,7 +280,13 @@ mod peek_tests {
     /// and the same final padding.
     #[test]
     fn write_matches_bit_loop() {
-        fn write_bitwise(bytes: &mut Vec<u8>, cur: &mut u8, nbits: &mut u8, v: u32, n: u32) {
+        fn write_bitwise(
+            bytes: &mut Vec<u8>,
+            cur: &mut u8,
+            nbits: &mut u8,
+            v: u32,
+            n: u32,
+        ) {
             for i in (0..n).rev() {
                 *cur = (*cur << 1) | ((v >> i) & 1) as u8;
                 *nbits += 1;
@@ -270,7 +300,7 @@ mod peek_tests {
         let mut st = 0xDEAD_BEEFu32;
         let mut rng = || {
             st = st.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            st
+            return st;
         };
         for _ in 0..200 {
             let mut w = BitWriter::new();
@@ -294,14 +324,18 @@ mod peek_tests {
     /// word-load `peek` is gated against (codec-optimize:
     /// the slow version stays
     /// in the tree as the correctness reference).
-    fn peek_bitwise(data: &[u8], pos: usize, n: u32) -> u32 {
+    fn peek_bitwise(
+        data: &[u8],
+        pos: usize,
+        n: u32,
+    ) -> u32 {
         let mut v = 0u32;
         for p in pos..pos + n as usize {
             let byte = data.get(p >> 3).copied().unwrap_or(0);
             let bit = (byte >> (7 - (p & 7))) & 1;
             v = (v << 1) | u32::from(bit);
         }
-        v
+        return v;
     }
 
     /// Every bit offset x every width,
@@ -315,13 +349,16 @@ mod peek_tests {
         let data: Vec<u8> = (0..64)
             .map(|_| {
                 s = s.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-                (s >> 24) as u8
+                return (s >> 24) as u8;
             })
             .collect();
         // Walk past the end so the zero-fill tail path is covered too.
         for pos in 0..(data.len() * 8 + 40) {
             for n in 0..=32u32 {
-                let r = BitReader { data: &data, pos };
+                let r = BitReader {
+                    data: &data,
+                    pos,
+                };
                 assert_eq!(
                     r.peek(n),
                     peek_bitwise(&data, pos, n),
@@ -334,7 +371,10 @@ mod peek_tests {
     /// An empty buffer must not panic and must read as all-zero.
     #[test]
     fn peek_on_empty_buffer_is_zero() {
-        let r = BitReader { data: &[], pos: 0 };
+        let r = BitReader {
+            data: &[],
+            pos: 0,
+        };
         for n in 0..=32u32 {
             assert_eq!(r.peek(n), 0);
         }

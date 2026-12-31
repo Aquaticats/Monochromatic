@@ -102,11 +102,7 @@ pub(crate) fn atanf(mut x: f32) -> f32 {
     if id < 0 {
         return x - x * (s1 + s2);
     }
-    let id = id as usize;
-    let z = i!(ATAN_HI, id) - ((x * (s1 + s2) - i!(ATAN_LO, id)) - x);
-    if sign {
-        -z
-    } else {
-        z
-    }
+    let index = id as usize;
+    let result = i!(ATAN_HI, index) - ((x * (s1 + s2) - i!(ATAN_LO, index)) - x);
+    if sign { return -result } else { return result }
 }

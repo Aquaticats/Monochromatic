@@ -154,16 +154,16 @@ pub const SFB_OFFSET_SHORT_V25_8000: [u16; 14] =
 #[must_use]
 pub fn sfb_long_offsets(sample_rate: u32) -> &'static [u16; 23] {
     match sample_rate {
-        48000 => &SFB_OFFSET_LONG_V1[1],
-        32000 => &SFB_OFFSET_LONG_V1[2],
+        48000 => return &SFB_OFFSET_LONG_V1[1],
+        32000 => return &SFB_OFFSET_LONG_V1[2],
         // MPEG-2, plus MPEG-2.5 11025/12000 which reuse the 22050/24000 grids.
         // MPEG-2.5 11025/12000 share the MPEG-2 22050 LONG grid (ISO/minimp3 sr_idx 0);
         // note 12000 does NOT follow 24000 here (it's the low-rate family, not the mid).
-        22050 | 11025 | 12000 => &SFB_OFFSET_LONG_V2[0],
-        24000 => &SFB_OFFSET_LONG_V2[1],
-        16000 => &SFB_OFFSET_LONG_V2[2],
-        8000 => &SFB_OFFSET_LONG_V25_8000, // MPEG-2.5 8000 has its own bands
-        _ => &SFB_OFFSET_LONG_V1[0],       // 44100 and fallback
+        22050 | 11025 | 12000 => return &SFB_OFFSET_LONG_V2[0],
+        24000 => return &SFB_OFFSET_LONG_V2[1],
+        16000 => return &SFB_OFFSET_LONG_V2[2],
+        8000 => return &SFB_OFFSET_LONG_V25_8000, // MPEG-2.5 8000 has its own bands
+        _ => return &SFB_OFFSET_LONG_V1[0],       // 44100 and fallback
     }
 }
 
@@ -171,15 +171,15 @@ pub fn sfb_long_offsets(sample_rate: u32) -> &'static [u16; 23] {
 #[must_use]
 pub fn sfb_short_offsets(sample_rate: u32) -> &'static [u16; 14] {
     match sample_rate {
-        48000 => &SFB_OFFSET_SHORT_V1[1],
-        32000 => &SFB_OFFSET_SHORT_V1[2],
-        22050 => &SFB_OFFSET_SHORT_V2[0],
-        24000 => &SFB_OFFSET_SHORT_V2[1],
+        48000 => return &SFB_OFFSET_SHORT_V1[1],
+        32000 => return &SFB_OFFSET_SHORT_V1[2],
+        22050 => return &SFB_OFFSET_SHORT_V2[0],
+        24000 => return &SFB_OFFSET_SHORT_V2[1],
         // MPEG-2.5 11025/12000 share the 16000 SHORT grid (ISO/minimp3 sr_idx 0) — NOT
         // the 22050/24000 short grids their LONG bands use. (LONG 11025/12000 = 22050.)
-        16000 | 11025 | 12000 => &SFB_OFFSET_SHORT_V2[2],
-        8000 => &SFB_OFFSET_SHORT_V25_8000,
-        _ => &SFB_OFFSET_SHORT_V1[0],
+        16000 | 11025 | 12000 => return &SFB_OFFSET_SHORT_V2[2],
+        8000 => return &SFB_OFFSET_SHORT_V25_8000,
+        _ => return &SFB_OFFSET_SHORT_V1[0],
     }
 }
 
@@ -244,7 +244,10 @@ pub const NR_OF_SFB_BLOCK: [[[u8; 4]; 3]; 6] = [
 /// 1=short,
 /// 2=mixed.
 #[must_use]
-pub fn lsf_scale_params(scalefac_compress: u16, blocktype: usize) -> ([u8; 4], [u8; 4]) {
+pub fn lsf_scale_params(
+    scalefac_compress: u16,
+    blocktype: usize,
+) -> ([u8; 4], [u8; 4]) {
     let sfc = u32::from(scalefac_compress);
     let (slen, blocknumber) = if sfc < 400 {
         (
@@ -259,10 +262,10 @@ pub fn lsf_scale_params(scalefac_compress: u16, blocktype: usize) -> ([u8; 4], [
         ([s / 3, s % 3, 0, 0], 2)
     };
     let nr = NR_OF_SFB_BLOCK[blocknumber][blocktype];
-    (
+    return (
         [slen[0] as u8, slen[1] as u8, slen[2] as u8, slen[3] as u8],
         nr,
-    )
+    );
 }
 
 /// LSF scalefactor bit-lengths and group counts for the INTENSITY-coded right
@@ -277,7 +280,10 @@ pub fn lsf_scale_params(scalefac_compress: u16, blocktype: usize) -> ([u8; 4], [
 /// 1=short,
 /// 2=mixed.
 #[must_use]
-pub fn lsf_scale_params_intensity(scalefac_compress: u16, blocktype: usize) -> ([u8; 4], [u8; 4]) {
+pub fn lsf_scale_params_intensity(
+    scalefac_compress: u16,
+    blocktype: usize,
+) -> ([u8; 4], [u8; 4]) {
     let isc = u32::from(scalefac_compress >> 1);
     let (slen, blocknumber) = if isc < 180 {
         ([isc / 36, (isc % 36) / 6, (isc % 36) % 6, 0], 3)
@@ -288,10 +294,10 @@ pub fn lsf_scale_params_intensity(scalefac_compress: u16, blocktype: usize) -> (
         let s = isc - 244;
         ([s / 3, s % 3, 0, 0], 5)
     };
-    (
+    return (
         [slen[0] as u8, slen[1] as u8, slen[2] as u8, slen[3] as u8],
         NR_OF_SFB_BLOCK[blocknumber][blocktype],
-    )
+    );
 }
 
 #[cfg(test)]
@@ -308,7 +314,7 @@ mod tests {
                 "long bands must cover all 576 lines"
             );
             assert!(
-                row.windows(2).all(|w| w[0] < w[1]),
+                row.windows(2).all(|w| return w[0] < w[1]),
                 "long sfb strictly increasing"
             );
         }
@@ -316,7 +322,7 @@ mod tests {
             assert_eq!(row[0], 0);
             assert_eq!(*row.last().unwrap(), 192, "short window spans 576/3 lines");
             assert!(
-                row.windows(2).all(|w| w[0] < w[1]),
+                row.windows(2).all(|w| return w[0] < w[1]),
                 "short sfb strictly increasing"
             );
         }

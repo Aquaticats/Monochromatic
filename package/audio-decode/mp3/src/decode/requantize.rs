@@ -13,9 +13,19 @@
 //! coded `window·width + freq` maps to interleaved `window +
 //! freq·3`.
 
-use crate::frame::{BlockType, GranuleSideInfo, GRANULE_LINES};
-use crate::header::{FrameHeader, MpegVersion};
-use crate::powers::{self, LOW};
+use crate::frame::{
+    BlockType,
+    GRANULE_LINES,
+    GranuleSideInfo,
+};
+use crate::header::{
+    FrameHeader,
+    MpegVersion,
+};
+use crate::powers::{
+    self,
+    LOW,
+};
 use crate::tables;
 
 use super::scalefactors::ScaleFactors;
@@ -58,13 +68,17 @@ static POW2_QUARTER: [f64; (Q_MAX - Q_MIN) as usize + 1] = {
 /// `scalefac_scale`.
 /// Returns exactly what `2f64.dpowf(exp)` returns.
 #[inline]
-pub(crate) fn band_scale(gain: i32, scalefac_scale: bool, sf: i32) -> f64 {
+pub(crate) fn band_scale(
+    gain: i32,
+    scalefac_scale: bool,
+    sf: i32,
+) -> f64 {
     let q = gain - if scalefac_scale { 4 * sf } else { 2 * sf };
     match POW2_QUARTER.get((q - Q_MIN) as usize) {
-        Some(&s) => s,
+        Some(&s) => return s,
         // Unreachable for side information the parser can produce; evaluated
         // directly so an out-of-range exponent still gets the reference value.
-        None => 2f64.dpowf(0.25 * f64::from(q)),
+        None => return 2f64.dpowf(0.25 * f64::from(q)),
     }
 }
 
@@ -77,8 +91,12 @@ pub(crate) fn band_scale(gain: i32, scalefac_scale: bool, sf: i32) -> f64 {
 /// (which kept the per-line loop from vectorizing).
 /// `pow` is the hoisted table.
 #[inline]
-pub(crate) fn dequant(c: i32, low: &[f64; LOW], scale: f64) -> f32 {
-    (f64::from(c.signum()) * powers::power(low, c.unsigned_abs()) * scale) as f32
+pub(crate) fn dequant(
+    c: i32,
+    low: &[f64; LOW],
+    scale: f64,
+) -> f32 {
+    return (f64::from(c.signum()) * powers::power(low, c.unsigned_abs()) * scale) as f32;
 }
 
 /// Consecutive coded values of a short block that share a scale:
@@ -138,12 +156,12 @@ pub(crate) fn short_runs(
         let off = tables::sfb_long_offsets(header.sample_rate);
         for sfb in 0..long_end {
             let pre = i32::from(if gi.preflag { tables::PRETAB[sfb] } else { 0 });
-            let sf = i32::from(sf.long[sfb]) + pre;
+            let long_scale = i32::from(sf.long[sfb]) + pre;
             put(Run {
                 end: usize::from(off[sfb + 1]),
                 step: 1,
                 less: 0,
-                scale: band_scale(gain, gi.scalefac_scale, sf),
+                scale: band_scale(gain, gi.scalefac_scale, long_scale),
                 top: 0,
             });
         }
@@ -151,25 +169,25 @@ pub(crate) fn short_runs(
     } else {
         0
     };
-    let gains = gi.subblock_gain.map(|g| gain - 8 * i32::from(g));
+    let gains = gi.subblock_gain.map(|g| return gain - 8 * i32::from(g));
     let off = tables::sfb_short_offsets(header.sample_rate);
     for sfb in first_short..13 {
         let (start, end) = (usize::from(off[sfb]), usize::from(off[sfb + 1]));
         let width = end - start;
         for window in 0..3 {
             let from = 3 * start + window * width;
-            let sf = i32::from(sf.short[window][sfb]);
+            let short_scale = i32::from(sf.short[window][sfb]);
             put(Run {
                 end: from + width,
                 step: 3,
                 // from * 3 - less == start * 3 + window
                 less: 3 * from - 3 * start - window,
-                scale: band_scale(gains[window], gi.scalefac_scale, sf),
+                scale: band_scale(gains[window], gi.scalefac_scale, short_scale),
                 top: 3 * end,
             });
         }
     }
-    (runs, n)
+    return (runs, n);
 }
 
 /// Dequantize `coeffs` into `out` (576 lines),
@@ -190,7 +208,9 @@ pub fn apply(
     // array, so everything above the rzero boundary is zero and can be skipped.
     // Cheap to assert, and a silent corruption if it ever stops holding.
     debug_assert!(
-        coeffs[nz.min(GRANULE_LINES)..].iter().all(|&c| c == 0),
+        coeffs[nz.min(GRANULE_LINES)..]
+            .iter()
+            .all(|&c| return c == 0),
         "rzero invariant broken: non-zero coefficient at or above nz={nz}"
     );
     apply_coded(header, gi, sf, coeffs, nz, out);
@@ -296,7 +316,7 @@ pub(crate) fn apply_coded(
             }
         }
     }
-    top.min(GRANULE_LINES)
+    return top.min(GRANULE_LINES);
 }
 
 #[cfg(test)]
@@ -306,7 +326,7 @@ mod tests {
     use crate::header::MpegVersion;
 
     fn hdr() -> FrameHeader {
-        FrameHeader {
+        return FrameHeader {
             version: MpegVersion::V1,
             crc_protected: false,
             bitrate_kbps: 128,
@@ -316,7 +336,7 @@ mod tests {
             copyright: false,
             original: true,
             emphasis: 0,
-        }
+        };
     }
 
     #[test]

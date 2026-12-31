@@ -97,8 +97,8 @@ pub(crate) fn expf(mut x: f32) -> f32 {
     let c = x - xx * (P1 + xx * P2);
     let y = 1. + (x * c / (2. - c) - lo + hi);
     if k == 0 {
-        y
+        return y;
     } else {
-        scalbnf(y, k)
+        return scalbnf(y, k);
     }
 }

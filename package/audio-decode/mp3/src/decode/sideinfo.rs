@@ -31,11 +31,20 @@
     clippy::cast_possible_wrap
 )]
 
-use crate::{Error, Result};
+use crate::{
+    Error,
+    Result,
+};
 
 use crate::bitio::BitReader;
-use crate::frame::{BlockType, SideInfo};
-use crate::header::{FrameHeader, MpegVersion};
+use crate::frame::{
+    BlockType,
+    SideInfo,
+};
+use crate::header::{
+    FrameHeader,
+    MpegVersion,
+};
 
 /// Parse the side-information block into a [`SideInfo`].
 ///
@@ -46,7 +55,10 @@ use crate::header::{FrameHeader, MpegVersion};
 /// `big_values` pairs (576 lines is all a granule has) -- the two fields
 /// minimp3 (`L3_read_side_info`) and FFmpeg (`mp_decode_layer3`) refuse a
 /// frame for.
-pub fn parse(header: &FrameHeader, bytes: &[u8]) -> Result<SideInfo> {
+pub fn parse(
+    header: &FrameHeader,
+    bytes: &[u8],
+) -> Result<SideInfo> {
     let mut r = BitReader::new(bytes);
     let mut si = SideInfo::default();
     let nch = header.channel_mode.channels();
@@ -55,9 +67,9 @@ pub fn parse(header: &FrameHeader, bytes: &[u8]) -> Result<SideInfo> {
     if mpeg1 {
         si.main_data_begin = r.read_u16(9);
         r.read(if nch == 1 { 5 } else { 3 }); // private bits
-        for ch in 0..nch {
-            for band in 0..4 {
-                si.scfsi[ch][band] = r.read_bool();
+        for channel in si.scfsi.iter_mut().take(nch) {
+            for band in channel.iter_mut() {
+                *band = r.read_bool();
             }
         }
     } else {
@@ -65,9 +77,9 @@ pub fn parse(header: &FrameHeader, bytes: &[u8]) -> Result<SideInfo> {
         r.read(if nch == 1 { 1 } else { 2 }); // private bits
     }
 
-    for gr in 0..header.version.granules() {
-        for ch in 0..nch {
-            let g = &mut si.granules[gr][ch];
+    for granule in si.granules.iter_mut().take(header.version.granules()) {
+        for (ch, channel) in granule.iter_mut().take(nch).enumerate() {
+            let g = channel;
             g.part2_3_length = r.read_u16(12);
             g.big_values = r.read_u16(9);
             if g.big_values > 288 {
@@ -85,7 +97,7 @@ pub fn parse(header: &FrameHeader, bytes: &[u8]) -> Result<SideInfo> {
                     _ => {
                         return Err(Error::invalid(
                             "mp3 side-info: long block_type with window switching",
-                        ))
+                        ));
                     }
                 };
                 g.mixed_block = r.read_bool();
@@ -133,5 +145,5 @@ pub fn parse(header: &FrameHeader, bytes: &[u8]) -> Result<SideInfo> {
         header.side_info_len() * 8,
         "mp3 side-info bit accounting"
     );
-    Ok(si)
+    return Ok(si);
 }

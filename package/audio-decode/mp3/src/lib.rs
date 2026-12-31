@@ -15,12 +15,15 @@ mod dmath;
 pub mod error;
 pub mod frame;
 pub mod header;
-pub mod layer12;
 mod lanes;
+pub mod layer12;
 mod powers;
 pub mod tables;
 pub use decode::Mp3Decode;
-pub use error::{Error, Result};
+pub use error::{
+    Error,
+    Result,
+};
 
 /// The largest sample magnitude a decoded frame may hold:
 /// 8x (+18 dB over) full
@@ -52,16 +55,18 @@ pub const MAX_OUTPUT_AMPLITUDE: f32 = 8.0;
 
 /// Whether `a` and `b` hold the same bits.
 /// Different ones mostly show at once.
-pub(crate) fn alike(a: &[f32], b: &[f32]) -> bool {
-    let (mut a, mut b) = (a.chunks_exact(16), b.chunks_exact(16));
-    let same = |a: &[f32], b: &[f32]| {
-        let pairs = a.iter().zip(b);
-        pairs.fold(0, |d, (a, b)| d | (a.to_bits() ^ b.to_bits())) == 0
-    };
-    a.len() == b.len()
-        && a.by_ref().zip(b.by_ref()).all(|(a, b)| same(a, b))
-        && a.remainder().len() == b.remainder().len()
-        && same(a.remainder(), b.remainder())
+pub(crate) fn alike(
+    a: &[f32],
+    b: &[f32],
+) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut difference = 0u32;
+    for (left, right) in a.iter().zip(b) {
+        difference |= left.to_bits() ^ right.to_bits();
+    }
+    return difference == 0;
 }
 
 /// Whether every sample of a decoded frame is finite and within
@@ -77,7 +82,7 @@ pub(crate) fn within_output_bound(pcm: &[f32]) -> bool {
         // SAFETY: on x86_64 `use_simd()` is true only when AVX was detected.
         return unsafe { within_output_bound_avx(pcm) };
     }
-    all_within_output_bound(pcm)
+    return all_within_output_bound(pcm);
 }
 
 /// [`all_within_output_bound`] compiled for AVX:
@@ -89,7 +94,7 @@ pub(crate) fn within_output_bound(pcm: &[f32]) -> bool {
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "avx")]
 unsafe fn within_output_bound_avx(pcm: &[f32]) -> bool {
-    all_within_output_bound(pcm)
+    return all_within_output_bound(pcm);
 }
 
 #[inline]
@@ -98,5 +103,5 @@ fn all_within_output_bound(pcm: &[f32]) -> bool {
     for s in pcm {
         ok &= s.abs() <= MAX_OUTPUT_AMPLITUDE;
     }
-    ok
+    return ok;
 }

@@ -25,5 +25,5 @@ pub(crate) fn k_sinf(x: f64) -> f32 {
     let w = z * z;
     let r = S3 + z * S4;
     let s = z * x;
-    ((x + s * (S1 + z * S2)) + s * w * r) as f32
+    return ((x + s * (S1 + z * S2)) + s * w * r) as f32;
 }

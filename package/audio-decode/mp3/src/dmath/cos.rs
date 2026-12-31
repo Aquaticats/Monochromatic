@@ -9,7 +9,11 @@
 // is preserved.
 // ====================================================
 
-use super::{k_cos, k_sin, rem_pio2};
+use super::{
+    k_cos,
+    k_sin,
+    rem_pio2,
+};
 
 // cos(x)
 // Return cosine function of x.
@@ -68,9 +72,9 @@ pub(crate) fn cos(x: f64) -> f64 {
     /* argument reduction needed */
     let (n, y0, y1) = rem_pio2(x);
     match n & 3 {
-        0 => k_cos(y0, y1),
-        1 => -k_sin(y0, y1, 1),
-        2 => -k_cos(y0, y1),
-        _ => k_sin(y0, y1, 1),
+        0 => return k_cos(y0, y1),
+        1 => return -k_sin(y0, y1, 1),
+        2 => return -k_cos(y0, y1),
+        _ => return k_sin(y0, y1, 1),
     }
 }

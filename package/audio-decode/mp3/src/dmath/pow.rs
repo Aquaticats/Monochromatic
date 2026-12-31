@@ -57,7 +57,14 @@
 // compiler will convert from decimal to binary accurately enough
 // to produce the hexadecimal values shown.
 //
-use super::{fabs, get_high_word, scalbn, sqrt, with_set_high_word, with_set_low_word};
+use super::{
+    fabs,
+    get_high_word,
+    scalbn,
+    sqrt,
+    with_set_high_word,
+    with_set_low_word,
+};
 
 const BP: [f64; 2] = [1.0, 1.5];
 const DP_H: [f64; 2] = [0.0, 5.84962487220764160156e-01]; /* 0x3fe2b803_40000000 */
@@ -90,7 +97,10 @@ const IVLN2_H: f64 = 1.44269502162933349609e+00; /* 0x3ff71547_60000000 =24b 1/l
 const IVLN2_L: f64 = 1.92596299112661746887e-08; /* 0x3e54ae0b_f85ddf44 =1/ln2 tail*/
 
 /// Returns `x` to the power of `y` (f64).
-pub(crate) fn pow(x: f64, y: f64) -> f64 {
+pub(crate) fn pow(
+    x: f64,
+    y: f64,
+) -> f64 {
     let t1: f64;
     let t2: f64;
 
@@ -159,18 +169,10 @@ pub(crate) fn pow(x: f64, y: f64) -> f64 {
                 1.0
             } else if ix >= 0x3ff00000 {
                 /* (|x|>1)**+-inf = inf,0 */
-                if hy >= 0 {
-                    y
-                } else {
-                    0.0
-                }
+                if hy >= 0 { y } else { 0.0 }
             } else {
                 /* (|x|<1)**+-inf = 0,inf */
-                if hy >= 0 {
-                    0.0
-                } else {
-                    -y
-                }
+                if hy >= 0 { 0.0 } else { -y }
             };
         }
 
@@ -283,57 +285,57 @@ pub(crate) fn pow(x: f64, y: f64) -> f64 {
         j = ix & 0x000fffff;
 
         /* determine interval */
-        let k: i32;
+        let table_index: i32;
         ix = j | 0x3ff00000; /* normalize ix */
         if j <= 0x3988E {
             /* |x|<sqrt(3/2) */
-            k = 0;
+            table_index = 0;
         } else if j < 0xBB67A {
             /* |x|<sqrt(3)   */
-            k = 1;
+            table_index = 1;
         } else {
-            k = 0;
+            table_index = 0;
             n += 1;
             ix -= 0x00100000;
         }
         ax = with_set_high_word(ax, ix as u32);
 
         /* compute ss = s_h+s_l = (x-1)/(x+1) or (x-1.5)/(x+1.5) */
-        let u: f64 = ax - i!(BP, k as usize); /* bp[0]=1.0, bp[1]=1.5 */
-        let v: f64 = 1.0 / (ax + i!(BP, k as usize));
+        let u: f64 = ax - i!(BP, table_index as usize); /* bp[0]=1.0, bp[1]=1.5 */
+        let v: f64 = 1.0 / (ax + i!(BP, table_index as usize));
         let ss: f64 = u * v;
         let s_h = with_set_low_word(ss, 0);
 
         /* t_h=ax+bp[k] High */
         let t_h: f64 = with_set_high_word(
             0.0,
-            ((ix as u32 >> 1) | 0x20000000) + 0x00080000 + ((k as u32) << 18),
+            ((ix as u32 >> 1) | 0x20000000) + 0x00080000 + ((table_index as u32) << 18),
         );
-        let t_l: f64 = ax - (t_h - i!(BP, k as usize));
+        let t_l: f64 = ax - (t_h - i!(BP, table_index as usize));
         let s_l: f64 = v * ((u - s_h * t_h) - s_h * t_l);
 
         /* compute log(ax) */
         let s2: f64 = ss * ss;
         let mut r: f64 = s2 * s2 * (L1 + s2 * (L2 + s2 * (L3 + s2 * (L4 + s2 * (L5 + s2 * L6)))));
         r += s_l * (s_h + ss);
-        let s2: f64 = s_h * s_h;
-        let t_h: f64 = with_set_low_word(3.0 + s2 + r, 0);
-        let t_l: f64 = r - ((t_h - 3.0) - s2);
+        let high_sq: f64 = s_h * s_h;
+        let rounded_hi: f64 = with_set_low_word(3.0 + high_sq + r, 0);
+        let rounded_lo: f64 = r - ((rounded_hi - 3.0) - high_sq);
 
         /* u+v = ss*(1+...) */
-        let u: f64 = s_h * t_h;
-        let v: f64 = s_l * t_h + t_l * ss;
+        let scaled_hi: f64 = s_h * rounded_hi;
+        let scaled_lo: f64 = s_l * rounded_hi + rounded_lo * ss;
 
         /* 2/(3log2)*(ss+...) */
-        let p_h: f64 = with_set_low_word(u + v, 0);
-        let p_l = v - (p_h - u);
+        let p_h: f64 = with_set_low_word(scaled_hi + scaled_lo, 0);
+        let p_l = scaled_lo - (p_h - scaled_hi);
         let z_h: f64 = CP_H * p_h; /* cp_h+cp_l = 2/(3*log2) */
-        let z_l: f64 = CP_L * p_h + p_l * CP + i!(DP_L, k as usize);
+        let z_l: f64 = CP_L * p_h + p_l * CP + i!(DP_L, table_index as usize);
 
         /* log2(ax) = (ss+..)*2/(3*log2) = n + dp_h + z_h + z_l */
         let t: f64 = n as f64;
-        t1 = with_set_low_word(((z_h + z_l) + i!(DP_H, k as usize)) + t, 0);
-        t2 = z_l - (((t1 - t) - i!(DP_H, k as usize)) - z_h);
+        t1 = with_set_low_word(((z_h + z_l) + i!(DP_H, table_index as usize)) + t, 0);
+        t2 = z_l - (((t1 - t) - i!(DP_H, table_index as usize)) - z_h);
     }
 
     /* split up y into y1+y2 and compute (y1+y2)*(t1+t2) */
@@ -341,13 +343,13 @@ pub(crate) fn pow(x: f64, y: f64) -> f64 {
     let p_l: f64 = (y - y1) * t1 + y * t2;
     let mut p_h: f64 = y1 * t1;
     let z: f64 = p_l + p_h;
-    let mut j: i32 = (z.to_bits() >> 32) as i32;
-    let i: i32 = z.to_bits() as i32;
+    let mut high: i32 = (z.to_bits() >> 32) as i32;
+    let low_bits: i32 = z.to_bits() as i32;
     // let (j, i): (i32, i32) = ((z.to_bits() >> 32) as i32, z.to_bits() as i32);
 
-    if j >= 0x40900000 {
+    if high >= 0x40900000 {
         /* z >= 1024 */
-        if (j - 0x40900000) | i != 0 {
+        if (high - 0x40900000) | low_bits != 0 {
             /* if z > 1024 */
             return s * HUGE * HUGE; /* overflow */
         }
@@ -355,11 +357,11 @@ pub(crate) fn pow(x: f64, y: f64) -> f64 {
         if p_l + OVT > z - p_h {
             return s * HUGE * HUGE; /* overflow */
         }
-    } else if (j & 0x7fffffff) >= 0x4090cc00 {
+    } else if (high & 0x7fffffff) >= 0x4090cc00 {
         /* z <= -1075 */
         // FIXME: instead of abs(j) use unsigned j
 
-        if (((j as u32) - 0xc090cc00) | (i as u32)) != 0 {
+        if (((high as u32) - 0xc090cc00) | (low_bits as u32)) != 0 {
             /* z < -1075 */
             return s * TINY * TINY; /* underflow */
         }
@@ -370,40 +372,41 @@ pub(crate) fn pow(x: f64, y: f64) -> f64 {
     }
 
     /* compute 2**(p_h+p_l) */
-    let i: i32 = j & 0x7fffffff_i32;
-    k = (i >> 20) - 0x3ff;
+    let magnitude: i32 = high & 0x7fffffff_i32;
+    k = (magnitude >> 20) - 0x3ff;
     let mut n: i32 = 0;
 
-    if i > 0x3fe00000 {
+    if magnitude > 0x3fe00000 {
         /* if |z| > 0.5, set n = [z+0.5] */
-        n = j + (0x00100000 >> (k + 1));
+        n = high + (0x00100000 >> (k + 1));
         k = ((n & 0x7fffffff) >> 20) - 0x3ff; /* new k for n */
         let t: f64 = with_set_high_word(0.0, (n & !(0x000fffff >> k)) as u32);
         n = ((n & 0x000fffff) | 0x00100000) >> (20 - k);
-        if j < 0 {
+        if high < 0 {
             n = -n;
         }
         p_h -= t;
     }
 
-    let t: f64 = with_set_low_word(p_l + p_h, 0);
-    let u: f64 = t * LG2_H;
-    let v: f64 = (p_l - (t - p_h)) * LG2 + t * LG2_L;
-    let mut z: f64 = u + v;
-    let w: f64 = v - (z - u);
-    let t: f64 = z * z;
-    let t1: f64 = z - t * (P1 + t * (P2 + t * (P3 + t * (P4 + t * P5))));
-    let r: f64 = (z * t1) / (t1 - 2.0) - (w + z * w);
-    z = 1.0 - (r - z);
-    j = get_high_word(z) as i32;
-    j += n << 20;
+    let t_hi: f64 = with_set_low_word(p_l + p_h, 0);
+    let u: f64 = t_hi * LG2_H;
+    let v: f64 = (p_l - (t_hi - p_h)) * LG2 + t_hi * LG2_L;
+    let mut power: f64 = u + v;
+    let w: f64 = v - (power - u);
+    let squared: f64 = power * power;
+    let poly: f64 =
+        power - squared * (P1 + squared * (P2 + squared * (P3 + squared * (P4 + squared * P5))));
+    let r: f64 = (power * poly) / (poly - 2.0) - (w + power * w);
+    power = 1.0 - (r - power);
+    high = get_high_word(power) as i32;
+    high += n << 20;
 
-    if (j >> 20) <= 0 {
+    if (high >> 20) <= 0 {
         /* subnormal output */
-        z = scalbn(z, n);
+        power = scalbn(power, n);
     } else {
-        z = with_set_high_word(z, j as u32);
+        power = with_set_high_word(power, high as u32);
     }
 
-    s * z
+    return s * power;
 }

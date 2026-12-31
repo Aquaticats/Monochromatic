@@ -18,7 +18,13 @@ use std::f64::consts::PI;
 use std::sync::OnceLock;
 
 use crate::dmath::Det;
-use crate::frame::{BlockType, GranuleSideInfo, GRANULE_LINES, SUBBANDS, SUBBAND_LINES};
+use crate::frame::{
+    BlockType,
+    GRANULE_LINES,
+    GranuleSideInfo,
+    SUBBAND_LINES,
+    SUBBANDS,
+};
 
 struct Kernels {
     cos36: [[f32; 18]; 36],
@@ -50,7 +56,7 @@ struct Kernels {
 
 fn kernels() -> &'static Kernels {
     static T: OnceLock<Kernels> = OnceLock::new();
-    T.get_or_init(|| {
+    return T.get_or_init(|| {
         let mut cos36 = [[0f32; 18]; 36];
         for (n, row) in cos36.iter_mut().enumerate() {
             for (k, c) in row.iter_mut().enumerate() {
@@ -63,53 +69,55 @@ fn kernels() -> &'static Kernels {
                 *c = (PI / 24.0 * (2 * n + 1 + 6) as f64 * (2 * k + 1) as f64).dcos() as f32;
             }
         }
-        let sin = |x: f64| x.dsin() as f32;
+        let sin = |x: f64| return x.dsin() as f32;
         let mut win = [[0f32; 36]; 4];
-        for n in 0..36 {
-            win[0][n] = sin(PI / 36.0 * (n as f64 + 0.5)); // Long
+        for (n, slot) in win[0].iter_mut().enumerate() {
+            *slot = sin(PI / 36.0 * (n as f64 + 0.5)); // Long
         }
-        for n in 0..18 {
-            win[1][n] = sin(PI / 36.0 * (n as f64 + 0.5)); // Start
+        for (n, slot) in win[1].iter_mut().enumerate().take(18) {
+            *slot = sin(PI / 36.0 * (n as f64 + 0.5)); // Start
         }
-        for n in 18..24 {
-            win[1][n] = 1.0;
+        for slot in win[1].iter_mut().take(24).skip(18) {
+            *slot = 1.0;
         }
-        for n in 24..30 {
-            win[1][n] = sin(PI / 12.0 * ((n - 18) as f64 + 0.5));
+        for (n, slot) in win[1].iter_mut().enumerate().take(30).skip(24) {
+            *slot = sin(PI / 12.0 * ((n - 18) as f64 + 0.5));
         }
-        for n in 6..12 {
-            win[3][n] = sin(PI / 12.0 * ((n - 6) as f64 + 0.5)); // Stop
+        for (n, slot) in win[3].iter_mut().enumerate().take(12).skip(6) {
+            *slot = sin(PI / 12.0 * ((n - 6) as f64 + 0.5)); // Stop
         }
-        for n in 12..18 {
-            win[3][n] = 1.0;
+        for slot in win[3].iter_mut().take(18).skip(12) {
+            *slot = 1.0;
         }
-        for n in 18..36 {
-            win[3][n] = sin(PI / 36.0 * (n as f64 + 0.5));
+        for (n, slot) in win[3].iter_mut().enumerate().skip(18) {
+            *slot = sin(PI / 36.0 * (n as f64 + 0.5));
         }
         let mut win_short = [0f32; 12];
         for (n, w) in win_short.iter_mut().enumerate() {
             *w = sin(PI / 12.0 * (n as f64 + 0.5));
         }
-    #[cfg(target_arch = "x86_64")]
-        let cos12_t = std::array::from_fn(|k| [0, 1, 2, 2, 6, 7, 8, 8].map(|n: usize| cos12[n][k]));
-    #[cfg(target_arch = "x86_64")]
+        #[cfg(target_arch = "x86_64")]
+        let cos12_t = std::array::from_fn(|k| {
+            return [0, 1, 2, 2, 6, 7, 8, 8].map(|n: usize| return cos12[n][k]);
+        });
+        #[cfg(target_arch = "x86_64")]
         let w = &win_short;
-    #[cfg(target_arch = "x86_64")]
+        #[cfg(target_arch = "x86_64")]
         let win_short_t = [
             [w[0], w[1], w[2], -w[3], -w[4], -w[5], 0.0, 0.0],
             [w[6], w[7], w[8], w[9], w[10], w[11], 0.0, 0.0],
         ];
-        Kernels {
+        return Kernels {
             cos36,
             cos12,
             win,
             win_short,
-    #[cfg(target_arch = "x86_64")]
+            #[cfg(target_arch = "x86_64")]
             cos12_t,
-    #[cfg(target_arch = "x86_64")]
+            #[cfg(target_arch = "x86_64")]
             win_short_t,
-        }
-    })
+        };
+    });
 }
 
 /// The 18 of the 36 long-block outputs that are actually computed;
@@ -133,7 +141,7 @@ const IMDCT_N: [usize; 18] = [
 /// The padding lanes compute garbage that is never read.
 fn cos36_t() -> &'static [[f32; 24]; 18] {
     static T: OnceLock<[[f32; 24]; 18]> = OnceLock::new();
-    T.get_or_init(|| {
+    return T.get_or_init(|| {
         let c = &kernels().cos36;
         let mut t = [[0f32; 24]; 18];
         for (j, &n) in IMDCT_N.iter().enumerate() {
@@ -141,8 +149,8 @@ fn cos36_t() -> &'static [[f32; 24]; 18] {
                 t[k][j] = c[n][k];
             }
         }
-        t
-    })
+        return t;
+    });
 }
 
 /// **D6** — AVX twin of the 18 long-block dot products,
@@ -161,11 +169,14 @@ fn cos36_t() -> &'static [[f32; 24]; 18] {
 /// Caller must have verified AVX is available.
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "avx")]
-unsafe fn imdct36_avx(lines: &[f32], out: &mut [f32; 24]) {
+unsafe fn imdct36_avx(
+    lines: &[f32],
+    out: &mut [f32; 24],
+) {
     use std::arch::x86_64::*;
     // Same fix as the scalar twin: an unsized slice cannot carry its length, so
     // each of the eighteen broadcasts paid a bounds check.
-    let Some(lines) = lines.first_chunk::<18>() else {
+    let Some(lines_rows) = lines.first_chunk::<18>() else {
         return;
     };
     let ct = cos36_t();
@@ -175,7 +186,7 @@ unsafe fn imdct36_avx(lines: &[f32], out: &mut [f32; 24]) {
     for (k, row) in ct.iter().enumerate() {
         // SAFETY: `row` is `[f32; 24]` (`cos36_t`); `v * 8 + 8 <= 24` for `v < 3`. AVX per this fn's contract.
         unsafe {
-            let x = _mm256_set1_ps(lines[k]);
+            let x = _mm256_set1_ps(lines_rows[k]);
             for (v, accv) in acc.iter_mut().enumerate() {
                 let c = _mm256_loadu_ps(row.as_ptr().add(v * 8));
                 *accv = _mm256_add_ps(*accv, _mm256_mul_ps(c, x));
@@ -204,7 +215,10 @@ unsafe fn imdct36_avx(lines: &[f32], out: &mut [f32; 24]) {
 /// the only obligation is the caller's slice length,
 /// checked here by `first_chunk`.
 #[cfg(target_arch = "aarch64")]
-unsafe fn imdct36_neon(lines: &[f32], out: &mut [f32; 24]) {
+unsafe fn imdct36_neon(
+    lines: &[f32],
+    out: &mut [f32; 24],
+) {
     use std::arch::aarch64::*;
     let Some(lines) = lines.first_chunk::<18>() else {
         return;
@@ -239,7 +253,10 @@ unsafe fn imdct36_neon(lines: &[f32], out: &mut [f32; 24]) {
 /// the slice length is checked by
 /// `first_chunk`.
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
-unsafe fn imdct36_wasm(lines: &[f32], out: &mut [f32; 24]) {
+unsafe fn imdct36_wasm(
+    lines: &[f32],
+    out: &mut [f32; 24],
+) {
     use std::arch::wasm32::*;
     let Some(lines) = lines.first_chunk::<18>() else {
         return;
@@ -285,7 +302,10 @@ unsafe fn imdct36_wasm(lines: &[f32], out: &mut [f32; 24]) {
 /// which implies it):
 /// on x86_64 this executes AVX instructions.
 #[inline]
-unsafe fn imdct36_simd(lines: &[f32], out: &mut [f32; 24]) {
+unsafe fn imdct36_simd(
+    lines: &[f32],
+    out: &mut [f32; 24],
+) {
     #[cfg(target_arch = "x86_64")]
     // SAFETY: forwards this fn's contract (the caller checked `simd_available()`).
     unsafe {
@@ -311,11 +331,14 @@ unsafe fn imdct36_simd(lines: &[f32], out: &mut [f32; 24]) {
 
 /// The scalar twin — oracle and non-SIMD fallback.
 #[inline]
-fn imdct36_scalar(lines: &[f32], out: &mut [f32; 24]) {
+fn imdct36_scalar(
+    lines: &[f32],
+    out: &mut [f32; 24],
+) {
     // Convert to a fixed-size reference ONCE. As a `&[f32]` the compiler cannot
     // know the length, so each of the eighteen reads in the inner loop carried its
     // own bounds check; every caller passes exactly eighteen lines.
-    let Some(lines) = lines.first_chunk::<18>() else {
+    let Some(lines_rows) = lines.first_chunk::<18>() else {
         return;
     };
     // `k` outer over the transposed kernel: each output still sums its 18 terms
@@ -325,7 +348,7 @@ fn imdct36_scalar(lines: &[f32], out: &mut [f32; 24]) {
     let ct = cos36_t();
     out.fill(0.0);
     for (k, row) in ct.iter().enumerate() {
-        let x = lines[k];
+        let x = lines_rows[k];
         for (o, &c) in out.iter_mut().zip(row) {
             *o += x * c;
         }
@@ -350,7 +373,7 @@ const IMDCT_N_AVX: [usize; 18] = [
 /// padded to 24.
 fn cos36_t_avx() -> &'static [[f32; 24]; 18] {
     static T: OnceLock<[[f32; 24]; 18]> = OnceLock::new();
-    T.get_or_init(|| {
+    return T.get_or_init(|| {
         let c = &kernels().cos36;
         let mut t = [[0f32; 24]; 18];
         for (j, &n) in IMDCT_N_AVX.iter().enumerate() {
@@ -358,8 +381,8 @@ fn cos36_t_avx() -> &'static [[f32; 24]; 18] {
                 t[k][j] = c[n][k];
             }
         }
-        t
-    })
+        return t;
+    });
 }
 
 /// **D15** — one long subband,
@@ -423,7 +446,7 @@ unsafe fn long_subband_avx(
         let sign = _mm256_set1_ps(-0.0);
         let rev = |x: __m256| {
             let r = _mm256_permute_ps(x, 0x1B);
-            _mm256_permute2f128_ps(r, r, 0x01)
+            return _mm256_permute2f128_ps(r, r, 0x01);
         };
         let w = win.as_ptr();
         let mut cc = [0f32; 8];
@@ -495,8 +518,11 @@ unsafe fn short_subband_avx(
     // `out` are 18, and are read and written 8 at 0 and 6, then 4 at 12 and 2 at 16.
     unsafe {
         let zero = _mm256_setzero_ps();
-        let [w0, w1] = &t.win_short_t;
-        let (w0, w1) = (_mm256_loadu_ps(w0.as_ptr()), _mm256_loadu_ps(w1.as_ptr()));
+        let [w0_row, w1_row] = &t.win_short_t;
+        let (w0, w1) = (
+            _mm256_loadu_ps(w0_row.as_ptr()),
+            _mm256_loadu_ps(w1_row.as_ptr()),
+        );
         let mirror = _mm256_setr_epi32(0, 1, 2, 2, 1, 0, 0, 0);
         // The two halves of each window's twelve samples, six lanes each.
         let mut halves = [[zero; 2]; 3];
@@ -732,7 +758,7 @@ fn silent(l: &[f32; SUBBAND_LINES]) -> bool {
         !v128_any_true(any) && l[16] == 0.0 && l[17] == 0.0
     }
     #[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
-    l.iter().all(|&x| x == 0.0)
+    return l.iter().all(|&x| return x == 0.0);
 }
 
 /// Raw SIMD availability,
@@ -741,7 +767,7 @@ fn silent(l: &[f32; SUBBAND_LINES]) -> bool {
 /// The shipping path asks [`super::isa::use_simd`].
 #[cfg(test)]
 fn have_simd() -> bool {
-    super::isa::simd_available()
+    return super::isa::simd_available();
 }
 
 /// Run the hybrid IMDCT for one channel's granule.
@@ -762,7 +788,7 @@ pub fn hybrid(
         &mut out,
         &mut Above::default(),
     );
-    out
+    return out;
 }
 
 /// What one channel's last granule left in the subbands above its spectrum,
@@ -886,25 +912,25 @@ fn quiet(
     let short = gi.window_switching && gi.block_type == BlockType::Short;
     let first_short = if gi.mixed_block { 2 } else { 0 };
     let written = above.tail.max(SUBBANDS - above.still);
-    let tails = overlap.chunks_exact_mut(SUBBAND_LINES);
-    let outs = out.chunks_exact_mut(SUBBAND_LINES);
-    for (sb, (tail, o)) in tails.zip(outs).enumerate().take(written).skip(live) {
+    let (tail_blocks, _) = overlap.as_chunks_mut::<SUBBAND_LINES>();
+    let (out_blocks, _) = out.as_chunks_mut::<SUBBAND_LINES>();
+    for (sb, (tail_block, out_block)) in tail_blocks
+        .iter_mut()
+        .zip(out_blocks)
+        .enumerate()
+        .take(written)
+        .skip(live)
+    {
         let flip = &FLIP[sb & 1];
         let zero = if short && sb >= first_short {
             &[0.0; SUBBAND_LINES]
         } else {
             &LONG
         };
-        let (Some(tail), Some(o)) = (
-            tail.first_chunk_mut::<SUBBAND_LINES>(),
-            o.first_chunk_mut::<SUBBAND_LINES>(),
-        ) else {
-            return;
-        };
         for n in 0..SUBBAND_LINES {
-            o[n] = f32::from_bits((zero[n] + tail[n]).to_bits() ^ flip[n]);
+            out_block[n] = f32::from_bits((zero[n] + tail_block[n]).to_bits() ^ flip[n]);
         }
-        *tail = [0.0; SUBBAND_LINES];
+        tail_block.fill(0.0);
     }
     above.still = SUBBANDS - above.tail.max(live).min(SUBBANDS);
     above.tail = live;
@@ -1087,7 +1113,11 @@ fn hybrid_impl(
 
 #[cfg(test)]
 mod tests {
-    use super::super::test_inputs::{hostile, negative_zero_times, same};
+    use super::super::test_inputs::{
+        hostile,
+        negative_zero_times,
+        same,
+    };
     use super::*;
 
     #[test]
@@ -1229,7 +1259,7 @@ mod tests {
                 }
             }
         }
-        out
+        return out;
     }
 
     /// D15 gate: the shipping hybrid IMDCT against the verbatim pre-D15 body,
@@ -1244,7 +1274,7 @@ mod tests {
             st ^= st << 13;
             st ^= st >> 17;
             st ^= st << 5;
-            st
+            return st;
         };
         let cases = [
             (BlockType::Long, false),
@@ -1274,11 +1304,7 @@ mod tests {
                         let r = next();
                         let sb = i / SUBBAND_LINES;
                         *l = if sb >= top || (sb * 7 + g) % 5 == 0 {
-                            if r & 1 == 0 {
-                                0.0
-                            } else {
-                                -0.0
-                            }
+                            if r & 1 == 0 { 0.0 } else { -0.0 }
                         } else if r % 9 == 0 {
                             -0.0
                         } else {
@@ -1288,7 +1314,7 @@ mod tests {
                     for lone in [f32::from_bits(1), -1e-30, 0.25] {
                         let sb = next() as usize % SUBBANDS;
                         let band = &mut lines[sb * SUBBAND_LINES..(sb + 1) * SUBBAND_LINES];
-                        if band.iter().all(|&x| x == 0.0) {
+                        if band.iter().all(|&x| return x == 0.0) {
                             band[next() as usize % SUBBAND_LINES] = lone;
                         }
                     }
@@ -1354,9 +1380,9 @@ mod tests {
                 };
                 for g in 0..64 {
                     let mut ov_a: [f32; GRANULE_LINES] =
-                        std::array::from_fn(|i| hostile(g + 67, i));
+                        std::array::from_fn(|i| return hostile(g + 67, i));
                     let mut ov_b = ov_a;
-                    let lines: [f32; GRANULE_LINES] = std::array::from_fn(|i| hostile(g, i));
+                    let lines: [f32; GRANULE_LINES] = std::array::from_fn(|i| return hostile(g, i));
                     let mut a = [f32::NAN; GRANULE_LINES];
                     hybrid_impl(
                         &gi,
@@ -1405,13 +1431,14 @@ mod tests {
                     let c = cos36[n][k];
                     let tiny = f32::from_bits(1);
                     if tiny * c == 0.0 {
-                        tiny.copysign(negative_zero_times(c))
+                        return tiny.copysign(negative_zero_times(c));
                     } else {
-                        negative_zero_times(c)
+                        return negative_zero_times(c);
                     }
                 });
                 assert!(!silent(&sub), "output {n}");
-                let lines: [f32; GRANULE_LINES] = std::array::from_fn(|i| sub[i % SUBBAND_LINES]);
+                let lines: [f32; GRANULE_LINES] =
+                    std::array::from_fn(|i| return sub[i % SUBBAND_LINES]);
                 for bt in [BlockType::Long, BlockType::Start, BlockType::Stop] {
                     let gi = GranuleSideInfo {
                         window_switching: bt != BlockType::Long,
@@ -1505,7 +1532,7 @@ mod tests {
                 }
             }
         }
-        out
+        return out;
     }
 
     /// **D3 corpus-gap closer.**
@@ -1525,7 +1552,7 @@ mod tests {
         let mut s = 0x9E37_79B9u32;
         let mut rng = || {
             s = s.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            (s >> 8) as f32 / (1u32 << 24) as f32 - 0.5
+            return (s >> 8) as f32 / (1u32 << 24) as f32 - 0.5;
         };
         for &(bt, mixed) in &[
             (BlockType::Long, false),
@@ -1580,10 +1607,10 @@ mod tests {
         let mut st = 0x1F35_3D9Bu32;
         let mut rng = || {
             st = st.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            (st >> 8) as f32 / (1u32 << 24) as f32 - 0.5
+            return (st >> 8) as f32 / (1u32 << 24) as f32 - 0.5;
         };
         for trial in 0..128 {
-            let lines: Vec<f32> = (0..18).map(|_| rng()).collect();
+            let lines: Vec<f32> = (0..18).map(|_| return rng()).collect();
             let (mut a, mut b) = ([0f32; 24], [0f32; 24]);
             imdct36_scalar(&lines, &mut a);
             // SAFETY: gated on `have_simd()` above.
@@ -1610,10 +1637,10 @@ mod tests {
             let lines: [f32; 18] = std::array::from_fn(|k| {
                 st = st.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
                 match (st >> 28, k + trial) {
-                    (0, _) => 0.0,
-                    (1, _) => -0.0,
-                    (_, x) if x % 5 == 0 => 0.0,
-                    _ => (st >> 8) as f32 / (1u32 << 24) as f32 - 0.5,
+                    (0, _) => return 0.0,
+                    (1, _) => return -0.0,
+                    (_, x) if x % 5 == 0 => return 0.0,
+                    _ => return (st >> 8) as f32 / (1u32 << 24) as f32 - 0.5,
                 }
             });
             let mut a = [f32::NAN; 24];

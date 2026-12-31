@@ -1,4 +1,8 @@
-use super::{log, log1p, sqrt};
+use super::{
+    log,
+    log1p,
+    sqrt,
+};
 
 const LN2: f64 = 0.693147180559945309417232121458176568; /* 0x3fe62e42,  0xfefa39ef*/
 
@@ -31,9 +35,5 @@ pub(crate) fn asinh(mut x: f64) -> f64 {
         force_eval!(x + x1p120);
     }
 
-    if sign {
-        -x
-    } else {
-        x
-    }
+    if sign { return -x } else { return x }
 }

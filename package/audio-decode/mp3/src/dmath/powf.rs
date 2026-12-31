@@ -15,7 +15,11 @@
 
 use core::cmp::Ordering;
 
-use super::{fabsf, scalbnf, sqrtf};
+use super::{
+    fabsf,
+    scalbnf,
+    sqrtf,
+};
 
 const BP: [f32; 2] = [1.0, 1.5];
 const DP_H: [f32; 2] = [0.0, 5.84960938e-01]; /* 0x3f15c000 */
@@ -46,7 +50,10 @@ const IVLN2_H: f32 = 1.4426879883e+00;
 const IVLN2_L: f32 = 7.0526075433e-06;
 
 /// Returns `x` to the power of `y` (f32).
-pub(crate) fn powf(x: f32, y: f32) -> f32 {
+pub(crate) fn powf(
+    x: f32,
+    y: f32,
+) -> f32 {
     let mut z: f32;
     let mut ax: f32;
     let z_h: f32;
@@ -338,5 +345,5 @@ pub(crate) fn powf(x: f32, y: f32) -> f32 {
     } else {
         z = f32::from_bits(j as u32);
     }
-    sn * z
+    return sn * z;
 }

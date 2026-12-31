@@ -35,15 +35,26 @@
 use std::sync::OnceLock;
 
 use crate::bitio::BitReader;
-use crate::frame::{BlockType, GranuleSideInfo, GRANULE_LINES};
+use crate::frame::{
+    BlockType,
+    GRANULE_LINES,
+    GranuleSideInfo,
+};
 use crate::header::FrameHeader;
-use crate::powers::{self, LOW};
+use crate::powers::{
+    self,
+    LOW,
+};
 use crate::tables;
 
 use super::requantize::Run;
 use super::scalefactors::ScaleFactors;
 
-use super::codebooks::{PAIR_TABLES, QUAD_A, QUAD_B};
+use super::codebooks::{
+    PAIR_TABLES,
+    QUAD_A,
+    QUAD_B,
+};
 
 /// Root LUT width cap.
 /// Codewords up to this length resolve in one table lookup;
@@ -115,7 +126,10 @@ struct LongLut {
 
 impl HuffBook {
     #[must_use]
-    pub const fn new(codes: &'static [u16], lens: &'static [u8]) -> Self {
+    pub const fn new(
+        codes: &'static [u16],
+        lens: &'static [u8],
+    ) -> Self {
         let mut max = 0u8;
         let mut i = 0;
         while i < lens.len() {
@@ -129,14 +143,14 @@ impl HuffBook {
         } else {
             LUT_BITS_CAP
         };
-        Self {
+        return Self {
             codes,
             lens,
             max_len: max,
             lut_bits,
             lut: OnceLock::new(),
             long: OnceLock::new(),
-        }
+        };
     }
 
     /// Build (once) the [`LongLut`].
@@ -147,39 +161,45 @@ impl HuffBook {
     // Symbol indices are below 256 and block counts below 2^lut_bits.
     #[allow(clippy::cast_possible_truncation)]
     fn long_lut(&self) -> &LongLut {
-        self.long.get_or_init(|| {
+        return self.long.get_or_init(|| {
             let lb = u32::from(self.lut_bits);
             let width = u32::from(self.max_len) - lb;
             let mut block = vec![0u16; 1usize << lb];
             let mut slots = Vec::new();
             for (i, (&code, &len)) in self.codes.iter().zip(self.lens.iter()).enumerate() {
-                let len = u32::from(len);
-                if len <= lb {
+                let len_bits = u32::from(len);
+                if len_bits <= lb {
                     continue; // empty, or resolved by the first level
                 }
-                let rest = len - lb;
-                let code = u32::from(code);
-                let prefix = (code >> rest) as usize;
+                let rest = len_bits - lb;
+                let code_bits = u32::from(code);
+                let prefix = (code_bits >> rest) as usize;
                 if block[prefix] == 0 {
-                    slots.resize(slots.len() + (1usize << width), LutSlot { sym: 0, len: 0 });
+                    slots.resize(
+                        slots.len() + (1usize << width),
+                        LutSlot {
+                            sym: 0,
+                            len: 0,
+                        },
+                    );
                     block[prefix] = (slots.len() >> width) as u16;
                 }
                 let base = (usize::from(block[prefix]) - 1) << width;
                 let shift = width - rest;
-                let start = base + (((code & ((1 << rest) - 1)) as usize) << shift);
+                let start = base + (((code_bits & ((1 << rest) - 1)) as usize) << shift);
                 for slot in &mut slots[start..start + (1usize << shift)] {
                     *slot = LutSlot {
                         sym: i as u16,
-                        len: len as u8,
+                        len: len_bits as u8,
                     };
                 }
             }
-            LongLut {
+            return LongLut {
                 width,
                 block,
                 slots,
-            }
-        })
+            };
+        });
     }
 
     /// Build (once) the peek table:
@@ -193,9 +213,15 @@ impl HuffBook {
     // `i` indexes a codebook (at most 256 codes), so `i as u16` is exact.
     #[allow(clippy::cast_possible_truncation)]
     fn lut(&self) -> &[LutSlot] {
-        self.lut.get_or_init(|| {
+        return self.lut.get_or_init(|| {
             let bits = u32::from(self.lut_bits);
-            let mut t = vec![LutSlot { sym: 0, len: 0 }; 1usize << bits];
+            let mut t = vec![
+                LutSlot {
+                    sym: 0,
+                    len: 0
+                };
+                1usize << bits
+            ];
             for (i, (&code, &len)) in self.codes.iter().zip(self.lens.iter()).enumerate() {
                 if len == 0 || u32::from(len) > bits {
                     continue; // empty slot / resolved by the linear fallback
@@ -203,11 +229,14 @@ impl HuffBook {
                 let shift = bits - u32::from(len);
                 let start = (code as usize) << shift;
                 for slot in &mut t[start..start + (1usize << shift)] {
-                    *slot = LutSlot { sym: i as u16, len };
+                    *slot = LutSlot {
+                        sym: i as u16,
+                        len,
+                    };
                 }
             }
-            t
-        })
+            return t;
+        });
     }
 
     /// Decode the next codeword MSB-first,
@@ -217,7 +246,10 @@ impl HuffBook {
     /// One table lookup for the
     /// common short codes;
     /// a linear scan only for codewords past `lut_bits`.
-    pub fn decode_index(&self, r: &mut BitReader) -> Option<usize> {
+    pub fn decode_index(
+        &self,
+        r: &mut BitReader,
+    ) -> Option<usize> {
         if self.codes.is_empty() {
             return Some(0); // the empty book (table 0) codes a constant 0 pair.
         }
@@ -226,7 +258,7 @@ impl HuffBook {
             r.skip(u32::from(slot.len));
             return Some(slot.sym as usize);
         }
-        self.decode_long(r)
+        return self.decode_long(r);
     }
 
     /// The escape path:
@@ -240,7 +272,10 @@ impl HuffBook {
     /// `long_lut_matches_linear_scan`.
     #[cold]
     #[inline(never)]
-    fn decode_long(&self, r: &mut BitReader) -> Option<usize> {
+    fn decode_long(
+        &self,
+        r: &mut BitReader,
+    ) -> Option<usize> {
         let t = self.long_lut();
         let window = r.peek(u32::from(self.max_len));
         let b = t.block[(window >> t.width) as usize];
@@ -253,7 +288,7 @@ impl HuffBook {
             }
         }
         r.skip(u32::from(self.max_len));
-        None
+        return None;
     }
 
     /// Bit-by-bit decode over the whole book:
@@ -261,7 +296,10 @@ impl HuffBook {
     /// kept as
     /// the oracle [`decode_long`](Self::decode_long) is gated against.
     #[cfg(test)]
-    fn decode_linear(&self, r: &mut BitReader) -> Option<usize> {
+    fn decode_linear(
+        &self,
+        r: &mut BitReader,
+    ) -> Option<usize> {
         let mut code = 0u32;
         for len in 1..=self.max_len {
             code = (code << 1) | r.read(1);
@@ -272,7 +310,7 @@ impl HuffBook {
                 }
             }
         }
-        None
+        return None;
     }
 
     /// Encode side:
@@ -281,7 +319,10 @@ impl HuffBook {
     /// The empty book (table 0) codes index 0 as a
     /// zero-length word.
     /// Returns `None` if `idx` is outside the book.
-    pub fn code_len(&self, idx: usize) -> Option<(u16, u8)> {
+    pub fn code_len(
+        &self,
+        idx: usize,
+    ) -> Option<(u16, u8)> {
         if self.codes.is_empty() {
             return if idx == 0 { Some((0, 0)) } else { None };
         }
@@ -290,14 +331,18 @@ impl HuffBook {
         // cannot know the two vectors are the same length -- and this runs per
         // cell per candidate table in the encoder's table search.
         match (self.codes.get(idx), self.lens.get(idx)) {
-            (Some(&c), Some(&l)) => Some((c, l)),
-            _ => None,
+            (Some(&c), Some(&l)) => return Some((c, l)),
+            _ => return None,
         }
     }
 
     #[cfg(test)]
     pub fn kraft_sum(&self) -> f64 {
-        self.lens.iter().map(|&l| 2f64.powi(-i32::from(l))).sum()
+        return self
+            .lens
+            .iter()
+            .map(|&l| return 2f64.powi(-i32::from(l)))
+            .sum();
     }
 
     #[cfg(test)]
@@ -315,7 +360,7 @@ impl HuffBook {
                 }
             }
         }
-        true
+        return true;
     }
 }
 
@@ -342,7 +387,10 @@ impl PairTable {
         clippy::cast_sign_loss,
         clippy::cast_possible_wrap
     )]
-    fn read(&self, r: &mut BitReader) -> (i32, i32) {
+    fn read(
+        &self,
+        r: &mut BitReader,
+    ) -> (i32, i32) {
         if self.dim == 0 {
             return (0, 0);
         }
@@ -377,7 +425,7 @@ impl PairTable {
         if y != 0 && r.read(1) == 1 {
             y = -y;
         }
-        (x, y)
+        return (x, y);
     }
 }
 
@@ -397,7 +445,10 @@ impl QuadTable {
     /// non-zero followed by a sign bit.
     /// The reference for the count1 LUT.
     #[cfg(any(test, fuzzing))]
-    fn read(&self, r: &mut BitReader) -> (i32, i32, i32, i32) {
+    fn read(
+        &self,
+        r: &mut BitReader,
+    ) -> (i32, i32, i32, i32) {
         let idx = self.book.decode_index(r).unwrap_or(0);
         let mut q = [
             i32::from(idx & 8 != 0),
@@ -410,7 +461,7 @@ impl QuadTable {
                 *v = -*v;
             }
         }
-        q.into()
+        return q.into();
     }
 }
 
@@ -438,13 +489,13 @@ fn region_bounds(
         } else {
             sfb_long[8] as usize // START/STOP/mixed: first 8 long bands (= 36 at 44.1 kHz)
         };
-        (r0.min(bv2), bv2)
+        return (r0.min(bv2), bv2);
     } else {
         let i1 = (gi.region0_count as usize + 1).min(22);
         let i2 = (gi.region0_count as usize + gi.region1_count as usize + 2).min(22);
         let r1 = (sfb_long[i1] as usize).min(bv2);
         let r2 = (sfb_long[i2] as usize).min(bv2).max(r1);
-        (r1, r2)
+        return (r1, r2);
     }
 }
 
@@ -493,7 +544,7 @@ pub fn decode(
         gi,
         &mut IntSink(&mut out),
     );
-    (out, nz)
+    return (out, nz);
 }
 
 /// **D16** — [`decode`] fused with the long-block requantizer:
@@ -522,7 +573,7 @@ pub fn decode_dequant_long(
 ) -> usize {
     let nz = decode_dequant_coded(main, bit_pos, part2_3_end, header, gi, sf, out);
     out[nz..].fill(0.0);
-    nz
+    return nz;
 }
 
 /// [`decode_dequant_long`] without the tail:
@@ -560,7 +611,7 @@ pub(crate) fn decode_dequant_coded(
         band: 0,
         band_end: off[1] as usize,
     };
-    decode_into(main, bit_pos, part2_3_end, header, gi, &mut sink)
+    return decode_into(main, bit_pos, part2_3_end, header, gi, &mut sink);
 }
 
 /// Where decoded values go:
@@ -569,43 +620,73 @@ pub(crate) fn decode_dequant_coded(
 /// Monomorphised,
 /// so the integer path is the code it was.
 trait LineSink {
-    fn put(&mut self, i: usize, v: i32);
+    fn put(
+        &mut self,
+        i: usize,
+        v: i32,
+    );
     /// [`put`](Self::put) for lines `i` and `i + 1` from a plain pair entry `e`.
     #[inline]
-    fn put_pair(&mut self, i: usize, e: u16) {
-        let e = i32::from(e);
-        self.put(i, (e << 22) >> 27);
-        self.put(i + 1, (e << 17) >> 27);
+    fn put_pair(
+        &mut self,
+        i: usize,
+        e: u16,
+    ) {
+        let entry = i32::from(e);
+        self.put(i, (entry << 22) >> 27);
+        self.put(i + 1, (entry << 17) >> 27);
     }
     /// The same for the four lines,
     /// each -1,
     /// 0 or +1,
     /// of a quad entry.
     #[inline]
-    fn put_quad(&mut self, i: usize, e: u16) {
-        let e = i32::from(e);
-        self.put(i, (e << 26) >> 30);
-        self.put(i + 1, (e << 24) >> 30);
-        self.put(i + 2, (e << 22) >> 30);
-        self.put(i + 3, (e << 20) >> 30);
+    fn put_quad(
+        &mut self,
+        i: usize,
+        e: u16,
+    ) {
+        let entry = i32::from(e);
+        self.put(i, (entry << 26) >> 30);
+        self.put(i + 1, (entry << 24) >> 30);
+        self.put(i + 2, (entry << 22) >> 30);
+        self.put(i + 3, (entry << 20) >> 30);
     }
     /// Zero `i..i + 4` again (the dropped straddling quad).
-    fn clear4(&mut self, i: usize);
+    fn clear4(
+        &mut self,
+        i: usize,
+    );
     /// Write zeros to `from..to` (a region coded with the empty book).
-    fn zero(&mut self, from: usize, to: usize);
+    fn zero(
+        &mut self,
+        from: usize,
+        to: usize,
+    );
 }
 
 struct IntSink<'a>(&'a mut [i32; GRANULE_LINES]);
 
 impl LineSink for IntSink<'_> {
     #[inline]
-    fn put(&mut self, i: usize, v: i32) {
+    fn put(
+        &mut self,
+        i: usize,
+        v: i32,
+    ) {
         self.0[i] = v;
     }
-    fn clear4(&mut self, i: usize) {
+    fn clear4(
+        &mut self,
+        i: usize,
+    ) {
         self.0[i..i + 4].fill(0);
     }
-    fn zero(&mut self, from: usize, to: usize) {
+    fn zero(
+        &mut self,
+        from: usize,
+        to: usize,
+    ) {
         self.0[from..to].fill(0);
     }
 }
@@ -626,17 +707,26 @@ static UNITS: [[f32; 4]; 256] = {
 /// `sign(v) * |v|^(4/3)` for the 5-bit two's-complement values of a pair entry.
 fn small_powers() -> &'static [f64; 32] {
     static T: OnceLock<[f64; 32]> = OnceLock::new();
-    T.get_or_init(|| {
+    return T.get_or_init(|| {
         let pow = powers::low();
-        std::array::from_fn(|v| if v < 16 { pow[v] } else { -pow[32 - v] })
-    })
+        return std::array::from_fn(|v| {
+            if v < 16 {
+                return pow[v];
+            } else {
+                return -pow[32 - v];
+            }
+        });
+    });
 }
 
 /// [`small_powers`] of both values of plain pair entry `e`.
 #[inline]
-fn pair_powers(small: &[f64; 32], e: u16) -> [f64; 2] {
-    let at = |shift: u32| small[usize::from(e >> shift) & 31];
-    [at(5), at(10)]
+fn pair_powers(
+    small: &[f64; 32],
+    e: u16,
+) -> [f64; 2] {
+    let at = |shift: u32| return small[usize::from(e >> shift) & 31];
+    return [at(5), at(10)];
 }
 
 struct DeqSink<'a> {
@@ -657,29 +747,40 @@ struct DeqSink<'a> {
 impl DeqSink<'_> {
     /// The scale of line `i`'s band.
     #[inline]
-    fn scale(&mut self, i: usize) -> f64 {
+    fn scale(
+        &mut self,
+        i: usize,
+    ) -> f64 {
         while i >= self.band_end && self.band < 21 {
             self.band += 1;
             self.band_end = self.off[self.band + 1] as usize;
         }
-        self.scales[self.band]
+        return self.scales[self.band];
     }
 }
 
 impl LineSink for DeqSink<'_> {
     #[inline]
-    fn put(&mut self, i: usize, v: i32) {
+    fn put(
+        &mut self,
+        i: usize,
+        v: i32,
+    ) {
         let scale = self.scale(i);
         self.out[i] = super::requantize::dequant(v, self.pow, scale);
     }
     #[inline]
     #[allow(clippy::cast_possible_truncation)] // the output precision, as in `dequant`
-    fn put_pair(&mut self, i: usize, e: u16) {
+    fn put_pair(
+        &mut self,
+        i: usize,
+        e: u16,
+    ) {
         let scale = self.scale(i);
         if i + 2 > self.band_end {
-            let e = i32::from(e);
-            self.put(i, (e << 22) >> 27);
-            self.put(i + 1, (e << 17) >> 27);
+            let entry = i32::from(e);
+            self.put(i, (entry << 22) >> 27);
+            self.put(i + 1, (entry << 17) >> 27);
             return;
         }
         let [x, y] = pair_powers(self.small, e);
@@ -693,23 +794,41 @@ impl LineSink for DeqSink<'_> {
     /// and `v * scale` rounds as `scale` does.
     #[inline]
     #[allow(clippy::cast_possible_truncation)]
-    fn put_quad(&mut self, i: usize, e: u16) {
+    fn put_quad(
+        &mut self,
+        i: usize,
+        e: u16,
+    ) {
         let scale = self.scale(i);
         if i + 4 > self.band_end {
-            let e = i32::from(e);
-            for (k, v) in [e << 26, e << 24, e << 22, e << 20].into_iter().enumerate() {
+            let entry = i32::from(e);
+            for (k, v) in [entry << 26, entry << 24, entry << 22, entry << 20]
+                .into_iter()
+                .enumerate()
+            {
                 self.put(i + k, v >> 30);
             }
             return;
         }
-        if let Some(o) = self.out.get_mut(i..).and_then(|o| o.first_chunk_mut::<4>()) {
-            *o = UNITS[usize::from(e >> 4) & 0xFF].map(|v| v * scale as f32);
+        if let Some(o) = self
+            .out
+            .get_mut(i..)
+            .and_then(|o| return o.first_chunk_mut::<4>())
+        {
+            *o = UNITS[usize::from(e >> 4) & 0xFF].map(|v| return v * scale as f32);
         }
     }
-    fn clear4(&mut self, i: usize) {
+    fn clear4(
+        &mut self,
+        i: usize,
+    ) {
         self.out[i..i + 4].fill(0.0);
     }
-    fn zero(&mut self, from: usize, to: usize) {
+    fn zero(
+        &mut self,
+        from: usize,
+        to: usize,
+    ) {
         self.out[from..to].fill(0.0);
     }
 }
@@ -742,8 +861,11 @@ pub(crate) fn decode_dequant_short(
     let nz = decode_into(main, bit_pos, part2_3_end, header, gi, &mut sink);
     // The reorder interleaves the windows, so a band that is only partly coded still
     // reaches its own end.
-    let last = runs[..count].iter().find(|r| nz <= r.end);
-    (nz, last.map_or(nz, |r| r.top).max(nz).min(GRANULE_LINES))
+    let last = runs[..count].iter().find(|r| return nz <= r.end);
+    return (
+        nz,
+        last.map_or(nz, |r| return r.top).max(nz).min(GRANULE_LINES),
+    );
 }
 
 /// Where a short block's values go:
@@ -764,7 +886,10 @@ impl ShortSink<'_> {
     /// Where line `i` goes,
     /// and its scale.
     #[inline]
-    fn place(&mut self, i: usize) -> (usize, f64) {
+    fn place(
+        &mut self,
+        i: usize,
+    ) -> (usize, f64) {
         while i >= self.run.end {
             self.at += 1;
             let Some(&run) = self.runs.get(self.at) else {
@@ -773,14 +898,21 @@ impl ShortSink<'_> {
             self.run = run;
         }
         let Run {
-            step, less, scale, ..
+            step,
+            less,
+            scale,
+            ..
         } = self.run;
-        ((i * step).wrapping_sub(less), scale)
+        return ((i * step).wrapping_sub(less), scale);
     }
 
     #[inline]
     #[allow(clippy::cast_possible_truncation)] // the output precision, as in `dequant`
-    fn set(&mut self, i: usize, x: f64) {
+    fn set(
+        &mut self,
+        i: usize,
+        x: f64,
+    ) {
         let (to, scale) = self.place(i);
         if let Some(line) = self.out.get_mut(to) {
             *line = (x * scale) as f32;
@@ -790,13 +922,21 @@ impl ShortSink<'_> {
 
 impl LineSink for ShortSink<'_> {
     #[inline]
-    fn put(&mut self, i: usize, v: i32) {
+    fn put(
+        &mut self,
+        i: usize,
+        v: i32,
+    ) {
         let x = f64::from(v.signum()) * powers::power(self.pow, v.unsigned_abs());
         self.set(i, x);
     }
     #[inline]
     #[allow(clippy::cast_possible_truncation)]
-    fn put_pair(&mut self, i: usize, e: u16) {
+    fn put_pair(
+        &mut self,
+        i: usize,
+        e: u16,
+    ) {
         let (to, scale) = self.place(i);
         let [x, y] = pair_powers(self.small, e);
         if i + 2 > self.run.end {
@@ -810,15 +950,23 @@ impl LineSink for ShortSink<'_> {
             self.out[next] = (y * scale) as f32;
         }
     }
-    fn clear4(&mut self, i: usize) {
+    fn clear4(
+        &mut self,
+        i: usize,
+    ) {
         self.at = 0;
         self.run = self.runs[0];
-        for i in i..i + 4 {
-            self.set(i, 0.0);
+        for index in i..i + 4 {
+            self.set(index, 0.0);
         }
     }
     /// They are zero already.
-    fn zero(&mut self, _: usize, _: usize) {}
+    fn zero(
+        &mut self,
+        _: usize,
+        _: usize,
+    ) {
+    }
 }
 
 /// The decode body shared by the sinks;
@@ -876,7 +1024,7 @@ fn decode_into<S: LineSink>(
 
     let nonzero = i.min(GRANULE_LINES);
     *bit_pos = part2_3_end;
-    nonzero
+    return nonzero;
 }
 
 /// Pair-LUT entry layout (`u16`):
@@ -932,19 +1080,25 @@ struct FastPair {
 /// not hold.
 fn fast_pair(t: usize) -> &'static FastPair {
     static T: [OnceLock<FastPair>; 32] = [const { OnceLock::new() }; 32];
-    let t = if t < 16 { t } else { t & 0x18 };
-    T[t].get_or_init(|| build_pair(PAIR_TABLES[t]))
+    let table = if t < 16 { t } else { t & 0x18 };
+    return T[table].get_or_init(|| return build_pair(PAIR_TABLES[table]));
 }
 
 /// The decode table of the quads,
 /// `b` or a.
 fn fast_quad(b: bool) -> &'static [u16; 1 << QUAD_BITS] {
     static T: [OnceLock<Box<[u16; 1 << QUAD_BITS]>>; 2] = [const { OnceLock::new() }; 2];
-    T[usize::from(b)].get_or_init(|| build_quad(if b { &QUAD_B } else { &QUAD_A }))
+    return T[usize::from(b)].get_or_init(|| return build_quad(if b { &QUAD_B } else { &QUAD_A }));
 }
 
 /// Fill the `2^(bits - len)` slots whose top `len` bits are `prefix`.
-fn fill(lut: &mut [u16], bits: u32, prefix: u32, len: u32, e: u16) {
+fn fill(
+    lut: &mut [u16],
+    bits: u32,
+    prefix: u32,
+    len: u32,
+    e: u16,
+) {
     let shift = bits - len;
     let start = (prefix as usize) << shift;
     lut[start..start + (1usize << shift)].fill(e);
@@ -957,7 +1111,11 @@ fn fill(lut: &mut [u16], bits: u32, prefix: u32, len: u32, e: u16) {
 /// `mags` are the magnitudes and `signs` the `s`
 /// sign bits;
 /// returns the signed values.
-fn apply_signs<const N: usize>(mags: [i32; N], signs: u32, s: u32) -> [i32; N] {
+fn apply_signs<const N: usize>(
+    mags: [i32; N],
+    signs: u32,
+    s: u32,
+) -> [i32; N] {
     let mut out = mags;
     let mut k = s;
     for v in &mut out {
@@ -968,7 +1126,7 @@ fn apply_signs<const N: usize>(mags: [i32; N], signs: u32, s: u32) -> [i32; N] {
             }
         }
     }
-    out
+    return out;
 }
 
 // Codebook indices are < 256 and values <= 15 in magnitude, so every narrowing
@@ -990,28 +1148,28 @@ fn build_pair(t: &PairTable) -> FastPair {
     let d = usize::from(t.dim);
     let maxc = i32::from(t.dim) - 1;
     for (idx, (&code, &len)) in t.book.codes.iter().zip(t.book.lens.iter()).enumerate() {
-        let len = u32::from(len);
-        if len == 0 || len > bits {
+        let len_bits = u32::from(len);
+        if len_bits == 0 || len_bits > bits {
             continue; // long codeword: its slots stay 0 -> the reference path
         }
         let (x, y) = ((idx / d) as i32, (idx % d) as i32);
         let esc = t.linbits > 0 && (x == maxc || y == maxc);
         let s = u32::from(x != 0) + u32::from(y != 0);
-        if !esc && len + s <= bits {
+        if !esc && len_bits + s <= bits {
             for sb in 0..(1u32 << s) {
                 let [vx, vy] = apply_signs([x, y], sb, s);
-                let e = (len + s) as u16 | ((vx as u16 & 31) << 5) | ((vy as u16 & 31) << 10);
-                fill(&mut lut, bits, (u32::from(code) << s) | sb, len + s, e);
+                let e = (len_bits + s) as u16 | ((vx as u16 & 31) << 5) | ((vy as u16 & 31) << 10);
+                fill(&mut lut, bits, (u32::from(code) << s) | sb, len_bits + s, e);
             }
         } else {
-            let e = E_CODE | len as u16 | ((x as u16) << 5) | ((y as u16) << 10);
-            fill(&mut lut, bits, u32::from(code), len, e);
+            let e = E_CODE | len_bits as u16 | ((x as u16) << 5) | ((y as u16) << 10);
+            fill(&mut lut, bits, u32::from(code), len_bits, e);
         }
     }
-    FastPair {
+    return FastPair {
         lut: lut.into_boxed_slice(),
         bits,
-    }
+    };
 }
 
 // Quad indices are < 16 and values in {-1, 0, 1} (stored as 2-bit two's
@@ -1020,7 +1178,7 @@ fn build_pair(t: &PairTable) -> FastPair {
 fn build_quad(q: &QuadTable) -> Box<[u16; 1 << QUAD_BITS]> {
     let mut lut = Box::new([0u16; 1 << QUAD_BITS]);
     for (idx, (&code, &len)) in q.book.codes.iter().zip(q.book.lens.iter()).enumerate() {
-        let len = u32::from(len);
+        let len_bits = u32::from(len);
         let mags = [
             i32::from(idx & 8 != 0),
             i32::from(idx & 4 != 0),
@@ -1030,7 +1188,7 @@ fn build_quad(q: &QuadTable) -> Box<[u16; 1 << QUAD_BITS]> {
         let s = (idx as u32).count_ones();
         for sb in 0..(1u32 << s) {
             let v = apply_signs(mags, sb, s);
-            let mut e = (len + s) as u16;
+            let mut e = (len_bits + s) as u16;
             for (k, &vk) in v.iter().enumerate() {
                 e |= (vk as u16 & 3) << (4 + 2 * k);
             }
@@ -1038,12 +1196,12 @@ fn build_quad(q: &QuadTable) -> Box<[u16; 1 << QUAD_BITS]> {
                 &mut *lut,
                 QUAD_BITS,
                 (u32::from(code) << s) | sb,
-                len + s,
+                len_bits + s,
                 e,
             );
         }
     }
-    lut
+    return lut;
 }
 
 /// Decode pairs into `out[*i..end]` while the bit budget lasts.
@@ -1136,7 +1294,10 @@ struct BitCache<'a> {
 }
 
 impl<'a> BitCache<'a> {
-    fn new(data: &'a [u8], pos: usize) -> Self {
+    fn new(
+        data: &'a [u8],
+        pos: usize,
+    ) -> Self {
         let mut c = Self {
             data,
             pos,
@@ -1144,7 +1305,7 @@ impl<'a> BitCache<'a> {
             avail: 0,
         };
         c.refill();
-        c
+        return c;
     }
 
     /// Reload the cache from `pos`;
@@ -1167,7 +1328,10 @@ impl<'a> BitCache<'a> {
         self.avail = 64 - off;
     }
 
-    fn seek(&mut self, pos: usize) {
+    fn seek(
+        &mut self,
+        pos: usize,
+    ) {
         self.pos = pos;
         self.refill();
     }
@@ -1175,24 +1339,33 @@ impl<'a> BitCache<'a> {
     /// The next `n` bits,
     /// for `1 <= n <= 32` and `n <= avail`.
     #[inline]
-    fn peek(&self, n: u32) -> u32 {
+    fn peek(
+        &self,
+        n: u32,
+    ) -> u32 {
         #[allow(clippy::cast_possible_truncation)] // shifted down to <= 32 bits
         let v = (self.cache >> (64 - n)) as u32;
-        v
+        return v;
     }
 
     #[inline]
-    fn consume(&mut self, n: u32) {
+    fn consume(
+        &mut self,
+        n: u32,
+    ) {
         self.cache <<= n;
         self.avail -= n;
         self.pos += n as usize;
     }
 
     #[inline]
-    fn take(&mut self, n: u32) -> u32 {
+    fn take(
+        &mut self,
+        n: u32,
+    ) -> u32 {
         let v = self.peek(n);
         self.consume(n);
-        v
+        return v;
     }
 }
 
@@ -1266,7 +1439,7 @@ pub fn decode_reference(
     let nonzero = i.min(GRANULE_LINES);
     // The granule's main-data ends at part2_3_end regardless of overrun/stuffing.
     *bit_pos = part2_3_end;
-    (out, nonzero)
+    return (out, nonzero);
 }
 
 // The 32 pair-tables + 2 count1 quad-tables are the canonical ISO codebooks,
@@ -1284,7 +1457,7 @@ mod tests {
         for &(v, n) in tokens {
             w.write(v, n);
         }
-        w.finish()
+        return w.finish();
     }
 
     /// The two-level escape path against the whole-book scan it replaced,
@@ -1316,7 +1489,7 @@ mod tests {
         ];
         static GAP_L: [u8; 4] = [1, 14, 14, 15];
         static GAP: HuffBook = HuffBook::new(&GAP_C, &GAP_L);
-        let books = PAIR_TABLES.iter().map(|t| &t.book).chain([
+        let books = PAIR_TABLES.iter().map(|t| return &t.book).chain([
             &super::super::codebooks::QUAD_A.book,
             &super::super::codebooks::QUAD_B.book,
             &GAP,
@@ -1324,19 +1497,19 @@ mod tests {
         let mut s = 0x6A09_E667u32;
         let mut rng = move || {
             s = s.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            s
+            return s;
         };
         let (mut long_hits, mut misses) = (0usize, 0usize);
         for book in books {
             if book.codes.is_empty() {
                 continue;
             }
-            let mut windows: Vec<u32> = (0..4000).map(|_| rng()).collect();
+            let mut windows: Vec<u32> = (0..4000).map(|_| return rng()).collect();
             windows.push(u32::MAX);
             for (&code, &len) in book.codes.iter().zip(book.lens) {
                 if len > 0 {
-                    let len = u32::from(len);
-                    windows.push((u32::from(code) << (32 - len)) | (rng() >> len));
+                    let len_bits = u32::from(len);
+                    windows.push((u32::from(code) << (32 - len_bits)) | (rng() >> len_bits));
                 }
             }
             for w in windows {
@@ -1394,9 +1567,9 @@ mod tests {
         assert_eq!(PAIR_TABLES[1].read(&mut r), (-1, 1));
 
         // Codeword "1" → (0,0), no sign bits.
-        let bits = pack(&[(0b1, 1)]);
-        let mut r = BitReader::new(&bits);
-        assert_eq!(PAIR_TABLES[1].read(&mut r), (0, 0));
+        let zero_bits = pack(&[(0b1, 1)]);
+        let mut zero_reader = BitReader::new(&zero_bits);
+        assert_eq!(PAIR_TABLES[1].read(&mut zero_reader), (0, 0));
     }
 
     /// [`fast_pair`] gives books 16 to 31 two tables between them.
@@ -1435,7 +1608,7 @@ mod tests {
     }
 
     fn mono_44k() -> FrameHeader {
-        FrameHeader {
+        return FrameHeader {
             version: crate::header::MpegVersion::V1,
             crc_protected: false,
             bitrate_kbps: 128,
@@ -1445,7 +1618,7 @@ mod tests {
             copyright: false,
             original: false,
             emphasis: 0,
-        }
+        };
     }
 
     /// count1 table B codes quad index i as the 4 bits of 15-i,
@@ -1586,7 +1759,7 @@ mod tests {
             s ^= s << 13;
             s ^= s >> 7;
             s ^= s << 17;
-            s % n
+            return s % n;
         };
         let rates = [
             (44100, MpegVersion::V1),
@@ -1624,7 +1797,7 @@ mod tests {
             for v in sf.short.iter_mut().flatten() {
                 *v = rnd(16) as u8;
             }
-            let main: Vec<u8> = (0..rnd(600)).map(|_| rnd(256) as u8).collect();
+            let main: Vec<u8> = (0..rnd(600)).map(|_| return rnd(256) as u8).collect();
             let start = rnd(64) as usize;
             let end = start + rnd(4096) as usize;
             let (mut p, mut q) = (start, start);
@@ -1635,7 +1808,7 @@ mod tests {
             let want_top =
                 super::super::requantize::apply_coded(&hdr, &gi, &sf, &coeffs, want_nz, &mut want);
             assert_eq!((nz, p), (want_nz, q), "trial {trial}");
-            assert!(top <= want_top && want[top..].iter().all(|x| x.to_bits() == 0));
+            assert!(top <= want_top && want[top..].iter().all(|x| return x.to_bits() == 0));
             assert_eq!(
                 out.map(f32::to_bits),
                 want.map(f32::to_bits),
@@ -1654,7 +1827,7 @@ mod tests {
             s ^= s << 13;
             s ^= s >> 7;
             s ^= s << 17;
-            s % n
+            return s % n;
         };
         let rates = [44100, 48000, 32000, 22050, 24000, 16000, 11025, 12000, 8000];
         let blocks = [BlockType::Long, BlockType::Start, BlockType::Stop];
@@ -1684,9 +1857,9 @@ mod tests {
             let len = rnd(520) as usize;
             let main: Vec<u8> = (0..len)
                 .map(|_| match trial % 4 {
-                    0 => (rnd(256) & rnd(256) & rnd(256)) as u8,
-                    1 => 0xFF,
-                    _ => rnd(256) as u8,
+                    0 => return (rnd(256) & rnd(256) & rnd(256)) as u8,
+                    1 => return 0xFF,
+                    _ => return rnd(256) as u8,
                 })
                 .collect();
             let start = rnd(80) as usize;
@@ -1733,7 +1906,7 @@ mod tests {
             s ^= s << 13;
             s ^= s >> 7;
             s ^= s << 17;
-            s % n
+            return s % n;
         };
         let rates = [44100, 48000, 32000, 22050, 24000, 16000, 11025, 12000, 8000];
         let blocks = [
@@ -1766,11 +1939,11 @@ mod tests {
             let mode = trial % 5;
             let main: Vec<u8> = (0..len)
                 .map(|_| match mode {
-                    0 => 0,
-                    1 => 0xFF,
+                    0 => return 0,
+                    1 => return 0xFF,
                     // Sparse ones: long runs of short codewords and small values.
-                    2 => (rnd(256) & rnd(256) & rnd(256)) as u8,
-                    _ => rnd(256) as u8,
+                    2 => return (rnd(256) & rnd(256) & rnd(256)) as u8,
+                    _ => return rnd(256) as u8,
                 })
                 .collect();
             let start = rnd(80) as usize;
@@ -1782,7 +1955,7 @@ mod tests {
             assert_eq!(pa, pb, "cursor, trial {trial}");
             assert!(a == b, "coefficients, trial {trial}");
             coded += na;
-            long_codes += a.iter().filter(|&&c| c.unsigned_abs() > 15).count();
+            long_codes += a.iter().filter(|&&c| return c.unsigned_abs() > 15).count();
         }
         // The sweep must actually reach the coded paths, linbits escapes included.
         assert!(coded > 1_000_000, "{coded} coded lines");

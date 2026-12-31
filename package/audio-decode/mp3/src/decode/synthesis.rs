@@ -20,7 +20,11 @@ use std::sync::OnceLock;
 #[cfg(any(target_arch = "aarch64", target_arch = "x86_64"))]
 mod dct32;
 
-use crate::frame::{GRANULE_LINES, SUBBANDS, SUBBAND_LINES};
+use crate::frame::{
+    GRANULE_LINES,
+    SUBBAND_LINES,
+    SUBBANDS,
+};
 
 use super::synth_window::SYNTH_D;
 use crate::dmath::Det;
@@ -32,15 +36,15 @@ use crate::dmath::Det;
 #[cfg(test)]
 fn matrix() -> &'static [[f32; SUBBANDS]; 64] {
     static T: OnceLock<[[f32; SUBBANDS]; 64]> = OnceLock::new();
-    T.get_or_init(|| {
+    return T.get_or_init(|| {
         let mut n = [[0f32; SUBBANDS]; 64];
         for (i, row) in n.iter_mut().enumerate() {
             for (k, c) in row.iter_mut().enumerate() {
                 *c = (PI / 64.0 * (16 + i) as f64 * (2 * k + 1) as f64).dcos() as f32;
             }
         }
-        n
-    })
+        return n;
+    });
 }
 
 /// Half-width DCT kernel `C[m][k] = cos(m·(2k+1)·π/64)`,
@@ -49,15 +53,15 @@ fn matrix() -> &'static [[f32; SUBBANDS]; 64] {
 /// the 32 distinct matrixing values `G[m]` after both symmetries are folded out.
 fn half_dct() -> &'static [[f32; 16]; 32] {
     static T: OnceLock<[[f32; 16]; 32]> = OnceLock::new();
-    T.get_or_init(|| {
+    return T.get_or_init(|| {
         let mut c = [[0f32; 16]; 32];
         for (m, row) in c.iter_mut().enumerate() {
             for (k, e) in row.iter_mut().enumerate() {
                 *e = (PI / 64.0 * m as f64 * (2 * k + 1) as f64).dcos() as f32;
             }
         }
-        c
-    })
+        return c;
+    });
 }
 
 /// **B3** — the 64 matrixing outputs `V[i] = Σ_k cos((16+i)(2k+1)π/64)·s[k]`,
@@ -98,7 +102,7 @@ fn matrixing_fast(s: &[f32; SUBBANDS]) -> [f32; 64] {
         }
     }
     // Map G → the 64 V outputs by sign/index (V[16] = 0).
-    expand_g(&g)
+    return expand_g(&g);
 }
 
 /// `half_dct` transposed to `[k][m]`,
@@ -116,7 +120,7 @@ fn matrixing_fast(s: &[f32; SUBBANDS]) -> [f32; 64] {
 /// independently.
 fn half_dct_t() -> &'static [[f32; 32]; 16] {
     static T: OnceLock<[[f32; 32]; 16]> = OnceLock::new();
-    T.get_or_init(|| {
+    return T.get_or_init(|| {
         let c = half_dct();
         let mut t = [[0f32; 32]; 16];
         for (m, row) in c.iter().enumerate() {
@@ -124,8 +128,8 @@ fn half_dct_t() -> &'static [[f32; 32]; 16] {
                 t[k][m] = *v;
             }
         }
-        t
-    })
+        return t;
+    });
 }
 
 /// **D5** — AVX twin of [`matrixing_fast`],
@@ -147,7 +151,10 @@ fn half_dct_t() -> &'static [[f32; 32]; 16] {
 /// Caller must have verified AVX is available.
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "avx")]
-unsafe fn matrixing_avx(s: &[f32; SUBBANDS], dst: &mut [f32; 64]) {
+unsafe fn matrixing_avx(
+    s: &[f32; SUBBANDS],
+    dst: &mut [f32; 64],
+) {
     use std::arch::x86_64::*;
     let ct = half_dct_t();
     let mut plus = [0f32; 16];
@@ -206,7 +213,10 @@ unsafe fn matrixing_avx(s: &[f32; SUBBANDS], dst: &mut [f32; 64]) {
 /// Caller must have verified AVX is available.
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "avx")]
-unsafe fn expand_g_avx(acc: &[std::arch::x86_64::__m256; 4], dst: &mut [f32; 64]) {
+unsafe fn expand_g_avx(
+    acc: &[std::arch::x86_64::__m256; 4],
+    dst: &mut [f32; 64],
+) {
     use std::arch::x86_64::*;
     // SAFETY: register-only operations; AVX per this fn's contract. The stores
     // write `dst[8t..8t + 8]` for `t < 8`, inside the `[f32; 64]`.
@@ -216,14 +226,14 @@ unsafe fn expand_g_avx(acc: &[std::arch::x86_64::__m256; 4], dst: &mut [f32; 64]
         // Reverse eight lanes: within each 128-bit half, then swap the halves.
         let rev = |x: __m256| {
             let r = _mm256_permute_ps(x, 0x1B);
-            _mm256_permute2f128_ps(r, r, 0x01)
+            return _mm256_permute2f128_ps(r, r, 0x01);
         };
         // `[p7, x0, x1, .. x6]`: x moved up one lane, p's top lane shifted in.
         let shift1 = |x: __m256, p: __m256| {
             let t = _mm256_permute2f128_ps(x, p, 0x03); // [p.hi, x.lo]
             let rx = _mm256_permute_ps(x, 0x93); // per half [x3, x0, x1, x2]
             let rt = _mm256_permute_ps(t, 0x93); // per half lane 0 = t[3]
-            _mm256_blend_ps(rx, rt, 0x11)
+            return _mm256_blend_ps(rx, rt, 0x11);
         };
         // N[v] = -reverse(G[8v..8v + 8]).
         let n: [__m256; 4] = [
@@ -269,7 +279,11 @@ unsafe fn expand_g_avx(acc: &[std::arch::x86_64::__m256; 4], dst: &mut [f32; 64]
 /// `v + 4 <= SUBBAND_LINES`,
 /// checked.
 #[cfg(target_arch = "aarch64")]
-unsafe fn matrixing4_neon(time: &[f32; GRANULE_LINES], v: usize, g: &mut [[f32; 32]; 4]) {
+unsafe fn matrixing4_neon(
+    time: &[f32; GRANULE_LINES],
+    v: usize,
+    g: &mut [[f32; 32]; 4],
+) {
     use std::arch::aarch64::*;
     assert!(v + 4 <= SUBBAND_LINES);
     let ct = half_dct_t();
@@ -325,7 +339,10 @@ unsafe fn matrixing4_neon(time: &[f32; GRANULE_LINES], v: usize, g: &mut [[f32; 
 /// NEON is baseline on AArch64;
 /// all accesses are into fixed-size arrays.
 #[cfg(target_arch = "aarch64")]
-unsafe fn expand_g_neon(g: &[f32; 32], slot: &mut [f32; 64]) {
+unsafe fn expand_g_neon(
+    g: &[f32; 32],
+    slot: &mut [f32; 64],
+) {
     use std::arch::aarch64::*;
     // SAFETY: every offset below is a four-float run inside `g` (32) or `slot` (64).
     unsafe {
@@ -413,11 +430,15 @@ unsafe fn batched_passes<const C: usize, const FACTORED: bool>(
 ) {
     #[cfg(target_arch = "aarch64")]
     use self::{
-        expand_g_neon as expand, matrixing1_neon as matrixing1, matrixing4_neon as matrixing4,
+        expand_g_neon as expand,
+        matrixing1_neon as matrixing1,
+        matrixing4_neon as matrixing4,
     };
     #[cfg(target_arch = "wasm32")]
     use self::{
-        expand_g_wasm as expand, matrixing1_wasm as matrixing1, matrixing4_wasm as matrixing4,
+        expand_g_wasm as expand,
+        matrixing1_wasm as matrixing1,
+        matrixing4_wasm as matrixing4,
     };
     let mut step = |v: usize, g: [&[f32; 32]; C]| {
         head = (head + 1024 - 64) & 0x3C0;
@@ -479,7 +500,11 @@ unsafe fn batched_passes<const C: usize, const FACTORED: bool>(
 /// `v < SUBBAND_LINES`,
 /// checked.
 #[cfg(target_arch = "aarch64")]
-unsafe fn matrixing1_neon(time: &[f32; GRANULE_LINES], v: usize, g: &mut [f32; 32]) {
+unsafe fn matrixing1_neon(
+    time: &[f32; GRANULE_LINES],
+    v: usize,
+    g: &mut [f32; 32],
+) {
     use std::arch::aarch64::*;
     assert!(v < SUBBAND_LINES);
     let ct = half_dct_t();
@@ -513,7 +538,11 @@ unsafe fn matrixing1_neon(time: &[f32; GRANULE_LINES], v: usize, g: &mut [f32; 3
 /// `v < SUBBAND_LINES`,
 /// checked.
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
-unsafe fn matrixing1_wasm(time: &[f32; GRANULE_LINES], v: usize, g: &mut [f32; 32]) {
+unsafe fn matrixing1_wasm(
+    time: &[f32; GRANULE_LINES],
+    v: usize,
+    g: &mut [f32; 32],
+) {
     use std::arch::wasm32::*;
     assert!(v < SUBBAND_LINES);
     let ct = half_dct_t();
@@ -552,7 +581,11 @@ unsafe fn matrixing1_wasm(time: &[f32; GRANULE_LINES], v: usize, g: &mut [f32; 3
 /// `v + 4 <= SUBBAND_LINES`,
 /// checked.
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
-unsafe fn matrixing4_wasm(time: &[f32; GRANULE_LINES], v: usize, g: &mut [[f32; 32]; 4]) {
+unsafe fn matrixing4_wasm(
+    time: &[f32; GRANULE_LINES],
+    v: usize,
+    g: &mut [[f32; 32]; 4],
+) {
     use std::arch::wasm32::*;
     assert!(v + 4 <= SUBBAND_LINES);
     let ct = half_dct_t();
@@ -622,7 +655,10 @@ unsafe fn matrixing4_wasm(time: &[f32; GRANULE_LINES], v: usize, g: &mut [[f32; 
 /// `simd128` is a compile-time feature here;
 /// all accesses are into fixed-size arrays.
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
-unsafe fn expand_g_wasm(g: &[f32; 32], slot: &mut [f32; 64]) {
+unsafe fn expand_g_wasm(
+    g: &[f32; 32],
+    slot: &mut [f32; 64],
+) {
     use std::arch::wasm32::*;
     // SAFETY: every offset below is a four-float run inside `g` (32) or `slot` (64).
     unsafe {
@@ -697,7 +733,10 @@ unsafe fn window_wasm(
 /// # Safety
 /// Caller must have checked [`super::isa::simd_available`].
 #[inline]
-unsafe fn matrixing_simd(s: &[f32; SUBBANDS], dst: &mut [f32; 64]) {
+unsafe fn matrixing_simd(
+    s: &[f32; SUBBANDS],
+    dst: &mut [f32; 64],
+) {
     #[cfg(target_arch = "x86_64")]
     // SAFETY: forwards this fn's contract (the caller checked `simd_available()`).
     unsafe {
@@ -726,7 +765,7 @@ fn expand_g(g: &[f32; 32]) -> [f32; 64] {
             -g[i - 48]
         };
     }
-    vv
+    return vv;
 }
 
 /// **D4** — AVX twin of the 16-tap windowing sum,
@@ -757,13 +796,13 @@ fn expand_g(g: &[f32; 32]) -> [f32; 64] {
 unsafe fn window_avx(
     fifo: &[f32; 1024],
     d: &[f32; 512],
-    head: usize,
+    start: usize,
     out: &mut [MaybeUninit<f32>; 32],
 ) {
     use std::arch::x86_64::*;
     // `polyphase` only ever passes a multiple of 64; masking makes the bounds
     // below hold for ANY `head`, so the kernel's soundness is local (one `and`).
-    let head = head & !63;
+    let head = start & !63;
     // SAFETY: a register constant -- no memory access; the ISA is this fn's contract. Redundant from Rust 1.86 (safe target-feature calls), required at the crate's MSRV (1.85).
     #[allow(unused_unsafe)]
     let mut acc = [unsafe { _mm256_setzero_ps() }; 4];
@@ -922,7 +961,12 @@ fn window_scalar_into(
 /// the narrower mask clears a bit that carries signal.
 /// Caught immediately by the
 /// decode hash and two reconstruction tests.
-fn window_scalar(fifo: &[f32; 1024], d: &[f32; 512], head: usize, out: &mut [f32; 32]) {
+fn window_scalar(
+    fifo: &[f32; 1024],
+    d: &[f32; 512],
+    head: usize,
+    out: &mut [f32; 32],
+) {
     out.fill(0.0);
     for i in 0..8 {
         // `a` is masked with 960, `b` with 1023, and the asymmetry is the point.
@@ -952,18 +996,21 @@ fn window_scalar(fifo: &[f32; 1024], d: &[f32; 512], head: usize, out: &mut [f32
 /// once per call rather than per pass.
 #[cfg(test)]
 fn have_simd() -> bool {
-    super::isa::simd_available()
+    return super::isa::simd_available();
 }
 
 /// Run the synthesis filterbank for one channel's granule (subband-major `time`),
 /// returning 576 PCM samples.
 /// `fifo` is the persistent `V[]` state.
-pub fn polyphase(time: &[f32; GRANULE_LINES], fifo: &mut [f32; 1024]) -> [f32; GRANULE_LINES] {
+pub fn polyphase(
+    time: &[f32; GRANULE_LINES],
+    fifo: &mut [f32; 1024],
+) -> [f32; GRANULE_LINES] {
     let mut pcm = [0f32; GRANULE_LINES];
     polyphase_into::<false>(time, fifo, 0, as_uninit(&mut pcm));
     // Callers of this form hold `V[]` with its newest slot first.
     fifo.rotate_left(head_after(0));
-    pcm
+    return pcm;
 }
 
 /// Where a granule's 18 passes,
@@ -975,7 +1022,7 @@ pub fn polyphase(time: &[f32; GRANULE_LINES], fifo: &mut [f32; 1024]) -> [f32; G
 /// after each one moved 1,024 floats per channel.
 #[inline]
 pub(crate) fn head_after(head: usize) -> usize {
-    (head + 1024 * 2 - 64 * SUBBAND_LINES) & 1023
+    return (head + 1024 * 2 - 64 * SUBBAND_LINES) & 1023;
 }
 
 /// [`polyphase`] on a ring whose newest slot is at `head` (a multiple of 64),
@@ -1138,10 +1185,10 @@ pub fn polyphase_blocks(
     blocks: &[[f32; SUBBANDS]],
     fifo: &mut [f32; 1024],
     pcm: &mut [f32],
-    stride: usize,
+    stride_in: usize,
 ) {
     let d = &SYNTH_D;
-    let stride = stride.max(1);
+    let stride = stride_in.max(1);
     // See `polyphase_impl` (D2): circular FIFO, rotated back once at the end.
     let mut head = 0usize;
     let mut out = [0f32; 32];
@@ -1200,7 +1247,7 @@ pub(crate) fn as_uninit<const N: usize>(x: &mut [f32; N]) -> &mut [MaybeUninit<f
     // SAFETY: `MaybeUninit<f32>` has the layout of `f32`, and the borrow is the
     // caller's. The kernels below write `f32`s through it and nothing else, so no
     // element of `x` is ever left uninitialised.
-    unsafe { &mut *std::ptr::from_mut(x).cast() }
+    unsafe { return &mut *std::ptr::from_mut(x).cast() }
 }
 
 /// [`polyphase_stereo`] on rings whose newest slots are both at `head` (a multiple
@@ -1242,7 +1289,7 @@ pub(crate) fn polyphase_stereo_into<const FACTORED: bool>(
     let (mut a, mut b) = ([0f32; GRANULE_LINES], [0f32; GRANULE_LINES]);
     polyphase_into::<false>(time[0], f0, head, as_uninit(&mut a));
     polyphase_into::<false>(time[1], f1, head, as_uninit(&mut b));
-    for ((o, &l), &r) in out.chunks_exact_mut(2).zip(&a).zip(&b) {
+    for ((o, &l), &r) in out.as_chunks_mut::<2>().0.iter_mut().zip(&a).zip(&b) {
         o[0].write(l);
         o[1].write(r);
     }
@@ -1509,11 +1556,11 @@ unsafe fn window2_avx(
     f0: &[f32; 1024],
     f1: &[f32; 1024],
     d: &[f32; 512],
-    head: usize,
+    start: usize,
     out: &mut [MaybeUninit<f32>; 64],
 ) {
     use std::arch::x86_64::*;
-    let head = head & !63;
+    let head = start & !63;
     // SAFETY: a register constant -- no memory access; the ISA is this fn's contract. Redundant from Rust 1.86 (safe target-feature calls), required at the crate's MSRV (1.85).
     #[allow(unused_unsafe)]
     let (mut a0, mut a1) = unsafe { ([_mm256_setzero_ps(); 4], [_mm256_setzero_ps(); 4]) };
@@ -1562,12 +1609,12 @@ mod tests {
     fn carried_head_matches_rotated_ring() {
         let mut st = 0x2545_F491u32;
         let mut granule = || -> [f32; GRANULE_LINES] {
-            std::array::from_fn(|_| {
+            return std::array::from_fn(|_| {
                 st ^= st << 13;
                 st ^= st >> 17;
                 st ^= st << 5;
-                (st >> 8) as f32 / (1u32 << 24) as f32 - 0.5
-            })
+                return (st >> 8) as f32 / (1u32 << 24) as f32 - 0.5;
+            });
         };
         let mut rotated = [[0f32; 1024]; 3];
         let mut carried = [[0f32; 1024]; 3];
@@ -1583,9 +1630,9 @@ mod tests {
             let [f0, f1, _] = &mut rotated;
             let mut want = [0f32; 2 * GRANULE_LINES];
             polyphase_stereo([&l, &r], [f0, f1], &mut want);
-            let [f0, f1, _] = &mut carried;
+            let [c0, c1, _] = &mut carried;
             let mut got = [0f32; 2 * GRANULE_LINES];
-            polyphase_stereo_into::<false>([&l, &r], [f0, f1], head, as_uninit(&mut got));
+            polyphase_stereo_into::<false>([&l, &r], [c0, c1], head, as_uninit(&mut got));
             assert_eq!(got.map(f32::to_bits), want.map(f32::to_bits), "{g}");
             head = head_after(head);
         }
@@ -1651,7 +1698,7 @@ mod tests {
             st ^= st << 13;
             st ^= st >> 17;
             st ^= st << 5;
-            st
+            return st;
         };
         let (mut fa0, mut fa1) = ([0f32; 1024], [0f32; 1024]);
         let (mut fb0, mut fb1) = ([0f32; 1024], [0f32; 1024]);
@@ -1661,11 +1708,7 @@ mod tests {
                 for (i, x) in tc.iter_mut().enumerate() {
                     let r = next();
                     *x = if (i / 18 + c + g) % 7 == 0 || r % 11 == 0 {
-                        if r & 1 == 0 {
-                            0.0
-                        } else {
-                            -0.0
-                        }
+                        if r & 1 == 0 { 0.0 } else { -0.0 }
                     } else {
                         (r >> 8) as f32 / (1u32 << 24) as f32 - 0.5
                     };
@@ -1678,7 +1721,7 @@ mod tests {
                 let mut pcm = [0f32; GRANULE_LINES];
                 polyphase_impl(time, fifo, 0, as_uninit(&mut pcm), false);
                 fifo.rotate_left(head_after(0));
-                pcm
+                return pcm;
             };
             let l = scalar(&t[0], &mut fb0);
             let r = scalar(&t[1], &mut fb1);
@@ -1690,14 +1733,16 @@ mod tests {
                     "R[{n}] granule {g}"
                 );
             }
-            assert!(fa0
-                .iter()
-                .zip(&fb0)
-                .all(|(x, y)| x.to_bits() == y.to_bits()));
-            assert!(fa1
-                .iter()
-                .zip(&fb1)
-                .all(|(x, y)| x.to_bits() == y.to_bits()));
+            assert!(
+                fa0.iter()
+                    .zip(&fb0)
+                    .all(|(x, y)| return x.to_bits() == y.to_bits())
+            );
+            assert!(
+                fa1.iter()
+                    .zip(&fb1)
+                    .all(|(x, y)| return x.to_bits() == y.to_bits())
+            );
         }
     }
 
@@ -1711,27 +1756,27 @@ mod tests {
     fn matrixing_fast_matches_serial() {
         let serial = |s: &[f32; SUBBANDS]| {
             let c = half_dct();
-            let plus: [f32; 16] = std::array::from_fn(|k| s[k] + s[31 - k]);
-            let minus: [f32; 16] = std::array::from_fn(|k| s[k] - s[31 - k]);
+            let plus: [f32; 16] = std::array::from_fn(|k| return s[k] + s[31 - k]);
+            let minus: [f32; 16] = std::array::from_fn(|k| return s[k] - s[31 - k]);
             let g: [f32; 32] = std::array::from_fn(|m| {
                 let src = if m & 1 == 0 { &plus } else { &minus };
                 let mut acc = 0f32;
                 for k in 0..16 {
                     acc += c[m][k] * src[k];
                 }
-                acc
+                return acc;
             });
-            expand_g(&g)
+            return expand_g(&g);
         };
         let mut st = 0x6A09_E667u32;
         for trial in 0..512 {
             let s: [f32; SUBBANDS] = std::array::from_fn(|k| {
                 st = st.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
                 match (st >> 28, k * 3 + trial) {
-                    (0, _) => 0.0,
-                    (1, _) => -0.0,
-                    (_, x) if x % 7 == 0 => 0.0,
-                    _ => (st >> 8) as f32 / (1u32 << 24) as f32 - 0.5,
+                    (0, _) => return 0.0,
+                    (1, _) => return -0.0,
+                    (_, x) if x % 7 == 0 => return 0.0,
+                    _ => return (st >> 8) as f32 / (1u32 << 24) as f32 - 0.5,
                 }
             });
             let (a, b) = (matrixing_fast(&s), serial(&s));
@@ -1762,7 +1807,7 @@ mod tests {
         let mut st = 0x3C6E_F372u32;
         let mut rng = || {
             st = st.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            (st >> 8) as f32 / (1u32 << 24) as f32 - 0.5
+            return (st >> 8) as f32 / (1u32 << 24) as f32 - 0.5;
         };
         for trial in 0..64 {
             let mut s = [0f32; SUBBANDS];
@@ -1800,7 +1845,7 @@ mod tests {
         let mut st = 0x7F4A_7C15u32;
         let mut rng = || {
             st = st.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            (st >> 8) as f32 / (1u32 << 24) as f32 - 0.5
+            return (st >> 8) as f32 / (1u32 << 24) as f32 - 0.5;
         };
         let mut fifo = [0f32; 1024];
         for f in &mut fifo {
@@ -1819,12 +1864,14 @@ mod tests {
 
     #[cfg(target_arch = "aarch64")]
     use super::{
-        expand_g_neon as expand_g_batched, matrixing1_neon as matrixing1,
+        expand_g_neon as expand_g_batched,
+        matrixing1_neon as matrixing1,
         matrixing4_neon as matrixing4,
     };
     #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
     use super::{
-        expand_g_wasm as expand_g_batched, matrixing1_wasm as matrixing1,
+        expand_g_wasm as expand_g_batched,
+        matrixing1_wasm as matrixing1,
         matrixing4_wasm as matrixing4,
     };
 
@@ -1832,7 +1879,11 @@ mod tests {
         target_arch = "aarch64",
         all(target_arch = "wasm32", target_feature = "simd128")
     ))]
-    use super::super::test_inputs::{hostile, negative_zero_times, same};
+    use super::super::test_inputs::{
+        hostile,
+        negative_zero_times,
+        same,
+    };
 
     /// The four-pass matrixing and the vector expand against `matrixing_fast`,
     /// bit for bit,
@@ -2177,8 +2228,9 @@ mod tests {
     fn matrix_matches_cosine_formula() {
         let n = matrix();
         // Spot-check a couple of entries against N[i][k] = cos((16+i)(2k+1)π/64).
-        let e =
-            |i: usize, k: usize| (PI / 64.0 * (16 + i) as f64 * (2 * k + 1) as f64).cos() as f32;
+        let e = |i: usize, k: usize| {
+            return (PI / 64.0 * (16 + i) as f64 * (2 * k + 1) as f64).cos() as f32;
+        };
         assert!((n[0][0] - e(0, 0)).abs() < 1e-6);
         assert!((n[33][7] - e(33, 7)).abs() < 1e-6);
         assert!((n[63][31] - e(63, 31)).abs() < 1e-6);
@@ -2195,7 +2247,7 @@ mod tests {
             }
             *vi = acc;
         }
-        v
+        return v;
     }
 
     /// **B3 gate.**
@@ -2215,7 +2267,7 @@ mod tests {
         let mut st = 0x1234_9ABCu32;
         let mut rng = || {
             st = st.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            (st >> 8) as f32 / (1u32 << 24) as f32 * 2.0 - 1.0
+            return (st >> 8) as f32 / (1u32 << 24) as f32 * 2.0 - 1.0;
         };
         let mut worst = 0f32;
         for _ in 0..2000 {
@@ -2227,7 +2279,7 @@ mod tests {
             let fast = matrixing_fast(&s);
             for i in 0..64 {
                 // relative error vs the row's scale (sum of |s|).
-                let scale = s.iter().map(|x| x.abs()).sum::<f32>().max(1.0);
+                let scale = s.iter().map(|x| return x.abs()).sum::<f32>().max(1.0);
                 worst = worst.max((dense[i] - fast[i]).abs() / scale);
             }
         }
@@ -2250,7 +2302,7 @@ mod tests {
             st ^= st << 13;
             st ^= st >> 17;
             st ^= st << 5;
-            (st >> 8) as f32 / (1u32 << 24) as f32 - 0.5
+            return (st >> 8) as f32 / (1u32 << 24) as f32 - 0.5;
         };
         let mut fa = [0f32; 1024];
         let mut fb = [0f32; 1024];
@@ -2289,9 +2341,9 @@ mod tests {
         let time = [1f32; GRANULE_LINES];
         let mut fifo = [0f32; 1024];
         let pcm = polyphase(&time, &mut fifo);
-        assert!(pcm.iter().all(|v| v.is_finite()));
+        assert!(pcm.iter().all(|v| return v.is_finite()));
         assert!(
-            fifo.iter().any(|&v| v != 0.0),
+            fifo.iter().any(|&v| return v != 0.0),
             "matrixing must fill the FIFO"
         );
     }
@@ -2388,12 +2440,12 @@ fn layer1_factored_output_matches_direct_within_one_signed_sample_step() {
         let mut head = 0;
         for _ in 0..64 {
             let blocks = std::array::from_fn(|_| {
-                std::array::from_fn(|_| {
+                return std::array::from_fn(|_| {
                     seed ^= seed << 13;
                     seed ^= seed >> 17;
                     seed ^= seed << 5;
-                    seed as f32 / u32::MAX as f32 - 0.5
-                })
+                    return seed as f32 / u32::MAX as f32 - 0.5;
+                });
             });
             let mut baseline = vec![0.0; 12 * SUBBANDS * stride];
             let mut actual = baseline.clone();

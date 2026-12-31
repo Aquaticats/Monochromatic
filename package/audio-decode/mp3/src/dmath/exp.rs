@@ -150,8 +150,8 @@ pub(crate) fn exp(mut x: f64) -> f64 {
     c = x - xx * (P1 + xx * (P2 + xx * (P3 + xx * (P4 + xx * P5))));
     y = 1. + (x * c / (2. - c) - lo + hi);
     if k == 0 {
-        y
+        return y;
     } else {
-        scalbn(y, k)
+        return scalbn(y, k);
     }
 }

@@ -45,7 +45,10 @@ pub(crate) fn rem_pio2(x: f64) -> (i32, f64, f64) {
     let sign = (f64::to_bits(x) >> 63) as i32;
     let ix = (f64::to_bits(x) >> 32) as u32 & 0x7fffffff;
 
-    fn medium(x: f64, ix: u32) -> (i32, f64, f64) {
+    fn medium(
+        x: f64,
+        ix: u32,
+    ) -> (i32, f64, f64) {
         /* rint(x/(pi/2)), Assume round-to-nearest. */
         let tmp = x * INV_PIO2 + TO_INT;
         // force rounding of tmp to it's storage format on x87 to avoid
@@ -67,18 +70,18 @@ pub(crate) fn rem_pio2(x: f64) -> (i32, f64, f64) {
             r = t - w;
             w = f_n * PIO2_2T - ((t - r) - w);
             y0 = r - w;
-            let ey = (f64::to_bits(y0) >> 52) as i32 & 0x7ff;
-            if ex - ey > 49 {
+            let ey_round2 = (f64::to_bits(y0) >> 52) as i32 & 0x7ff;
+            if ex - ey_round2 > 49 {
                 /* 3rd round, good to 151 bits, covers all cases */
-                let t = r;
+                let r_before = r;
                 w = f_n * PIO2_3;
-                r = t - w;
-                w = f_n * PIO2_3T - ((t - r) - w);
+                r = r_before - w;
+                w = f_n * PIO2_3T - ((r_before - r) - w);
                 y0 = r - w;
             }
         }
         let y1 = (r - y0) - w;
-        (n, y0, y1)
+        return (n, y0, y1);
     }
 
     if ix <= 0x400f6a7a {
@@ -162,5 +165,5 @@ pub(crate) fn rem_pio2(x: f64) -> (i32, f64, f64) {
         let y1 = y0;
         return (0, y0, y1);
     }
-    out_of_range()
+    return out_of_range();
 }

@@ -134,5 +134,5 @@ pub(crate) fn expm1(mut x: f64) -> f64 {
     } else {
         y = (x - (e + uf) + 1.0) * twopk;
     }
-    y
+    return y;
 }

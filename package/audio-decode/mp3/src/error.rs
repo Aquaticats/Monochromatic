@@ -20,20 +20,23 @@ pub enum Error {
 impl Error {
     /// Convenience constructor for `InvalidData`.
     pub fn invalid(msg: impl Into<String>) -> Self {
-        Self::InvalidData(msg.into())
+        return Self::InvalidData(msg.into());
     }
 
     /// Convenience constructor for `Unsupported`.
     pub fn unsupported(msg: impl Into<String>) -> Self {
-        Self::Unsupported(msg.into())
+        return Self::Unsupported(msg.into());
     }
 }
 
 impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        f: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         match self {
-            Self::InvalidData(msg) => write!(f, "invalid data: {msg}"),
-            Self::Unsupported(msg) => write!(f, "unsupported: {msg}"),
+            Self::InvalidData(msg) => return write!(f, "invalid data: {msg}"),
+            Self::Unsupported(msg) => return write!(f, "unsupported: {msg}"),
         }
     }
 }

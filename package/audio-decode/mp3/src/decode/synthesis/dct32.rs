@@ -25,10 +25,10 @@ use crate::lanes::Four;
 
 #[inline(always)]
 fn dct2<F: Four>(x: [F; 2]) -> [F; 2] {
-    [
+    return [
         x[0].add(x[1]),
         x[0].sub(x[1]).mul(F::all(std::f32::consts::FRAC_1_SQRT_2)),
-    ]
+    ];
 }
 
 // Materialize each fixed stage as a function so the compiler fully unrolls
@@ -39,27 +39,32 @@ macro_rules! stage {
         fn $name<F: Four>(x: [F; $n]) -> [F; $n] {
             const HALF: usize = $n / 2;
             const SCALE: [f32; HALF] = $scale;
-            let even = $next(std::array::from_fn(|i| x[i].add(x[$n - 1 - i])));
+            let even = $next(std::array::from_fn(|i| return x[i].add(x[$n - 1 - i])));
             let odd = $next(std::array::from_fn(|i| {
-                x[i].sub(x[$n - 1 - i]).mul(F::all(SCALE[i]))
+                return x[i].sub(x[$n - 1 - i]).mul(F::all(SCALE[i]));
             }));
             let mut result = [even[0]; $n];
-            for i in 0..HALF {
-                result[2 * i] = even[i];
-                result[2 * i + 1] = if i + 1 == HALF {
+            for (i, slot) in result.chunks_mut(2).enumerate() {
+                slot[0] = even[i];
+                slot[1] = if i + 1 == HALF {
                     odd[i]
                 } else {
                     odd[i].add(odd[i + 1])
                 };
             }
-            result
+            return result;
         }
     };
 }
 
 // 1/(2*cos(pi*(2*k+1)/(2*N))) rounded once to binary32, for k in 0..N/2.
 stage!(dct4, dct2, 4, [0.5411961, 1.306563]);
-stage!(dct8, dct4, 8, [0.5097956, 0.6013449, 0.8999762, 2.56291545]);
+stage!(
+    dct8,
+    dct4,
+    8,
+    [0.5097956, 0.6013449, 0.8999762, 2.562_915_6]
+);
 stage!(
     dct16,
     dct8,
@@ -67,7 +72,7 @@ stage!(
     [
         0.5024193,
         0.5224986,
-        0.566944035,
+        0.566_944_06,
         0.6468218,
         0.7881546,
         1.0606777,
@@ -99,11 +104,11 @@ pub(super) fn four<F: Four>(
     assert!(start <= SUBBAND_LINES - 4);
     let input = std::array::from_fn(|i| {
         let offset = i * SUBBAND_LINES + start;
-        F::load(
+        return F::load(
             time[offset..]
                 .first_chunk()
                 .expect("four time samples per band"),
-        )
+        );
     });
     transformed_rows(input, output);
 }
@@ -116,7 +121,8 @@ pub(super) fn layer1<F: Four>(
     time: &[[f32; 32]; 4],
     output: &mut [[f32; 32]; 4],
 ) {
-    let input = std::array::from_fn(|i| F::load(&[time[0][i], time[1][i], time[2][i], time[3][i]]));
+    let input =
+        std::array::from_fn(|i| return F::load(&[time[0][i], time[1][i], time[2][i], time[3][i]]));
     transformed_rows(input, output);
 }
 
@@ -157,7 +163,7 @@ mod tests {
                 seed ^= seed << 13;
                 seed ^= seed >> 17;
                 seed ^= seed << 5;
-                seed as f32 / u32::MAX as f32 - 0.5
+                return seed as f32 / u32::MAX as f32 - 0.5;
             });
             for start in [0, 4, 8, 12, SUBBAND_LINES - 4] {
                 let mut out = [[0.0; 32]; 4];
@@ -167,7 +173,8 @@ mod tests {
                         let expected = (0..32)
                             .map(|k| {
                                 let angle = (m * (2 * k + 1)) as f64 * std::f64::consts::PI / 64.0;
-                                f64::from(time[k * SUBBAND_LINES + start + lane]) * angle.cos()
+                                return f64::from(time[k * SUBBAND_LINES + start + lane])
+                                    * angle.cos();
                             })
                             .sum::<f64>();
                         assert!(

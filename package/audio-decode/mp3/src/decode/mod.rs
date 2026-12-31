@@ -16,10 +16,17 @@
 
 use std::mem::MaybeUninit;
 
-use crate::{Error, Result};
+use crate::{
+    Error,
+    Result,
+};
 
 use crate::frame::{
-    GranuleSideInfo, GranuleSpectrum, SideInfo, GRANULE_LINES, SUBBANDS, SUBBAND_LINES,
+    GRANULE_LINES,
+    GranuleSideInfo,
+    GranuleSpectrum,
+    SUBBAND_LINES,
+    SideInfo,
 };
 use crate::header::FrameHeader;
 
@@ -55,7 +62,10 @@ pub mod synthesis;
 /// handful of relaxed adds per frame and back `MP3_CENSUS` (the `env-tuning`
 /// feature).
 pub mod prof {
-    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::sync::atomic::{
+        AtomicU64,
+        Ordering,
+    };
     // No clock on the browser target -- see `time` below.
     #[cfg(all(
         feature = "profile",
@@ -109,14 +119,17 @@ pub mod prof {
 
     /// Add `n` units to a kernel-arm counter.
     #[inline]
-    pub fn kernel_tally(c: &AtomicU64, n: u64) {
+    pub fn kernel_tally(
+        c: &AtomicU64,
+        n: u64,
+    ) {
         c.fetch_add(n, Ordering::Relaxed);
     }
 
     /// One line:
     /// how much of the decode reached each kernel arm.
     pub fn kernel_census() -> String {
-        let pct = |a: u64, b: u64| 100.0 * a as f64 / (a + b).max(1) as f64;
+        let pct = |a: u64, b: u64| return 100.0 * a as f64 / (a + b).max(1) as f64;
         let (ia, is) = (
             K_IMDCT_SIMD.load(Ordering::Relaxed),
             K_IMDCT_SCALAR.load(Ordering::Relaxed),
@@ -125,11 +138,11 @@ pub mod prof {
             K_SYNTH_SIMD.load(Ordering::Relaxed),
             K_SYNTH_SCALAR.load(Ordering::Relaxed),
         );
-        format!(
+        return format!(
             "kernel census: imdct36 simd {ia} scalar {is} ({:.2}% simd) | synthesis simd {sa} scalar {ss} ({:.2}% simd)",
             pct(ia, is),
             pct(sa, ss)
-        )
+        );
     }
 
     /// Print the block-type census and reset it.
@@ -167,7 +180,10 @@ pub mod prof {
         not(all(target_arch = "wasm32", target_os = "unknown"))
     ))]
     #[inline]
-    pub fn time<T>(bucket: &AtomicU64, f: impl FnOnce() -> T) -> T {
+    pub fn time<T>(
+        bucket: &AtomicU64,
+        f: impl FnOnce() -> T,
+    ) -> T {
         let t = Instant::now();
         let r = f();
         bucket.fetch_add(t.elapsed().as_nanos() as u64, Ordering::Relaxed);
@@ -184,8 +200,11 @@ pub mod prof {
         not(all(target_arch = "wasm32", target_os = "unknown"))
     )))]
     #[inline]
-    pub fn time<T>(_bucket: &AtomicU64, f: impl FnOnce() -> T) -> T {
-        f()
+    pub fn time<T>(
+        _bucket: &AtomicU64,
+        f: impl FnOnce() -> T,
+    ) -> T {
+        return f();
     }
 
     /// Whether this build records stage times (see the module docs).
@@ -210,7 +229,10 @@ pub mod prof {
             ("imdct+overlap", &IMDCT),
             ("synthesis", &SYNTH),
         ];
-        let total: u64 = stages.iter().map(|(_, b)| b.load(Ordering::Relaxed)).sum();
+        let total: u64 = stages
+            .iter()
+            .map(|(_, b)| return b.load(Ordering::Relaxed))
+            .sum();
         eprintln!(
             "--- decode stage profile (total {:.1} ms) ---",
             total as f64 / 1e6
@@ -263,7 +285,7 @@ pub mod isa {
     pub fn simd_available() -> bool {
         #[cfg(target_arch = "x86_64")]
         {
-            std::arch::is_x86_feature_detected!("avx")
+            return std::arch::is_x86_feature_detected!("avx");
         }
         #[cfg(target_arch = "aarch64")]
         {
@@ -292,7 +314,7 @@ pub mod isa {
     /// Without `env-tuning` nothing can force the scalar kernels.
     #[cfg(not(feature = "env-tuning"))]
     const fn forced_scalar() -> bool {
-        false
+        return false;
     }
 
     /// Whether the shipping path takes the SIMD kernels:
@@ -300,7 +322,7 @@ pub mod isa {
     #[inline]
     pub fn use_simd() -> bool {
         static V: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-        *V.get_or_init(|| simd_available() && !forced_scalar())
+        return *V.get_or_init(|| return simd_available() && !forced_scalar());
     }
 
     /// Whether to run the copies of safe code compiled for AVX2:
@@ -315,7 +337,8 @@ pub mod isa {
         #[cfg(target_arch = "x86_64")]
         {
             static V: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-            *V.get_or_init(|| use_simd() && std::arch::is_x86_feature_detected!("avx2"))
+            return *V
+                .get_or_init(|| return use_simd() && std::arch::is_x86_feature_detected!("avx2"));
         }
         #[cfg(not(target_arch = "x86_64"))]
         {
@@ -371,21 +394,21 @@ pub struct TransformState {
 
 impl Default for TransformState {
     fn default() -> Self {
-        Self {
+        return Self {
             imdct_overlap: [[0.0; GRANULE_LINES]; 2],
             synth_fifo: [[0.0; 1024]; 2],
             synth_head: [0; 2],
             time: [[0.0; GRANULE_LINES]; 2],
             above: Default::default(),
             twins: false,
-        }
+        };
     }
 }
 
 impl TransformState {
     #[must_use]
     pub fn new() -> Self {
-        Self::default()
+        return Self::default();
     }
 
     /// FACTORED selects the AArch64 fast path.
@@ -416,7 +439,8 @@ impl TransformState {
         } = self;
         // The same spectrum in both channels: one signal, played by both speakers.
         // From equal states it gives equal samples and equal states.
-        let windows = |g: &GranuleSideInfo| (g.window_switching, g.block_type, g.mixed_block);
+        let windows =
+            |g: &GranuleSideInfo| return (g.window_switching, g.block_type, g.mixed_block);
         let [l, r] = &spectrum.lines;
         let same = channels == 2 && windows(&gi[0]) == windows(&gi[1]) && crate::alike(l, r);
         if same && !*twins {
@@ -434,7 +458,7 @@ impl TransformState {
         for ch in 0..if *twins { 1 } else { channels } {
             let live = prof::time(&prof::ANTIALIAS, || {
                 let lines = &mut spectrum.lines[ch];
-                antialias::reduce_live(&gi[ch], lines, live_subbands(lines))
+                return antialias::reduce_live(&gi[ch], lines, live_subbands(lines));
             });
             prof::time(&prof::IMDCT, || {
                 imdct::hybrid_into(
@@ -462,9 +486,9 @@ impl TransformState {
                 prof::time(&prof::SYNTH, || {
                     synthesis::polyphase_into::<FACTORED>(t0, f0, *h0, &mut one);
                 });
-                let out: &mut [MaybeUninit<f32>; 2 * GRANULE_LINES] = out;
-                for (out, one) in out.chunks_exact_mut(2).zip(one) {
-                    out.fill(one);
+                let out_slots: &mut [MaybeUninit<f32>; 2 * GRANULE_LINES] = out;
+                for (frame, sample) in out_slots.as_chunks_mut::<2>().0.iter_mut().zip(one) {
+                    frame.fill(sample);
                 }
                 *h0 = synthesis::head_after(*h0);
                 // SAFETY: `out` was the first 1,152 spare slots, so they are within the
@@ -503,9 +527,11 @@ impl TransformState {
 
 /// The subband from which up every line is +0.0.
 fn live_subbands(lines: &[f32; GRANULE_LINES]) -> usize {
-    let silent = |sb: &&[f32]| sb.iter().fold(0, |any, x| any | x.to_bits()) == 0;
-    let subbands = lines.chunks_exact(SUBBAND_LINES);
-    SUBBANDS - subbands.rev().take_while(silent).count()
+    let (subbands, _) = lines.as_chunks::<SUBBAND_LINES>();
+    let silent = |sb: &&[f32; SUBBAND_LINES]| {
+        return sb.iter().fold(0, |any, x| return any | x.to_bits()) == 0;
+    };
+    return subbands.len() - subbands.iter().rev().take_while(silent).count();
 }
 
 /// One granule handed from the entropy stage to the transform stage.
@@ -563,13 +589,13 @@ fn touched_lines(coded: usize) -> usize {
     if coded == 0 {
         return 0;
     }
-    (coded.div_ceil(SUBBAND_LINES) * SUBBAND_LINES + 8).min(GRANULE_LINES)
+    return (coded.div_ceil(SUBBAND_LINES) * SUBBAND_LINES + 8).min(GRANULE_LINES);
 }
 
 impl Mp3Decode {
     #[must_use]
     pub fn new() -> Self {
-        Self::default()
+        return Self::default();
     }
 
     /// Decode one frame's side-info + main-data into interleaved PCM samples.
@@ -610,7 +636,9 @@ impl Mp3Decode {
             header,
             side_info_bytes,
             frame_main_data,
-            |side, spectrum| transform.granule_to_pcm::<true>(side, spectrum, channels, &mut pcm),
+            |side, granule_spectrum| {
+                transform.granule_to_pcm::<true>(side, granule_spectrum, channels, &mut pcm)
+            },
         )?;
         // The backstop for damage that is still valid syntax: see
         // `MAX_OUTPUT_AMPLITUDE`. The transform memory holds the same garbage,
@@ -622,7 +650,7 @@ impl Mp3Decode {
                 "mp3 frame: decodes beyond MAX_OUTPUT_AMPLITUDE",
             ));
         }
-        Ok(pcm)
+        return Ok(pcm);
     }
 
     /// **Stage 1 (entropy).**
@@ -660,7 +688,7 @@ impl Mp3Decode {
                 });
             },
         )?;
-        Ok(out)
+        return Ok(out);
     }
 
     /// Whether every granule of the frame the last successful
@@ -681,7 +709,7 @@ impl Mp3Decode {
     /// The caller checks whether any frame contains real audio.
     #[must_use]
     pub fn last_frame_concealed(&self) -> bool {
-        self.last_concealed
+        return self.last_concealed;
     }
 }
 
@@ -722,8 +750,8 @@ fn entropy(
     };
     let part2_3_bits: usize = si.granules[..granules]
         .iter()
-        .flat_map(|g| &g[..channels])
-        .map(|g| usize::from(g.part2_3_length))
+        .flat_map(|g| return &g[..channels])
+        .map(|g| return usize::from(g.part2_3_length))
         .sum();
     if part2_3_bits > (frame_main_data.len() + usize::from(si.main_data_begin)) * 8 {
         reservoir.carry(frame_main_data);
@@ -765,7 +793,7 @@ fn entropy(
             // one's `part2_3_length`s say it ends.
             let len: usize = si.granules[gr][..channels]
                 .iter()
-                .map(|g| usize::from(g.part2_3_length))
+                .map(|g| return usize::from(g.part2_3_length))
                 .sum();
             if len >= missing_bits {
                 bit_pos = len - missing_bits;
@@ -792,9 +820,9 @@ fn entropy(
             }
             // part2 (scalefactors) + part3 (Huffman) share one bit budget.
             let part2_3_start = bit_pos;
-            let prev = (gr == 1).then(|| &scalefac[0][ch]);
+            let prev = (gr == 1).then(|| return &scalefac[0][ch]);
             let sf = prof::time(&prof::SCALEFAC, || {
-                scalefactors::decode(main, &mut bit_pos, header, &si, gr, ch, prev)
+                return scalefactors::decode(main, &mut bit_pos, header, &si, gr, ch, prev);
             });
             let part2_3_end = part2_3_start + gi.part2_3_length as usize;
             let short = gi.window_switching && gi.block_type == crate::frame::BlockType::Short;
@@ -803,7 +831,7 @@ fn entropy(
                 let lines = &mut spectrum.lines[ch];
                 lines[..dirty[ch]].fill(0.0);
                 let (nz, top) = prof::time(&prof::HUFFMAN, || {
-                    huffman::decode_dequant_short(
+                    return huffman::decode_dequant_short(
                         main,
                         &mut bit_pos,
                         part2_3_end,
@@ -811,14 +839,14 @@ fn entropy(
                         gi,
                         &sf,
                         lines,
-                    )
+                    );
                 });
                 coded[ch] = top;
                 nz
             } else {
                 // D16: Huffman and requantize fused (timed as Huffman).
                 coded[ch] = prof::time(&prof::HUFFMAN, || {
-                    huffman::decode_dequant_coded(
+                    return huffman::decode_dequant_coded(
                         main,
                         &mut bit_pos,
                         part2_3_end,
@@ -826,7 +854,7 @@ fn entropy(
                         gi,
                         &sf,
                         &mut spectrum.lines[ch],
-                    )
+                    );
                 });
                 if let Some(stale) = spectrum.lines[ch].get_mut(coded[ch]..dirty[ch]) {
                     stale.fill(0.0);
@@ -846,7 +874,7 @@ fn entropy(
 
         granule(&si.granules[gr], spectrum);
     }
-    Ok(concealed == granules)
+    return Ok(concealed == granules);
 }
 
 /// Inputs and comparisons shared by the SIMD oracle tests.
@@ -859,7 +887,10 @@ pub(crate) mod test_inputs {
     /// infinities and NaN,
     /// between
     /// ordinary values at magnitudes from 1e-30 to 1e+8.
-    pub fn hostile(seed: u32, i: usize) -> f32 {
+    pub fn hostile(
+        seed: u32,
+        i: usize,
+    ) -> f32 {
         let mut st = seed
             .wrapping_mul(2_654_435_761)
             .wrapping_add(i as u32 * 40_503);
@@ -868,31 +899,34 @@ pub(crate) mod test_inputs {
         st ^= st >> 15;
         let sign = if st & 1 == 0 { 1.0 } else { -1.0 };
         match st % 20 {
-            0 => -0.0,
-            1 => 0.0,
-            2 => sign * f32::from_bits(st >> 9),
-            3 => sign * f32::MIN_POSITIVE,
-            4 => sign * 3.0e38,
-            5 => sign * f32::MAX,
-            6 if seed % 8 == 0 => sign * f32::INFINITY,
-            7 if seed % 8 == 1 => f32::NAN,
-            _ => f32::from_bits((st & 0x807f_ffff) | (((st >> 23) % 130 + 27) << 23)),
+            0 => return -0.0,
+            1 => return 0.0,
+            2 => return sign * f32::from_bits(st >> 9),
+            3 => return sign * f32::MIN_POSITIVE,
+            4 => return sign * 3.0e38,
+            5 => return sign * f32::MAX,
+            6 if seed % 8 == 0 => return sign * f32::INFINITY,
+            7 if seed % 8 == 1 => return f32::NAN,
+            _ => return f32::from_bits((st & 0x807f_ffff) | (((st >> 23) % 130 + 27) << 23)),
         }
     }
 
     /// Bit-identical,
     /// except that two NaNs match whatever their payloads.
-    pub fn same(a: f32, b: f32) -> bool {
-        a.to_bits() == b.to_bits() || (a.is_nan() && b.is_nan())
+    pub fn same(
+        a: f32,
+        b: f32,
+    ) -> bool {
+        return a.to_bits() == b.to_bits() || (a.is_nan() && b.is_nan());
     }
     /// The signed zero whose product with `c` is `-0.0`:
     /// a sum of such
     /// products is `+0.0` from a `+0.0` start and `-0.0` from a `-0.0` start.
     pub fn negative_zero_times(c: f32) -> f32 {
         if c.is_sign_negative() {
-            0.0
+            return 0.0;
         } else {
-            -0.0
+            return -0.0;
         }
     }
 }
@@ -934,7 +968,7 @@ mod tests {
             }
             let mut got = Vec::new();
             state.granule_to_pcm::<false>(&gi, &mut spectrum, channels, &mut got);
-            let bits = |v: &[f32]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+            let bits = |v: &[f32]| return v.iter().map(|x| return x.to_bits()).collect::<Vec<_>>();
             assert_eq!(bits(&got), bits(&want), "granule {g}, {channels} channels");
         }
     }
@@ -951,21 +985,23 @@ mod tests {
             st ^= st << 13;
             st ^= st >> 17;
             st ^= st << 5;
-            st
+            return st;
         };
         let mut state = TransformState::new();
         let (mut overlap, mut fifo) = ([[0f32; GRANULE_LINES]; 2], [[0f32; 1024]; 2]);
         for g in 0..if cfg!(miri) { 4 } else { 600 } {
-            let window = |r: u32| GranuleSideInfo {
-                window_switching: r & 4 != 0,
-                block_type: match r & 3 {
-                    _ if r & 4 == 0 => BlockType::Long,
-                    0 => BlockType::Start,
-                    1 => BlockType::Stop,
-                    _ => BlockType::Short,
-                },
-                mixed_block: r & 0b1100 == 0b1100,
-                ..Default::default()
+            let window = |r: u32| {
+                return GranuleSideInfo {
+                    window_switching: r & 4 != 0,
+                    block_type: match r & 3 {
+                        _ if r & 4 == 0 => BlockType::Long,
+                        0 => BlockType::Start,
+                        1 => BlockType::Stop,
+                        _ => BlockType::Short,
+                    },
+                    mixed_block: r & 0b1100 == 0b1100,
+                    ..Default::default()
+                };
             };
             let mut gi = [window(next() >> 8), window(next() >> 8)];
             let channels = if next() >> 28 == 0 { 1 } else { 2 };
@@ -974,11 +1010,11 @@ mod tests {
                 let r = next() >> 8;
                 let top = r as usize % if r & 1 == 0 { 600 } else { 60 };
                 for x in lines.iter_mut().take(if r & 0b1110 == 0 { 0 } else { top }) {
-                    let r = next();
-                    *x = if r >> 30 == 0 {
+                    let sample = next();
+                    *x = if sample >> 30 == 0 {
                         -0.0
                     } else {
-                        (r >> 8) as f32 / (1u32 << 24) as f32 - 0.5
+                        (sample >> 8) as f32 / (1u32 << 24) as f32 - 0.5
                     };
                 }
             }
@@ -998,7 +1034,7 @@ mod tests {
             }
             let mut got = Vec::new();
             state.granule_to_pcm::<false>(&gi, &mut spectrum, channels, &mut got);
-            let bits = |v: &[f32]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+            let bits = |v: &[f32]| return v.iter().map(|x| return x.to_bits()).collect::<Vec<_>>();
             assert_eq!(bits(&got), bits(&want), "granule {g}, {channels} channels");
         }
     }
@@ -1024,7 +1060,8 @@ mod tests {
                         *x = (st >> 8) as f32 / (1u32 << 24) as f32 - 0.5;
                     }
                 }
-                let mut header = FrameHeader::parse([0xFF, 0xFB, 0x90, 0x40]).unwrap();
+                let mut header = FrameHeader::parse([0xFF, 0xFB, 0x90, 0x40])
+                    .expect("fixture MPEG-1 Layer III header");
                 header.channel_mode = ChannelMode::JointStereo {
                     ms_stereo: mode & 1 != 0,
                     intensity_stereo: mode & 2 != 0,
@@ -1034,7 +1071,9 @@ mod tests {
                 stereo::process(&header, &gi, &sf, &mut spectrum);
                 for lines in &mut spectrum.lines {
                     antialias::reduce(&gi[0], lines);
-                    let clean = lines[touched_lines(nz)..].iter().all(|x| x.to_bits() == 0);
+                    let clean = lines[touched_lines(nz)..]
+                        .iter()
+                        .all(|x| return x.to_bits() == 0);
                     assert!(clean, "nz {nz}, mode {mode}");
                 }
             }

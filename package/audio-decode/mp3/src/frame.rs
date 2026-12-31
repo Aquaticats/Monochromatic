@@ -47,8 +47,8 @@ impl ChannelMode {
     #[must_use]
     pub fn channels(self) -> usize {
         match self {
-            Self::Mono => 1,
-            _ => 2,
+            Self::Mono => return 1,
+            _ => return 2,
         }
     }
 }
@@ -138,9 +138,9 @@ pub struct GranuleSpectrum {
 
 impl Default for GranuleSpectrum {
     fn default() -> Self {
-        Self {
+        return Self {
             lines: [[0.0; GRANULE_LINES]; 2],
             nonzero: [0; 2],
-        }
+        };
     }
 }
