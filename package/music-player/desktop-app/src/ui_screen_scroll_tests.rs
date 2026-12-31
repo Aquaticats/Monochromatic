@@ -72,137 +72,6 @@ fn live_folder_rows() -> Vec<ListRow> {
 }
 
 #[test]
-fn row_offset_px_sums_the_heights_of_the_rows_above_the_index() {
-    // A track without a second line is track_row_heights_px().0, a header is track_row_heights_px().2, and a track with a second
-    // line is track_row_heights_px().1.
-    let rows = [
-        list_row(0, "", false),
-        list_row(1, "2 tracks", false),
-        list_row(0, "4:35", false),
-        list_row(0, "", true),
-    ];
-    let after_first = track_row_heights_px().0;
-    let after_header = after_first + track_row_heights_px().2;
-    let after_two_line = after_header + track_row_heights_px().1;
-    let after_last = after_two_line + track_row_heights_px().0;
-    assert_eq!(row_offset_px(&rows, 0), 0.0);
-    assert_eq!(row_offset_px(&rows, 1), after_first);
-    assert_eq!(row_offset_px(&rows, 2), after_header);
-    assert_eq!(row_offset_px(&rows, 3), after_two_line);
-    assert_eq!(row_offset_px(&rows, 4), after_last);
-}
-
-#[test]
-fn row_offset_px_gives_a_header_its_height_even_without_a_count() {
-    let rows = [list_row(1, "", false), list_row(0, "", false)];
-    assert_eq!(row_offset_px(&rows, 1), track_row_heights_px().2);
-}
-
-#[test]
-fn scroll_offset_for_top_is_the_start_of_the_list() {
-    assert_eq!(
-        scroll_offset_for(ScrollRequest::Top, &live_folder_rows()),
-        0.0
-    );
-}
-
-#[test]
-fn scroll_offset_for_playing_row_is_the_offset_of_the_playing_row() {
-    assert_eq!(
-        scroll_offset_for(ScrollRequest::PlayingRow, &live_folder_rows()),
-        track_row_heights_px().0 + track_row_heights_px().2
-    );
-}
-
-#[test]
-fn scroll_offset_for_playing_folder_is_the_offset_of_the_header_above_the_playing_row() {
-    assert_eq!(
-        scroll_offset_for(ScrollRequest::PlayingFolder, &live_folder_rows()),
-        track_row_heights_px().0
-    );
-}
-
-#[test]
-fn scroll_offset_for_playing_folder_is_the_start_when_the_track_sits_directly_in_the_folder() {
-    let rows = [
-        list_row(0, "", true),
-        list_row(1, "1 track", false),
-        list_row(0, "", false),
-    ];
-    assert_eq!(scroll_offset_for(ScrollRequest::PlayingFolder, &rows), 0.0);
-}
-
-#[test]
-fn scroll_offset_for_playing_folder_uses_the_nearest_header_above_the_playing_row() {
-    let rows = [
-        list_row(1, "1 track", false),
-        list_row(0, "", false),
-        list_row(1, "1 track", false),
-        list_row(0, "", true),
-    ];
-    assert_eq!(
-        scroll_offset_for(ScrollRequest::PlayingFolder, &rows),
-        track_row_heights_px().0 + track_row_heights_px().2
-    );
-    assert_eq!(
-        scroll_offset_for(ScrollRequest::PlayingRow, &rows),
-        2.0 * track_row_heights_px().2 + track_row_heights_px().0
-    );
-}
-
-#[test]
-fn scroll_offset_for_playing_folder_ignores_headers_below_the_playing_row() {
-    let rows = [
-        list_row(1, "1 track", false),
-        list_row(0, "", true),
-        list_row(1, "1 track", false),
-        list_row(0, "", false),
-    ];
-    assert_eq!(scroll_offset_for(ScrollRequest::PlayingFolder, &rows), 0.0);
-}
-
-#[test]
-fn scroll_offset_for_playing_row_counts_a_two_line_header_above_it() {
-    let rows = [list_row(1, "1 track", false), list_row(0, "3:00", true)];
-    assert_eq!(
-        scroll_offset_for(ScrollRequest::PlayingRow, &rows),
-        track_row_heights_px().2
-    );
-    assert_eq!(scroll_offset_for(ScrollRequest::PlayingFolder, &rows), 0.0);
-}
-
-#[test]
-fn scroll_offset_for_playing_requests_is_the_start_when_nothing_plays() {
-    let rows = [
-        list_row(0, "", false),
-        list_row(1, "1 track", false),
-        list_row(0, "", false),
-    ];
-    assert_eq!(scroll_offset_for(ScrollRequest::PlayingRow, &rows), 0.0);
-    assert_eq!(scroll_offset_for(ScrollRequest::PlayingFolder, &rows), 0.0);
-    assert_eq!(scroll_offset_for(ScrollRequest::Top, &rows), 0.0);
-}
-
-#[test]
-fn scroll_offset_for_a_playing_track_in_a_subfolder_of_the_real_view() {
-    let mut state = state_with_queue(
-        &["Camellia/Live/Ghost.flac", "Camellia/Ghost.flac"],
-        Some(0),
-    );
-    state.track_name = "Camellia/Live/Ghost.flac".to_string();
-    let screen = view(&state, &no_supporting_line);
-    assert_eq!(screen.rows[1].kind, 1);
-    assert_eq!(
-        scroll_offset_for(ScrollRequest::PlayingRow, &screen.rows),
-        track_row_heights_px().0 + track_row_heights_px().2
-    );
-    assert_eq!(
-        scroll_offset_for(ScrollRequest::PlayingFolder, &screen.rows),
-        track_row_heights_px().0
-    );
-}
-
-#[test]
 fn decide_first_projection_with_rows_reveals_the_playing_row() {
     let request = decide_scroll_request(ScrollInput {
         pending: None,
@@ -392,41 +261,70 @@ fn a_track_started_after_the_user_acted_is_not_revealed() {
 
 // ---- the layout of the whole list, which the pane that builds only the rows on screen asks for ----
 
+/// What:
+/// `one_line_row_height` gives the height of a one-line row of its kind and second line.
+/// Why:
+/// the layout tests build their tops from the same row height rule the list draws with.
+fn one_line_row_height(row: &ListRow) -> f32 {
+    let metrics: TrackTextMetrics = track_text_metrics();
+    return row_height_with_lines(
+        row,
+        RowLines {
+            title: 1,
+            supporting: u8::from(!row.supporting.is_empty()),
+            title_cut: false,
+            supporting_cut: false,
+        },
+        &metrics,
+    );
+}
+
+/// What:
+/// `tops_of` sums the one-line row heights into the row tops.
+/// Why:
+/// the binary search tests need a top for every row.
+fn tops_of(rows: &[ListRow]) -> Vec<f32> {
+    let mut tops: Vec<f32> = vec![0.0];
+    let mut top: f32 = 0.0;
+    for row in rows {
+        top += one_line_row_height(row);
+        tops.push(top);
+    }
+    return tops;
+}
+
 #[test]
-fn row_tops_px_lists_where_every_row_starts_and_ends_with_the_content_height() {
+fn tops_of_lists_where_every_row_starts_and_ends_with_the_content_height() {
     let rows = [
         list_row(0, "", false),
         list_row(1, "2 tracks", false),
         list_row(0, "4:35", false),
         list_row(0, "", true),
     ];
-    let after_first = track_row_heights_px().0;
-    let after_header = after_first + track_row_heights_px().2;
-    let after_two_line = after_header + track_row_heights_px().1;
-    let after_last = after_two_line + track_row_heights_px().0;
+    let after_first = one_line_row_height(&rows[0]);
+    let after_header = after_first + one_line_row_height(&rows[1]);
+    let after_two_line = after_header + one_line_row_height(&rows[2]);
+    let after_last = after_two_line + one_line_row_height(&rows[3]);
     assert_eq!(
-        row_tops_px(&rows),
+        tops_of(&rows),
         vec![0.0, after_first, after_header, after_two_line, after_last]
     );
 }
 
 #[test]
-fn row_tops_px_of_an_empty_list_is_just_the_start() {
-    assert_eq!(row_tops_px(&[]), vec![0.0]);
+fn tops_of_an_empty_list_is_just_the_start() {
+    assert_eq!(tops_of(&[]), vec![0.0]);
 }
 
 #[test]
 fn row_at_px_finds_the_row_that_contains_an_offset() {
-    let tops = [
-        0.0,
-        track_row_heights_px().0,
-        track_row_heights_px().0 + track_row_heights_px().2,
-        track_row_heights_px().0 + track_row_heights_px().2 + track_row_heights_px().1,
-        track_row_heights_px().0
-            + track_row_heights_px().2
-            + track_row_heights_px().1
-            + track_row_heights_px().0,
+    let rows = [
+        list_row(0, "", false),
+        list_row(1, "2 tracks", false),
+        list_row(0, "4:35", false),
+        list_row(0, "", true),
     ];
+    let tops = tops_of(&rows);
     assert_eq!(row_at_px(&tops, tops[0]), 0);
     assert_eq!(row_at_px(&tops, tops[1] - 0.1), 0);
     assert_eq!(
@@ -441,11 +339,8 @@ fn row_at_px_finds_the_row_that_contains_an_offset() {
 
 #[test]
 fn row_at_px_clamps_a_bounce_above_the_list_and_a_scroll_past_the_end() {
-    let tops = [
-        0.0,
-        track_row_heights_px().0,
-        track_row_heights_px().0 + track_row_heights_px().2,
-    ];
+    let rows = [list_row(0, "", false), list_row(1, "1 track", false)];
+    let tops = tops_of(&rows);
     assert_eq!(
         row_at_px(&tops, -30.0),
         0,
@@ -467,11 +362,8 @@ fn row_at_px_of_an_empty_list_is_the_first_row() {
 
 #[test]
 fn top_of_px_gives_the_start_of_a_row_and_the_end_of_the_content_past_the_last() {
-    let tops = [
-        0.0,
-        track_row_heights_px().0,
-        track_row_heights_px().0 + track_row_heights_px().2,
-    ];
+    let rows = [list_row(0, "", false), list_row(1, "1 track", false)];
+    let tops = tops_of(&rows);
     assert_eq!(top_of_px(&tops, 0), tops[0]);
     assert_eq!(top_of_px(&tops, 1), tops[1]);
     assert_eq!(top_of_px(&tops, 2), tops[2]);
@@ -480,7 +372,7 @@ fn top_of_px_gives_the_start_of_a_row_and_the_end_of_the_content_past_the_last()
 }
 
 #[test]
-fn row_at_px_and_top_of_px_agree_with_row_offset_px_on_a_hundred_thousand_rows() {
+fn row_at_px_and_top_of_px_agree_with_the_sum_of_row_heights_on_a_hundred_thousand_rows() {
     // Mixed heights: a header every 50 rows, a second line on every third track.
     let rows: Vec<ListRow> = (0..100_000)
         .map(|position| {
@@ -493,12 +385,13 @@ fn row_at_px_and_top_of_px_agree_with_row_offset_px_on_a_hundred_thousand_rows()
             };
         })
         .collect();
-    let tops = row_tops_px(&rows);
+    let tops = tops_of(&rows);
     assert_eq!(tops.len(), rows.len() + 1);
     for index in [0_usize, 1, 49, 50, 51, 777, 50_000, 99_999] {
+        let expected: f32 = rows[..index].iter().map(one_line_row_height).sum();
         assert_eq!(
             top_of_px(&tops, index),
-            row_offset_px(&rows, index),
+            expected,
             "the top of row {index}"
         );
         assert_eq!(

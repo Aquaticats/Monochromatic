@@ -117,17 +117,19 @@ pub(crate) fn set_text_scale(
         let lines = crate::ui_lists::publish_track_layout(
             app,
             &rows,
+            None,
             crate::ui_lists::active_pane_width(app),
         );
-        let updated_rows = crate::ui_screen::track_rows_with_lines(&rows, &lines);
-        app.set_track_rows(crate::ui_screen::rows_in_the_shown_model(
+        app.set_track_rows(crate::ui_screen::track_rows_in_the_shown_model(
             app.get_track_rows(),
-            updated_rows,
+            &rows,
+            &lines,
         ));
         let new_offset: f32 =
             crate::ui_lists::row_offset_at(index.min(rows.len().saturating_sub(1)));
         app.set_scroll_offset(new_offset);
         app.set_scroll_tick(app.get_scroll_tick() + 1);
+        crate::ui_lists::refresh_rows_in_view(app, &rows, new_offset);
     }
 }
 

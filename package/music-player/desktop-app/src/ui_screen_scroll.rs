@@ -6,7 +6,7 @@
 //! `decide_scroll_request` says which request,
 //! if any,
 //! one projection gets,
-//! and `scroll_offset_for` turns a request into the y offset the list scrolls to.
+//! and `scroll_offset_for_heights` turns a request into the y offset the list scrolls to.
 //! Why:
 //! the list scrolls only when asked.
 //! A change of the playing track alone never scrolls,
@@ -124,26 +124,6 @@ pub fn track_text_metrics() -> TrackTextMetrics {
     };
 }
 
-/// What:
-/// `track_row_heights_px` gives the three row heights of one-line rows at the current scale and setting.
-/// Why:
-/// the pure unit tests and the unchanged single-line rows use the same least heights the markup gives them.
-///
-pub fn track_row_heights_px() -> (f32, f32, f32) {
-    let metrics: TrackTextMetrics = track_text_metrics();
-    let row_min: f32 = ROW_MIN_HEIGHT_PX.max(text_height_px(1, metrics.title_line));
-    let row_two_line: f32 = ROW_TWO_LINE_HEIGHT_PX.max(
-        12.0 + text_height_px(1, metrics.title_line) + 2.0 + text_height_px(1, metrics.small_line),
-    );
-    let header: f32 = HEADER_HEIGHT_PX.max(
-        16.0 + text_height_px(1, metrics.label_line)
-            + 2.0
-            + text_height_px(1, metrics.small_line)
-            + 4.0,
-    );
-    return (row_min, row_two_line, header);
-}
-
 /// Re-exports the text line height calculation that the row geometry shares with Slint's rounding.
 pub use crate::ui_screen_text_height::text_height_px;
 
@@ -191,74 +171,6 @@ pub fn row_height_with_lines(
 }
 
 /// What:
-/// `row_heights_with_lines` gives the height of every row from the lines each row measured.
-/// Why:
-/// the scroll offsets of the whole list are the running sums of these heights.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const rowHeightsWithLines = (rows: ListRow[], lines: RowLines[], m: TrackTextMetrics): number[] =>
-///   rows.map((row, i) => rowHeightWithLines(row, lines[i] ?? {title: 1, supporting: row.supporting === "" ? 0 : 1}, m));
-/// ```
-pub fn row_heights_with_lines(
-    rows: &[ListRow],
-    lines: &[RowLines],
-    metrics: &TrackTextMetrics,
-) -> Vec<f32> {
-    let mut heights: Vec<f32> = Vec::with_capacity(rows.len());
-    for (index, row) in rows.iter().enumerate() {
-        let row_lines: RowLines = lines.get(index).copied().unwrap_or(RowLines {
-            title: 1,
-            supporting: u8::from(!row.supporting.is_empty()),
-            title_cut: false,
-            supporting_cut: false,
-        });
-        heights.push(row_height_with_lines(row, row_lines, metrics));
-    }
-    return heights;
-}
-
-/// What:
-/// `row_tops_with_lines` gives where every row starts from the lines each row measured.
-/// Why:
-/// the pane places its first built row at a top from this list,
-/// and a binary search answers it for any scroll offset.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const rowTopsWithLines = (rows: ListRow[], lines: RowLines[], m: TrackTextMetrics): number[] => { ... };
-/// ```
-pub fn row_tops_with_lines(
-    rows: &[ListRow],
-    lines: &[RowLines],
-    metrics: &TrackTextMetrics,
-) -> Vec<f32> {
-    let mut tops: Vec<f32> = Vec::with_capacity(rows.len() + 1);
-    let mut top: f32 = 0.0;
-    tops.push(top);
-    for (row, row_lines) in rows.iter().zip(lines) {
-        top += row_height_with_lines(row, *row_lines, metrics);
-        tops.push(top);
-    }
-    if lines.len() < rows.len() {
-        for row in rows.iter().skip(lines.len()) {
-            top += row_height_with_lines(
-                row,
-                RowLines {
-                    title: 1,
-                    supporting: u8::from(!row.supporting.is_empty()),
-                    title_cut: false,
-                    supporting_cut: false,
-                },
-                metrics,
-            );
-            tops.push(top);
-        }
-    }
-    return tops;
-}
-
-/// What:
 /// `ScrollRequest` names why the track list scrolls on one projection.
 /// Why:
 /// each reason brings a different row to the top,
@@ -299,72 +211,6 @@ pub struct ScrollInput<'a> {
     pub playing_row_shown: bool,
     /// Whether the startup reveal has happened or the user has already acted.
     pub startup_done: bool,
-}
-
-/// What:
-/// `row_height_px` gives the height of one list row,
-/// from the same rules as the track list in `ui/tracks.slint`.
-/// Why:
-/// the scroll offset of a row is the sum of the heights above it,
-/// and the list does not report its layout back.
-pub fn row_height_px(row: &ListRow) -> f32 {
-    let metrics: TrackTextMetrics = track_text_metrics();
-    return row_height_with_lines(
-        row,
-        RowLines {
-            title: 1,
-            supporting: u8::from(!row.supporting.is_empty()),
-            title_cut: false,
-            supporting_cut: false,
-        },
-        &metrics,
-    );
-}
-
-/// What:
-/// `row_offset_px` gives the distance from the top of the list to the top of the row at `index`.
-/// Why:
-/// the list scrolls by offset,
-/// and only the rows above `index` decide where that row starts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const rowOffsetPx = (rows: ListRow[], index: number): number =>
-///   rows.slice(0, index).reduce((sum, row) => sum + rowHeightPx(row), 0);
-/// ```
-pub fn row_offset_px(
-    rows: &[ListRow],
-    index: usize,
-) -> f32 {
-    return rows.iter().take(index).map(row_height_px).sum();
-}
-
-/// What:
-/// `row_tops_px` gives the distance from the top of the list to the top of every row,
-/// and one more entry for the end of the last row,
-/// which is the height of the whole content.
-/// Why:
-/// the pane builds only the rows on screen,
-/// so it asks for the row at a scroll offset and for where a row starts;
-/// one pass over the rows answers both with a binary search however long the list is.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const rowTopsPx = (rows: ListRow[]): number[] => {
-///   const tops = [0];
-///   for (const row of rows) tops.push(tops[tops.length - 1] + rowHeightPx(row));
-///   return tops;
-/// };
-/// ```
-pub fn row_tops_px(rows: &[ListRow]) -> Vec<f32> {
-    let mut tops = Vec::with_capacity(rows.len() + 1);
-    let mut top = 0.0_f32;
-    tops.push(top);
-    for row in rows {
-        top += row_height_px(row);
-        tops.push(top);
-    }
-    return tops;
 }
 
 /// What:
@@ -447,25 +293,6 @@ fn folder_position(rows: &[ListRow]) -> usize {
         }
     }
     return folder;
-}
-
-/// What:
-/// `scroll_offset_for` gives the y offset the list scrolls to for one request.
-/// Why:
-/// Top is the start of the list,
-/// and the other requests bring their row to the top;
-/// a request whose row is missing scrolls to the start of the list.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const scrollOffsetFor = (request: ScrollRequest, rows: ListRow[]): number => { ... };
-/// ```
-pub fn scroll_offset_for(
-    request: ScrollRequest,
-    rows: &[ListRow],
-) -> f32 {
-    let heights: Vec<f32> = rows.iter().map(row_height_px).collect();
-    return scroll_offset_for_heights(request, rows, &heights);
 }
 
 /// What:

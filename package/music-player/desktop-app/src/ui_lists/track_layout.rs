@@ -77,6 +77,11 @@ use crate::ui_screen_scroll::{
 /// Width of the window at and above which the unfolded two-pane layout is used,
 /// matching `unfold-width` in `ui/app_window.slint`.
 const UNFOLD_WIDTH_PX: f32 = 600.0;
+/// How many leading rows are refreshed before the pane has reported how many rows it built.
+/// Why:
+/// the first frame has no built row count yet,
+/// and refreshing a few rows lets the first screen ask for its tooltips.
+const ROWS_BEFORE_THE_PANE_REPORTS: usize = 4;
 
 /// What:
 /// `BoldTitleWidth` is the width of the playing row's bold title and which row it belongs to.
@@ -574,13 +579,10 @@ pub(crate) fn visible_row_range(
             row_at_px(&stored.tops, offset.max(0.0))
         }
     };
-    let logical_height: f32 =
-        window.window().size().height as f32 / window.window().scale_factor();
-    let estimated: usize = usize::try_from((logical_height / 48.0).ceil()).unwrap_or(0) + 2;
-    let built: usize =
-        usize::try_from(window.global::<TrackLayout>().get_built_rows()).unwrap_or(0);
-    let wanted: usize = estimated.max(built).max(4);
-    let count: usize = wanted.min(row_count.saturating_sub(first));
+    let built: usize = usize::try_from(window.global::<TrackLayout>().get_built_rows())
+        .unwrap_or(0)
+        .max(ROWS_BEFORE_THE_PANE_REPORTS);
+    let count: usize = built.min(row_count.saturating_sub(first));
     return (first, count);
 }
 

@@ -161,6 +161,9 @@ fn wire_track_viewport(
     // const viewportHost = host;
     // ```
     let viewport_host: Rc<dyn Host> = Rc::clone(host);
+    // What:     Keep a weak window handle for the cut-flag refresh in the viewport callback.
+    // Why:      The callback outlives this function and touches only the rows the pane built.
+    let viewport_window = app.as_weak();
     // What:     Register the pane's viewport callback on the shared track layout global.
     // Why:      The pane reports its first list position and built row count through this one callback.
     //
@@ -170,6 +173,9 @@ fn wire_track_viewport(
     // ```
     app.global::<crate::TrackLayout>()
         .on_viewport_changed(move |first, count| {
+            if let Some(window) = viewport_window.upgrade() {
+                refresh_track_row_flags(&window, first, count);
+            }
             // What:     Convert the pane's integer positions to unsigned indices, defaulting malformed values to zero.
             // Why:      Slint passes signed integers and the screen row list is indexed with `usize`.
             //
@@ -219,6 +225,21 @@ fn wire_track_viewport(
 }
 
 /// What:
+/// `refresh_track_row_flags` refreshes the cut flags of the track rows in view.
+/// Why:
+/// only a row in view asks Parley whether its second line was cut for the tooltip.
+fn refresh_track_row_flags(
+    app: &AppWindow,
+    first: i32,
+    count: i32,
+) {
+    let first_row: usize = usize::try_from(first).unwrap_or(0);
+    let row_count: usize = usize::try_from(count).unwrap_or(0);
+    let state = read_screen();
+    crate::ui_lists::refresh_visible_rows(app, &state.shown_rows, first_row, row_count);
+}
+
+/// What:
 /// `wire_host_callbacks` registers the callbacks that only send commands to a host:
 /// the transport deck,
 /// row play,
@@ -239,6 +260,15 @@ pub(crate) fn wire_host_callbacks(
         .on_pane_width_changed(move |width| {
             if let Some(window) = pane_width_weak.upgrade() {
                 crate::ui_lists::pane_width_changed(&window, width);
+            }
+        });
+    // Test windows install the cut-flag refresh alone; the application's own viewport callback below also reports
+    // the visible track rows to the engine.
+    let viewport_weak = app.as_weak();
+    app.global::<crate::TrackLayout>()
+        .on_viewport_changed(move |first, count| {
+            if let Some(window) = viewport_weak.upgrade() {
+                refresh_track_row_flags(&window, first, count);
             }
         });
     wire_transport(app, host);
