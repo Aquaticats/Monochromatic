@@ -2,7 +2,7 @@
   "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/wc-app",
   "private": true,
-  "description": "Text statistics tool that generates a single self-contained HTML file: paste text to see byte/char/line/word/sentence/paragraph counts, max lengths, and word frequency, computed live in the browser",
+  "description": "Text statistics tool that generates one HTML page with its icon files beside it: paste text to see byte/char/line/word/sentence/paragraph counts, max lengths, and word frequency, computed live in the browser",
   "type": "module",
   "main": "src/build.ts",
   "version": "0.0.1",

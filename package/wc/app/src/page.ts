@@ -1,8 +1,8 @@
 /**
  HTML document structure for the wc text-stats tool.
  
- Uses h-html to produce a self-contained page with inlined CSS and
- JavaScript: a viewport-filling flex column holding a masthead, an input
+ Uses h-html to produce a page with inlined CSS and JavaScript that
+ links its icons as files beside it: a viewport-filling flex column holding a masthead, an input
  textarea, six stat tiles (`./page-stats.ts`), and a Frequency section
  marked up as flex rows with ARIA table roles so per-row
  `content-visibility: auto` works (`content-visibility` is ignored on
@@ -10,7 +10,11 @@
  */
 import { hHtml as h, } from '@monochromatic-dev/hyperscript-core/ts';
 
-import { FAVICON_SIZE, } from './favicon.ts';
+import {
+  FAVICON_PNG_FILE,
+  FAVICON_SIZE,
+  FAVICON_SVG_FILE,
+} from './favicon.ts';
 import { renderStatsSection, } from './page-stats.ts';
 
 export {
@@ -201,7 +205,8 @@ function renderMasthead(): string {
 }
 
 /**
- Renders the complete HTML document with all content inlined, combining
+ Renders the complete HTML document with its styles, font and script
+ inlined and its icons linked, combining
  {@link renderMasthead}, {@link renderInputPanel},
  {@link renderStatsSection} (`./page-stats.ts`), and
  {@link renderFrequencySection}.
@@ -210,12 +215,6 @@ function renderMasthead(): string {
  
  @param js - client-side JavaScript string
  
- @param faviconSvgBase64 - base64-encoded SVG favicon markup, inlined
- as a data URI; engines that take vector icons pick it
- 
- @param faviconPngBase64 - base64-encoded PNG favicon bytes, inlined
- as a data URI; raster fallback for engines without SVG icon support
- 
  @returns complete HTML document string
  
  @example
@@ -223,8 +222,6 @@ function renderMasthead(): string {
  const html = renderPage({
    css: 'body {}',
    js: 'console.log("ok")',
-   faviconSvgBase64: 'PHN2Zy…',
-   faviconPngBase64: 'iVBORw0KGgo…',
  });
  ```
  */
@@ -232,13 +229,9 @@ export function renderPage(
   {
     css,
     js,
-    faviconSvgBase64,
-    faviconPngBase64,
   }: Readonly<{
     css: string;
     js: string;
-    faviconSvgBase64: string;
-    faviconPngBase64: string;
   }>,
 ): string {
   return `<!DOCTYPE html>\n${
@@ -293,7 +286,7 @@ export function renderPage(
                       rel: 'icon',
                       type: 'image/svg+xml',
                       sizes: 'any',
-                      href: `data:image/svg+xml;base64,${faviconSvgBase64}`,
+                      href: FAVICON_SVG_FILE,
                     },
                   },
                 ),
@@ -304,7 +297,7 @@ export function renderPage(
                       rel: 'icon',
                       type: 'image/png',
                       sizes: `${FAVICON_SIZE}x${FAVICON_SIZE}`,
-                      href: `data:image/png;base64,${faviconPngBase64}`,
+                      href: FAVICON_PNG_FILE,
                     },
                   },
                 ),
