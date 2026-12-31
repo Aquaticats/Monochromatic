@@ -448,7 +448,10 @@ class RowAlignmentWiringTest {
         val columns: List<Int> = assertBarBesideTitle(pixels, playingRowMiddle(), titleLeft)
         /** Bounds of the taller playing row in the root. */
         val bounds: DpRect = rowBox(titleOf(1)).getUnclippedBoundsInRoot()
-        assertTrue("row grows at 200% text", bounds.height.value > ROW_HEIGHT_DP_FOR_GROWTH)
+        assertTrue(
+            "row grows at 200% text",
+            bounds.bottom.value - bounds.top.value > ROW_HEIGHT_DP_FOR_GROWTH,
+        )
         assertEquals(
             "bar top pixel at 200% text",
             scheme.primary.toArgb(),
