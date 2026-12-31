@@ -138,6 +138,16 @@ android {
             // this is the build the owner actually runs.
             signingConfig = signingConfigs.getByName(if (hasReleaseSigning) "release" else "debug")
         }
+        // The trial app "Lists side by side": its own application id and launcher activity, release-like R8 and
+        // shrinking measurement, not debuggable, signed with the debug key. It shares the module's sources so it can
+        // read the player's handwritten list, but its manifest (src/screensonce/AndroidManifest.xml) declares no
+        // permission, service, receiver or player Application, so the owner's player is never touched or replaced.
+        create("screensonce") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".screensonce"
+            isDebuggable = false
+            signingConfig = signingConfigs.getByName("debug")
+        }
     }
 
     buildFeatures {
@@ -166,6 +176,9 @@ android {
     // be tested.
     sourceSets {
         getByName("test").java.srcDir("../tools/test-documents-provider/src")
+        // The trial screen also sits in the debug build, so its wiring test runs under testDebugUnitTest.
+        getByName("debug").java.srcDir("src/screensonce/kotlin")
+        getByName("debug").res.srcDir("src/screensonce/res")
     }
 
     testOptions {
@@ -697,7 +710,7 @@ androidComponents {
         for (output in variant.outputs) {
             val universal = output.filters.isEmpty()
             output.enabled.set(if (release) !universal else universal)
-            if (!release && universal) {
+            if (variant.buildType == "debug" && universal) {
                 output.outputFileName.set("app-debug.apk")
             }
         }

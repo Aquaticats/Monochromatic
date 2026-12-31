@@ -1,0 +1,33 @@
+<?xml version='1.0' encoding='utf-8'?>
+<manifest xmlns:android='http://schemas.android.com/apk/res/android' xmlns:tools='http://schemas.android.com/tools'>
+  <!-- The trial app "Lists side by side" has no permission, no service, no notification and no player library:
+       its application element replaces the player's and its libraries' one, and every permission they declare is
+       removed here. -->
+  <uses-permission android:name='android.permission.READ_MEDIA_AUDIO' tools:node='remove' />
+  <uses-permission android:name='android.permission.READ_EXTERNAL_STORAGE' tools:node='remove' />
+  <uses-permission android:name='android.permission.FOREGROUND_SERVICE' tools:node='remove' />
+  <uses-permission android:name='android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK' tools:node='remove' />
+  <uses-permission android:name='android.permission.FOREGROUND_SERVICE_DATA_SYNC' tools:node='remove' />
+  <uses-permission android:name='android.permission.POST_NOTIFICATIONS' tools:node='remove' />
+  <uses-permission android:name='android.permission.WAKE_LOCK' tools:node='remove' />
+  <uses-permission android:name='dev.monochromatic.musicplayer.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' tools:node='remove' />
+  <uses-permission android:name='dev.monochromatic.musicplayer.screensonce.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' tools:node='remove' />
+  <application
+    android:name='android.app.Application'
+    android:allowBackup='false'
+    android:icon='@mipmap/ic_launcher'
+    android:label='Lists side by side'
+    android:supportsRtl='true'
+    android:theme='@style/Theme.MusicPlayer'
+    tools:node='replace'>
+    <profileable android:shell='true' />
+    <activity
+      android:name='trial.screensonce.PhoneCheck'
+      android:exported='true'>
+      <intent-filter>
+        <action android:name='android.intent.action.MAIN' />
+        <category android:name='android.intent.category.LAUNCHER' />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>
