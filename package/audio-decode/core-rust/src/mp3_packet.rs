@@ -17,6 +17,8 @@
 /// import { parse, sideStart, mainStart } from "./mp3_frames";
 /// ```
 use super::frames;
+#[path = "mp3_packet_history.rs"]
+mod restart;
 use rusty_mp3::{
     Mp3Decode,
     header::FrameHeader,
@@ -73,6 +75,17 @@ impl<'a> Frame<'a> {
     /// Split one complete frame,
     /// including any checksum word.
     fn take(bytes: &mut &'a [u8]) -> io::Result<Self> {
+        let (mut frame, size) = Self::header(bytes)?;
+        let (data, remainder) = bytes
+            .split_at_checked(size)
+            .ok_or_else(|| return invalid("truncated MPEG audio frame"))?;
+        *bytes = remainder;
+        frame.data = data;
+        return Ok(frame);
+    }
+
+    /// Read just the header to validate a single-frame packet during a seek.
+    fn header(bytes: &'a [u8]) -> io::Result<(Self, usize)> {
         let &prefix = bytes
             .first_chunk::<4>()
             .ok_or_else(|| return invalid("incomplete MPEG packet header"))?;
@@ -93,17 +106,16 @@ impl<'a> Frame<'a> {
             let count = header.samples_per_frame() as u64;
             (Coding::Subband(header), clock, width, count, length)
         };
-        let (data, remainder) = bytes
-            .split_at_checked(size)
-            .ok_or_else(|| return invalid("truncated MPEG audio frame"))?;
-        *bytes = remainder;
-        return Ok(Self {
-            data,
-            coding,
-            rate,
-            channels,
-            samples,
-        });
+        return Ok((
+            Self {
+                data: bytes,
+                coding,
+                rate,
+                channels,
+                samples,
+            },
+            size,
+        ));
     }
 
     /// A common identifier for verifying all frames in an access unit.
@@ -127,6 +139,7 @@ pub struct PacketDecoder {
     channels: u16,
     kind: Option<Kind>,
     history: Option<History>,
+    restart: restart::Restart,
 }
 
 impl PacketDecoder {
@@ -146,6 +159,7 @@ impl PacketDecoder {
             rate,
             channels,
             kind: None,
+            restart: restart::Restart::default(),
             history: None,
         });
     }
@@ -161,6 +175,7 @@ impl PacketDecoder {
             rate: frame.rate,
             channels: frame.channels,
             kind: Some(frame.kind()),
+            restart: restart::Restart::from_frame(&frame),
             history: None,
         });
     }
@@ -224,6 +239,9 @@ impl PacketDecoder {
     ) -> io::Result<Vec<f32>> {
         self.check(frame, self.kind)?;
         self.kind = Some(frame.kind());
+        if self.restart.synthesis == 0 {
+            self.restart = restart::Restart::from_frame(frame);
+        }
         let history = self.history.get_or_insert_with(|| {
             return match frame.coding {
                 Coding::Layer3(_) => History::Layer3(Box::default()),
@@ -234,7 +252,9 @@ impl PacketDecoder {
             (History::Layer3(decoder), Coding::Layer3(header)) => {
                 let start = frames::main_start(header);
                 let side = &frame.data[frames::side_start(header)..start];
-                decoder.decode_frame(header, side, &frame.data[start..])
+                self.restart
+                    .reservoir
+                    .decode(decoder, header, side, &frame.data[start..])
             }
             (History::Subband(decoder), Coding::Subband(header)) => {
                 decoder.try_decode_frame(header, frame.data)
@@ -277,5 +297,6 @@ impl PacketDecoder {
     /// Drop the reservoir and synthesis state after repositioning the container.
     pub fn reset(&mut self) {
         self.history = None;
+        self.restart.reservoir = super::seek::Reservoir::default();
     }
 }

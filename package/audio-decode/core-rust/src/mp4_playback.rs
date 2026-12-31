@@ -39,7 +39,7 @@ enum Decoder {
     Opus(Box<opus::Decoder>),
     Aac(Box<aac::Decoder>),
     Alac(Box<alac::Decoder>),
-    Mp3(Box<mp3::PacketDecoder>),
+    MpegAudio(Box<mp3::PacketDecoder>),
     Flac(flac::StreamInfo),
     Pcm(Pcm),
 }
@@ -53,7 +53,7 @@ impl Decoder {
         return Ok(match info.codec {
             Codec::Pcm(layout) => Self::Pcm(layout),
             Codec::Flac(stream) => Self::Flac(stream),
-            Codec::Mp3 => Self::Mp3(Box::new(mp3::PacketDecoder::new(info.rate, info.channels)?)),
+            Codec::MpegAudio => Self::MpegAudio(Box::new(mp3::PacketDecoder::new(info.rate, info.channels)?)),
             Codec::Opus => Self::Opus(Box::new(
                 opus::Decoder::from_stream(info.channels as u8, info.gain_q8)
                     .map_err(opus_error)?,
@@ -79,7 +79,7 @@ impl Decoder {
         return match self {
             Self::Pcm(layout) => layout.decode(bytes).map(Cow::Owned),
             Self::Flac(stream) => stream.decode_packet(bytes, 0, 0).map(Cow::Owned),
-            Self::Mp3(decoder) => decoder.decode(bytes, 0, 0).map(Cow::Owned),
+            Self::MpegAudio(decoder) => decoder.decode(bytes, 0, 0).map(Cow::Owned),
             Self::Opus(decoder) => decoder
                 .decode_borrowed(bytes)
                 .map(Cow::Borrowed)
@@ -93,7 +93,7 @@ impl Decoder {
         match self {
             Self::Opus(decoder) => decoder.reset(),
             Self::Aac(decoder) => decoder.reset(),
-            Self::Mp3(decoder) => decoder.reset(),
+            Self::MpegAudio(decoder) => decoder.reset(),
             // ALAC stores all predictor coefficients and history in the packet.
             Self::Alac(_) | Self::Pcm(_) | Self::Flac(_) => {}
         }
@@ -106,6 +106,8 @@ pub struct Playback<R> {
     first: Option<Vec<f32>>,
     wanted: u64,
     grouped: bool,
+    /// MPEG packets before this number refill the reservoir without synthesis.
+    prime_until: u32,
 }
 
 /// FFmpeg n9.1 looping tone-short-2.5.mp4 with stream copy for two hours
@@ -155,6 +157,7 @@ impl<R: Read + Seek> Playback<R> {
             first: None,
             wanted: 0,
             grouped: false,
+            prime_until: 0,
         };
         let chunk = match stream.next_chunk() {
             Ok(chunk) if !chunk.is_empty() => chunk,
@@ -194,6 +197,12 @@ impl<R: Read + Seek> Playback<R> {
         let pcm = matches!(self.decoder, Decoder::Pcm(_));
         while let Some(packet) = self.reader.next_group(self.grouped)? {
             let number = packet.number;
+            if number < self.prime_until
+                && let Decoder::MpegAudio(decoder) = &mut self.decoder
+            {
+                decoder.prime(packet.bytes)?;
+                continue;
+            }
             let samples = self.decoder.decode_packet(packet.bytes)?;
             if !samples.len().is_multiple_of(width) {
                 return Err(io::Error::new(
@@ -251,7 +260,23 @@ impl<R: Read + Seek> Playback<R> {
             Codec::HeAac => 80 + aac::EXTRA_SEEK_HISTORY_MS,
             _ => 80,
         };
-        let history = (u64::from(info.rate) * u64::from(history_ms)).div_ceil(1000);
+        let ordinary = (u64::from(info.rate) * u64::from(history_ms)).div_ceil(1000);
+        let history = if let Decoder::MpegAudio(decoder) = &self.decoder {
+            // Layer III uses two synthesis frames plus up to 511 bytes of
+            // main data from earlier packets. At low bit rates that prefix
+            // spans much more than the player's ordinary 80 ms pre-roll.
+            let synthesis = decoder.synthesis_history_frames();
+            let earliest = target.saturating_sub(synthesis);
+            self.prime_until = if earliest > 0 {
+                self.reader.clock().packet_at(earliest).unwrap_or(0)
+            } else {
+                0
+            };
+            let size = self.reader.fixed_packet_bytes(synthesis / 2);
+            ordinary.max(decoder.seek_history_frames(size))
+        } else {
+            ordinary
+        };
         // A reset now discards all AAC history, including perceptual noise.
         // An overshoot can go directly to EOF without reconstructing a tail.
         let origin = if self.reader.fully_indexed() && target >= self.reader.clock().frames() {

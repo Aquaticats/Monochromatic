@@ -38,6 +38,8 @@ use std::io::{
 /// Independent predictor states for IMA and Microsoft ADPCM.
 #[path = "adpcm.rs"]
 mod adpcm;
+/// CAF shares the existing IMA predictor tables and sample arithmetic.
+pub(crate) use adpcm::quicktime;
 /// What:
 ///     The path attribute places this private module beside the reader's source file.
 /// Why:

@@ -174,11 +174,24 @@ impl<R: Read + Seek> Playback<R> {
         }
         while let Some(packet) = self.reader.next_packet()? {
             self.largest = self.largest.max(packet.data.len() as u64);
+            if self.origin.is_none()
+                && let Codec::Pcm(pcm) = &mut self.reader.track.codec
+            {
+                pcm.step = packet.decoded_frames;
+            }
             let origin = *self.origin.get_or_insert(packet.start_frame);
             let position = packet.start_frame.saturating_sub(origin);
             let before = self.wanted.saturating_sub(position);
             let heard = packet.decoded_frames - packet.trim_start - packet.trim_end;
             let start = packet.trim_start + before.min(u64::from(heard)) as u32;
+            // Collect reservoir bytes separately from the synthesis warm-up window.
+            if self.wanted != 0
+                && let Codec::Mpeg(decoder, _) = &mut self.reader.track.codec
+                && before >= u64::from(heard) + decoder.synthesis_history_frames()
+            {
+                decoder.prime(&packet.data)?;
+                continue;
+            }
             // Decode even completely trimmed packets to reconstruct overlap on the next packet.
             let samples = decode(&mut self.reader.track.codec, &packet, start)?;
             if !samples.is_empty() {
@@ -213,7 +226,7 @@ impl<R: Read + Seek> Playback<R> {
             Codec::Vorbis(decoder) => decoder.max_frames_per_packet() as u64,
             Codec::Flac(_) | Codec::Pcm(_) | Codec::Alac(_) => 0,
             // MPEG Layer III needs the reservoir and previous synthesis state.
-            Codec::Mpeg(_, step) => (u64::from(self.rate()) * 80 / 1000).max(2 * u64::from(*step)),
+            Codec::Mpeg(decoder, _) => decoder.seek_history_frames(None),
             Codec::Opus(_) => return Err(invalid("Opus uses the shared Opus playback path")),
         };
         self.reader.seek_to_frame(target.saturating_sub(history))?;

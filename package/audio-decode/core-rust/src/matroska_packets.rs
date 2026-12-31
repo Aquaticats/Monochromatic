@@ -165,6 +165,32 @@ fn read_block(
         if size > limit {
             return Err(invalid("Matroska packet exceeds the decoder limit"));
         }
+        if inspect {
+            // A short ALAC or MPEG header identifies common single-frame packets.
+            // A leading ALAC metadata element or multiple MPEG frames requires the full read.
+            let payload = &prefix[header..];
+            let frames = match &selected.codec {
+                super::codec::Codec::Alac(decoder) => decoder.packet_frames(payload).ok(),
+                super::codec::Codec::Mpeg(decoder, _) => {
+                    decoder.single_packet_frames(payload, size)?
+                }
+                _ => None,
+            };
+            if let Some(decoded_frames) = frames {
+                input.skip(end)?;
+                packets.push_back(Packet {
+                    data: Vec::new(),
+                    decoded_frames,
+                    start_frame: 0,
+                    trim_start: 0,
+                    trim_end: 0,
+                });
+                return Ok(Some(Audio {
+                    relative: i16::from_be_bytes([prefix[offset], prefix[offset + 1]]),
+                    padding: 0,
+                }));
+            }
+        }
         let mut data = vec![0; size];
         let present = prefix.len() - header;
         data[..present].copy_from_slice(&prefix[header..]);

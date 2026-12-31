@@ -28,6 +28,8 @@ use std::io::{
 /// Decode IMA WAVE's independent per-channel step indices and delta codes.
 #[path = "adpcm_ima.rs"]
 mod ima;
+/// QuickTime framing in CAF uses the same nibble transitions as WAVE.
+pub(crate) use ima::quicktime;
 /// Decode Microsoft WAVE's two-sample predictors and signed nibble residuals.
 #[path = "adpcm_ms.rs"]
 mod ms;

@@ -30,9 +30,7 @@ fn append(
 ) -> io::Result<()> {
     // Partial cannot exceed PACKET_LIMIT and a page is at most 65,307 bytes.
     if partial.len() + fragment.len() > PACKET_LIMIT {
-        return Err(invalid(
-            "Vorbis packet exceeds the player's Ogg packet limit",
-        ));
+        return Err(invalid("packet exceeds the player's Ogg packet limit"));
     }
     partial.extend_from_slice(fragment);
     return Ok(());
@@ -46,14 +44,12 @@ fn append(
 /// including a zero after a whole number of 255-byte segments.
 /// In TypeScript,
 /// `return splitSegments(page, unfinishedPacket)`.
-pub(super) fn assemble(
+pub(crate) fn assemble(
     page: &Page,
     partial: &mut Vec<u8>,
 ) -> io::Result<Vec<Vec<u8>>> {
     if !page.laces.is_empty() && page.continued == partial.is_empty() {
-        return Err(invalid(
-            "Ogg Vorbis packet continuation has no matching prefix",
-        ));
+        return Err(invalid("Ogg packet continuation has no matching prefix"));
     }
     let mut packets = Vec::with_capacity(page.laces.len());
     let mut start = 0;
@@ -74,7 +70,7 @@ pub(super) fn assemble(
     }
     append(partial, &page.body[start..])?;
     if page.last && !partial.is_empty() {
-        return Err(invalid("Final Ogg Vorbis page ends inside a packet"));
+        return Err(invalid("final Ogg page ends inside a packet"));
     }
     return Ok(packets);
 }

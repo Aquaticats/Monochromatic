@@ -151,34 +151,6 @@ fn decodes_opus() {
     check_fixture("tone.opus");
 }
 
-// One tick of a Matroska track in frames at `rate`, from its own time base.
-fn frames_per_tick(
-    path: &Path,
-    rate: u32,
-) -> usize {
-    let file = std::fs::File::open(path).expect("the fixture opens for its time base");
-    let stream = symphonia::core::io::MediaSourceStream::new(Box::new(file), Default::default());
-    let mut hint = symphonia::core::formats::probe::Hint::new();
-    if let Some(extension) = path.extension().and_then(std::ffi::OsStr::to_str) {
-        hint.with_extension(extension);
-    }
-    let format = symphonia::default::get_probe()
-        .probe(
-            &hint,
-            stream,
-            symphonia::core::formats::FormatOptions::default(),
-            symphonia::core::meta::MetadataOptions::default(),
-        )
-        .expect("the fixture probes for its time base");
-    let track = format
-        .first_track_known_codec(symphonia::core::formats::TrackType::Audio)
-        .expect("the fixture has an audio track");
-    let time_base = track.time_base.expect("Matroska has a time base");
-    let frames =
-        i64::from(rate) * i64::from(time_base.numer.get()) / i64::from(time_base.denom.get());
-    return usize::try_from(frames.max(1)).expect("a tick covers frames");
-}
-
 // What:     `#[test]` Opus songs end at the tone's length in Ogg, Matroska and MP4.
 // Why:      Pre-skip and each container's padding are dropped, so the decoded
 //           sound stops where the file says instead of at the decoder's padded end.
@@ -210,7 +182,7 @@ fn opus_songs_end_where_the_file_says() {
         let matroska = name.ends_with(".mka") || name.ends_with(".mkv") || name.ends_with(".webm");
         if matroska {
             let channels = usize::from(spec.channels);
-            let tick_frames = frames_per_tick(&path, spec.rate);
+            let tick_frames = super::matroska_tick_frames(spec.rate);
             let frames = samples.len() / channels;
             let reference_frames = reference_samples.len() / channels;
             let difference = i64::try_from(frames).expect("frames fit")

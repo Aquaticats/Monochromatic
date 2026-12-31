@@ -1,7 +1,7 @@
 //! Decoding through the FFmpeg installed on the computer.
 //! Finds the executable,
 //! starts it for one local input and one sound track,
-//! reads the WAV pipe through Symphonia and stops it with the stream.
+//! reads the floating-point WAVE reference pipe and stops it with the stream.
 //! The file reaches FFmpeg as the value of `-i`,
 //! so a name that begins with `-` is never an option.
 
@@ -9,7 +9,6 @@
 use super::{
     AudioSpec,
     Source,
-    SymphoniaSource,
 };
 /// Import the user-visible error type.
 use crate::error::PlayerError;
@@ -28,21 +27,11 @@ use std::sync::mpsc::{
     self,
     Receiver,
 };
-/// Import the probe hint,
-/// format options,
-/// track type and metadata options.
-use symphonia::core::formats::{
-    FormatOptions,
-    TrackType,
-    probe::Hint,
-};
-/// Import the media source stream.
-use symphonia::core::io::MediaSourceStream;
-/// Import the metadata options.
-use symphonia::core::meta::MetadataOptions;
-/// Import the child process owner.
 #[path = "decode_ffmpeg_process.rs"]
 mod process;
+/// Read the reference samples independently of the library under test.
+#[path = "decode_reference_wave.rs"]
+mod reference;
 /// Import the owned FFmpeg child process handle.
 use process::Process;
 /// Import the FFmpeg duration report reader.
@@ -50,11 +39,6 @@ use process::Process;
 mod duration;
 /// Import the lookup of the installed FFmpeg executable.
 use super::lookup;
-/// Import Symphonia's error enum for the pipe's clean end.
-use symphonia::core::errors::Error;
-/// Import the read-only source wrapping FFmpeg's standard output.
-use symphonia::core::io::ReadOnlySource;
-
 /// Which sound track FFmpeg decodes and where its length comes from.
 pub(crate) struct Selection {
     /// Input format forced on FFmpeg when the container is known.
@@ -68,7 +52,6 @@ pub(crate) struct Selection {
 
 /// Building the two selections the player uses.
 impl Selection {
-    /// Select a container track Symphonia read,
     /// forcing the input format and keeping its known length.
     pub(crate) fn container_track(
         input_format: &'static str,
@@ -190,24 +173,7 @@ impl Input {
                 "FFmpeg did not open its audio pipe".to_string(),
             ));
         };
-        let media =
-            MediaSourceStream::new(Box::new(ReadOnlySource::new(stdout)), Default::default());
-        let mut hint = Hint::new();
-        hint.with_extension("wav");
-        let format = symphonia::default::get_probe().probe(
-            &hint,
-            media,
-            FormatOptions::default(),
-            MetadataOptions::default(),
-        )?;
-        let Some(audio_track) = format.first_track_known_codec(TrackType::Audio) else {
-            return Err(PlayerError::Audio(
-                "FFmpeg returned no audio stream".to_string(),
-            ));
-        };
-        let track = audio_track.clone();
-        let id = track.id;
-        let wav = SymphoniaSource::new(format, track, id)?;
+        let wav = reference::Pipe::open(stdout)?;
         let reported_duration = match duration_report {
             Some(receiver) => receiver.recv().ok().flatten(),
             None => None,
@@ -225,7 +191,7 @@ impl Input {
 /// Drop the read end before reaping a decoder that could still be writing to the pipe.
 struct Stream {
     /// WAV source decoded from FFmpeg's standard output.
-    wav: SymphoniaSource,
+    wav: reference::Pipe,
     /// FFmpeg child that writes the pipe.
     process: Process,
 }
@@ -297,7 +263,6 @@ struct FfmpegSource {
     stream: Option<Stream>,
 }
 
-/// Symphonia source view of an FFmpeg-decoded track.
 impl Source for FfmpegSource {
     /// Marks the source as sequential-only because FFmpeg decodes one pipe in order.
     fn prefers_sequential_analysis(&self) -> bool {
@@ -331,11 +296,9 @@ impl Source for FfmpegSource {
             Ok(_) => {}
             // A pipe has no WAV data length. Only this stream may end at the end of the pipe,
             // and only when the decoder also reports success. A failed decode must never cache a partial peak.
-            Err(PlayerError::Decode(Error::IoError(error)))
-                if error.kind() == std::io::ErrorKind::UnexpectedEof => {}
             Err(error) => {
                 self.stream = None;
-                return Err(error);
+                return Err(error.into());
             }
         }
         let status = stream.process.wait()?;

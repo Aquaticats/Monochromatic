@@ -201,6 +201,17 @@ impl<R: Read + Seek> Reader<R> {
             .is_none_or(|state| return state.finished());
     }
 
+    /// Only use a fixed packet width when both tables cover the whole track.
+    pub(crate) fn fixed_packet_bytes(
+        &self,
+        frames: u64,
+    ) -> Option<usize> {
+        if self.track.fragments.is_some() || !self.track.clock.uniform_duration(frames) {
+            return None;
+        }
+        return self.track.index.as_ref()?.fixed_bytes();
+    }
+
     /// A zero target returns all priming packets.
     /// Other targets identify
     /// the containing packet,

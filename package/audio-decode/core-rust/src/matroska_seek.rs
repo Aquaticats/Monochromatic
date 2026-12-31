@@ -318,8 +318,13 @@ impl<R: Read + Seek> Reader<R> {
                 self.ready.clear();
             }
         }
-        if matches!(self.track.codec, super::codec::Codec::Pcm(_)) {
-            return self.locate_pcm(target);
+        if matches!(
+            self.track.codec,
+            super::codec::Codec::Pcm(_)
+                | super::codec::Codec::Alac(_)
+                | super::codec::Codec::Mpeg(_, _)
+        ) {
+            return self.locate_by_header(target);
         }
         let mut previous = None;
         loop {
@@ -349,7 +354,7 @@ impl<R: Read + Seek> Reader<R> {
     }
 
     /// What:
-    ///     Scan PCM packet timing without reading sample data.
+    ///     Scan packet timing from the header without reading sample data.
     /// Why:
     ///     Even a single second of stereo PCM can exceed the entire seek budget.
     ///     Restore the start of the selected block so playback rereads its real bytes,
@@ -357,7 +362,7 @@ impl<R: Read + Seek> Reader<R> {
     ///
     /// In TS you would write:
     /// `while (block.end <= target) skipPayload(block); rewind(block.start);`
-    fn locate_pcm(
+    fn locate_by_header(
         &mut self,
         target: u64,
     ) -> io::Result<()> {
@@ -368,7 +373,7 @@ impl<R: Read + Seek> Reader<R> {
                 cluster: self.cluster,
                 clock: self.clock,
             };
-            self.fill(Reading::PcmSeek)?;
+            self.fill(Reading::HeaderSeek)?;
             let Some(first) = self.ready.front() else {
                 if let Some(last) = previous {
                     self.resume(last)?;

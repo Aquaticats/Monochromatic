@@ -91,7 +91,7 @@ pub(super) struct Layout {
 /// Use the validated version and sample rate to bound compressed packets.
 impl Layout {
     /// Compute the maximum wire size for this version and clock even when bitrate varies.
-    fn new(header: &FrameHeader) -> Self {
+    pub(super) fn new(header: &FrameHeader) -> Self {
         let samples = header.version.samples_per_frame() as u64;
         let original_version = header.version == MpegVersion::V1;
         // The decoder tables exclude free-format streams and reserved bitrates.

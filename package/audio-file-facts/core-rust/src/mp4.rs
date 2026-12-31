@@ -8,6 +8,8 @@
 mod body;
 #[path = "mp4_chapters.rs"]
 mod chapters;
+#[path = "mp4_mpeg.rs"]
+mod mpeg;
 #[path = "mp4_tags.rs"]
 mod tags;
 #[cfg(test)]
@@ -75,16 +77,20 @@ fn duration(header: &[u8]) -> io::Result<Option<f64>> {
     return Ok((ticks != u64::MAX).then_some(ticks as f64 / f64::from(rate)));
 }
 
-fn sound(
+fn sound<R:Read+Seek>(
     facts: &mut AudioFileFacts,
     description: &[u8],
+    source:&mut R,
+    table:&Body<'_>,
+    data:Option<&Range<u64>>,
 ) -> io::Result<Option<&'static str>> {
     match Description::parse(description) {
         Ok(info) => {
             facts.sample_rate = Some(info.rate);
             facts.channels = Some(usize::from(info.channels));
             return Ok(Some(match info.codec {
-                Codec::Mp3 => "MP3",
+                Codec::MpegAudio if description.get(12..16)==Some(b".mp3") => "MP3",
+                Codec::MpegAudio => mpeg::mpeg_name(source,table,data)?,
                 Codec::Flac(stream) => {
                     facts.bits_per_sample = Some(u32::from(stream.bits_per_sample));
                     "FLAC"
@@ -185,7 +191,7 @@ fn movie<R: Read + Seek>(
                             && let Some(table) = info.child(source, b"stbl")?
                             && let Some(stsd) = table.child(source, b"stsd")?
                         {
-                            codec = sound(facts, &stsd.data(source, MAX_TAG_TEXT_BYTES)?)?;
+                            codec = sound(facts, &stsd.data(source, MAX_TAG_TEXT_BYTES)?,source,&table,data.as_ref())?;
                         }
                         if let Some(tags) = track.child(source, b"udta")? {
                             user_data(source, tags, facts)?;

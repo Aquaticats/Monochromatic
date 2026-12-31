@@ -114,21 +114,10 @@ fn seek_before_first_delivery_discards_the_prefetched_block() {
 }
 
 #[test]
-fn fallback_owns_every_byte_of_unrecognized_incomplete_empty_and_compressed_inputs() {
+fn unrecognized_incomplete_empty_and_unsupported_inputs_rewind() {
     let empty = wave(&[(b"fmt ", &prefix(PCM, 16, 1)), (b"data", &[])]);
-    let footer = wave(&[
-        (b"fmt ", &prefix(PCM, 8, 1)),
-        (b"data", &[0]),
-        (b"LIST", b"INFO"),
-    ]);
     let unsupported = unsupported_wave();
-    for file in [
-        unsupported.as_slice(),
-        b"other format",
-        b"RIF",
-        &empty,
-        &footer,
-    ] {
+    for file in [unsupported.as_slice(), b"other format", b"RIF", &empty] {
         let WaveProbe::Other(input) = WaveProbe::open(Cursor::new(file), true).expect("probe")
         else {
             panic!("fixture should go to the fallback");
@@ -167,4 +156,37 @@ fn pipes_are_never_touched_and_real_read_or_seek_errors_propagate() {
         panic!("rewind failure disappeared");
     };
     assert_eq!(seek.kind(), ErrorKind::PermissionDenied);
+}
+
+/// A held player must not traverse metadata after data to deliver a first sample.
+#[test]
+fn metadata_after_audio_is_not_a_second_source_of_samples() {
+    let footer = wave(&[
+        (b"fmt ", &prefix(PCM, 8, 1)),
+        (b"data", &[0]),
+        (b"LIST", b"INFO"),
+    ]);
+    let WaveProbe::Ready(mut file) =
+        WaveProbe::open(Cursor::new(footer), true).expect("probe with footer")
+    else {
+        panic!("PCM with tags")
+    };
+    assert_eq!(file.next_chunk().expect("only sample"), [-1.0]);
+    assert!(file.next_chunk().expect("end of data").is_empty());
+}
+
+/// Retain complete PCM when the recording stops partway through the final frame.
+#[test]
+fn a_partial_final_frame_never_crosses_a_channel_boundary() {
+    let samples = [0, 0, 0, 64, 0x80];
+    let bytes = wave(&[(b"fmt ", &prefix(PCM, 16, 2)), (b"data", &samples)]);
+    let WaveProbe::Ready(mut file) =
+        WaveProbe::open(Cursor::new(bytes), true).expect("partial footer")
+    else {
+        panic!("whole preceding stereo frame")
+    };
+    assert_eq!(file.next_chunk().expect("one frame"), [0.0, 0.5]);
+    assert!(file.next_chunk().expect("no split frame").is_empty());
+    file.seek_seconds(0.0).expect("rewind");
+    assert_eq!(file.next_chunk().expect("one replayed frame"), [0.0, 0.5]);
 }

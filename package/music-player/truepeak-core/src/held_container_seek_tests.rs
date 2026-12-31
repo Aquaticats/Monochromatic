@@ -313,3 +313,21 @@ fn a_cold_seek_skips_pcm_data_even_with_fixed_laces() {
         assert!(bytes.load(Ordering::Relaxed) < file.cluster_bytes as u64);
     }
 }
+
+#[test]
+fn a_rounded_cluster_timestamp_lands_on_the_same_frame_grid() {
+    let layout = Layout {
+        clusters: 2,
+        cues: Cues::WithRelative,
+        laces: 1,
+        rate: 44_100,
+        channels: 2,
+    };
+    let file = super::matroska_test_files::build_with_tick_error(layout, 1);
+    let mut seeker = open(&file.bytes, &Arc::new(AtomicU64::new(0)));
+    let target = i64::from(layout.rate) * 3 / 2;
+    assert_eq!(
+        seeker.seek_to_frame(target).expect("second cluster"),
+        target
+    );
+}

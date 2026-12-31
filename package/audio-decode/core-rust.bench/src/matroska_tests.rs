@@ -2,24 +2,13 @@
 //! whole-file playback and actual seeks with the previous player.
 //! D203 requires every fixture and phase to meet the control independently.
 
+use crate::mp3_speed_tests::compare_turns;
 use monochromatic_audio_decode::playback::{
     Access,
     Opened,
     Track,
 };
-use monochromatic_speed_comparison_in_turns::{
-    judging_the_turns::{
-        Bounds,
-        Figure,
-        Verdict,
-        WhichArms,
-        judge,
-    },
-    taking_turns::{
-        TakeATurn,
-        Turns,
-    },
-};
+use monochromatic_speed_comparison_in_turns::taking_turns::TakeATurn;
 use std::{
     hint::black_box,
     io::Cursor,
@@ -267,26 +256,8 @@ fn measure(
             passes: (2_000_000 / work).clamp(1, 128),
             starts: &starts,
         };
-        let mut turns = Turns::after_warm_up(&mut batch, 3, 1);
-        turns.take_rounds(&mut batch, 9);
-        let result = judge(
-            &turns,
-            0,
-            &WhichArms {
-                subject: vec![CANDIDATE],
-                control: vec![0, 2],
-            },
-            Bounds {
-                figure: Figure::Middle,
-                most_times: 1.0,
-                most_control_spread: 1.0,
-            },
-        );
-        let report = result.line(&format!("{} {phase:?}", case.name));
-        eprintln!("{report}");
-        if result.verdict != Verdict::Within {
-            failures.push(report);
-        }
+        // Preserve every turn. Only an inconclusive pair of controls extends a run.
+        compare_turns(&format!("{} {phase:?}", case.name), &mut batch, failures);
     }
 }
 

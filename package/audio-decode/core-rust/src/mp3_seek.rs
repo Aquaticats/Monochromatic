@@ -104,7 +104,7 @@ pub(super) struct Reservoir {
 impl Reservoir {
     /// Append the audio portion of a preceding packet,
     /// dropping bytes beyond pointer range.
-    fn retain(
+    pub(super) fn retain(
         &mut self,
         body: &[u8],
         limit: usize,

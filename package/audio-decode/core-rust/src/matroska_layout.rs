@@ -157,7 +157,7 @@ pub fn moving_picture_duration(source: &mut (impl Read + Seek)) -> io::Result<Op
     let segment = find_segment(&mut input)?;
     let mut seconds = None;
     let mut video = false;
-    while let Some(element) = input.next(segment.end)? {
+    while let Some(element) = input.next_segment_child(segment.end)? {
         match element.id {
             INFO => {
                 let (scale, duration) = read_scale(&mut input, element.limit()?)?;
@@ -192,7 +192,7 @@ pub(super) fn layout(input: &mut Input<impl Read + Seek>) -> io::Result<Layout> 
     let mut cues = None;
     loop {
         let offset = input.at;
-        let Some(element) = input.next(segment.end)? else {
+        let Some(element) = input.next_segment_child(segment.end)? else {
             break;
         };
         match element.id {

@@ -1,7 +1,7 @@
 //! Preserve the original Ogg container clock in File details.
 //! The shared page reader checks the identification,
 //! comments and final granule.
-//! Both codecs use Vorbis comment fields after their own signature.
+//! The supported codecs use Vorbis comment fields after their own signature.
 
 use crate::{
     public_types::AudioFileFacts,
@@ -23,6 +23,7 @@ pub(crate) fn read<R: Read + Seek>(input: &mut R) -> io::Result<AudioFileFacts> 
         format_name: format_display_name("ogg", Some(stream.codec)),
         sample_rate: Some(stream.rate),
         channels: Some(usize::from(stream.channels)),
+        bits_per_sample: stream.bits_per_sample.map(u32::from),
         duration_secs: stream
             .frames
             .map(|frames| return frames as f64 / f64::from(stream.rate)),
@@ -36,6 +37,26 @@ pub(crate) fn read<R: Read + Seek>(input: &mut R) -> io::Result<AudioFileFacts> 
 mod tests {
     use super::read;
     use std::io::Cursor;
+
+    /// The lossless mapping carries the native STREAMINFO depth and Vorbis comments.
+    #[test]
+    fn flac_in_ogg_preserves_depth_duration_and_title() {
+        const FILE: &[u8] =
+            include_bytes!("../../../music-player/desktop-app/fixture/tone-flac.oga");
+        let facts = read(&mut Cursor::new(FILE)).expect("Ogg FLAC facts");
+        assert_eq!(facts.format_name, "FLAC in Ogg");
+        assert_eq!(facts.sample_rate, Some(48_000));
+        assert_eq!(facts.channels, Some(2));
+        assert_eq!(facts.bits_per_sample, Some(16));
+        assert_eq!(facts.duration_secs, Some(14_400.0 / 48_000.0));
+        assert!(
+            facts
+                .tag_records
+                .iter()
+                .any(|tag| return tag.raw_key.eq_ignore_ascii_case("TITLE")
+                    && tag.raw_text == "Generated FLAC control")
+        );
+    }
 
     /// Fixture granule positions are from FFmpeg n9.1 duration_ts.
     /// The offset and silent files would both report different lengths on the audible clock.
