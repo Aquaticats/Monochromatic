@@ -24,6 +24,19 @@ use super::{
     Turn,
 };
 /// Import the drive a held file reads pieces through and its stamp.
+/// Import the decoder library's view of a byte stream.
+/// What:
+///     `MediaSource` is what the decoder reads and seeks in and asks its length.
+///     Its sibling is `Read`,
+/// which reads bytes without a length.
+/// Why:
+///     The wrapped file must still be accepted by the decoder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: fs.FileHandle combines reading, seeking and stat
+/// ```
+use monochromatic_audio_decode::source::MediaSource;
 /// What:
 ///     `Drive` is what a held file reads pieces through;
 ///     `Stamp` is a file's size and time of change.
@@ -177,16 +190,3 @@ impl<F: Drive> Drive for TakingTurns<F> {
         return result;
     }
 }
-/// Import the decoder library's view of a byte stream.
-/// What:
-///     `MediaSource` is what the decoder reads and seeks in and asks its length.
-///     Its sibling is `Read`,
-/// which reads bytes without a length.
-/// Why:
-///     The wrapped file must still be accepted by the decoder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: fs.FileHandle combines reading, seeking and stat
-/// ```
-use monochromatic_audio_decode::source::MediaSource;

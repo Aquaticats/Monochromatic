@@ -39,6 +39,21 @@ use crate::measuring_reads_take_turns::{
     TakingTurns,
     turns_of_this_thread,
 };
+/// The decoder's view of where bytes come from:
+/// something to read and seek in that knows its length.
+/// What:
+///      `use monochromatic_audio_decode::source::MediaSource;`.
+///  The shared reader's interface for a stream of bytes:
+///  reading,
+///  seeking and reporting its length.
+/// Why:
+///      A held file must present that interface to the decoder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { MediaSource } from "audio-decode/source";
+/// ```
+use monochromatic_audio_decode::source::MediaSource;
 /// What:
 ///      `use monochromatic_file_read_ahead::{Drive, HeldFile, HeldReader, RaiseSign};`.
 ///  From the shared file-read-ahead crate:
@@ -284,18 +299,3 @@ impl MediaSource for HeldSource {
         return self.length;
     }
 }
-/// The decoder's view of where bytes come from:
-/// something to read and seek in that knows its length.
-///      `use monochromatic_audio_decode::source::MediaSource;`.
-///  The shared reader's interface for a stream of bytes:
-///  reading,
-///  seeking and reporting its length.
-/// Why:
-///      A held file must present that interface to the decoder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { MediaSource } from "audio-decode/source";
-/// ```
-use monochromatic_audio_decode::source::MediaSource;
-/// What:
