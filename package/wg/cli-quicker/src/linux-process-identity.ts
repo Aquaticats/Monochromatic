@@ -175,6 +175,18 @@ function parseProcStatGroup(
 }
 
 /**
+ Whether a failed read below `/proc/PID` says that the process is gone: the folder is missing (`ENOENT`), or the process
+ died between the opening of the file and its reading, which Linux answers with `ESRCH`.
+
+ @param error - what the read threw
+
+ @returns whether the process no longer exists
+ */
+function saysProcessIsGone(error: unknown,): boolean {
+  return isErrnoException(error,) && ((error.code === 'ENOENT') || (error.code === 'ESRCH'));
+}
+
+/**
  Reads Linux process identity resistant to PID reuse.
  
  @param pid - Positive process identifier.
@@ -221,7 +233,7 @@ export async function readLinuxProcessIdentity(
     };
   }
   catch (error) {
-    if (isErrnoException(error,) && (error.code === 'ENOENT'))
+    if (saysProcessIsGone(error,))
       return PROCESS_ABSENT;
     throw error;
   }
@@ -317,7 +329,7 @@ async function memberOf(
     };
   }
   catch (error) {
-    if (isErrnoException(error,) && ((error.code === 'ENOENT') || (error.code === 'ESRCH')))
+    if (saysProcessIsGone(error,))
       return NOT_IN_GROUP;
     throw error;
   }
