@@ -154,8 +154,6 @@ impl super::Decoder {
         &self,
         pts: Option<i64>,
     ) -> DecodedAudio {
-        // Start a profiler scope; dropped at the end of the function, it attributes this stage's time.
-        let _prof = crate::prof::scope(crate::prof::Stage::DecOutput);
         // Samples per channel and the configured output list with its channel count.
         let n = self.output_len();
         let outs = &self.oc.outputs;
