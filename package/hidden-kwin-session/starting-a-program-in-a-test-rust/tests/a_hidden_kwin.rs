@@ -69,3 +69,51 @@ fn a_program_of_the_session_finds_its_display_and_kwin_grants_permissions() {
     // `assert_ne!(a, b)` fails when the two are equal.
     assert_ne!(first, second);
 }
+
+/// What:
+///     A hidden KWin that names fcitx's Wayland launcher in `kwinrc`
+///     starts it,
+///     and the session bus has an `org.fcitx.Fcitx5` to hand the input method connection to.
+/// Why:
+///     On a Plasma desktop,
+///     KWin reads `InputMethod` from `kwinrc` and starts the chosen launcher;
+///     the test fails until the session's bus can start fcitx the way the desktop's bus does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test.skip('a hidden KWin starts fcitx through its Wayland launcher', async () => {
+///   const kwin = HiddenKwin.start(parent, name, kwinRc);
+///   assert((await runInSession(kwin, 'gdbus', ...ListNames)).includes('org.fcitx.Fcitx5'));
+/// });
+/// ```
+#[test]
+#[ignore = "needs kwin_wayland and fcitx5; run via the test.kwin Pants target"]
+fn a_hidden_kwin_starts_fcitx_through_the_wayland_launcher() {
+    // The desktop file in `kwinrc` names the launcher that asks the session bus to start fcitx.
+    let kwin_rc = "[Wayland]\nInputMethod=/usr/share/applications/fcitx5-wayland-launcher.desktop\n";
+    let kwin = HiddenKwin::start(env!("CARGO_TARGET_TMPDIR"), "fcitx-launcher", kwin_rc);
+    // What:     `/bin/sh` asks the session's `gdbus` for every bus name and succeeds only when
+    //           `org.fcitx.Fcitx5` is one of them.
+    // Why:      The bus without a service directory cannot start fcitx on demand,
+    //           so the launcher exits and no input method answers the compositor.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const names = execFileSync('gdbus', ['call', '--session', ...]);
+    // assert(names.includes('org.fcitx.Fcitx5'));
+    // ```
+    let check = kwin
+        .command("/bin/sh")
+        .args([
+            "-c",
+            "timeout 20 gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus --method org.freedesktop.DBus.ListNames | grep -q org.fcitx.Fcitx5",
+        ])
+        .spawn()
+        .expect("start a shell in the session");
+    let status = ended_in_time(check, "the bus-name check");
+    assert!(
+        status.success(),
+        "the session bus has no org.fcitx.Fcitx5: {status}; KWin wrote:\n{}",
+        kwin.log()
+    );
+}
