@@ -65,6 +65,8 @@ struct RunResult {
     stdout: String,
     /// Standard error.
     stderr: String,
+    /// The command process's id.
+    pid: u32,
 }
 
 /// A disposable project,
@@ -94,6 +96,7 @@ impl Fixture {
         fs::create_dir_all(fixture.home()).expect("make home");
         fs::create_dir_all(fixture.work()).expect("make work");
         fs::create_dir_all(fixture.table()).expect("make process table folder");
+        fs::create_dir_all(fixture.bin()).expect("make stand-in folder");
         fixture.openssl(&[
             "req",
             "-x509",
@@ -195,6 +198,58 @@ impl Fixture {
         return self.directory.path().join("process-table");
     }
 
+    /// The folder holding stand-in programs put first on PATH.
+    fn bin(&self) -> PathBuf {
+        return self.directory.path().join("bin");
+    }
+
+    /// The file the stand-in programs append their calls to.
+    fn calls(&self) -> PathBuf {
+        return self.directory.path().join("calls");
+    }
+
+    /// Writes an executable stand-in program into the fixture's bin folder.
+    fn stand_in(
+        &self,
+        name: &str,
+        body: &str,
+    ) {
+        let path = self.bin().join(name);
+        fs::write(&path, format!("#!/bin/sh\n{body}\n")).expect("write stand-in");
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o755))
+            .expect("make stand-in executable");
+    }
+
+    /// Replaces the fixture's plan and lock with the given texts.
+    fn set_plan_and_lock(
+        &self,
+        plan: &str,
+        unsigned_lock: &str,
+    ) {
+        let parsed =
+            parse_lock(ScopeKind::Repo, unsigned_lock, "chromapm.lock.json").expect("lock parses");
+        fs::write(self.work().join("chromapm.plan.jsonc"), plan).expect("write plan");
+        fs::write(
+            self.work().join("chromapm.lock.json"),
+            render_lock(&parsed.lock),
+        )
+        .expect("write lock");
+    }
+
+    /// Files left in the fetch record folder.
+    fn fetch_files(&self) -> Vec<String> {
+        let folder = self
+            .home()
+            .join(".local/share/monochromatic-dev/chromapm/fetches");
+        let Ok(entries) = fs::read_dir(&folder) else {
+            return Vec::new();
+        };
+        return entries
+            .flatten()
+            .map(|entry| return entry.file_name().to_string_lossy().into_owned())
+            .collect();
+    }
+
     /// The TLS certificate the client trusts.
     fn cert_path(&self) -> PathBuf {
         return self.directory.path().join("cert.pem");
@@ -229,7 +284,10 @@ impl Fixture {
         command
             .env_clear()
             .env("HOME", self.home())
-            .env("PATH", "/usr/bin:/bin")
+            .env(
+                "PATH",
+                format!("{}:/usr/bin:/bin", self.bin().display()),
+            )
             .env("SSL_CERT_FILE", self.cert_path())
             .env("GIT_CEILING_DIRECTORIES", self.directory.path())
             .env("CHROMAPM_TEST_PROCESS_TABLE", self.table())
@@ -269,6 +327,7 @@ impl Fixture {
         deadline: Duration,
     ) -> RunResult {
         let started = Instant::now();
+        let pid = child.id();
         loop {
             match child.try_wait().expect("poll chromapm") {
                 Some(status) => {
@@ -276,6 +335,7 @@ impl Fixture {
                         code: status.code(),
                         stdout: fs::read_to_string(out).unwrap_or_default(),
                         stderr: fs::read_to_string(err).unwrap_or_default(),
+                        pid,
                     };
                 }
                 None if started.elapsed() > deadline => {
@@ -659,12 +719,16 @@ fn a_background_install_answers_before_the_download_and_the_worker_connects() {
     let status = fixture.wait_for_status("downloading");
     assert!(status.contains("trimly 1.0.0"), "{status}");
     server.respond(&fixture.archive);
-    let done = fixture.wait_for_status("done");
-    assert!(done.contains("trimly 1.0.0"), "{done}");
+    fixture.wait_for_status("nothing is being fetched");
     let installed = fixture
         .home()
         .join(".local/share/monochromatic-dev/toolchain/trimly/1.0.0/trimly");
     assert!(installed.is_file(), "{}", installed.display());
+    assert!(
+        fixture.fetch_files().is_empty(),
+        "a finished fetch leaves no record files: {:?}",
+        fixture.fetch_files()
+    );
     server.stop();
 }
 
@@ -694,7 +758,7 @@ fn a_refused_connection_leaves_the_cause_and_the_next_install_tries_again() {
     let request = server.request(Duration::from_secs(10));
     assert!(request.contains("GET /trimly-1.0.0.tar.gz"), "{request}");
     server.respond(&fixture.archive);
-    fixture.wait_for_status("done");
+    fixture.wait_for_status("nothing is being fetched");
     server.stop();
 }
 
@@ -724,6 +788,15 @@ fn a_killed_worker_leaves_a_record_the_next_look_takes_up() {
         );
         std::thread::sleep(Duration::from_millis(20));
     }
+    let ended = fixture.fetch_status();
+    assert!(
+        ended.contains("the worker ended before it was done"),
+        "{ended}"
+    );
+    assert!(
+        ended.contains("the next chromapm install tries again"),
+        "{ended}"
+    );
     let next = fixture.run(
         &["install", "--frozen-lockfile", "--background"],
         Duration::from_secs(15),
@@ -735,7 +808,7 @@ fn a_killed_worker_leaves_a_record_the_next_look_takes_up() {
         "{second_request}"
     );
     server.respond(&fixture.archive);
-    fixture.wait_for_status("done");
+    fixture.wait_for_status("nothing is being fetched");
     server.stop();
 }
 
@@ -768,10 +841,154 @@ fn two_installs_at_once_make_one_download() {
     let request = server.request(Duration::from_secs(10));
     assert!(request.contains("GET /trimly-1.0.0.tar.gz"), "{request}");
     server.respond(&fixture.archive);
-    fixture.wait_for_status("done");
+    fixture.wait_for_status("nothing is being fetched");
     let leftovers = server.requests_after_stop();
     assert!(
         leftovers.is_empty(),
         "a second worker requested {leftovers:?}"
     );
+}
+
+/// A background install runs no distribution package manager and prints its install line.
+#[test]
+fn a_background_install_never_runs_the_distribution_package_manager() {
+    let port = free_port();
+    let fixture = Fixture::new(port);
+    let calls = fixture.calls();
+    for program in ["sudo", "pkexec"] {
+        fixture.stand_in(
+            program,
+            &format!(
+                "printf '%s %s\\n' \"{program} $*\" \"$PPID\" >> '{}'\nexit 1",
+                calls.display()
+            ),
+        );
+    }
+    fixture.set_plan_and_lock(
+        r#"{
+  "schemaVersion": 1,
+  "tools": {
+    "blocked": {
+      "request": "github:example/blocked@1.2.3",
+      "route": "archive",
+      "bins": ["blocked"],
+      "options": {"systemPackage": "blocked-package"}
+    }
+  }
+}
+"#,
+        r#"{
+  "schemaVersion": 1,
+  "generatedFrom": "chromapm.plan.jsonc",
+  "tools": {
+    "blocked": {
+      "request": "github:example/blocked@1.2.3",
+      "version": "1.2.3",
+      "route": "archive",
+      "bins": ["blocked"],
+      "env": {},
+      "options": {"systemPackage": "blocked-package"},
+      "artifacts": {"linux-x64": {"url": "https://127.0.0.1:9/blocked.tar.gz", "sha256": "439e9c438acdf6a6ffe47418da709153d66c4bed812e30a473faacb107dd2791"}}
+    }
+  }
+}
+"#,
+    );
+    let result = fixture.run(
+        &["install", "--frozen-lockfile", "--background"],
+        Duration::from_secs(15),
+    );
+    assert_eq!(result.code, Some(0), "{}{}", result.stdout, result.stderr);
+    let text = format!("{}{}", result.stdout, result.stderr);
+    assert!(
+        text.contains("install the distribution package blocked-package"),
+        "{text}"
+    );
+    assert!(text.contains("by running: sudo "), "{text}");
+    assert!(
+        !calls.exists() || fs::read_to_string(&calls).expect("read calls").is_empty(),
+        "no package manager ran: {}",
+        fs::read_to_string(&calls).unwrap_or_default()
+    );
+}
+
+/// A missing component belongs to the worker,
+/// not to the calling command.
+#[test]
+fn a_background_install_leaves_a_missing_component_to_the_worker() {
+    let port = free_port();
+    let fixture = Fixture::new(port);
+    let calls = fixture.calls();
+    let installed = fixture.directory.path().join("rustup-installed");
+    fixture.stand_in(
+        "rustup",
+        &format!(
+            "printf '%s %s\\n' \"$*\" \"$PPID\" >> '{}'
+if [ \"$1\" = \"component\" ] && [ \"$2\" = \"add\" ]; then
+  printf 'clippy\\n' >> '{}'
+fi
+if [ \"$1\" = \"component\" ] && [ \"$2\" = \"list\" ]; then
+  if [ -f '{}' ]; then cat '{}'; fi
+fi
+exit 0",
+            calls.display(),
+            installed.display(),
+            installed.display(),
+            installed.display()
+        ),
+    );
+    fixture.set_plan_and_lock(
+        r#"{
+  "schemaVersion": 1,
+  "tools": {
+    "rust-tools": {
+      "request": "rust@nightly",
+      "route": "rustup-components",
+      "packageId": "nightly-2026-10-30",
+      "options": {"rustComponents": ["clippy"]}
+    }
+  }
+}
+"#,
+        r#"{
+  "schemaVersion": 1,
+  "generatedFrom": "chromapm.plan.jsonc",
+  "tools": {
+    "rust-tools": {
+      "request": "rust@nightly",
+      "version": "nightly-2026-10-30",
+      "route": "rustup-components",
+      "packageId": "nightly-2026-10-30",
+      "env": {},
+      "options": {"rustComponents": ["clippy"]},
+      "artifacts": {}
+    }
+  }
+}
+"#,
+    );
+    let result = fixture.run(
+        &["install", "--frozen-lockfile", "--background"],
+        Duration::from_secs(15),
+    );
+    assert_eq!(result.code, Some(0), "{}{}", result.stdout, result.stderr);
+    assert!(
+        result.stdout.contains("fetching rust-tools"),
+        "{}",
+        result.stdout
+    );
+    fixture.wait_for_status("nothing is being fetched");
+    let text = fs::read_to_string(&calls).unwrap_or_default();
+    let parent = result.pid.to_string();
+    let added: Vec<&str> = text
+        .lines()
+        .filter(|line| return line.starts_with("component add clippy"))
+        .collect();
+    assert!(!added.is_empty(), "the worker added the component: {text}");
+    for line in added {
+        assert!(
+            !line.ends_with(&format!(" {parent}")),
+            "the calling command added the component: {line}"
+        );
+    }
 }
