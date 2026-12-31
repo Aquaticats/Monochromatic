@@ -181,6 +181,24 @@ pub mod value_summary;
 /// One-line encoding of client-chosen text in control answers.
 pub mod wire_text;
 
+/// The `--input-method` value and its launch and profile choices.
+pub mod input_method_choice;
+
+/// Finding fcitx and writing the private profile and HOME.
+pub mod input_method_environment;
+
+/// Starting fcitx or its Wayland launcher in the private environment.
+pub mod input_method;
+
+/// Starting the hosted command once fcitx created its input method object.
+pub mod input_method_startup;
+
+/// What the compositor observed of the input method's composition and popup.
+pub mod ime_state;
+
+/// The `ime` control command's answer.
+pub mod control_ime;
+
 /// The private session bus shared by the appearance portal,
 ///  the launcher listener,
 ///  and the fake services,
