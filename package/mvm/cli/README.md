@@ -176,6 +176,13 @@ What works on `windows-sandbox`:
 `destroy`,
 and the clean-up of a create cut off in the middle;
 `destroy --all` ends only sandboxes whose note names this checkout.
+An `exec` command in Windows Sandbox is waited for until it ends,
+however long it runs;
+`list`,
+`start`,
+making the work area,
+`push`,
+`pull` and `stop` keep their 120-second bound.
 The real run on 2026-12-25 and what stayed on the host are in
 `doc/planning/mvm-on-the-windows-computer-and-the-mac-evidence.md`.
 What does not work yet,

@@ -13,6 +13,7 @@ import {
   runOnHost,
   type HostCommandAnswer,
 } from '../hosts/ssh-command-run.ts';
+import { runOnHostLines, } from '../hosts/ssh-command-run-lines.ts';
 import {
   powerShellSingleQuoted,
   SANDBOX_READ_BINARY_MARKER,
@@ -44,7 +45,7 @@ export async function runHostPowerShell({
   script,
 }: {
   readonly alias: string;
-  readonly deadlineMs: number;
+  readonly deadlineMs?: number;
   readonly input?: string;
   readonly script: string;
 },): Promise<HostCommandAnswer> {
@@ -56,6 +57,36 @@ export async function runHostPowerShell({
     'utf16le',
   )
     .toString('base64',);
+  if (deadlineMs === undefined) {
+    /**
+     Lines the unbounded host call wrote on standard output.
+     */
+    const lines: string[] = [];
+    /**
+     What the unbounded host call answered.
+     */
+    const answer = await runOnHostLines({
+      alias,
+      onStdoutLine(line: string,): void {
+        lines.push(line,);
+      },
+      words: [
+        'powershell',
+        '-NoProfile',
+        '-NonInteractive',
+        '-EncodedCommand',
+        encoded,
+      ],
+    },);
+    if (answer.status === undefined)
+      throw new Error(`powershell on host ${alias} ended without a status`,);
+    return {
+      retried: answer.retried,
+      status: answer.status,
+      stderr: answer.stderr,
+      stdout: lines.join('\n',),
+    };
+  }
   return await runOnHost({
     alias,
     deadlineMs,

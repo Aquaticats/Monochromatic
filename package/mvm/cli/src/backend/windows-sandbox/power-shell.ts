@@ -36,6 +36,11 @@ export const SANDBOX_TASK_NAME_PREFIX: string = 'mvm-sbx-';
 export const SANDBOX_REQUEST_MARKER: string = '# mvm-sandbox-request ';
 
 /**
+ Marker line carrying a sandbox task stop request payload.
+ */
+export const SANDBOX_STOP_TASK_MARKER: string = '# mvm-sandbox-stop-task';
+
+/**
  Marker line carrying clean-up's maker-ending request payload.
  */
 export const SANDBOX_END_MAKER_MARKER: string = '# mvm-sandbox-end-maker ';

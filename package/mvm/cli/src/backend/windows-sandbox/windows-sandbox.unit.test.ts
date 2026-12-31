@@ -589,7 +589,6 @@ await describe({
           const result = await runSandboxTask({
             alias: 'win-host',
             folder: join(root, 'sb-1',),
-            machine: 'Windows Sandbox sb-1',
             operation: {
               command: ['cmd.exe', '/c', 'git', 'checkout',],
               kind: 'exec',
@@ -615,7 +614,7 @@ await describe({
           state,
           world: {
             mode: 'ok',
-            taskPid: 4242,
+            taskPid: 4_242,
             taskRunsMs: 1_000,
             taskStartTime,
           },
@@ -626,7 +625,6 @@ await describe({
             await runSandboxTask({
               alias: 'win-host',
               folder: join(root, 'sb-1',),
-              machine: 'Windows Sandbox sb-1',
               operation: {
                 kind: 'stop',
                 sandboxId: '11111111-1111-1111-1111-111111111111',
@@ -650,10 +648,10 @@ await describe({
           expect(timeoutAt,).toBeGreaterThanOrEqual(0,);
           expect(stopAt,).toBeGreaterThan(timeoutAt,);
           const stopped = events[stopAt] ?? {};
-          expect(stopped.killed,).toEqual([4242, 4243, 4244,],);
-          expect(stopped.kept,).toEqual([{ name: 'winapp.exe', pid: 5000, },],);
+          expect(stopped.killed,).toEqual([4_242, 4_243, 4_244,],);
+          expect(stopped.kept,).toEqual([{ name: 'winapp.exe', pid: 5_000, },],);
           expect(stopped.startTime,).toBe(taskStartTime,);
-          const stopScript = String(stopped.script ?? '',);
+          const stopScript = ((typeof stopped.script) === 'string') ? stopped.script : '';
           expect(stopScript,).toContain('$mvmTaskProcess.StartTime');
           expect(stopScript,).toContain('taskkill.exe /PID $mvmTask.pid /T /F');
           expect(stopScript.indexOf('StartTime',),).toBeLessThan(stopScript.indexOf('taskkill',),);
@@ -681,7 +679,7 @@ await describe({
             mode: 'ok',
             refuseTaskFileRemoval: true,
             taskNeverWritesStatus: true,
-            taskPid: 4242,
+            taskPid: 4_242,
           },
         },);
         await withEnv(envOf({ root, state, },), async () => {
@@ -690,7 +688,6 @@ await describe({
             await runSandboxTask({
               alias: 'win-host',
               folder: join(root, 'sb-1',),
-              machine: 'Windows Sandbox sb-1',
               operation: {
                 kind: 'stop',
                 sandboxId: '11111111-1111-1111-1111-111111111111',
@@ -722,7 +719,7 @@ await describe({
             mode: 'ok',
             runningTaskStartTime: '2026-12-31T10:00:01.0000000Z',
             taskNeverWritesStatus: true,
-            taskPid: 4242,
+            taskPid: 4_242,
             taskStartTime: '2026-12-31T10:00:00.0000000Z',
           },
         },);
@@ -732,7 +729,6 @@ await describe({
             await runSandboxTask({
               alias: 'win-host',
               folder: join(root, 'sb-1',),
-              machine: 'Windows Sandbox sb-1',
               operation: {
                 kind: 'stop',
                 sandboxId: '11111111-1111-1111-1111-111111111111',

@@ -1126,6 +1126,7 @@ async function recordTask({
  Records one sandbox event the tests read.
 
  @param alias - SSH alias
+
  @param event - event record
  */
 async function recordSandboxEvent({
@@ -1135,8 +1136,21 @@ async function recordSandboxEvent({
   readonly alias: string;
   readonly event: Record<string, unknown>;
 },): Promise<void> {
-  await mkdir(join(state, alias,), { recursive: true, },);
-  await appendFile(join(state, alias, 'sandbox-events.jsonl',), `${JSON.stringify(event)}\n`,);
+  await mkdir(
+    join(
+      state,
+      alias,
+    ),
+    { recursive: true, },
+  );
+  await appendFile(
+    join(
+      state,
+      alias,
+      'sandbox-events.jsonl',
+    ),
+    `${JSON.stringify(event)}\n`,
+  );
 }
 
 /**
@@ -1207,25 +1221,77 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
    Paths this call writes its streams and status to.
    */
   const paths = isJsonValue(payload.paths,) ? payload.paths : {};
+  /**
+   Identity file the task writes its process into, empty when it writes none.
+   */
   const identityPath = textOf(paths.identityPath,);
+  /**
+   Attempt folder the request names.
+   */
   const requestFolder = textOf(payload.folder,);
+  /**
+   Process number the task writes into its identity file.
+   */
   const taskPid = world.taskPid ?? process.pid;
+  /**
+   Start time the task writes into its identity file.
+   */
   const taskStartTime = world.taskStartTime ?? STANDIN_TASK_START_TIME;
   if (identityPath !== '') {
-    await mkdir(requestFolder, { recursive: true, },);
-    await writeFile(identityPath, JSON.stringify({ pid: taskPid, startTime: taskStartTime, },),);
+    await mkdir(
+      requestFolder,
+      { recursive: true, },
+    );
+    await writeFile(
+      identityPath,
+      JSON.stringify({
+        pid: taskPid,
+        startTime: taskStartTime,
+      },),
+    );
   }
-  const boundMatch = /AddMilliseconds\((\d+)\)/.exec(script,);
-  const boundMs = boundMatch === null ? null : Number(boundMatch[1],);
-  if (world.taskNeverWritesStatus === true
-    || ((boundMs !== null) && ((world.taskRunsMs ?? 0) > boundMs))) {
-    await writeFile(join(requestFolder, 'task-alive',), identityPath,);
-    if (textOf(paths.stdoutPath,) !== '')
-      await writeFile(textOf(paths.stdoutPath,), world.execStdout ?? '',);
-    if (textOf(paths.stderrPath,) !== '')
-      await writeFile(textOf(paths.stderrPath,), world.execStderr ?? '',);
-    await recordSandboxEvent({ alias, event: { event: 'task-timeout', kind, pid: taskPid, startTime: taskStartTime, }, },);
-    return { status: 0, stderr: '', stdout: 'TASK_TIMEOUT\n', };
+  /**
+   Wait bound the task script names, zero when it names none.
+   */
+  const boundMs = numberAfter({
+    marker: 'AddMilliseconds(',
+    text: script,
+  },);
+  if ((world.taskNeverWritesStatus === true)
+    || ((boundMs > 0) && ((world.taskRunsMs ?? 0) > boundMs))) {
+    await writeFile(
+      join(
+        requestFolder,
+        'task-alive',
+      ),
+      identityPath,
+    );
+    if (textOf(paths.stdoutPath,) !== '') {
+      await writeFile(
+        textOf(paths.stdoutPath,),
+        world.execStdout ?? '',
+      );
+    }
+    if (textOf(paths.stderrPath,) !== '') {
+      await writeFile(
+        textOf(paths.stderrPath,),
+        world.execStderr ?? '',
+      );
+    }
+    await recordSandboxEvent({
+      alias,
+      event: {
+        event: 'task-timeout',
+        kind,
+        pid: taskPid,
+        startTime: taskStartTime,
+      },
+    },);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'TASK_TIMEOUT\n',
+    };
   }
   /**
    Writes the call's streams and status files.
@@ -3030,23 +3096,74 @@ async function runPowerShellScript({
   if (script.includes('# mvm-sandbox-request ',)) {
     return await runSandboxRequest({ script, });
   }
-  if (script.includes('# mvm-sandbox-stop-task ',)) {
-    const payload = linePayload({ marker: '# mvm-sandbox-stop-task ', script, },);
-    const alias = process.env.MVM_FAKE_HOST_ALIAS ?? '';
-    const identityPath = textOf(payload.identityPath,);
-    const folder = textOf(payload.folder,);
-    const world = await readWorld({ alias, root: state, },);
+  if (script.includes('# mvm-sandbox-stop-task',)) {
+    /**
+     Alias this call reaches.
+     */
+    const alias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    /**
+     Identity file the task wrote.
+     */
+    const identityPath = quotedAfter({
+      marker: '$mvmTaskFile = ',
+      script,
+    },);
+    /**
+     Attempt folder holding the identity file.
+     */
+    const folder = identityPath.slice(
+      0,
+      Math.max(
+        identityPath.lastIndexOf('/',),
+        identityPath.lastIndexOf('\\',),
+      ),
+    );
+    /**
+     World of this alias.
+     */
+    const world = await readWorld({
+      alias,
+      root: state,
+    },);
+    /**
+     Process number the task wrote.
+     */
     const taskPid = world.taskPid ?? process.pid;
+    /**
+     Start time the task wrote.
+     */
     const taskStartTime = world.taskStartTime ?? STANDIN_TASK_START_TIME;
+    /**
+     Process numbers this stop ends.
+     */
     let killed: number[] = [];
     try {
-      const parsed: unknown = JSON.parse(await readFile(identityPath, 'utf8',),);
+      /**
+       Parsed identity file.
+       */
+      const parsed: unknown = JSON.parse(await readFile(
+        identityPath,
+        'utf8',
+      ),);
       if (isJsonValue(parsed,)) {
+        /**
+         Process number in the identity file.
+         */
         const pid = ((typeof parsed.pid) === 'number') ? parsed.pid : 0;
+        /**
+         Start time in the identity file.
+         */
         const startTime = textOf(parsed.startTime,);
         if ((pid === taskPid) && (startTime === taskStartTime)
-          && ((world.runningTaskStartTime ?? startTime) === startTime))
-          killed = [pid, pid + 1, pid + 2];
+          && ((world.runningTaskStartTime ?? startTime) === startTime)) {
+          killed = [
+            pid,
+            pid + 1,
+            pid + 2,
+          ];
+        }
       }
     }
     catch (error: unknown) {
@@ -3055,22 +3172,37 @@ async function runPowerShellScript({
     }
     if (world.refuseTaskFileRemoval !== true) {
       try {
-        await unlink(join(folder, 'task-alive',),);
+        await unlink(join(
+          folder,
+          'task-alive',
+        ),);
       }
       catch (error: unknown) {
         if (!Error.isError(error,))
           throw error;
       }
     }
-    await recordSandboxEvent({ alias, event: {
-      event: 'task-stop',
-      kept: [{ name: 'winapp.exe', pid: 5000, },],
-      killed,
-      pid: taskPid,
-      script,
-      startTime: taskStartTime,
-    }, },);
-    return { status: 0, stderr: '', stdout: 'TASK_STOPPED\n', };
+    await recordSandboxEvent({
+      alias,
+      event: {
+        event: 'task-stop',
+        kept: [
+          {
+            name: 'winapp.exe',
+            pid: 5_000,
+          },
+        ],
+        killed,
+        pid: taskPid,
+        script,
+        startTime: taskStartTime,
+      },
+    },);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'TASK_STOPPED\n',
+    };
   }
   if (script.includes('# mvm-windows-guest-host')) {
     /**
@@ -5969,12 +6101,45 @@ async function runPowerShellScript({
       marker: 'Remove-Item -LiteralPath ',
       script,
     },);
-    const eventAlias = process.env.MVM_FAKE_HOST_ALIAS ?? '';
-    await recordSandboxEvent({ alias: eventAlias, event: { event: 'remove', path, }, },);
-    const lock = join(path.slice(0, Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\',),),), 'task-alive',);
+    /**
+     Alias this call reaches.
+     */
+    const eventAlias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    await recordSandboxEvent({
+      alias: eventAlias,
+      event: {
+        event: 'remove',
+        path,
+      },
+    },);
+    /**
+     Lock file a task left while it still runs.
+     */
+    const lock = join(
+      path.slice(
+        0,
+        Math.max(
+          path.lastIndexOf('/',),
+          path.lastIndexOf('\\',),
+        ),
+      ),
+      'task-alive',
+    );
     if (await pathStands(lock,)) {
-      await recordSandboxEvent({ alias: eventAlias, event: { event: 'remove-refused', path, }, },);
-      return { status: 1, stderr: 'the task still holds its files\n', stdout: '', };
+      await recordSandboxEvent({
+        alias: eventAlias,
+        event: {
+          event: 'remove-refused',
+          path,
+        },
+      },);
+      return {
+        status: 1,
+        stderr: 'the task still holds its files\n',
+        stdout: '',
+      };
     }
     /**
      Whether the script checks the path stands before it removes it.
