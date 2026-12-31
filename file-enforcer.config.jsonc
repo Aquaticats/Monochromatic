@@ -98,6 +98,7 @@
         // The code of rusty_aac 2.3.1 is under Apache-2.0 (`LICENSE` in the package), our changes under ours.
         { "guard": ["package", "license"], "path": ["package", "license"], "value": "Apache-2.0 AND LGPL-3.0-or-later" },
       ],
+      "blocks": [],
     },
     // Crates that carry Dylint suppression attributes declare the dylint_lib cfg name.
     {
