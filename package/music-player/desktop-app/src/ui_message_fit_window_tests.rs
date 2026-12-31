@@ -42,9 +42,9 @@ use crate::ui_render_support::{
 
 // The height a message's words take when they are wrapped at a width, asked of a text with nothing holding its height.
 slint::slint! {
+    #[edition = "1.19"]
     import "../ui/fonts/InterVariable.ttf";
 
-    #[edition = "1.19"]
     export component MessageHeightProbe inherits Window {
         in property <string> message;
         in property <length> text-width;

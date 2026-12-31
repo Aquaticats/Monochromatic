@@ -106,9 +106,9 @@ const OVERLAP_TOLERANCE_PX: f32 = 2.0;
 // the height and width a text needs at the width it was given cannot be read from its box, so the
 // page tests measure the same string in this window.
 slint::slint! {
+    #[edition = "1.19"]
     import "../ui/fonts/InterVariable.ttf";
 
-    #[edition = "1.19"]
     export component TextMeasureProbe inherits Window {
         in property <string> content;
         in property <length> font-size;
