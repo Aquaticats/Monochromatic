@@ -1,6 +1,6 @@
 # Writing The Techie’s Dream
 
-## Writing handover at 2026-12-31T05:39:31-05:00
+## Writing handover at 2026-12-31T05:48:29-05:00
 
 **The author supplied the essay. Its body is unchanged by AI coaching.**
 OpenAI Codex wrote this handover,
@@ -40,18 +40,31 @@ opening with the pleasure of fixing a bug,
 and exploring who can make a decision change.
 A wheelchair user gets immediate feedback from a staircase.
 Who has to act on that feedback?
-Codex also proposed a contrast between a son building a chair for his father and a city making a station accessible.
+The author raised affordability.
+Codex suggested following two people to the same staircase.
+What changes for the person who can buy a stair-climbing chair?
+What changes for the person who cannot?
 These remain suggestions.
 None of the sample prose appears in the draft.
 
 ## Evidence and open questions
 
-- **The wheelchair.** The author corrected Codex’s advice to drop the price,
-  saying “The wheelchair is a real and recent (this year) thing.”
-  [Jake Laser’s July 2026 video][laser] is a match to check with the author.
+- **PixelWerks One.** The author asked “Check PixelWerks One”.
+  Codex checked the [advertised stair and curb features][stairs] and the [manufacturer’s reservation terms][price].
+  PixelWerks estimates US$45,000 to US$50,000.
+  The chair is under development.
+  [New Atlas reports an early 2028 delivery estimate][delivery].
+  PixelWerks leaves the delivery date open.
+- **Affordability.** The author said “Most wheelchair users can't afford this.”
+  In the Disability Rights Education and Defense Fund’s 2023 survey of wheelchair and scooter users,
+  [143 of 231 respondents who disclosed their annual income][income] put it at US$50,000 or less.
+  At the high end of the estimate,
+  the chair would cost at least a full year’s income for those respondents.
+  The [sample was self-selected][sample].
+  This comparison gives no estimate of what insurance would pay or what share of all users could afford the chair.
+- **Keep the prices separate.** Codex initially suggested [Jake Laser’s July 2026 project][laser].
   [Thomasnet][robot] reports $100,000 for the robot he adapted for his father.
-  Attribute that figure to the robot.
-  The report gives no retail price for the custom chair.
+  That figure belongs to a different project.
 - **Public access.** Codex proposed Toronto’s Museum Station as a comparison.
   The TTC dates [the opening to 1963][station] and [the elevators entering service to December 10, 2026][lifts].
   The dates establish the interval.
@@ -77,6 +90,11 @@ Replace resolved questions with the current answer.
 When the essay is ready,
 check the disclosure against the final text and give the author the public link.
 
+[stairs]: https://pwerks.com/#:~:text=Climb%20Stairs%20%26%20Navigate%20Curbs
+[price]: https://pwerks.com/reservation-terms/#:~:text=%2445%2C000%20to%20%2450%2C000%20USD
+[delivery]: https://newatlas.com/urban-transport/pixelwerks-one-bmw-designworks-ai-wheelchair/#:~:text=2028
+[income]: https://dredf.org/mdus-full-report/#:~:text=Less%20than%20%2410%2C000
+[sample]: https://dredf.org/mdus-full-report/#:~:text=cannot%20be%20considered%20representative
 [laser]: https://www.youtube.com/watch?v=ZyHrKD3SE-M
 [robot]: https://www.thomasnet.com/insights/unitree-quadruped-terrain-mobility-chair/#:~:text=%24100%2C000
 [station]: https://www.ttc.ca/TheInterchange/2026/October/Station-Spotlight-Museum-Station#:~:text=Opened%20in%201963
