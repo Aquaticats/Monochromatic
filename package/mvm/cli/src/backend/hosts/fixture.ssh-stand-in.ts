@@ -71,6 +71,11 @@ const WINAPP_OPERATIONS: ReadonlySet<string> = new Set([
 const WINAPP_REFUSED_STATUS = 70;
 
 /**
+ Start time the stand-in gives a task process, so a reused process number is told apart.
+ */
+const STANDIN_TASK_START_TIME = '2026-12-25T00:00:00.0000000Z';
+
+/**
  Longest command line Windows accepts, in characters: a longer PowerShell
  encoded command broke the kept connection in the real run of 2026-12-25, so
  the stand-in refuses one the same way.
@@ -346,6 +351,12 @@ type AliasWorld = {
   }[];
   readonly startFails?: string;
   readonly tasksLeftOnCutOff?: boolean;
+  readonly taskNeverWritesStatus?: boolean;
+  readonly taskPid?: number;
+  readonly taskRunsMs?: number;
+  readonly taskStartTime?: string;
+  readonly runningTaskStartTime?: string;
+  readonly refuseTaskFileRemoval?: boolean;
   readonly windowsIsoSource?: string;
   readonly windowsNativeStderr?: string;
   readonly hashDelayMs?: number;
@@ -586,6 +597,12 @@ async function readWorld({
       ...(neighbors === undefined ? {} : { neighbors, }),
       ...((typeof parsed.startFails) === 'string' ? { startFails: parsed.startFails, } : {}),
       ...(parsed.tasksLeftOnCutOff === true ? { tasksLeftOnCutOff: true, } : {}),
+      ...(parsed.taskNeverWritesStatus === true ? { taskNeverWritesStatus: true, } : {}),
+      ...((typeof parsed.taskPid) === 'number' ? { taskPid: parsed.taskPid, } : {}),
+      ...((typeof parsed.taskRunsMs) === 'number' ? { taskRunsMs: parsed.taskRunsMs, } : {}),
+      ...((typeof parsed.taskStartTime) === 'string' ? { taskStartTime: parsed.taskStartTime, } : {}),
+      ...((typeof parsed.runningTaskStartTime) === 'string' ? { runningTaskStartTime: parsed.runningTaskStartTime, } : {}),
+      ...(parsed.refuseTaskFileRemoval === true ? { refuseTaskFileRemoval: true, } : {}),
     };
   }
   catch (error: unknown) {
@@ -1106,6 +1123,23 @@ async function recordTask({
 }
 
 /**
+ Records one sandbox event the tests read.
+
+ @param alias - SSH alias
+ @param event - event record
+ */
+async function recordSandboxEvent({
+  alias,
+  event,
+}: {
+  readonly alias: string;
+  readonly event: Record<string, unknown>;
+},): Promise<void> {
+  await mkdir(join(state, alias,), { recursive: true, },);
+  await appendFile(join(state, alias, 'sandbox-events.jsonl',), `${JSON.stringify(event)}\n`,);
+}
+
+/**
  Emulates one Windows Sandbox operation the host task asks for.
 
  @param script - script text holding the base64 request
@@ -1173,6 +1207,26 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
    Paths this call writes its streams and status to.
    */
   const paths = isJsonValue(payload.paths,) ? payload.paths : {};
+  const identityPath = textOf(paths.identityPath,);
+  const requestFolder = textOf(payload.folder,);
+  const taskPid = world.taskPid ?? process.pid;
+  const taskStartTime = world.taskStartTime ?? STANDIN_TASK_START_TIME;
+  if (identityPath !== '') {
+    await mkdir(requestFolder, { recursive: true, },);
+    await writeFile(identityPath, JSON.stringify({ pid: taskPid, startTime: taskStartTime, },),);
+  }
+  const boundMatch = /AddMilliseconds\((\d+)\)/.exec(script,);
+  const boundMs = boundMatch === null ? null : Number(boundMatch[1],);
+  if (world.taskNeverWritesStatus === true
+    || ((boundMs !== null) && ((world.taskRunsMs ?? 0) > boundMs))) {
+    await writeFile(join(requestFolder, 'task-alive',), identityPath,);
+    if (textOf(paths.stdoutPath,) !== '')
+      await writeFile(textOf(paths.stdoutPath,), world.execStdout ?? '',);
+    if (textOf(paths.stderrPath,) !== '')
+      await writeFile(textOf(paths.stderrPath,), world.execStderr ?? '',);
+    await recordSandboxEvent({ alias, event: { event: 'task-timeout', kind, pid: taskPid, startTime: taskStartTime, }, },);
+    return { status: 0, stderr: '', stdout: 'TASK_TIMEOUT\n', };
+  }
   /**
    Writes the call's streams and status files.
 
@@ -1275,7 +1329,7 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
       ),
       JSON.stringify({
         pid: process.pid,
-        startTime: '2026-12-25T00:00:00.0000000Z',
+        startTime: STANDIN_TASK_START_TIME,
       },),
     );
     await writeFile(
@@ -2975,6 +3029,48 @@ async function runPowerShellScript({
   //  it is asked for before any look at what a script does.
   if (script.includes('# mvm-sandbox-request ',)) {
     return await runSandboxRequest({ script, });
+  }
+  if (script.includes('# mvm-sandbox-stop-task ',)) {
+    const payload = linePayload({ marker: '# mvm-sandbox-stop-task ', script, },);
+    const alias = process.env.MVM_FAKE_HOST_ALIAS ?? '';
+    const identityPath = textOf(payload.identityPath,);
+    const folder = textOf(payload.folder,);
+    const world = await readWorld({ alias, root: state, },);
+    const taskPid = world.taskPid ?? process.pid;
+    const taskStartTime = world.taskStartTime ?? STANDIN_TASK_START_TIME;
+    let killed: number[] = [];
+    try {
+      const parsed: unknown = JSON.parse(await readFile(identityPath, 'utf8',),);
+      if (isJsonValue(parsed,)) {
+        const pid = ((typeof parsed.pid) === 'number') ? parsed.pid : 0;
+        const startTime = textOf(parsed.startTime,);
+        if ((pid === taskPid) && (startTime === taskStartTime)
+          && ((world.runningTaskStartTime ?? startTime) === startTime))
+          killed = [pid, pid + 1, pid + 2];
+      }
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
+    }
+    if (world.refuseTaskFileRemoval !== true) {
+      try {
+        await unlink(join(folder, 'task-alive',),);
+      }
+      catch (error: unknown) {
+        if (!Error.isError(error,))
+          throw error;
+      }
+    }
+    await recordSandboxEvent({ alias, event: {
+      event: 'task-stop',
+      kept: [{ name: 'winapp.exe', pid: 5000, },],
+      killed,
+      pid: taskPid,
+      script,
+      startTime: taskStartTime,
+    }, },);
+    return { status: 0, stderr: '', stdout: 'TASK_STOPPED\n', };
   }
   if (script.includes('# mvm-windows-guest-host')) {
     /**
@@ -5873,6 +5969,13 @@ async function runPowerShellScript({
       marker: 'Remove-Item -LiteralPath ',
       script,
     },);
+    const eventAlias = process.env.MVM_FAKE_HOST_ALIAS ?? '';
+    await recordSandboxEvent({ alias: eventAlias, event: { event: 'remove', path, }, },);
+    const lock = join(path.slice(0, Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\',),),), 'task-alive',);
+    if (await pathStands(lock,)) {
+      await recordSandboxEvent({ alias: eventAlias, event: { event: 'remove-refused', path, }, },);
+      return { status: 1, stderr: 'the task still holds its files\n', stdout: '', };
+    }
     /**
      Whether the script checks the path stands before it removes it.
      */
