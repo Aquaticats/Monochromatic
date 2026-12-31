@@ -68,6 +68,7 @@ typealias RailScript = dev.monochromatic.musicplayer.rail.RailScript
 // ```ts
 // type RailCell = { key: string; label: string; names: string[] };
 // ```
+/** One button of the letter strip with the folders it leads to. */
 data class RailCell(
     /** Unique key made from the script id and the label. */
     val key: String,
@@ -120,6 +121,7 @@ private class RailCellNames(
 // ```ts
 // type RailSection = { script: RailScript; label: string; cells: RailCell[] };
 // ```
+/** The part of the letter strip that belongs to one writing system. */
 data class RailSection(
     /** Writing system this section represents. */
     val script: RailScript,
@@ -178,8 +180,8 @@ fun railFor(names: List<String>): List<RailSection> {
         if (name.isEmpty()) {
             initials.append('\u0000')
         } else {
-            // What:     `name.codePointAt(0)` reads the first whole character: both halves of an emoji as one number, or
-            //           the lone half when its other half is missing.
+            // What:     `name.codePointAt(0)` reads the first whole character: both halves of an emoji as one number,
+            //           or the lone half when its other half is missing.
             // Why:      Rust text holds no lone half, and the answer counts characters, so each name hands over exactly
             //           one: a lone half becomes the sign for "no such character", which stands under `#`.
             //
@@ -201,9 +203,13 @@ fun railFor(names: List<String>): List<RailSection> {
             script = section.script,
             label = section.label,
             cells = cells.map { cell ->
-                /** Positions in [names] of the folder names in this cell, in library order, four little-endian bytes each. */
+                /** Where the names of this cell stand in [names], in library order, four little-endian bytes each. */
                 val positions: ByteArray = cell.nameIndices
-                RailCell(key = cell.key, label = cell.label, names = RailCellNames(source = names, positions = positions))
+                RailCell(
+                    key = cell.key,
+                    label = cell.label,
+                    names = RailCellNames(source = names, positions = positions),
+                )
             },
         )
     }
@@ -249,8 +255,8 @@ internal fun foldedLatinBase(first: Char): Char? {
         return first
     }
     // What:     `first.isSurrogate()` asks whether this `Char` is only half of a character, as in an emoji.
-    // Why:      A song called "😀 song.mp3" arrives here with the first half of its emoji. No such character has a plain
-    //           Latin letter, and Rust text cannot hold a half, so asking the shared rule would end the app.
+    // Why:      A song called "😀 song.mp3" arrives here with the first half of its emoji. No such character has a
+    //           plain Latin letter, and Rust text cannot hold a half, so asking the shared rule would end the app.
     //
     // In TS you'd write (pseudocode):
     // ```ts
