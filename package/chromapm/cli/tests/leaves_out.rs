@@ -222,7 +222,6 @@ fn the_answer_lists_store_cache_and_cargo_leave_outs_and_keeps_the_wrappers_own(
             "package/x/.gradle",
             "package/x/.kotlin",
             "package/x/.zig-cache",
-            "target",
             "target/debug/build/gone",
             "target/debug/build/oldlib/hash",
             "target/debug/build/own",
@@ -270,20 +269,158 @@ fn a_tracked_path_inside_a_target_keeps_only_what_holds_it() {
 }
 
 /// What:
-/// A missing Cargo manifest exits 1 with one line naming it.
+/// A Cargo build folder keeps its folder and filters only the parts inside it.
 /// Why:
-/// The wrapper leaves the worktree usable when this command fails and prints its one reason.
+/// A new worktree keeps its build folder filled and filtered,
+/// so naming the whole folder would make it lack its build state.
 #[test]
-fn a_missing_manifest_exits_one_with_one_named_line() {
+fn a_cargo_build_folder_stays_and_only_its_filtered_parts_are_left_out() {
     let fixture: Fixture = Fixture::new();
-    fixture.track(&["Cargo.toml"]);
+    fixture.write(
+        "Cargo.toml",
+        b"[package]\nname = \"own\"\nversion = \"0.1.0\"\n",
+    );
+    fixture.write(
+        "Cargo.lock",
+        b"[[package]]\nname = \"own\"\nversion = \"0.1.0\"\n",
+    );
+    fixture.write("target/debug/.cargo-build-lock", b"");
+    fixture.mkdir("target/debug/incremental");
+    fixture.mkdir("target/debug/build/own/hash");
+    fixture.mkdir("target/kept-sibling");
+    fixture.track(&["Cargo.toml", "Cargo.lock"]);
+
     let output: Output = fixture.leave_out();
-    assert_eq!(output.status.code(), Some(1));
-    let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
-    assert_eq!(stderr.lines().count(), 1, "{stderr}");
-    assert!(stderr.starts_with("chromapm leaves-out: "), "{stderr}");
-    assert!(stderr.contains("Cargo.toml"), "{stderr}");
-    assert!(output.stdout.is_empty(), "{:?}", output.stdout);
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let named: Vec<String> = named_paths(&output);
+    assert!(!named.contains(&String::from("target")), "{named:?}");
+    assert!(
+        named.contains(&String::from("target/debug/incremental")),
+        "{named:?}"
+    );
+    assert!(
+        named.contains(&String::from("target/debug/build/own")),
+        "{named:?}"
+    );
+    assert!(
+        !named.contains(&String::from("target/kept-sibling")),
+        "{named:?}"
+    );
+}
+
+/// What:
+/// A missing or half-written Cargo manifest leaves its package alone and the rest of the answer stands.
+/// Why:
+/// One broken manifest must not end the command or make a copy leave out state the package still needs.
+#[test]
+fn an_unreadable_manifest_leaves_its_package_alone_and_the_answer_goes_on() {
+    let fixture: Fixture = Fixture::new();
+    fixture.write(
+        "good/Cargo.toml",
+        b"[package]\nname = \"good\"\nversion = \"0.1.0\"\n",
+    );
+    fixture.write(
+        "good/Cargo.lock",
+        b"[[package]]\nname = \"good\"\nversion = \"0.1.0\"\n",
+    );
+    fixture.write("good/target/debug/.cargo-build-lock", b"");
+    fixture.mkdir("good/target/debug/build/good/hash");
+    fixture.write("malformed/Cargo.toml", b"[package\nname = \"malformed\"\n");
+    fixture.write("malformed/target/debug/.cargo-build-lock", b"");
+    fixture.mkdir("malformed/target/debug/build/malformed/hash");
+    fixture.write("missing/target/debug/.cargo-build-lock", b"");
+    fixture.mkdir("missing/target/debug/build/missing/hash");
+    fixture.mkdir(".pnpm-store/v11");
+    fixture.track(&[
+        "good/Cargo.toml",
+        "good/Cargo.lock",
+        "malformed/Cargo.toml",
+        "missing/Cargo.toml",
+    ]);
+
+    let output: Output = fixture.leave_out();
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let named: Vec<String> = named_paths(&output);
+    assert!(named.contains(&String::from(".pnpm-store")), "{named:?}");
+    assert!(
+        named.contains(&String::from("good/target/debug/build/good")),
+        "{named:?}"
+    );
+    assert!(
+        !named.contains(&String::from("malformed/target/debug/build/malformed")),
+        "{named:?}"
+    );
+    assert!(
+        !named.contains(&String::from("missing/target/debug/build/missing")),
+        "{named:?}"
+    );
+}
+
+/// What:
+/// A path dependency of a package found inside a workspace is local to the workspace too.
+/// Why:
+/// The clone leave-outs name every local package's build folder,
+/// including one another local package uses by path.
+#[test]
+fn a_path_dependency_of_a_package_found_inside_is_local_too() {
+    let fixture: Fixture = Fixture::new();
+    fixture.write(
+        "app/Cargo.toml",
+        b"[workspace]\nmembers = [\"member\"]\n",
+    );
+    fixture.write(
+        "app/member/Cargo.toml",
+        b"[package]\nname = \"member\"\nversion = \"0.1.0\"\n[dependencies]\ndep = { path = \"../../dep\" }\n",
+    );
+    fixture.write(
+        "dep/Cargo.toml",
+        b"[package]\nname = \"dep\"\nversion = \"0.1.0\"\n",
+    );
+    fixture.write(
+        "app/Cargo.lock",
+        b"[[package]]\nname = \"member\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"dep\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"registrylib\"\nversion = \"1.0.0\"\n",
+    );
+    fixture.write("app/target/debug/.cargo-build-lock", b"");
+    fixture.mkdir("app/target/debug/build/member/hash");
+    fixture.mkdir("app/target/debug/build/dep/hash");
+    fixture.mkdir("app/target/debug/build/registrylib/hash");
+    fixture.track(&[
+        "app/Cargo.toml",
+        "app/member/Cargo.toml",
+        "dep/Cargo.toml",
+        "app/Cargo.lock",
+    ]);
+
+    let output: Output = fixture.leave_out();
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let named: Vec<String> = named_paths(&output);
+    assert!(
+        named.contains(&String::from("app/target/debug/build/member")),
+        "{named:?}"
+    );
+    assert!(
+        named.contains(&String::from("app/target/debug/build/dep")),
+        "{named:?}"
+    );
+    assert!(
+        !named.contains(&String::from("app/target/debug/build/registrylib")),
+        "{named:?}"
+    );
 }
 
 /// What:
