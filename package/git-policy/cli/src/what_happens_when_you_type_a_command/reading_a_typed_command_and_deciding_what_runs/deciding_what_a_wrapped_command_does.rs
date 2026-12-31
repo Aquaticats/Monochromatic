@@ -174,7 +174,9 @@ pub fn run_wrapped_command<F: RepositoryFacts>(
         Some(config) => config.policies.clone(),
         None => PolicyConfig::defaults(),
     };
-    if let Some(ending) = stop_when_the_home_is_not_the_accounts(stripped, &config_for_the_gate, checks) {
+    if let Some(ending) =
+        stop_when_the_home_is_not_the_accounts(stripped, &config_for_the_gate, checks)
+    {
         return ending;
     }
     // After the configuration step, so a command that had Git answer the repository location shows from that answer, and

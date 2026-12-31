@@ -116,10 +116,10 @@ fn run_wrapped_with_home(
     let mut command: std::process::Command = wrapped(&world.fixture);
     command
         .current_dir(world.repository.as_path())
-        .env("HOME", home.as_path())
+        .env("HOME", home)
         .env(ACCOUNT_HOME_SWITCH, world.account_home.as_path())
         .args(arguments);
-    return observe(command, b"");
+    return observe(&mut command, b"");
 }
 
 /// What:
@@ -140,9 +140,9 @@ fn run_commit_with_home(
     let mut command: std::process::Command =
         super::commit::wrapped_commit(&world.fixture, world.repository.as_path(), arguments);
     command
-        .env("HOME", home.as_path())
+        .env("HOME", home)
         .env(ACCOUNT_HOME_SWITCH, world.account_home.as_path());
-    return observe(command, b"");
+    return observe(&mut command, b"");
 }
 
 /// What:
@@ -336,7 +336,7 @@ fn the_real_home_with_each_xdg_folder_elsewhere_passes() {
             .env(ACCOUNT_HOME_SWITCH, world.account_home.as_path())
             .env(variable, elsewhere.as_path())
             .args(["status"]);
-        let observed: Observed = observe(command, b"");
+        let observed: Observed = observe(&mut command, b"");
         let stderr: String = stderr_of(&observed);
         assert_eq!(observed.code, Some(0), "{variable}: {stderr}");
         assert!(!stderr.contains(FINDING), "{variable}: {stderr}");

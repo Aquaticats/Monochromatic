@@ -351,7 +351,8 @@ pub(super) fn stop_when_the_home_is_not_the_accounts<F: RepositoryFacts>(
 ) -> Option<WrappedOutcome> {
     // What: A command that needs no repository never serves one.
     // Why:  `git config --global`, `git init`, `git clone`, `git version` and `git help` start no Git query and no service.
-    if decide_require_root(stripped.arguments.as_slice(), &[]) != RequireRootDecision::NeedsRepositoryRoot
+    if decide_require_root(stripped.arguments.as_slice(), &[])
+        != RequireRootDecision::NeedsRepositoryRoot
     {
         return None;
     }
