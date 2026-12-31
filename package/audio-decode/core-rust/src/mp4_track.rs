@@ -1,7 +1,44 @@
-//! Select the movie's first audio track,
-//! validate its local data reference
-//! and set up progressive packet locations or fragment defaults.
+//! What:
+//!     Select the movie's first audio track from a `moov` body,
+//!     validate that it uses local media and no edit offsets or encryption,
+//!     and build progressive packet locations or fragmented track defaults.
+//!     A `trak` box holds `mdia` (handler,
+//!     media header,
+//!     sample tables),
+//!     optional `edts` edit lists and a `tkhd` track header with the track id.
+//! Why:
+//!     The player plays only the first audio track and must never silently fall through to another song,
+//!     and it must reject external references or encrypted tracks before reading media bytes.
+//!     ISO/IEC 14496-12 sections 8.3,
+//!     8.4,
+//!     8.6 and 8.7 define these boxes.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export function select(movie: Uint8Array): [Uint8Array, boolean];
+//! export function rate(bytes: Uint8Array): number;
+//! export function parseTrack(movie: Movie, packetLimit: number, metadataLimit: number): Track;
+//! ```
 
+/// What:
+///     `super` names the parent `mp4` module.
+///     From it this file imports `Description` (one parsed audio sample description),
+///     `Index` (the progressive packet location table),
+///     `Track` (the player track record),
+///     the `boxes` module (box helpers),
+///     the `fragments` module,
+///     the `root::Movie` record,
+///     and the `invalid` and `unsupported` error constructors.
+/// Why:
+///     Track setup joins the parsed sample description,
+///     timing clock,
+///     packet index and fragment state,
+///     and every missing or unsupported box must use the same error kinds as the rest of the reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Description, Index, Track, boxes, fragments, invalid, root, unsupported } from './mp4.ts';
+/// ```
 use super::{
     Description,
     Index,
@@ -17,17 +54,53 @@ use super::{
     root,
     unsupported,
 };
+/// What:
+///     `crate::mp4_clock::Tables` is the borrowed timing tables struct used to build a `Clock`.
+/// Why:
+///     Track setup collects the movie and media rates,
+///     time-to-sample table,
+///     edit list and Opus pre-skip into `Tables` before asking it to build the presentation clock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Tables } from './mp4_clock.ts';
+/// ```
 use crate::mp4_clock::Tables;
+/// What:
+///     `std::io` is Rust's standard input and output module.
+///     `io` is the module path for `io::Result` and `io::Error`.
+/// Why:
+///     A malformed header,
+///     missing box or unsupported layout returns one error type to the player.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: the setup function throws an Error.
+/// ```
 use std::io;
 
 /// What:
-/// Use the handler rather than codec spelling to select the first audio track.
+///     `select` uses the handler rather than codec spelling to select the first audio track,
+///     and reports whether any video track has moving pictures.
+///     `movie` borrows the retained `moov` body and the returned `&[u8]` borrows the chosen `trak` body.
 /// Why:
-/// Tracks can be interleaved,
-/// and an unsupported first song must never silently
-/// turn into another track.
-/// In TypeScript,
-/// `return tracks.find(track => track.handler === "soun")`.
+///     Tracks can be interleaved,
+///     and an unsupported first song must never silently turn into another track;
+///     the first `soun` handler wins and the moving-video flag scans only `vide` tracks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function select(movie: Uint8Array): [Uint8Array, boolean] {
+///   let audio: Uint8Array | undefined; let video = false;
+///   for (const trak of childBoxes(movie, 'trak')) {
+///     const hdlr = child(child(trak, 'mdia'), 'hdlr');
+///     if (handlerType(hdlr) === 'soun' && audio === undefined) audio = trak;
+///     else if (handlerType(hdlr) === 'vide' && !video) video = movingVideo(media);
+///   }
+///   if (audio === undefined) throw unsupported('no MP4 audio track');
+///   return [audio, video];
+/// }
+/// ```
 fn select(movie: &[u8]) -> io::Result<(&[u8], bool)> {
     let mut audio = None;
     let mut video = false;
@@ -38,9 +111,11 @@ fn select(movie: &[u8]) -> io::Result<(&[u8], bool)> {
         }
         let media = required(body, b"mdia")?;
         let handler = required(media, b"hdlr")?;
+        // A handler box stores its four-byte type at offset 8 after version/flags and pre_defined.
         match handler.get(8..12) {
             Some(b"soun") if audio.is_none() => audio = Some(body),
             Some(b"vide") if !video => {
+                // `Cursor::new(media)` wraps the borrowed bytes so the picture probe reads from offset zero.
                 video = super::picture::moving(&mut io::Cursor::new(media), 0..media.len() as u64)?;
             }
             None => return Err(invalid("short MP4 handler")),
@@ -53,18 +128,64 @@ fn select(movie: &[u8]) -> io::Result<(&[u8], bool)> {
     return Ok((track, video));
 }
 
-/// Movie and media headers both store creation and modification times
-/// before the time scale.
-/// In version one these fields are 64 bits.
+/// What:
+///     `rate` reads the time scale from a movie (`mvhd`) or media (`mdhd`) header body,
+///     or the track id from a track header (`tkhd`) body,
+///     which stores that id at the same offset.
+///     Movie and media headers both store creation and modification times before the time scale;
+///     in version one these fields are 64 bits.
+/// Why:
+///     The clock needs the movie and media time scales,
+///     and fragment playback needs the track id;
+///     one helper reads the same version-dependent offset for all three boxes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function rate(bytes: Uint8Array): number {
+///   if (bytes[0] === 0) return readU32(bytes, 12);
+///   if (bytes[0] === 1) return readU32(bytes, 20);
+///   throw unsupported('unrecognized MP4 header version');
+/// }
+/// ```
 pub(super) fn rate(bytes: &[u8]) -> io::Result<u32> {
     return match bytes.first() {
+        // Version 0: 4-byte version/flags plus two 4-byte timestamps puts the field at offset 12.
         Some(0) => word(bytes, size_of::<u32>() * 3),
+        // Version 1: 4-byte version/flags plus two 8-byte timestamps puts the field at offset 20.
         Some(1) => word(bytes, size_of::<u32>() + size_of::<u64>() * 2),
         _ => Err(unsupported("unrecognized MP4 header version")),
     };
 }
 
+/// What:
+///     The `impl Track` block builds one playable track from the located movie tables.
+/// Why:
+///     It cross-checks the data reference,
+///     sample description,
+///     timing clock,
+///     packet index and fragment defaults in one place before the player receives any packet bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // static parse on Track
+/// ```
 impl Track {
+    /// What:
+    ///     `parse` validates one located movie and constructs the `Track` record.
+    ///     `located` carries the retained metadata and media range,
+    ///     `packet_limit` bounds one packet
+    ///     and `metadata_limit` bounds retained fragment tables.
+    /// Why:
+    ///     Every check here can decline the file with `Unsupported` or `InvalidData`,
+    ///     letting the player fall back before creating a decoder or reading compressed audio.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static parse(located: Movie, packetLimit: number, metadataLimit: number): Track {
+    ///   // read mvex, select audio track, validate local dref, reject ctts/senc, parse stsd and stts
+    ///   // build clock, progressive Index when packets exist, PCM group width, fragment state
+    /// }
+    /// ```
     pub(super) fn parse(
         located: root::Movie,
         packet_limit: usize,
@@ -85,6 +206,7 @@ impl Track {
             return Err(unsupported("MP4 audio uses external media"));
         }
         let table = required(information, b"stbl")?;
+        // Composition offsets and sample encryption need timing or decryption this reader do not provide.
         if child(table, b"ctts")?.is_some() || child(table, b"senc")?.is_some() {
             return Err(unsupported(
                 "MP4 audio has composition offsets or encryption",
@@ -105,6 +227,7 @@ impl Track {
             itunes_gapless: boxes::gapless(movie)?,
             pre_skip: u32::from(description.pre_skip),
         }
+        // `build(extensions.is_some())` permits an open edit only for fragmented movies.
         .build(extensions.is_some())?;
         let index = if clock.packet_count() == 0 {
             None
@@ -112,6 +235,7 @@ impl Track {
             let Some(data) = located.data.as_ref() else {
                 return Err(invalid("missing MP4 media"));
             };
+            // Stored offsets are relative to this file's format origin, so subtract the root start.
             let range = data.start - located.origin..data.end - located.origin;
             Some(Index::build(
                 table,
