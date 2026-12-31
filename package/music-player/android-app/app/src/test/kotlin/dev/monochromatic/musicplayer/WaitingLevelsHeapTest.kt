@@ -86,8 +86,19 @@ private val TREE: Uri =
 private val FOLDER: String = TREE.toString()
 
 /** Path below the folder of song [song], shaped as an artist, an album and a title. */
-private fun pathOf(song: Int): String =
-    "Artist %04d/Album %02d/%02d - A Track Title %07d.flac".format(song / 120, song / 12 % 10, song % 12 + 1, song)
+private fun pathOf(song: Int): String {
+    /** Path being built without a format string's temporary objects. */
+    val path = StringBuilder("Artist ")
+    appendPadded(path, song / 120, 4)
+    path.append("/Album ")
+    appendPadded(path, song / 12 % 10, 2)
+    path.append('/')
+    appendPadded(path, song % 12 + 1, 2)
+    path.append(" - A Track Title ")
+    appendPadded(path, song, 7)
+    path.append(".flac")
+    return path.toString()
+}
 
 /** Address of song [song], built as the phone's storage provider builds track addresses. */
 private fun uriOf(path: String): String =
@@ -326,6 +337,8 @@ class WaitingLevelsHeapTest {
 
         /** Most bytes over [empty] seen while measuring. */
         var peak: Long = waiting - empty
+        /** Writes queued at the last look at the heap. */
+        var writesSeen: Int = 0
         /** First song of the next chunk. */
         var from: Int = SAMPLE_LEVELS
         while (from < SONGS) {
@@ -334,7 +347,15 @@ class WaitingLevelsHeapTest {
             for (song in from until to) {
                 measure(song)
             }
-            peak = maxOf(peak, liveHeapBytes() - empty)
+            /** Writes queued so far. */
+            val queued: Int = file.writesQueued.get()
+            // What:     a look at the heap after a write is queued and after the last song.
+            // Why:      the most levels waiting stand just after a write's count limit is passed, while its answer is
+            //           still late, and without the count rule all of them stand after the last song.
+            if (queued > writesSeen || to == SONGS) {
+                writesSeen = queued
+                peak = maxOf(peak, liveHeapBytes() - empty)
+            }
             await("the writes queued so far") { writesWorked.get() >= file.writesQueued.get() }
             from = to
         }

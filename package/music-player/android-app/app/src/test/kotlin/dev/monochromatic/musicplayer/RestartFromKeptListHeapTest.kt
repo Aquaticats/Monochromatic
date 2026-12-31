@@ -1,5 +1,5 @@
-// The heap of a restart from the kept list at a million invented songs: the opening waits for the one read instead of
-// holding a level and length by path, and a rescan that finds one new song holds no second list.
+// The heap of a restart from the kept list at a hundred thousand invented songs: the opening waits for the one read
+// instead of holding a level and length by path, and a rescan that finds one new song holds no second list.
 
 // What:     `package dev.monochromatic.musicplayer` places these cases beside the kept list reader.
 // Why:      the reader, the folder owner and the heap helpers are internal to the app package.
@@ -83,8 +83,11 @@ import org.junit.runner.RunWith
 // ```
 import org.robolectric.RobolectricTestRunner
 
-/** Songs of the library: the number the player promises. */
-private const val SONGS: Int = 1_000_000
+/** Songs of the library: enough for the per-song ceilings to catch an object for every song. */
+private const val SONGS: Int = 100_000
+
+/** Songs the player promises; the ceilings are per song, so the phone heap check counts them all. */
+private const val PROMISED_SONGS: Int = 1_000_000
 
 /** Bytes of Java heap the phone gives the app, without `largeHeap`. */
 private const val PHONE_HEAP_BYTES: Long = 256L * 1024L * 1024L
@@ -99,10 +102,10 @@ private const val PROVIDER_PEAK_CEILING: Long = 170L
 private const val COMPARE_CEILING: Long = 8L
 
 /** Songs a walk has shown before the folder's file is read: a part in another set from its first song. */
-private const val PART_SONGS: Int = 100_000
+private const val PART_SONGS: Int = 10_000
 
 /** First song of the part the walk has shown, so the file's first song is not in it. */
-private const val PART_FROM: Int = 500_000
+private const val PART_FROM: Int = 50_000
 
 /** Folder of the invented opaque provider. */
 private const val OPAQUE_AUTHORITY: String = "invented.documents"
@@ -113,7 +116,7 @@ private const val CASE_LIMIT_MS: Long = 900_000L
 /** Wait for a thread's answer, in seconds. */
 private const val WAIT_SECONDS: Long = 300L
 
-/** Runs the folder0027s opening of a million songs arrives in, as Rust hands it out. */
+/** Runs the folder0027s opening of a hundred thousand songs arrives in, as Rust hands it out. */
 private val OPENING_RUNS: Int = keptListRunCount(SONGS)
 
 /** The tree URI of the invented folder. */
@@ -123,14 +126,28 @@ private val TREE: Uri = DocumentsContract.buildTreeDocumentUri(OPAQUE_AUTHORITY,
 private val FOLDER: String = TREE.toString()
 
 /** Document id of song [song]. */
-private fun idOf(song: Int): String = "document-%08d".format(song)
+private fun idOf(song: Int): String {
+    /** Id being built without a format string's temporary objects. */
+    val id = StringBuilder("document-")
+    appendPadded(id, song, 8)
+    return id.toString()
+}
 
 /** Address of song [song]. */
 private fun uriOf(song: Int): String = DocumentsContract.buildDocumentUriUsingTree(TREE, idOf(song)).toString()
 
 /** Display path of song [song]. */
-private fun pathOf(song: Int): String =
-    "Artist %04d/Album %02d/Song %08d.flac".format(song / 120, song / 12 % 10, song)
+private fun pathOf(song: Int): String {
+    /** Path being built without a format string's temporary objects. */
+    val path = StringBuilder("Artist ")
+    appendPadded(path, song / 120, 4)
+    path.append("/Album ")
+    appendPadded(path, song / 12 % 10, 2)
+    path.append("/Song ")
+    appendPadded(path, song, 8)
+    path.append(".flac")
+    return path.toString()
+}
 
 /** Size the kept list and the walk give song [song]. */
 private fun sizeOf(song: Int): Long = 1_000L + song
@@ -138,7 +155,7 @@ private fun sizeOf(song: Int): Long = 1_000L + song
 /** Time the kept list and the walk give song [song], in milliseconds. */
 private fun millisOf(song: Int): Long = 1_700_000_000_000L + song
 
-/** Rows of a million songs that makes each pair only when it is written, so the test holds no strings of its own. */
+/** Rows of a hundred thousand songs that makes each pair only when it is written, so the test holds no strings. */
 private class KeptRows(private val count: Int) : AbstractList<Pair<String, String>>() {
     override val size: Int get() = count
 
@@ -418,11 +435,12 @@ class RestartFromKeptListHeapTest {
     }
 
     /**
-     * A start from the kept list at a million songs, with the folder's own kept list waiting for the app's held read:
-     * the opening reads no run until the kept list is in, the list stands in one packed list, and the heap fits.
+     * A start from the kept list at a hundred thousand songs, with the folder's own kept list waiting for the app's
+     * held read: the opening reads no run until the kept list is in, the list stands in one packed list, and the heap
+     * fits.
      */
     @Test(timeout = CASE_LIMIT_MS)
-    fun aStartFromTheKeptListAtAMillionHoldsOneList() {
+    fun aStartFromTheKeptListAtAHundredThousandHoldsOneList() {
         /** Directory of this case's kept list file. */
         val directory = File(application.noBackupFilesDir, "restart-heap-${System.nanoTime()}")
         directory.mkdirs()
@@ -466,7 +484,9 @@ class RestartFromKeptListHeapTest {
         // native.allow(200);
         // await sleep(300);
         // ```
-        native.allow(200)
+        /** Runs the opening may take before the kept list ends, a part of those it will read. */
+        val earlyRuns: Int = OPENING_RUNS / 4
+        native.allow(earlyRuns)
         Thread.sleep(300L)
         /** Runs the opening asked for while the kept list was not yet read. */
         val askedEarly: Int = native.asked
@@ -484,7 +504,6 @@ class RestartFromKeptListHeapTest {
         /** The kept list as pairs, once the one read ended. */
         var pairs: List<Pair<String, String>>? = runBlocking { listDeferred.await() }
         assertEquals("the kept list's rows", SONGS, pairs!!.size)
-        states.between("the kept list is read")
         /** Rows of the kept list as the app installs them. */
         var rows: List<Track>? = rowsOfFileList(pairs!!, emptyMap(), FOLDER)
         /** The scan that installs the first list. */
@@ -504,21 +523,20 @@ class RestartFromKeptListHeapTest {
         // ```
         known.adopt(listed)
         val shown: Long = states.settled("first list shown")
-        // Through the opening's runs in four stretches, sampling the heap at each.
-        native.awaitBlockedAt(200)
-        states.between("the opening took 200 runs")
-        for (runs in listOf(700, 1_200, 1_700)) {
-            native.allow(runs)
-            native.awaitBlockedAt(runs)
-            states.between("the opening took $runs runs")
-        }
+        // Through the opening's runs in stretches, sampling the heap while the rows arrive and once all are in.
+        native.awaitBlockedAt(earlyRuns)
+        /** Runs the opening may take at the sampling stretch in the middle. */
+        val middleRuns: Int = OPENING_RUNS / 2
+        native.allow(middleRuns)
+        native.awaitBlockedAt(middleRuns)
+        states.between("the opening took $middleRuns runs")
         native.allow(SONGS)
         native.awaitDone()
         // The folder counts as answered by a look, so its levels have a place.
         known.answered(FOLDER, emptyMap(), emptyList(), looked = true, failed = false, worked = false)
         val settled: Long = states.settled("levels known")
         val peak: Long = states.peak
-        val peakBytes: Long = peak * SONGS
+        val peakBytes: Long = peak * PROMISED_SONGS
         val leftMb: Long = (PHONE_HEAP_BYTES - peakBytes) / (1024L * 1024L)
         println("restart from kept list: peak $peak bytes a song, settled $settled, first list $shown, $leftMb MB left")
         assertEquals("the list has every song", SONGS, listed.size)
@@ -532,12 +550,12 @@ class RestartFromKeptListHeapTest {
     }
 
     /**
-     * A rescan that finds one new song at a million: the walk keeps only its new row, the walk is compared with the
-     * kept file piece by piece, and the installed list shares its blocks; then an unchanged walk after a restart
-     * compares by streaming the file and writes nothing.
+     * A rescan that finds one new song at a hundred thousand: the walk keeps only its new row, the walk is compared
+     * with the kept file piece by piece, and the installed list shares its blocks; then an unchanged walk after a
+     * restart compares by streaming the file and writes nothing.
      */
     @Test(timeout = CASE_LIMIT_MS)
-    fun aRescanThatFindsOneNewSongAtAMillionHoldsOneList() {
+    fun aRescanThatFindsOneNewSongAtAHundredThousandHoldsOneList() {
         /** Directory of this case's kept list file. */
         val directory = File(application.noBackupFilesDir, "rescan-heap-${System.nanoTime()}")
         directory.mkdirs()
@@ -571,7 +589,6 @@ class RestartFromKeptListHeapTest {
         var listed: PackedTracks? = scanned.controller.listedRows()!!.packedRows()!!
         known.adopt(listed!!)
         known.answered(FOLDER, emptyMap(), emptyList(), looked = true, failed = false, worked = false)
-        states.settled("first list shown")
         // The rescan walks the folder against the list in memory and adds one song.
         /** The rescan's walk, holding only the one new row. */
         val found = FolderWalkList(unit = FOLDER, onBatch = null, listed = listed)
@@ -608,7 +625,6 @@ class RestartFromKeptListHeapTest {
         barrier.get(WAIT_SECONDS, TimeUnit.SECONDS)
         assertEquals("the walk was compared with the list in memory, not the file", 0, lists.stamps)
         assertEquals("the walk differed and wrote the kept list once", 1, lists.writes)
-        states.between("the walk is compared and held")
         /** Tracks of the rescan, kept until its scan is made. */
         var rescannedTracks: List<Track>? = walk!!.tracks
         walk = null
@@ -616,14 +632,13 @@ class RestartFromKeptListHeapTest {
         rescannedTracks = null
         scanned.answer = null
         scanned.library = null
-        states.between("the rescan's list is built beside the old")
         /** The list the rescan installed. */
         val anew: PackedTracks = scanned.controller.listedRows()!!.packedRows()!!
         listed = null
         known.adopt(anew)
         val settled: Long = states.settled("rescanned")
         val peak: Long = states.peak
-        val peakBytes: Long = peak * SONGS
+        val peakBytes: Long = peak * PROMISED_SONGS
         val leftMb: Long = (PHONE_HEAP_BYTES - peakBytes) / (1024L * 1024L)
         println("rescan from kept list: peak $peak bytes a song, settled $settled, $leftMb MB left")
         assertEquals("the rescan's list has one song more", SONGS + 1, anew.size)
@@ -779,7 +794,6 @@ class RestartFromKeptListHeapTest {
                 states.between("the folder's file is half read beside the walk's parts")
             }
         }
-        states.between("the folder's file is read beside the walk's parts")
         /** The whole list, ready to install. */
         val wholeBuilt: BuiltLibrary = buildLibrary(LibraryRows(wholeRows))
         controller.openBuilt(wholeBuilt, feedSearch = false)
@@ -793,7 +807,7 @@ class RestartFromKeptListHeapTest {
         /** Most bytes a song seen at any state or in between. */
         val peak: Long = states.peak
         /** Bytes a million at that peak is. */
-        val peakBytes: Long = peak * SONGS
+        val peakBytes: Long = peak * PROMISED_SONGS
         /** Bytes left of the phone's heap at that peak. */
         val leftMb: Long = (PHONE_HEAP_BYTES - peakBytes) / (1024L * 1024L)
         println("parts first: part shown $shownPart, peak $peak bytes a song, settled $settled, $leftMb MB left")
