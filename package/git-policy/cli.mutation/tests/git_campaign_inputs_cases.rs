@@ -10,14 +10,9 @@
 //! ```
 
 /// Import the shared gate image tag constants and reader.
-use git_policy_cli_container_tests::gate_manifest_image_tag::{
-    DEFAULT_GATE_IMAGE_TAG,
-    GATE_IMAGE_TAG_VARIABLE,
-    NATIVE_TEST_IMAGE_REPOSITORY,
-    gate_image_tag_of,
-};
+use git_policy_cli_container_tests::gate_manifest_image_tag as shared_gate_image_tag;
 /// Import the gate image launcher arguments under test.
-use git_policy_cli_mutation::git_campaign_inputs_gate_image_tag as gate_image_tag;
+use git_policy_cli_mutation::git_campaign_inputs_gate_image_tag::launcher_image_arguments;
 /// Import the campaign command module.
 use git_policy_cli_mutation::git_mutation_campaign_command as campaign_command_module;
 /// Import the campaign command builder trait for method calls.
@@ -133,15 +128,15 @@ fn git_campaign_inputs_gate_image_tag_cases_match_the_typescript_capture() {
     .expect("the gate image fixture is JSON");
     let constants: &Value = &fixture["constants"];
     assert_eq!(
-        NATIVE_TEST_IMAGE_REPOSITORY,
+        shared_gate_image_tag::NATIVE_TEST_IMAGE_REPOSITORY,
         fixture_text(constants, "nativeTestImageRepository")
     );
     assert_eq!(
-        GATE_IMAGE_TAG_VARIABLE,
+        shared_gate_image_tag::GATE_IMAGE_TAG_VARIABLE,
         fixture_text(constants, "gateImageTagVariable")
     );
     assert_eq!(
-        DEFAULT_GATE_IMAGE_TAG,
+        shared_gate_image_tag::DEFAULT_GATE_IMAGE_TAG,
         fixture_text(constants, "defaultGateImageTag")
     );
     let cases: &Vec<Value> = fixture
@@ -159,7 +154,7 @@ fn git_campaign_inputs_gate_image_tag_cases_match_the_typescript_capture() {
             "gateImageTagOf" => {
                 let expected_tag: &str = expected.as_str().expect("captured tag is text");
                 assert_eq!(
-                    gate_image_tag_of(environment.get(GATE_IMAGE_TAG_VARIABLE).map(String::as_str)),
+                    shared_gate_image_tag::gate_image_tag_of(&environment),
                     expected_tag,
                     "{id}: gate image tag differs"
                 );
@@ -167,7 +162,7 @@ fn git_campaign_inputs_gate_image_tag_cases_match_the_typescript_capture() {
             "launcherImageArguments" => {
                 let expected_arguments: Vec<String> = fixture_strings(expected);
                 assert_eq!(
-                    gate_image_tag::launcher_image_arguments(&environment),
+                    launcher_image_arguments(&environment),
                     expected_arguments,
                     "{id}: launcher arguments differ"
                 );
@@ -177,9 +172,9 @@ fn git_campaign_inputs_gate_image_tag_cases_match_the_typescript_capture() {
                     String::from("--task"),
                     String::from("//package/git-policy/cli:native:mutation:scoped"),
                     String::from("--tag-env"),
-                    String::from(GATE_IMAGE_TAG_VARIABLE),
+                    String::from(shared_gate_image_tag::GATE_IMAGE_TAG_VARIABLE),
                 ];
-                argv.extend(gate_image_tag::launcher_image_arguments(&environment));
+                argv.extend(launcher_image_arguments(&environment));
                 argv.extend(fixture_strings(&test_case["extraArgs"]));
                 let parse_environment: BTreeMap<String, String> = BTreeMap::new();
                 let parse_input: LauncherParseInput<'_> = LauncherParseInput {

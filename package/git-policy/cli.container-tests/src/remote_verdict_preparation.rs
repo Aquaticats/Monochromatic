@@ -14,8 +14,8 @@ use crate::gate_git_release_line::{
     gate_git_line_of,
     git_release_question_of,
 };
-/// Import the shared reader of the image tag.
-use crate::gate_manifest_image_tag::gate_image_tag_of;
+/// Import the shared optional-value reader of the image tag.
+use crate::gate_manifest_image_tag::gate_image_tag_of_value;
 /// Import the console trait the preparation prints its lines through.
 use crate::remote_verdict_console::RemoteGateConsole;
 /// Import the gate's refusal type a failed step answers with.
@@ -141,7 +141,7 @@ pub(crate) fn prepared_image_of<Ops: RemoteGateProgramOperations + ?Sized>(
         child_scratch_of(scratch.as_path(), "evidence-").map_err(NotPrepared::BeforeTheBase)?;
     let test_image: String = format!(
         "{NATIVE_TEST_IMAGE_REPOSITORY}:{}",
-        gate_image_tag_of(environment.image_tag.as_deref())
+        gate_image_tag_of_value(environment.image_tag.as_deref())
     );
     let pulled: PulledBase = operations
         .pull_the_base()

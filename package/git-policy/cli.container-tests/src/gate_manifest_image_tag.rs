@@ -54,21 +54,49 @@ pub const GATE_IMAGE_TAG_VARIABLE: &str = "GIT_POLICY_NATIVE_IMAGE_TAG";
 pub const DEFAULT_GATE_IMAGE_TAG: &str = "development";
 
 /// What:
-///  `gate_image_tag_of(environment_value)` returns the tag the last gate built.
-///  `environment_value` borrows the optional tag text (sibling `String` would own a copy),
+///  `gate_image_tag_of(environment)` returns the tag the last gate built,
+///  borrowed from the environment map or the default tag constant.
+///  `environment` borrows the ordered map (sibling `HashMap` has no stable order),
 ///  and `&str` borrows the answer (sibling `String` would copy it on every call).
 /// Why:
 ///  The gate,
 ///  the campaign task and the launcher all name the same image tag,
-///  and the launcher and the campaign keep it borrowed from the environment they were given.
+///  and the campaign's image record borrows it from the environment it was given.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function gateImageTagOf(environmentValue: string | undefined): string {
+/// function gateImageTagOf(environment): string {
+///   return environment[gateImageTagVariable] ?? defaultGateImageTag;
+/// }
+/// ```
+pub fn gate_image_tag_of(environment: &BTreeMap<String, String>) -> &str {
+    // What: `environment.get(GATE_IMAGE_TAG_VARIABLE)` reads the optional tag text and `.map(String::as_str)` borrows it.
+    // Why:
+    //  `??` treats only an absent value as absent,
+    //  so an explicitly empty value stays empty.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return gateImageTagOfValue(environment[gateImageTagVariable]);
+    // ```
+    return gate_image_tag_of_value(environment.get(GATE_IMAGE_TAG_VARIABLE).map(String::as_str));
+}
+
+/// What:
+///  `gate_image_tag_of_value(environment_value)` returns an optional tag value or the default tag.
+///  `environment_value` borrows the optional tag text (sibling `String` would own a copy),
+///  and `&str` borrows the answer (sibling `String` would copy it on every call).
+/// Why:
+///  The rented gate program receives its tag as an optional environment value rather than a map,
+///  and still names the same tag as the launcher and the campaign.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gateImageTagOfValue(environmentValue: string | undefined): string {
 ///   return environmentValue ?? defaultGateImageTag;
 /// }
 /// ```
-pub fn gate_image_tag_of(environment_value: Option<&str>) -> &str {
+pub fn gate_image_tag_of_value(environment_value: Option<&str>) -> &str {
     // What: `environment_value.unwrap_or(DEFAULT_GATE_IMAGE_TAG)` borrows the tag text when present and the default otherwise.
     // Why:
     //  `??` treats only an absent value as absent,
@@ -76,7 +104,7 @@ pub fn gate_image_tag_of(environment_value: Option<&str>) -> &str {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return value ?? defaultGateImageTag;
+    // return environmentValue ?? defaultGateImageTag;
     // ```
     return environment_value.unwrap_or(DEFAULT_GATE_IMAGE_TAG);
 }
@@ -105,10 +133,9 @@ pub fn launcher_image_arguments(environment: &BTreeMap<String, String>) -> Vec<S
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const tag = gateImageTagOf(environment[gateImageTagVariable]);
+    // const tag = gateImageTagOf(environment);
     // ```
-    let tag: String =
-        gate_image_tag_of(environment.get(GATE_IMAGE_TAG_VARIABLE).map(String::as_str)).to_owned();
+    let tag: String = gate_image_tag_of(environment).to_owned();
     // What: `vec![...]` builds the ordered launcher option list.
     // Why:
     //  The launcher reads the repository option before the tag option.

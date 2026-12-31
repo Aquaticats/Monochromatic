@@ -12,9 +12,8 @@
 
 /// Import the existing gate image record this module reuses for typed callers.
 use crate::git_mutation_gate_image_arguments::GitMutationGateImage;
-/// Import the shared constants and tag reader of the gate image.
+/// Import the shared gate image repository constant and tag reader.
 use git_policy_cli_container_tests::gate_manifest_image_tag::{
-    GATE_IMAGE_TAG_VARIABLE,
     NATIVE_TEST_IMAGE_REPOSITORY,
     gate_image_tag_of,
 };
@@ -48,7 +47,7 @@ pub fn gate_image_of(environment: &BTreeMap<String, String>) -> GitMutationGateI
     // ```
     return GitMutationGateImage {
         repository: NATIVE_TEST_IMAGE_REPOSITORY,
-        from_tag: gate_image_tag_of(environment.get(GATE_IMAGE_TAG_VARIABLE).map(String::as_str)),
+        from_tag: gate_image_tag_of(environment),
     };
 }
 

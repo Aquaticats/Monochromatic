@@ -91,7 +91,6 @@ use crate::gate_live_build_types::GATE_LIVE_BUILD_CONTEXT_PREFIX;
 use crate::gate_live_pair_naming::GateLivePairNaming;
 /// Import the gate image tag function and repository name.
 use crate::gate_manifest_image_tag::{
-    GATE_IMAGE_TAG_VARIABLE,
     NATIVE_TEST_IMAGE_REPOSITORY,
     gate_image_tag_of,
 };
@@ -364,13 +363,7 @@ pub fn run_test_container_workflow(
             crate::gate_arguments_error::NativeVerificationError::new(reports.join("\n")),
         ));
     }
-    let image_tag: String = gate_image_tag_of(
-        input
-            .environment
-            .get(GATE_IMAGE_TAG_VARIABLE)
-            .map(String::as_str),
-    )
-    .to_owned();
+    let image_tag: String = gate_image_tag_of(input.environment).to_owned();
     let test_image: String = format!("{NATIVE_TEST_IMAGE_REPOSITORY}:{image_tag}");
     let names_before = local_gate_live_image_names(input.podman_program, Some(input.environment))?;
     let context: NativeContext =

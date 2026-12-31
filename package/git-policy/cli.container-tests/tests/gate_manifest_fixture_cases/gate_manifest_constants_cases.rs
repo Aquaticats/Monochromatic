@@ -161,10 +161,7 @@ fn gate_manifest_image_tag_cases_match_captured_output() {
         let environment = environment_of(&case["input"]["environment"]);
         if operation == "gate-image-tag-of" {
             assert_eq!(
-                Value::String(
-                    gate_image_tag_of(environment.get(GATE_IMAGE_TAG_VARIABLE).map(String::as_str))
-                        .to_owned(),
-                ),
+                Value::String(gate_image_tag_of(&environment).to_owned()),
                 case["expected"],
                 "case {name}"
             );
