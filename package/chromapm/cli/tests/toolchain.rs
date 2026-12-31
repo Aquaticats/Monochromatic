@@ -1183,7 +1183,7 @@ fn the_toolchain_prune_names_and_removes_the_archive_go_and_android_copies_of_th
     assert!(go.is_dir(), "a dry run deletes nothing");
     assert!(android.is_dir(), "a dry run deletes nothing");
 
-    let real = fixture.run_reading_the_table(&table, &["store", "prune", "--global"]);
+    let real = fixture.run_reading_the_table(&table, &["store", "prune", "--global", "--yes"]);
     assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
     assert_eq!(
         text(&real.stdout),
@@ -1535,7 +1535,7 @@ fn the_prune_names_an_unmarked_android_copy_no_known_lock_names_and_deletes_noth
     );
     assert!(copy.is_dir(), "a dry run deletes nothing");
 
-    let real = fixture.run(&["store", "prune", "--global"]);
+    let real = fixture.run(&["store", "prune", "--global", "--yes"]);
     assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
     assert!(
         text(&real.stderr).contains(&the_line_about_a_kept_copy(&copy)),
@@ -1576,7 +1576,7 @@ fn the_prune_says_nothing_about_an_unmarked_android_copy_a_known_lock_names() {
     let root = global_toolchain_root(&fixture);
     let copy: PathBuf = an_unmarked_android_copy(&root, "23.0");
 
-    let real = fixture.run(&["store", "prune", "--global"]);
+    let real = fixture.run(&["store", "prune", "--global", "--yes"]);
     assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
     assert!(
         !text(&real.stderr).contains("chromapm: kept"),
@@ -1669,7 +1669,7 @@ fn the_marked_android_copy_still_goes_while_the_unmarked_one_is_named_and_kept()
         "the marked copy is the only one this run would take"
     );
 
-    let real = fixture.run_reading_the_table(&table, &["store", "prune", "--global"]);
+    let real = fixture.run_reading_the_table(&table, &["store", "prune", "--global", "--yes"]);
     assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
     assert_eq!(
         text(&real.stdout),
@@ -2750,7 +2750,7 @@ fn a_hidden_process_that_shows_nothing_under_the_store_keeps_no_copy() {
         &table,
         THE_PID_OF_A_PROCESS_THAT_HIDES_WHAT_IT_RUNS,
     );
-    let real = fixture.run_reading_the_table(&table, &["store", "prune", "--global"]);
+    let real = fixture.run_reading_the_table(&table, &["store", "prune", "--global", "--yes"]);
     assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
     assert_eq!(
         text(&real.stdout),
@@ -2786,7 +2786,7 @@ fn a_hidden_process_whose_command_line_names_a_copy_keeps_it() {
         THE_PID_OF_A_PROCESS_THAT_HIDES_WHAT_IT_RUNS,
         &[&program],
     );
-    let real = fixture.run_reading_the_table(&table, &["store", "prune", "--global"]);
+    let real = fixture.run_reading_the_table(&table, &["store", "prune", "--global", "--yes"]);
     assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
     assert!(
         text(&real.stdout).starts_with(&format!("nothing to delete under {}: ", root.display())),
@@ -2823,7 +2823,7 @@ fn the_room_the_versions_a_process_keeps_take_is_named_when_nothing_is_deleted()
         "the dry run names the room the kept copy takes: {}",
         text(&dry_run.stdout)
     );
-    let real = fixture.run_reading_the_table(&table, &["store", "prune", "--global"]);
+    let real = fixture.run_reading_the_table(&table, &["store", "prune", "--global", "--yes"]);
     assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
     assert!(
         text(&real.stdout).contains(&expected),
@@ -2862,7 +2862,7 @@ fn every_downloaded_archive_goes_whatever_processes_are_there() {
         THE_PID_OF_A_PROCESS_THAT_HIDES_WHAT_IT_RUNS,
     );
     a_process_that_shows_nothing(&table, THE_PID_OF_A_PROCESS_THAT_SHOWS_NOTHING);
-    let real = fixture.run_reading_the_table(&table, &["store", "prune", "--global"]);
+    let real = fixture.run_reading_the_table(&table, &["store", "prune", "--global", "--yes"]);
     assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
     assert!(!archive.exists(), "the version's downloaded archive went");
     assert!(
@@ -2907,7 +2907,7 @@ fn downloaded_archives_a_readable_process_names_stay() {
         THE_PID_OF_A_PROCESS_THAT_HIDES_WHAT_IT_RUNS,
         &[&archive, &flat],
     );
-    let real = fixture.run_reading_the_table(&table, &["store", "prune", "--global"]);
+    let real = fixture.run_reading_the_table(&table, &["store", "prune", "--global", "--yes"]);
     assert_eq!(real.status.code(), Some(0), "{}", text(&real.stderr));
     assert!(
         text(&real.stdout).starts_with(&format!("nothing to delete under {}: ", root.display())),
@@ -2988,7 +2988,7 @@ fn the_prune_says_the_lines_before_it_deletes_so_a_run_that_cannot_delete_still_
     // ```
     let table: PathBuf = a_process_table_the_control_owns(&fixture);
     a_process_that_shows_nothing(&table, THE_PID_OF_A_PROCESS_THAT_SHOWS_NOTHING);
-    let output = fixture.run_reading_the_table(&table, &["store", "prune", "--global"]);
+    let output = fixture.run_reading_the_table(&table, &["store", "prune", "--global", "--yes"]);
     // What: the mode put back, so the fixture's own removal can clean up after the test.
     // Why: a folder without the write bit cannot be emptied when the fixture drops.
     //

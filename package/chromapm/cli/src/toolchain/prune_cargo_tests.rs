@@ -389,6 +389,17 @@ fn a_checkout_whose_own_lock_is_not_there_refuses_the_prune_instead_of_deleting_
     );
     two_newer_versions(&root, "fd-find");
     fs::remove_file(&rig.scope.lock_file).expect("the checkout's lock is gone");
+    rig.record_folder_listing(
+        "git -C",
+        &format!(
+            "worktree {}
+HEAD a
+
+",
+            rig.scope.root.display()
+        ),
+        0,
+    );
     let error = prune_toolchain(&rig.scope, &rig.runner, &[], false).expect_err("refuses");
     assert!(
         error
