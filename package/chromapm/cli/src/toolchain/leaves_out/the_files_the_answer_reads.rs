@@ -176,51 +176,33 @@ fn parse_manifest(
 /// What:
 /// Parses the package names and name-version pairs of one `Cargo.lock` text.
 /// Why:
-/// A package or version the lock does not name is left out of a copy.
+/// A package or version the lock does not name is left out of a copy,
+/// and a lock this release cannot parse names nothing rather than ending the command.
 fn parse_lock(text: &str) -> PackageLock {
     let mut lock: PackageLock = PackageLock {
         names: BTreeSet::new(),
         versions: BTreeSet::new(),
     };
-    let mut name: Option<String> = None;
-    let mut version: Option<String> = None;
-    for line in text.lines() {
-        let trimmed: &str = line.trim();
-        if trimmed == "[[package]]" {
-            if let (Some(entry_name), Some(entry_version)) = (name.as_ref(), version.as_ref()) {
-                lock.versions
-                    .insert(format!("{entry_name}\0{entry_version}"));
-            }
-            name = None;
-            version = None;
+    let Ok(document) = text.parse::<toml::Table>() else {
+        return lock;
+    };
+    let Some(packages) = document.get("package").and_then(toml::Value::as_array) else {
+        return lock;
+    };
+    for package in packages {
+        let Some(table) = package.as_table() else {
             continue;
+        };
+        let Some(name) = table.get("name").and_then(toml::Value::as_str) else {
+            continue;
+        };
+        lock.names.insert(String::from(name));
+        if let Some(version) = table.get("version").and_then(toml::Value::as_str) {
+            lock.versions
+                .insert(format!("{name}\0{version}"));
         }
-        if let Some(value) = quoted_value(trimmed, "name") {
-            lock.names.insert(value.clone());
-            name = Some(value);
-        } else if let Some(value) = quoted_value(trimmed, "version") {
-            version = Some(value);
-        }
-    }
-    if let (Some(entry_name), Some(entry_version)) = (name.as_ref(), version.as_ref()) {
-        lock.versions
-            .insert(format!("{entry_name}\0{entry_version}"));
     }
     return lock;
-}
-
-/// What:
-/// The one quoted value of a `key = "value"` line.
-/// Why:
-/// `Cargo.lock` writes its package entries in that one line shape.
-fn quoted_value(
-    line: &str,
-    key: &str,
-) -> Option<String> {
-    let prefix: String = format!("{key} = \"");
-    let rest: &str = line.strip_prefix(prefix.as_str())?;
-    let end: usize = rest.find('"')?;
-    return Some(String::from(&rest[..end]));
 }
 
 /// What:
