@@ -192,14 +192,14 @@ impl Writer {
             };
             // The child's view call inside the cell.
             let inner = self.render_item(&field, ctx, true);
-            // A written visible binding passes its condition to the cell.
-            let visible_expression = visible_binding(&child);
-            let cell = match visible_expression {
-                Some(expression) => {
-                    let condition = self.ex(&expression, ctx);
-                    format!("Cell(visible = {condition}) {{\n{inner}\n}}")
-                }
-                None => format!("Cell {{\n{inner}\n}}"),
+            // A written visible binding passes the bound value to the cell.
+            let cell = if visible_binding(&child).is_some() {
+                format!(
+                    "Cell(visible = state.{}.visible.value) {{\n{inner}\n}}",
+                    field.field
+                )
+            } else {
+                format!("Cell {{\n{inner}\n}}")
             };
             cells.push(cell);
         }

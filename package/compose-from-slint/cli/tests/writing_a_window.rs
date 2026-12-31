@@ -258,7 +258,7 @@ fn open_pill_keeps_written_names_and_component_accessibility() {
     assert!(!text.contains("pill.height = {"));
     // Written layout and visibility become the support calls.
     assert!(text.contains("SlintHorizontalLayout(state.pillRow)"));
-    assert!(text.contains("Cell(visible = (! iconOnly.value))"));
+    assert!(text.contains("Cell(visible = state.openLabel.visible.value)"));
     // Role, name and action come from FocusStop, which PlayerStop inherits, not from the use site.
     assert!(text.contains("accessibleRole.bind { AccessibleRole.Button }"));
     assert!(text.contains("accessibleLabel.bind { spokenName.value }"));
