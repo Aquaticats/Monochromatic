@@ -1248,7 +1248,7 @@ await describe({
           },
         },),
         it({
-          name: 'finds the wrapper of the compiler a target starts by the path of its file',
+          name: 'finds the wrapper of the compiler a target starts by the path of its file, and expects no line of a file written',
           fn: async () => {
             expect(typeCheckTargetOf({
               folder: 'package/a/app',
@@ -1260,7 +1260,7 @@ await describe({
               present: true,
               value: {
                 name: 'lint.types',
-                printsWhatItWrote: true,
+                printsWhatItWrote: false,
               },
             },);
           },
