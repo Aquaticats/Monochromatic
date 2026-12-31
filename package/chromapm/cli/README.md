@@ -19,7 +19,7 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
 - `install` (alias `i`) and `add` bring the lock's tools to this machine:
   `add` is the spelling that requires at least one request on its command line,
   and `install` given tools does the same work.
-  `install --frozen-lockfile --background` does only local work and starts one worker for each missing locked tool,
+  `install --frozen-lockfile --background` does only local work and starts one worker for the missing locked tools,
   and `fetch status [--folder <folder>]` reports those workers' tools (see "Background downloads and fetch status").
   `install --folder <folder>` works on that checkout instead of the one the command was started in.
 - `update` (aliases `up` and `upgrade`),
@@ -2729,8 +2729,7 @@ A failure records its cause in the record and leaves any existing version direct
 or `failed` followed by the cause.
 A failed or offline fetch is not retried by a loop that runs on.
 The next `chromapm install` tries again;
-`list` and `fetch status` only tell and start nothing.
-`list` prints a tool in the record as a `fetch` line with its state instead of a drift line.
+`fetch status` only tells and starts nothing.
 
 The worker starts in a session of its own with `setsid`,
 no standard input,

@@ -42,19 +42,34 @@ mod distribution_installs;
 /// Remove managed copies of rows the distribution supplies.
 mod managed_copies;
 
-/// What:
-/// Installs the distribution package of every missing `options.systemPackage` row,
-/// returning the failures that stop the install.
-/// Why:
-/// A missing row never falls back to the locked archive on a mutable Linux;
-/// another host keeps the managed installer.
-pub(super) fn install_missing_distribution_packages(ctx: &Context) -> Vec<(String, String)> {
-    #[cfg(target_os = "linux")]
-    return distribution_installs::install_missing(ctx);
-    #[cfg(not(target_os = "linux"))]
-    {
+/// Installs or names the missing distribution packages of `options.systemPackage` rows.
+/// In a background form it runs no package manager and puts one install line in the warnings.
+pub(super) fn prepare_distribution_rows(
+    ctx: &Context,
+    background: bool,
+    unavailable: &mut Vec<String>,
+    report: &mut super::sync::SyncReport,
+) {
+    if background {
+        #[cfg(target_os = "linux")]
+        for (id, message) in distribution_installs::missing_lines(ctx) {
+            unavailable.push(id);
+            report.warnings.push(message);
+        }
+        #[cfg(not(target_os = "linux"))]
         let _ = ctx;
-        return Vec::new();
+    } else {
+        #[cfg(target_os = "linux")]
+        let missing = distribution_installs::install_missing(ctx);
+        #[cfg(not(target_os = "linux"))]
+        let missing: Vec<(String, String)> = {
+            let _ = ctx;
+            Vec::new()
+        };
+        for (id, message) in missing {
+            unavailable.push(id.clone());
+            report.failed.push((id, message));
+        }
     }
 }
 

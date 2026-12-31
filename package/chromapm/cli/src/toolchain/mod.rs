@@ -163,10 +163,8 @@ pub mod archive_staging;
 /// its lock and error,
 /// and the worker process.
 mod fetch_record;
-/// The record lock and the two places that start a worker.
+/// The record lock and the one place that starts a worker.
 mod fetch_scheduling;
-/// The status lines `list` takes from a fetch record.
-mod fetch_states_in_list;
 /// The worker process of a background fetch.
 mod fetch_worker;
 /// Starts the fetch worker as a detached process.

@@ -116,6 +116,48 @@ fn runs_as_launched_root(ctx: &Context) -> bool {
     return rustix::process::geteuid().as_raw() == 0;
 }
 
+/// One install line for every missing distribution package row.
+/// No package manager or password prompt runs.
+pub(super) fn missing_lines(ctx: &Context) -> Vec<(String, String)> {
+    let Some(root) = ctx.runner.system_root() else {
+        return Vec::new();
+    };
+    if ctx.host.family != Some(OsFamily::Linux) || !mutable_root(root) {
+        return Vec::new();
+    }
+    let manager = package_manager(root);
+    let mut lines: Vec<(String, String)> = Vec::new();
+    for tool in ctx.tools {
+        if !applies_to_family(&tool.declaration.os, Some(OsFamily::Linux)) {
+            continue;
+        }
+        let Some(package) = tool.declaration.options.system_package.clone() else {
+            continue;
+        };
+        let current = for_install_or_list(ctx);
+        if current.system_tools.contains_key(&tool.declaration.id) {
+            continue;
+        }
+        let command: String = match manager {
+            Some(manager) => {
+                let args: Vec<String> = manager.install_args(&package);
+                let mut suffix: Vec<String> = vec![manager.program().to_string()];
+                suffix.extend(args);
+                copy_command(&suffix)
+            }
+            None => format!("your package manager to install {package}"),
+        };
+        lines.push((
+            tool.declaration.id.clone(),
+            format!(
+                "install the distribution package {package} for {} by running: {command}",
+                tool.declaration.id
+            ),
+        ));
+    }
+    return lines;
+}
+
 /// What:
 /// Installs the distribution package of one missing row and checks it supplies the row's commands.
 /// Why:

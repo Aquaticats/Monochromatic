@@ -62,12 +62,8 @@ use super::the_frozen_policy::{
     FrozenReason,
     LockPolicy,
 };
-/// Imports the sync that installs the tools,
-/// and the one that only does local work and collects missing tools.
-use super::the_sync_entry_points::{
-    sync_tools,
-    sync_tools_in_the_background,
-};
+/// Imports the sync that installs the tools.
+use super::the_sync_entry_points::sync_tools;
 /// Imports the report the sync answers with.
 use super::what_the_sync_did::SyncReport;
 /// What:
@@ -182,7 +178,8 @@ pub fn run_sync_in_the_background(
         tools: &lock.tools,
     };
     let mut missing: Vec<(String, String)> = Vec::new();
-    let mut report: SyncReport = sync_tools_in_the_background(&context, &mut missing);
+    let mut report: SyncReport =
+        super::the_sync_itself::sync_tools_with_background(&context, None, Some(&mut missing));
     report.resolved = prepared.resolved;
     report.rewritten = prepared.rewritten;
     let selected = super::super::system_packages::for_install_or_list(&context);

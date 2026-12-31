@@ -459,7 +459,7 @@ publishes them with the existing complete-marker rename,
 and runs the package repair and prewarm.
 It writes the failure and its cause into the record.
 A failed or offline fetch is tried again by the next `chromapm install` of any form;
-`list` and `fetch status` only tell and start nothing.
+`fetch status` only tells and starts nothing.
 
 ### The leave-outs
 
@@ -592,8 +592,6 @@ Only a locked version found in none of these places is downloaded.
   and does not damage a version directory or a launcher.
   The next `chromapm install` tries again.
   `chromapm fetch status --folder <folder>` prints the last cause.
-- `chromapm list --folder <folder>` prints a fetching or failed tool as its own state,
-  not as missing or in sync.
 
 ### Every `install --frozen-lockfile` when nothing is missing
 

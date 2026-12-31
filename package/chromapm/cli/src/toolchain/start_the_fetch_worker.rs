@@ -1,7 +1,7 @@
 //! What:
 //! Starts the background fetch worker as a process of its own:
 //! a session of its own through `setsid`,
-//! no standard input,
+//! the record's locked file as standard input,
 //! its output appended to the record's log file,
 //! and the command returning without waiting for it.
 //! Why:
@@ -23,9 +23,12 @@
 /// Imports `fs` from `std`,
 /// for opening the worker's log file.
 use std::fs;
-/// Imports `OpenOptions` from `std::fs`,
-/// with append and create for the log.
-use std::fs::OpenOptions;
+/// Imports `File` and `OpenOptions` from `std::fs`,
+/// for the log and the handed-over lock file.
+use std::fs::{
+    File,
+    OpenOptions,
+};
 /// Imports `Path` from `std::path`.
 use std::path::Path;
 /// Imports `Command` and `Stdio` from `std::process`.
@@ -75,6 +78,7 @@ fn lead_a_new_session() -> std::io::Result<()> {
 pub fn start_the_fetch_worker(
     record_path: &Path,
     log_path: &Path,
+    lock: File,
 ) -> Result<(), ToolchainError> {
     let program = match std::env::current_exe() {
         Ok(path) => path,
@@ -116,7 +120,7 @@ pub fn start_the_fetch_worker(
         .arg("worker")
         .arg("--record")
         .arg(record_path)
-        .stdin(Stdio::null())
+        .stdin(Stdio::from(lock))
         .stdout(Stdio::from(log))
         .stderr(Stdio::from(stderr));
     #[cfg(unix)]

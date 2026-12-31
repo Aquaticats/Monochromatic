@@ -13,6 +13,12 @@
 
 /// Imports `ArgMatches` from `clap`.
 use clap::ArgMatches;
+/// Imports the Unix descriptor types the inherited lock is read through.
+#[cfg(unix)]
+use std::os::fd::{
+    AsFd,
+    OwnedFd,
+};
 /// Imports `Path` and `PathBuf` from `std::path`.
 use std::path::{
     Path,
@@ -29,6 +35,8 @@ use super::super::fetch_record::{
     read_fetch_record,
     state_word,
 };
+/// Imports the record lock check from `super::super::fetch_scheduling`.
+use super::super::fetch_scheduling::record_lock_is_held;
 /// Imports the worker entry point.
 use super::super::fetch_worker::run_fetch_worker;
 /// Imports `load_agreeing` from `super::super::load`.
@@ -54,7 +62,13 @@ fn tool_line(
     version: &str,
     state: FetchState,
     cause: Option<&str>,
+    lock_held: bool,
 ) -> String {
+    if matches!(state, FetchState::Waiting | FetchState::Downloading) && !lock_held {
+        return format!(
+            "chromapm fetch: {id} {version}: the worker ended before it was done; the next chromapm install tries again\n"
+        );
+    }
     let word: &str = state_word(state);
     if state == FetchState::Failed {
         return format!(
@@ -63,6 +77,27 @@ fn tool_line(
         );
     }
     return format!("chromapm fetch: {id} {version}: {word}\n");
+}
+
+/// Takes the worker's inherited record lock from standard input on Unix.
+#[cfg(unix)]
+fn lock_from_standard_input() -> Result<Option<std::fs::File>, ToolchainError> {
+    let fd: OwnedFd = match std::io::stdin().as_fd().try_clone_to_owned() {
+        Ok(fd) => fd,
+        Err(error) => {
+            return Err(ToolchainError::failure(format!(
+                "cannot hold the fetch record lock from standard input: {error}"
+            )));
+        }
+    };
+    return Ok(Some(std::fs::File::from(fd)));
+}
+
+/// Other systems reopen the lock,
+/// as they cannot inherit it as standard input.
+#[cfg(not(unix))]
+fn lock_from_standard_input() -> Result<Option<std::fs::File>, ToolchainError> {
+    return Ok(None);
 }
 
 /// What:
@@ -100,6 +135,10 @@ fn fetch_status_verb(
         ));
         return 0;
     };
+    let lock_held: bool = match record_lock_is_held(&record_path) {
+        Ok(held) => held,
+        Err(error) => return report(&error),
+    };
     let mut text: String = String::new();
     for tool in &record.tools {
         text.push_str(&tool_line(
@@ -107,6 +146,7 @@ fn fetch_status_verb(
             &tool.version,
             tool.state,
             tool.cause.as_deref(),
+            lock_held,
         ));
     }
     crate::notices::report(&text);
@@ -138,7 +178,11 @@ pub(super) fn fetch_verb(
             let Some(record) = sub.get_one::<String>("record") else {
                 return report(&ToolchainError::config("fetch worker needs --record"));
             };
-            return run_fetch_worker(Path::new(record), env);
+            let lock = match lock_from_standard_input() {
+                Ok(lock) => lock,
+                Err(error) => return report(&error),
+            };
+            return run_fetch_worker(Path::new(record), env, lock);
         }
         other => report(&ToolchainError::config(format!(
             "unknown fetch subcommand {other}"

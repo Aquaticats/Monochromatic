@@ -16,6 +16,8 @@
 //! export function runFetchWorker(recordPath: string, env: EnvMap): number
 //! ```
 
+/// Imports `File` from `std::fs`.
+use std::fs::File;
 /// Imports `Path` from `std::path`.
 use std::path::Path;
 
@@ -24,11 +26,14 @@ use super::context::{
     Context,
     Host,
 };
-/// Imports the record types and writes.
+/// Imports the record types,
+/// paths and writes.
 use super::fetch_record::{
     FetchRecord,
     FetchState,
     read_fetch_record,
+    record_lock_path,
+    record_log_path,
     write_fetch_record,
 };
 /// Imports the record lock and the path helper.
@@ -64,6 +69,22 @@ fn fail_unfinished(
     }
 }
 
+/// Writes the record,
+/// saying a failed write in the worker's log.
+fn write_record(
+    record_path: &Path,
+    record: &FetchRecord,
+) -> bool {
+    if let Err(error) = write_fetch_record(record_path, record) {
+        crate::notices::say(&format!(
+            "chromapm fetch worker: cannot write the record: {}",
+            error.text()
+        ));
+        return false;
+    }
+    return true;
+}
+
 /// What:
 /// Runs the worker for the record at `record_path`.
 /// Why:
@@ -77,28 +98,28 @@ fn fail_unfinished(
 pub fn run_fetch_worker(
     record_path: &Path,
     env: &EnvMap,
+    inherited_lock: Option<File>,
 ) -> i32 {
-    let lock = match try_lock_the_record(record_path) {
-        Ok(Some(held)) => held,
-        Ok(None) => return 0,
-        Err(error) => {
-            crate::notices::say(&format!(
-                "chromapm fetch worker: cannot lock the record: {}",
-                error.text()
-            ));
-            return 1;
-        }
+    let lock = match inherited_lock {
+        Some(lock) => lock,
+        None => match try_lock_the_record(record_path) {
+            Ok(Some(held)) => held,
+            Ok(None) => return 0,
+            Err(error) => {
+                crate::notices::say(&format!(
+                    "chromapm fetch worker: cannot lock the record: {}",
+                    error.text()
+                ));
+                return 1;
+            }
+        },
     };
     let Some(mut record) = read_fetch_record(record_path) else {
         return 0;
     };
     let pid: u32 = std::process::id();
     record.worker_pid = pid;
-    if let Err(error) = write_fetch_record(record_path, &record) {
-        crate::notices::say(&format!(
-            "chromapm fetch worker: cannot write the record: {}",
-            error.text()
-        ));
+    if !write_record(record_path, &record) {
         return 1;
     }
     let scope = match resolve_scope(record.global, Path::new(&record.folder), env) {
@@ -106,7 +127,7 @@ pub fn run_fetch_worker(
         Err(error) => {
             fail_unfinished(&mut record, &error.text());
             record.worker_pid = 0;
-            let _ = write_fetch_record(record_path, &record);
+            write_record(record_path, &record);
             return 1;
         }
     };
@@ -115,7 +136,7 @@ pub fn run_fetch_worker(
         Err(error) => {
             fail_unfinished(&mut record, &error.text());
             record.worker_pid = 0;
-            let _ = write_fetch_record(record_path, &record);
+            write_record(record_path, &record);
             return 1;
         }
     };
@@ -125,7 +146,7 @@ pub fn run_fetch_worker(
         Err(reason) => {
             fail_unfinished(&mut record, &reason);
             record.worker_pid = 0;
-            let _ = write_fetch_record(record_path, &record);
+            write_record(record_path, &record);
             return 1;
         }
     };
@@ -136,11 +157,7 @@ pub fn run_fetch_worker(
         record.tools[index].state = FetchState::Downloading;
         record.tools[index].cause = None;
         record.worker_pid = pid;
-        if let Err(error) = write_fetch_record(record_path, &record) {
-            crate::notices::say(&format!(
-                "chromapm fetch worker: cannot write the record: {}",
-                error.text()
-            ));
+        if !write_record(record_path, &record) {
             return 1;
         }
         let id: String = record.tools[index].id.clone();
@@ -181,7 +198,23 @@ pub fn run_fetch_worker(
         ));
     }
     record.worker_pid = 0;
-    let _ = write_fetch_record(record_path, &record);
+    write_record(record_path, &record);
+    let mut all_done: bool = true;
+    for tool in &record.tools {
+        if tool.state != FetchState::Done {
+            all_done = false;
+        }
+    }
+    if all_done {
+        // The lock stays held while the files go away:
+        // a second scheduler that opened the old lock file sees it held and starts nothing,
+        // and one arriving after the unlink starts fresh.
+        let log_path = record_log_path(record_path);
+        let lock_path = record_lock_path(record_path);
+        let _ = std::fs::remove_file(record_path);
+        let _ = std::fs::remove_file(log_path);
+        let _ = std::fs::remove_file(lock_path);
+    }
     drop(lock);
     return 0;
 }

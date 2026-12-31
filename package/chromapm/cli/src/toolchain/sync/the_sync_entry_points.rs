@@ -1,9 +1,8 @@
 //! What:
-//! The public sync entry points:
-//! the full sync,
-//! and the local-only sync that collects missing locked tools.
+//! The public sync entry point,
+//! the full sync.
 //! Why:
-//! Moving them beside the sync keeps the sync file under the line limit.
+//! Keeping it beside the sync file keeps that file under the line limit.
 
 /// Imports `Context` from `super::super::context`.
 use super::super::context::Context;
@@ -29,21 +28,4 @@ pub fn sync_tools(
     only: Option<&[String]>,
 ) -> SyncReport {
     return sync_tools_with_background(supplied, only, None);
-}
-
-/// What:
-/// Syncs only the local work and collects every tool whose locked version is not installed.
-/// Why:
-/// `install --background` runs this with a network client that refuses,
-/// then records the missing tools and starts one worker for them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function syncToolsInTheBackground(ctx: Context, missing: [string, string][]): SyncReport
-/// ```
-pub(crate) fn sync_tools_in_the_background(
-    supplied: &Context,
-    missing: &mut Vec<(String, String)>,
-) -> SyncReport {
-    return sync_tools_with_background(supplied, None, Some(missing));
 }

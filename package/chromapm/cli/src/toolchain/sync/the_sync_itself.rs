@@ -83,7 +83,8 @@ use super::the_install_order::sync_order;
 /// which asks `rustup` and adds only the parts a toolchain lacks,
 /// and the step of a `rustup-components` row.
 use super::the_parts_step::{
-    the_components_rows_step,
+    background_missing_parts,
+    handle_components_row,
     the_parts_step,
 };
 /// Imports what stays and what is said for a tool whose install would compile.
@@ -109,12 +110,12 @@ pub(super) fn sync_tools_with_background(
     let mut report: SyncReport = SyncReport::default();
     let mut unavailable_distribution_rows: Vec<String> = Vec::new();
     if only.is_none() {
-        let missing =
-            super::super::system_packages::install_missing_distribution_packages(supplied);
-        for (id, message) in missing {
-            unavailable_distribution_rows.push(id.clone());
-            report.failed.push((id, message));
-        }
+        super::super::system_packages::prepare_distribution_rows(
+            supplied,
+            background.is_some(),
+            &mut unavailable_distribution_rows,
+            &mut report,
+        );
     }
     // An update retry looks up its prerequisites with the original context after sync.
     // Keep those installs available there after this temporary selection goes away.
@@ -190,7 +191,7 @@ pub(super) fn sync_tools_with_background(
         // if (tool.route === 'rustup-components') { thePartsStep(ctx, tool, Recovered.default(), report); continue; }
         // ```
         if tool.declaration.route == Route::RustupComponents {
-            the_components_rows_step(ctx, tool, &mut report);
+            handle_components_row(ctx, tool, &mut report, background.as_deref_mut());
             continue;
         }
         let mut recovered: Recovered = Recovered::default();
@@ -266,7 +267,7 @@ pub(super) fn sync_tools_with_background(
         // if (background && !current) { missing.push([tool.id, tool.version]); continue; }
         // ```
         if let Some(collector) = background.as_deref_mut()
-            && !current
+            && (!current || background_missing_parts(ctx, tool, &mut report))
         {
             collector.push((tool.declaration.id.clone(), tool.version.clone()));
             if let Some(found) = observed.as_deref() {

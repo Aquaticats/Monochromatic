@@ -93,6 +93,31 @@ pub fn try_lock_the_record(record_path: &Path) -> Result<Option<File>, Toolchain
     };
 }
 
+/// Whether another process holds the record's lock,
+/// or the lock file is absent or free.
+/// `false` means no worker lives for this record.
+pub fn record_lock_is_held(record_path: &Path) -> Result<bool, ToolchainError> {
+    let lock_path = record_lock_path(record_path);
+    let file = match OpenOptions::new().read(true).write(true).open(&lock_path) {
+        Ok(opened) => opened,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(error) => {
+            return Err(ToolchainError::failure(format!(
+                "cannot open the fetch record lock {}: {error}",
+                shown_in_a_sentence(&lock_path)
+            )));
+        }
+    };
+    return match file.try_lock() {
+        Ok(()) => Ok(false),
+        Err(fs::TryLockError::WouldBlock) => Ok(true),
+        Err(fs::TryLockError::Error(error)) => Err(ToolchainError::failure(format!(
+            "cannot take the fetch record lock {}: {error}",
+            shown_in_a_sentence(&lock_path)
+        ))),
+    };
+}
+
 /// What:
 /// Writes a record for the missing tools and starts one worker.
 /// Why:
@@ -129,6 +154,5 @@ pub fn schedule_fetches(
         worker_pid: 0,
     };
     write_fetch_record(&record_path, &record)?;
-    drop(lock);
-    return start_the_fetch_worker(&record_path, &record_log_path(&record_path));
+    return start_the_fetch_worker(&record_path, &record_log_path(&record_path), lock);
 }
