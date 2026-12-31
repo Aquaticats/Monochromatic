@@ -2,8 +2,7 @@
 //!     The unit tests for the lane types in `lanes.rs` and `lanes/`:
 //!     they compare the eight-lane types,
 //!     [`Here`] on every target and [`Avx`] on x86-64 with AVX,
-//!     against the plain array implementation [`Plain`] bit for bit
-//!     on two hundred grids of ordinary,
+//!     against the plain array implementation [`Plain`] bit for bit on two hundred grids of ordinary,
 //!     infinite,
 //!     NaN,
 //!     signed-zero and tiny floats.
