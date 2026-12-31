@@ -433,19 +433,37 @@ struct SymphoniaSource {
     /// for packet timestamps.
     time_base: Option<TimeBase>,
     /// What:
-    ///      `decoder: Box<dyn AudioDecoder>`.
+    ///      `decoder: Option<Box<dyn AudioDecoder>>`.
     ///  Owning,
     ///  heap,
     ///  type-erased audio decoder
     ///           (0.6 renamed the 0.5 `Decoder` trait to `AudioDecoder`).
     /// Why:
-    ///       Turns packets into PCM audio buffers.
+    ///       Decode other formats immediately.
+    ///      Allocate a FLAC fallback only on first use.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// decoder: AudioDecoder;
+    /// decoder?: AudioDecoder;
     /// ```
-    decoder: Box<dyn AudioDecoder>,
+    decoder: Option<Box<dyn AudioDecoder>>,
+    /// What:
+    /// FLAC layout and the original codec parameters for a deferred fallback.
+    /// Why:
+    /// reading STREAMINFO once lets the common case avoid a second decoder.
+    /// The boxed parameters outlive the borrowed track and occupy one pointer on other formats.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// flac?: [StreamInfo, AudioCodecParameters];
+    /// ```
+    flac: Option<(
+        monochromatic_audio_decode::flac::StreamInfo,
+        Box<symphonia::core::codecs::audio::AudioCodecParameters>,
+    )>,
+    /// A native reader can join several frames after a rewind.
+    /// Decode them one at a time.
+    joined_flac: monochromatic_audio_decode::flac::joined::PacketReader,
     /// What:
     ///      `track_id: u32`.
     ///  The id of the track we decode (a packet stream may interleave several tracks).
@@ -549,6 +567,63 @@ struct SymphoniaSource {
 /// ```
 impl SymphoniaSource {
     /// What:
+    /// remove audio before the seek target,
+    /// then cache the audible part of this block.
+    /// Why:
+    /// a block recovered from a joined FLAC packet must obey the usual exact-seek rules.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function keepBlock(start: number, samples: Float32Array): Float32Array | undefined;
+    /// ```
+    fn keep_block(
+        &mut self,
+        starts_at: i64,
+        out: Vec<f32>,
+    ) -> Option<Vec<f32>> {
+        // What:     `drop_before_the_place` cuts off the frames before the place a seek asked for.
+        //           `&mut self.place` lends the place so that it can be cleared once reached.
+        // Why:      The first sound after a seek is then the sound at the place.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // out = dropBeforeThePlace(this, startsAt, out, this.spec.channels);
+        // ```
+        // What:     `self.place.unwrap_or(starts_at)` reads the place still to be reached, before the next call clears it.
+        // Why:      It is where the kept samples begin.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const asked = this.place ?? startsAt;
+        // ```
+        let asked = self.place.unwrap_or(starts_at);
+        let kept = drop_before_the_place(
+            &mut self.place,
+            starts_at,
+            out,
+            usize::from(self.spec.channels),
+        );
+
+        if kept.is_empty() {
+            return None;
+        }
+
+        // What:     `remember` copies the samples with the frame of their first one, which is the place when some were dropped.
+        //           `.max(...)` picks the later of the two numbers.
+        // Why:      The next seek may land in this sound.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.last.remember(Math.max(startsAt, asked), out, channels);
+        // ```
+        self.last
+            .remember(starts_at.max(asked), &kept, usize::from(self.spec.channels));
+
+        // Preserve the owned block for the caller, with no extra copy of the samples.
+        return Some(kept);
+    }
+
+    /// What:
     ///      `fn new(format: Box<dyn FormatReader>, track: Track, track_id: u32) -> Result<Self, PlayerError>`.
     ///           `Self` is the type being impl'd (`SymphoniaSource`).
     ///  Takes ownership of `format` and the owned `track` (0.6 moved timing onto `Track`,
@@ -578,20 +653,36 @@ impl SymphoniaSource {
         let audio_params =
             audio_params_or_unsupported(&track, "track has no audio codec parameters")?;
 
-        // What:     `symphonia::default::get_codecs().make_audio_decoder(audio_params, &AudioDecoderOptions::default())?`.
-        //           `get_codecs()` returns the global codec registry; `.make_audio_decoder`
-        //           builds a `Box<dyn AudioDecoder>` for these audio params (0.5 had a single
-        //           `.make(...)`; 0.6 split it per codec family). `audio_params` is already a
-        //           borrow; `&AudioDecoderOptions::default()` lends default options. `?`
-        //           unwraps.
-        // Why:      Obtain a concrete decoder for this codec.
+        // What: a FLAC track provides the same STREAMINFO payload inside different containers.
+        // Why: validate it once at open. Other codecs still use the normal decoder registry.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const decoder = getCodecs().makeAudioDecoder(audio, {});
+        // const flac = params.codec === FLAC ? readStreamInfo(params.extraData) : undefined;
+        // const decoder = flac ? undefined : getCodecs().makeAudioDecoder(params);
         // ```
-        let decoder = symphonia::default::get_codecs()
-            .make_audio_decoder(audio_params, &AudioDecoderOptions::default())?;
+        let flac = if audio_params.codec == symphonia::core::codecs::audio::well_known::CODEC_ID_FLAC
+            // Borrow only the codec-specific metadata, without a container header.
+            && let Some(info) = audio_params.extra_data.as_deref()
+            // A recognized payload has a fixed length of 34 bytes.
+            && let Ok(stream) = monochromatic_audio_decode::flac::StreamInfo::read(info)
+        {
+            // Keep the parameters independently of the borrowed track for unsupported packets.
+            Some((stream, Box::new(audio_params.clone())))
+        } else {
+            // The shared decoder expects one known FLAC layout for the whole track.
+            None
+        };
+        let decoder = if flac.is_some() {
+            // Most FLAC tracks will never require a second decoder.
+            None
+        } else {
+            // For all other tracks, propagate unsupported formats during open as before.
+            Some(
+                symphonia::default::get_codecs()
+                    .make_audio_decoder(audio_params, &AudioDecoderOptions::default())?,
+            )
+        };
 
         // What:     `let rate = audio_params.sample_rate.unwrap_or(0);`. `sample_rate` is
         //           `Option<u32>`; `.unwrap_or(0)` yields the inner value or `0` if absent.
@@ -677,6 +768,8 @@ impl SymphoniaSource {
         let mut source = SymphoniaSource {
             format: Some(format),
             decoder,
+            flac,
+            joined_flac: Default::default(),
             track_id,
             spec,
             pending: None,
@@ -816,11 +909,36 @@ impl SymphoniaSource {
             // ```ts
             // if (!this.format) return [];
             // ```
-            let packet = {
+            // What: drain any complete physical FLAC frames left in the last native packet.
+            // Why: the demuxer after a backward seek can report one packet for the whole stream.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const next = this.joinedFlac.nextFrame();
+            // if (next) return this.keepBlock(next.start, next.samples);
+            // ```
+            if let Some((position, samples)) =
+                self.joined_flac.next_frame().map_err(Error::IoError)?
+            {
+                // A seek can land after the entire recovered block.
+                if let Some(kept) = self.keep_block(position, samples) {
+                    return Ok(kept);
+                }
+                continue;
+            }
+            let mut packet = {
                 let Some(format) = self.format.as_mut() else {
                     return Ok(Vec::new());
                 };
                 match format.next_packet() {
+                    // The native reader checks only its first header's duration at EOF.
+                    // Override that one error only after independently verifying a full recording.
+                    Err(Error::IoError(error))
+                        if error.kind() == std::io::ErrorKind::UnexpectedEof
+                            && self.joined_flac.verified_end() =>
+                    {
+                        return Ok(Vec::new());
+                    }
                     // What:     `Ok(Some(p)) => p`. A packet was produced; unwrap it.
                     // Why:      Something to consider.
                     //
@@ -893,38 +1011,47 @@ impl SymphoniaSource {
             // ```
             self.origin.get_or_insert(starts_at.max(0));
 
-            // What: the selected decoder's parameters include the FLAC STREAMINFO payload.
-            // Why: the codec id also identifies FLAC inside a container with a different extension.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const params = decoder.codecParams();
-            // ```
-            let params = self.decoder.codec_params();
             // What: each `let` in this condition borrows the next piece of a complete FLAC frame.
             // Why: the shared decoder trims in whole frames. If the metadata or packet is
             // unsupported, give the original bytes to the existing decoder exactly once.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const decoded = tryFlac(params, packet) ?? decodeWithSymphonia(packet);
+            // const decoded = tryFlac(this.flac, packet) ?? decodeWithSymphonia(packet);
             // ```
-            let decoded_packet = if params.codec == symphonia::core::codecs::audio::well_known::CODEC_ID_FLAC
-                // Borrow the codec metadata without copying it for this packet.
-                && let Some(info) = params.extra_data.as_deref()
-                // Only use the shared path for a valid playback layout.
-                && let Ok(stream) = monochromatic_audio_decode::flac::StreamInfo::read(info)
+            let decoded_packet = if let Some((stream, _)) = &self.flac
                 // Preserve the packet for fallback and pass both gapless trims unchanged.
-                && let Ok(samples) = stream.decode_packet(
-                    &packet.data,
+                && let Ok(samples) = self.joined_flac.decode(
+                    *stream,
+                    &mut packet.data,
                     packet.trim_start.get(),
                     packet.trim_end.get(),
+                    // Only native FLAC uses sample timestamps and needs packet splitting.
+                    self.format.as_ref().and_then(|reader| {
+                        return (reader.format_info().format == symphonia::core::formats::well_known::FORMAT_ID_FLAC)
+                            .then_some(packet.pts.get());
+                    }),
                 ) {
                 self.spec.rate = stream.sample_rate;
                 self.spec.channels = stream.channels;
                 // Already interleaved in the player's float format.
                 Ok(samples)
             } else {
+                // Create the fallback on the first unsupported FLAC packet and reuse it.
+                if self.decoder.is_none()
+                    && let Some((_, params)) = &self.flac
+                {
+                    // The shared decoder left both packet bytes and trims untouched.
+                    self.decoder = Some(
+                        symphonia::default::get_codecs()
+                            .make_audio_decoder(params, &AudioDecoderOptions::default())?,
+                    );
+                }
+                // Construction installs either a decoder or FLAC parameters for one.
+                let decoder = self
+                    .decoder
+                    .as_mut()
+                    .ok_or(Error::Unsupported("missing audio decoder"))?;
                 // What: `map` transforms only successful Symphonia buffers.
                 // Why: leave the existing skip and fatal-error handling common to both routes.
                 //
@@ -933,7 +1060,7 @@ impl SymphoniaSource {
                 // const decoded = decoder.decode(packet);
                 // return decoded.copyToInterleaved();
                 // ```
-                self.decoder.decode(&packet).map(|decoded| {
+                decoder.decode(&packet).map(|decoded| {
                     // What:     `let spec = decoded.spec();`. `.spec()` returns `&AudioSpec`
                     //           (0.5's `SignalSpec` was replaced by `AudioSpec`). Borrows
                     //           `decoded` read-only.
@@ -1000,55 +1127,10 @@ impl SymphoniaSource {
             match decoded_packet {
                 // A fully trimmed packet has no audible frames and the loop advances.
                 Ok(out) => {
-                    // What:     `drop_before_the_place` cuts off the frames before the place a seek asked for.
-                    //           `&mut self.place` lends the place so that it can be cleared once reached.
-                    // Why:      The first sound after a seek is then the sound at the place.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // out = dropBeforeThePlace(this, startsAt, out, this.spec.channels);
-                    // ```
-                    // What:     `self.place.unwrap_or(starts_at)` reads the place still to be reached, before the next call clears it.
-                    // Why:      It is where the kept samples begin.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // const asked = this.place ?? startsAt;
-                    // ```
-                    let asked = self.place.unwrap_or(starts_at);
-                    let kept = drop_before_the_place(
-                        &mut self.place,
-                        starts_at,
-                        out,
-                        usize::from(self.spec.channels),
-                    );
-
-                    if kept.is_empty() {
+                    // The same cache and seek trimming apply to ordinary and recovered blocks.
+                    let Some(kept) = self.keep_block(starts_at, out) else {
                         continue;
-                    }
-
-                    // What:     `remember` copies the samples with the frame of their first one, which is the place when some were dropped.
-                    //           `.max(...)` picks the later of the two numbers.
-                    // Why:      The next seek may land in this sound.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // this.last.remember(Math.max(startsAt, asked), out, channels);
-                    // ```
-                    self.last.remember(
-                        starts_at.max(asked),
-                        &kept,
-                        usize::from(self.spec.channels),
-                    );
-
-                    // What:     `return Ok(kept);`. Wrap the owned interleaved samples as
-                    //           success and return (moves `out`, no extra copy).
-                    // Why:      Hand back owned interleaved samples.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // return kept;
-                    // ```
+                    };
                     return Ok(kept);
                 }
                 // What:     `Err(Error::DecodeError(_)) => continue`. Skip one bad packet (the
@@ -1216,16 +1298,19 @@ impl Source for SymphoniaSource {
         // ```
         seek_format(&mut self.format, self.track_id, place)?;
         self.place = Some(place);
+        // The actual reader moved. Discard pending compressed bytes from its old position.
+        self.joined_flac = Default::default();
 
-        // What:     `self.decoder.reset();`. Clears the decoder's internal state so it does
-        //           not emit stale samples from before the seek.
-        // Why:      Required after a demuxer seek for correct output.
+        // What: reset only a decoder that has already been used.
+        // Why: each shared FLAC frame supplies its own prediction history.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.decoder.reset();
+        // this.decoder?.reset();
         // ```
-        self.decoder.reset();
+        if let Some(decoder) = &mut self.decoder {
+            decoder.reset();
+        }
 
         // What:     `self.pending = None;`. Drop any buffered primed chunk; after a seek it
         //           belongs to the pre-seek position.

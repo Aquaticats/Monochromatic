@@ -14,6 +14,7 @@
 use super::{
     StreamInfo,
     decode_frame,
+    joined::PacketReader,
 };
 
 /// What:
@@ -24,6 +25,115 @@ const STREAMINFO: std::ops::Range<usize> = 8..42;
 
 /// First packet boundaries from `ffprobe -show_entries packet=pos,size` on the player's tone.
 const FIRST: std::ops::Range<usize> = 8288..9570;
+
+/// Physical frame starts measured with FFprobe on the same recording.
+const TONE_STARTS: [usize; 4] = [FIRST.start, FIRST.end, 10852, 12126];
+
+/// Reproduce a single native packet containing every frame after a rewind.
+/// The original sequential decode supplies the independent packet boundary controls.
+#[test]
+fn measure_joined_flac_replay_against_separate_frames() {
+    // The previous demuxer can send exactly this suffix as one packet.
+    let file = include_bytes!("../../../music-player/desktop-app/fixture/tone.flac");
+    let layout = StreamInfo::read(&file[STREAMINFO]).expect("tone layout");
+    let mut packet = Box::from(&file[FIRST.start..]);
+    let mut reader = PacketReader::default();
+    // A normal single-frame consumer must still reject a joined packet.
+    assert!(layout.decode_packet(&packet, 0, 0).is_err());
+    assert!(!reader.verified_end());
+    // Record elapsed time without imposing a machine-specific pass threshold.
+    let start = std::time::Instant::now();
+    let first = reader
+        .decode(layout, &mut packet, 0, 0, Some(0))
+        .expect("first block");
+    let mut replay = vec![(0, first)];
+    while let Some(frame) = reader.next_frame().expect("following block") {
+        replay.push(frame);
+    }
+    let elapsed = start.elapsed();
+    assert!(reader.verified_end());
+    assert_eq!(replay.len(), TONE_STARTS.len());
+    // Compare each returned block with an independently delineated frame.
+    let mut position = 0;
+    for (index, (actual, samples)) in replay.iter().enumerate() {
+        let end = TONE_STARTS.get(index + 1).copied().unwrap_or(file.len());
+        let expected = layout
+            .decode_packet(&file[TONE_STARTS[index]..end], 0, 0)
+            .expect("single packet");
+        assert_eq!(*actual, position);
+        assert_eq!(*samples, expected);
+        position += (expected.len() / usize::from(layout.channels)) as i64;
+    }
+    eprintln!("FLAC replay decoded {position} stereo frames in {elapsed:?}");
+}
+
+/// A checksum must be checked at every physical boundary and sample counts must agree.
+#[test]
+fn joined_packets_do_not_hide_truncation_or_damage() {
+    let file = include_bytes!("../../../music-player/desktop-app/fixture/tone.flac");
+    let layout = StreamInfo::read(&file[STREAMINFO]).expect("tone layout");
+    let mut reader = PacketReader::default();
+    // Missing an entire final frame still gives valid CRCs, but an incomplete recording.
+    let mut short = Box::from(&file[FIRST.start..TONE_STARTS[3]]);
+    reader
+        .decode(layout, &mut short, 0, 0, Some(0))
+        .expect("short stream start");
+    while reader
+        .next_frame()
+        .expect("complete physical frame")
+        .is_some()
+    {
+        assert!(!reader.verified_end());
+    }
+    assert!(!reader.verified_end());
+    // Remove just one checksum byte from a joined pair.
+    let mut truncated = Box::from(&file[FIRST.start..TONE_STARTS[2] - 1]);
+    reader
+        .decode(layout, &mut truncated, 0, 0, Some(0))
+        .expect("intact prefix");
+    assert!(reader.next_frame().is_err());
+    assert!(!reader.verified_end());
+    // Alter the first CRC. A fallback must receive the original bytes when decoding fails.
+    let mut damaged: Box<[u8]> = Box::from(&file[FIRST.start..]);
+    damaged[FIRST.len() - 1] ^= 1;
+    let original = damaged.clone();
+    assert!(reader.decode(layout, &mut damaged, 0, 0, Some(0)).is_err());
+    assert_eq!(damaged, original);
+    assert!(!reader.verified_end());
+}
+
+/// Reject gaps and distinguish a native rewind from ordinary container delay or padding.
+#[test]
+fn native_replay_needs_contiguous_frames_and_an_exact_timestamp() {
+    let file = include_bytes!("../../../music-player/desktop-app/fixture/tone.flac");
+    let layout = StreamInfo::read(&file[STREAMINFO]).expect("tone layout");
+    let mut reader = PacketReader::default();
+    let mut packet = Box::from(&file[FIRST.start..]);
+    // The joined path is limited to untrimmed, correctly timestamped native packets.
+    assert!(reader.decode(layout, &mut packet, 0, 0, None).is_err());
+    assert!(reader.decode(layout, &mut packet, 1, 0, Some(0)).is_err());
+    assert!(reader.decode(layout, &mut packet, 0, 0, Some(1)).is_err());
+    // Retain the first two blocks, omit the third, then add the final valid block.
+    let mut gap = [&file[FIRST.start..TONE_STARTS[2]], &file[TONE_STARTS[3]..]]
+        .concat()
+        .into_boxed_slice();
+    reader
+        .decode(layout, &mut gap, 0, 0, Some(0))
+        .expect("first block");
+    assert!(reader.next_frame().expect("second block").is_some());
+    assert!(reader.next_frame().is_err());
+    assert!(!reader.verified_end());
+    // Seeking to a later position cannot vouch for the missing start of the recording.
+    let mut tail = Box::from(&file[FIRST.end..]);
+    let start = i64::from(layout.max_block);
+    reader
+        .decode(layout, &mut tail, 0, 0, Some(start))
+        .expect("tail start");
+    while reader.next_frame().expect("tail packet").is_some() {
+        assert!(!reader.verified_end());
+    }
+    assert!(!reader.verified_end());
+}
 
 /// Check actual interleaved samples,
 /// including when either trim removes the entire block.

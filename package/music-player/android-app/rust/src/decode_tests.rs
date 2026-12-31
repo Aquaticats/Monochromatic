@@ -183,11 +183,13 @@ fn a_damaged_packet_is_skipped_and_a_failed_source_ends_the_track() {
     };
     let mut source = SymphoniaSource {
         format: Some(Box::new(format)),
-        decoder: Box::new(OneFrameDecoder {
+        flac: None,
+        joined_flac: Default::default(),
+        decoder: Some(Box::new(OneFrameDecoder {
             codec_info,
             codec_params,
             buffer,
-        }),
+        })),
         track_id: 1,
         spec: AudioSpec {
             rate: 44100,
@@ -221,6 +223,67 @@ fn fixture(name: &str) -> std::path::PathBuf {
         "/../../desktop-app/fixture"
     ))
     .join(name);
+}
+
+/// What:
+/// test a demuxed FLAC through Android's actual source constructor and packet loop.
+/// Why:
+/// checking only the audio cannot distinguish two decoders that agree sample for sample.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const source = new SymphoniaSource(format, track, track.id);
+/// while (source.nextChunk().length) assert(!source.decoder);
+/// ```
+#[test]
+fn shared_flac_plays_the_android_recordings_without_constructing_a_fallback() {
+    for name in [
+        "seek.flac",
+        "tone-cover.flac",
+        "loud-32-bit-mid-side.flac",
+        "invented-flac-768khz.flac",
+    ] {
+        // Open the actual fixture, preserving its metadata blocks.
+        let file = std::fs::File::open(fixture(name)).expect("FLAC recording");
+        let media = MediaSourceStream::new(Box::new(file), Default::default());
+        // The Android file descriptor path can lack a filename or extension.
+        let format = symphonia::default::get_probe()
+            .probe(
+                &Hint::new(),
+                media,
+                FormatOptions::default(),
+                MetadataOptions::default(),
+            )
+            .expect("FLAC reader");
+        let track = format
+            .first_track_known_codec(TrackType::Audio)
+            .expect("audio track")
+            .clone();
+        let id = track.id;
+        let mut source = SymphoniaSource::new(format, track, id).expect("FLAC stream");
+        // A fallback created for any packet remains present for later seeks.
+        assert!(
+            source.flac.is_some() && source.decoder.is_none(),
+            "{name} opened"
+        );
+        let mut count = 0;
+        loop {
+            let samples = source.next_chunk().expect("FLAC packet");
+            if samples.is_empty() {
+                break;
+            }
+            count += samples.len();
+        }
+        assert!(count > 0 && source.decoder.is_none(), "{name} decoded");
+        source.seek(0.0).expect("seek with only the shared decoder");
+        assert!(
+            !source
+                .next_chunk()
+                .expect("first replayed packet")
+                .is_empty()
+        );
+        assert!(source.decoder.is_none(), "{name} replayed");
+    }
 }
 
 // WebM, Matroska and MKA sound files open and decode their first audible track.

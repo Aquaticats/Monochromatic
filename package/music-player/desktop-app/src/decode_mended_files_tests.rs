@@ -611,7 +611,96 @@ fn flac_32_bit_fixture() -> PathBuf {
     return crate::test_fixture::fixture("loud-32-bit-mid-side.flac");
 }
 
-/// A 32-bit mid-side FLAC decodes near full scale through Symphonia,
+/// What:
+/// open a real FLAC with the same demuxer and constructor as playback.
+/// Why:
+/// retain the concrete source so a fallback is visible even if it produces identical PCM.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const format = probe(fixture(name));
+/// const track = format.firstTrackKnownCodec("audio");
+/// return new SymphoniaSource(format, track, track.id);
+/// ```
+fn flac_source(name: &str) -> super::SymphoniaSource {
+    // The reader sees a real file, including any picture metadata.
+    let file = std::fs::File::open(crate::test_fixture::fixture(name)).expect("FLAC recording");
+    let media = MediaSourceStream::new(Box::new(file), Default::default());
+    let mut hint = Hint::new();
+    hint.with_extension("flac");
+    // Use the same default format and metadata handling as the player.
+    let format = symphonia::default::get_probe()
+        .probe(
+            &hint,
+            media,
+            FormatOptions::default(),
+            MetadataOptions::default(),
+        )
+        .expect("FLAC reader");
+    // Own the track so the source can take ownership of the reader.
+    let track = format
+        .first_track_known_codec(symphonia::core::formats::TrackType::Audio)
+        .expect("audio track")
+        .clone();
+    let id = track.id;
+    return super::SymphoniaSource::new(format, track, id).expect("playable FLAC");
+}
+
+/// No supported FLAC fixture should need a second audio decoder,
+/// including after seeking.
+#[test]
+fn shared_flac_decodes_every_player_recording_without_fallback() {
+    for name in [
+        "tone.flac",
+        "tone-cover.flac",
+        "seek.flac",
+        "loud-32-bit-mid-side.flac",
+        "invented-flac-768khz.flac",
+    ] {
+        let mut source = flac_source(name);
+        // The first packet is decoded during open and cached for playback.
+        assert!(
+            source.flac.is_some() && source.decoder.is_none(),
+            "{name} opened"
+        );
+        // Drain every packet so the last partial block is checked too.
+        let samples = rest(&mut source);
+        assert!(
+            !samples.is_empty() && source.decoder.is_none(),
+            "{name} played"
+        );
+        // Reopen the beginning through the same reader's seek path.
+        source.seek(0.0).expect("seek back to the start");
+        assert_eq!(rest(&mut source), samples, "{name} replay");
+        assert!(
+            source.decoder.is_none(),
+            "{name} remained on the shared decoder"
+        );
+    }
+}
+
+/// Force just the shared layout check to fail.
+/// The original reader must still supply
+/// that very packet to the fallback,
+/// without repeating or losing any samples.
+#[test]
+fn unsupported_flac_packet_starts_the_fallback_on_the_same_bytes() {
+    let mut reference = flac_source("tone.flac");
+    let expected = rest(&mut reference);
+    let mut source = flac_source("tone.flac");
+    assert!(source.decoder.is_none());
+    // The stream is stereo. A mono layout cannot accept its subsequent packets.
+    let (stream, _) = source.flac.as_mut().expect("shared layout");
+    stream.channels = 1;
+    assert_eq!(rest(&mut source), expected);
+    assert!(source.decoder.is_some());
+    // Restore the stereo layout and reset an initialized fallback along with the packet reader.
+    source.flac.as_mut().expect("shared layout").0.channels = 2;
+    source.seek(0.0).expect("seek with a fallback decoder");
+    assert_eq!(rest(&mut source), expected);
+}
+
+/// A 32-bit mid-side FLAC decodes near full scale through the shared Rust decoder,
 /// seeks,
 /// and measures the same peak both ways.
 #[test]
@@ -683,7 +772,7 @@ fn flac_32_bit_plays_without_ffmpeg() {
     );
 }
 
-/// A 768 kHz FLAC is read by Symphonia and plays without FFmpeg.
+/// Symphonia reads the 768 kHz container and the shared Rust decoder plays its packets.
 #[test]
 fn flac_768khz_is_read_by_symphonia_and_plays_without_ffmpeg() {
     let path = crate::test_fixture::fixture("invented-flac-768khz.flac");
