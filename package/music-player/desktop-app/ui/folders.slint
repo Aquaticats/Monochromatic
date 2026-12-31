@@ -45,7 +45,6 @@ export global PickerLayout {
     // Rows with their places for a preview window, which runs no Rust, and the height they take.
     in-out property <[FolderName]> sample: [];
     in-out property <length> sample-height: 0px;
-    // Height of a folder name row: the 48 px touch target, or the name line at 1.5 (the tallest fallback line).
     // Height of the whole content, with the inset under the last line.
     pure callback content-height(length, length, length, int) -> length;
     content-height(line-width, heading-height, name-height, generation) => {
@@ -428,14 +427,17 @@ export component FolderPickerPane inherits Rectangle {
                 }
                 // Heading label: 20 px by default (2 px under Android's 22 px) in primary, 8 px below the section gap,
                 // aligned with the names. The size is the group heading letter of the Text size setting.
-                if entry.section-start: heading-label := Text {
+                if entry.section-start: VerticalLayout {
                     x: 4px;
                     y: parent.section-gap + 8px;
-                    text: entry.heading;
-                    font-size: Sp.of(TextSize.group-heading / 1px);
-                    color: Theme.primary;
+                    width: parent.width - 8px;
+                    heading-label := Text {
+                        text: entry.heading;
+                        font-size: Sp.of(TextSize.group-heading / 1px);
+                        color: Theme.primary;
+                    }
                 }
-                // Name label: plain text in the 48 px target, empty for heading rows.
+                // Name label: plain text in the name row, empty for heading rows.
                 // A folder name is one named list item, so the drawn label adds no accessible text.
                 name-label := Text {
                     x: 4px;
