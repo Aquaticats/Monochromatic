@@ -56,8 +56,13 @@ let hostEnvironment = process.env
 let disposableRuntime = undefined
 const QUESTION = 'cgroup_probe_tests::probe_0_the_host_can_give_the_tests_a_delegated_scope'
 
+// Trial A: release without optimising across all libraries.
+const PROFILE_ARGUMENTS = ['--release', '--config', 'profile.release.lto=false', '--config', 'profile.release.codegen-units=16']
+// The folder of Cargo's target folder that this profile's programs are in.
+const PROFILE_FOLDER = 'release'
+
 const text = (result) => (result.stdout ?? '') + (result.stderr ?? '')
-const nextest = (args) => spawnSync('cargo', ['nextest', 'run', '--release', '--success-output=final', ...args], { ...CAPTURE, env: hostEnvironment })
+const nextest = (args) => spawnSync('cargo', ['nextest', 'run', ...PROFILE_ARGUMENTS, '--success-output=final', ...args], { ...CAPTURE, env: hostEnvironment })
 const totals = (output) => {
   const found = SUMMARY.exec(output)
   return found === null ? undefined : { ran: Number(found[1]), passed: Number(found[2]), failed: Number(found[3] ?? '0'), skipped: Number(found[4]) }
@@ -130,7 +135,7 @@ const keep = (output, role) => {
 // minutes but keeps nothing of it, and a capture printed at the end keeps it but hides the run while it happens.
 // The two streams are collected apart, because every answer this task checks is read the way the captured runs are read.
 const streamed = async (args) => {
-  const child = spawn('cargo', ['nextest', 'run', '--release', '--success-output=final', ...args], { env: hostEnvironment, stdio: ['inherit', 'pipe', 'pipe'] })
+  const child = spawn('cargo', ['nextest', 'run', ...PROFILE_ARGUMENTS, '--success-output=final', ...args], { env: hostEnvironment, stdio: ['inherit', 'pipe', 'pipe'] })
   const gathered = { out: '', err: '' }
   child.stdout.setEncoding('utf8')
   child.stderr.setEncoding('utf8')
@@ -164,7 +169,7 @@ const runContained = (notRun) => {
   const fail = (why) => {
     return { unavailable: why }
   }
-  const listing = spawnSync('cargo', ['nextest', 'list', '--release', '--message-format', 'json'], { ...CAPTURE, env: hostEnvironment })
+  const listing = spawnSync('cargo', ['nextest', 'list', ...PROFILE_ARGUMENTS, '--message-format', 'json'], { ...CAPTURE, env: hostEnvironment })
   if (listing.error || listing.status !== 0) {
     return fail(`cargo nextest list failed (${listing.error ?? listing.stderr ?? `status ${listing.status}`})`)
   }
@@ -202,7 +207,7 @@ const runContained = (notRun) => {
     }
   }
   if (cargoBinary === undefined) {
-    cargoBinary = join(process.cwd(), 'target', 'release', 'cargo-shadow')
+    cargoBinary = join(process.cwd(), 'target', PROFILE_FOLDER, 'cargo-shadow')
   }
   const worktreeRoot = resolve(process.cwd(), '..', '..', '..')
   const container = `cargo-shadow-tests-${process.pid}-${Date.now()}`
