@@ -13,6 +13,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { builtProgramPaths, } from './built-release-programs.ts';
 import {
   requiredEnvironment,
   runProgram,
@@ -133,41 +134,6 @@ async function checkContents(
     cwd: work,
   },);
   throw new StepExitError(1,);
-}
-
-/**
- The built programs of the product: `PROGRAM` for one program, or `PROGRAM_DIR` holding each program by its name.
-
- @param product - The product released
-
- @returns Each built program's path
-
- @throws {@link StepExitError} With status 1 when the variable is not set
-
- @example
- ```ts
- const built = builtProgramPaths(IDE_RELEASE_PRODUCT,);
- ```
- */
-function builtProgramPaths(product: ReleaseProduct,): readonly string[] {
-  /**
-   The product's program names.
-   */
-  const programNames = product.programs;
-  if (programNames.length === 1) {
-    return [requiredEnvironment('PROGRAM',),];
-  }
-  /**
-   Folder holding the built programs of this release.
-   */
-  const folder = requiredEnvironment('PROGRAM_DIR',);
-  return programNames
-    .map(function inFolder(name: string,): string {
-      return join(
-        folder,
-        name,
-      );
-    },);
 }
 
 /**
