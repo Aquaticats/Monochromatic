@@ -10,6 +10,7 @@ import { once, } from 'node:events';
 import { chmod, mkdir, mkdtempDisposable, readFile, writeFile, } from 'node:fs/promises';
 import { dirname, join, } from 'node:path';
 import { text, } from 'node:stream/consumers';
+import { setTimeout as wait, } from 'node:timers/promises';
 
 import {
   environmentACheckChildIsGiven,
@@ -33,6 +34,16 @@ import {
  How many hexadecimal characters a full commit hash has.
  */
 const COMMIT_DIGITS = 40;
+
+/**
+ How long a test waits for the fixture's delayed merge to reach origin/main.
+ */
+const ORIGIN_WAIT_MILLISECONDS = 5_000;
+
+/**
+ How often the test looks for the delayed merge on origin/main.
+ */
+const ORIGIN_LOOK_MILLISECONDS = 50;
 
 //region Fixture repository and stand-ins
 
@@ -113,18 +124,54 @@ type LandingFixture = {
 };
 
 /**
- The hook that stands for the repository's auto-push after a merge in the main checkout.
+ Source of the fixture's Git program: it writes a notice to standard error, starts the standing Git, and after a merge on
+ main pushes main to origin as the repository's wrapper does.
 
- @param standingGit - path of the standing Git program
- @param eventsFile - file the hook records its start and end in, when the test asks for it
+ @param main - absolute path of the main checkout
 
- @returns the hook script
+ @returns the program's source
  */
-function postMergeHook({ standingGit, eventsFile, }: { readonly standingGit: string; readonly eventsFile?: string; }): string {
-  const branchCheck = `[ "$(${standingGit} symbolic-ref --short HEAD)" = main ] || exit 0\n`;
-  const push = `${standingGit} push --quiet origin main\n`;
-  if (eventsFile === undefined) return `#!/bin/sh\n${branchCheck}${push}`;
-  return `#!/bin/sh\n${branchCheck}printf 'start\\n' >> ${eventsFile}\nsleep 0.4\nprintf 'end\\n' >> ${eventsFile}\n${push}`;
+function gitWrapperScript({ main, }: { readonly main: string; }): string {
+  return `#!/usr/bin/env node
+const { spawn, spawnSync } = require("node:child_process");
+const args = process.argv.slice(2);
+const realGit = ${JSON.stringify(standingGitProgram,)};
+const main = ${JSON.stringify(main,)};
+function run(argsToRun) {
+  return spawnSync(realGit, argsToRun, { cwd: process.cwd(), env: process.env, stdio: "inherit" });
+}
+function pushMain() {
+  if (process.env.FAKE_GIT_NO_PUSH === "1") return;
+  run(["push", "--quiet", "origin", "main"]);
+}
+if (args[0] === "__finish_merge") {
+  setTimeout(function finish() {
+    const result = run(args.slice(1));
+    if (result.status === 0) pushMain();
+    process.exit(result.status ?? 1);
+  }, 1500);
+} else if (process.cwd() === main && args[0] === "merge" && args.includes("--no-ff")) {
+  if (process.env.FAKE_GIT_DELAY_MERGE === "1") {
+    const child = spawn(process.execPath, [process.argv[1], "__finish_merge", ...args], { cwd: process.cwd(), env: process.env, detached: true, stdio: "ignore" });
+    child.unref();
+    process.exit(0);
+  }
+  const events = process.env.FAKE_GIT_MERGE_EVENTS;
+  if (events) require("node:fs").appendFileSync(events, "start\\n");
+  const result = run(args);
+  if (result.status === 0) {
+    if (events) {
+      spawnSync("sleep", ["0.4"]);
+      require("node:fs").appendFileSync(events, "end\\n");
+    }
+    pushMain();
+  }
+  process.exit(result.status ?? 1);
+} else {
+  process.stderr.write("monochromatic-git-policy-cli: the commit service removed the worktree after its branch landed.\\n");
+  process.exit(run(args).status ?? 1);
+}
+`;
 }
 
 /**
@@ -132,26 +179,31 @@ function postMergeHook({ standingGit, eventsFile, }: { readonly standingGit: str
 
  @param path - disposable folder holding it
  @param branch - branch name of the worktree
- @param eventsFile - file the post-merge hook records its start and end in, when set
+ @param variables - extra variables the fixture's programs get
 
  @returns the fixture
  */
-async function layOutLanding({ path, branch, eventsFile, }: { readonly path: string; readonly branch: string; readonly eventsFile?: string; },): Promise<LandingFixture> {
+async function layOutLanding({ path, branch, variables, }: { readonly path: string; readonly branch: string; readonly variables?: Readonly<Record<string, string>>; },): Promise<LandingFixture> {
   const home = join(path, 'home',);
   const runtime = join(path, 'runtime',);
   const temporary = join(path, 'tmp',);
-  await Promise.all([mkdir(home, { recursive: true, },), mkdir(runtime, { recursive: true, },), mkdir(temporary, { recursive: true, },),],);
+  const bin = join(path, 'bin',);
+  await Promise.all([mkdir(home, { recursive: true, },), mkdir(runtime, { recursive: true, },), mkdir(temporary, { recursive: true, },), mkdir(bin, { recursive: true, },),],);
+  const main = join(path, 'main',);
   const environment = {
     ...environmentACheckChildIsGiven({ folder: path, home, runtime, temporary, },),
-    ...fixtureGitEnvironment({ runtimeDirectory: runtime, },),
+    ...fixtureGitEnvironment({ runtimeDirectory: runtime, leadingSearchDirectories: [bin,], },),
+    ...variables,
     GIT_AUTHOR_NAME: 'Fixture',
     GIT_AUTHOR_EMAIL: 'fixture@example.invalid',
     GIT_COMMITTER_NAME: 'Fixture',
     GIT_COMMITTER_EMAIL: 'fixture@example.invalid',
   };
+  const wrapperPath = join(bin, 'git',);
+  await writeFile(wrapperPath, gitWrapperScript({ main, },),);
+  await chmod(wrapperPath, 0o755,);
   const origin = join(path, 'origin.git',);
   await gitStep({ cwd: path, args: ['init', '--bare', '--quiet', '--initial-branch=main', origin,], environment, },);
-  const main = join(path, 'main',);
   await gitStep({ cwd: path, args: ['init', '--quiet', '--initial-branch=main', main,], environment, },);
   await writeFile(join(main, '.gitignore',), '.cache/\n',);
   await writeFile(join(main, 'base.txt',), 'base\n',);
@@ -162,11 +214,6 @@ async function layOutLanding({ path, branch, eventsFile, }: { readonly path: str
   const worktree = join(path, 'worktree',);
   await gitStep({ cwd: main, args: ['worktree', 'add', '--quiet', '-b', branch, worktree,], environment, },);
   await commitFile({ root: worktree, path: `${branch}.txt`, content: `${branch}\n`, message: `on ${branch}`, environment, },);
-  const hooksFolder = join(main, '.git', 'hooks',);
-  await mkdir(hooksFolder, { recursive: true, },);
-  const hookPath = join(hooksFolder, 'post-merge',);
-  await writeFile(hookPath, postMergeHook({ standingGit: standingGitProgram, ...(eventsFile === undefined ? {} : { eventsFile, }), },),);
-  await chmod(hookPath, 0o755,);
   return { root: path, environment, main, origin, worktree, branch, };
 }
 
@@ -285,6 +332,19 @@ await describe({
         expect(await readFile(join(fixture.main, 'feature.txt',), 'utf8',),).toBe('feature\n',);
         expect(await readFile(join(fixture.worktree, 'before-landing.txt',), 'utf8',),).toBe('ran',);
         expect(calls,).toEqual([fixture.worktree,],);
+      },
+    },),
+    it({
+      name: 'takes Git answers from standard output when Git writes a notice to standard error',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-notice-',),);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
+        const calls: string[] = [];
+        const result = await runLanding({ fixture, quickChecks: greenChecks({ calls, },), },);
+        expect(result.status,).toBe(0,);
+        const landed = expectLanded({ lines: result.lines, },);
+        expect(result.lines[0],).toBe('worktree clean on feature',);
+        expect(await gitStep({ cwd: fixture.origin, args: ['rev-parse', 'main',], environment: fixture.environment, },),).toBe(landed,);
       },
     },),
     it({
@@ -412,7 +472,7 @@ await describe({
       fn: async () => {
         await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-two-',),);
         const eventsFile = join(folder.path, 'merge-events.txt',);
-        const fixture = await layOutLanding({ path: folder.path, branch: 'feature-a', eventsFile, },);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature-a', variables: { FAKE_GIT_MERGE_EVENTS: eventsFile, }, },);
         const worktreeB = join(folder.path, 'worktree-b',);
         await gitStep({ cwd: fixture.main, args: ['worktree', 'add', '--quiet', '-b', 'feature-b', worktreeB,], environment: fixture.environment, },);
         await commitFile({ root: worktreeB, path: 'feature-b.txt', content: 'feature-b\n', message: 'on feature-b', environment: fixture.environment, },);
@@ -441,6 +501,34 @@ await describe({
       },
     },),
 
+    it({
+      name: 'waits for origin/main to hold the branch head and reports the merge commit that brought it',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-delayed-merge-',),);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', variables: { FAKE_GIT_DELAY_MERGE: '1', }, },);
+        const oldMain = await gitStep({ cwd: fixture.main, args: ['rev-parse', 'HEAD',], environment: fixture.environment, },);
+        const branchHead = await gitStep({ cwd: fixture.worktree, args: ['rev-parse', 'HEAD',], environment: fixture.environment, },);
+        const calls: string[] = [];
+        const result = await runLanding({ fixture, quickChecks: greenChecks({ calls, },), message: 'Land with delayed merge', },);
+        expect(result.status,).toBe(0,);
+        const landed = expectLanded({ lines: result.lines, },);
+        const deadline = Date.now() + ORIGIN_WAIT_MILLISECONDS;
+        while (Date.now() < deadline) {
+          // oxlint-disable-next-line eslint/no-await-in-loop -- each look follows the previous one and its wait.
+          await gitStep({ cwd: fixture.main, args: ['fetch', '--quiet', 'origin', 'main',], environment: fixture.environment, },);
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the ancestry question follows the fetch before it.
+          const contains = await run({ program: standingGitProgram, args: ['merge-base', '--is-ancestor', branchHead, 'origin/main',], cwd: fixture.main, environment: fixture.environment, },);
+          if (contains.exitStatus === 0) break;
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the wait between two looks is the point of the loop.
+          await wait(ORIGIN_LOOK_MILLISECONDS,);
+        }
+        expect(landed,).not.toBe(oldMain,);
+        expect(await gitStep({ cwd: fixture.origin, args: ['rev-parse', 'main',], environment: fixture.environment, },),).toBe(landed,);
+        expect(await gitStep({ cwd: fixture.main, args: ['log', '-1', '--format=%s', landed,], environment: fixture.environment, },),).toBe('Land with delayed merge',);
+        expect(await gitStep({ cwd: fixture.main, args: ['merge-base', '--is-ancestor', branchHead, landed,], environment: fixture.environment, },),).toBe('',);
+      },
+    },),
+
     //endregion The required landing paths
 
     //region Refusals that need no check
@@ -463,8 +551,7 @@ await describe({
       name: 'refuses when origin/main did not hold the merge within the bound',
       fn: async () => {
         await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-no-origin-',),);
-        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
-        await writeFile(join(fixture.main, '.git', 'hooks', 'post-merge',), '#!/bin/sh\nexit 0\n',);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', variables: { FAKE_GIT_NO_PUSH: '1', }, },);
         const calls: string[] = [];
         const result = await runLanding({ fixture, quickChecks: greenChecks({ calls, },), deadlineSeconds: 0, },);
         expect(result.status,).not.toBe(0,);

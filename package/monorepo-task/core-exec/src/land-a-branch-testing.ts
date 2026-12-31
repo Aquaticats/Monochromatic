@@ -7,7 +7,8 @@
  @module
  */
 
-/* oxlint-disable stylistic/export-per-line -- testing seam keeps its two short re-exports compact beside their modules. */
-
 export { runLandingCommand, } from './land-a-branch-on-main.ts';
-export type { QuickChecksOutcome, QuickChecksRunner, } from './land-a-branch-landing.ts';
+export type {
+  QuickChecksOutcome,
+  QuickChecksRunner,
+} from './land-a-branch-landing.ts';

@@ -2101,7 +2101,8 @@ fetches again and repeats the checks when `main` moved anything outside `doc/`,
 then merges the branch into `main` in the main checkout with the message,
 and waits,
 bounded,
-until `origin/main` holds the merge.
+until `origin/main` holds the head of the branch,
+reporting the merge commit on `origin/main` that brought it.
 Each step prints one line;
 the last line is `landed <commit>` or a line starting `not landed: ` beside a nonzero exit status.
 The quick checks and `--before-landing` keep their whole output under `<worktree>/.cache/land-a-branch-on-main/`.
@@ -2115,28 +2116,6 @@ The controls are `src/land-a-branch-on-main.unit.test.ts`,
 which drive throwaway repositories with a local bare origin,
 each with its own `HOME`,
 and hand a stand-in for the quick checks in as a value.
-
-### Lint suppressions for the landing command helper
-
-The landing command's three source files are helper scripts run from source by `node`,
-like `src/ensure-oxlint-config.ts`.
-Their file-scoped oxlint disables name only the stylistic layout rules:
-`argument-per-line`,
-`array-element-per-line`,
-`chain-per-line`,
-`destructure-per-line`,
-`import-per-line`,
-`max-statements-per-line`,
-`no-mixed-operators`,
-`object-property-per-line`,
-`type-property-per-line` and `export-per-line`.
-Their implementations sit in `package/oxlint-plugin/stylistic/src/rule/`,
-and their warnings are enabled in `package/config/oxlint/src/rule/style.ts`.
-The linted value is the command's own compact argument objects,
-arrays and call chains:
-putting each on its own line as the rules ask takes the production code past the 220-line budget,
-and the configuration has no path-selective setting for these rules,
-so loosening them in configuration would change every file.
 
 ## The push-checks plan
 
