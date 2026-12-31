@@ -512,6 +512,44 @@ struct Packet {
 }
 
 /// What:
+///     `impl Packet` adds the named sample-end accessor used as a binary-search key.
+/// Why:
+///     `binary_search_by_key` needs a function path,
+///     not a closure,
+///     so the frame's exclusive sample end is exposed as a method.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Methods grouped on the Packet type.
+/// ```
+impl Packet {
+    /// What:
+    ///     `sample_end` returns the sample frame index just past this frame's last sample.
+    ///     `&self` borrows the cached packet read-only.
+    /// Why:
+    ///     A seek finds the first packet whose sample end is greater than the target;
+    ///     passing this method path to `binary_search_by_key` keeps that search in the standard library
+    ///     without a closure.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// sampleEnd(): bigint { return this.end; }
+    /// ```
+    fn sample_end(&self) -> u64 {
+        // What:
+        //     `return self.end;` copies the packet's exclusive sample end.
+        // Why:
+        //     The seek comparator needs only this sample bound.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.end;
+        // ```
+        return self.end;
+    }
+}
+
+/// What:
 ///     `Playback<R>` is one positioned Ogg FLAC stream.
 ///     `pages` is the shared page reader,
 ///     `info` the parsed STREAMINFO parameters,

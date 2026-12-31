@@ -318,6 +318,31 @@ impl PageUsable for OpusPagePolicy {
 }
 
 /// What:
+///     `is_full_segment` reports whether a borrowed segment-length byte is the full 255-byte marker.
+///     `size: &&u8` is a reference to the reference yielded by a reversed slice iterator,
+///     because iterator adapters pass their predicate each item by reference.
+/// Why:
+///     `after_page` counts trailing full laces with `Iterator::take_while`,
+///     and naming this predicate keeps the RFC 3533 rule readable without a closure for a stateless test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isFullSegment(size: number): boolean { return size === 255; }
+/// ```
+fn is_full_segment(size: &&u8) -> bool {
+    // What:
+    //     `**size == u8::MAX` dereferences both borrow layers to compare the byte with 255.
+    // Why:
+    //     A 255-byte lace is a full segment, so its packet continues on the next segment or page.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return size === 255;
+    // ```
+    return **size == u8::MAX;
+}
+
+/// What:
 ///     `Resume` holds the state needed to continue reading just after a verified page:
 ///     the byte offset after it,
 ///     the next expected sequence number,
@@ -785,26 +810,21 @@ impl<R: Read + Seek> OpusReader<R> {
             return Err(invalid("Ogg seek position precedes the start"));
         }
         // What:
-        //     The loop counts trailing 255-byte laces from the end of `page.laces` backward:
-        //     `page.laces.iter().rev()` borrows the lace vector reversed,
-        //     and `if size != u8::MAX { break; }` stops at the first short lace that ends a completed packet.
-        //     `segments` is the `usize` count of those full trailing laces.
+        //     `page.laces.iter().rev()` walks the lace bytes from the last one backward,
+        //     and `.take_while(is_full_segment)` keeps taking while the byte is 255.
+        //     `take_while` is a standard iterator adapter that stops at the first false,
+        //     and `.count()` returns the number of found bytes as `usize`.
         // Why:
         //     Trailing full laces are the prefix of an unfinished packet that continues on the next page;
-        //     they must be preserved and excluded from the anchor's completed packets.
+        //     the standard iterator expresses this short-circuit scan more briefly than a manual loop,
+        //     at the same speed.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // let segments = 0;
-        // for (const size of page.laces.toReversed()) { if (size !== 255) break; segments++; }
+        // const segments = page.laces.toReversed().findIndex((size) => size !== 255);
+        // const count = segments === -1 ? page.laces.length : segments;
         // ```
-        let mut segments = 0;
-        for &size in page.laces.iter().rev() {
-            if size != u8::MAX {
-                break;
-            }
-            segments += 1;
-        }
+        let segments = page.laces.iter().rev().take_while(is_full_segment).count();
         // What:
         //     `let trailing = segments * usize::from(u8::MAX);` multiplies the trailing full-lace count
         //     by 255 to get the unfinished packet's byte length.

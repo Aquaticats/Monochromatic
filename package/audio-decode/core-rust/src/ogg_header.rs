@@ -148,6 +148,30 @@ pub struct OpusHeader {
 }
 
 /// What:
+///     `is_short_lace` reports whether a borrowed segment-length byte is shorter than 255.
+///     `lace: &u8` borrows the byte from the segment table without copying the whole table.
+/// Why:
+///     `header_ends` needs a predicate for `Iterator::any` to find an earlier lace that ends a packet;
+///     naming it keeps the RFC 7845 rule readable and avoids a closure for a stateless test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isShortLace(lace: number): boolean { return lace !== 255; }
+/// ```
+fn is_short_lace(lace: &u8) -> bool {
+    // What:
+    //     `*lace != u8::MAX` dereferences the borrowed byte to compare it with 255.
+    // Why:
+    //     A lace shorter than 255 terminates a packet; this predicate finds such a lace before the last one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return lace !== 255;
+    // ```
+    return *lace != u8::MAX;
+}
+
+/// What:
 ///     `header_ends` checks whether one page finishes the single header packet it carries.
 ///     It returns `Ok(true)` when the page's last lace terminates the packet,
 ///     `Ok(false)` when all laces are 255 and the packet continues on the next page,
@@ -199,39 +223,24 @@ pub(super) fn header_ends(page: &Page) -> io::Result<bool> {
         return Err(invalid("Ogg Opus header page has no segments"));
     };
     // What:
-    //     `page.last` is the page's end-of-stream flag;
-    //     the check rejects a header page that would end the logical stream before audio.
-    // Why:
-    //     A stream cannot legally stop at the identification or comment header,
-    //     so an end flag here means the file is truncated or not an Opus stream layout.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (page.last) throw invalid("Ogg Opus headers require separate pages before audio");
-    // ```
-    if page.last {
-        return Err(invalid(
-            "Ogg Opus headers require separate pages before audio",
-        ));
-    }
-    // What:
-    //     `for &lace in prior` loops over every earlier segment byte by value,
-    //     and `lace != u8::MAX` checks that each is a full 255-byte segment.
+    //     `page.last || prior.iter().any(is_short_lace)` rejects the page when the end flag
+    //     is set or any earlier lace is not a full 255-byte segment.
+    //     `prior.iter()` yields borrowed bytes and `any(is_short_lace)` stops at the first lace
+    //     for which the named predicate returns true.
     // Why:
     //     Only the last lace of this header page may be shorter than 255;
     //     any earlier short lace would terminate another packet on the same page,
-    //     violating RFC 7845's one-header-packet-per-page rule.
+    //     violating RFC 7845's one-header-packet-per-page rule,
+    //     and the short-circuiting `any` scans no further than the first offending lace.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const lace of prior) if (lace !== 255) throw invalid("Ogg Opus headers require separate pages before audio");
+    // if (page.last || prior.some(isShortLace)) throw invalid("Ogg Opus headers require separate pages before audio");
     // ```
-    for &lace in prior {
-        if lace != u8::MAX {
-            return Err(invalid(
-                "Ogg Opus headers require separate pages before audio",
-            ));
-        }
+    if page.last || prior.iter().any(is_short_lace) {
+        return Err(invalid(
+            "Ogg Opus headers require separate pages before audio",
+        ));
     }
     // What:
     //     `let complete = last != u8::MAX;` is true when the last lace is shorter than 255,

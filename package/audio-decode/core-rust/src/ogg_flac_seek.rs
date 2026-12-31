@@ -20,18 +20,22 @@
 //! ```
 
 /// What:
-///     `super::Playback` is the Ogg FLAC playback struct declared in `ogg_flac.rs`;
-///     it owns the page reader,
-///     stream info and current packet cache this impl block extends.
+///     `super::Playback` is the Ogg FLAC playback struct declared in `ogg_flac.rs`,
+///     and `super::Packet` is its cached frame record with the bounded sample range.
+///     This impl block extends `Playback` with its seek methods.
 /// Why:
 ///     The seek methods operate directly on that playback state,
-///     so they live in this sibling file while still being methods on `Playback`.
+///     and the binary search names `Packet::sample_end`,
+///     so both types come from the parent module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Playback } from './ogg_flac.ts';
+/// import { Packet, Playback } from './ogg_flac.ts';
 /// ```
-use super::Playback;
+use super::{
+    Packet,
+    Playback,
+};
 /// What:
 ///     `crate::ogg::page` holds `Page` (one verified Ogg page) and `invalid`
 ///     (the constructor for an `InvalidData` error with a fixed message).
@@ -367,79 +371,52 @@ impl<R: Read + Seek> Playback<R> {
             None => false,
         };
         // What:
-        //     `if cached` runs the binary search over the cached packets
+        //     `if cached` runs a binary search over the cached packets
         //     to find the first packet whose end is greater than `target`.
         // Why:
         //     `next_chunk` reads that packet and trims samples before `target`,
-        //     and the backward-style lower-bound search works because packet starts are increasing.
+        //     and `binary_search_by_key` uses the standard library's binary search on the packet's
+        //     sample end without duplicating the algorithm or losing its speed.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // if (cached) {
-        //   let low = 0, high = this.packets.length;
-        //   while (low < high) {
-        //     const middle = low + Math.floor((high - low) / 2);
-        //     if (this.packets[middle].end <= target) low = middle + 1; else high = middle;
-        //   }
-        //   this.cursor = low;
+        //   this.cursor = this.packets.findIndex((packet) => packet.end > target);
         //   return;
         // }
         // ```
         if cached {
             // What:
-            //     `low` and `high` delimit the half-open range of packet indices still being searched;
-            //     `self.packets` is an indexable growable list of cached packets.
+            //     `self.packets.binary_search_by_key(&target, Packet::sample_end)` searches the sorted packet
+            //     list by the named `Packet::sample_end` method and the borrowed key `&target`.
+            //     It returns `Result<usize, usize>`: `Ok(index)` is a packet ending exactly at `target`,
+            //     and `Err(index)` is where a packet ending at `target` would be inserted.
+            //     The following loop moves past any run of packets whose end equals `target`,
+            //     so both outcomes leave `cursor` at the first packet that still has a sample after the target.
             // Why:
-            //     A page holds at most 255 completed packets, so the index finds the covering packet
-            //     without decoding or seeking the source again.
+            //     The cached page holds up to 255 packets; binary search finds the covering one in a few
+            //     comparisons without decoding or seeking, and the named method keeps it a library search,
+            //     not a hand-written loop.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // let low = 0;
-            // let high = this.packets.length;
+            // let cursor = binarySearchByKey(this.packets, target, Packet.sampleEnd);
+            // while (cursor < this.packets.length && this.packets[cursor].sampleEnd() === target) cursor++;
+            // this.cursor = cursor;
             // ```
-            let mut low = 0;
-            let mut high = self.packets.len();
-            // What:
-            //     `while low < high` repeats until the range is empty; `middle` picks its midpoint
-            //     without overflowing by adding half the width to the low bound.
-            // Why:
-            //     Each comparison halves the candidate range.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // while (low < high) {
-            //   const middle = low + Math.floor((high - low) / 2);
-            // ```
-            while low < high {
-                let middle = low + (high - low) / 2;
-                // What:
-                //     `self.packets[middle].end <= target` asks whether this packet ends at or before
-                //     the target frame, which means the covering packet is to its right.
-                // Why:
-                //     A packet that ends at the target has no sample at or after it to keep.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (this.packets[middle].end <= target) low = middle + 1; else high = middle;
-                // ```
-                if self.packets[middle].end <= target {
-                    low = middle + 1;
-                } else {
-                    high = middle;
-                }
+            let mut cursor = match self
+                .packets
+                .binary_search_by_key(&target, Packet::sample_end)
+            {
+                // An exact key hit starts the run of equal ends.
+                Ok(index) => index,
+                // A miss already names the first packet whose end is greater than the target.
+                Err(index) => index,
+            };
+            while cursor < self.packets.len() && self.packets[cursor].sample_end() == target {
+                cursor += 1;
             }
-            // What:
-            //     `self.cursor = low` installs the found packet index for the next `next_chunk`.
-            // Why:
-            //     The cached page needs no reposition, and decoding starts at that packet.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // this.cursor = low;
-            // return;
-            // ```
-            self.cursor = low;
+            self.cursor = cursor;
             return Ok(());
         }
         // What:

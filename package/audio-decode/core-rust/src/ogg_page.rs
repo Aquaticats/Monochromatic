@@ -1220,22 +1220,18 @@ impl Page {
         let mut laces = vec![0; usize::from(header[26])];
         input.read_exact(&mut laces)?;
         // What:
-        //     `let mut size = 0usize;` sums the segment lengths into the body size,
-        //     and `for &lace in &laces { size += usize::from(lace); }` adds each one as an index width.
-        //     `0usize` is an integer literal with an explicit `usize` suffix.
+        //     `laces.iter().copied()` borrows each lace in order and copies the byte value (since `u8` is `Copy`),
+        //     `.map(usize::from)` widens each byte to the slice index type through the standard conversion trait,
+        //     and `.sum::<usize>()` adds the whole sequence into one body length.
         // Why:
         //     The body length is exactly the sum of the segment table's byte lengths,
         //     and summing before allocating keeps the allocation bounded by at most 65,025 bytes.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // let size = 0;
-        // for (const lace of laces) size += lace;
+        // const size = laces.reduce((sum, lace) => sum + lace, 0);
         // ```
-        let mut size = 0usize;
-        for &lace in &laces {
-            size += usize::from(lace);
-        }
+        let size: usize = laces.iter().copied().map(usize::from).sum();
         // What:
         //     `let mut body = vec![0; size];` allocates the payload buffer at the computed size,
         //     and `input.read_exact(&mut body)?` fills it or returns an I/O error.
