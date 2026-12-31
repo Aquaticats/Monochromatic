@@ -227,7 +227,9 @@ fn ebml_sizes(
         };
         // FFmpeg matroska_parse_laces caps both first and subsequent sizes at INT_MAX.
         if size > i32::MAX as u64 {
-            return Err(invalid("Matroska EBML frame exceeds the signed packet size"));
+            return Err(invalid(
+                "Matroska EBML frame exceeds the signed packet size",
+            ));
         }
         // A validated 31-bit size fits both 32-bit and 64-bit slice indexes.
         *slot = size as usize;
