@@ -24,8 +24,8 @@ Two of the three ways are open:
 the last form as it is (way 1),
 and the last form with the layout facts it still carries read and emitted as Compose layouts (way 3).
 The earlier form (way 2) would need a patch or fork of a crate whose version is fixed to the desktop app.
-Way 3 removes the frame cost of the long list,
-because the last form still marks a `ListView`'s repeater,
+Way 3 also gives a `ListView` its rows in view only,
+because the last form still marks its repeater,
 so the generator can emit a `LazyColumn`.
 
 ## What the crate `i-slint-compiler` 1.19.1 lets a program see
@@ -464,12 +464,16 @@ then the counters were read.
   and its `listView` sums every row's height;
   so a 200-row `ListView` keeps 200 rows alive and recomposes all of them on a scroll,
   where `LazyColumn` keeps the rows in view (4 here) and composes one new row per step.
-  This matches the emulator finding in the plan:
-  the generated list's frame took up to twice as long
-  as the handwritten one,
-  and the cause is that its list holds every row alive.
-  Way 3 removes that cause by emitting `LazyColumn` from `ListViewInfo`,
-  not by reading an earlier compiler stage.
+  This does not explain the emulator finding in the plan,
+  that the generated list's frame took up to twice as long as the handwritten one.
+  That list,
+  `SongList.kt`,
+  does not use the helper:
+  `built_count` comes from the height of the pane and `first_row` from the scroll position,
+  so it holds only the rows in view.
+  Why its frames took longer is not known.
+  (Corrected on 2026-12-31T14:52:00-05:00;
+  the page had named the rows kept alive as the cause.)
 
 ## The ways, ranked
 
@@ -544,7 +548,7 @@ because:
 
 - Way 3 beats Way 1 by doing everything Way 1 does while emitting the Compose layouts and the lazy
   list that D214 and the plan ask for,
-  and by removing the frame-cost cause;
+  and by keeping only the rows in view of a `ListView`;
   its only extra cost is reading layout data that the last form still carries in full.
 - Way 1 beats Way 2 because it uses the published crate and already draws correct screens,
   while Way 2 needs a patched compiler plus a reimplementation of the later passes for no gain
