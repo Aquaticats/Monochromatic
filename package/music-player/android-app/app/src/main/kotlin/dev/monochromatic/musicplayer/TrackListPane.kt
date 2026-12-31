@@ -93,7 +93,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 
-// What:     `import androidx.compose.ui.draw.drawWithContent` brings the modifier that draws over an element's own content.
+// What:     `import androidx.compose.ui.draw.drawWithContent` brings the modifier that draws over an
+//           element's own content.
 // Why:      The playing row's bar is painted over the row's fill without taking layout space, so the title never moves.
 //
 // In TS you'd write (pseudocode):
@@ -102,7 +103,8 @@ import androidx.compose.ui.unit.dp
 // ```
 import androidx.compose.ui.draw.drawWithContent
 
-// What:     `import androidx.compose.ui.geometry.Offset` and `Size` bring the position and extent types of one drawn rectangle.
+// What:     `import androidx.compose.ui.geometry.Offset` and `Size` bring the position and extent types of
+//           one drawn rectangle.
 // Why:      `drawRect` places the bar at the row's start and stretches it through the row's height.
 //
 // In TS you'd write (pseudocode):
@@ -879,8 +881,8 @@ private fun trackRow(
     val opening: Boolean = LocalOpeningIndex.current == row.indexInLibrary
     // What:     `barStartDp` is how far the playing row's bar starts from the pane's start edge: the text column less
     //           the bar's own width and its gap to the text.
-    // Why:      Tying the bar to the text column keeps it out of the text's way at every width, text size and beside the
-    //           crease, while the text itself never moves.
+    // Why:      Tying the bar to the text column keeps it out of the text's way at every width, text size
+    //           and beside the crease, while the text itself never moves.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -904,12 +906,14 @@ private fun trackRow(
             // ```
             .drawWithContent {
                 // What:     Draw the row's own fill and text first, then paint the bar on top of them.
-                // Why:      The bar lies in the row's start inset, outside the text, so drawing it last reaches no glyph.
+                // Why:      The bar lies in the row's start inset, outside the text, so drawing it last reaches
+                //           no glyph.
                 drawContent()
-                // What:     Paint the 4 dp accent bar at the row's start inset through the full row height, only for the
-                //           playing row.
-                // Why:      The bar is the third mark of D115 that, unlike the bold title, does not depend on the script
-                //           or the font, and it spans the whole row so a taller 200% text row keeps it full height.
+                // What:     Paint the 4 dp accent bar at the row's start inset through the full row height,
+                //           only for the playing row.
+                // Why:      The bar is the third mark of D115 that, unlike the bold title, does not depend on
+                //           the script or the font, and it spans the whole row so a taller 200% text row keeps
+                //           it full height.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
