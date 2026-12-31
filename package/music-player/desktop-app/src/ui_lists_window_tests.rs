@@ -132,6 +132,19 @@ fn elements(
 }
 
 /// What:
+/// `deck_line` reads the accessible text of the line under the playing track's title.
+/// Why:
+/// a screen reader hears the line the deck draws,
+/// so the test asks the drawn subtitle text itself.
+fn deck_line(app: &AppWindow) -> String {
+    return ElementHandle::find_by_element_id(app, "TransportDeck::subtitle-text")
+        .next()
+        .and_then(|line| return line.accessible_label())
+        .unwrap_or_default()
+        .to_string();
+}
+
+/// What:
 /// `bars_on_screen` lists the scrollbars that are drawn,
 /// as `(left edge, width, height)`.
 /// Why:
@@ -1314,6 +1327,42 @@ fn the_template_editor_page_has_a_scrollbar_when_its_body_does_not_fit() {
         bars.iter()
             .any(|(x, width, _height)| return (*x - 431.0).abs() < 0.5 && *width == 12.0),
         "a 12 px bar on the right edge: {bars:?}"
+    );
+}
+
+#[test]
+fn the_line_under_the_song_title_stays_when_another_folder_opens_during_playback() {
+    let names: Vec<String> = [
+        "Amber/01 First Song.mp3",
+        "Amber/02 Second Song.mp3",
+        "Basalt/01 Other Song.mp3",
+    ]
+    .into_iter()
+    .map(str::to_string)
+    .collect();
+    let (app, _host) = window_with(1200.0, 800.0, &names, Some(0));
+    let playing_path = std::path::PathBuf::from("/nonexistent-library").join(&names[0]);
+    let measure = music_player::track_measure::TrackMeasure {
+        duration_secs: Some(125.0),
+        peak_dbtp: Some(-27.1),
+        peak_exact: true,
+    };
+    crate::ui_screen::apply_update(&app, &Update::Measures(vec![(playing_path, measure)]));
+    settle();
+    assert_eq!(deck_line(&app), "1 of 2 \u{2212}27.1 dBTP");
+    let folder_row = elements(&app, "FolderPickerPane::name-touch")
+        .into_iter()
+        .find(|row| return row.accessible_label().as_deref() == Some("Basalt"))
+        .expect("the picker shows the other folder");
+    let (x, y, width, height) = box_of(&folder_row);
+    press_at(&app, x + width / 2.0, y + height / 2.0);
+    release_at(&app, x + width / 2.0, y + height / 2.0);
+    settle();
+    assert_eq!(app.get_current_folder(), "Basalt");
+    assert_eq!(
+        deck_line(&app),
+        "1 of 2 \u{2212}27.1 dBTP",
+        "the line under the title stays while the other folder is shown"
     );
 }
 

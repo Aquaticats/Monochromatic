@@ -103,7 +103,7 @@ fn view_deck_title_is_the_playing_track_even_off_the_selected_page() {
     state.selected_key = identity_at(&state, 0);
     let view = view(&state, &no_supporting_line);
     assert_eq!(view.deck_title, "two");
-    assert_eq!(view.deck_subtitle, "");
+    assert_eq!(view.deck_subtitle, "1 of 1");
 }
 
 #[test]
