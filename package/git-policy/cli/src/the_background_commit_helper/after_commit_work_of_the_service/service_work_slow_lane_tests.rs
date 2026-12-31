@@ -2364,3 +2364,344 @@ fn after_the_item_housekeeping_goes_on_and_nothing_is_done_twice() {
     drop(lane);
     remove(staged.root.as_path());
 }
+
+/// How many slow items this control holds at once:
+/// the shipped service's bound on blocking jobs,
+/// because the defect this control names is slow items taking every one of them.
+const THE_SERVICES_PLACES: usize = 4;
+
+/// How long a push this control enqueues waits to happen while the slow items it holds are held,
+/// measured against no push's own work:
+/// a push of one commit to a local bare remote answers in milliseconds once it can read its
+/// child through a place,
+/// and every slow item is still held when it answers,
+/// so a bound longer than the push's allowance means its answer came after the holds ended.
+const A_PUSH_HELD_PLACES_ALLOW: Duration = Duration::from_secs(10);
+
+/// Hold every blocking place of a process bound to `places`,
+/// and start the after-commit loop in a handler whose slow kinds hold themselves open until released.
+///
+/// This control exists because the service of `2026-12-31` pushed nothing for twelve minutes
+/// while its slow work was busy:
+/// four worker threads ran without a pause,
+/// 1,351 looks for pending records and 266 looks for a
+/// claim's end went unanswered for lack of a place,
+/// and a push written at 17:43 by hand took ten
+/// seconds afterwards;
+/// `plan_ms` had already grown to 72,304.
+///
+/// The holds here are events,
+/// not clocks:
+/// every slow item signals it is inside,
+/// and the push is only called once all of them are inside.
+fn start_the_loop_with_every_place_held(
+    staged: &Stage,
+    handlers: Arc<HeldSlowHandlers>,
+) -> (
+    tokio::sync::mpsc::UnboundedSender<Wake>,
+    tokio::task::JoinHandle<()>,
+) {
+    let plans: PathBuf = staged.root.join("journal").join(PLAN_DIRECTORY);
+    let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let (control, taken): (
+        tokio::sync::mpsc::UnboundedSender<Wake>,
+        tokio::sync::mpsc::UnboundedReceiver<Wake>,
+    ) = tokio::sync::mpsc::unbounded_channel::<Wake>();
+    let running: tokio::task::JoinHandle<()> =
+        monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
+            let mut receiver = taken;
+            work_loop_awaiting(
+                &mut receiver,
+                handlers.as_ref(),
+                &busy,
+                PushRetries::restored(PAUSE, plans.as_path()),
+                ClaimWatch::in_memory(),
+            )
+            .await;
+        })
+        .expect("the runtime starts the after-commit work");
+    return (control, running);
+}
+
+/// Slow handlers that hold themselves open until the control releases them,
+/// and the real push,
+/// which runs beside them.
+struct HeldSlowHandlers {
+    /// The real handlers,
+    /// which run the push.
+    real: GitHandlers,
+    /// How many slow items are inside their hold now.
+    inside: AtomicUsize,
+    /// The one the control sends to let every held item go.
+    released: tokio::sync::Semaphore,
+}
+
+impl HeldSlowHandlers {
+    /// The real push and slow items that hold until released.
+    fn new() -> HeldSlowHandlers {
+        return HeldSlowHandlers {
+            real: GitHandlers::new_for_a_test(git_context()),
+            inside: AtomicUsize::new(0),
+            released: tokio::sync::Semaphore::new(0),
+        };
+    }
+
+    /// What:
+    ///  Let every held slow item out of its hold.
+    /// Why:
+    ///   The push must answer while the holds stand,
+    ///  never because they ended:
+    ///   the control reads that state and only then releases.
+    fn release_the_slow_items(&self) {
+        self.released.add_permits(THE_SERVICES_PLACES);
+    }
+
+    /// What:
+    ///  Be inside one slow item until the control releases it,
+    ///  or until a claim's lease passed.
+    /// Why:
+    ///   A slow item of the shipped service takes minutes,
+    ///  longer than the lease that would reclaim it,
+    ///   so a hold longer than one lease would show a state the service no longer has.
+    async fn hold(&self) {
+        self.inside.fetch_add(1, Ordering::SeqCst);
+        let _released =
+            tokio::time::timeout(CLAIM_LEASE, self.released.acquire()).await;
+        self.inside.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+impl WorkHandlers for HeldSlowHandlers {
+    fn push(
+        &self,
+        items: &[WorkItem],
+    ) -> Verdict {
+        return self.real.push(items);
+    }
+
+    fn push_awaiting<'a>(
+        &'a self,
+        items: &'a [WorkItem],
+    ) -> Pin<Box<dyn Future<Output = Verdict> + Send + 'a>> {
+        return self.real.push_awaiting(items);
+    }
+
+    fn maintenance(
+        &self,
+        _item: &WorkItem,
+    ) -> Verdict {
+        return Verdict::Done;
+    }
+
+    fn maintenance_awaiting<'a>(
+        &'a self,
+        _item: &'a WorkItem,
+    ) -> Pin<Box<dyn Future<Output = Verdict> + Send + 'a>> {
+        return Box::pin(async move {
+            self.hold().await;
+            return Verdict::Done;
+        });
+    }
+
+    fn review(
+        &self,
+        _item: &WorkItem,
+    ) -> Verdict {
+        return Verdict::Done;
+    }
+
+    fn review_awaiting<'a>(
+        &'a self,
+        _item: &'a WorkItem,
+    ) -> Pin<Box<dyn Future<Output = Verdict> + Send + 'a>> {
+        return Box::pin(async move {
+            self.hold().await;
+            return Verdict::Done;
+        });
+    }
+
+    fn trash(
+        &self,
+        _item: &WorkItem,
+    ) -> Verdict {
+        return Verdict::Done;
+    }
+
+    fn trash_awaiting<'a>(
+        &'a self,
+        _item: &'a WorkItem,
+    ) -> Pin<Box<dyn Future<Output = Verdict> + Send + 'a>> {
+        return Box::pin(async move {
+            self.hold().await;
+            return Verdict::Done;
+        });
+    }
+
+    fn prewarm(
+        &self,
+        _item: &WorkItem,
+    ) -> Verdict {
+        return Verdict::Done;
+    }
+
+    fn prewarm_awaiting<'a>(
+        &'a self,
+        _item: &'a WorkItem,
+    ) -> Pin<Box<dyn Future<Output = Verdict> + Send + 'a>> {
+        return Box::pin(async move {
+            self.hold().await;
+            return Verdict::Done;
+        });
+    }
+
+    fn relink(
+        &self,
+        _item: &WorkItem,
+    ) -> Verdict {
+        return Verdict::Done;
+    }
+
+    fn relink_awaiting<'a>(
+        &'a self,
+        _item: &'a WorkItem,
+    ) -> Pin<Box<dyn Future<Output = Verdict> + Send + 'a>> {
+        return Box::pin(async move {
+            self.hold().await;
+            return Verdict::Done;
+        });
+    }
+
+    fn landed_sweep(
+        &self,
+        _item: &WorkItem,
+    ) -> Verdict {
+        return Verdict::Done;
+    }
+
+    fn landed_sweep_awaiting<'a>(
+        &'a self,
+        _item: &'a WorkItem,
+    ) -> Pin<Box<dyn Future<Output = Verdict> + Send + 'a>> {
+        return Box::pin(async move {
+            self.hold().await;
+            return Verdict::Done;
+        });
+    }
+
+    fn subvolume_delete(
+        &self,
+        _item: &WorkItem,
+    ) -> Verdict {
+        return Verdict::Done;
+    }
+
+    fn subvolume_delete_awaiting<'a>(
+        &'a self,
+        _item: &'a WorkItem,
+    ) -> Pin<Box<dyn Future<Output = Verdict> + Send + 'a>> {
+        return Box::pin(async move {
+            self.hold().await;
+            return Verdict::Done;
+        });
+    }
+}
+
+/// What:
+///  A push written while every slow kind is busy goes out within a bound that does not depend on
+///  how much upkeep waits,
+///  and while the slow items still run.
+/// Why:
+///   `SPEC.md`'s slow-lane section promises that a push's own steps never queue behind slow work
+///   and that a wave of prewarm clones never stands between a person's push and the read its steps need.
+///   On `2026-12-31` the service broke that promise for twelve minutes:
+///   `main` moved at 17:31 and 17:33 and nothing pushed until a hand-typed push at 17:43 took ten seconds,
+///   while 1,351 looks for pending records and 266 looks for a claim's end and 209 takings-back of claims
+///   went unanswered for lack of a place,
+///  and `plan_ms` had grown to 72,304.
+///   Four worker threads never paused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// holdEveryPlaceWithSlowItems(); enqueue(push); wake(null); expect(remoteTip()).toBe(landed); expect(slowItemsInside()).toBe(THE_SERVICES_PLACES);
+/// ```
+#[test]
+fn a_push_goes_out_while_every_slow_kind_is_busy() {
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+        module_path!(),
+        "a_push_goes_out_while_every_slow_kind_is_busy",
+        || {
+            monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::hold_the_blocking_jobs_to(
+                THE_SERVICES_PLACES,
+            );
+            let staged: Stage = stage("slow-lane-push-while-every-slow-kind-is-busy");
+            let git_dir: PathBuf = staged.repo.join(".git");
+            let work: PathBuf = work_directory(git_dir.as_path());
+            let handlers: Arc<HeldSlowHandlers> = Arc::new(HeldSlowHandlers::new());
+            for (kind, oid) in [
+                (WorkKind::Maintenance, "1111111111111111111111111111111111111111"),
+                (WorkKind::Review, "2222222222222222222222222222222222222222"),
+                (WorkKind::Trash, "3333333333333333333333333333333333333333"),
+                (WorkKind::LandedSweep, "4444444444444444444444444444444444444444"),
+            ] {
+                let item = WorkItem {
+                    kind,
+                    repository: staged.repo.clone(),
+                    git_dir: git_dir.clone(),
+                    branch_ref: String::from("refs/cli-git/slow"),
+                    oid: oid.to_string(),
+                    parent: String::new(),
+                    created: String::from("2026-12-31T18:00:00.000Z"),
+                    tries: 0,
+                    transport: false,
+                };
+                enqueue(work.as_path(), &item).expect("a slow record is written");
+            }
+            let (wake, running): (
+                tokio::sync::mpsc::UnboundedSender<Wake>,
+                tokio::task::JoinHandle<()>,
+            ) = start_the_loop_with_every_place_held(&staged, Arc::clone(&handlers));
+            wake.send((git_dir.clone(), None))
+                .expect("the slow items' wake");
+            assert!(
+                wait_until(&|| {
+                    return handlers.inside.load(Ordering::SeqCst) >= THE_SERVICES_PLACES;
+                }),
+                "every place is held by a slow item"
+            );
+            enqueue(work.as_path(), &a_push_record(&staged)).expect("the push is written");
+            wake.send((git_dir.clone(), None)).expect("the push's wake");
+            // The bound is the push's own allowance, read while the slow items still run:
+            // a push that waited for a place the slow items held would answer only after they ended,
+            // and the assertion below reads the holds' state before the control lets them go.
+            let landed_within = |bound: Duration| -> bool {
+                let began: std::time::Instant = std::time::Instant::now();
+                while began.elapsed() < bound {
+                    if remote_tip(&staged) == staged.landed {
+                        return true;
+                    }
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+                return remote_tip(&staged) == staged.landed;
+            };
+            let went_out: bool = landed_within(A_PUSH_HELD_PLACES_ALLOW);
+            let slow_items_inside: usize = handlers.inside.load(Ordering::SeqCst);
+            handlers.release_the_slow_items();
+            drop(wake);
+            assert!(
+                wait_until(&|| {
+                    return running.is_finished();
+                }),
+                "the after-commit work ends when its queue is closed"
+            );
+            assert!(
+                went_out,
+                "the push went out within {A_PUSH_HELD_PLACES_ALLOW:?} while every slow kind was busy"
+            );
+            assert_eq!(
+                slow_items_inside, THE_SERVICES_PLACES,
+                "the push went out while every slow item was still inside its hold"
+            );
+            remove(staged.root.as_path());
+        },
+    );
+}
