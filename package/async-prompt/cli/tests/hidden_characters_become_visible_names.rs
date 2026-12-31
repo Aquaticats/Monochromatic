@@ -10,6 +10,8 @@
 //! // tests/hidden_characters_become_visible_names.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the visible-name function under test.
 /// What:
 /// `visible` replaces characters a terminal would obey or hide with visible names.

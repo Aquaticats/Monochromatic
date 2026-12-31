@@ -5,6 +5,10 @@
 //! `protocol.rs` and this entry point.
 //! `lib.rs` provides the independent shell escaper.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Load the settings shared with the user service manager.
 mod budget;
 /// What:

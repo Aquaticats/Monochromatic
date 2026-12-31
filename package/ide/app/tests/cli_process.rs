@@ -1,6 +1,8 @@
 //! Real executable help and usage must finish before any project or native display startup.
 #![cfg(feature = "gui")]
 
+use monochromatic_empty_home as _;
+
 /// Subprocess outputs verify exit status and streams at the actual CLI boundary;
 ///  times age the seeded cache folders.
 use std::{

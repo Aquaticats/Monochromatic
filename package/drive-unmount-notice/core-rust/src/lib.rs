@@ -37,6 +37,10 @@
 //! export function watchVolume(path: string, answerDeadlineMs: number): Watch
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///     `#[cfg(..)]` compiles the next item only when the condition holds.
 /// Why:

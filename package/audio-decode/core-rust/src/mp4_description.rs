@@ -28,7 +28,7 @@ pub enum Codec {
     HeAac,
     Alac,
     Opus,
-    Mp3,
+    MpegAudio,
     Flac(flac::StreamInfo),
     Pcm(Pcm),
 }
@@ -186,10 +186,10 @@ impl Description {
                     let flavor = if layout.sbr { Codec::HeAac } else { Codec::Aac };
                     (flavor, layout.rate, layout.channels, data, 0, 0)
                 } else {
-                    (Codec::Mp3, declared_rate, declared_channels, &[][..], 0, 0)
+                    (Codec::MpegAudio, declared_rate, declared_channels, &[][..], 0, 0)
                 }
             }
-            b".mp3" => (Codec::Mp3, declared_rate, declared_channels, &[][..], 0, 0),
+            b".mp3" => (Codec::MpegAudio, declared_rate, declared_channels, &[][..], 0, 0),
             b"fLaC" => {
                 // FLAC in ISO BMFF puts STREAMINFO first in dfLa. Its 24-bit
                 // length excludes the block header. Remaining blocks are optional.

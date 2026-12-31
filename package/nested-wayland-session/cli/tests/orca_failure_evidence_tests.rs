@@ -1,5 +1,7 @@
 //! Tests for the evidence a failed Orca speech wait carries.
 
+use monochromatic_empty_home as _;
+
 /// Imports the shared evidence builder under test.
 #[path = "real_orca_session/what_a_failed_session_leaves.rs"]
 mod what_a_failed_session_leaves;

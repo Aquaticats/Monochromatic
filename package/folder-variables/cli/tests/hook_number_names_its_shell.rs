@@ -4,6 +4,8 @@
 //! FOLDER_VARIABLES_HOOK holds the number of the hooked shell and is inherited,
 //! so doctor compares it with the shell it was started from.
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 use std::path::PathBuf;

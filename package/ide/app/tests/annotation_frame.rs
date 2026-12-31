@@ -2,6 +2,8 @@
 //!  and reuses the image for an equal set,
 //!  whatever happened to the snapshots outside the materialized rows.
 
+use monochromatic_empty_home as _;
+
 /// The stamp,
 ///  its inputs,
 ///  and the visible annotation records.

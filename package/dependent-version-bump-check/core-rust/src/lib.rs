@@ -12,5 +12,9 @@
 //! export * from './planning_version_bumps_of_dependents/index';
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Plans a version bump for every package that depends on a package whose version was raised.
 pub mod planning_version_bumps_of_dependents;

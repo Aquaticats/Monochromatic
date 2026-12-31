@@ -12,6 +12,8 @@
 //! // tests/bash_prompt_variable_route.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the closed set of shells whose prompt can receive text.
 /// What:
 /// `PromptShell` names bash,

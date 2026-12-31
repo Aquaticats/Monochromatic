@@ -24,14 +24,13 @@ fn held_wave_uses_the_shared_reader_and_reports_its_packet_bound() {
     assert!(source.next_chunk().expect("clean EOF").is_empty());
 }
 
-/// Force the fallback even when the small fixture has already arrived in memory.
+/// Force the held source even when the small fixture has already arrived in memory.
 /// A seek beyond the end must preserve the noise history used by the next seek.
 #[test]
-fn complete_mp4_and_fallback_match_after_seeking_past_the_end() {
+fn complete_and_held_mp4_match_after_seeking_past_the_end() {
     use crate::decode::{
         Source,
         open,
-        recognise,
     };
     use std::io::Cursor;
     fn remaining(input: &mut dyn Source) -> Vec<f32> {
@@ -57,9 +56,14 @@ fn complete_mp4_and_fallback_match_after_seeking_past_the_end() {
     ] {
         let path = crate::test_fixture::fixture(file);
         let data = std::fs::read(&path).expect("test song");
-        let hidden = recognise::no_look_at_the_end(Box::new(Cursor::new(data)));
-        let mut previous =
-            crate::decode::open_from::open_from(&path, hidden, None).expect("fallback");
+        let hidden = Box::new(Cursor::new(data));
+        let mut previous = crate::decode::open_from::open_prepared(
+            &path,
+            hidden,
+            monochromatic_audio_decode::playback::Access::Held,
+            None,
+        )
+        .expect("held");
         let mut current = open(&path).expect("seekable MP4");
         let duration = current.spec().duration_secs;
         for position in [
@@ -71,7 +75,7 @@ fn complete_mp4_and_fallback_match_after_seeking_past_the_end() {
         ] {
             if let Some(seconds) = position {
                 current.seek(seconds).expect("shared seek");
-                previous.seek(seconds).expect("fallback seek");
+                previous.seek(seconds).expect("held source seek");
             }
             let shared = remaining(current.as_mut());
             let reference = remaining(previous.as_mut());

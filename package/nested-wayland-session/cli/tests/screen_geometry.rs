@@ -3,6 +3,8 @@
 //!  and the physical framebuffer they produce,
 //!  without a display.
 
+use monochromatic_empty_home as _;
+
 /// The same geometry the compositor applies for `--size`,
 ///  `--scale`,
 ///  `resize`,

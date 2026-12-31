@@ -96,6 +96,10 @@
 //! - `picker_client_conversation.rs`:
 //!   one link's conversation with the server.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Finding the picker's rows.
 #[path = "browser_discovery_on_linux.rs"]
 pub mod browser_discovery;

@@ -50,6 +50,10 @@
 //! - `server_pages_kept_in_memory_on_linux.rs`:
 //!   the keeper thread that runs after each window closes.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Read the command line.
 /// What:
 ///     `clap` is by far the most used command line library for Rust.

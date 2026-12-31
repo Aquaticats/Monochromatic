@@ -23,6 +23,10 @@
 //! ```
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///     On systems other than Windows the control does nothing.
 /// Why:

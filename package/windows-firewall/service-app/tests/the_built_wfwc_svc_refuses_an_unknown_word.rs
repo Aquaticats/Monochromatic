@@ -14,6 +14,8 @@
 //! // test('wfwc-svc', () => { /* spawnSync(builtService, ['no-such-word']); read status and streams */ });
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the builder that starts another program.
 /// What:
 ///     `std` is the library that ships with Rust.

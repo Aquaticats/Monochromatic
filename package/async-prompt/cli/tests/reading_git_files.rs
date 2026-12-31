@@ -8,6 +8,8 @@
 //! These readers follow Git's own files,
 //! so the tests use throwaway repositories made by plain `git` with their own `HOME` and runtime folder.
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 use std::fs;

@@ -12,6 +12,10 @@
 //! export * from './running_independent_jobs_side_by_side/index';
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Runs independent jobs side by side,
 /// no more than a set number at once,
 /// and keeps one job's failure from ending the others.

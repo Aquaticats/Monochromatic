@@ -5,6 +5,8 @@
 //! The record travels in the environment,
 //! so a shell inside another one lets go of the project too.
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 use std::fs;

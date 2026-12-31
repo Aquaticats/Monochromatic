@@ -14,6 +14,8 @@
 //! // tests/painting_the_reserved_rows.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 mod painting_the_reserved_rows_fixtures;
 
 /// Import the borrowed and owned path types.

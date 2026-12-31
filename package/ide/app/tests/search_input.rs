@@ -1,5 +1,7 @@
 //! Search overlay parsing and double-Shift timing are deterministic without a native event loop.
 
+use monochromatic_empty_home as _;
+
 /// The same input rules are used by native capture and query-edit callbacks.
 use ide_app::search_input::{
     DOUBLE_SHIFT_GAP,

@@ -3,6 +3,8 @@
 //! a log line that reports a failure,
 //! and the folders of a test after the test.
 
+use monochromatic_empty_home as _;
+
 /// The crate under test.
 /// What:
 ///     `use ... as headless;` brings the whole crate in under a shorter name.

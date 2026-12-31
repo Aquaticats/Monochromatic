@@ -23,6 +23,8 @@
 // ```
 #![cfg(target_os = "linux")]
 
+use monochromatic_empty_home as _;
+
 /// Import the repository's growth measurement.
 /// What:
 ///     `assert_time_grows_linearly` times one function at two input sizes,

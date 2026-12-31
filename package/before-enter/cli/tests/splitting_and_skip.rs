@@ -7,6 +7,8 @@
 //! redirections and errors,
 //! and the design states what each shell does.
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 /// What:

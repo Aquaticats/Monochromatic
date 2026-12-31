@@ -6,7 +6,7 @@
 
 use super::{
     MediaSource,
-    WINDOW,
+    REPLAY_BYTES,
     Window,
     prepare,
 };
@@ -94,7 +94,7 @@ fn regular_files_and_memory_preserve_length_and_access_mode() {
 #[test]
 fn pipe_replays_its_window_across_wraps_without_reading_ahead() {
     let paused = Arc::new(AtomicBool::new(false));
-    let bytes: Vec<u8> = (0..3 * WINDOW)
+    let bytes: Vec<u8> = (0..3 * REPLAY_BYTES)
         .map(|position| return (position ^ (position >> u8::BITS)) as u8)
         .collect();
     let mut source = Window::new(pipe(bytes.clone(), paused.clone()));
@@ -109,8 +109,8 @@ fn pipe_replays_its_window_across_wraps_without_reading_ahead() {
         ErrorKind::Unsupported
     );
     assert!(source.seek(SeekFrom::Current(-1)).is_err());
-    let half = WINDOW / 2;
-    let mut first = vec![0; WINDOW];
+    let half = REPLAY_BYTES / 2;
+    let mut first = vec![0; REPLAY_BYTES];
     source.read_exact(&mut first).expect("window");
     source.read_exact(&mut first[..half]).expect("wrap");
     paused.store(true, Ordering::Release);
@@ -121,9 +121,9 @@ fn pipe_replays_its_window_across_wraps_without_reading_ahead() {
     source
         .read_exact(&mut first)
         .expect("replay before provider resumes");
-    assert_eq!(first, bytes[half..half + WINDOW]);
+    assert_eq!(first, bytes[half..half + REPLAY_BYTES]);
     source
-        .seek(SeekFrom::Start((2 * WINDOW) as u64))
+        .seek(SeekFrom::Start((2 * REPLAY_BYTES) as u64))
         .expect("defer skip");
     assert_eq!(
         source.read(&mut first).expect_err("cancel").kind(),
@@ -131,7 +131,7 @@ fn pipe_replays_its_window_across_wraps_without_reading_ahead() {
     );
     paused.store(false, Ordering::Release);
     source.read_exact(&mut first).expect("retry");
-    assert_eq!(first, bytes[2 * WINDOW..]);
+    assert_eq!(first, bytes[2 * REPLAY_BYTES..]);
     assert_eq!(source.read(&mut first).expect("eof"), 0);
     assert_eq!(source.byte_len(), Some(bytes.len() as u64));
     assert_eq!(
@@ -142,8 +142,8 @@ fn pipe_replays_its_window_across_wraps_without_reading_ahead() {
     assert_eq!(first[0], bytes[bytes.len() - 1]);
     source.seek(SeekFrom::End(1)).expect("past end");
     assert_eq!(source.read(&mut first).expect("eof"), 0);
-    assert_eq!(source.bytes.len(), WINDOW);
-    assert_eq!(source.bytes.capacity(), WINDOW);
+    assert_eq!(source.bytes.len(), REPLAY_BYTES);
+    assert_eq!(source.bytes.capacity(), REPLAY_BYTES);
 }
 
 #[test]

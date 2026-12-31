@@ -9,6 +9,8 @@
 //! so each ecosystem's parser,
 //! fallback and malformed input needs its own fixture folder.
 
+use monochromatic_empty_home as _;
+
 mod c_gradle_terraform_package_fixtures;
 
 use std::fs;

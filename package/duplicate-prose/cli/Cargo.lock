@@ -690,6 +690,7 @@ dependencies = [
  "icu_segmenter",
  "ignore",
  "jiff",
+ "monochromatic-empty-home",
  "monochromatic-jsonc-edit",
  "monochromatic-nearest-vectors",
  "monochromatic-time-growth-with-input-size",
@@ -701,6 +702,10 @@ dependencies = [
  "tempfile",
  "ureq",
 ]
+
+[[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "monochromatic-jsonc-edit"

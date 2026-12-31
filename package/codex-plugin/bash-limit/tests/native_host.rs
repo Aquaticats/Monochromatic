@@ -1,5 +1,7 @@
 //! Opt-in verification against an installed Codex host with a local deterministic provider.
 
+use monochromatic_empty_home as _;
+
 /// What:
 /// `mod` includes sibling source modules,
 /// and `#[path]` chooses their locations.

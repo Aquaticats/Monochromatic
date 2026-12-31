@@ -35,6 +35,30 @@ pub fn read_facts(
         source.read_exact(&mut magic).ok()?;
         source.seek(SeekFrom::Start(offset)).ok()?;
     }
+    if magic[0] == 0 && &magic[4..8] != b"ftyp" {
+        // A few recorders pad the beginning with zeros. Use the common
+        // bounded search and start the container at the verified offset.
+        let (at, _) = monochromatic_audio_decode::prefix::locate(&mut source).ok()??;
+        source.read_exact(&mut magic).ok()?;
+        source.seek(SeekFrom::Start(at)).ok()?;
+    }
+    if magic.starts_with(b"caff") {
+        let layout = monochromatic_audio_decode::caf::details(&mut source).ok()??;
+        facts.format_name = crate::words::format_display_name("caf", Some(layout.codec));
+        facts.sample_rate = Some(layout.rate);
+        facts.channels = Some(usize::from(layout.channels));
+        facts.duration_secs = (layout.duration_secs > 0.0).then_some(layout.duration_secs);
+        facts.bits_per_sample = layout.bits_per_sample;
+        facts.float_bits = layout.is_float;
+        if layout.codec == "PCM"
+            && let Some(depth) = layout.bits_per_sample
+        {
+            facts.sound_bit_rate_bps =
+                Some(u64::from(depth) * u64::from(layout.channels) * u64::from(layout.rate));
+        }
+        finalize_facts(&mut facts);
+        return Some(facts);
+    }
     if magic.starts_with(&[0x1a, 0x45, 0xdf, 0xa3]) {
         let mut container = crate::matroska::read(&mut source, extension).ok()?;
         container.tag_records.append(&mut facts.tag_records);

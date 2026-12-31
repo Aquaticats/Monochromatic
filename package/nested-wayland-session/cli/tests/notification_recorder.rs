@@ -1,6 +1,8 @@
 //! The compositor-free recorder:
 //! a command's notifications land on the private bus and in the log file.
 
+use monochromatic_empty_home as _;
+
 use std::process::Command;
 
 /// A private bus carries the command's `Notify` call to the recording service,

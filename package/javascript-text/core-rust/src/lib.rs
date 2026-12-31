@@ -39,6 +39,10 @@
 //! export * from './math.ts';
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// JSON string quoting with the escapes `JSON.stringify` writes.
 pub mod json_string;
 /// `Math.min` and `Math.max`,

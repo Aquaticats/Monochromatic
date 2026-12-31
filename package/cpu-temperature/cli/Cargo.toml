@@ -18,6 +18,8 @@ clap = { workspace = true, features = ["derive"] }
 tempfile = { workspace = true }
 
 [dev-dependencies]
+# Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
+monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
 # Waits for a timed program and reads its processor time (tests/setting_a_target_from_the_command_line.rs).
 libc = { workspace = true }
 

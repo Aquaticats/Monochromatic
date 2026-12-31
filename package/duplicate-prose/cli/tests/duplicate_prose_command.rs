@@ -13,6 +13,8 @@
 //! // duplicate-prose-command.test.ts: build a fixture repo and a stand-in file-enforcer on PATH
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the reader of JSON with comments.
 /// What:
 ///     `parse_jsonc_as` belongs to this repository's own library for JSON with comments and trailing commas.

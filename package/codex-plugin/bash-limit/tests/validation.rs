@@ -1,5 +1,7 @@
 //! Refusal paths and initialization through the native executable.
 
+use monochromatic_empty_home as _;
+
 /// What:
 /// `mod` includes the shared fixture module;
 /// `use` imports standard-library names.

@@ -3,6 +3,8 @@
 //!  case-insensitive,
 //!  in source character positions.
 
+use monochromatic_empty_home as _;
+
 /// The same function and bounds the worker and the reference comparison use.
 use ide_app::find::{
     FindRange,

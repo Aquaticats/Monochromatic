@@ -16,6 +16,8 @@
 //! // tests/screen-tests-in-bash.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 mod first_prompt_keeps_known_rows_fixtures;
 mod screen_reading_fixtures;
 mod wrapping_and_inserting_rows_fixtures;

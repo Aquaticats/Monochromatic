@@ -14,6 +14,10 @@
 //! export * from './doing_what_is_asked';
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// The command line and its subcommands.
 pub mod cli_command;
 

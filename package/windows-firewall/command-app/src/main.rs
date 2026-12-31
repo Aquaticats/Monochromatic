@@ -4,6 +4,10 @@
 //!     On Windows it runs the commands against the Windows host;
 //!     on other systems it compiles as a small refusal so the Linux tests can run.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///     `main` is the process entry point that returns the command's exit code.
 /// Why:

@@ -146,6 +146,10 @@
 //! export { run } from './program.ts';
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 // `mod name;` pulls the file `name.rs` into the crate; without it the file is not compiled.
 /// Pages that are changed at random and have to come back.
 #[cfg(test)]

@@ -7,6 +7,8 @@
 //! The token must write the same count in every program that shares the template syntax,
 //! and a wrong group name must turn the rule off before a line is typed.
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 /// What:

@@ -51,3 +51,7 @@ fn matroska_milliseconds_convert_to_frames_and_back() {
     assert_eq!(frames_from_ticks(time_base, 0, 123), 123);
     assert_eq!(ticks_from_frames(time_base, 0, 123), 123);
 }
+
+/// Header-only controls using the previous container clock.
+#[path = "previous_picture.rs"]
+mod picture;

@@ -21,6 +21,10 @@
 // ```
 #![cfg_attr(not(windows), allow(dead_code))]
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///     `mod answer;` declares the answer value types and JSON writer.
 /// Why:

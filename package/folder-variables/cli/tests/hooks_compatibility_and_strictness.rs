@@ -8,6 +8,8 @@
 //! a person's `PROMPT_COMMAND` and `fish_prompt`,
 //! and the last command's exit status.
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 use std::path::PathBuf;

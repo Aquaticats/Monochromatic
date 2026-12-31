@@ -4,6 +4,10 @@
 //! `detach <cgroup-dir>...` removes only exact links persisted for each canonical cgroup path.
 //! Link pins survive loader exit under `/sys/fs/bpf/wg-quicker-exempt/`.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// The lock an origin stop and a move share.
 mod adoption_gate;
 /// Unit tests for the lock an origin stop and a move share.

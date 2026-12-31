@@ -2,6 +2,8 @@
 //! case folded,
 //! with digit runs compared as numbers.
 
+use monochromatic_empty_home as _;
+
 /// The key orders names exactly as the tree shows them.
 use ide_app::name_order::name_key;
 /// Native names include bytes that are not text.

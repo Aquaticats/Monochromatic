@@ -31,6 +31,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
 
 [[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "monochromatic-fs-id"
 version = "0.1.0"
 dependencies = [
@@ -45,6 +49,7 @@ name = "monochromatic-fs-id-c-library"
 version = "0.1.0"
 dependencies = [
  "libc",
+ "monochromatic-empty-home",
  "monochromatic-fs-id",
  "monochromatic-speed-comparison-in-turns",
 ]

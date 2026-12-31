@@ -4,6 +4,8 @@
 //! A person who presses Escape wants to get out,
 //! whatever their terminal makes of that key.
 
+use monochromatic_empty_home as _;
+
 /// What:
 /// The bytes that a key sends in the classic encoding.
 /// Why:

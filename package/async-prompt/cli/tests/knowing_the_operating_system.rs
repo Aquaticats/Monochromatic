@@ -10,6 +10,8 @@
 //! // tests/knowing_the_operating_system.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the operating system's borrowed text.
 /// What:
 /// `OsStr` is a borrowed text slice in the operating system's own encoding,

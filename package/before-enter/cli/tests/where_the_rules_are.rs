@@ -7,6 +7,8 @@
 //! A person looks here when a rule does nothing,
 //! so a file or a mistake that is missing here sends them the wrong way.
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 /// Import the file functions.

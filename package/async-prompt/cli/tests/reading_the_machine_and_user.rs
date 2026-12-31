@@ -7,6 +7,8 @@
 //! These readers inspect files below a root and variables from the shell,
 //! so every condition is tested with a disposable root and environment.
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 use std::collections::BTreeMap;

@@ -145,8 +145,28 @@ impl<R: Read + Seek> FlacPlayback<R> {
         return self.info.stream.channels;
     }
 
-    /// STREAMINFO duration,
-    /// or zero when the encoder could not state a total sample count.
+    /// What:
+    /// Recover a missing duration once the source is completely available.
+    /// Why:
+    /// Reading the end while the file is held can stall first sound.
+    /// Known totals and forward-only streams never need this operation.
+    /// In TypeScript,
+    /// `if (file.complete) duration ??= lastFrameEnd()`.
+    pub fn recover_duration(&mut self) -> io::Result<()> {
+        if self.info.stream.total == 0
+            && let Some(frames) = self
+                .info
+                .stream
+                .frames_in_file(&mut self.input, self.info.first)?
+            && frames >= self.next
+        {
+            self.info.stream.total = frames;
+        }
+        return Ok(());
+    }
+
+    /// STREAMINFO duration or the last established frame boundary.
+    /// Zero means the end is still unknown.
     pub fn duration_secs(&self) -> f64 {
         return self.info.stream.total as f64 / f64::from(self.rate());
     }
@@ -176,6 +196,9 @@ impl<R: Read + Seek> FlacPlayback<R> {
             let Some((header, mut samples)) =
                 self.window.frame(&mut self.input, self.info, self.next)?
             else {
+                // A pipe has no seekable tail. Its final validated packet is
+                // sufficient to report the exact length after playback.
+                self.info.stream.total = self.next;
                 self.ended = true;
                 return Ok(Vec::new());
             };

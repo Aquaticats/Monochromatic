@@ -34,8 +34,13 @@ checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
 name = "monochromatic-dash-layout"
 version = "0.1.0"
 dependencies = [
+ "monochromatic-empty-home",
  "monochromatic-time-growth-with-input-size",
 ]
+
+[[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "monochromatic-time-growth-with-input-size"

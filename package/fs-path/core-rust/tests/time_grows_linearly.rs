@@ -6,6 +6,8 @@
 //! describe('the time of the path rules', () => { ... });
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// The path rules under test.
 ///
 /// In TS you'd write (pseudocode):

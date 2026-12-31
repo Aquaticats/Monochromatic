@@ -72,10 +72,15 @@ fn open_track(
 ) -> Result<Box<AndroidTrack>, PlayerError> {
     let partial = held.is_some_and(|file| return !file.is_whole());
     let (input, access) = prepare(source, partial);
-    let Opened::Ready(track) = Opened::open(input, access)? else {
+    let Opened::Ready(mut track) = Opened::open(input, access)? else {
         return Err(PlayerError::no_audio_track());
     };
     if let Some(file) = held {
+        // A small recording can become wholly resident while reading the first
+        // block. Its tail now costs no drive access and can provide a duration.
+        if partial && let Track::Flac(flac) = track.as_mut() && file.is_whole() {
+            flac.recover_duration()?;
+        }
         let seconds = track.duration_secs();
         truepeak_core::held_container::set_picture_room(
             file,

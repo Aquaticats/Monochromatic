@@ -3,9 +3,14 @@
 version = 4
 
 [[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "monochromatic-nearest-vectors"
 version = "0.1.0"
 dependencies = [
+ "monochromatic-empty-home",
  "monochromatic-speed-comparison-in-turns",
 ]
 

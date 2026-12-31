@@ -10,6 +10,10 @@
 //! // src/index.ts
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Repairs the packages and tools installed in a copied folder,
 /// without a network,
 /// so they work at its new place,

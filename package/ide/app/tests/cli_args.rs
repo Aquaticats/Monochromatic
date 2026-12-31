@@ -1,5 +1,7 @@
 //! Startup grammar preserves native paths and separates parsing from project or display initialization.
 
+use monochromatic_empty_home as _;
+
 /// Inspect typed clap exits without terminating the test process.
 use clap::{
     Error,

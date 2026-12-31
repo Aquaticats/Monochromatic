@@ -6,6 +6,8 @@
 //! These are the rules that must work in daily use;
 //! each stated line is a test fixture.
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 /// Import the path that can be kept.

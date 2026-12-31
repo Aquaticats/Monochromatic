@@ -71,6 +71,21 @@ export const BENCH_FIXTURE_NAMES = [
   'bench.flac',
 ] as const;
 
+/**
+ Android decodes the stream into progress dots by default.
+ The parser needs the raw class, test, stack and status fields for each case.
+
+ @param testClass - Restricts coverage only for a named device run.
+ @returns Arguments shared by the complete and named runs.
+ */
+export function instrumentationArguments(testClass?: string,): string[] {
+  const args = ['shell', 'am', 'instrument', '-w', '-r',];
+  if (testClass !== undefined)
+    args.push('-e', 'class', testClass,);
+  args.push(INSTRUMENTATION_RUNNER,);
+  return args;
+}
+
 /** Instrumented classes the full-suite route must select and report. */
 export const FULL_SUITE_CLASSES = [
   'dev.monochromatic.musicplayer.LicenseNoticesAssetTest',
@@ -78,7 +93,6 @@ export const FULL_SUITE_CLASSES = [
   'dev.monochromatic.musicplayer.PeakSweepWorkerTest',
   'dev.monochromatic.musicplayer.RustEngineLoadFailureTest',
   'dev.monochromatic.musicplayer.RustEngineTest',
-  'dev.monochromatic.musicplayer.SessionStoreTest',
   'dev.monochromatic.musicplayer.TrackFingerprintMediaStoreValueTest',
 ] as const;
 
@@ -218,7 +232,7 @@ export function requireGrantedPermission(options: {
 }
 
 /**
- Parses `am instrument -w` status lines into selected classes and outcomes.
+ Parses `am instrument -w -r` status lines into selected classes and outcomes.
 
  @param options - Combined instrumentation stdout and stderr.
 
@@ -660,14 +674,8 @@ async function runInstrumentedSuite(options: {
         .filter(function isNamed(value,): boolean {
           return value.length > 0;
         },);
-    /** Arguments for the instrumentation run. */
-    const instrumentArgs = ['shell', 'am', 'instrument', '-w',];
-    if (options.testClass !== undefined) {
-      instrumentArgs.push('-e', 'class', options.testClass,);
-    }
-    instrumentArgs.push(INSTRUMENTATION_RUNNER,);
     /** Combined stdout and stderr from `am instrument`. */
-    const output = adbCapture(adb, instrumentArgs,);
+    const output = adbCapture(adb, instrumentationArguments(options.testClass,),);
     // The runner writes its status stream to stdout; keep a copy visible to the caller.
     process.stdout.write(output,);
     /** Verified summary of selected classes, skips, and failures. */

@@ -158,7 +158,7 @@ impl Seek for MemoryFile {
     }
 }
 
-impl symphonia::core::io::MediaSource for MemoryFile {
+impl monochromatic_audio_decode::source::MediaSource for MemoryFile {
     fn is_seekable(&self) -> bool {
         return false;
     }

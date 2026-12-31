@@ -31,6 +31,10 @@
 //! The earlier program gives the name up with [`Holder::release_name`],
 //! which a program calls as the first step of quitting.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Imports the owned path type.
 /// What:
 ///     `PathBuf` is an owned file path,

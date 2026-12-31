@@ -1,5 +1,7 @@
 //! Native shell behavior and the attachment failure guard.
 
+use monochromatic_empty_home as _;
+
 /// What:
 /// `mod` includes a sibling Rust module;
 /// `use` imports names from other modules.

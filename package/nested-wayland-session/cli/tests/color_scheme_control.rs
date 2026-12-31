@@ -1,6 +1,8 @@
 //! The `color-scheme` control verb's responses,
 //!  exercised without a display or the host bus.
 
+use monochromatic_empty_home as _;
+
 /// The same function the compositor's control dispatcher calls for this verb.
 use nested_wayland_session::{
     ColorSchemePreference,

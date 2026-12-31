@@ -7,6 +7,8 @@
 //! Why:
 //! Searching the raw output for words stayed green while the words were written over the typed line and PSReadLine drew its line over them.
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 /// Import the shared screen reading fixture.

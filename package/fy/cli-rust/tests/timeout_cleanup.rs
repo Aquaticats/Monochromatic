@@ -8,6 +8,8 @@
 //! // timeout-cleanup.test.ts: start a hung call with a timeout and check no child process survives
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///     Fixture builders and the tool runner shared by the integration tests.
 /// Why:

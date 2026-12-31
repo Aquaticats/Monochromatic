@@ -11,6 +11,10 @@
 //! try { process.stdout.write(run(process.argv.slice(2))); } catch (error) { console.error(String(error)); process.exitCode = 1; }
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///  Import `run` from `monochromatic_browserslist::cli::run`.
 /// Why:

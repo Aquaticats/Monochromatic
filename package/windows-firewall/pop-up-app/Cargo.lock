@@ -2387,6 +2387,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "monochromatic-speed-comparison-in-turns"
 version = "0.1.0-alpha.1"
 
@@ -2394,6 +2398,7 @@ version = "0.1.0-alpha.1"
 name = "monochromatic-windows-firewall-pop-up"
 version = "0.1.0"
 dependencies = [
+ "monochromatic-empty-home",
  "monochromatic-speed-comparison-in-turns",
  "monochromatic-windows-firewall-rule-core",
  "serde",

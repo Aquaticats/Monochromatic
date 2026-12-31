@@ -1,5 +1,7 @@
 //! Runtime appearance parsing covers its boundaries before any private-bus traffic.
 
+use monochromatic_empty_home as _;
+
 /// The wire parser is the same interface the Unix control socket consumes.
 use nested_wayland_session::{
     ColorSchemePreference,

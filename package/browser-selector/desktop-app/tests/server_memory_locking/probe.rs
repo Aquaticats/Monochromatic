@@ -20,6 +20,10 @@
     reason = "this test program includes the server's whole memory modules and uses part of each"
 )]
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Adding and subtracting byte intervals.
 /// What:
 ///     `byte_intervals` holds the arithmetic on byte ranges the keeper uses.

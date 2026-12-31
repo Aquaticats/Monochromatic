@@ -33,6 +33,10 @@
 // ```
 #![feature(default_field_values)]
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Link the compiler's diagnostic-building crate.
 extern crate rustc_errors;
 /// Link the compiler's high-level IR crate.

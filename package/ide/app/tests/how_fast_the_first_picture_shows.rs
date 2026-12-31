@@ -14,6 +14,8 @@
 // ```
 #![cfg(target_os = "linux")]
 
+use monochromatic_empty_home as _;
+
 /// The crate that starts a program in a headless compositor and knows the control window.
 /// What:
 ///     `use ... as headless;` brings the whole crate in under a shorter name.

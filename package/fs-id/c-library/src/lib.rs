@@ -24,6 +24,10 @@
 //! declare function fs_id_is_valid(text: string): 0 | 1;
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Writes an answer as lines of text.
 mod answer_text;
 

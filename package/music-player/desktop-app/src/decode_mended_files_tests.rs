@@ -1,4 +1,4 @@
-//! Files the fork's Symphonia mended open without FFmpeg and give their sound.
+//! Exercise the embedded decoders on files that exposed failures in previous readers.
 //!
 //! The invented Matroska fixture carries every element the old refusal list named once;
 //! a void element removes one of them without moving any offset.
@@ -6,17 +6,15 @@
 use std::path::PathBuf;
 
 use super::{
-    Error,
     PlayerError,
     Source,
     open,
 };
-use symphonia::core::formats::{
-    FormatOptions,
-    probe::Hint,
+use monochromatic_audio_decode::playback::{
+    Access,
+    Opened,
+    Track,
 };
-use symphonia::core::io::MediaSourceStream;
-use symphonia::core::meta::MetadataOptions;
 
 /// EBML Void element ID.
 const EBML_VOID_ID: u64 = 0xEC;
@@ -288,22 +286,16 @@ fn bytes_without(
     return bytes;
 }
 
-/// Probe bytes with Symphonia alone and the named extension.
-fn probe_symphonia_bytes(
-    bytes: Vec<u8>,
-    extension: &str,
-) -> Result<(), Error> {
-    let stream = MediaSourceStream::new(Box::new(std::io::Cursor::new(bytes)), Default::default());
-    let mut hint = Hint::new();
-    hint.with_extension(extension);
-    let format = symphonia::default::get_probe().probe(
-        &hint,
-        stream,
-        FormatOptions::default(),
-        MetadataOptions::default(),
-    )?;
-    drop(format);
-    return Ok(());
+/// A standalone consumer must recognize these inputs without a filename hint.
+fn probe_bytes(bytes: Vec<u8>) -> std::io::Result<()> {
+    let opened = Opened::open(std::io::Cursor::new(bytes), Access::Complete)?;
+    if matches!(opened, Opened::Ready(_)) {
+        return Ok(());
+    }
+    return Err(std::io::Error::new(
+        std::io::ErrorKind::Unsupported,
+        "no playable stream",
+    ));
 }
 
 /// The committed invented Matroska fixture.
@@ -349,13 +341,13 @@ fn rest(source: &mut dyn Source) -> Vec<f32> {
     }
 }
 
-/// Every voided element still opens and plays through Symphonia alone,
+/// Every voided element still opens and plays through The shared reader alone,
 /// and the invented fixture without the fault is the control.
 #[test]
 fn each_mended_matroska_element_opens_and_plays_without_ffmpeg() {
     let base_path = base_fixture();
     let base_bytes = std::fs::read(&base_path).expect("the invented fixture");
-    probe_symphonia_bytes(base_bytes.clone(), "mkv").expect("the control fixture is read");
+    probe_bytes(base_bytes.clone()).expect("the control fixture is read");
     let mut base_source = open(&base_path).expect("the control fixture opens");
     let base_spec = base_source.spec();
     let base_peak = decode_peak(base_source.as_mut());
@@ -364,9 +356,9 @@ fn each_mended_matroska_element_opens_and_plays_without_ffmpeg() {
     let base_current = crate::truepeak::resolve_current(&base_path).expect("control current peak");
     for (index, case) in CASES.iter().enumerate() {
         let broken = bytes_without(&base_bytes, case.element);
-        probe_symphonia_bytes(broken.clone(), "mkv").unwrap_or_else(|error| {
+        probe_bytes(broken.clone()).unwrap_or_else(|error| {
             panic!(
-                "Symphonia reads the file without its {}: {error}",
+                "The shared reader reads the file without its {}: {error}",
                 case.name
             )
         });
@@ -375,7 +367,7 @@ fn each_mended_matroska_element_opens_and_plays_without_ffmpeg() {
             .unwrap_or_else(|error| panic!("the file without its {} opens: {error}", case.name));
         assert!(
             !source.prefers_sequential_analysis(),
-            "the file without its {} uses Symphonia, not FFmpeg",
+            "the file without its {} uses The shared reader, not FFmpeg",
             case.name
         );
         let spec = source.spec();
@@ -438,21 +430,18 @@ fn each_mended_matroska_element_opens_and_plays_without_ffmpeg() {
 fn a_damaged_file_stays_refused() {
     let base = std::fs::read(base_fixture()).expect("the invented fixture");
     let missing_track_number = bytes_without(&base, TRACK_NUMBER);
-    let error = probe_symphonia_bytes(missing_track_number.clone(), "mkv")
-        .expect_err("Symphonia refuses a missing track number");
-    let Error::DecodeError(answer) = error else {
-        panic!("missing TrackNumber gave `{error:?}`");
-    };
-    assert_eq!(answer, "mkv: missing track number");
+    let error = probe_bytes(missing_track_number.clone())
+        .expect_err("The shared reader refuses a missing track number");
+    assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
+    assert_eq!(error.to_string(), "Audio TrackEntry has no track number");
     let path = written_file("missing-track-number.mka", &missing_track_number);
     let opened = open(&path);
     let open_error = opened.err().expect("a needed element must not open");
-    match open_error {
-        PlayerError::Decode(Error::DecodeError(reported)) => {
-            assert_eq!(reported, "mkv: missing track number");
-        }
-        other => panic!("a needed element gave {other:?}"),
-    }
+    let PlayerError::Io(reason) = open_error else {
+        panic!("unexpected track error: {open_error:?}")
+    };
+    assert_eq!(reason.kind(), std::io::ErrorKind::InvalidData);
+    assert_eq!(reason.to_string(), error.to_string());
     let truncated = &base[..base.len() / 2];
     let truncated_path = written_file("truncated.mka", truncated);
     assert!(
@@ -461,14 +450,13 @@ fn a_damaged_file_stays_refused() {
     );
 }
 
-/// A Matroska file with junk after its Segment header before Tracks is read by Symphonia.
+/// A Matroska file with junk after its Segment header before Tracks is read by The shared reader.
 #[test]
-fn matroska_with_junk_before_tracks_is_read_by_symphonia() {
+fn matroska_with_junk_before_tracks_is_read_by_the_shared_reader() {
     let base_path = base_fixture();
     let base = std::fs::read(&base_path).expect("the invented Matroska fixture");
     let broken = matroska_with_junk_before_tracks(&base);
-    probe_symphonia_bytes(broken.clone(), "mkv")
-        .expect("Symphonia resyncs past the junk to Tracks");
+    probe_bytes(broken.clone()).expect("The shared reader resyncs past the junk to Tracks");
     let path = written_file("junk-segment.mka", &broken);
     let mut base_source = open(&base_path).expect("the control fixture opens");
     let base_peak = decode_peak(base_source.as_mut());
@@ -529,7 +517,7 @@ const UNFINISHED_BACK_PLACE_SECS: f64 = 0.1;
 fn unfinished_matroska_plays_jumps_and_ends_without_an_error() {
     let path = crate::test_fixture::fixture("unfinished-matroska.mka");
     let bytes = std::fs::read(&path).expect("the unfinished recording fixture");
-    probe_symphonia_bytes(bytes, "mkv").expect("Symphonia opens the unfinished recording");
+    probe_bytes(bytes).expect("The shared reader opens the unfinished recording");
     let mut source = open(&path).expect("the unfinished recording opens");
     assert!(!source.prefers_sequential_analysis());
     let spec = source.spec();
@@ -566,12 +554,12 @@ fn unfinished_matroska_plays_jumps_and_ends_without_an_error() {
     }
 }
 
-/// A WAV with IMA ADPCM 3 bits plays through Symphonia.
+/// A WAV with IMA ADPCM 3 bits plays through The shared reader.
 #[test]
 fn wav_ima_adpcm_3_bits_plays_without_ffmpeg() {
     let path = crate::test_fixture::fixture("invented-ima-adpcm-3bits.wav");
     let bytes = std::fs::read(&path).expect("the IMA ADPCM fixture");
-    probe_symphonia_bytes(bytes.clone(), "wav").expect("Symphonia reads 3-bit IMA ADPCM");
+    probe_bytes(bytes.clone()).expect("The shared reader reads 3-bit IMA ADPCM");
     let mut source = open(&path).expect("IMA 3 bits opens");
     assert!(!source.prefers_sequential_analysis());
     let spec = source.spec();
@@ -611,43 +599,7 @@ fn flac_32_bit_fixture() -> PathBuf {
     return crate::test_fixture::fixture("loud-32-bit-mid-side.flac");
 }
 
-/// What:
-/// open a real FLAC with the same demuxer and constructor as playback.
-/// Why:
-/// retain the concrete source so a fallback is visible even if it produces identical PCM.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const format = probe(fixture(name));
-/// const track = format.firstTrackKnownCodec("audio");
-/// return new SymphoniaSource(format, track, track.id);
-/// ```
-fn flac_source(name: &str) -> super::SymphoniaSource {
-    // The reader sees a real file, including any picture metadata.
-    let file = std::fs::File::open(crate::test_fixture::fixture(name)).expect("FLAC recording");
-    let media = MediaSourceStream::new(Box::new(file), Default::default());
-    let mut hint = Hint::new();
-    hint.with_extension("flac");
-    // Use the same default format and metadata handling as the player.
-    let format = symphonia::default::get_probe()
-        .probe(
-            &hint,
-            media,
-            FormatOptions::default(),
-            MetadataOptions::default(),
-        )
-        .expect("FLAC reader");
-    // Own the track so the source can take ownership of the reader.
-    let track = format
-        .first_track_known_codec(symphonia::core::formats::TrackType::Audio)
-        .expect("audio track")
-        .clone();
-    let id = track.id;
-    return super::SymphoniaSource::new(format, track, id).expect("playable FLAC");
-}
-
-/// No supported FLAC fixture should need a second audio decoder,
-/// including after seeking.
+/// Opening a FLAC recording must choose the lossless reader and keep it through rewind.
 #[test]
 fn shared_flac_decodes_every_player_recording_without_fallback() {
     for name in [
@@ -657,57 +609,51 @@ fn shared_flac_decodes_every_player_recording_without_fallback() {
         "loud-32-bit-mid-side.flac",
         "invented-flac-768khz.flac",
     ] {
-        let mut source = flac_source(name);
-        // The first packet is decoded during open and cached for playback.
-        assert!(
-            source.flac.is_some() && source.decoder.is_none(),
-            "{name} opened"
-        );
-        // Drain every packet so the last partial block is checked too.
-        let samples = rest(&mut source);
-        assert!(
-            !samples.is_empty() && source.decoder.is_none(),
-            "{name} played"
-        );
-        // Reopen the beginning through the same reader's seek path.
-        source.seek(0.0).expect("seek back to the start");
-        assert_eq!(rest(&mut source), samples, "{name} replay");
-        assert!(
-            source.decoder.is_none(),
-            "{name} remained on the shared decoder"
-        );
+        let path = crate::test_fixture::fixture(name);
+        let opened = Opened::open(
+            std::fs::File::open(&path).expect("recording"),
+            Access::Complete,
+        )
+        .expect("probe");
+        let Opened::Ready(track) = opened else {
+            panic!("unclaimed FLAC {name}")
+        };
+        assert!(matches!(*track, Track::Flac(_)));
+        let mut source = open(&path).expect("playable FLAC");
+        let samples = rest(source.as_mut());
+        assert!(!samples.is_empty(), "{name}");
+        source.seek(0.0).expect("rewind");
+        assert_eq!(rest(source.as_mut()), samples, "{name} replay");
     }
 }
 
-/// Force just the shared layout check to fail.
-/// The original reader must still supply
-/// that very packet to the fallback,
-/// without repeating or losing any samples.
+/// A failed decode must not corrupt the compressed bytes or the next source's state.
+/// The old fallback used a forged channel count to test this boundary.
 #[test]
-fn unsupported_flac_packet_starts_the_fallback_on_the_same_bytes() {
-    let mut reference = flac_source("tone.flac");
-    let expected = rest(&mut reference);
-    let mut source = flac_source("tone.flac");
-    assert!(source.decoder.is_none());
-    // The stream is stereo. A mono layout cannot accept its subsequent packets.
-    let (stream, _) = source.flac.as_mut().expect("shared layout");
-    stream.channels = 1;
-    assert_eq!(rest(&mut source), expected);
-    assert!(source.decoder.is_some());
-    // Restore the stereo layout and reset an initialized fallback along with the packet reader.
-    source.flac.as_mut().expect("shared layout").0.channels = 2;
-    source.seek(0.0).expect("seek with a fallback decoder");
-    assert_eq!(rest(&mut source), expected);
+fn damaged_flac_input_cannot_replace_or_modify_a_valid_packet() {
+    let bytes = std::fs::read(crate::test_fixture::fixture("tone.flac")).expect("FLAC");
+    let mut damaged = bytes.clone();
+    // The first STREAMINFO word after the block and frame sizes packs rate and channels.
+    let channels = 4 + 4 + 12;
+    damaged[channels] ^= 0x02;
+    let saved = damaged.clone();
+    let attempt = Opened::open(std::io::Cursor::new(&damaged), Access::Complete);
+    assert!(
+        !matches!(attempt, Ok(Opened::Ready(_))),
+        "inconsistent channel count"
+    );
+    assert_eq!(damaged, saved);
+    let mut valid = open(&crate::test_fixture::fixture("tone.flac")).expect("valid recording");
+    let expected = rest(valid.as_mut());
+    valid.seek(0.0).expect("rewind");
+    assert_eq!(rest(valid.as_mut()), expected);
 }
 
-/// A 32-bit mid-side FLAC decodes near full scale through the shared Rust decoder,
-/// seeks,
-/// and measures the same peak both ways.
 #[test]
 fn flac_32_bit_plays_without_ffmpeg() {
     let path = flac_32_bit_fixture();
     let bytes = std::fs::read(&path).expect("the 32-bit FLAC fixture");
-    probe_symphonia_bytes(bytes, "flac").expect("Symphonia reads the 32-bit FLAC");
+    probe_bytes(bytes).expect("The shared reader reads the 32-bit FLAC");
     let mut source = open(&path).expect("the 32-bit FLAC fixture opens");
     assert!(!source.prefers_sequential_analysis());
     let spec = source.spec();
@@ -772,12 +718,12 @@ fn flac_32_bit_plays_without_ffmpeg() {
     );
 }
 
-/// Symphonia reads the 768 kHz container and the shared Rust decoder plays its packets.
+/// The shared reader reads the 768 kHz container and the shared Rust decoder plays its packets.
 #[test]
-fn flac_768khz_is_read_by_symphonia_and_plays_without_ffmpeg() {
+fn flac_768khz_is_read_by_the_shared_reader_and_plays_without_ffmpeg() {
     let path = crate::test_fixture::fixture("invented-flac-768khz.flac");
     let bytes = std::fs::read(&path).expect("the 768 kHz fixture");
-    probe_symphonia_bytes(bytes, "flac").expect("Symphonia reads 768 kHz FLAC");
+    probe_bytes(bytes).expect("The shared reader reads 768 kHz FLAC");
     let mut source = open(&path).expect("the 768 kHz FLAC opens");
     assert!(!source.prefers_sequential_analysis());
     let spec = source.spec();

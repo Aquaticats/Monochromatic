@@ -7,6 +7,8 @@
 //!  an empty `queries/sql/highlights.scm` there turned SQL into plain text (16 colored spans without it,
 //!  0 with it).
 
+use monochromatic_empty_home as _;
+
 /// Canonical text and the application-owned highlighting engine.
 use helix_core::Rope;
 use ide_app::syntax::SyntaxEngine;

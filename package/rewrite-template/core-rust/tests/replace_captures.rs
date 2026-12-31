@@ -1,4 +1,7 @@
 //! Exercise the compiled replacement through the same public interface both programs use.
+
+use monochromatic_empty_home as _;
+
 use monochromatic_rewrite_template::{
     Template,
     validate_capture_names,

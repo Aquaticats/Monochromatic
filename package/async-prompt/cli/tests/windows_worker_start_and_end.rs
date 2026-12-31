@@ -10,6 +10,8 @@
 //! and only real processes,
 //! pipes and a throwaway repository on Windows show them.
 
+use monochromatic_empty_home as _;
+
 mod windows_worker_start_and_end_fixtures;
 
 /// Import the sorted results map.

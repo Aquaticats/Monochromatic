@@ -2,6 +2,10 @@
 //! A path comes in and the same path with each part named as the folder lists it goes out.
 //! Symbolic links keep the names they were named with.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Resolve Linux Unicode aliases against the names returned by the parent directory.
 #[cfg(target_os = "linux")]
 mod linux;

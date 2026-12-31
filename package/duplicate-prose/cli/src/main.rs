@@ -11,6 +11,10 @@
 //! // main(): run command, write errors to stderr, set exit code
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Declare the command-line module beside the binary.
 /// What:
 ///     `mod command_line;` links `src/command_line.rs` into the binary crate.

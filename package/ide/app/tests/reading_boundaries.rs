@@ -10,6 +10,8 @@
 //! and end-of-text boundaries,
 //!  for every grapheme boundary of every fixture line.
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///  Helix's grapheme walk over the document rope.
 /// Why:

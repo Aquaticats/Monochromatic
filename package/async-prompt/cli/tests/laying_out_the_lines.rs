@@ -12,6 +12,8 @@
 //! // tests/laying-out-the-lines.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the ordered map of segment names to their texts and cut settings.
 /// What:
 /// `BTreeMap` is a sorted map from keys to values;

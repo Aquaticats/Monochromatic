@@ -25,6 +25,8 @@
 // ```
 #![cfg(target_os = "linux")]
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 use std::fs;

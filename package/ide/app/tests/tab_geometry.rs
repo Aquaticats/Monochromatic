@@ -4,6 +4,8 @@
 //!  astral,
 //!  and ligature prefixes at any scale.
 
+use monochromatic_empty_home as _;
+
 /// Canonical source,
 ///  the production shaper,
 ///  and the font-free stop arithmetic it must agree with.

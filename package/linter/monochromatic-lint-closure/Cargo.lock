@@ -519,11 +519,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "monochromatic-lint-closure"
 version = "0.0.0"
 dependencies = [
  "dylint_linting",
  "dylint_testing",
+ "monochromatic-empty-home",
 ]
 
 [[package]]

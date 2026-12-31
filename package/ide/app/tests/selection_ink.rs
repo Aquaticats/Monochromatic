@@ -1,5 +1,7 @@
 //! Selected-text ink follows the selection background's lightness in both color schemes.
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///  Import the production contrast helpers through the library's public interface.
 /// Why:

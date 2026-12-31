@@ -871,6 +871,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "monochromatic-jsonc-edit"
 version = "0.2.1"
 
@@ -881,6 +885,7 @@ dependencies = [
  "clap",
  "globset",
  "ignore",
+ "monochromatic-empty-home",
  "monochromatic-jsonc-edit",
  "monochromatic-tool-folders",
  "ra_ap_hir",

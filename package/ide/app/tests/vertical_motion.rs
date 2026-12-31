@@ -3,6 +3,8 @@
 //!  and page movement by shaped pixel position with a remembered column,
 //!  without a window.
 
+use monochromatic_empty_home as _;
+
 /// Canonical source,
 ///  the production shaper,
 ///  and the vertical movement under test.

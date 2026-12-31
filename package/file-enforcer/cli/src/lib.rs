@@ -12,6 +12,10 @@
 //! export async function runCommandLine(args: string[]): Promise<number>
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// The clap grammar.
 pub mod args;
 

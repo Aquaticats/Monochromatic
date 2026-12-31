@@ -1,6 +1,8 @@
 //! Font feature controls and ligature reading behavior use the production shaping path,
 //!  and the paint items the GPU draws the code view from.
 
+use monochromatic_empty_home as _;
+
 /// Canonical source and production geometry/rendering interfaces.
 use ide_app::{
     code_colors::CodeColors,

@@ -223,11 +223,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "monochromatic-folder-variables"
 version = "0.1.0-alpha.3"
 dependencies = [
  "clap",
  "libc",
+ "monochromatic-empty-home",
  "monochromatic-jsonc-edit",
  "monochromatic-pattern-for-the-whole-text",
  "monochromatic-putting-a-hook-into-every-shell",

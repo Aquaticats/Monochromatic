@@ -1,5 +1,7 @@
 //! Source-opening requests resolve in private project fixtures and retain only the latest user intent.
 
+use monochromatic_empty_home as _;
+
 /// Disposable fixture directories,
 ///  in memory when the system has one.
 mod memory_fixture;

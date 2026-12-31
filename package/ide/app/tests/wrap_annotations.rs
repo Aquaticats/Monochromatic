@@ -17,6 +17,8 @@
 //! import * as fixtures from './wrap_annotations/fixtures';
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "wrap_annotations/fixtures.rs"]
 mod fixtures;
 

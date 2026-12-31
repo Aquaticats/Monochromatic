@@ -23,6 +23,8 @@
 //! ```
 #![cfg(target_os = "linux")]
 
+use monochromatic_empty_home as _;
+
 /// What:
 /// `mod common;` pulls in the helpers that the tests of this program share,
 /// from the folder `common` beside this file.
