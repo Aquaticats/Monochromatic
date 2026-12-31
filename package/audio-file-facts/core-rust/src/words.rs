@@ -91,7 +91,7 @@ pub(crate) fn average_bit_rate(
     if !rate.is_finite() || rate < 0.0 {
         return None;
     }
-    return Some(format!("{} kbps", group_thousands(rate as u64)));
+    return Some(number_with_unit(rate as u64, " kbps"));
 }
 
 /// Writes a bit rate in kbps from bits per second.
@@ -100,13 +100,16 @@ pub(crate) fn bit_rate_bits_text(bits_per_second: u64) -> Option<String> {
     if !rate.is_finite() || rate < 0.0 {
         return None;
     }
-    return Some(format!("{} kbps", group_thousands(rate as u64)));
+    return Some(number_with_unit(rate as u64, " kbps"));
 }
 
 /// Writes a whole number with commas every three digits.
-pub(crate) fn group_thousands(value: u64) -> String {
+fn number_with_unit(
+    value: u64,
+    unit: &str,
+) -> String {
     let digits = value.to_string();
-    let mut out = String::with_capacity(digits.len() + digits.len() / 3);
+    let mut out = String::with_capacity(digits.len() + digits.len() / 3 + unit.len());
     let first = digits.len() % 3;
     if first > 0 {
         out.push_str(&digits[..first]);
@@ -119,23 +122,25 @@ pub(crate) fn group_thousands(value: u64) -> String {
         out.push_str(&digits[index..index + 3]);
         index += 3;
     }
+    out.push_str(unit);
     return out;
 }
 
 /// Writes a sample rate with commas and Hz.
 pub(crate) fn frequency_text(rate: u32) -> String {
-    return format!("{} Hz", group_thousands(u64::from(rate)));
+    return number_with_unit(u64::from(rate), " Hz");
 }
 
 /// Writes a bit depth phrase for codecs that have one.
 pub(crate) fn bit_depth_text(
+    name: &str,
     bits: u32,
     is_float: bool,
 ) -> String {
     if is_float {
-        return format!("{bits}-bit float");
+        return format!("{name}, {bits}-bit float");
     }
-    return format!("{bits}-bit");
+    return format!("{name}, {bits}-bit");
 }
 
 /// Writes the channel count with a word for one and for two.
@@ -149,11 +154,17 @@ pub(crate) fn channels_text(channels: usize) -> String {
 
 /// Collapses line breaks into spaces for a row that does not stand below its label.
 pub(crate) fn single_line(text: &str) -> String {
-    return clean_text(text).replace('\n', " ");
+    if text.chars().any(char::is_control) {
+        return clean_text(text).replace('\n', " ");
+    }
+    return text.to_owned();
 }
 
 /// Keeps line breaks and drops every other control character from text shown in a dialog.
 pub(crate) fn clean_text(text: &str) -> String {
+    if !text.chars().any(char::is_control) {
+        return text.to_owned();
+    }
     let mut cleaned = String::with_capacity(text.len());
     let mut chars = text.chars().peekable();
     while let Some(ch) = chars.next() {

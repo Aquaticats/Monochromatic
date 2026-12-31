@@ -54,7 +54,9 @@ pub(crate) fn add_text_from(
     value: &str,
     from_id3v1: bool,
 ) {
-    if records.len() >= MAX_TAG_RECORDS
+    if key.is_empty()
+        || value.is_empty()
+        || records.len() >= MAX_TAG_RECORDS
         || key.len() > MAX_TAG_TEXT_BYTES
         || value.len() > MAX_TAG_TEXT_BYTES
     {

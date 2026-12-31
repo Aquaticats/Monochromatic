@@ -18,9 +18,9 @@ use crate::public_types::PreparedFacts;
 use crate::tag_gathering::{
     FILE_ORDER,
     PEOPLE_ORDER,
+    RECORDING_ORDER,
     gather_tags,
-    recording_group,
-    release_rows,
+    take_release_rows,
 };
 /// Import the number and text formatters.
 use crate::words::{
@@ -68,19 +68,20 @@ pub(crate) fn finalize_facts(facts: &mut AudioFileFacts) {
     facts
         .chapters
         .sort_by(|a, b| return a.start_secs.total_cmp(&b.start_secs));
-    let gathered = gather_tags(&facts.tag_records);
+    let mut gathered = gather_tags(&facts.tag_records);
+    let release = take_release_rows(&mut gathered);
     let mut file_rows = picture_rows(&facts.pictures);
-    file_rows.extend(gathered.file_tags.rows_in_order(FILE_ORDER));
+    file_rows.extend(gathered.file_tags.into_rows(FILE_ORDER));
     facts.prepared = PreparedFacts {
-        recording: recording_group(&gathered).rows,
+        recording: gathered.recording.into_rows(RECORDING_ORDER),
         file_rows,
-        people: gathered.people.rows_in_order(PEOPLE_ORDER),
-        release: release_rows(&gathered),
-        levels: gathered.levels.rows_in_order(&[]),
-        comments: gathered.comments.rows_in_order(&[]),
+        people: gathered.people.into_rows(PEOPLE_ORDER),
+        release,
+        levels: gathered.levels.into_rows(&[]),
+        comments: gathered.comments.into_rows(&[]),
         chapters: chapter_rows(&facts.chapters),
-        links: gathered.links.rows_in_order(&[]),
-        other: gathered.other.rows_in_order(&[]),
+        links: gathered.links.into_rows(&[]),
+        other: gathered.other.into_rows(&[]),
     };
     facts.tag_records.clear();
 }
@@ -102,13 +103,9 @@ pub fn ordered_groups(
                 Some(present),
                 app,
                 duration_secs,
-                &sound_bit_rate,
+                sound_bit_rate,
             ));
-            groups.push(file_group(
-                app,
-                &prepared.file_rows,
-                file_bit_rate.as_deref(),
-            ));
+            groups.push(file_group(app, &prepared.file_rows, file_bit_rate));
             push_if_rows(&mut groups, PEOPLE_HEADING, prepared.people.clone());
             push_if_rows(&mut groups, RELEASE_HEADING, prepared.release.clone());
             push_if_rows(&mut groups, LEVELS_HEADING, prepared.levels.clone());
@@ -120,8 +117,8 @@ pub fn ordered_groups(
         None => {
             let duration_secs = duration_of(None, app);
             let (sound_bit_rate, file_bit_rate) = bit_rates(None, app, duration_secs);
-            groups.push(sound_group(None, app, duration_secs, &sound_bit_rate));
-            groups.push(file_group(app, &[], file_bit_rate.as_deref()));
+            groups.push(sound_group(None, app, duration_secs, sound_bit_rate));
+            groups.push(file_group(app, &[], file_bit_rate));
         }
     }
     return groups;
@@ -225,51 +222,41 @@ fn sound_group(
     facts: Option<&AudioFileFacts>,
     app: &KnownByTheApp,
     duration_secs: Option<f64>,
-    bit_rate_text: &str,
+    bit_rate_text: String,
 ) -> FactGroup {
-    let mut rows: Vec<FactRow> = Vec::new();
     let format_value = match facts {
         Some(present) if !present.format_name.is_empty() => match present.bits_per_sample {
-            Some(bits) => format!(
-                "{}, {}",
-                present.format_name,
-                bit_depth_text(bits, present.float_bits)
-            ),
+            Some(bits) => bit_depth_text(&present.format_name, bits, present.float_bits),
             None => present.format_name.clone(),
         },
-        _ => "Unknown".to_string(),
+        _ => "Unknown".to_owned(),
     };
-    rows.push(simple_row("Format", &format_value));
-    rows.push(simple_row("Bit rate", bit_rate_text));
-    let sample_rate = match facts {
-        Some(present) => present.sample_rate,
-        None => None,
-    };
-    let rate_value = match sample_rate {
-        Some(rate) => frequency_text(rate),
-        None => "Unknown".to_string(),
-    };
-    rows.push(simple_row("Sample rate", &rate_value));
-    let channel_count = match facts {
-        Some(present) => present.channels,
-        None => None,
-    };
-    let channels_value = match channel_count {
-        Some(count) => channels_text(count),
-        None => "Unknown".to_string(),
-    };
-    rows.push(simple_row("Channels", &channels_value));
-    let duration_value = match duration_secs {
-        Some(seconds) => format_time(seconds),
-        None => "Unknown".to_string(),
-    };
-    rows.push(simple_row("Duration", &duration_value));
-    rows.push(simple_row("True peak", &app.true_peak));
-    rows.push(simple_row("Playback level", &app.playback_level));
+    let rate = facts
+        .and_then(|details| return details.sample_rate)
+        .map(frequency_text);
+    let channels = facts
+        .and_then(|details| return details.channels)
+        .map(channels_text);
+    let duration = duration_secs.map(format_time);
+    let rows = vec![
+        formatted_row("Format", format_value),
+        formatted_row("Bit rate", bit_rate_text),
+        formatted_row("Sample rate", rate.unwrap_or_else(unknown)),
+        formatted_row("Channels", channels.unwrap_or_else(unknown)),
+        formatted_row("Duration", duration.unwrap_or_else(unknown)),
+        simple_row("True peak", &app.true_peak),
+        simple_row("Playback level", &app.playback_level),
+    ];
     return FactGroup {
-        heading: SOUND_HEADING.to_string(),
+        heading: SOUND_HEADING.to_owned(),
         rows,
     };
+}
+
+/// Same word for a missing rate,
+/// duration or channel count.
+fn unknown() -> String {
+    return "Unknown".to_owned();
 }
 
 /// Builds the File group;
@@ -277,16 +264,16 @@ fn sound_group(
 fn file_group(
     app: &KnownByTheApp,
     file_rows: &[FactRow],
-    bit_rate_with_the_picture: Option<&str>,
+    bit_rate_with_the_picture: Option<String>,
 ) -> FactGroup {
     let mut rows: Vec<FactRow> = Vec::new();
     let size_value = match app.size_bytes {
         Some(bytes) => human_size(bytes),
         None => "Unknown".to_string(),
     };
-    rows.push(simple_row("File size", &size_value));
+    rows.push(formatted_row("File size", size_value));
     if let Some(rate) = bit_rate_with_the_picture {
-        rows.push(simple_row("Bit rate with the picture", rate));
+        rows.push(formatted_row("Bit rate with the picture", rate));
     }
     rows.push(simple_row(
         "Modified",
@@ -341,9 +328,19 @@ fn simple_row(
     label: &str,
     value: &str,
 ) -> FactRow {
+    return formatted_row(label, single_line(value));
+}
+
+/// Numeric fields are already formatted for one line.
+/// Move the owned
+/// value into its row instead of allocating and cleaning another copy.
+fn formatted_row(
+    label: &str,
+    value: String,
+) -> FactRow {
     return FactRow {
-        label: label.to_string(),
-        value: single_line(value),
+        label: label.to_owned(),
+        value,
         stands_below_its_label: false,
     };
 }

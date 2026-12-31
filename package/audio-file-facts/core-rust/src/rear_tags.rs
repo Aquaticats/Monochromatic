@@ -43,12 +43,23 @@ fn legacy(
         ("YEAR", &tags[93..97]),
         ("COMMENT", &tags[97..comment_end]),
     ] {
-        let text = bytes
+        let end = bytes
             .iter()
-            .take_while(|item| return **item != 0)
-            .map(|byte| return char::from(*byte))
-            .collect::<String>();
-        add_text_from(&mut facts.tag_records, key, &text, true);
+            .position(|byte| return *byte == 0)
+            .unwrap_or(bytes.len());
+        let field = &bytes[..end];
+        if field.is_empty() {
+            continue;
+        }
+        // ID3v1 uses Latin-1. Borrow the common ASCII case but still
+        // interpret bytes above 127 individually even for valid UTF-8.
+        if field.is_ascii() {
+            let ascii = std::str::from_utf8(field).expect("ASCII field");
+            add_text_from(&mut facts.tag_records, key, ascii, true);
+        } else {
+            let text = field.iter().copied().map(char::from).collect::<String>();
+            add_text_from(&mut facts.tag_records, key, &text, true);
+        }
     }
     if indexed {
         add_text_from(

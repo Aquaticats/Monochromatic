@@ -4,8 +4,6 @@
 
 /// Import the paired number collector.
 use crate::pair_rows::Pairs;
-/// Import the public row types.
-use crate::public_types::FactGroup;
 /// Import the public row type.
 use crate::public_types::FactRow;
 /// Import the row bag that merges duplicate values.
@@ -270,15 +268,6 @@ fn push_unique(
     }
 }
 
-/// Builds the recording's own rows with no heading.
-pub(crate) fn recording_group(gathered: &Gathered) -> FactGroup {
-    return FactGroup {
-        heading: String::new(),
-        rows: gathered.recording.rows_in_order(RECORDING_ORDER),
-    };
-}
-
-/// Orders Release rows by their place in the release order.
 fn compare_release_rows(
     left: &FactRow,
     right: &FactRow,
@@ -301,8 +290,8 @@ fn release_rank(label: &str) -> usize {
 
 /// Builds the Release rows,
 /// including the movement pair and any movement names.
-pub(crate) fn release_rows(gathered: &Gathered) -> Vec<FactRow> {
-    let mut rows: Vec<FactRow> = gathered.release.rows_in_order(RELEASE_ORDER);
+pub(crate) fn take_release_rows(gathered: &mut Gathered) -> Vec<FactRow> {
+    let mut rows: Vec<FactRow> = std::mem::take(&mut gathered.release).into_rows(RELEASE_ORDER);
     let mut names: Vec<String> = Vec::new();
     for name in gathered.movement_names.iter() {
         names.push(clean_text(name));

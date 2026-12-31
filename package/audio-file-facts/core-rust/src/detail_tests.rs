@@ -335,3 +335,60 @@ fn lead_out_at_a_fractional_end_is_left_out() {
         [0.0, 60.0, 150.0]
     );
 }
+
+/// Rows that receive preformatted numbers take ownership without an
+/// intermediate copy.
+/// Text from the caller still needs control removal.
+#[test]
+fn dialog_numbers_group_at_thousands_and_app_text_keeps_one_line() {
+    for (rate, expected) in [
+        (999, "999 Hz"),
+        (1_000, "1,000 Hz"),
+        (1_000_000, "1,000,000 Hz"),
+        (u32::MAX, "4,294,967,295 Hz"),
+    ] {
+        assert_eq!(crate::words::frequency_text(rate), expected);
+    }
+    let mut known = app();
+    known.true_peak = "raw\r\nvalue\u{85}".to_owned();
+    known.playback_level = "réglage".to_owned();
+    let groups = ordered_groups(None, &known);
+    assert_eq!(
+        find_row(&groups, "Sound", "True peak").map(row_text),
+        Some("raw value")
+    );
+    assert_eq!(
+        find_row(&groups, "Sound", "Playback level").map(row_text),
+        Some("réglage")
+    );
+}
+
+/// The order of unfamiliar labels must survive sorting the known fields.
+#[test]
+fn row_sort_keeps_the_file_order_for_unranked_labels_and_combines_duplicates() {
+    let mut bag = crate::row_bag::RowBag::default();
+    for (key, value) in [
+        ("Second", "two"),
+        ("Last", "a"),
+        ("Third", "line\nthree"),
+        ("First", "one"),
+        ("Last", "a"),
+        ("Last", "b"),
+    ] {
+        bag.add_value(key, value, false);
+    }
+    let rows = bag.into_rows(&["First", "Last"]);
+    let actual = rows
+        .iter()
+        .map(|row| return (row.label.as_str(), row.value.as_str()))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        actual,
+        [
+            ("First", "one"),
+            ("Last", "a; b"),
+            ("Second", "two"),
+            ("Third", "line three")
+        ]
+    );
+}
