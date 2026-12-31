@@ -24,16 +24,15 @@
  */
 
 import {
-  assert,
-  property,
-  tuple,
-} from 'fast-check';
-
-import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  assert,
+  property,
+  tuple,
+} from 'fast-check';
 
 import { treeArbitraries, } from './arbitraries.ts';
 import {

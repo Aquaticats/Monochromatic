@@ -6,6 +6,11 @@
  */
 
 import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
   type ClientRow,
   createMemoryClientsIndex,
   findClient,
@@ -17,11 +22,6 @@ import {
   sqlStringLiteral,
   WRITE_SCOPE,
 } from '@monochromatic-dev/config-lfs-r2-worker';
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 
 /**
  Id of the row under test.

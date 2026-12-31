@@ -1,5 +1,5 @@
-import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { createLogger, } from '../dist/final/neutral/index.mjs';
 
 //region Public logger completion ownership survives sharing, deadlines, and rejection

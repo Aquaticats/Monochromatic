@@ -25,13 +25,13 @@ import { join, } from 'node:path';
 import { pathToFileURL, } from 'node:url';
 
 import {
-  scratchRoot,
-} from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  scratchRoot,
+} from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   InstalledPiUnreadableError,

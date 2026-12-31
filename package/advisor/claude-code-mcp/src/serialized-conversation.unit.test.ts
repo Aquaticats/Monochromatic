@@ -9,6 +9,12 @@
  @module
  */
 
+import {
+  describe,
+  expect,
+  expectTypeOf,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
 import { fitWholeMessages, } from '@monochromatic-dev/advisor-evidence-size/ts';
 import type {
   ConversationMessage,
@@ -16,12 +22,6 @@ import type {
   ConversationSkip,
   ToolResult,
 } from '@monochromatic-dev/claude-code-plugin-session-transcript/ts';
-import {
-  describe,
-  expect,
-  expectTypeOf,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 
 import {
   AdvisorSerializedConversationError,

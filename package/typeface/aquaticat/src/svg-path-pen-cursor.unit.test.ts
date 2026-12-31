@@ -16,13 +16,12 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import opentype from 'opentype.js';
-
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import opentype from 'opentype.js';
 
 import { fontY, } from './build-font-metrics.ts';
 import { addFilledPath, } from './build-font-paths.ts';

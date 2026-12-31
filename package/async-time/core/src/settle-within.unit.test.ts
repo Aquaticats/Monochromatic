@@ -15,13 +15,12 @@
  @module
  */
 
-import spawn from 'nano-spawn';
-
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import spawn from 'nano-spawn';
 
 import {
   settleWithin,

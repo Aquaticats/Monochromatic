@@ -15,16 +15,16 @@
  */
 
 import {
-  commandTheManifestRuns,
-  makeHookFixture,
-  pluginHookEnvironment,
-} from '@monochromatic-dev/claude-code-plugin-source/running-committed-hooks-in-tests';
-import {
   describe,
   expect,
   it,
   type WorkAllowed,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  commandTheManifestRuns,
+  makeHookFixture,
+  pluginHookEnvironment,
+} from '@monochromatic-dev/claude-code-plugin-source/running-committed-hooks-in-tests';
 import { countDiskWork, } from '@monochromatic-dev/test-harness-core/ts/count-disk-work-of-a-run.ts';
 import {
   allowedToStartAScript,

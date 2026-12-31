@@ -25,14 +25,14 @@ import {
 import { dirname, join, } from 'node:path';
 import { setTimeout as realWait, } from 'node:timers/promises';
 
-import { wait, } from '@monochromatic-dev/async-time-core/ts';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   describe,
   expect,
   it,
   type TestContext,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { ADVISOR_SYSTEM_PROMPT, } from '@monochromatic-dev/advisor-reviewer-prompt/ts';
 
 import {

@@ -1,10 +1,10 @@
-import { wait, } from '@monochromatic-dev/async-time-core/ts';
-import type { PostNotificationOptions, } from '@monochromatic-dev/desktop-notification-core/ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
+import type { PostNotificationOptions, } from '@monochromatic-dev/desktop-notification-core/ts';
 import {
   DesktopNotificationError,
   desktopNotifier,

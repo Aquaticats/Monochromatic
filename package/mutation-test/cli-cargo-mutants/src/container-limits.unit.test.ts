@@ -1,17 +1,17 @@
 import { mkdtempDisposable, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import type { DiskWeightOptions, } from '@monochromatic-dev/container-limit-core/ts';
 import {
   writeControlGroupsWithDiskWeight,
   writeControlGroupsWithoutDiskWeight,
 } from '@monochromatic-dev/container-limit-core/ts/fixture.control-groups.ts';
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {

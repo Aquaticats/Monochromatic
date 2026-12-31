@@ -4,6 +4,7 @@
  @module
  */
 
+import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import {
   isContextOverflow,
   normalizeContext,
@@ -12,7 +13,6 @@ import {
   type TranscriptContext,
 } from '@earendil-works/pi-ai';
 import { clampMaxTokensToContext, } from '@earendil-works/pi-ai/api/simple-options';
-import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import extension, { estimateRequestTokens, } from '../dist/final/node/index.mjs';
 import { labelOf, WRITER_TARGETS, } from './member-order-fixture.ts';
 import {

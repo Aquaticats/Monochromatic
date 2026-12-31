@@ -1,7 +1,6 @@
 /**
- Gives a unit test file of a package that sets `"emptyHomeForTests": true` in
- its `package.json` an empty home, its own XDG folders and temporary folder,
- and no session bus, before the rest of the file loads.
+ Gives every unit test file an empty home, its own XDG folders and temporary
+ folder, and no session bus, before the rest of the file loads.
 
  @module
  */
@@ -96,66 +95,8 @@ export function realRuntimeDirectory(): string {
 }
 
 /**
- Whether the nearest manifest above a test file opts its package in.
-
- @param script - test file the process was started on
-
- @returns true when the nearest `package.json` sets the field to true
- */
-function packageOptedIn(script: string,): boolean {
-  /**
-   Node file system module.
-   */
-  const fs = process.getBuiltinModule('node:fs',);
-  /**
-   Node path module.
-   */
-  const path = process.getBuiltinModule('node:path',);
-  for (
-    let folder = path.dirname(path.resolve(script,),);
-    ;
-    folder = path.dirname(folder,)
-  ) {
-    /**
-     Manifest of this folder.
-     */
-    const manifest = path.join(
-      folder,
-      'package.json',
-    );
-    /* oxlint-disable no-restricted-syntax/no-sync -- Structurally synchronous boundary: the package manifest is read before the test file's later imports evaluate; see DECISION.sync-scratch-root-and-native-then.md. */
-    /**
-     Whether this folder holds a manifest.
-     */
-    const exists = fs.existsSync(manifest,);
-    /* oxlint-enable no-restricted-syntax/no-sync */
-    if (exists) {
-      /* oxlint-disable no-restricted-syntax/no-sync -- Structurally synchronous boundary: the package manifest is read before the test file's later imports evaluate; see DECISION.sync-scratch-root-and-native-then.md. */
-      /**
-       Raw manifest bytes.
-       */
-      const bytes = fs.readFileSync(manifest,);
-      /* oxlint-enable no-restricted-syntax/no-sync */
-      /**
-       Parsed manifest value.
-       */
-      const parsed: unknown = JSON.parse(bytes.toString(),);
-      return ((typeof parsed) === 'object')
-        && (parsed !== null)
-        && ('emptyHomeForTests' in parsed)
-        && (parsed.emptyHomeForTests === true);
-    }
-    /**
-     Folder above this one.
-     */
-    const parent = path.dirname(folder,);
-    if (parent === folder)
-      return false;
-  }
-}
-
-/**
- Isolates this test file's environment when its package opted in.
+ Isolates the environment of the unit test file this process was started on. Any other program that loads the harness
+ keeps the environment it was given.
 
  @example
  ```ts
@@ -178,8 +119,6 @@ export function isolateTestFileEnvironment(): void {
    */
   const [, script,] = process.argv;
   if ((script === undefined) || (!script.endsWith('.unit.test.ts',)))
-    return;
-  if (!packageOptedIn(script,))
     return;
   /**
    Node file system module.

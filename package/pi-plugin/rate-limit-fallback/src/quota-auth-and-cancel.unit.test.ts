@@ -3,9 +3,9 @@
  @module
  */
 
+import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import { isRetryableAssistantError, } from '@earendil-works/pi-ai';
 import { setImmediate, } from 'node:timers/promises';
-import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import { SYNTHETIC_DEEPSEEK_MODEL, } from '@monochromatic-dev/pi-shared-model-pool/ts';
 import extension from '../dist/final/node/index.mjs';
 import { labelOf, } from './member-order-fixture.ts';

@@ -21,14 +21,14 @@ import { createInterface, } from 'node:readline';
 import { fileURLToPath, } from 'node:url';
 
 import {
-  META_SERVER_INFO,
-  protocolVersionRequest,
-} from '@monochromatic-dev/mcp-stdio/ts';
-import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  META_SERVER_INFO,
+  protocolVersionRequest,
+} from '@monochromatic-dev/mcp-stdio/ts';
 import {
   environmentACheckChildIsGiven,
 } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';

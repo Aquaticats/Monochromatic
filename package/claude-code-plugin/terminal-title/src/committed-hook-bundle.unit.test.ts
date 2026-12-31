@@ -5,17 +5,17 @@
  */
 
 import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
   commonEventFields,
   type HookFixture,
   makeHookFixture,
   runAsTheManifestDoes,
   expectAnswerWithinTimesOfDoingNothing,
 } from '@monochromatic-dev/claude-code-plugin-source/running-committed-hooks-in-tests';
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 import { resolve, } from 'node:path';
 
 /**

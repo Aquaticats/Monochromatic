@@ -19,13 +19,13 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import spawn from 'nano-spawn';
-
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import spawn from 'nano-spawn';
+
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   fixtureGitEnvironment,

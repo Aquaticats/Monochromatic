@@ -5,14 +5,13 @@
  */
 
 import { mkdir, mkdtemp, readFile, rm, writeFile, } from 'node:fs/promises';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { dirname, join, } from 'node:path';
-
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { dirname, join, } from 'node:path';
 
 import {
   BashPokeConfigError,

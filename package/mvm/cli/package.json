@@ -2,7 +2,6 @@
   "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/mvm-cli",
   "description": "Ephemeral VM manager with pluggable backends.",
-  "emptyHomeForTests": true,
   "type": "module",
   "private": true,
   "main": "src/index.ts",

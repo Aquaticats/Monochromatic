@@ -1,13 +1,11 @@
 #!/usr/bin/env node
 
 /**
- Checks that every unit test file of a package whose manifest sets
- `"emptyHomeForTests": true` loads `@monochromatic-dev/test-harness-core` before
- any other runtime import, so the empty home stands before code of the package
- loads.
+ Checks that every unit test file of a package loads `@monochromatic-dev/test-harness-core` before any other runtime
+ import, so the empty home stands before code of the package loads.
 
- Reads every package manifest below `package/` and the unit test files of the
- packages that opt in, without walking `node_modules` or `dist`.
+ Reads the unit test files of every folder below `package/` that holds a manifest, without walking `node_modules` or
+ `dist`.
 
  @example
  ```bash
@@ -28,12 +26,38 @@ import {
 } from 'node:path';
 
 /**
- Module specifiers of the harness entry that a test file may import first.
+ The one helper module a test file may import in place of the harness: the speed tests of the Pi plugins consist of a
+ call to it. This check reads it too, so it goes on loading the harness first.
+ */
+const SPEED_TEST_HELPER = 'time-a-built-extension.ts';
+
+/**
+ Module specifiers a test file may import first: the harness entry, the same entry by its path in this repository, and
+ the helper that loads it first.
  */
 const HARNESS_SPECIFIERS: ReadonlySet<string> = new Set([
   '@monochromatic-dev/test-harness-core',
   '@monochromatic-dev/test-harness-core/ts',
+  '../../../../test-harness/core/src/index.ts',
+  `@monochromatic-dev/pi-shared-extension-verification/ts/${SPEED_TEST_HELPER}`,
 ],);
+
+/**
+ Test files that use Node's own test runner and not the harness, because their job at GitHub installs no packages.
+ They read files of this repository and write none.
+ */
+const FILES_WITHOUT_THE_HARNESS: ReadonlySet<string> = new Set([
+  'package/music-player/android-app/bin/instrumented-runner.unit.test.ts',
+  'package/music-player/android-app/bin/uniffi-lock-agreement.unit.test.ts',
+],);
+
+/**
+ Endings of the file names this check reads.
+ */
+const FILE_ENDINGS: readonly string[] = [
+  '.unit.test.ts',
+  `/${SPEED_TEST_HELPER}`,
+];
 
 /**
  Folders a walk over a package leaves out.
@@ -179,22 +203,13 @@ function firstRuntimeImportOf(source: string,): string {
 }
 
 /**
- Every file in a folder tree whose name ends with one suffix, without walking
- into `node_modules` or `dist`.
+ Every file in a folder tree this check reads, without walking into `node_modules` or `dist`.
 
  @param folder - folder to walk
 
- @param suffix - ending a wanted file name has
-
  @returns absolute paths of the matching files
  */
-async function filesEndingWith({
-  folder,
-  suffix,
-}: {
-  readonly folder: string;
-  readonly suffix: string;
-},): Promise<readonly string[]> {
+async function filesToReadIn(folder: string,): Promise<readonly string[]> {
   /**
    Matching files found so far.
    */
@@ -229,10 +244,11 @@ async function filesEndingWith({
       if (entry.isDirectory()) pending.push(path,);
       else if (entry.isFile()) {
         /**
-         Whether this file's name has the wanted ending.
+         Whether this file's name has a wanted ending.
          */
-        const wanted = entry.name
-          .endsWith(suffix,);
+        const wanted = FILE_ENDINGS.some(function endsThePath(ending: string,): boolean {
+          return path.endsWith(ending,);
+        },);
         if (wanted) files.push(path,);
       }
     }
@@ -242,15 +258,15 @@ async function filesEndingWith({
 }
 
 /**
- Folders whose manifest opts the package in to an empty home for its test files.
+ Folders below `package/` that hold a manifest.
 
  @param repositoryRoot - folder holding the `package` folder
 
  @returns absolute paths of those package folders
  */
-async function packageFoldersWithEmptyHome(repositoryRoot: string,): Promise<readonly string[]> {
+async function foldersWithAManifest(repositoryRoot: string,): Promise<readonly string[]> {
   /**
-   Folders whose manifest sets the empty-home field.
+   Folders that hold a manifest.
    */
   const folders: string[] = [];
   /**
@@ -283,24 +299,7 @@ async function packageFoldersWithEmptyHome(repositoryRoot: string,): Promise<rea
     for (const entry of entries) {
       if (entry.isFile() && (entry.name === 'package.json')) hasManifest = true;
     }
-    if (hasManifest) {
-      /**
-       Parsed manifest of this folder.
-       */
-      const parsed: unknown = JSON.parse(
-        await readFile(
-          join(
-            current,
-            'package.json',
-          ),
-          'utf8',
-        ),
-      );
-      if (((typeof parsed) === 'object')
-        && (parsed !== null)
-        && ('emptyHomeForTests' in parsed)
-        && (parsed.emptyHomeForTests === true)) folders.push(current,);
-    }
+    if (hasManifest) folders.push(current,);
     for (const entry of entries) {
       if ((!entry.isDirectory()) || SKIPPED_FOLDERS.has(entry.name,)) continue;
       pending.push(
@@ -332,6 +331,16 @@ async function offenderOfFile({
   packagePath,
 }: TestFileCandidate,): Promise<string> {
   /**
+   File path relative to the package folder.
+   */
+  const filePath = relative(
+    packageFolder,
+    file,
+  )
+    .split(sep,)
+    .join('/',);
+  if (FILES_WITHOUT_THE_HARNESS.has(`${packagePath}/${filePath}`,)) return '';
+  /**
    First runtime import of the file.
    */
   const firstImport = firstRuntimeImportOf(
@@ -341,21 +350,11 @@ async function offenderOfFile({
     ),
   );
   if (HARNESS_SPECIFIERS.has(firstImport,)) return '';
-  /**
-   File path relative to the package folder.
-   */
-  const filePath = relative(
-    packageFolder,
-    file,
-  )
-    .split(sep,)
-    .join('/',);
   return `${packagePath}: ${filePath} reads ${firstImport === '' ? 'no runtime import' : firstImport} first; ${WHAT_TO_DO}`;
 }
 
 /**
- Names unit test files of every package that opts an empty home in for its
- tests whose first runtime import is not the test harness.
+ Names the unit test files of every package whose first runtime import is not the test harness.
 
  @param repositoryRoot - folder holding the `package` folder
 
@@ -369,9 +368,9 @@ async function offenderOfFile({
  */
 export async function unitTestFilesViolatingTheHarnessFirstRuleIn(repositoryRoot: string,): Promise<readonly string[]> {
   /**
-   Packages whose manifest sets the empty-home field.
+   Packages of the repository.
    */
-  const folders = await packageFoldersWithEmptyHome(repositoryRoot,);
+  const folders = await foldersWithAManifest(repositoryRoot,);
   /**
    Test files of those packages, each with its package folder.
    */
@@ -380,10 +379,7 @@ export async function unitTestFilesViolatingTheHarnessFirstRuleIn(repositoryRoot
       /**
        Unit test files below this package folder.
        */
-      const found = await filesEndingWith({
-        folder,
-        suffix: '.unit.test.ts',
-      },);
+      const found = await filesToReadIn(folder,);
       return found
         .map(function candidateOf(file: string,): TestFileCandidate {
           return {

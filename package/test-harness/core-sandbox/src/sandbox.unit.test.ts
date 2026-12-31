@@ -1,6 +1,6 @@
+import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 /** Built sandbox factories preserve standalone disposal and injected attempt ownership. @module */
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import {
   createOwnedSandbox,
   createSinon,

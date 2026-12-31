@@ -5,6 +5,7 @@
  @module
  */
 
+import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import {
   isContextOverflow,
   normalizeContext,
@@ -15,7 +16,6 @@ import {
 } from '@earendil-works/pi-ai';
 import { streamSimple as streamCompletions, } from '@earendil-works/pi-ai/api/openai-completions';
 import { clampMaxTokensToContext, } from '@earendil-works/pi-ai/api/simple-options';
-import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import extension, {
   estimateRequestTokens,
   isSizeRefusal,

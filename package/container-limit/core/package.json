@@ -2,7 +2,6 @@
   "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/container-limit-core",
   "description": "The one lowest disk weight and the Podman options that bound a started container or an image build, shared by every task and runner that starts a container.",
-  "emptyHomeForTests": true,
   "type": "module",
   "private": true,
   "exports": {

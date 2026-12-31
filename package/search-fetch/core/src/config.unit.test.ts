@@ -10,15 +10,15 @@ import {
   type DisposableTempDir,
   writeFile,
 } from 'node:fs/promises';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { dirname, join, } from 'node:path';
-import { inspect, } from 'node:util';
-
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { dirname, join, } from 'node:path';
+import { inspect, } from 'node:util';
+
 import {
   configPathForHome,
   legacyConfigPathForHome,

@@ -2,14 +2,13 @@
  Unit tests for the Advisor session-event accounting sink.
  */
 
-import { pluginRecordOf, } from '@deepseek-ai/dsh-session-store';
-import { validateStoredEvents, } from '@deepseek-ai/dsh-session-persistence';
-
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { pluginRecordOf, } from '@deepseek-ai/dsh-session-store';
+import { validateStoredEvents, } from '@deepseek-ai/dsh-session-persistence';
 
 import { appendAdvisorOperationRecord, } from '../dist/final/node/index.mjs';
 import { advisorTestSession, } from './session-test-fixture.ts';
