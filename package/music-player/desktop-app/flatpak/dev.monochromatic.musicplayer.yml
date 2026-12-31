@@ -82,7 +82,8 @@ modules:
       # The committed sources of the player and of the crates it builds from this repository.
       - type: dir
         path: ../target/flatpak/source
-      # The builder verifies the crates.io archives against Cargo.lock and sets up Cargo's offline source directory.
+      # The builder verifies the crates.io archives against Cargo.lock, copies the locked Slint and glutin Git revisions
+      # into cargo/vendor with their resolved manifests, and sets up Cargo's offline source replacements.
       # The commit archive already includes path dependencies and their local decoder sources.
       - ../target/flatpak/cargo-sources.json
       # Without this the player reaches no session bus on a system with xdg-dbus-proxy before 0.1.6 (Ubuntu 24.04):

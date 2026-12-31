@@ -736,7 +736,9 @@ the single file is replaced and holds only the newest.
 Remove `dist/flatpak/repo` to start a repository over.
 It needs `flatpak`,
 `flatpak-builder`,
-`git` and a network for the runtime and the crates of `Cargo.lock`;
+`git`,
+`cargo` (host cargo only resolves the Slint and glutin Git forks' manifests)
+and a network for the runtime and the crates of `Cargo.lock`;
 compiling has no network.
 The release job also sets `FLATPAK_GPG_PRIVATE_KEY`,
 whose public halves must be the committed key file,
@@ -895,7 +897,7 @@ sh -c 'export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/runtime-$(id -u)}"; mkdir
 ### Build from source on Alpine
 
 ```sh
-apk add rust cargo build-base pkgconf linux-headers clang21-libclang pipewire-dev alsa-lib-dev fontconfig-dev freetype-dev
+apk add rust cargo git ca-certificates-bundle build-base pkgconf linux-headers clang21-libclang pipewire-dev alsa-lib-dev fontconfig-dev freetype-dev
 cd package/music-player/desktop-app
 env SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo build --release --locked --features alsa-fallback
 ```
@@ -1572,8 +1574,6 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    a unit test asserts the macOS `Info.plist` and the Linux `.desktop` file still carry the centralized values.
 - `src/launcher.rs`:
    Linux desktop-shell integration.
-   `set_window_app_id` is a winit window-attributes hook that stamps the Wayland app id (`monochromatic.music-player`,
-  which winit also uses as the X11 `WM_CLASS`);
    `Launcher` emits the
   `com.canonical.Unity.LauncherEntry` `Update` signal on the session bus to drive the taskbar progress;
    what the bar shows is decided by the state machine in `src/launcher/taskbar_state.rs`,
@@ -1582,9 +1582,12 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    no session bus or an unsupporting shell silently disables progress.
    KDE Plasma renders it natively;
    GNOME needs Dash-to-Dock.
-   Both are Linux-only
-  and compile to no-ops on macOS and Windows,
-   where the Wayland app id and the D-Bus signal have no analogue.
+  The Wayland app id (`monochromatic.music-player`,
+   which winit also uses as the X11 `WM_CLASS`) is stamped with
+  `slint::set_xdg_app_id` in `src/main_startup_backend.rs`.
+   The taskbar signal is Linux-only
+  and compiles to a no-op on macOS and Windows,
+   where the D-Bus signal has no analogue.
   Windows still gets a taskbar progress bar,
    driven natively through the `ITaskbarList3` COM interface in
   `src/ui_progress.rs` (the Windows counterpart to the Linux LauncherEntry signal);
@@ -1594,7 +1597,8 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    builds the Slint window,
    spawns the engine,
    and wires callbacks to commands and updates to properties.
-   It installs the winit backend with the app-id hook before creating the window,
+   It installs Slint's winit backend,
+   stamps the Wayland app id through Slint's API and fits the first window to the screen before creating it,
    creates the `Launcher`,
    and hands every engine message to `src/ui_progress.rs`,
    which feeds the taskbar state machine and the seek bar.
@@ -1629,8 +1633,9 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    Scrolling is animated by the Flickable itself:
    touchpad and touchscreen gestures fling with momentum,
    and mouse-wheel notches ease in over a short duration rather than snapping.
-   The wheel animation is why the app depends on Slint 1.17 or newer (it is absent from the 1.16 releases);
+   The wheel animation needs Slint 1.17 or newer (it is absent from the 1.16 releases);
    see `../../../doc/troubleshooting/slint-flickable-smooth-scroll.md`.
+   The player takes Slint from this project's fork of its master branch (D218).
    The track list shows one folder's rows:
    a track row has a cleaned title and a supporting line,
    and a subfolder header labels the tracks under it (D86),
@@ -3395,7 +3400,7 @@ The player follows the setting at the start and at every change while it runs:
   read with `SystemParametersInfoW` and read again at `WM_SETTINGCHANGE`
   ([`src/system_motion_from_the_windows_setting.rs`](src/system_motion_from_the_windows_setting.rs)).
 
-Slint 1.19.1 would on its own drop every animation on Windows while "Animation effects" is off,
+Slint would on its own drop every animation on Windows while "Animation effects" is off,
 the small ones too.
 The player keeps Slint's preference at "no preference" ([`src/system_motion.rs`](src/system_motion.rs)),
 so lists also glide after a flick on Windows as they do on Linux and macOS.
@@ -4134,7 +4139,7 @@ The overlay's list property holds one model for the window's lifetime,
 and a projection rewrites only the rows whose message changed,
 `reconcile_rows` in `src/ui_overlays_rows.rs` doing the writing,
 because Slint's repeater drops every row of a list whose model is replaced:
-`Repeater::model` in `i-slint-core` 1.19.1 `src/model/repeater.rs` compares models by identity,
+`Repeater::model` in `i-slint-core` `src/model/repeater.rs` compares models by identity,
 so a card built again starts with no hover and no focus.
 Until that was fixed,
 the analysis sweep's own projection left a held pill with nothing that could release it,
