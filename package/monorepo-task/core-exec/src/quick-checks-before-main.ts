@@ -13,7 +13,7 @@
 
  ```sh
  node package/monorepo-task/core-exec/src/quick-checks-before-main.ts
- node package/monorepo-task/core-exec/src/quick-checks-before-main.ts --base <commit>
+ node package/monorepo-task/core-exec/src/quick-checks-before-main.ts --base <commit> [--only <check name>]...
  ```
 
  @module
@@ -30,29 +30,69 @@ import * as table from './quick-checks-table.data.ts';
 //region Reading the checkout with Git
 
 /**
- The base commit named on the command line.
+ The base commit and the check names the command line named.
 
  @param args - the arguments after the program's name
 
- @returns the commit the caller named, or an empty string when it named none
+ @returns the base commit, empty when none was named, and the only check names, empty when all run
+
+ @throws Error when an argument is unknown or lacks its value
 
  @example
  ```ts
- requestedBaseOf(['--base', 'origin/main']);
+ programOptionsOf(['--base', 'origin/main', '--only', 'lint']);
  ```
  */
-function requestedBaseOf(args: readonly string[],): string {
-  if (args.length === 0) return '';
+function programOptionsOf(args: readonly string[],): {
+  readonly base: string;
+  readonly only: readonly string[]
+} {
   /**
-   The flag, its commit and every argument after them.
+   The options named so far.
    */
-  const [first = '', second = '', ...rest] = args;
-  if (first.startsWith('--base=',)) return first.slice('--base='.length,);
-  if (first !== '--base') throw new Error('usage: quick-checks-before-main.ts [--base <commit>]',);
-  if (second === '') throw new Error('--base needs one commit to compare against',);
-  if (second.startsWith('--',)) throw new Error('--base needs one commit to compare against',);
-  if (rest.length > 0) throw new Error('--base needs one commit to compare against',);
-  return second;
+  const options: {
+    base: string;
+    only: string[];
+  } = {
+    base: '',
+    only: [],
+  };
+  /**
+   The argument positions consumed as another flag's value.
+   */
+  const consumed = new Set<number>();
+  for (const [at, argument,] of args.entries()) {
+    if (consumed.has(at,)) continue;
+    if (argument.startsWith('--base=',)) {
+      if (options.base !== '') throw new Error('--base needs one commit to compare against',);
+      options.base = argument.slice('--base='.length,);
+      if (options.base === '') throw new Error('--base needs one commit to compare against',);
+      continue;
+    }
+    if ((argument !== '--base') && (argument !== '--only')) {
+      throw new Error('usage: quick-checks-before-main.ts [--base <commit>] [--only <check name>]...',);
+    }
+    /**
+     The value after the flag.
+     */
+    const value = args[at + 1] ?? '';
+    if ((value === '') || value.startsWith('--',)) {
+      throw new Error(`${argument} needs one value`,);
+    }
+    consumed.add(at + 1,);
+    if (argument === '--base') {
+      if (options.base !== '') throw new Error('--base needs one commit to compare against',);
+      options.base = value;
+    }
+    else {
+      options.only
+        .push(value,);
+    }
+  }
+  return {
+    base: options.base,
+    only: options.only,
+  };
 }
 
 /**
@@ -255,9 +295,58 @@ function statusWordOf(status: string,): string {
  */
 async function main(args: readonly string[],): Promise<void> {
   /**
+   The parsed arguments.
+   */
+  const options = programOptionsOf(args,);
+  /**
    The commit the caller named with `--base`, or an empty string when it named none.
    */
-  const requested = requestedBaseOf(args,);
+  const requested = options.base;
+  /**
+   Every check name the table holds.
+   */
+  /**
+   Every check name in the table.
+   */
+  const allNames = table.QUICK_CHECKS
+    .map(function nameOf(check,): string {
+      return check.name;
+    },);
+  /**
+   Every check name as a set.
+   */
+  const knownNames = new Set(allNames,);
+  for (const name of options.only) {
+    if (!knownNames.has(name,)) throw new Error(`no quick check is named: ${name}`,);
+  }
+  /**
+   The check names this run restricts to.
+   */
+  const { only, } = options;
+  /**
+   Whether every check in the table runs.
+   */
+  const runsAll = only.length === 0;
+  /**
+   The named checks as a set.
+   */
+  const selectedNames = new Set(only,);
+  /**
+   The checks this run judges: every one, or only the named ones.
+   */
+  /**
+   The checks whose names were named.
+   */
+  const namedChecks = table.QUICK_CHECKS
+    .filter(
+    function isNamed(check,): boolean {
+      return selectedNames.has(check.name,);
+    },
+    );
+  /**
+   The checks this run judges.
+   */
+  const checks = runsAll ? table.QUICK_CHECKS : namedChecks;
   /**
    The repository root the checkout belongs to.
    */
@@ -272,7 +361,7 @@ async function main(args: readonly string[],): Promise<void> {
    Every check's result and whether any check was red.
    */
   const outcome = await runQuickChecks({
-    checks: table.QUICK_CHECKS,
+    checks,
     change,
     root,
     runProgram: runCaptured,
