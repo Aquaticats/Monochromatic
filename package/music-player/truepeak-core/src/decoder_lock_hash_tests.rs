@@ -113,6 +113,8 @@ fn rust_decoder_names_are_exact_and_symphonia_includes_its_root() {
         decoder_stack_id_from_lock(&lock),
         decoder_stack_id_from_lock(&with_aac)
     );
+    let with_decoder = format!("{lock}\n[[package]]\nname = \"opus1\"\nversion = \"0.3.0\"\n");
+    assert_ne!(decoder_stack_id_from_lock(&with_decoder), current);
     let with_root = format!("{lock}\n[[package]]\nname = \"symphonia\"\nversion = \"1\"\n");
     assert_ne!(decoder_stack_id_from_lock(&with_root), current);
 }

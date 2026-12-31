@@ -28,7 +28,9 @@ const CONTINUED: u8 = 1;
 const START: u8 = 2;
 const END: u8 = 4;
 /// The page header ends with a one-byte segment count.
-const HEADER_BYTES: usize = 27;
+pub(super) const HEADER_BYTES: usize = 27;
+/// RFC 3533 section 6 permits at most 255 laces and 255 bytes per lace.
+pub(super) const MAX_PAGE: usize = HEADER_BYTES + u8::MAX as usize * (1 + u8::MAX as usize);
 
 /// What:
 /// Precompute every eight-bit step of the Ogg checksum at compile time.
@@ -60,15 +62,58 @@ const fn make_crc_table() -> [u32; 256] {
     return table;
 }
 
+/// Process a 16-byte block as independent byte contributions.
+/// The decoder benchmark compares this with the single-byte table on the seek fixture.
+const BLOCK: usize = 16;
+
+/// What:
+/// Advance each possible input byte through each remaining zero suffix.
+/// Why:
+/// CRC is linear over XOR,
+/// so a block needs only one dependent step.
+/// Generate all positions from the Ogg polynomial to keep one source of truth.
+/// In TypeScript,
+/// `tables[position][byte] = advance(tables[position + 1][byte], 0)`.
+const fn byte_contributions() -> [[u32; 256]; BLOCK] {
+    let base = make_crc_table();
+    let mut result = [[0; 256]; BLOCK];
+    result[BLOCK - 1] = base;
+    let mut position = BLOCK - 1;
+    while position > 0 {
+        let mut index = 0;
+        while index < base.len() {
+            let previous = result[position][index];
+            let high = (previous >> (u32::BITS - u8::BITS)) as usize;
+            result[position - 1][index] = (previous << u8::BITS) ^ base[high];
+            index += 1;
+        }
+        position -= 1;
+    }
+    return result;
+}
+
 /// The header checksum field must be zero while computing the checksum.
 pub(super) fn checksum(parts: &[&[u8]]) -> u32 {
-    const TABLE: [u32; 256] = make_crc_table();
+    static TABLE: [[u32; 256]; BLOCK] = byte_contributions();
     let mut crc = 0u32;
     for &part in parts {
-        for &byte in part {
+        let (blocks, remainder) = part.as_chunks::<BLOCK>();
+        for chunk in blocks {
+            // Inject the previous CRC as the first four big-endian bytes.
+            let mut mixed = *chunk;
+            for (slot, byte) in mixed.iter_mut().zip(crc.to_be_bytes()) {
+                *slot ^= byte;
+            }
+            crc = 0;
+            // Fixed trip count lets the optimizer issue independent table loads.
+            for (row, byte) in TABLE.iter().zip(mixed) {
+                crc ^= row[usize::from(byte)];
+            }
+        }
+        for &byte in remainder {
             // The high byte selects a table entry, leaving three bytes to shift.
             let high = (crc >> (u32::BITS - u8::BITS)) as u8;
-            crc = (crc << u8::BITS) ^ TABLE[usize::from(high ^ byte)];
+            crc = (crc << u8::BITS) ^ TABLE[BLOCK - 1][usize::from(high ^ byte)];
         }
     }
     return crc;
@@ -79,6 +124,9 @@ pub(super) fn checksum(parts: &[&[u8]]) -> u32 {
 /// A segment shorter than 255 bytes ends one packet,
 /// even when its length is zero.
 pub(super) struct Page {
+    pub(super) first: bool,
+    pub(super) serial: u32,
+    pub(super) sequence: u32,
     pub(super) continued: bool,
     pub(super) last: bool,
     /// Total decoded frames through the last completed packet,
@@ -97,7 +145,7 @@ pub(super) struct Page {
 pub(super) struct Pages<R> {
     pub(super) input: R,
     pub(super) bytes_read: u64,
-    expected: Option<(u32, u32)>,
+    pub(super) expected: Option<(u32, u32)>,
 }
 
 /// What:
@@ -127,6 +175,29 @@ impl<R: Read> Pages<R> {
         };
     }
 
+    /// Check continuity separately so a seek can inspect a page in isolation.
+    pub(super) fn next(&mut self) -> io::Result<Page> {
+        let page = Page::read(self)?;
+        if let Some((stream, next)) = self.expected {
+            if stream != page.serial {
+                return Err(io::Error::new(
+                    io::ErrorKind::Unsupported,
+                    "Interleaved Ogg streams are unsupported",
+                ));
+            }
+            if page.first || page.sequence != next {
+                return Err(invalid("Ogg page sequence is discontinuous"));
+            }
+        } else if !page.first || page.continued {
+            return Err(invalid("Ogg input does not begin a logical stream"));
+        }
+        // Sequence numbers wrap after the largest unsigned 32-bit value.
+        self.expected = Some((page.serial, page.sequence.wrapping_add(1)));
+        return Ok(page);
+    }
+}
+
+impl Page {
     /// What:
     /// Read fixed-width fields as little-endian integers and verify one page.
     /// Why:
@@ -134,10 +205,10 @@ impl<R: Read> Pages<R> {
     /// independently of any packet lengths or timestamps.
     /// In TypeScript,
     /// `readExactly(header); const fields = new DataView(header.buffer)`.
-    pub(super) fn next(&mut self) -> io::Result<Page> {
+    pub(super) fn read(input: &mut impl Read) -> io::Result<Self> {
         let mut header = [0u8; HEADER_BYTES];
         // read_exact loops across short reads and rejects EOF, including a missing final page.
-        self.read_exact(&mut header)?;
+        input.read_exact(&mut header)?;
         if &header[..4] != b"OggS" || header[4] != 0 {
             return Err(invalid("Ogg capture pattern or page version is invalid"));
         }
@@ -151,31 +222,18 @@ impl<R: Read> Pages<R> {
         let sequence = u32::from_le_bytes(header[18..22].try_into().expect("sequence width"));
         let stored_crc = u32::from_le_bytes(header[22..26].try_into().expect("checksum width"));
         let mut laces = vec![0; usize::from(header[26])];
-        self.read_exact(&mut laces)?;
+        input.read_exact(&mut laces)?;
         let size = laces.iter().map(|&n| return usize::from(n)).sum();
         let mut body = vec![0; size];
-        self.read_exact(&mut body)?;
+        input.read_exact(&mut body)?;
         header[22..26].fill(0);
         if checksum(&[&header, &laces, &body]) != stored_crc {
             return Err(invalid("Ogg page checksum mismatch"));
         }
-        let first = flags & START != 0;
-        if let Some((stream, next)) = self.expected {
-            if stream != serial {
-                return Err(io::Error::new(
-                    io::ErrorKind::Unsupported,
-                    "Interleaved Ogg streams are unsupported",
-                ));
-            }
-            if first || sequence != next {
-                return Err(invalid("Ogg page sequence is discontinuous"));
-            }
-        } else if !first || flags & CONTINUED != 0 {
-            return Err(invalid("Ogg input does not begin a logical stream"));
-        }
-        // Sequence numbers wrap after the largest unsigned 32-bit value.
-        self.expected = Some((serial, sequence.wrapping_add(1)));
-        return Ok(Page {
+        return Ok(Self {
+            first: flags & START != 0,
+            serial,
+            sequence,
             continued: flags & CONTINUED != 0,
             last: flags & END != 0,
             granule,
