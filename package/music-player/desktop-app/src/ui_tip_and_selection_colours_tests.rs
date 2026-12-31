@@ -160,6 +160,21 @@ const SETTLE_MS: u64 = 700;
 const TOOLTIP_WAIT_MS: u64 = 2000;
 
 /// What:
+/// `TOOLTIP_OFFSET_PX` is how far below the pointer Slint places a tooltip popup,
+/// 8 px,
+/// the default `offset` of Slint's synthesized `TooltipArea` (Slint 1.19.1 `builtin_elements.rs`).
+/// Why:
+/// a tooltip is its own popup tree,
+/// whose elements report positions relative to the popup,
+/// so the popup's origin in the window must be added before the drawn pixels are read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TOOLTIP_OFFSET_PX = 8;
+/// ```
+const TOOLTIP_OFFSET_PX: f32 = 8.0;
+
+/// What:
 /// `LEAST_TEXT_PIXELS` is the fewest pixels of one colour a tip's text or a selection's text must cover,
 /// 12,
 /// well under what the strings here paint and well over an antialiased fringe.
@@ -288,57 +303,75 @@ fn click_center(
 }
 
 /// What:
-/// `hover_until_tip(rendered, element)` rests the pointer on an element's centre and waits for its tip.
+/// `hover_until_tip(rendered, element)` rests the pointer on an element's centre and waits for its tip,
+/// returning the pointer's window position.
 /// Why:
-/// a tooltip shows only while the pointer is on its owner and after its delay.
+/// a tooltip shows only while the pointer is on its owner and after its delay,
+/// and its popup is placed at the pointer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function hoverUntilTip(rendered: Rendered, element: ElementHandle): Promise<void> {
+/// async function hoverUntilTip(rendered: Rendered, element: ElementHandle): Promise<[number, number]> {
 ///   const [x, y, width, height] = boxOf(element);
-///   rendered.movePointerTo(Math.round(x + width / 2), Math.round(y + height / 2));
+///   const point: [number, number] = [Math.round(x + width / 2), Math.round(y + height / 2)];
+///   rendered.movePointerTo(...point);
 ///   await rendered.wait(2000);
+///   return point;
 /// }
 /// ```
 fn hover_until_tip(
     rendered: &Rendered,
     element: &ElementHandle,
-) {
+) -> (f32, f32) {
     // The rounded centre keeps the popup on whole pixels so its edge rows can be read.
     let (x, y, width, height) = box_of(element);
-    rendered.move_pointer_to(
+    let pointer: (f32, f32) = (
         (x + width / 2.0).round(),
         (y + height / 2.0).round(),
     );
+    rendered.move_pointer_to(pointer.0, pointer.1);
     rendered.wait(TOOLTIP_WAIT_MS);
+    return pointer;
 }
 
 /// What:
-/// `active_tip(app)` gives the box of the one tip surface on screen,
-/// as `(x, y, width, height)` in logical pixels.
+/// `active_tip(app, pointer)` gives the box of the one tip surface on screen,
+/// as `(x, y, width, height)` in window logical pixels.
 /// Why:
 /// the player's own tip component paints the surface,
 /// so its box is the area whose pixels are judged;
-/// before that component existed,
-/// Slint's wrapper or the old full-name surface was what a person saw,
-/// and the same check then reports which colour it painted.
+/// a tooltip popup reports element positions from its own top-left corner,
+/// which Slint places at the pointer and 8 px below it,
+/// so the pointer position names the popup's origin in the window.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function activeTip(app: AppWindow): [number, number, number, number] {
+/// function activeTip(app: AppWindow, pointer: [number, number]): [number, number, number, number] {
 ///   for (const type of ["Tip", "FullNameTip", "ToolTipImpl"]) {
 ///     const tip = findByElementTypeName(app, type).find((element) => element.size().width > 0);
-///     if (tip) return boxOf(tip);
+///     if (tip) {
+///       const [x, y, width, height] = boxOf(tip);
+///       return [pointer[0] + x, pointer[1] + 8 + y, width, height];
+///     }
 ///   }
 ///   throw new Error("no tip is showing");
 /// }
 /// ```
-fn active_tip(app: &crate::AppWindow) -> (f32, f32, f32, f32) {
+fn active_tip(
+    app: &crate::AppWindow,
+    pointer: (f32, f32),
+) -> (f32, f32, f32, f32) {
     // Prefer the player's tip surface, then the old full-name surface, then Slint's wrapper.
     for type_name in ["Tip", "FullNameTip", "ToolTipImpl"] {
         for element in ElementHandle::find_by_element_type_name(app, type_name) {
             if element.size().width > 0.0 && element.size().height > 0.0 {
-                return box_of(&element);
+                let local: (f32, f32, f32, f32) = box_of(&element);
+                return (
+                    pointer.0 + local.0,
+                    pointer.1 + TOOLTIP_OFFSET_PX + local.1,
+                    local.2,
+                    local.3,
+                );
             }
         }
     }
@@ -439,7 +472,7 @@ fn most_common(pixels: &[[u8; 3]]) -> ([u8; 3], usize) {
 }
 
 /// What:
-/// `assert_tip_colours(rendered, scheme_name)` checks the showing tip's fill,
+/// `assert_tip_colours(rendered, pointer, scheme_name)` checks the showing tip's fill,
 /// its text and its edge against the theme's inverse roles.
 /// Why:
 /// the fill and the text are two separate claims,
@@ -447,11 +480,11 @@ fn most_common(pixels: &[[u8; 3]]) -> ([u8; 3], usize) {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function assertTipColours(rendered: Rendered, scheme: string): void {
+/// function assertTipColours(rendered: Rendered, pointer: [number, number], scheme: string): void {
 ///   const theme = rendered.app.global("Theme");
 ///   const fill = channelColor(theme.inverseSurface);
 ///   const content = channelColor(theme.inverseOnSurface);
-///   const box = activeTip(rendered.app);
+///   const box = activeTip(rendered.app, pointer);
 ///   const frame = rendered.frame();
 ///   const pixels = pixelsInside(frame, box);
 ///   const [dominant, dominantCount] = mostCommon(pixels);
@@ -463,6 +496,7 @@ fn most_common(pixels: &[[u8; 3]]) -> ([u8; 3], usize) {
 /// ```
 fn assert_tip_colours(
     rendered: &Rendered,
+    pointer: (f32, f32),
     scheme_name: &str,
 ) {
     // Expected fill and content roles of the current scheme.
@@ -470,7 +504,7 @@ fn assert_tip_colours(
     let fill: [u8; 3] = channel_color(theme.get_inverse_surface());
     let content: [u8; 3] = channel_color(theme.get_inverse_on_surface());
     // The tip's box and the drawn picture.
-    let tip: (f32, f32, f32, f32) = active_tip(&rendered.app);
+    let tip: (f32, f32, f32, f32) = active_tip(&rendered.app, pointer);
     let frame: Frame = rendered.frame();
     let pixels: Vec<[u8; 3]> = pixels_inside(&frame, tip);
     let (dominant, dominant_count) = most_common(&pixels);
@@ -715,8 +749,8 @@ fn a_control_tip_wears_the_inverse_roles_in_both_schemes() {
         // Leave the control first so the tip opens fresh in this scheme.
         rendered.move_pointer_to(1.0, 1.0);
         rendered.wait(100);
-        hover_until_tip(&rendered, &back);
-        assert_tip_colours(&rendered, scheme_name);
+        let pointer: (f32, f32) = hover_until_tip(&rendered, &back);
+        assert_tip_colours(&rendered, pointer, scheme_name);
     }
 }
 
@@ -732,8 +766,8 @@ fn a_full_name_tip_wears_the_inverse_roles_in_both_schemes() {
         rendered.wait(SETTLE_MS);
         rendered.move_pointer_to(1.0, 1.0);
         rendered.wait(100);
-        hover_until_tip(&rendered, &title);
-        assert_tip_colours(&rendered, scheme_name);
+        let pointer: (f32, f32) = hover_until_tip(&rendered, &title);
+        assert_tip_colours(&rendered, pointer, scheme_name);
     }
 }
 
