@@ -213,8 +213,8 @@ impl Fixture {
         return fs::read_dir(self.version_dir())
             .expect("read the version folder")
             .flatten()
-            .filter_map(|entry| entry.file_name().into_string().ok())
-            .filter(|name| name.starts_with("demo-tool-1.0.0-built-"))
+            .filter_map(|entry| return entry.file_name().into_string().ok())
+            .filter(|name| return name.starts_with("demo-tool-1.0.0-built-"))
             .collect();
     }
 
@@ -313,10 +313,13 @@ fn a_program_switches_what_the_current_program_is_and_the_released_file_stays() 
         build_folder.starts_with("demo-tool-1.0.0-built-"),
         "{build_folder}"
     );
-    let seconds = build_folder.trim_start_matches("demo-tool-1.0.0-built-");
-    let seconds = seconds.split('-').next().unwrap_or("");
+    let built_part = build_folder.trim_start_matches("demo-tool-1.0.0-built-");
+    let built_seconds = built_part.split('-').next().unwrap_or("");
     assert!(
-        !seconds.is_empty() && seconds.bytes().all(|byte| byte.is_ascii_digit()),
+        !built_seconds.is_empty()
+            && built_seconds
+                .bytes()
+                .all(|byte| return byte.is_ascii_digit()),
         "the folder names the moment in seconds: {build_folder}"
     );
     let copied = fixture.version_dir().join(&link_target);
