@@ -280,35 +280,11 @@ pub struct ToolFolders {
 /// Says where one tool keeps its configuration,
 /// state,
 /// data and cache,
-/// with `monochromatic-dev/<tool>` on every system as the TypeScript twin does.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function toolFolders(tool: string, platform: System, environment: Environment, home?: string): ToolFolders;
-/// ```
-pub fn tool_folders(
-    tool: &OsStr,
-    system: System,
-    environment: &Environment,
-    home: Option<&OsStr>,
-) -> ToolFolders {
-    return tool_folders_with_placement(
-        tool,
-        PublisherPlacement::Everywhere,
-        system,
-        environment,
-        home,
-    );
-}
-
-/// Says where one tool keeps its configuration,
-/// state,
-/// data and cache,
 /// with the publisher folder placed where the caller chooses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function toolFoldersWithPlacement(
+/// function toolFolders(
 ///   tool: string,
 ///   placement: PublisherPlacement,
 ///   platform: System,
@@ -316,7 +292,7 @@ pub fn tool_folders(
 ///   home?: string,
 /// ): ToolFolders;
 /// ```
-pub fn tool_folders_with_placement(
+pub fn tool_folders(
     tool: &OsStr,
     placement: PublisherPlacement,
     system: System,
@@ -324,38 +300,10 @@ pub fn tool_folders_with_placement(
     home: Option<&OsStr>,
 ) -> ToolFolders {
     return ToolFolders {
-        config: folder(
-            &CONFIG,
-            tool,
-            placement,
-            system,
-            environment,
-            home,
-        ),
-        state: folder(
-            &STATE,
-            tool,
-            placement,
-            system,
-            environment,
-            home,
-        ),
-        data: folder(
-            &DATA,
-            tool,
-            placement,
-            system,
-            environment,
-            home,
-        ),
-        cache: folder(
-            &CACHE,
-            tool,
-            placement,
-            system,
-            environment,
-            home,
-        ),
+        config: folder(&CONFIG, tool, placement, system, environment, home),
+        state: folder(&STATE, tool, placement, system, environment, home),
+        data: folder(&DATA, tool, placement, system, environment, home),
+        cache: folder(&CACHE, tool, placement, system, environment, home),
     };
 }
 
@@ -370,7 +318,13 @@ pub fn tool_folders_of_this_process(
     tool: &OsStr,
     placement: PublisherPlacement,
 ) -> ToolFolders {
-    let system: System = current_system();
+    let system: System = if cfg!(target_os = "macos") {
+        System::Macos
+    } else if cfg!(target_os = "windows") {
+        System::Windows
+    } else {
+        System::XdgUnix
+    };
     let environment: Environment = Environment {
         xdg_config_home: std::env::var_os("XDG_CONFIG_HOME"),
         xdg_state_home: std::env::var_os("XDG_STATE_HOME"),
@@ -380,33 +334,13 @@ pub fn tool_folders_of_this_process(
         local_appdata: std::env::var_os("LOCALAPPDATA"),
     };
     let home: Option<PathBuf> = std::env::home_dir();
-    return tool_folders_with_placement(
+    return tool_folders(
         tool,
         placement,
         system,
         &environment,
         home.as_deref().map(Path::as_os_str),
     );
-}
-
-/// Names the system this binary was built for.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function currentSystem(): System {
-///   if (process.platform === 'darwin') return 'macos';
-///   if (process.platform === 'win32') return 'windows';
-///   return 'xdg-unix';
-/// }
-/// ```
-fn current_system() -> System {
-    if cfg!(target_os = "macos") {
-        return System::Macos;
-    }
-    if cfg!(target_os = "windows") {
-        return System::Windows;
-    }
-    return System::XdgUnix;
 }
 
 /// One folder kind's base folder,
@@ -433,10 +367,7 @@ fn base_folder(
         {
             return Some(path);
         }
-        let home_folder: &OsStr = match home {
-            Some(value) => value,
-            None => return None,
-        };
+        let home_folder: &OsStr = home?;
         return Some(join_windows(
             home_folder,
             &[OsStr::new(rule.windows_default)],
@@ -447,10 +378,7 @@ fn base_folder(
     {
         return Some(path);
     }
-    let home_folder: &OsStr = match home {
-        Some(value) => value,
-        None => return None,
-    };
+    let home_folder: &OsStr = home?;
     return Some(join_posix(home_folder, &[OsStr::new(rule.unix_default)]));
 }
 
@@ -479,18 +407,15 @@ fn folder(
     };
     let has_publisher: bool = placement == PublisherPlacement::Everywhere
         || (placement == PublisherPlacement::WindowsOnly && system == System::Windows);
+    let mut names: Vec<&OsStr> = Vec::new();
     if has_publisher {
-        let names: [&OsStr; 2] = [OsStr::new(PUBLISHER_FOLDER), tool];
-        if system == System::Windows {
-            return Some(join_windows(base.as_os_str(), &names));
-        }
-        return Some(join_posix(base.as_os_str(), &names));
+        names.push(OsStr::new(PUBLISHER_FOLDER));
     }
-    let names: [&OsStr; 1] = [tool];
+    names.push(tool);
     if system == System::Windows {
-        return Some(join_windows(base.as_os_str(), &names));
+        return Some(join_windows(base.as_os_str(), names.as_slice()));
     }
-    return Some(join_posix(base.as_os_str(), &names));
+    return Some(join_posix(base.as_os_str(), names.as_slice()));
 }
 
 /// A path when an environment value names an absolute Unix path,

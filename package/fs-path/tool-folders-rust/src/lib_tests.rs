@@ -8,7 +8,6 @@ use super::{
     System,
     ToolFolders,
     tool_folders,
-    tool_folders_with_placement,
 };
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -88,6 +87,7 @@ fn unix_systems_keep_the_folders_below_home_and_take_only_absolute_xdg_variables
             assert_eq!(
                 tool_folders(
                     std::ffi::OsStr::new(TOOL),
+                    PublisherPlacement::Everywhere,
                     system,
                     &environment,
                     Some(std::ffi::OsStr::new(UNIX_HOME)),
@@ -106,6 +106,7 @@ fn unix_systems_keep_the_folders_below_home_and_take_only_absolute_xdg_variables
         assert_eq!(
             tool_folders(
                 std::ffi::OsStr::new(TOOL),
+                PublisherPlacement::Everywhere,
                 system,
                 &environment,
                 Some(std::ffi::OsStr::new(UNIX_HOME)),
@@ -131,6 +132,7 @@ fn windows_takes_the_folders_windows_names_wherever_they_lie() {
     assert_eq!(
         tool_folders(
             std::ffi::OsStr::new(TOOL),
+            PublisherPlacement::Everywhere,
             System::Windows,
             &environment,
             Some(std::ffi::OsStr::new(WINDOWS_HOME)),
@@ -161,6 +163,7 @@ fn windows_gives_the_usual_folders_below_home_when_windows_names_none() {
         assert_eq!(
             tool_folders(
                 std::ffi::OsStr::new(TOOL),
+                PublisherPlacement::Everywhere,
                 System::Windows,
                 &environment,
                 Some(std::ffi::OsStr::new(WINDOWS_HOME)),
@@ -184,6 +187,7 @@ fn windows_lets_an_absolute_xdg_variable_win() {
     assert_eq!(
         tool_folders(
             std::ffi::OsStr::new(TOOL),
+            PublisherPlacement::Everywhere,
             System::Windows,
             &environment,
             Some(std::ffi::OsStr::new(WINDOWS_HOME)),
@@ -212,6 +216,7 @@ fn folders_are_none_without_an_absolute_root_or_home() {
     assert_eq!(
         tool_folders(
             std::ffi::OsStr::new(TOOL),
+            PublisherPlacement::Everywhere,
             System::Windows,
             &Environment::default(),
             None,
@@ -225,6 +230,7 @@ fn folders_are_none_without_an_absolute_root_or_home() {
     assert_eq!(
         tool_folders(
             std::ffi::OsStr::new(TOOL),
+            PublisherPlacement::Everywhere,
             System::Windows,
             &relative,
             None,
@@ -234,6 +240,7 @@ fn folders_are_none_without_an_absolute_root_or_home() {
     assert_eq!(
         tool_folders(
             std::ffi::OsStr::new(TOOL),
+            PublisherPlacement::Everywhere,
             System::XdgUnix,
             &Environment::default(),
             None,
@@ -243,6 +250,7 @@ fn folders_are_none_without_an_absolute_root_or_home() {
     assert_eq!(
         tool_folders(
             std::ffi::OsStr::new(TOOL),
+            PublisherPlacement::Everywhere,
             System::Macos,
             &relative,
             None,
@@ -260,7 +268,7 @@ fn windows_only_placement_keeps_the_unix_cache_folder_without_the_publisher() {
         ..Environment::default()
     };
     assert_eq!(
-        tool_folders_with_placement(
+        tool_folders(
             std::ffi::OsStr::new(TOOL),
             PublisherPlacement::WindowsOnly,
             System::Windows,
@@ -277,7 +285,7 @@ fn windows_only_placement_keeps_the_unix_cache_folder_without_the_publisher() {
         ..Environment::default()
     };
     assert_eq!(
-        tool_folders_with_placement(
+        tool_folders(
             std::ffi::OsStr::new(TOOL),
             PublisherPlacement::WindowsOnly,
             System::XdgUnix,
@@ -288,7 +296,7 @@ fn windows_only_placement_keeps_the_unix_cache_folder_without_the_publisher() {
         Some(PathBuf::from("/xdg/cache/example")),
     );
     assert_eq!(
-        tool_folders_with_placement(
+        tool_folders(
             std::ffi::OsStr::new(TOOL),
             PublisherPlacement::WindowsOnly,
             System::Macos,

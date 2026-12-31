@@ -23,6 +23,7 @@ use monochromatic_tool_folders::{
 
 let folders = tool_folders(
     OsStr::new("advisor"),
+    PublisherPlacement::Everywhere,
     System::Windows,
     &Environment {
         local_appdata: Some("C:\\Users\\owner\\AppData\\Local".into()),
