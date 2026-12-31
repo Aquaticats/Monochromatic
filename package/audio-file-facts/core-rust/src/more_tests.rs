@@ -14,85 +14,89 @@ fn groups_follow_d188_order_and_rows() {
     facts.tag_records.push(record(
         "TIT2",
         "Song",
-        Some(StandardTag::TrackTitle("Song".to_string().into())),
+        Some(StandardTag::text("TrackTitle", "Song")),
     ));
     facts.tag_records.push(record(
         "",
         "Sub",
-        Some(StandardTag::TrackSubtitle("Sub".to_string().into())),
+        Some(StandardTag::text("TrackSubtitle", "Sub")),
     ));
     facts.tag_records.push(record(
         "",
         "Live",
-        Some(StandardTag::Version("Live".to_string().into())),
+        Some(StandardTag::text("Version", "Live")),
     ));
     facts.tag_records.push(record(
         "TPE1",
         "Artist",
-        Some(StandardTag::Artist("Artist".to_string().into())),
+        Some(StandardTag::text("Artist", "Artist")),
     ));
     facts.tag_records.push(record(
         "TALB",
         "Album",
-        Some(StandardTag::Album("Album".to_string().into())),
+        Some(StandardTag::text("Album", "Album")),
     ));
     facts.tag_records.push(record(
         "",
         "AA",
-        Some(StandardTag::AlbumArtist("AA".to_string().into())),
+        Some(StandardTag::text("AlbumArtist", "AA")),
     ));
-    facts
-        .tag_records
-        .push(record("TRCK", "4", Some(StandardTag::TrackNumber(4))));
-    facts
-        .tag_records
-        .push(record("TRCK", "12", Some(StandardTag::TrackTotal(12))));
-    facts
-        .tag_records
-        .push(record("TPOS", "1", Some(StandardTag::DiscNumber(1))));
-    facts
-        .tag_records
-        .push(record("TPOS", "2", Some(StandardTag::DiscTotal(2))));
+    facts.tag_records.push(record(
+        "TRCK",
+        "4",
+        Some(StandardTag::number("TrackNumber", 4)),
+    ));
+    facts.tag_records.push(record(
+        "TRCK",
+        "12",
+        Some(StandardTag::number("TrackTotal", 12)),
+    ));
+    facts.tag_records.push(record(
+        "TPOS",
+        "1",
+        Some(StandardTag::number("DiscNumber", 1)),
+    ));
+    facts.tag_records.push(record(
+        "TPOS",
+        "2",
+        Some(StandardTag::number("DiscTotal", 2)),
+    ));
     facts.tag_records.push(record(
         "",
         "2020-05-01",
-        Some(StandardTag::ReleaseDate("2020-05-01".to_string().into())),
+        Some(StandardTag::text("ReleaseDate", "2020-05-01")),
     ));
-    facts.tag_records.push(record(
-        "",
-        "Rock",
-        Some(StandardTag::Genre("Rock".to_string().into())),
-    ));
+    facts
+        .tag_records
+        .push(record("", "Rock", Some(StandardTag::text("Genre", "Rock"))));
     facts.tag_records.push(record(
         "",
         "Bach",
-        Some(StandardTag::Composer("Bach".to_string().into())),
+        Some(StandardTag::text("Composer", "Bach")),
     ));
     facts.tag_records.push(record(
         "",
         "Label",
-        Some(StandardTag::Label("Label".to_string().into())),
+        Some(StandardTag::text("Label", "Label")),
     ));
     facts.tag_records.push(record(
         "",
         "-5 dB",
-        Some(StandardTag::ReplayGainTrackGain("-5 dB".to_string().into())),
+        Some(StandardTag::text("ReplayGainTrackGain", "-5 dB")),
     ));
     facts.tag_records.push(record(
         "",
         "line1\nline2\u{7}",
-        Some(StandardTag::Comment("line1\nline2\u{7}".to_string().into())),
+        Some(StandardTag::text("Comment", "line1\nline2\u{7}")),
     ));
     facts.tag_records.push(record(
         "",
         "https://example.test",
-        Some(StandardTag::Url("https://example.test".to_string().into())),
+        Some(StandardTag::text("Url", "https://example.test")),
     ));
-    facts.tag_records.push(record(
-        "",
-        "MP3",
-        Some(StandardTag::Encoder("MP3".to_string().into())),
-    ));
+    facts
+        .tag_records
+        .push(record("", "MP3", Some(StandardTag::text("Encoder", "MP3"))));
     facts.tag_records.push(record("MYTAG", "raw", None));
     facts.tag_records.push(record("BLOB", "3 bytes", None));
     facts.pictures.push(PictureFacts {
@@ -176,42 +180,42 @@ fn sort_and_moved_tags_find_their_sections() {
     facts.tag_records.push(record(
         "TSOT",
         "Song",
-        Some(StandardTag::SortTrackTitle("Song".to_string().into())),
+        Some(StandardTag::text("SortTrackTitle", "Song")),
     ));
     facts.tag_records.push(record(
         "",
         "2020-01-02",
-        Some(StandardTag::EncodingDate("2020-01-02".to_string().into())),
+        Some(StandardTag::text("EncodingDate", "2020-01-02")),
     ));
     facts.tag_records.push(record(
         "",
         "2020-01-03",
-        Some(StandardTag::TaggingDate("2020-01-03".to_string().into())),
+        Some(StandardTag::text("TaggingDate", "2020-01-03")),
     ));
     facts.tag_records.push(record(
         "",
         "Some Label",
-        Some(StandardTag::Distributor("Some Label".to_string().into())),
+        Some(StandardTag::text("Distributor", "Some Label")),
     ));
     facts.tag_records.push(record(
         "",
         "Some Studio",
-        Some(StandardTag::ProductionStudio(
-            "Some Studio".to_string().into(),
-        )),
+        Some(StandardTag::text("ProductionStudio", "Some Studio")),
     ));
     facts
         .tag_records
-        .push(record("", "2", Some(StandardTag::PartNumber(2))));
+        .push(record("", "2", Some(StandardTag::number("PartNumber", 2))));
     facts
         .tag_records
-        .push(record("", "5", Some(StandardTag::PartTotal(5))));
+        .push(record("", "5", Some(StandardTag::number("PartTotal", 5))));
+    facts.tag_records.push(record(
+        "",
+        "1",
+        Some(StandardTag::number("VolumeNumber", 1)),
+    ));
     facts
         .tag_records
-        .push(record("", "1", Some(StandardTag::VolumeNumber(1))));
-    facts
-        .tag_records
-        .push(record("", "3", Some(StandardTag::VolumeTotal(3))));
+        .push(record("", "3", Some(StandardTag::number("VolumeTotal", 3))));
     finalize_facts(&mut facts);
     let groups = ordered_groups(Some(&facts), &app());
     assert_eq!(

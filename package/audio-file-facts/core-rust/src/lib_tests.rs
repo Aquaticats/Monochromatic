@@ -103,22 +103,22 @@ fn duplicate_and_multiple_values_merge() {
     facts.tag_records.push(record(
         "TIT2",
         "Same",
-        Some(StandardTag::TrackTitle("Same".to_string().into())),
+        Some(StandardTag::text("TrackTitle", "Same")),
     ));
     facts.tag_records.push(record(
         "TITLE",
         "Same",
-        Some(StandardTag::TrackTitle("Same".to_string().into())),
+        Some(StandardTag::text("TrackTitle", "Same")),
     ));
     facts.tag_records.push(record(
         "TPE1",
         "One",
-        Some(StandardTag::Artist("One".to_string().into())),
+        Some(StandardTag::text("Artist", "One")),
     ));
     facts.tag_records.push(record(
         "ARTIST",
         "Two",
-        Some(StandardTag::Artist("Two".to_string().into())),
+        Some(StandardTag::text("Artist", "Two")),
     ));
     finalize_facts(&mut facts);
     let groups = ordered_groups(Some(&facts), &app());
@@ -134,57 +134,61 @@ fn duplicate_and_multiple_values_merge() {
 fn dates_and_original_values() {
     let mut facts = empty_facts();
     facts.format_name = "FLAC".to_string();
-    facts
-        .tag_records
-        .push(record("", "2020", Some(StandardTag::ReleaseYear(2020))));
-    facts
-        .tag_records
-        .push(record("", "2020", Some(StandardTag::ReleaseYear(2020))));
+    facts.tag_records.push(record(
+        "",
+        "2020",
+        Some(StandardTag::number("ReleaseYear", 2020)),
+    ));
+    facts.tag_records.push(record(
+        "",
+        "2020",
+        Some(StandardTag::number("ReleaseYear", 2020)),
+    ));
     facts.tag_records.push(record(
         "",
         "2019-02-03",
-        Some(StandardTag::RecordingDate("2019-02-03".to_string().into())),
+        Some(StandardTag::text("RecordingDate", "2019-02-03")),
     ));
     facts.tag_records.push(record(
         "",
         "2020-05-01",
-        Some(StandardTag::ReleaseDate("2020-05-01".to_string().into())),
+        Some(StandardTag::text("ReleaseDate", "2020-05-01")),
     ));
     facts.tag_records.push(record(
         "",
         "1998",
-        Some(StandardTag::OriginalReleaseYear(1998)),
+        Some(StandardTag::number("OriginalReleaseYear", 1998)),
     ));
     facts.tag_records.push(record(
         "",
         "1997-06-07",
-        Some(StandardTag::OriginalRecordingDate(
-            "1997-06-07".to_string().into(),
-        )),
+        Some(StandardTag::text("OriginalRecordingDate", "1997-06-07")),
     ));
     facts.tag_records.push(record(
         "",
         "Orig Artist",
-        Some(StandardTag::OriginalArtist(
-            "Orig Artist".to_string().into(),
-        )),
+        Some(StandardTag::text("OriginalArtist", "Orig Artist")),
     ));
     facts.tag_records.push(record(
         "",
         "Orig Album",
-        Some(StandardTag::OriginalAlbum("Orig Album".to_string().into())),
+        Some(StandardTag::text("OriginalAlbum", "Orig Album")),
     ));
     facts.tag_records.push(record(
         "",
         "Adagio",
-        Some(StandardTag::MovementName("Adagio".to_string().into())),
+        Some(StandardTag::text("MovementName", "Adagio")),
     ));
-    facts
-        .tag_records
-        .push(record("", "2", Some(StandardTag::MovementNumber(2))));
-    facts
-        .tag_records
-        .push(record("", "4", Some(StandardTag::MovementTotal(4))));
+    facts.tag_records.push(record(
+        "",
+        "2",
+        Some(StandardTag::number("MovementNumber", 2)),
+    ));
+    facts.tag_records.push(record(
+        "",
+        "4",
+        Some(StandardTag::number("MovementTotal", 4)),
+    ));
     finalize_facts(&mut facts);
     let groups = ordered_groups(Some(&facts), &app());
     assert_eq!(
