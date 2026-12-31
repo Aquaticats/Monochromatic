@@ -413,7 +413,8 @@ pub(crate) fn snapshots_ahead_report(
     admin: &Path,
     reason: &str,
 ) -> String {
-    let pool: std::path::PathBuf = crate::extra_working_folders_for_one_project::the_pool_of_copies_made_ahead_and_handing_the_stale_ones_over::worktree_snapshot_ahead::pool_folder(admin);
+    let pool: std::path::PathBuf =
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_clears_the_ahead_pool::pool_folder(admin);
     return format!(
         "monochromatic-git-policy-cli: the worktree {target} holds the snapshots this program made ahead of an add, in \
          {pool}, and they cannot be removed: {reason}.\n\

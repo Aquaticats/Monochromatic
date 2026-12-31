@@ -39,7 +39,6 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     forget_the_leaving,
     record_a_leaving,
 };
-use crate::extra_working_folders_for_one_project::naming_a_copy_made_ahead_and_asking_the_service_for_one::worktree_snapshot_ahead_asks::DELETE_REFERENCE;
 use std::ffi::OsString;
 use std::fs::File;
 use std::path::{
@@ -49,6 +48,12 @@ use std::path::{
 
 /// Tag used for diagnostics from this module.
 const TAG: &str = "worktreeRemovalLeavesASubvolume";
+
+/// The reference an item that deletes one renamed or snapshot subvolume carries,
+/// which is no branch:
+/// an item carries a reference-shaped field so every reader of a record keeps one shape,
+/// and no push is made for this kind.
+pub const DELETE_REFERENCE: &str = "refs/worktree/cli-git-service/subvolume-delete";
 
 /// What a renamed subvolume's name starts with while the service deletes it:
 /// a name no person gives a worktree,

@@ -16,7 +16,10 @@ import {
   symlink,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  join,
+  win32,
+} from 'node:path';
 
 import {
   describe,
@@ -24,6 +27,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
+  replacePropertyValue,
   withEnvironmentVariables,
   withWorkingDirectory,
 } from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
@@ -587,6 +591,70 @@ await describe({
         const parent = await scratchParent({ name: TOOL_NAME, },);
         expect(parent,).toBe(join(fixture.cache, 'monochromatic-dev', TOOL_NAME,),);
         expect((await stat(parent,)).isDirectory(),).toBe(true,);
+      },
+    },),
+
+    it({
+      name: 'keeps the Linux user cache path under home .cache',
+      fn: async () => {
+        await using fixture = await fixtureOf({ name: 'linux-path-', },);
+        delete process.env.XDG_CACHE_HOME;
+        using _platform = replacePropertyValue({ target: process, name: 'platform', value: 'linux', },);
+        /**
+         The resolved scratch parent.
+         */
+        const parent = await scratchParent({ name: TOOL_NAME, },);
+        expect(parent,).toBe(join(fixture.home, '.cache', 'monochromatic-dev', TOOL_NAME,),);
+        expect((await stat(parent,)).isDirectory(),).toBe(true,);
+      },
+    },),
+
+    it({
+      name: 'keeps the macOS user cache path under home .cache',
+      fn: async () => {
+        await using fixture = await fixtureOf({ name: 'macos-path-', },);
+        delete process.env.XDG_CACHE_HOME;
+        using _platform = replacePropertyValue({ target: process, name: 'platform', value: 'darwin', },);
+        /**
+         The resolved scratch parent.
+         */
+        const parent = await scratchParent({ name: TOOL_NAME, },);
+        expect(parent,).toBe(join(fixture.home, '.cache', 'monochromatic-dev', TOOL_NAME,),);
+        expect((await stat(parent,)).isDirectory(),).toBe(true,);
+      },
+    },),
+
+    it({
+      name: 'puts the Windows user cache path under LOCALAPPDATA monochromatic-dev',
+      fn: async () => {
+        await using fixture = await fixtureOf({ name: 'windows-path-', },);
+        /**
+         Whether the test process itself runs on Windows, so the fixture path is already a Windows path.
+         */
+        const hostIsWindows = process.platform === 'win32';
+        /**
+         Windows home folder the case gives the process on a host whose paths are not Windows.
+         */
+        const windowsHome = String.raw`C:\Users\example`;
+        /**
+         Local application data folder Windows names, kept inside the fixture on a Windows host.
+         */
+        const localAppData = hostIsWindows
+          ? join(fixture.directory, 'local-app-data',)
+          : win32.join(windowsHome, 'AppData', 'Local',);
+        using _platform = replacePropertyValue({ target: process, name: 'platform', value: 'win32', },);
+        using _env = withEnvironmentVariables({
+          changes: [
+            { name: 'HOME', value: hostIsWindows ? fixture.home : windowsHome, },
+            { name: 'LOCALAPPDATA', value: localAppData, },
+            { name: 'XDG_CACHE_HOME' },
+          ],
+        },);
+        /**
+         The resolved scratch parent.
+         */
+        const parent = await scratchParent({ name: TOOL_NAME, },);
+        expect(parent,).toBe(win32.join(localAppData, 'monochromatic-dev', TOOL_NAME,),);
       },
     },),
 

@@ -67,7 +67,7 @@ await describe({
         /**
          Response through the wrangler entry.
          */
-        const response = worker.fetch(new Request(`${ORIGIN}/8`,), EMPTY_ENV, recordingContext(),);
+        const response = await worker.fetch(new Request(`${ORIGIN}/8`,), EMPTY_ENV, recordingContext(),);
         expect(response.status,).toBe(OK,);
         expect(response.headers.get('Content-Type',),).toBe('text/plain; charset=utf-8',);
         expect(response.headers.get('Cache-Control',),).toBe('no-store, no-cache, must-revalidate',);
@@ -80,8 +80,23 @@ await describe({
         /**
          Response for a length outside the served range.
          */
-        const response = worker.fetch(new Request(`${ORIGIN}/65`,), EMPTY_ENV, recordingContext(),);
+        const response = await worker.fetch(new Request(`${ORIGIN}/65`,), EMPTY_ENV, recordingContext(),);
         expect(response.status,).toBe(BAD_REQUEST,);
+      },
+    },),
+    it({
+      name: 'returns a promise for the response, as the shared entry does',
+      fn: async () => {
+        /**
+         Pending response through the wrangler entry.
+         */
+        const pending = worker.fetch(new Request(`${ORIGIN}/8`,), EMPTY_ENV, recordingContext(),);
+        expect(pending,).toBeInstanceOf(Promise,);
+        /**
+         Response the promise resolves to.
+         */
+        const response = await pending;
+        expect(response.status,).toBe(OK,);
       },
     },),
     it({
@@ -91,7 +106,7 @@ await describe({
          Context recording the flush.
          */
         const ctx = recordingContext();
-        worker.fetch(new Request(`${ORIGIN}/uuidv4`,), EMPTY_ENV, ctx,);
+        await worker.fetch(new Request(`${ORIGIN}/uuidv4`,), EMPTY_ENV, ctx,);
         expect(ctx.pending,).toHaveLength(1,);
         await Promise.all(ctx.pending,);
       },
@@ -128,7 +143,7 @@ await describe({
          */
         let caught: unknown;
         try {
-          worker.fetch(broken, EMPTY_ENV, ctx,);
+          await worker.fetch(broken, EMPTY_ENV, ctx,);
         }
         catch (error) {
           caught = error;

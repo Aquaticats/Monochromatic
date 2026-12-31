@@ -28,7 +28,6 @@ import {
 import {
   buildPodmanRunArguments,
   DEFAULT_CONTAINER_LIMITS,
-  DEFAULT_RECORDING_IMAGE,
   type EnvironmentRecordingResult,
   type RecordingEnvironment,
 } from './environment-arguments.ts';
@@ -51,6 +50,9 @@ import {
 import {
   removeRecordingContainer,
 } from './recording-container-removal.ts';
+import {
+  defaultRecordingImage,
+} from './recording-image.ts';
 import {
   resolveImageReference,
 } from './recording-image-reference.ts';
@@ -115,7 +117,6 @@ async function runRecordingContainer({
 export {
   buildPodmanRunArguments,
   DEFAULT_CONTAINER_LIMITS,
-  DEFAULT_RECORDING_IMAGE,
   INVENTED_CONTAINER_GID,
   INVENTED_CONTAINER_UID,
   INVENTED_IDENTITY,
@@ -136,7 +137,7 @@ export {
 /**
  Creates the Podman container recording environment.
 
- @param image - image name or reference; defaults to the built recording image
+ @param image - image name or reference; defaults to the image built from this checkout's inputs
  
  @param limits - container memory, CPU and process bounds
 
@@ -149,7 +150,7 @@ export {
  ```
  */
 export function createPodmanRecordingEnvironment({
-  image = DEFAULT_RECORDING_IMAGE,
+  image,
   limits = DEFAULT_CONTAINER_LIMITS,
 }: {
   readonly image?: string;
@@ -169,9 +170,11 @@ export function createPodmanRecordingEnvironment({
         );
       }
       /**
-       Image name selected by the request or the environment default.
+       Image name selected by the request, the environment or this checkout's inputs.
        */
-      const imageName = request.image ?? image;
+      const imageName = request.image
+        ?? image
+        ?? await defaultRecordingImage();
       /**
        Digest-qualified image reference recorded in the cast header.
        */

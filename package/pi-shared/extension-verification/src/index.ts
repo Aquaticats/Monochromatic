@@ -99,3 +99,20 @@ export type {
 } from './the-process-state-a-verification-changes.ts';
 
 //endregion The runner
+
+//region The disposable Pi host
+
+export {
+  createDisposableHome,
+  disposableHostEnvironment,
+  piCliPath,
+  readProbeSnapshots,
+  removeDisposableHome,
+  runDisposableHost,
+} from './a-disposable-pi-host.ts';
+export type {
+  DisposablePiHome,
+  HostRun,
+} from './a-disposable-pi-host.ts';
+
+//endregion The disposable Pi host

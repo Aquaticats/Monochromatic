@@ -5,7 +5,8 @@ Directory one monochromatic tool keeps its scratch files under.
 This is a small private package of its own because the tools that call it ship:
 shipped code must not depend on the test harness,
 and a scratch folder is not the logger's subject.
-It depends on `@monochromatic-dev/logger-core` for the nearest ancestor `node_modules` lookup.
+It depends on `@monochromatic-dev/logger-core` for the nearest ancestor `node_modules` lookup
+and on `@monochromatic-dev/fs-path-tool-folders` for the user cache folder.
 
 ## Usage
 
@@ -25,8 +26,15 @@ const directory = await mkdtemp(
 Inside a project it is `<nearest ancestor node_modules>/.monochromatic/<name>`
 when that directory can be written.
 Outside any project it is `<user cache>/monochromatic-dev/<name>`,
-where the user cache is an absolute `XDG_CACHE_HOME`,
-else `.cache` in the home directory.
+where the user cache folder comes from `@monochromatic-dev/fs-path-tool-folders`:
+an absolute `XDG_CACHE_HOME`,
+else `.cache` in the home directory on Linux and macOS,
+and on Windows an absolute `XDG_CACHE_HOME`,
+else `%LOCALAPPDATA%`,
+else `AppData\Local` in the home directory.
+On Windows with `%LOCALAPPDATA%` set,
+that is `%LOCALAPPDATA%\monochromatic-dev\<name>`.
+Scratch an earlier version left under `~/.cache/monochromatic-dev/<name>` on Windows is not moved.
 The same user cache is used when the project scratch directory cannot be created or written,
 for example on a read-only project mount or a directory whose write permission is denied.
 Existing files there are left in place.

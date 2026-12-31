@@ -119,7 +119,7 @@ const HANDOVER_PATIENCE: std::time::Duration = std::time::Duration::from_secs(60
 const HANDOVER_STEP: std::time::Duration = std::time::Duration::from_millis(10);
 
 /// The kind a record of this queue carries when it names a subvolume to delete,
-/// which a landed removal's record and a leaving's and a snapshot-ahead hand-over's all carry.
+/// which a landed removal's record and a leaving's both carry.
 const RECORD_KIND: &str = "subvolume-delete-";
 
 /// Real Git's answer to a question,
