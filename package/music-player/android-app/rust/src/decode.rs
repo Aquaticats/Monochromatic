@@ -98,7 +98,7 @@ pub(crate) fn open_media_source_with_held(
     source: Box<dyn MediaSource>,
     held: Option<HeldFile>,
 ) -> Result<Box<dyn Source>, PlayerError> {
-    return Ok(open_track(source, held.as_ref())?);
+    return open_track(source, held.as_ref());
 }
 
 pub(crate) fn open_media_source(
