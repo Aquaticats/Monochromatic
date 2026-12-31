@@ -222,11 +222,10 @@ impl HeldRelinkClaim {
         let work_dir: PathBuf = self.work_dir;
         let id: String = self.id;
         let item: crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem = self.claimed.item;
-        let renewal: Option<tokio::task::JoinHandle<()>> = spawn_on_runtime(
-            monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_as_slow_work(
-                renew_until_stopped(work_dir.clone(), self.claimed.name),
-            ),
-        );
+        // The renewal is no slow work, although the relink is: a relink can run longer than `CLAIM_LEASE`, and a renewal
+        //  that waited behind long jobs for a slow place would let the claim run out and a second relink start.
+        let renewal: Option<tokio::task::JoinHandle<()>> =
+            spawn_on_runtime(renew_until_stopped(work_dir.clone(), self.claimed.name));
         if renewal.is_none() {
             debug(
                 TAG,

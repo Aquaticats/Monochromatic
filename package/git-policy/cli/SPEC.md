@@ -25817,12 +25817,15 @@ their storage looks,
 their handlers,
 the trash's removals and its two lookups,
 the prewarm's tree clone (`clone_tree_awaiting` in `package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_tree_clone.rs`),
-and the relink's claim renewal and tool steps,
+and the relink's tool steps,
 so a queue of trashes,
 a wave of prewarm clones,
 or looks asked again and again cannot hold the read of a push's child,
 which is the shape of the wait measured on the installed `0.6.1-alpha.10` at 2026-11-11T10:38:00-05:00
 and met on the service of the main checkout on 2026-12-31.
+The renewal of a claim takes an ordinary place:
+it is short,
+and a slow job can run longer than the claim it holds lasts (`CLAIM_LEASE`).
 
 ##### Upkeep (`maintenance`)
 
