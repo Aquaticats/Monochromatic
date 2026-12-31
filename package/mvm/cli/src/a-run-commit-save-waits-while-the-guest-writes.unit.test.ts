@@ -28,11 +28,11 @@ import {
   join,
 } from 'node:path';
 
-import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import {
   fixtureGitEnvironment,
   standingGitProgram,

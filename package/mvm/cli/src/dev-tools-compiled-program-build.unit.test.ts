@@ -16,12 +16,12 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
-import nanoSpawn, { SubprocessError, } from 'nano-spawn';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
+import nanoSpawn, { SubprocessError, } from 'nano-spawn';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   COMPILED_PROGRAM_OLDER_KEEP_MS,

@@ -109,6 +109,28 @@ then reports the answer it saw.
 It lives here because both Done packages resolve this package's `/ts/*` source subpath,
 while neither package's TypeScript project includes the other package's folder.
 
+## An empty home for an opted-in package's test files
+
+A package whose `package.json` sets `"emptyHomeForTests": true` gives each of
+its `*.unit.test.ts` files an empty home and its own XDG folders,
+temporary folder and scratch root before the file's later imports load.
+The fresh folder sits under the real home's `temp/agent`,
+and is removed when the file ends,
+including when it fails;
+a killed file leaves only that folder.
+`DBUS_SESSION_BUS_ADDRESS` is removed and `XDG_RUNTIME_DIR` is a fresh folder.
+A package without the setting runs as before.
+
+The test file must import the harness before any other runtime import,
+because Node evaluates a file's static imports in source order,
+and the harness entry sets the environment as it loads.
+The setting works for a file started by the unit test program,
+and for one started by hand with `node`.
+
+The harness export `realHomePath(relativePath)` returns a path in the real home,
+so a test that needs something real there names it in its file with that one call;
+the folder itself is not copied or changed.
+
 ## Scratch root and temporary directories
 
 `@monochromatic-dev/test-harness-core/scratch-root` is the Node-only subpath

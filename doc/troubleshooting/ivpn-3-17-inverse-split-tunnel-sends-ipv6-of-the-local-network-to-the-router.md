@@ -593,6 +593,19 @@ Patch:
 
 ## Verified workarounds
 
+### Let a timer keep the missing rule in place
+
+`package/firewall/ivpn-ipv6-rule-repair` runs once a minute as root
+and keeps the suppression rule in front of IVPN's IPv6 mark rule while the split tunnel is on.
+Installed on this workstation on 2026-12-31 at 05:13:
+`ssh -6` reached each of the two computers in 0 of 6 calls before the installation
+and in 6 of 6 calls after it,
+most of them in 0.2 to 0.3 s.
+Tradeoff:
+after IVPN writes its rules anew,
+up to a minute passes until the next pass puts the rule in front again.
+[What the package writes and removes](../../package/firewall/ivpn-ipv6-rule-repair/doc/what-ivpn-writes-and-what-this-repairs.md#the-ipv6-policy-rule-this-package-keeps).
+
 ### Use IPv4 with `ssh -4`
 
 `ssh -4 <host>` reached both computers over IPv4 on 2026-12-30 and 2026-12-31
@@ -611,9 +624,8 @@ sudo ip -6 rule add from all lookup main suppress_prefixlength 0
 This is the rule whose absence the netns run showed;
 with it at 32764 above the mark rule at 32765,
 the marked IPv6 connection answered `connected: ok`.
-It was not run on the workstation here because that needs root and a host change,
-so the proof is the throwaway namespace,
-not a connection from this machine.
+The timer's rule on the workstation is the same rule with a tag of its own,
+and programs outside the VPN reached the house over IPv6 with it.
 
 Tradeoffs:
 
@@ -834,7 +846,7 @@ Not verified against real `ip6tables` or a real IVPN installation.
 [ivpn-stale]: https://github.com/ivpn/desktop-app/blob/6805e943bc335d7fbd99cffd633d96747d9cbeae/.github/workflows/stale.yml#L1-L45
 [ivpn-firewall]: https://github.com/ivpn/desktop-app/blob/6805e943bc335d7fbd99cffd633d96747d9cbeae/cli/commands/firewall.go#L54-L54
 [ivpn-contributing]: https://github.com/ivpn/desktop-app/blob/6805e943bc335d7fbd99cffd633d96747d9cbeae/.github/CONTRIBUTING.md#L1-L45
-[issue-7379]: https://github.com/Aquaticats/Mochromatic/issues/7379
-[issue-7378]: https://github.com/Aquaticats/Mochromatic/issues/7378
+[issue-7379]: https://github.com/Aquaticats/Monochromatic/issues/7379
+[issue-7378]: https://github.com/Aquaticats/Monochromatic/issues/7378
 [issue-719]: https://github.com/ivpn/desktop-app/issues/719
 [ivpn-718]: https://github.com/ivpn/desktop-app/issues/718

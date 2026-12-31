@@ -14,12 +14,12 @@
 import { join, } from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
 
-import spawn from 'nano-spawn';
-
 import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
+import spawn from 'nano-spawn';
+
 
 import {
   checkedSandboxEnvironment,

@@ -1,7 +1,8 @@
-# Decision: synchronous scratch-root boundary and native PromiseLike.then
+# Decision: synchronous scratch-root, test-file isolation, and native PromiseLike.then
 
-Records why `package/test-harness/core` keeps two narrow lint suppressions,
-one in `src/scratch-root.ts` and one in `src/descriptor.ts`.
+Records why `package/test-harness/core` keeps narrow lint suppressions:
+`src/scratch-root.ts`,
+`src/isolated-home-of-a-test-file.ts` and `src/descriptor.ts`.
 
 ## Context
 
@@ -25,6 +26,13 @@ Its callers construct their store immediately after the directory exists and
 remove it when a synchronous `using` scope ends,
 so an asynchronous helper would change their contract.
 
+`isolateTestFileEnvironment()` makes an opted-in package's fresh home and folders as the harness entry loads.
+The test file's later static imports evaluate only after that entry finishes,
+so an asynchronous setup would let them read the real environment first.
+Its `process.once('exit', ...)` hook removes the fresh folder synchronously,
+because Node's exit event gives no asynchronous turn,
+including when the file fails.
+
 ## Why configuration cannot express this
 
 `package/config/oxlint/src/rule/restriction.ts` sets `'no-restricted-syntax/no-sync': 'error'`.
@@ -41,7 +49,8 @@ them without approval (`AGENTS.md` rule `LN7`).
 Keep the synchronous `scratchRoot` contract,
 the synchronous temporary directory helper,
 and the native PromiseLike handler pair.
-The sync calls in `src/scratch-root.ts` and the `.then(onfulfilled, onrejected)`
-call in `src/descriptor.ts` carry one-line `oxlint-disable` comments citing
-this document and the exact contract each preserves.
+The sync calls in `src/scratch-root.ts`,
+the narrow regions around the setup and exit hook in `src/isolated-home-of-a-test-file.ts`,
+and the `.then(onfulfilled, onrejected)` call in `src/descriptor.ts`
+carry `oxlint-disable` comments citing this document and the exact contract each preserves.
 No other file in the package suppresses these rules.

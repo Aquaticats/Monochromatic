@@ -23,16 +23,16 @@ import {
   rm,
   writeFile,
 } from 'node:fs/promises';
+import {
+  describe,
+  expect,
+} from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   basename,
   join,
 } from 'node:path';
 
-import {
-  describe,
-  expect,
-} from '@monochromatic-dev/test-harness-core/ts';
 
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
 import { installCompiledProgramBuilder, } from './fixture.compiled-program-builder.ts';
