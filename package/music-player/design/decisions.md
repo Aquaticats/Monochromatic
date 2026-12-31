@@ -7715,10 +7715,12 @@ And slint flexbox has gotten much better."
   icons and buttons get no typed position and no typed height.
 - A touch target is a least height of 48,
   not a height.
-- The long lists keep one exception on their outside:
-  a row out of view does not exist,
-  so Rust has to know its height before it is drawn.
-  Inside a row a layout places things.
+- The long lists are no exception.
+  An earlier wording here said that Rust has to know a row's height before it is drawn;
+  the owner asked "what?",
+  and it was wrong.
+  Slint's `ListView` measures each row as it draws it and estimates the rest from the average (1.19.1).
+  The song list gets its heights from Rust because it was built as a list of its own.
 - The Android screens are written from the same files (D211),
   so the generator has to know `FlexboxLayout` too.
 

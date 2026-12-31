@@ -1602,9 +1602,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    The switch is an explicit width breakpoint.
    Texts,
    icons and buttons are placed by flexboxes and layouts (D214),
-   so a larger text makes its row taller by itself;
-   only the rows of the long lists get their height from Rust,
-   because a row out of view does not exist.
+   so a larger text makes its row taller by itself.
    Each scroll region except the folder picker is driven by a prominent custom scrollbar in a right-hand gutter,
    since the default std-widgets scrollbar is a near-invisible hairline.
    The folder picker has no scrollbar on either input (D125):
