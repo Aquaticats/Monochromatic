@@ -96,7 +96,7 @@ pub fn files(kotlin_package: &str) -> Vec<(String, String)> {
     // ```ts
     // return out;
     // ```
-    out
+    return out;
 }
 
 // What: `fn render(source: &str, kotlin_package: &str) -> String` puts the licence notice and the
@@ -166,5 +166,5 @@ fn render(
     // ```ts
     // return body;
     // ```
-    body
+    return body;
 }

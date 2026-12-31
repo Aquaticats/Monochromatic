@@ -1,205 +1,246 @@
-//! Renders an element tree as nested Compose calls.
+//! Renders one component's written element tree as Compose calls.
 //!
 //! What:
-//! writes the composable that draws a window's tree,
-//! placing every item at its compiler-computed
-//! place and drawing it with the support views in `support/`.
+//! it writes each written child in declaration order,
+//! wraps a placed element in `SlintPlace`,
+//! wraps a layout cell in `Cell`,
+//! and calls the support view for each builtin or the generated composable for each user component.
 //! Why:
-//! the low-level form solved every item's place as expressions over properties,
-//! so each item
-//! becomes a cell reading those expressions and only the cell that reads a changed property redraws.
+//! declaration order is the reading and focus order,
+//! and a written name stays visible in the generated call.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // methods on Writer that emit the tree composable
+//! // methods on Writer emitting the component's composable body
 //! ```
 
-// What: `use super::{Writer, id}` imports the writer state and its identifier helper.
-// Why: tree emission reads the writer's unit and builds Kotlin names.
+// What: `use super::element::{ComponentCtx, ElementField, item_state_class};` imports the field table types.
+// Why: the tree walk needs the Kotlin field and state class of each written element.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Writer, id } from './mod';
+// import { ComponentCtx, ElementField } from './element';
+// ```
+use super::element::{
+    ComponentCtx,
+    ElementField,
+};
+
+// What: `use super::{Writer, names};` imports the writer state and naming helpers.
+// Why: composable and component names come from the written component id.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Writer, names } from './mod';
 // ```
 use super::{
     Writer,
-    id,
+    names,
 };
 
-// What: `use std::fmt::Write` brings `writeln!` for building strings.
-// Why: the tree function is built into the output string with formatting.
+// What: `use i_slint_compiler::element_type::ElementType;` imports the base-kind enum.
+// Why: the call depends on whether an element is a builtin item or a user component.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// // template literals
+// import type { ElementType } from 'i-slint-compiler/element_type';
 // ```
-use std::fmt::Write;
+use i_slint_compiler::element_type::ElementType;
 
-// What: `use i_slint_compiler::llr::*` imports the low-level tree node and item records.
-// Why: the walk reads `TreeNode`, `ItemInstanceIdx` and sub-component instances.
+// What: `use i_slint_compiler::object_tree::ElementRc;` imports the shared element cell type.
+// Why: children are walked by their compiler element records.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import type * as llr from 'i-slint-compiler/llr';
+// import type { ElementRc } from 'i-slint-compiler/object_tree';
 // ```
-use i_slint_compiler::llr::*;
+use i_slint_compiler::object_tree::ElementRc;
 
-impl<'a> Writer<'a> {
-    // What: `emit_tree_for_root_component` writes the composable that draws a component's tree.
-    // Why: the public composable and every child component call a tree composable with the state class.
+impl Writer {
+    // What: `render_children(parent, ctx)` renders every written child of an element in declaration order.
+    // Why: the root composable and every container element draw their children through this one walk.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // emitTreeForRootComponent(sc, tree, out): void {
-    //   out += `@Composable fun ${className}Tree(state: ${className}) { ${this.renderNode(tree, sc, [], 'state')} }`;
-    // }
+    // renderChildren(parent: ElementRc, ctx: ComponentCtx): string
     // ```
-    pub(super) fn emit_tree_for_root_component(
+    pub(super) fn render_children(
         &mut self,
-        index: SubComponentIdx,
-        tree: &TreeNode,
-        state_class: &str,
-        out: &mut String,
-    ) {
-        // Kotlin state class name of this component.
-        let class_name = state_class.to_string();
-        // Set the refusal location to the component itself.
-        self.current_location = self.component_location(index);
-        // Render the tree root and everything under it.
-        let body = self.render_node(tree, index, &[], "state".to_string());
-        // Write the tree composable.
-        writeln!(
-            out,
-            "@Composable\nfun {class_name}Tree(state: {class_name}) {{ {body} }}\n"
-        )
-        .unwrap();
-    }
-
-    // What: `emit_tree_for_component` writes a child component's tree composable.
-    // Why: a child component's tree is drawn by the window's walk; this entry point exists so every
-    // component has one composable of its own named from the `.slint` file.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // emitTreeForComponent(sc, out): void { /* drawn inline by the parent walk */ }
-    // ```
-    pub(super) fn emit_tree_for_component(
-        &mut self,
-        index: SubComponentIdx,
-        out: &mut String,
-    ) {
-        // The child's own items are drawn inside the parent's tree function through the child state
-        // path; a standalone tree function would need the child's own tree nodes, which the compiler
-        // keeps in the root item tree only. Emit a stub composable that draws nothing.
-        let class_name = self.class_of_component(index);
-        writeln!(
-            out,
-            "@Composable\nfun {class_name}Tree(state: {class_name}) {{ }}\n"
-        )
-        .unwrap();
-    }
-
-    // What: `render_node` renders one tree node and its children as a Kotlin expression.
-    // Why: a node's sub-component path names which child component instance it belongs to, and its
-    // item index names the item inside that component.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // renderNode(node: TreeNode, sc: SubComponentIdx, basePath: number[], state: string): string
-    // ```
-    pub(super) fn render_node(
-        &mut self,
-        node: &TreeNode,
-        mut component_index: SubComponentIdx,
-        base_path: &[SubComponentInstanceIdx],
-        mut state: String,
+        parent: &ElementRc,
+        ctx: &ComponentCtx,
     ) -> String {
-        // Descend through child component instances while the node's path is deeper than ours.
-        let mut current_path: Vec<SubComponentInstanceIdx> = base_path.to_vec();
-        while node.sub_component_path.len() > current_path.len() {
-            // The next instance hop at this depth.
-            let Some(instance) = node.sub_component_path.get(current_path.len()) else {
-                break;
+        // Collect children first so the element borrow ends before rendering.
+        let children = parent.borrow().children.clone();
+        // Render each child and join with newlines.
+        let mut lines: Vec<String> = Vec::new();
+        for child in children {
+            let Some(field) = ctx.lookup(&child).cloned() else {
+                continue;
             };
-            // The child component instance record.
-            let Some(record) = self.cu.sub_components[component_index]
-                .sub_components
-                .get(*instance)
-                .cloned()
-            else {
-                // A path that does not fit the component is refused, not dropped.
-                self.current_location = self.component_location(component_index);
-                self.refuse("a component instance path can't be read".to_string());
-                return "Unit".to_string();
-            };
-            // The parent holds the child state as `s_<name>`.
-            state = format!("{state}.s_{}", id(&record.name));
-            // Continue inside the child component's type.
-            component_index = record.ty;
-            // Advance the path to this hop.
-            current_path.push(*instance);
-        }
-        // A node that still does not match our component path cannot be placed.
-        if node.sub_component_path != current_path {
-            self.current_location = self.component_location(component_index);
-            self.refuse("an element outside its component's tree can't be written".to_string());
-            return "Unit".to_string();
-        }
-        // A repeated element (a `for` repeater) is refused before writing but checked again here.
-        let Some(item_index) = node.item_index.left() else {
-            self.current_location = self.component_location(component_index);
-            self.refuse("a repeated element can't be written as Compose yet".to_string());
-            return "Unit".to_string();
-        };
-        // The item record in the owning component.
-        let item = self.cu.sub_components[component_index].items[item_index].clone();
-        // The item's compiler class name.
-        let class_name = item.ty.class_name.to_string();
-        // Set the refusal location to this item.
-        self.current_location = self.item_location(component_index, item_index);
-        // Refuse an element class with no Kotlin view.
-        if Self::item_class(&class_name).is_none() {
-            self.refuse(format!("`{class_name}` can't be written as Compose yet"));
-            return "Unit".to_string();
-        }
-        // The item's field path in its state class.
-        let item_path = format!("{state}.i_{}", id(&item.name));
-        // The item's index as a number for geometry reads.
-        let item_number = usize::from(item_index);
-        // Place lambdas from the component's geometry accessors.
-        let x = format!("{state}.x({item_number})");
-        let y = format!("{state}.y({item_number})");
-        let width = format!("{state}.w({item_number})");
-        let height = format!("{state}.h({item_number})");
-        // Render children with the same component context and current path.
-        let mut children = String::new();
-        for child in &node.children {
-            let rendered = self.render_node(child, component_index, &current_path, state.clone());
-            children.push_str(&rendered);
-            children.push('\n');
-        }
-        // Pick the support view for the element kind.
-        let body = match class_name.as_str() {
-            // The window root draws its background and holds the whole tree.
-            "WindowItem" | "Window" => {
-                format!("WindowView({item_path}, {state}) {{ {children} }}")
+            let text = self.render_item(&field, ctx, false);
+            if !text.is_empty() {
+                lines.push(text);
             }
-            // A rectangle draws its fill and border and holds its children.
-            "Rectangle" | "BasicBorderRectangle" | "BorderRectangle" => {
-                format!("RectView({item_path}, {state}) {{ {children} }}")
-            }
-            // A text draws its characters.
-            "Text" | "SimpleText" | "ComplexText" => format!("TextView({item_path}, {state})"),
-            // A picture draws its image.
-            "Image" | "ImageItem" => format!("ImageView({item_path}, {state})"),
-            // A touch area draws nothing and answers presses.
-            "TouchArea" => format!("TouchView({item_path}, {state})"),
-            // An empty placeholder only holds children.
-            "Empty" => format!("EmptyView {{ {children} }}"),
-            // Any other class was refused above.
-            _ => "EmptyView { }".to_string(),
-        };
-        // Wrap the view in a cell placed at the item's own place and size.
-        format!("SlintCell({{ {x} }}, {{ {y} }}, {{ {width} }}, {{ {height} }}) {{ {body} }}")
+        }
+        return lines.join("\n");
     }
+
+    // What: `render_item(field, ctx, inside_layout)` renders one element's view call and its children.
+    // Why: every element becomes one support view or generated composable call, possibly placed or celled.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // renderItem(field: ElementField, ctx: ComponentCtx, insideLayout: boolean): string
+    // ```
+    pub(super) fn render_item(
+        &mut self,
+        field: &ElementField,
+        ctx: &ComponentCtx,
+        inside_layout: bool,
+    ) -> String {
+        // The Kotlin receiver of this element's state.
+        let receiver = format!("state.{}", field.field);
+        // The base type determines the call form.
+        let base_type = field.element.borrow().base_type.clone();
+        // Build the element's own call, with children where the kind holds them.
+        let call = match &base_type {
+            // A user component instance calls its own generated composable.
+            ElementType::Component(component) => {
+                let compose_name = names::compose_name(&component.id);
+                format!("{compose_name}({receiver})")
+            }
+            // A builtin element calls its support view.
+            ElementType::Builtin(builtin) => {
+                match builtin.name.as_str() {
+                    // A text draws its characters and keeps the written state.
+                    "Text" | "SimpleText" | "ComplexText" => format!("Text({receiver})"),
+                    // A rectangle draws its fill and holds its children.
+                    "Rectangle" | "BasicBorderRectangle" | "BorderRectangle" => {
+                        let children = self.render_children(&field.element, ctx);
+                        format!("Rectangle({receiver}) {{\n{children}\n}}")
+                    }
+                    // A touch area draws nothing and answers taps.
+                    "TouchArea" => format!("TouchArea({receiver})"),
+                    // A picture draws its image.
+                    "Image" | "ImageItem" => format!("Image({receiver})"),
+                    // An empty placeholder holds its children.
+                    "Empty" => {
+                        let children = self.render_children(&field.element, ctx);
+                        format!("Empty({receiver}) {{\n{children}\n}}")
+                    }
+                    // A horizontal layout places its children in cells.
+                    "HorizontalLayout" => {
+                        let cells = self.render_layout_children(&field.element, ctx);
+                        format!("SlintHorizontalLayout({receiver}) {{\n{cells}\n}}")
+                    }
+                    // A vertical layout places its children in cells.
+                    "VerticalLayout" => {
+                        let cells = self.render_layout_children(&field.element, ctx);
+                        format!("SlintVerticalLayout({receiver}) {{\n{cells}\n}}")
+                    }
+                    // Any other builtin was refused by the checker.
+                    _ => {
+                        self.refuse(format!(
+                            "`{}` can't be written as Compose yet",
+                            builtin.name
+                        ));
+                        String::new()
+                    }
+                }
+            }
+            // Globals and errors have no view.
+            _ => String::new(),
+        };
+        if call.is_empty() {
+            return call;
+        }
+        // Inside a layout the parent's Cell already holds the element.
+        if inside_layout {
+            return call;
+        }
+        // A layout places itself; other placed elements get SlintPlace around them.
+        let self_placing = matches!(
+            base_type,
+            ElementType::Builtin(ref builtin) if builtin.name == "HorizontalLayout" || builtin.name == "VerticalLayout"
+        );
+        if !self_placing && has_place_bindings(&field.element) {
+            return format!(
+                "SlintPlace({receiver}.x.value, {receiver}.y.value, {receiver}.width.value, {receiver}.height.value) {{\n{call}\n}}"
+            );
+        }
+        return call;
+    }
+
+    // What: `render_layout_children(parent, ctx)` wraps each layout child in a `Cell`, applying its `visible` binding.
+    // Why: a hidden cell keeps its place and spacing while drawing, touching and speaking nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // renderLayoutChildren(parent: ElementRc, ctx: ComponentCtx): string
+    // ```
+    fn render_layout_children(
+        &mut self,
+        parent: &ElementRc,
+        ctx: &ComponentCtx,
+    ) -> String {
+        // Collect children before rendering.
+        let children = parent.borrow().children.clone();
+        let mut cells: Vec<String> = Vec::new();
+        for child in children {
+            let Some(field) = ctx.lookup(&child).cloned() else {
+                continue;
+            };
+            // The child's view call inside the cell.
+            let inner = self.render_item(&field, ctx, true);
+            // A written visible binding passes its condition to the cell.
+            let visible_expression = visible_binding(&child);
+            let cell = match visible_expression {
+                Some(expression) => {
+                    let condition = self.ex(&expression, ctx);
+                    format!("Cell(visible = {condition}) {{\n{inner}\n}}")
+                }
+                None => format!("Cell {{\n{inner}\n}}"),
+            };
+            cells.push(cell);
+        }
+        return cells.join("\n");
+    }
+}
+
+// What: `has_place_bindings(element)` says whether an element writes x, y, width or height.
+// Why: only an element with a written place is wrapped in SlintPlace; an unplaced text still draws.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function hasPlaceBindings(element: ElementRc): boolean { return ['x','y','width','height'].some(n => sourceBinding(element, n)); }
+// ```
+fn has_place_bindings(element: &ElementRc) -> bool {
+    // Inspect each binding name for a source-written place property.
+    let borrowed = element.borrow();
+    for (name, cell) in borrowed.real_bindings() {
+        if matches!(name.as_str(), "x" | "y" | "width" | "height") && cell.borrow().from_source {
+            return true;
+        }
+    }
+    return false;
+}
+
+// What: `visible_binding(element)` returns the source-written `visible` expression when there is one.
+// Why: a layout cell receives the child's visibility condition.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function visibleBinding(element: ElementRc): Expression | undefined
+// ```
+fn visible_binding(element: &ElementRc) -> Option<i_slint_compiler::expression_tree::Expression> {
+    // Find the visible binding and clone its expression.
+    let borrowed = element.borrow();
+    let cell = borrowed
+        .real_bindings()
+        .find(|(name, _cell)| return name.as_str() == "visible")?;
+    let binding = cell.1.borrow();
+    if !binding.from_source {
+        return None;
+    }
+    return Some(binding.expression.clone());
 }

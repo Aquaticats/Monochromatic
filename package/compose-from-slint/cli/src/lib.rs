@@ -1,39 +1,74 @@
 //! Writes Jetpack Compose Kotlin from a `.slint` window read with Slint's own compiler.
 //!
 //! The library is `package/compose-from-slint/cli`'s whole behaviour;
-//! `src/main.rs` only reads the
-//! command line and calls [`window_to_kotlin`].
+//! `src/main.rs` only reads the command line and calls [`window_to_kotlin`].
 //! A caller that the generator does not know,
-//! an element
-//! kind,
+//! an element kind,
 //! property,
-//! function or expression it cannot write stops with the file and line in the `.slint`
-//! file,
+//! function or expression it cannot write stops with the file and line in the `.slint` file,
 //! never with a skipped piece.
-//!
-//! What:
-//! `pub mod` declares the four sibling modules this crate is split into.
-//! Why:
-//! each module holds one stage of the work (reading,
-//! refusing,
-//! writing in pieces,
-//! support files),
-//! so a reader opens the stage they need instead of one long file.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! export * as reading from './reading_a_slint_file';
 //! export * as checking from './checking_what_can_be_written';
+//! export * as selection from './selection';
 //! export * as writing from './writing_kotlin';
 //! export * as support from './support_files';
 //! ```
-// `pub mod` makes the module reachable from the crate root and from tests (tests/ imports the library).
+
+// What: `pub mod checking_what_can_be_written;` declares the stage that refuses unsupported shapes.
+// Why: every gap stops with the written file and line before the writer runs.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// export * as checking from './checking_what_can_be_written';
+// ```
 pub mod checking_what_can_be_written;
-// The stage that turns the compiler's low-level form into Kotlin source text.
+
+// What: `mod checking_expressions;` declares the sibling module that checks binding expressions.
+// Why: expression shapes live in one small file beside the element and property checks.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // import './checking_expressions';
+// ```
+mod checking_expressions;
+
+// What: `pub mod writing_kotlin;` declares the stage that turns the early document into Kotlin text.
+// Why: one component becomes one state class and one composable.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// export * as writing from './writing_kotlin';
+// ```
 pub mod writing_kotlin;
-// The stage that reads a `.slint` file with Slint's compiler and turns errors into file and line text.
+
+// What: `pub mod reading_a_slint_file;` declares the stage that reads a `.slint` file with Slint's compiler.
+// Why: the raw loader keeps written names, component boundaries and source locations.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// export * as reading from './reading_a_slint_file';
+// ```
 pub mod reading_a_slint_file;
-// The Kotlin support files copied into every output, embedded at build time.
+
+// What: `pub mod selection;` declares the stage that chooses the components and globals one run writes.
+// Why: the checker and writer both walk the same reachable set.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// export * as selection from './selection';
+// ```
+pub mod selection;
+
+// What: `pub mod support_files;` declares the stage that embeds the Kotlin support files.
+// Why: support files are copied into every output and carry the same package and licence.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// export * as support from './support_files';
+// ```
 pub mod support_files;
 
 // What: `pub const GENERATED_FILE_LICENSE_TEXT` is the licence notice every generated Kotlin file carries.
@@ -95,35 +130,50 @@ pub struct GeneratorOptions {
     pub app_drawn_components: Vec<String>,
 }
 
-// What: `pub fn window_to_kotlin(options: &GeneratorOptions) -> Result<Vec<(String, String)>, String>`
-// runs the whole pipeline and returns each output file as `(relative path, text)`, or the joined refusal
-// text in `Err`.
-// Why: the command line writes the pairs to the output folder and the tests inspect the same text; a
-// refusal is a `String` naming `file:line` so both show the person where the `.slint` file stops.
+// What: `pub fn window_to_kotlin(options)` runs the whole pipeline and returns each output file as
+// `(relative path, text)`, or the joined refusal text in `Err`.
+// Why: the command line writes the pairs to the output folder and the tests inspect the same text.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // function windowToKotlin(options: GeneratorOptions): [string, string][] {
-//   const unit = readSlintFile(options);
-//   return writeKotlinFiles(unit, options);
+//   const file = readSlintFile(options);
+//   const components = select(file, options);
+//   checkComponents(components);
+//   return writeKotlin(components, options);
 // }
 // ```
 pub fn window_to_kotlin(options: &GeneratorOptions) -> Result<Vec<(String, String)>, String> {
-    // What: `let unit = ...?;` reads and compiles the file; `?` returns the joined refusal text on error.
-    // Why: a `.slint` file the compiler itself refuses must stop here with the same file:line shape.
+    // What: `let file = ...?;` reads and compiles the root `.slint` file into the raw loader.
+    // Why: a file the compiler itself refuses stops here with its file:line:column diagnostics.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const unit = readSlintFile(options); // throws joined refusal text
+    // const file = readSlintFile(options); // throws joined refusal text
     // ```
-    let unit = reading_a_slint_file::read(options)?;
-    // What: the strict check already ran inside `read`, before the compiler lowered layouts and spans;
-    // the writer now only meets what it can write, or returns the place it could not.
-    // Why: what the generator cannot write has stopped the run by now, naming the line.
+    let file = reading_a_slint_file::read(options)?;
+    // What: `select` chooses the requested roots and every component and global they reach.
+    // Why: one output file holds exactly the composables and objects those components need.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return writeKotlinFiles(unit, options);
+    // const components = select(file, options); // throws missing component text
     // ```
-    writing_kotlin::write(&unit, options)
+    let components = selection::select(&file, options)?;
+    // What: `check_components` refuses every unsupported element, property or expression with file and line.
+    // Why: nothing unwritable reaches the writer and gets dropped silently.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // checkComponents(components); // throws joined refusal text
+    // ```
+    checking_what_can_be_written::check_components(&components)?;
+    // What: the writer emits one file plus support files for the selected components.
+    // Why: the command line saves each pair into the output folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return writeKotlin(components, options);
+    // ```
+    return writing_kotlin::write(&components, options);
 }

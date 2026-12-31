@@ -1,7 +1,7 @@
 package screensonce.runtime
 
 // What: `import androidx.compose.foundation.background` fills a box with a brush.
-// Why: rectangles and window roots draw their background with it.
+// Why: rectangles and roots draw their background with it.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -10,7 +10,7 @@ package screensonce.runtime
 import androidx.compose.foundation.background
 
 // What: `import androidx.compose.foundation.border` draws an outline around a box.
-// Why: a rectangle's `border-width` and `border-color` draw through it.
+// Why: a rectangle's border width and colour draw through it.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -18,7 +18,75 @@ import androidx.compose.foundation.background
 // ```
 import androidx.compose.foundation.border
 
-// What: `import androidx.compose.ui.draw.alpha` applies an opacity to content.
+// What: `import androidx.compose.foundation.gestures.detectTapGestures` recognizes taps and presses.
+// Why: a touch area answers taps and presses through Compose's pointer input.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { detectTapGestures } from '@compose/foundation';
+// ```
+import androidx.compose.foundation.gestures.detectTapGestures
+
+// What: `import androidx.compose.foundation.layout.*` brings Box and the size and offset modifiers.
+// Why: every element is placed in a Box at Slint's logical pixel bounds.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Box, fillMaxSize, height, offset, size, width } from '@compose/foundation/layout';
+// ```
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+
+// What: `import androidx.compose.foundation.shape.RoundedCornerShape` builds a rounded rectangle shape.
+// Why: Slint's border-radius maps onto a rounded shape.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { RoundedCornerShape } from '@compose/foundation';
+// ```
+import androidx.compose.foundation.shape.RoundedCornerShape
+
+// What: `import androidx.compose.material3.MaterialTheme` provides Material 3's default surface colour.
+// Why: a text with no colour named takes Material 3's on-surface colour.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { MaterialTheme } from '@compose/material3';
+// ```
+import androidx.compose.material3.MaterialTheme
+
+// What: `import androidx.compose.material3.Text as MaterialText` draws text, renamed to avoid the generated Text call.
+// Why: generated Kotlin calls its own `Text(state)` composable and this draws the characters.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Text as MaterialText } from '@compose/material3';
+// ```
+import androidx.compose.material3.Text as MaterialText
+
+// What: `import androidx.compose.runtime.Composable` marks a function that draws UI.
+// Why: every support view is a composable called from the generated tree.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Composable } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.Composable
+
+// What: `import androidx.compose.ui.Modifier` is Compose's per-element configuration chain.
+// Why: placement, drawing and semantics attach to one Box or Text through modifiers.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Modifier } from '@compose/ui';
+// ```
+import androidx.compose.ui.Modifier
+
+// What: `import androidx.compose.ui.draw.alpha` applies opacity to content.
 // Why: an element's `opacity` property dims it and its children.
 //
 // In TS you'd write (pseudocode):
@@ -27,31 +95,26 @@ import androidx.compose.foundation.border
 // ```
 import androidx.compose.ui.draw.alpha
 
-// What: `import androidx.compose.ui.semantics.semantics` attaches accessibility semantics to a box.
-// Why: what a screen reader hears is set from the `.slint` accessibility properties through it.
+// What: `import androidx.compose.ui.draw.clip` clips drawing to a shape.
+// Why: a rectangle with `clip: true` cuts its children at its rounded corners.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { semantics } from '@compose/ui';
+// import { clip } from '@compose/ui';
 // ```
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.draw.clip
 
-// What: `import androidx.compose.ui.semantics.contentDescription, role, stateDescription, onClick` are
-// the semantic properties a screen reader reads.
-// Why: role, name, state and action of each element come out of semicolons set here.
+// What: `import androidx.compose.ui.graphics.Brush` is a paint: a solid colour or a gradient.
+// Why: rectangle backgrounds and text colours are brushes in Slint.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { contentDescription, role, stateDescription, onClick } from '@compose/ui/semantics';
+// import type { Brush } from '@compose/ui/graphics';
 // ```
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.Brush
 
-// What: `import androidx.compose.ui.graphics.Color` is Compose's ARGB color.
-// Why: views and helpers read and build colors.
+// What: `import androidx.compose.ui.graphics.Color` is Compose's ARGB colour.
+// Why: default colours and text drawing read it.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -59,35 +122,58 @@ import androidx.compose.ui.semantics.Role
 // ```
 import androidx.compose.ui.graphics.Color
 
-// What: `import androidx.compose.ui.graphics.Brush` is a fill: solid or gradient.
-// Why: backgrounds and the `color()` cast helper use it.
+// What: `import androidx.compose.ui.graphics.SolidColor` is a solid brush whose colour can be read.
+// Why: text colour is stored as a brush and drawn as its single colour.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Brush } from '@compose/ui/graphics';
+// import { SolidColor } from '@compose/ui/graphics';
 // ```
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 
-// What: `import androidx.compose.ui.graphics.linearGradient` builds a linear gradient brush.
-// Why: a Slint `linear-gradient(...)` background becomes a Compose gradient brush.
+// What: `import androidx.compose.ui.input.pointer.pointerInput` attaches a pointer-input handler.
+// Why: a touch area listens for taps on its box.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { linearGradient } from '@compose/ui/graphics';
+// import { pointerInput } from '@compose/ui';
 // ```
-import androidx.compose.ui.graphics.linearGradient
+import androidx.compose.ui.input.pointer.pointerInput
 
-// What: `import androidx.compose.material3.Text` and `MaterialTheme` draw text with Material 3 defaults.
-// Why: a text with no color named in the `.slint` file takes Material 3's on-surface color.
+// What: `import androidx.compose.ui.layout.onSizeChanged` reports the size Compose assigned to a box.
+// Why: generated bindings read the size's root was given as assignedWidth and assignedHeight.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Text, MaterialTheme } from '@compose/material3';
+// import { onSizeChanged } from '@compose/ui/layout';
 // ```
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.ui.layout.onSizeChanged
 
-// What: `import androidx.compose.ui.text.font.FontWeight` types the font weight of drawn text.
+// What: `import androidx.compose.ui.platform.LocalDensity` converts device pixels to logical dp.
+// Why: onSizeChanged reports integer device pixels and Slint lengths are logical pixels.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Density comes from the composition environment.
+// ```
+import androidx.compose.ui.platform.LocalDensity
+
+// What: `import androidx.compose.ui.semantics.*` brings the accessibility properties a screen reader reads.
+// Why: role, name, description, state and the default action come from the `.slint` accessibility properties.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Role, clearAndSetSemantics, contentDescription, onClick, role, semantics, stateDescription } from '@compose/ui/semantics';
+// ```
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+
+// What: `import androidx.compose.ui.text.font.FontWeight` types the weight of drawn text.
 // Why: Slint's `font-weight` number becomes a Compose font weight.
 //
 // In TS you'd write (pseudocode):
@@ -105,63 +191,27 @@ import androidx.compose.ui.text.font.FontWeight
 // ```
 import androidx.compose.ui.text.style.TextAlign
 
-// What: `import androidx.compose.ui.text.style.TextOverflow` cuts text too long for its box.
-// Why: Slint's `overflow` property maps onto it.
+// What: `import androidx.compose.ui.text.style.TextOverflow` cuts overflow text.
+// Why: Slint's `overflow` maps onto clipping or an ellipsis.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // import { TextOverflow } from '@compose/ui/text';
 // ```
-import androidx.compose.material3.Text as MaterialText
+import androidx.compose.ui.text.style.TextOverflow as ComposeTextOverflow
 
-// What: `import androidx.compose.ui.unit.sp` converts a scaled-pixel number to Compose text size.
-// Why: font sizes follow the system's text size in scaled pixels (sp).
+// What: `import androidx.compose.ui.unit.dp` and `sp` convert logical numbers to Compose units.
+// Why: geometry is in dp and font sizes are in sp so system text size applies.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { sp } from '@compose/ui/unit';
+// import { dp, sp } from '@compose/ui/unit';
 // ```
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// What: `fun Brush.color(): Color` returns the single color of a solid brush.
-// Why: Slint lets a `brush` be cast to its `color`.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function colorOf(brush: Brush): Color { return brush.value; }
-// ```
-fun Brush.color(): Color = this.value
-
-// What: `fun linearGradient(angleDegrees: Float, vararg stops: Pair<Float, Color>): Brush` builds a
-// linear gradient at the given angle.
-// Why: Slint's `linear-gradient(angle, ...)` becomes this helper call.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function linearGradient(angle: number, stops: [number, Color][]): Brush { ... }
-// ```
-fun linearGradient(angleDegrees: Float, vararg stops: Pair<Float, Color>): Brush {
-    // Radians of the angle; Slint measures from the bottom edge upward.
-    val radians = angleDegrees * kotlin.math.PI.toFloat() / 180f
-    // Direction vector's horizontal part.
-    val dx = kotlin.math.sin(radians)
-    // Direction vector's vertical part.
-    val dy = -kotlin.math.cos(radians)
-    // Start and end points are the unit square's corners along that direction.
-    val startX = 0.5f - dx * 0.5f
-    val startY = 0.5f - dy * 0.5f
-    val endX = 0.5f + dx * 0.5f
-    val endY = 0.5f + dy * 0.5f
-    // Kotlin's `linearGradient` takes positions and colors; the pair list has nulls for 1.7+.
-    return Brush.linearGradient(
-        colorStops = stops.map { it.first to it.second }.toTypedArray(),
-        start = androidx.compose.ui.geometry.Offset(startX, startY),
-        end = androidx.compose.ui.geometry.Offset(endX, endY),
-    )
-}
-
-// What: `fun accessibleRoleOf(role: AccessibleRole?): Role?` maps a Slint accessible role to Compose's.
-// Why: Compose semantics takes a `Role` enum, whose values are a subset of Slint's.
+// What: `fun accessibleRoleOf(role)` maps a Slint accessible role to Compose's subset.
+// Why: Compose's Role enum has fewer values than Slint's; unlisted roles still read their name.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -178,221 +228,320 @@ fun accessibleRoleOf(role: AccessibleRole?): Role? = when (role) {
     AccessibleRole.RadioButton -> Role.RadioButton
     // A tab.
     AccessibleRole.Tab -> Role.Tab
-    // A list item.
-    AccessibleRole.ListItem -> Role.Button
     // A picture.
     AccessibleRole.Image -> Role.Image
     // Any other role maps to no Compose role; the label still reads.
     else -> null
 }
 
-// What: `fun Modifier.slintSemantics(item: SlintItem): Modifier` attaches what a screen reader hears.
-// Why: role, name, description, value, state and the default action come from the `.slint` file's
-// accessibility properties.
+// What: `fun Modifier.slintSemantics(state, fallbackAction)` attaches what a screen reader hears.
+// Why: role, name, description, value, checked state and the default action come from the `.slint` file.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function slintSemantics(item: SlintItem): Modifier {
-//   return semantics {
-//     item.accessibleRole.value?.let { role = accessibleRoleOf(it) };
-//     item.accessibleLabel.value?.let { contentDescription = it };
-//     ...; item.accessibleChecked.value?.let { stateDescription = it ? "checked" : "not checked" };
-//     item.actionDefault?.let { onClick(label = item.accessibleLabel.value ?: "activate") { it(); true } };
-//   };
-// }
+// function slintSemantics(state: ItemState, fallbackAction?: () => void): Modifier
 // ```
-fun Modifier.slintSemantics(item: SlintItem): Modifier = this.semantics {
-    // Role announced for the element.
-    item.accessibleRole.value?.let { role = accessibleRoleOf(it) }
-    // Name read aloud: label, description or value.
-    val label = item.accessibleLabel.value
-    val description = item.accessibleDescription.value
-    val value = item.accessibleValue.value
-    if (label != null) contentDescription = label
-    if (description != null) contentDescription = description
-    if (value != null) stateDescription = value
-    // Checked state for checkable elements.
-    item.accessibleChecked.value?.let { stateDescription = if (it) "checked" else "not checked" }
-    // The default action, when the file or a touch area provides one.
-    val action = item.actionDefault
-    if (action != null) {
-        onClick(label = label ?: "activate") {
-            action()
-            true
+fun Modifier.slintSemantics(
+    state: ItemState,
+    fallbackAction: (() -> Unit)? = null,
+): Modifier {
+    // An explicit none removes this element and its text from the accessibility tree.
+    val roleValue = state.accessibleRole.value
+    if (roleValue == AccessibleRole.None) {
+        return this.clearAndSetSemantics { }
+    }
+    // The default action is the authored action, or the touch area's click.
+    val action = state.actionDefault.f ?: fallbackAction
+    // Without any accessibility data this element adds no semantics node.
+    if (
+        roleValue == null && state.accessibleLabel.value == null &&
+        state.accessibleDescription.value == null && state.accessibleValue.value == null &&
+        state.accessibleChecked.value == null && action == null
+    ) {
+        return this
+    }
+    // Attach the authored semantics to the element.
+    return this.semantics {
+        accessibleRoleOf(roleValue)?.let { role = it }
+        state.accessibleLabel.value?.let { contentDescription = it }
+        state.accessibleDescription.value?.let { contentDescription = it }
+        state.accessibleValue.value?.let { stateDescription = it }
+        state.accessibleChecked.value?.let { stateDescription = if (it) "checked" else "not checked" }
+        if (action != null) {
+            onClick(label = state.accessibleLabel.value ?: "Activate") {
+                action()
+                true
+            }
         }
     }
 }
 
-// What: `@Composable fun WindowView(item: WindowItem, state: SlintComponent, content)` draws the
-// window root's background and children.
-// Why: the window root fills the screen and paints its background behind all children.
+// What: `@Composable fun SlintComponent(state, modifier, content)` wraps a component's written children.
+// Why: it draws the root's background and border, tracks its assigned size and applies root semantics.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// @Composable function WindowView(item, state, content) {
-//   Box(Modifier.fillMaxSize().background(item.background.value).slintSemantics(item)) { content() }
+// @Composable function SlintComponent(state, modifier, content) {
+//   Box(modifier.then(sizeOrFill(state)).then(draw(state)).slintSemantics(state)) { content() }
 // }
 // ```
 @Composable
-fun WindowView(item: WindowItem, state: SlintComponent, content: @Composable () -> Unit) {
-    Box(
-        Modifier
-            .slintPlace(item.x, item.y, item.width, item.height)
-            .background(item.background.value)
-            .alpha(item.opacity.value)
-            .slintSemantics(item),
-    ) { content() }
+fun SlintComponent(
+    state: ItemState,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    // A hidden root draws nothing.
+    if (!state.visible.value) {
+        return
+    }
+    // Current density to convert the assigned pixel size to logical dp.
+    val density = LocalDensity.current
+    // Start from the caller's modifier and give the box the root's own size or fill the parent.
+    var base = modifier.then(
+        if (state.width.value > 0f && state.height.value > 0f) {
+            Modifier.size(state.width.value.dp, state.height.value.dp)
+        } else {
+            Modifier.fillMaxSize()
+        },
+    )
+    // A rectangle root draws its fill, border and rounded outline.
+    if (state is RectangleState) {
+        // Shape from the common radius.
+        val shape = RoundedCornerShape(state.borderRadius.value.dp)
+        // Background fill.
+        base = base.background(state.background.value, shape)
+        // Border when its width is positive.
+        if (state.borderWidth.value > 0f) {
+            base = base.border(state.borderWidth.value.dp, state.borderColor.value, shape)
+        }
+        // Clip children when the source asks for it.
+        if (state.clip.value) {
+            base = base.clip(shape)
+        }
+    }
+    // Apply opacity and the root's screen-reader semantics.
+    base = base.alpha(state.opacity.value).slintSemantics(state)
+    // Record the size Compose gave this call so bindings can read it.
+    base = base.onSizeChanged { measured ->
+        state.assignedWidth = measured.width / density.density
+        state.assignedHeight = measured.height / density.density
+    }
+    // Draw the root and its written children.
+    Box(modifier = base) {
+        content()
+    }
 }
 
-// What: `@Composable fun RectView(item: RectItem, state: SlintComponent, content)` draws a rectangle's
-// fill, border and rounded corners around its children.
+// What: `@Composable fun Rectangle(state, content)` draws a rectangle element around its children.
 // Why: every rectangle in the tree draws through this one view.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// @Composable function RectView(item, state, content) {
-//   Box(Modifier.background(item.background.value).border(...).clip(...).slintSemantics(item)) { content() }
+// @Composable function Rectangle(state: RectangleState, content) {
+//   Box(Modifier.fillMaxSize().background(...).border(...).alpha(...).slintSemantics(state)) { content() }
 // }
 // ```
 @Composable
-fun RectView(item: RectItem, state: SlintComponent, content: @Composable () -> Unit) {
-    // Corner shape from the four radii when any is set, else the common radius.
-    val shape = if (
-        item.borderTopLeftRadius.value != 0f || item.borderTopRightRadius.value != 0f ||
-        item.borderBottomLeftRadius.value != 0f || item.borderBottomRightRadius.value != 0f
-    ) {
-        RoundedCornerShape(
-            topStart = item.borderTopLeftRadius.value.dp,
-            topEnd = item.borderTopRightRadius.value.dp,
-            bottomEnd = item.borderBottomRightRadius.value.dp,
-            bottomStart = item.borderBottomLeftRadius.value.dp,
-        )
-    } else {
-        RoundedCornerShape(item.borderRadius.value.dp)
+fun Rectangle(
+    state: RectangleState,
+    content: @Composable () -> Unit = { },
+) {
+    // A hidden rectangle draws nothing.
+    if (!state.visible.value) {
+        return
     }
-    // Draw the fill, border and clip; children sit inside.
-    Box(
-        Modifier
-            .background(item.background.value, shape)
-            .then(
-                if (item.borderWidth.value > 0f) {
-                    Modifier.border(item.borderWidth.value.dp, item.borderColor.value, shape)
-                } else {
-                    Modifier
-                },
-            )
-            .then(if (item.clip.value) Modifier.clip(shape) else Modifier)
-            .alpha(item.opacity.value)
-            .slintSemantics(item),
-    ) { content() }
+    // Shape from the common radius.
+    val shape = RoundedCornerShape(state.borderRadius.value.dp)
+    // Compose the rectangle's modifiers.
+    var base = Modifier.fillMaxSize().background(state.background.value, shape)
+    // Border when its width is positive.
+    if (state.borderWidth.value > 0f) {
+        base = base.border(state.borderWidth.value.dp, state.borderColor.value, shape)
+    }
+    // Clip children when the source asks for it.
+    if (state.clip.value) {
+        base = base.clip(shape)
+    }
+    // Draw opacity, semantics and children.
+    Box(modifier = base.alpha(state.opacity.value).slintSemantics(state)) {
+        content()
+    }
 }
 
-// What: `@Composable fun TextView(item: TextItem, state: SlintComponent)` draws a text with its font,
-// color, alignment and wrap.
-// Why: a text's properties come from the `.slint` file; its color defaults to Material 3's.
+// What: `@Composable fun Text(state)` draws a text element with its font, colour, alignment and wrap.
+// Why: a text's properties come from the `.slint` file; an explicit `accessible-role: none` speaks nothing.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// @Composable function TextView(item, state) {
-//   MaterialText(text = item.text.value, color = item.color.value?.color() ?: MaterialTheme.colorScheme.onSurface, ...)
+// @Composable function Text(state: TextState) {
+//   MaterialText(text = state.text.value, modifier = ..., fontSize = ..., ...)
 // }
 // ```
 @Composable
-fun TextView(item: TextItem, state: SlintComponent) {
+fun Text(state: TextState) {
+    // A hidden text draws nothing.
+    if (!state.visible.value) {
+        return
+    }
     // Text alignment from Slint's horizontal alignment.
-    val alignment = when (item.horizontalAlignment.value) {
+    val alignment = when (state.horizontalAlignment.value) {
         HorizontalAlignment.Left -> TextAlign.Left
+        HorizontalAlignment.Start -> TextAlign.Start
+        HorizontalAlignment.End -> TextAlign.End
         HorizontalAlignment.Center -> TextAlign.Center
         HorizontalAlignment.Right -> TextAlign.Right
     }
-    // Draw the text; `softWrap` follows Slint's wrap, whose default is no-wrap.
+    // An explicit none clears the text's own semantics; otherwise authored semantics apply.
+    val semantics = if (state.accessibleRole.value == AccessibleRole.None) {
+        Modifier.clearAndSetSemantics { }
+    } else {
+        Modifier.slintSemantics(state)
+    }
+    // Use the authored colour, or Material 3's on-surface colour when none is set.
+    val color = (state.color.value as? SolidColor)?.value ?: MaterialTheme.colorScheme.onSurface
+    // Wrapping follows Slint's wrap mode, whose default is no-wrap.
+    val wraps = state.wrap.value != TextWrap.NoWrap
+    // Draw the characters.
     MaterialText(
-        text = item.text.value,
-        modifier = Modifier.slintSemantics(item),
-        color = item.color.value?.color() ?: MaterialTheme.colorScheme.onSurface,
-        fontSize = (item.fontSize.value * state.ctx.scaleFactor).sp,
-        fontWeight = FontWeight(item.fontWeight.value),
+        text = state.text.value,
+        modifier = Modifier.alpha(state.opacity.value).then(semantics),
+        color = color,
+        fontSize = state.fontSize.value.sp,
+        fontWeight = FontWeight(state.fontWeight.value),
         textAlign = alignment,
-        softWrap = item.wrap.value == TextWrap.WordWrap,
-        overflow = if (item.overflow.value == TextOverflow.Elide) {
-            androidx.compose.ui.text.style.TextOverflow.Ellipsis
+        softWrap = wraps,
+        maxLines = if (wraps) Int.MAX_VALUE else 1,
+        overflow = if (state.overflow.value == TextOverflow.Elide) {
+            ComposeTextOverflow.Ellipsis
         } else {
-            androidx.compose.ui.text.style.TextOverflow.Clip
+            ComposeTextOverflow.Clip
         },
     )
 }
 
-// What: `@Composable fun ImageView(item: ImageItem, state: SlintComponent)` draws a picture.
+// What: `@Composable fun TouchArea(state)` answers taps and presses.
+// Why: a touch area draws nothing; taps call its callback and presses update `pressed`.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// @Composable function TouchArea(state: TouchAreaState) { Box(Modifier.pointerInput { detectTapGestures(...) }) }
+// ```
+@Composable
+fun TouchArea(state: TouchAreaState) {
+    // A hidden touch area answers nothing.
+    if (!state.visible.value) {
+        return
+    }
+    // Authored semantics only when the source gave this touch area a role.
+    val semantics = if (state.accessibleRole.value != null && state.accessibleRole.value != AccessibleRole.None) {
+        Modifier.slintSemantics(state, fallbackAction = { state.clicked.f?.invoke() })
+    } else {
+        Modifier
+    }
+    // Fill the parent, listen for taps and apply semantics.
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(state.enabled.value) {
+                detectTapGestures(
+                    onPress = {
+                        if (state.enabled.value) {
+                            state.pressed.set(true)
+                            state.pressedCallback.f?.invoke()
+                            tryAwaitRelease()
+                            state.pressed.set(false)
+                            state.releasedCallback.f?.invoke()
+                        }
+                    },
+                    onTap = {
+                        if (state.enabled.value) {
+                            state.clicked.f?.invoke()
+                        }
+                    },
+                )
+            }
+            .then(semantics),
+    )
+}
+
+// What: `@Composable fun Image(state)` draws a picture from the host's loader, or an empty box.
 // Why: a picture's source and fit come from the `.slint` file.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// @Composable function ImageView(item, state) {
-//   val bitmap = state.ctx.host.image(item.source.value.name);
-//   if (bitmap == null) Box(Modifier) else Image(bitmap = bitmap, contentScale = ...);
-// }
+// @Composable function Image(state: ImageState) { Box(Modifier) }
 // ```
 @Composable
-fun ImageView(item: ImageItem, state: SlintComponent) {
-    // Bitmap from the host, when it can load this picture name.
-    val bitmap = state.ctx.host.image(item.source.value.name)
-    if (bitmap != null) {
-        androidx.compose.foundation.Image(
-            bitmap = bitmap,
-            contentDescription = item.accessibleLabel.value,
-            modifier = Modifier.slintSemantics(item),
-        )
-    } else {
-        // No loader or no picture: an empty box of the picture's size keeps the layout intact.
-        Box(Modifier)
+fun Image(state: ImageState) {
+    // A hidden picture draws nothing; this subset draws an empty box when shown.
+    if (!state.visible.value) {
+        return
+    }
+    // Placeholder box keeps the picture's cell in the tree until a host loader is wired in.
+    Box(modifier = Modifier.slintSemantics(state))
+}
+
+// What: `@Composable fun Empty(state, content)` draws nothing and holds its children.
+// Why: empty placeholders keep their children in the layout.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// @Composable function Empty(state: EmptyState, content) { Box { content() } }
+// ```
+@Composable
+fun Empty(
+    state: EmptyState,
+    content: @Composable () -> Unit,
+) {
+    // An empty element has no drawing of its own.
+    Box {
+        content()
     }
 }
 
-// What: `@Composable fun TouchView(item: TouchItem, state: SlintComponent)` answers taps and presses.
-// Why: a touch area draws nothing; taps call its callbacks, and presses update `pressed` and call
-// `pressed`'s callback.
+// What: `@Composable fun SlintPlace(x, y, width, height, content)` places one element at its written bounds.
+// Why: Slint's x, y, width and height are logical pixels relative to the parent.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// @Composable function TouchView(item, state) {
-//   Box(Modifier.fillMaxSize().pointerInput(item.enabled) { detectTapGestures(onPress = ..., onTap = ...) });
+// @Composable function SlintPlace(x, y, width, height, content) {
+//   Box(Modifier.offset(x.dp, y.dp).then(size(width, height))) { content() }
 // }
 // ```
 @Composable
-fun TouchView(item: TouchItem, state: SlintComponent) {
-    Box(
-        Modifier
-            .slintPlace(item.x, item.y, item.width, item.height)
-            .pointerInput(item.enabled) {
-                detectTapGestures(
-                    onPress = {
-                        // Only an enabled area answers presses.
-                        if (!item.enabled.value) return@detectTapGestures
-                        item.pressed.set(true)
-                        item.cbPressed.f?.invoke()
-                        // Wait for the finger to lift or leave.
-                        tryAwaitRelease()
-                        item.pressed.set(false)
-                        item.cbReleased.f?.invoke()
-                    },
-                    onTap = {
-                        // A tap fires the clicked callback when enabled.
-                        if (item.enabled.value) item.cbClicked.f?.invoke()
-                    },
-                )
-            }
-            .slintSemantics(item),
-    )
+fun SlintPlace(
+    x: Float,
+    y: Float,
+    width: Float,
+    height: Float,
+    content: @Composable () -> Unit,
+) {
+    // Size only the axes the source gave a positive length.
+    val sized = when {
+        width > 0f && height > 0f -> Modifier.size(width.dp, height.dp)
+        width > 0f -> Modifier.width(width.dp)
+        height > 0f -> Modifier.height(height.dp)
+        else -> Modifier
+    }
+    // Offset the cell and draw its content.
+    Box(modifier = Modifier.offset(x.dp, y.dp).then(sized)) {
+        content()
+    }
 }
 
-// What: `@Composable fun EmptyView(content)` draws nothing and holds children.
-// Why: empty placeholders and lowered single-cell layouts keep their children in the layout.
+// What: `fun textOf(value)` turns a value into text for a Slint string cast or concatenation.
+// Why: Slint's casts and `+` with text print numbers without a trailing `.0`.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// @Composable function EmptyView(content) { Box { content() } }
+// function textOf(value: unknown): string { return typeof value === 'number' ? numberText(value) : String(value); }
 // ```
-@Composable
-fun EmptyView(content: @Composable () -> Unit) {
-    Box { content() }
+fun textOf(value: Any?): String = when (value) {
+    // A Float prints through the shared number formatter.
+    is Float -> numberText(value)
+    // An Int prints plainly.
+    is Int -> value.toString()
+    // Everything else uses Kotlin's string conversion.
+    else -> value.toString()
 }

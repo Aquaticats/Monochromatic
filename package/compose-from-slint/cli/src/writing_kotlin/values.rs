@@ -1,0 +1,225 @@
+//! Kotlin property references,
+//! assignments and preferred-size lookups.
+//!
+//! What:
+//! turns one property reference into the Kotlin `Prop.value` read,
+//! the field path for assignment or a call
+//! to the element's pure `infoH`/`infoV` function.
+//! Why:
+//! property reads are the most frequent expression and always go through the `Prop` value.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // methods on Writer resolving property references
+//! ```
+
+// What: `use super::{Writer, element_ptr, names};` imports the writer state, address helper and naming helpers.
+// Why: resolving a reference compares element addresses and spells Kotlin field names.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Writer, elementPtr, names } from './mod';
+// ```
+use super::{
+    Writer,
+    element::ComponentCtx,
+    element_ptr,
+    literals::binary_operator,
+    names,
+};
+use i_slint_compiler::expression_tree::Expression;
+
+impl Writer {
+    // What: `statements(expression, ctx)` renders a callback or block expression as Kotlin statements.
+    // Why: a callback body runs statements that assign properties or call callbacks, not produce one value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // statements(expression: Expression, ctx: ComponentCtx): string
+    // ```
+    pub(super) fn statements(
+        &mut self,
+        expression: &Expression,
+        ctx: &ComponentCtx,
+    ) -> String {
+        // A code block runs its statements in order.
+        if let Expression::CodeBlock(statements) = expression {
+            let mut rendered: Vec<String> = Vec::new();
+            for statement in statements {
+                let text = self.statements(statement, ctx);
+                if !text.is_empty() {
+                    rendered.push(text);
+                }
+            }
+            return rendered.join("; ");
+        }
+        // A property assignment writes through the property's setter, clearing any binding as Slint does.
+        if let Expression::SelfAssignment {
+            lhs,
+            rhs,
+            op,
+            ..
+        } = expression
+        {
+            if let Expression::PropertyReference(reference) = lhs.as_ref() {
+                let path = self.property_path(reference, ctx);
+                let value = self.ex(rhs, ctx);
+                if *op == '=' {
+                    return format!("{path}.set({value})");
+                }
+                let current = format!("{path}.value");
+                let kotlin_op = binary_operator(*op);
+                return format!("{path}.set({current} {kotlin_op} {value})");
+            }
+            self.refuse(
+                "an assignment to a non-property can't be written as Compose yet".to_string(),
+            );
+            return "Unit".to_string();
+        }
+        // A conditional runs one branch as statements.
+        if let Expression::Condition {
+            condition,
+            true_expr,
+            false_expr,
+            ..
+        } = expression
+        {
+            let test = self.ex(condition, ctx);
+            let on_true = self.statements(true_expr, ctx);
+            let on_false = self.statements(false_expr, ctx);
+            return format!("if ({test}) {{ {on_true} }} else {{ {on_false} }}");
+        }
+        // A return statement carries its optional value.
+        if let Expression::ReturnStatement(value) = expression {
+            if let Some(returned) = value {
+                let text = self.ex(returned, ctx);
+                return format!("return {text}");
+            }
+            return "return".to_string();
+        }
+        // Any other expression is a statement by its value.
+        let text = self.ex(expression, ctx);
+        return format!("{text}; Unit");
+    }
+
+    // What: `property_value(reference, ctx)` reads a property's `Prop` value, or calls an info function.
+    // Why: `preferred-width` and `preferred-height` are pure info functions, not stored properties.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // propertyValue(reference: NamedReference, ctx: ComponentCtx): string
+    // ```
+    pub(super) fn property_value(
+        &mut self,
+        reference: &i_slint_compiler::namedreference::NamedReference,
+        ctx: &ComponentCtx,
+    ) -> String {
+        // The written property name.
+        let name = reference.declared_name().to_string();
+        // Preferred size reads go through the element's info functions.
+        if name == "preferred-width" || name == "preferred-height" {
+            let element = reference.element();
+            let Some(prefix) = self.element_prefix(&element, ctx) else {
+                return "0f".to_string();
+            };
+            if name == "preferred-width" {
+                return format!("{prefix}infoH().preferred");
+            }
+            // Height-for-width: ask for vertical info at the element's width binding, or zero.
+            let width_expression = {
+                let borrowed = element.borrow();
+                let mut found: Option<Expression> = None;
+                for (binding_name, cell) in borrowed.real_bindings() {
+                    if binding_name == "width" {
+                        let binding = cell.borrow();
+                        if binding.from_source {
+                            found = Some(binding.expression.clone());
+                        }
+                    }
+                }
+                found
+            };
+            let width_text = match width_expression {
+                Some(expression) => self.ex(&expression, ctx),
+                None => "0f".to_string(),
+            };
+            return format!("{prefix}infoV({width_text}).preferred");
+        }
+        // A global property reads from its Kotlin object.
+        let element = reference.element();
+        if let Some(object_name) = self.global_objects.get(&element_ptr(&element)) {
+            return format!("{object_name}.{}.value", names::property_field(&name));
+        }
+        // A component element property reads from its state field.
+        let Some(prefix) = self.element_prefix(&element, ctx) else {
+            self.refuse(format!(
+                "property `{name}` on an element outside this component can't be written as Compose yet"
+            ));
+            return "0f".to_string();
+        };
+        // A read of the component root's own width or height uses the size Compose assigned to this call.
+        if prefix.is_empty() {
+            if name == "width" {
+                return "assignedWidth".to_string();
+            }
+            if name == "height" {
+                return "assignedHeight".to_string();
+            }
+        }
+        return format!("{prefix}{}.value", names::property_field(&name));
+    }
+
+    // What: `property_path(reference, ctx)` names the Kotlin property field without `.value`.
+    // Why: assignments call `.set(...)` on the field, and callback calls read `.f`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // propertyPath(reference: NamedReference, ctx: ComponentCtx): string
+    // ```
+    pub(super) fn property_path(
+        &mut self,
+        reference: &i_slint_compiler::namedreference::NamedReference,
+        ctx: &ComponentCtx,
+    ) -> String {
+        // The written property name.
+        let name = reference.declared_name().to_string();
+        // The element that declares the property.
+        let element = reference.element();
+        // A global property lives on its Kotlin object.
+        if let Some(object_name) = self.global_objects.get(&element_ptr(&element)) {
+            return format!("{object_name}.{}", names::property_field(&name));
+        }
+        // A component element property lives on its state field.
+        let Some(prefix) = self.element_prefix(&element, ctx) else {
+            self.refuse(format!(
+                "property `{name}` on an element outside this component can't be written as Compose yet"
+            ));
+            return "0f".to_string();
+        };
+        return format!("{prefix}{}", names::property_field(&name));
+    }
+
+    // What: `element_prefix(element, ctx)` returns the Kotlin receiver prefix of an element's fields.
+    // Why: root properties are fields of the state class itself, child properties sit on the child's field.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // elementPrefix(element: ElementRc, ctx: ComponentCtx): string | undefined
+    // ```
+    fn element_prefix(
+        &self,
+        element: &i_slint_compiler::object_tree::ElementRc,
+        ctx: &ComponentCtx,
+    ) -> Option<String> {
+        // A global element's prefix is its object name.
+        if let Some(object_name) = self.global_objects.get(&element_ptr(element)) {
+            return Some(format!("{object_name}."));
+        }
+        // A component element's prefix is empty for the root and `field.` for a child.
+        let field = ctx.lookup(element)?;
+        if field.is_root {
+            return Some(String::new());
+        }
+        return Some(format!("{}.", field.field));
+    }
+}

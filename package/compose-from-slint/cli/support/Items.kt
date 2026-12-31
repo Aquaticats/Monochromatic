@@ -1,62 +1,43 @@
 package screensonce.runtime
 
-// What: `import androidx.compose.foundation.layout.Box` is Compose's plain layout container.
-// Why: every Slint item is a box placed in its parent.
+// What: `import androidx.compose.runtime.getValue` brings the `by` delegate operator for Compose state.
+// Why: `ItemState.assignedWidth` and `assignedHeight` are Compose state.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Box } from '@compose/foundation';
+// // no equivalent: Kotlin property delegation
 // ```
-import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.getValue
 
-// What: `import androidx.compose.runtime.Composable` marks a function that draws UI.
-// Why: the support views are composables called from the generated tree.
+// What: `import androidx.compose.runtime.mutableStateOf` creates Compose state for assigned sizes.
+// Why: layout callbacks update them and bindings read them.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Composable } from '@compose/runtime';
+// import { mutableStateOf } from '@compose/runtime';
 // ```
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 
-// What: `import androidx.compose.ui.Modifier` is Compose's per-element configuration chain.
-// Why: placement, drawing and semantics attach to one Box or Text through modifiers.
+// What: `import androidx.compose.runtime.setValue` brings the write delegate for Compose state.
+// Why: `onSizeChanged` writes the assigned size into state.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Modifier } from '@compose/ui';
+// // no equivalent: Kotlin property delegation
 // ```
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.setValue
 
-// What: `import androidx.compose.ui.layout.layout` lets a modifier measure and place its content.
-// Why: Slint's x/y/width/height are absolute logical pixels; the placement modifier measures the child
-// at the size the geometry expressions give and places it at the offset they give.
+// What: `import androidx.compose.ui.graphics.Brush` is a fill: a solid colour or a gradient.
+// Why: rectangle backgrounds and text colours are brushes in Slint.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { layout } from '@compose/ui/layout';
+// import type { Brush } from '@compose/ui/graphics';
 // ```
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.graphics.Brush
 
-// What: `import androidx.compose.ui.unit.Constraints` describes the limits a parent gives a child.
-// Why: the placement modifier measures its content at fixed width and height.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { Constraints } from '@compose/ui/unit';
-// ```
-import androidx.compose.ui.unit.Constraints
-
-// What: `import androidx.compose.ui.unit.dp` converts a logical pixel number to Compose density pixels.
-// Why: geometry expressions yield Slint logical pixels, which Compose measures in dp.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { dp } from '@compose/ui/unit';
-// ```
-import androidx.compose.ui.unit.dp
-
-// What: `import androidx.compose.ui.graphics.Color` is Compose's ARGB color.
-// Why: item properties hold colors the views read.
+// What: `import androidx.compose.ui.graphics.Color` is Compose's 32-bit ARGB colour.
+// Why: border colours and default colours are Compose colors.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -64,83 +45,38 @@ import androidx.compose.ui.unit.dp
 // ```
 import androidx.compose.ui.graphics.Color
 
-// What: `import androidx.compose.ui.graphics.Brush` is a fill: solid color or gradient.
-// Why: a rectangle or window background is a brush in Slint.
+// What: `import androidx.compose.ui.graphics.SolidColor` wraps one colour as a brush.
+// Why: a rectangle's default background is a transparent solid brush.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Brush } from '@compose/ui/graphics';
+// import { SolidColor } from '@compose/ui/graphics';
 // ```
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 
-// What: `import androidx.compose.material3.Text and MaterialTheme` are Material 3's text view and theme.
-// Why: text draws with Material 3's default color when the `.slint` file names none.
+// What: `data class Info` is Slint's layout info: six fields a layout solver reads.
+// Why: text, items and components answer the same record so layouts never measure Compose children.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Text, MaterialTheme } from '@compose/material3';
+// type Info = { min: number; preferred: number; max: number; minPercent: number; maxPercent: number; stretch: number };
 // ```
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+data class Info(
+    // Smallest allowed size on this axis.
+    val min: Float = 0f,
+    // Size the element would take without constraint.
+    val preferred: Float = 0f,
+    // Largest allowed size; unlimited by default.
+    val max: Float = Float.POSITIVE_INFINITY,
+    // Lower percentage bound against a finite basis.
+    val minPercent: Float = 0f,
+    // Upper percentage bound against a finite basis.
+    val maxPercent: Float = 100f,
+    // Share of spare room this element can take.
+    val stretch: Float = 0f,
+)
 
-// What: `import androidx.compose.foundation.gestures.detectTapGestures` recognizes tap, press and hold.
-// Why: a TouchArea answers taps and presses through Compose's pointer input.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { detectTapGestures } from '@compose/foundation';
-// ```
-import androidx.compose.foundation.gestures.detectTapGestures
-
-// What: `import androidx.compose.ui.input.pointer.pointerInput` attaches a pointer-input handler.
-// Why: a touch area listens for taps and presses on its box.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { pointerInput } from '@compose/ui';
-// ```
-import androidx.compose.ui.input.pointer.pointerInput
-
-// What: `import androidx.compose.foundation.layout.fillMaxSize` sizes a box to its parent's inner size.
-// Why: the window root fills the screen and views fill their placed cell.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { fillMaxSize } from '@compose/foundation';
-// ```
-import androidx.compose.foundation.layout.fillMaxSize
-
-// What: `import androidx.compose.ui.draw.clip` clips drawing to a rounded shape.
-// Why: a rectangle with `clip: true` cuts its children at its rounded corners.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { clip } from '@compose/ui';
-// ```
-import androidx.compose.ui.draw.clip
-
-// What: `import androidx.compose.foundation.shape.RoundedCornerShape` builds a rounded rectangle shape.
-// Why: Slint's border-radius and its four corner radii map onto rounded shapes.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { RoundedCornerShape } from '@compose/foundation';
-// ```
-import androidx.compose.foundation.shape.RoundedCornerShape
-
-// What: `interface SlintComponent` is the base every generated component state class implements.
-// Why: views take the state to reach the context and its geometry readers.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// interface SlintComponent { readonly ctx: SlintContext; }
-// ```
-interface SlintComponent {
-    // The platform answers and context shared by the whole window.
-    val ctx: SlintContext
-}
-
-// What: `class Img(val name: String)` names a picture the generator copied beside the output.
+// What: `class Img(val name: String)` names a picture the host can load.
 // Why: a Slint `image` property holds a picture reference; `Img.NONE` is the absent picture.
 //
 // In TS you'd write (pseudocode):
@@ -157,15 +93,21 @@ class Img(
     }
 }
 
-// What: `open class SlintItem` holds the properties every element has: place, size, visibility, opacity
-// and what a screen reader hears.
-// Why: every item class extends it, so the support views read those properties uniformly.
+// What: `open class ItemState` holds the properties every Slint element has: place, size, visibility,
+// opacity, accessibility and the assigned Compose size.
+// Why: every element state extends it, so the drawing helpers read those properties uniformly.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// class SlintItem { x = new Prop(0); y = ...; accessibleRole = new Prop<AccessibleRole | undefined>(undefined); }
+// class ItemState {
+//   x = new Prop(0); y = new Prop(0); width = new Prop(0); height = new Prop(0);
+//   visible = new Prop(true); opacity = new Prop(1);
+//   accessibleRole = new Prop<AccessibleRole | null>(null);
+//   assignedWidth = mutableStateOf(0); assignedHeight = mutableStateOf(0);
+//   infoH() { ... } infoV(width) { ... }
+// }
 // ```
-open class SlintItem {
+open class ItemState {
     // Left edge relative to the parent, in logical pixels.
     val x = Prop(0f)
     // Top edge relative to the parent, in logical pixels.
@@ -178,7 +120,7 @@ open class SlintItem {
     val visible = Prop(true)
     // Opacity from 0 to 1.
     val opacity = Prop(1f)
-    // What a screen reader announces the element as, or null for none.
+    // What a screen reader announces the element as, or null for the element's natural role.
     val accessibleRole = Prop<AccessibleRole?>(null)
     // The name a screen reader reads.
     val accessibleLabel = Prop<String?>(null)
@@ -189,27 +131,52 @@ open class SlintItem {
     // Whether a checkable element is checked.
     val accessibleChecked = Prop<Boolean?>(null)
     // What the screen reader's default action runs.
-    var actionDefault: (() -> Unit)? = null
+    val actionDefault = Cb<() -> Unit>()
     // What raising the value does.
-    var actionIncrement: (() -> Unit)? = null
+    val actionIncrement = Cb<() -> Unit>()
     // What lowering the value does.
-    var actionDecrement: (() -> Unit)? = null
+    val actionDecrement = Cb<() -> Unit>()
     // What setting a value does.
-    var actionSetValue: ((String) -> Unit)? = null
+    val actionSetValue = Cb<(String) -> Unit>()
+    // Width Compose actually assigned to this element, in logical pixels.
+    var assignedWidth: Float by mutableStateOf(0f)
+    // Height Compose actually assigned to this element, in logical pixels.
+    var assignedHeight: Float by mutableStateOf(0f)
+
+    // What: `open fun infoH(ownHeight: Float = Float.NaN): Info` reports horizontal constraints.
+    // Why: a parent layout solves widths by asking this pure function, never by measuring Compose.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // infoH(ownHeight = NaN): Info { return { min: this.width.value, preferred: this.width.value, ... }; }
+    // ```
+    open fun infoH(ownHeight: Float = Float.NaN): Info {
+        // A plain item prefers its explicit width.
+        return Info(min = width.value, preferred = width.value)
+    }
+
+    // What: `open fun infoV(assignedWidth: Float): Info` reports vertical constraints at an assigned width.
+    // Why: a parent layout solves heights after widths, through this pure function.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // infoV(assignedWidth: number): Info { return { min: this.height.value, preferred: this.height.value }; }
+    // ```
+    open fun infoV(assignedWidth: Float): Info {
+        // A plain item prefers its explicit height.
+        return Info(min = height.value, preferred = height.value)
+    }
 }
 
-// What: `class WindowItem : SlintItem()` is the window root element.
-// Why: its background and clip draw the window's base fill behind its children.
+// What: `open class SlintRootState : RectangleState()` is the base of a component whose root is a Window,
+// Rectangle or another plain item.
+// Why: every drawn root carries a background, clip and window settings; components inherit from it.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// class WindowItem extends SlintItem { background = new Prop(NO_BRUSH); clip = new Prop(false); }
+// class SlintRootState extends RectangleState { clip = ...; title = ...; }
 // ```
-class WindowItem : SlintItem() {
-    // The window's background fill.
-    val background = Prop<Brush>(NO_BRUSH)
-    // Whether children are clipped to the window's bounds.
-    val clip = Prop(false)
+open class SlintRootState : RectangleState() {
     // The window's title.
     val title = Prop("")
     // Preferred width the app may use for the window.
@@ -220,17 +187,17 @@ class WindowItem : SlintItem() {
     val defaultFontSize = Prop(14f)
 }
 
-// What: `class RectItem : SlintItem()` is a rectangle element with fill, border and corners.
+// What: `open class RectangleState : ItemState()` is a rectangle with fill, border and corner radii.
 // Why: rectangles draw fills and outlines and hold children.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// class RectItem extends SlintItem { background = ...; borderColor = ...; }
+// class RectangleState extends ItemState { background = new Prop(NO_BRUSH); borderRadius = ...; }
 // ```
-class RectItem : SlintItem() {
+open class RectangleState : ItemState() {
     // Fill brush of the rectangle.
-    val background = Prop<Brush>(NO_BRUSH)
-    // Border color.
+    val background = Prop<Brush>(SolidColor(Color.Transparent))
+    // Border colour.
     val borderColor = Prop<Color>(Color.Transparent)
     // Border width in logical pixels.
     val borderWidth = Prop(0f)
@@ -248,17 +215,17 @@ class RectItem : SlintItem() {
     val clip = Prop(false)
 }
 
-// What: `class TextItem : SlintItem()` is a text element with its characters and font.
-// Why: texts draw their characters and are read aloud as their text.
+// What: `class TextState : ItemState()` is a text element with its characters and font.
+// Why: texts draw their characters and measure their preferred size from the text and font.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// class TextItem extends SlintItem { text = new Prop(''); color = new Prop<Color | undefined>(undefined); }
+// class TextState extends ItemState { text = new Prop(''); fontSize = new Prop(14); ... }
 // ```
-class TextItem : SlintItem() {
+class TextState : ItemState() {
     // The characters drawn.
     val text = Prop("")
-    // Text color as a brush, or null for Material 3's default on-surface color.
+    // Text colour as a brush, or null for Material 3's default on-surface colour.
     val color = Prop<Brush?>(null)
     // Font size in logical pixels.
     val fontSize = Prop(14f)
@@ -276,123 +243,81 @@ class TextItem : SlintItem() {
     val wrap = Prop(TextWrap.NoWrap)
     // How text too long for its box is cut.
     val overflow = Prop(TextOverflow.Clip)
+    // Line height multiplier.
+    val lineHeightFactor = Prop(1f)
+
+    // What: `override fun infoH(ownHeight)` estimates the text's horizontal preferred width from its characters.
+    // Why: a parent layout solves the label's width without asking Compose to measure the Text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // infoH(ownHeight = NaN): Info { const w = this.text.value.length * this.fontSize.value * 0.6; return { min: w, preferred: w }; }
+    // ```
+    override fun infoH(ownHeight: Float): Info {
+        // One rough advance per character at the text's font size.
+        val preferred = text.value.length * fontSize.value * 0.6f
+        // Both minimum and preferred are the single-line text width.
+        return Info(min = preferred, preferred = preferred)
+    }
+
+    // What: `override fun infoV(assignedWidth)` reports the text's line height.
+    // Why: a layout asks the height at the width it assigned.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // infoV(assignedWidth: number): Info { const h = this.fontSize.value * this.lineHeightFactor.value; return { min: h, preferred: h }; }
+    // ```
+    override fun infoV(assignedWidth: Float): Info {
+        // One line high, scaled by the line-height factor.
+        val line = fontSize.value * lineHeightFactor.value
+        // The text reports that height as both minimum and preferred.
+        return Info(min = line, preferred = line)
+    }
 }
 
-// What: `class ImageItem : SlintItem()` is a picture element.
+// What: `class TouchAreaState : ItemState()` is a touch area: it draws nothing and answers presses.
+// Why: touch areas report clicks, presses and hover through callbacks and state.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class TouchAreaState extends ItemState { enabled = new Prop(true); pressed = new Prop(false); clicked = new Cb(); }
+// ```
+class TouchAreaState : ItemState() {
+    // Whether the area accepts touches.
+    val enabled = Prop(true)
+    // Whether the area is currently held down.
+    val pressed = Prop(false)
+    // Whether a pointer is hovering over the area.
+    val hasHover = Prop(false)
+    // The pointer cursor shown over the area.
+    val mouseCursor = Prop(MouseCursor.Default)
+    // Fires on a tap.
+    val clicked = Cb<() -> Unit>()
+    // Fires when a press starts.
+    val pressedCallback = Cb<() -> Unit>()
+    // Fires when a press ends.
+    val releasedCallback = Cb<() -> Unit>()
+}
+
+// What: `class ImageState : ItemState()` is a picture element.
 // Why: pictures draw their image with a fit mode.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// class ImageItem extends SlintItem { source = new Prop(Img.NONE); imageFit = new Prop(ImageFit.Contain); }
+// class ImageState extends ItemState { source = new Prop(Img.NONE); imageFit = new Prop(ImageFit.Contain); }
 // ```
-class ImageItem : SlintItem() {
+class ImageState : ItemState() {
     // The picture to draw.
     val source = Prop<Img>(Img.NONE)
     // How the picture fills its box.
     val imageFit = Prop(ImageFit.Contain)
 }
 
-// What: `class TouchItem : SlintItem()` is a touch area: it draws nothing and answers presses.
-// Why: touch areas report taps, presses and releases through callbacks and a pressed property.
+// What: `class EmptyState : ItemState()` is an empty element with no drawing of its own.
+// Why: plain placeholders keep their children in the layout.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// class TouchItem extends SlintItem { enabled = new Prop(true); pressed = new Prop(false); cbClicked = new Cb(); }
+// class EmptyState extends ItemState {}
 // ```
-class TouchItem : SlintItem() {
-    // Whether the area accepts touches.
-    val enabled = Prop(true)
-    // Whether the area is currently held down.
-    val pressed = Prop(false)
-    // Fires on a tap.
-    val cbClicked = Cb<() -> Unit>()
-    // Fires when a press starts.
-    val cbPressed = Cb<() -> Unit>()
-    // Fires when a press ends.
-    val cbReleased = Cb<() -> Unit>()
-}
-
-// What: `class EmptyItem : SlintItem()` is an empty element with no drawing of its own.
-// Why: lowered one-child layouts and plain placeholders become empty items in the low-level form.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// class EmptyItem extends SlintItem {}
-// ```
-class EmptyItem : SlintItem()
-
-// What: `fun Modifier.slintPlace(x, y, width, height)` places and sizes content at Slint's logical
-// pixel bounds read inside Compose's layout phase.
-// Why: reading the geometry lambdas in `layout` means a changed place or size re-runs only layout, and
-// the content is measured at exactly the size Slint's geometry assigns.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function slintPlace(x, y, width, height): Modifier {
-//   return Modifier.layout((measurable, constraints) => {
-//     const w = width().dp.roundToPx();
-//     const h = height().dp.roundToPx();
-//     const placeable = measurable.measure(Constraints.fixed(w, h));
-//     return layout(w, h) { placeable.place(x().dp.roundToPx(), y().dp.roundToPx()); };
-//   });
-// }
-// ```
-fun Modifier.slintPlace(
-    x: () -> Float,
-    y: () -> Float,
-    width: () -> Float,
-    height: () -> Float,
-): Modifier = this.then(
-    Modifier.layout { measurable, constraints ->
-        // Size in device pixels; zero falls back to the parent's limit.
-        val widthPx = width().let { if (it > 0f) it.dp.roundToPx() else constraints.maxWidth }
-        val heightPx = height().let { if (it > 0f) it.dp.roundToPx() else constraints.maxHeight }
-        // Measure the content at that fixed size.
-        val placeable = measurable.measure(Constraints.fixed(widthPx, heightPx))
-        // Place it at the offset Slint gave, measured from the parent's top-left corner.
-        layout(widthPx, heightPx) {
-            placeable.place(x().dp.roundToPx(), y().dp.roundToPx())
-        }
-    },
-)
-
-// What: `@Composable fun SlintCell(x, y, width, height, content)` places one item's view at its
-// compiler-solved bounds.
-// Why: every item of the generated tree is a cell in its parent, reading the geometry expressions
-// inside the layout phase.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// @Composable function SlintCell(x, y, width, height, content) { Box(Modifier.slintPlace(x, y, width, height)) { content() } }
-// ```
-@Composable
-fun SlintCell(
-    x: () -> Float,
-    y: () -> Float,
-    width: () -> Float,
-    height: () -> Float,
-    content: @Composable () -> Unit,
-) {
-    Box(Modifier.slintPlace(x, y, width, height)) { content() }
-}
-
-// What: `fun Modifier.slintVisibility(item: SlintItem)` hides content that Slint's `visible` property
-// turns off.
-// Why: a hidden element draws nothing, takes no touch and is not read aloud.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function slintVisibility(item: SlintItem): Modifier
-// ```
-fun Modifier.slintVisibility(item: SlintItem): Modifier = this.then(
-    Modifier.layout { measurable, constraints ->
-        // When hidden the item takes no room in the layout (a zero-size cell).
-        val visible = item.visible.value
-        val placeable = measurable.measure(
-            if (visible) constraints else Constraints.fixed(0, 0),
-        )
-        layout(if (visible) placeable.width else 0, if (visible) placeable.height else 0) {
-            if (visible) placeable.place(0, 0)
-        }
-    },
-)
+class EmptyState : ItemState()

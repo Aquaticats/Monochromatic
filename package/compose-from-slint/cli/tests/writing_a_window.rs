@@ -1,12 +1,13 @@
 //! What:
 //! the generator's tests:
-//! each example `.slint` file produces the Kotlin text a reader expects,
+//! each example `.slint` file and the shortened OpenPill produce Kotlin under their written names,
 //! and each unsupported element,
 //! property or expression stops the run naming its file and line.
 //! Why:
-//! the output is only trusted when its text names the `.slint` components,
-//! items and properties,
-//! and a gap must never pass silently.
+//! the output is only trusted when it keeps the written component,
+//! property and element names,
+//! binds properties with `bind` instead of rewriting them during composition,
+//! and a gap never passes silently.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -20,16 +21,28 @@ use compose_from_slint::{
 use monochromatic_empty_home as _;
 use std::path::PathBuf;
 
+// What: `fixture_folder()` creates a disposable folder under cargo's build test directory.
+// Why: Rule ATH and the repository's clippy policy keep test scratch out of the system temporary folder.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function fixtureFolder(): TempDir { return mkdtempSync(join(targetTmpDir, 'fixture-')); }
+// ```
+fn fixture_folder() -> tempfile::TempDir {
+    // Create the folder under cargo's own target tmp directory.
+    return tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("a disposable folder");
+}
+
 // What: `example_folder() -> PathBuf` is the folder holding one `.slint` file per element and property.
-// Why: the tests and the bench both read these examples.
+// Why: the tests and the checker read these examples.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // function exampleFolder(): string { return path.join(__dirname, '..', 'example'); }
 // ```
 fn example_folder() -> PathBuf {
-    // The crate's own folder, two levels up from the test's source path.
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("example")
+    // The crate's own folder plus its `example` subfolder.
+    return PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("example");
 }
 
 // What: `options_for(file) -> GeneratorOptions` builds the options for one example file.
@@ -37,35 +50,35 @@ fn example_folder() -> PathBuf {
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function optionsFor(file: string): GeneratorOptions { return { slintFile: file, component: '*', kotlinPackage: 'test.screens', ... }; }
+// function optionsFor(file: string): GeneratorOptions { return { slintFile: file, component: '*', ... }; }
 // ```
 fn options_for(file: PathBuf) -> GeneratorOptions {
     // One window per example file; `*` selects the exported component.
-    GeneratorOptions {
+    return GeneratorOptions {
         slint_file: file,
         component: "*".to_string(),
         kotlin_package: "test.screens".to_string(),
         output_folder: PathBuf::from("unused"),
         style_folder: None,
         app_drawn_components: Vec::new(),
-    }
+    };
 }
 
-// What: `generate(name) -> (String, Vec<(String, String)>)` runs the generator on one example and
-// returns its window file text and the other produced files.
+// What: `generate_with(name, component)` runs the generator on one example and returns its window text,
+// support files and file name.
 // Why: tests check the generated text directly, as the plan asks.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function generate(name: string): [string, [string, string][]] {
-//   const files = windowToKotlin(optionsFor(path.join(exampleFolder(), name)));
-//   if (files instanceof Error) throw files;
-//   return [files[0][1], files.slice(1)];
-// }
+// function generateWith(name: string, component: string): [string, [string, string][], string]
 // ```
-fn generate(name: &str) -> (String, Vec<(String, String)>, String) {
-    // Options for this example file.
-    let options = options_for(example_folder().join(name));
+fn generate_with(
+    name: &str,
+    component: &str,
+) -> (String, Vec<(String, String)>, String) {
+    // Options for this example file and requested component.
+    let mut options = options_for(example_folder().join(name));
+    options.component = component.to_string();
     // Run the generator; a refusal panics the test with its text.
     let files = match window_to_kotlin(&options) {
         // Success: the produced files.
@@ -78,161 +91,240 @@ fn generate(name: &str) -> (String, Vec<(String, String)>, String) {
     // Remaining support file pairs.
     let rest = files[1..].to_vec();
     // Return window text, support files and the window file's name.
-    (first_text, rest, first_name)
+    return (first_text, rest, first_name);
 }
 
-// What: a red rectangle example produces its state class, item fields and bound geometry.
-// Why: the smallest screen shows names from the `.slint` file, the fill casting and the solved place.
+// What: `generate(name)` generates every exported component of one example.
+// Why: most examples export one window and are invoked with `*`.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function generate(name: string) { return generateWith(name, '*'); }
+// ```
+fn generate(name: &str) -> (String, Vec<(String, String)>, String) {
+    // Select every exported component of the example.
+    return generate_with(name, "*");
+}
+
+// What: a temporary fixture with one element at line 3 is refused naming that element and line.
+// Why: FlexboxLayout, ListView, Timer, TextInput and PopupWindow must stop by name and line.
+fn refused_fixture(
+    element: &str,
+    expected_name: &str,
+) {
+    // A disposable folder for one fixture.
+    let folder = fixture_folder();
+    // Path of the fixture inside it.
+    let fixture = folder.path().join("fixture.slint");
+    // The refused element stands on line 3.
+    let source = format!(
+        "export component Refused inherits Window {{\n    width: 100px;\n    {element}\n}}\n"
+    );
+    // Write the fixture.
+    std::fs::write(&fixture, source).expect("writing the fixture");
+    // Ask the generator for it.
+    let result = window_to_kotlin(&options_for(fixture));
+    // It must be refused.
+    let refusal = result.expect_err("the fixture must be refused");
+    // The refusal names the feature and its line.
+    assert!(refusal.contains(expected_name), "refusal: {refusal}");
+    assert!(refusal.contains("fixture.slint:3"), "refusal: {refusal}");
+}
+
+// What: a red rectangle example keeps its written component, element field and bindings.
+// Why: the smallest screen shows written names, the fill casting and the written place.
 #[test]
-fn one_rectangle_is_written_with_names_and_geometry() {
+fn one_rectangle_is_written_with_written_names() {
     // Generated window text, support files and file name.
     let (text, support, name) = generate("one_rectangle.slint");
     // The window file is named after the exported component.
     assert_eq!(name, "OneRectangle.kt");
-    // The composable is named from the `.slint` component.
-    assert!(text.contains("fun OneRectangle(ctx: SlintContext): OneRectangleState"));
-    // One item field per element, named from the `.slint` ids.
-    assert!(text.contains("val i_root_1 = WindowItem()"));
-    assert!(text.contains("val i_rectangle_2 = RectItem()"));
+    // The composable and state class keep the `.slint` component name.
+    assert!(text.contains("open class OneRectangleState : SlintRootState()"));
+    assert!(
+        text.contains("fun OneRectangle(state: OneRectangleState, modifier: Modifier = Modifier)")
+    );
+    // One state field per written element, under a name from its id or type.
+    assert!(text.contains("val rectangle = RectangleState()"));
     // The red fill binds through a solid brush cast.
-    assert!(text.contains("i_rectangle_2.background.init(SolidColor(Color(0xFFFF0000)))"));
-    // The place and size bind from the compiler's geometry.
-    assert!(text.contains("i_rectangle_2.x.bind { 10.0f }"));
-    assert!(text.contains("i_rectangle_2.width.bind { 40.0f }"));
-    // The tree places each item in its own cell.
-    assert!(text.contains("SlintCell({ state.x(1) }"));
+    assert!(text.contains("rectangle.background.bind { SolidColor(Color(0xFFFF0000)) }"));
+    // The place and size bind from the written numbers.
+    assert!(text.contains("rectangle.x.bind { 10f }"));
+    assert!(text.contains("rectangle.width.bind { 40f }"));
+    // The tree places the rectangle at its written bounds.
+    assert!(text.contains("SlintPlace(state.rectangle.x.value"));
     // The generated file carries the GPL notice and the output exception of D213.
     assert!(text.contains("GNU General Public License"));
     assert!(text.contains("As an additional permission under section 7"));
-    // The support files are produced under `support/` with the same notice.
-    assert!(support.iter().any(|(path, _)| path == "support/Props.kt"));
-    // Every support file carries the licence notice and the caller's package.
+    // The support files are produced under `support/` with the same notice and package.
+    assert!(
+        support
+            .iter()
+            .any(|(path, _)| return path == "support/Props.kt")
+    );
     for (_path, support_text) in &support {
         assert!(support_text.contains("package test.screens.support"));
         assert!(support_text.contains("As an additional permission under section 7"));
     }
 }
 
-// What: a text example binds its characters, font, alignment and wrap, and tells a screen reader.
-// Why: text is the element most screens read aloud; its font properties must reach Compose text.
+// What: a text example binds its characters, font, alignment and wrap under written names.
+// Why: text is the element most screens read aloud; its font properties reach Compose text.
 #[test]
-fn one_text_binds_its_font_and_reads_aloud() {
+fn one_text_binds_its_font_and_alignment() {
     // Generated window text.
     let (text, _support, _name) = generate("one_text.slint");
+    // Field named after its element type.
+    assert!(text.contains("val text = TextState()"));
     // Characters.
-    assert!(text.contains("i_text_2.text.init(\"Hello\")"));
+    assert!(text.contains("text.text.bind { \"Hello\" }"));
     // Font size and weight.
-    assert!(text.contains("i_text_2.fontSize.init(16.0f)"));
-    assert!(text.contains("i_text_2.fontWeight.init(700)"));
+    assert!(text.contains("text.fontSize.bind { 16f }"));
+    assert!(text.contains("text.fontWeight.bind { (700f).toInt() }"));
     // Alignment and wrap use the support enum names.
-    assert!(text.contains("i_text_2.horizontalAlignment.init(HorizontalAlignment.Center)"));
-    assert!(text.contains("i_text_2.wrap.init(TextWrap.WordWrap)"));
-    // A screen reader hears the text itself and its role.
-    assert!(text.contains("i_text_2.accessibleLabel.bind { \"Hello\" }"));
-    assert!(text.contains("i_text_2.accessibleRole.bind { AccessibleRole.Text }"));
+    assert!(text.contains("text.horizontalAlignment.bind { HorizontalAlignment.Center }"));
+    assert!(text.contains("text.wrap.bind { TextWrap.WordWrap }"));
 }
 
-// What: a touch area example binds its click callback, the property it changes and its screen-reader
-// role, name and action.
-// Why: what a screen reader hears (role, name, value, state, action) comes out of the same `.slint` file.
+// What: a touch area example binds its click callback, the property it changes and its screen-reader data.
+// Why: what a screen reader hears comes out of the same `.slint` file.
 #[test]
 fn touch_area_binds_clicks_and_accessibility() {
     // Generated window text.
     let (text, _support, _name) = generate("touch_and_callback.slint");
     // The click handler is a lambda assigned to the callback's handler field.
-    assert!(text.contains("i_ta_3.cb_clicked.f = {"));
+    assert!(text.contains("ta.clicked.f = {"));
     // The handler increments the property and calls the declared callback.
-    assert!(text.contains("p_root_1_clicks.set("));
-    assert!(text.contains("cb_root_1_chosen.f?.invoke(p_root_1_clicks.value)"));
-    // The text reads the property, so it redraws when a click changes it.
-    assert!(
-        text.contains("i_text_4.text.bind { (\"clicks: \" + numberText(p_root_1_clicks.value)) }")
-    );
-    // The public callback and property are exposed on the state class.
-    assert!(text.contains("var chosen: ((Int) -> Unit)?"));
-    assert!(text.contains("var clicks: Int"));
+    assert!(text.contains("clicks.set("));
+    assert!(text.contains("chosen.f?.invoke(clicks.value)"));
+    // The text reads the property, so a click changes what it draws.
+    assert!(text.contains("text.text.bind { (\"clicks: \" + textOf(clicks.value)) }"));
+    // The public callback and property are exposed on the state class under their written names.
+    assert!(text.contains("val chosen = Cb<(Int) -> Unit>()"));
+    assert!(text.contains("val clicks = Prop<Int>(0)"));
     // What a screen reader hears: the touch area is a button named "Count me".
-    assert!(text.contains("i_ta_3.accessibleRole.bind { AccessibleRole.Button }"));
-    assert!(text.contains("i_ta_3.accessibleLabel.bind { \"Count me\" }"));
-    // The text is read as text with its own characters.
-    assert!(text.contains("i_text_4.accessibleRole.bind { AccessibleRole.Text }"));
-    // The touch area fills its parent rectangle.
-    assert!(text.contains("i_ta_3.width.bind { 120.0f }"));
-    assert!(text.contains("i_ta_3.height.bind { 60.0f }"));
-    // The text sits where the source placed it.
-    assert!(text.contains("i_text_4.x.bind { 8.0f }"));
+    assert!(text.contains("ta.accessibleRole.bind { AccessibleRole.Button }"));
+    assert!(text.contains("ta.accessibleLabel.bind { \"Count me\" }"));
 }
 
-// What: an example with a child component writes one composable per component, named from the file.
-// Why: one composable per component, names from the `.slint` file, is the plan's rule.
+// What: an example with a child component writes one state class and composable per written component.
+// Why: one composable per component under its `.slint` name is the plan's rule.
 #[test]
-fn child_component_gets_its_own_class_and_composable() {
+fn child_component_keeps_its_written_name() {
     // Generated window text.
     let (text, _support, _name) = generate("child_component.slint");
-    // The child component's state class, named from its `.slint` name.
-    assert!(text.contains("class C_Pill_root_1("));
-    // The parent holds one instance per written child.
-    assert!(text.contains("val s_pill_2 = C_Pill_root_1(g, this)"));
-    assert!(text.contains("val s_pill_3 = C_Pill_root_1(g, this)"));
-    // Each instance's place is bound on the child state.
-    assert!(text.contains("s_pill_2.p_root_1_x.init(4.0f)"));
-    assert!(text.contains("s_pill_3.p_root_1_x.init(50.0f)"));
-    // The child composable is named from the component.
-    assert!(text.contains("fun Pill_root_1(c: C_Pill_root_1)"));
+    // The child component keeps its written name instead of a compiler-generated one.
+    assert!(text.contains("open class PillState : SlintRootState()"));
+    assert!(text.contains("fun Pill(state: PillState, modifier: Modifier = Modifier)"));
+    assert!(!text.contains("C_Pill"));
+    assert!(!text.contains("Pill_root"));
+    // The parent holds one state per written child instance and places each under its own SlintPlace.
+    assert!(text.contains("val pill = PillState()"));
+    assert!(text.contains("val pill1 = PillState()"));
+    assert!(text.contains("Pill(state.pill)"));
+    assert!(text.contains("Pill(state.pill1)"));
+    assert!(text.contains("pill.x.bind { 4f }"));
+    assert!(text.contains("pill1.x.bind { 50f }"));
+    // The child's written fill and radius bind on its own state.
+    assert!(text.contains("background.bind { SolidColor(Color(0xFF3355AA)) }"));
+    assert!(text.contains("borderRadius.bind { 4f }"));
 }
 
-// What: a layout element stops the run naming the file and line in the `.slint` file.
-// Why: layouts are left out for now and must never be skipped in silence.
+// What: the shortened OpenPill writes written names, one Prop type, bindings installed in the state
+// init, and FocusStop's role, name and action on the component that writes them.
 #[test]
-fn a_layout_is_refused_with_file_and_line() {
-    // A temporary `.slint` file with a vertical layout on line 3.
-    let folder = tempfile::tempdir().expect("a disposable folder");
-    // Path of the fixture inside it.
-    let fixture = folder.path().join("layout.slint");
-    // Write the fixture with the layout on a known line.
-    std::fs::write(
-        &fixture,
-        "export component LayoutWindow inherits Window {\n    width: 100px;\n    VerticalLayout {\n        Rectangle { }\n    }\n}\n",
-    )
-    .expect("writing the fixture");
-    // Ask the generator for it.
-    let result = window_to_kotlin(&options_for(fixture.clone()));
-    // It must be refused.
-    let refusal = result.expect_err("a layout must be refused");
-    // The refusal names the layout and the line it stands on.
-    assert!(refusal.contains("layout.slint:3"), "refusal: {refusal}");
-    assert!(refusal.contains("a layout"), "refusal: {refusal}");
+fn open_pill_keeps_written_names_and_component_accessibility() {
+    // Generate only the OpenPill component.
+    let (text, _support, name) = generate_with("open_pill.slint", "OpenPill");
+    // The file is named after the written component.
+    assert_eq!(name, "OpenPill.kt");
+    // State class and composable keep the written component name.
+    assert!(text.contains("open class OpenPillState : SlintRootState()"));
+    assert!(text.contains("fun OpenPill(state: OpenPillState, modifier: Modifier = Modifier)"));
+    // One field per written element id.
+    assert!(text.contains("val mLabel = TextState()"));
+    assert!(text.contains("val pill = RectangleState()"));
+    assert!(text.contains("val pillRow = HorizontalLayoutState()"));
+    assert!(text.contains("val openGlyph = FolderOpenGlyphState()"));
+    assert!(text.contains("val openLabel = TextState()"));
+    assert!(text.contains("val openTouch = TouchAreaState()"));
+    assert!(text.contains("val openStop = PlayerStopState()"));
+    // Properties are one `Prop` type, read as `.value` and bound with `bind`.
+    assert!(text.contains("mLabel.opacity.bind { 0f }"));
+    assert!(text.contains("mLabel.fontSize.bind { Theme.labelLarge.value }"));
+    assert!(text.contains("pill.height.bind {"));
+    assert!(text.contains("pill.borderRadius.bind { (pill.height.value / 2f) }"));
+    assert!(text.contains("pill.y.bind { ((assignedHeight - pill.height.value) / 2f) }"));
+    assert!(!text.contains("pill.height = {"));
+    // Written layout and visibility become the support calls.
+    assert!(text.contains("SlintHorizontalLayout(state.pillRow)"));
+    assert!(text.contains("Cell(visible = (! iconOnly.value))"));
+    // Role, name and action come from FocusStop, which PlayerStop inherits, not from the use site.
+    assert!(text.contains("accessibleRole.bind { AccessibleRole.Button }"));
+    assert!(text.contains("accessibleLabel.bind { spokenName.value }"));
+    assert!(text.contains("actionDefault.f = { activated.f?.invoke(); Unit }"));
+    assert!(text.contains("openStop.spokenName.bind { \"Open folder\" }"));
+    assert!(text.contains("openStop.activated.f = { clicked.f?.invoke(); Unit }"));
+    assert!(text.contains("FocusStop(state, modifier)"));
 }
 
-// What: an unknown element kind stops the run naming the file and line.
-// Why: the plan says nothing is skipped in silence.
+// What: a parent binds its child input in the state's init, never by writing state while Compose composes.
+// Why: the review of 2026-12-31 found state written during composition; one binding in the state fixes it.
 #[test]
-fn an_unknown_element_is_refused_with_file_and_line() {
-    // A temporary `.slint` file with a text input on line 3.
-    let folder = tempfile::tempdir().expect("a disposable folder");
-    // Path of the fixture inside it.
-    let fixture = folder.path().join("input.slint");
-    // Write the fixture with the element on a known line.
-    std::fs::write(
-        &fixture,
-        "export component InputWindow inherits Window {\n    width: 100px;\n    TextInput { }\n}\n",
-    )
-    .expect("writing the fixture");
-    // Ask the generator for it.
-    let result = window_to_kotlin(&options_for(fixture.clone()));
-    // It must be refused.
-    let refusal = result.expect_err("a text input must be refused");
-    // The refusal names the element class and its line.
-    assert!(refusal.contains("TextInput"), "refusal: {refusal}");
-    assert!(refusal.contains("input.slint:3"), "refusal: {refusal}");
+fn parent_writes_child_bindings_in_the_state_init() {
+    // A disposable folder for the parent/child fixture.
+    let folder = fixture_folder();
+    // Path of the fixture.
+    let fixture = folder.path().join("parent.slint");
+    // A small child with one input property and a parent binding it from its own property.
+    let source = "component Child inherits Rectangle {\n    in property <string> badge;\n}\nexport component Parent inherits Window {\n    width: 100px;\n    height: 40px;\n    in property <string> heading: \"t\";\n    child := Child { badge: root.heading; }\n}\n";
+    // Write the fixture.
+    std::fs::write(&fixture, source).expect("writing the fixture");
+    // Generate the Parent component.
+    let result = window_to_kotlin(&options_for(fixture));
+    // Generation succeeds.
+    let files = result.expect("the parent fixture is written");
+    // Window text of the produced file.
+    let text = &files[0].1;
+    // Find the Parent state class and the Parent composable.
+    let state_start = text
+        .find("open class ParentState")
+        .expect("parent state class");
+    let composable = text
+        .find("fun Parent(state: ParentState")
+        .expect("parent composable");
+    // The state class holds the binding once in its init block, before Compose composes.
+    let state_text = &text[state_start..composable];
+    assert!(state_text.contains("init {"), "state: {state_text}");
+    assert!(
+        state_text.contains("child.badge.bind { heading.value }"),
+        "state: {state_text}"
+    );
+    // The composable body calls the child composable without assigning its properties.
+    let body = &text[composable..];
+    assert!(body.contains("Child(state.child)"));
+    assert!(!body.contains("child.badge"));
+}
+
+// What: FlexboxLayout, ListView, Timer, TextInput and GridLayout are refused by name and line.
+// Why: those features stay out of this piece and must never be skipped silently.
+#[test]
+fn unsupported_elements_are_refused_by_name_and_line() {
+    // Each left-out element names itself at line 3.
+    refused_fixture("FlexboxLayout { Rectangle { } }", "FlexboxLayout");
+    refused_fixture("ListView { }", "ListView");
+    refused_fixture("Timer { interval: 100ms; }", "Timer");
+    refused_fixture("TextInput { }", "TextInput");
+    refused_fixture("PopupWindow { }", "PopupWindow");
+    refused_fixture("GridLayout { Rectangle { } }", "GridLayout");
 }
 
 // What: a `for` repeater stops the run naming the file and line.
-// Why: repeaters are left out of this piece and must be refused at the line that writes one.
+// Why: repeaters are left out of this piece.
 #[test]
 fn a_repeater_is_refused_with_file_and_line() {
     // A temporary `.slint` file with a repeater on line 3.
-    let folder = tempfile::tempdir().expect("a disposable folder");
+    let folder = fixture_folder();
     // Path of the fixture inside it.
     let fixture = folder.path().join("repeat.slint");
     // Write the fixture with the repeater on a known line.
@@ -242,7 +334,7 @@ fn a_repeater_is_refused_with_file_and_line() {
     )
     .expect("writing the fixture");
     // Ask the generator for it.
-    let result = window_to_kotlin(&options_for(fixture.clone()));
+    let result = window_to_kotlin(&options_for(fixture));
     // It must be refused.
     let refusal = result.expect_err("a repeater must be refused");
     // The refusal names the repeater and its line.
@@ -250,13 +342,13 @@ fn a_repeater_is_refused_with_file_and_line() {
     assert!(refusal.contains("repeat.slint:3"), "refusal: {refusal}");
 }
 
-// What: asking for a component the file does not export stops the run naming the component and file.
+// What: asking for a component the file does not declare stops the run naming the component and file.
 // Why: a mistyped window name must not produce an empty output in silence.
 #[test]
 fn a_missing_component_name_is_refused() {
     // Options naming a component the example does not have.
     let mut options = options_for(example_folder().join("one_rectangle.slint"));
-    // A name no example exports.
+    // A name no example declares.
     options.component = "NoSuchWindow".to_string();
     // Ask the generator for it.
     let result = window_to_kotlin(&options);
