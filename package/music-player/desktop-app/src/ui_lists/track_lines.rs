@@ -146,6 +146,7 @@ fn natural_line_px(
         pixel_size: Some(LogicalLength::new(size)),
         letter_spacing: None,
         italic: false,
+        variations: None,
     };
     // Slint reports the line height of a one-line text with the natural factor as a logical length.
     return sharedparley::text_line_height(font_context, &request, None)
