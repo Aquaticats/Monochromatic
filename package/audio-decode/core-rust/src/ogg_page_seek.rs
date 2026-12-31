@@ -79,6 +79,37 @@ impl<R: Read + Seek> Pages<R> {
         start: u64,
         end: u64,
     ) -> io::Result<Option<u64>> {
+        let physical = self.tail_in(serial, start, end);
+        match &physical {
+            Ok(Some(_)) => return physical,
+            Err(error)
+                if !matches!(
+                    error.kind(),
+                    io::ErrorKind::Unsupported | io::ErrorKind::InvalidData
+                ) =>
+            {
+                return physical;
+            }
+            _ => {}
+        }
+        // A trailing artwork tag can be longer than the entire final-page
+        // window. Reposition only after a recognized, bounded tag chain.
+        // The new end must still land exactly after one validated final page.
+        let audio_end = crate::prefix::trailing_start(&mut self.input, start, end)?;
+        if audio_end == end {
+            return physical;
+        }
+        return self.tail_in(serial, start, audio_end);
+    }
+
+    /// The normal path reads one bounded window,
+    /// with no separate tag lookup.
+    fn tail_in(
+        &mut self,
+        serial: u32,
+        start: u64,
+        end: u64,
+    ) -> io::Result<Option<u64>> {
         let offset = start.max(end.saturating_sub(MAX_PAGE as u64));
         if end <= offset {
             return Ok(None);

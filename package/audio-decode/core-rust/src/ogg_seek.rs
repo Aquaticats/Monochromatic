@@ -97,13 +97,15 @@ impl<R: Read + Seek> OpusReader<R> {
         let end = self.pages.input.seek(SeekFrom::End(0))?;
         if self.ended && self.duration.is_some() {
             self.pages.input.seek(SeekFrom::Start(saved))?;
-            if saved != end {
+            if saved != end
+                && crate::prefix::trailing_start(&mut self.pages.input, saved, end)? != saved
+            {
                 return Err(io::Error::new(
                     io::ErrorKind::Unsupported,
                     "Data follows the final Ogg page",
                 ));
             }
-            self.verified_end = Some(end);
+            self.verified_end = Some(saved);
             return Ok(self.duration);
         }
         // Always restore the next page's cursor before propagating a probe error.

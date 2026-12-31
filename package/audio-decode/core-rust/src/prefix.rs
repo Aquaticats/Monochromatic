@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Locate audio after ID3v2 tags and leading zero padding.
+//! Locate audio after ID3v2 and APEv2 tags and leading zero padding.
 //! This is a framing step only.
 //! A candidate signature still has to pass its
 //! ordinary format reader before the caller gives up the original handle.
@@ -29,6 +29,17 @@ const PADDING_LIMIT: u64 = 1024 * 1024;
 /// A file type box includes a four-byte length before its signature.
 const SIGNATURE: usize = 8;
 
+/// APE fields and ID3v1 trailing data use fixed-size records.
+#[path = "prefix_tags.rs"]
+mod tags;
+pub use tags::{
+    ApeHeader,
+    ape_header,
+    read_ape_footer,
+    read_ape_header,
+    trailing_start,
+};
+
 /// Skip runs of zero bytes in bounded reads.
 /// A file type box can begin with
 /// several zeros,
@@ -41,6 +52,14 @@ fn find(
     let mut bytes = [0; SIGNATURE];
     input.read_exact(&mut bytes)?;
     loop {
+        if &bytes == tags::APE {
+            let Some(end) = tags::after_header(input, offset)? else {
+                return Ok(None);
+            };
+            offset = end;
+            input.read_exact(&mut bytes)?;
+            continue;
+        }
         if &bytes[4..] == b"ftyp" || (bytes[0] != 0 && !bytes.starts_with(b"ID3")) {
             return Ok(Some((offset, bytes)));
         }
@@ -136,3 +155,7 @@ pub fn locate_at(
 #[cfg(test)]
 #[path = "prefix_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "prefix_tag_tests.rs"]
+mod tag_tests;

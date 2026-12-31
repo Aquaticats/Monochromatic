@@ -258,7 +258,7 @@ impl Fragments {
         clock: &mut Clock,
     ) -> io::Result<()> {
         let mut at = self.at;
-        while let Some(item) = root::header(input, at, self.limit)? {
+        while let Some(item) = root::next_box(input, at, &mut self.limit)? {
             let start = at;
             at = item.body.end;
             match &item.kind {
