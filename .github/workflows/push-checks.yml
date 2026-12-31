@@ -1751,7 +1751,10 @@ jobs:
         id: mvm-cli-unit-tests-under-node
         if: ${{ !cancelled() && needs.plan.outputs.check-mvm-cli-unit-tests-under-node-runs == 'true' }}
         continue-on-error: true
-        run: pants --no-pantsd export-codegen //package/monorepo-task/core-exec:test.mvm-cli-unit-tests-under-node
+        env:
+          MVM_STAND_IN_RUNTIME: node
+          MONOCHROMATIC_TEST_STAND_IN_RUNTIME_CHECK: '1'
+        run: pants --no-pantsd export-codegen //package/mvm/cli:test.unit
       - name: record mvm-cli-unit-tests-under-node ci-push-checks-mvm-cli-unit-tests-under-node-v1
         if: ${{ !cancelled() && needs.plan.outputs.check-mvm-cli-unit-tests-under-node-record == 'on-success' && needs.plan.outputs.check-mvm-cli-unit-tests-under-node-runs == 'true' && steps.mvm-cli-unit-tests-under-node.outcome == 'success' }}
         run: echo mvm-cli-unit-tests-under-node passed at this commit

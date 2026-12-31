@@ -201,7 +201,7 @@ export const WRITTEN_REPEAT_COMMANDS: ReadonlyMap<string, string> = new Map([
   ],
   [
     'mvm-cli-unit-tests-under-node',
-    'pants --no-pantsd export-codegen //package/monorepo-task/core-exec:test.mvm-cli-unit-tests-under-node',
+    "MVM_STAND_IN_RUNTIME=node MONOCHROMATIC_TEST_STAND_IN_RUNTIME_CHECK='1' pants --no-pantsd export-codegen //package/mvm/cli:test.unit",
   ],
 ],);
 

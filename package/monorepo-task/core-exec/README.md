@@ -5109,11 +5109,10 @@ The environment variable `MVM_STAND_IN_RUNTIME` names the wished runtime in word
 and is read only in `package/mvm/cli/src/fixture.stand-in-runtime.ts`.
 Unset,
 the stand-ins still start under Bun when it is on `PATH` and under Node otherwise.
-The task `//package/monorepo-task/core-exec:test.mvm-cli-unit-tests-under-node` runs
-`src/run-mvm-cli-unit-tests-under-node.ts`,
-which starts `root-unit-test-discovery` in `package/mvm/cli` with `MVM_STAND_IN_RUNTIME=node`
-and records each test file's chosen runtime in `MVM_STAND_IN_RUNTIME_RECORD`.
-The check fails when no test file started,
+The job runs `//package/mvm/cli:test.unit` with `MVM_STAND_IN_RUNTIME=node` and
+`MONOCHROMATIC_TEST_STAND_IN_RUNTIME_CHECK=1`.
+Each test file appends its chosen runtime to a record under the run's log folder,
+and `root-unit-test-discovery.ts` fails the check when no test file started,
 when no test file recorded a runtime,
 or when any recorded runtime is Bun,
 and a red test file is named by the discovery program.

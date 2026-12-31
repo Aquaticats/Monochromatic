@@ -819,7 +819,6 @@ const MVM_CLI_UNIT_TESTS_UNDER_NODE_CHECKS: readonly PushCheck[] = [
     wholeTree: false,
     alwaysRun: false,
     nightly: true,
-    task: '//package/monorepo-task/core-exec:test.mvm-cli-unit-tests-under-node',
   },
 ];
 

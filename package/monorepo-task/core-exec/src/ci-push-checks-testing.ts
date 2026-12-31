@@ -101,10 +101,6 @@ export {
   type PlanInput,
 } from './ci-push-checks-plan.ts';
 export { runKindOf, } from './ci-push-checks-run-kind.ts';
-export {
-  nodeStandInRunProblem,
-  TEST_FILE_STARTED_LINE,
-} from './mvm-cli-unit-tests-under-node.ts';
 export { outputLinesOf, } from './ci-push-checks-plan-lines.ts';
 export * from './ci-push-checks-nightly-machines.ts';
 export { answerOf, } from './ci-push-checks-api-answer.ts';

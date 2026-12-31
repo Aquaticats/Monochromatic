@@ -22,7 +22,7 @@ const BUN_RUNS = spawnSync('bun', ['--version',], { stdio: 'ignore', },).status 
 
  @param wish - the value of {@link STAND_IN_RUNTIME_ENV}, absent when the variable is unset
 
- @returns what the child printed, its status and its standard error
+ @returns what the child printed, whether it passed and its standard error
 
  @example
  ```ts
@@ -30,20 +30,20 @@ const BUN_RUNS = spawnSync('bun', ['--version',], { stdio: 'ignore', },).status 
  ```
  */
 function runtimeInChild({ wish, }: { readonly wish?: string; },): {
-  readonly status: number | null;
+  readonly passed: boolean;
   readonly stdout: string;
   readonly stderr: string;
 } {
   /**
    Environment the child gets, with the variable set only when the case asks for it.
    */
-  const env = { ...process.env, };
-  delete env[STAND_IN_RUNTIME_ENV];
+  const env: NodeJS.ProcessEnv = { ...process.env, MVM_STAND_IN_RUNTIME_RECORD: '', };
+  Reflect.deleteProperty(env, STAND_IN_RUNTIME_ENV,);
   if (wish !== undefined) env[STAND_IN_RUNTIME_ENV] = wish;
   /**
    Module whose exported choice the child prints.
    */
-  const moduleUrl = new URL('./fixture.stand-in-runtime.ts', import.meta.url,).href;
+  const moduleUrl = new URL('fixture.stand-in-runtime.ts', import.meta.url,).href;
   /**
    Child that imports the module and writes its choice.
    */
@@ -61,7 +61,7 @@ function runtimeInChild({ wish, }: { readonly wish?: string; },): {
     },
   );
   return {
-    status: answer.status,
+    passed: answer.status === 0,
     stdout: answer.stdout,
     stderr: answer.stderr,
   };
@@ -71,19 +71,19 @@ await describe({
   name: 'the stand-in runtime',
   children: [
     it({
-      name: 'names bun when bun runs and node otherwise',
+      name: 'names bun when bun runs and node otherwise, without the variable',
       fn: async () => {
-        if (BUN_RUNS)
-          expect(STAND_IN_RUNTIME,).toContain('bun',);
-        else
-          expect(STAND_IN_RUNTIME,).toBe(process.execPath,);
+        const answer = runtimeInChild({},);
+        expect(answer.passed,).toBe(true,);
+        if (BUN_RUNS) expect(answer.stdout,).toContain('bun',);
+        else expect(answer.stdout,).toBe(process.execPath,);
       },
     },),
     it({
       name: 'forces node when MVM_STAND_IN_RUNTIME names node, even when bun runs',
       fn: async () => {
         const answer = runtimeInChild({ wish: 'node', },);
-        expect(answer.status,).toBe(0,);
+        expect(answer.passed,).toBe(true,);
         expect(answer.stdout,).toBe(process.execPath,);
       },
     },),
@@ -92,7 +92,7 @@ await describe({
       skip: !BUN_RUNS,
       fn: async () => {
         const answer = runtimeInChild({ wish: 'bun', },);
-        expect(answer.status,).toBe(0,);
+        expect(answer.passed,).toBe(true,);
         expect(answer.stdout,).toContain('bun',);
       },
     },),
@@ -100,7 +100,7 @@ await describe({
       name: 'refuses a word for the runtime that names neither node nor bun',
       fn: async () => {
         const answer = runtimeInChild({ wish: 'python', },);
-        expect(answer.status,).not.toBe(0,);
+        expect(answer.passed,).toBe(false,);
         expect(answer.stderr,).toContain(STAND_IN_RUNTIME_ENV,);
       },
     },),

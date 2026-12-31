@@ -1259,40 +1259,6 @@ adhoc_tool(
     log_output=True,
 )
 
-# task //package/monorepo-task/core-exec:test.mvm-cli-unit-tests-under-node
-# Workspace: runs the mvm unit tests with every TypeScript stand-in under Node
-mvm_cli_unit_tests_under_node_reads = core_exec_shared_reads + [
-    "../../mvm/cli/**",
-    "../../mvm/guest-name/**",
-]
-
-adhoc_tool(
-    name="test.mvm-cli-unit-tests-under-node",
-    runnable="//:node",
-    args=["src/run-mvm-cli-unit-tests-under-node.ts"],
-    execution_dependencies=[
-        ":sources",
-        "//:gitignore",
-        ":build",
-        "//package/mvm/cli:build",
-    ],
-    workdir=".",
-    environment="workspace",
-    cache_scope="session",
-    outputs_match_mode="allow_empty",
-    workspace_invalidation_sources=mvm_cli_unit_tests_under_node_reads,
-    extra_env_vars=[
-        "PATH",
-        "HOME",
-        "CARGO_HOME",
-        "RUSTUP_HOME",
-    ],
-    # Node's stand-ins took 1.84 times Bun's in the decision of 2026-12-31, so the 900 s limit of the ordinary run
-    # leaves room at 1,800 s for the whole package.
-    timeout=1800,
-    log_output=True,
-)
-
 # task //package/monorepo-task/core-exec:buildAndTest
 # Workspace: package declares this task runs in the workspace
 adhoc_tool(

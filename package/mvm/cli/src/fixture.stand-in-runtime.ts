@@ -18,11 +18,6 @@ import {
 export const STAND_IN_RUNTIME_ENV = 'MVM_STAND_IN_RUNTIME';
 
 /**
- Variable naming the file every started test file appends its chosen runtime to.
- */
-export const STAND_IN_RUNTIME_RECORD_ENV = 'MVM_STAND_IN_RUNTIME_RECORD';
-
-/**
  Absence marker for one PATH folder without bun.
  */
 const NO_BUN: unique symbol = Symbol('no bun in this PATH folder',);
@@ -59,11 +54,22 @@ async function bunInFolder(folder: string,): Promise<string | typeof NO_BUN> {
 }
 
 /**
- Finds bun on PATH so a child with a sandbox PATH still starts the stand-ins.
+ Finds the runtime the environment asks for, or bun when it is there else Node.
 
- @returns bun's path when it is there, otherwise `undefined`
+ @returns the runtime's path
+
+ @throws {@link Error} When the wish names neither node nor bun, or bun is absent
  */
-async function findBun(): Promise<string | undefined> {
+async function findStandInRuntime(): Promise<string> {
+  /**
+   The runtime the environment asks for, absent when it names none.
+   */
+  const wish = process.env[STAND_IN_RUNTIME_ENV];
+  if (wish === 'node') return process.execPath;
+  if ((wish !== undefined)
+    && (wish !== '')
+    && (wish !== 'bun'))
+    throw new Error(`${STAND_IN_RUNTIME_ENV} names neither node nor bun: ${JSON.stringify(wish,)}`,);
   /**
    The PATH value this process carries.
    */
@@ -84,52 +90,9 @@ async function findBun(): Promise<string | undefined> {
     if (candidate !== NO_BUN)
       return candidate;
   }
-  return undefined;
-}
-
-/**
- Picks the runtime from the environment's wish, or bun when it is there else Node.
-
- @returns the runtime's path
-
- @throws {@link Error} When the wish names neither node nor bun, or bun is absent
- */
-async function findStandInRuntime(): Promise<string> {
-  /**
-   The runtime the environment asks for, absent when it names none.
-   */
-  const wish = process.env[STAND_IN_RUNTIME_ENV];
-  /**
-   The chosen runtime's path.
-   */
-  let runtime: string;
-  if (wish === 'node') {
-    runtime = process.execPath;
-  }
-  else {
-    /**
-     Bun on PATH, or undefined when it is not there.
-     */
-    const bun = await findBun();
-    if (wish === 'bun') {
-      if (bun === undefined)
-        throw new Error(`${STAND_IN_RUNTIME_ENV} names bun, but bun is not on PATH`,);
-      runtime = bun;
-    }
-    else if ((wish !== undefined) && (wish !== '')) {
-      throw new Error(`${STAND_IN_RUNTIME_ENV} names neither node nor bun: ${JSON.stringify(wish,)}`,);
-    }
-    else {
-      runtime = bun ?? process.execPath;
-    }
-  }
-  /**
-   File the started test files record their runtime in, absent when unset.
-   */
-  const record = process.env[STAND_IN_RUNTIME_RECORD_ENV];
-  if ((record !== undefined) && (record !== ''))
-    await appendFile(record, `${runtime}\n`,);
-  return runtime;
+  if (wish === 'bun')
+    throw new Error(`${STAND_IN_RUNTIME_ENV} names bun, but bun is not on PATH`,);
+  return process.execPath;
 }
 
 /**
@@ -137,3 +100,13 @@ async function findStandInRuntime(): Promise<string> {
  node's 54 ms, and node runs it when bun is absent.
  */
 export const STAND_IN_RUNTIME: string = await findStandInRuntime();
+
+/**
+ File the started test files append their chosen runtime to, absent when unset.
+ */
+const { MVM_STAND_IN_RUNTIME_RECORD: STAND_IN_RUNTIME_RECORD = '', } = process.env;
+if (STAND_IN_RUNTIME_RECORD !== '')
+  await appendFile(
+    STAND_IN_RUNTIME_RECORD,
+    `${STAND_IN_RUNTIME}\n`,
+  );
