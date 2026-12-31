@@ -15,7 +15,8 @@ Our clearest weakness is duplicating the surrounding playback logic across platf
 This is a source review of the MP4 path,
 with Opus as a check on the player's shared design.
 I read the implementations and associated tests.
-I did not run the ports or compare whole repositories.
+I timed Oxmpeg's edit-list routine in isolation.
+I deliberately left full application benchmarks out because the review compares specific code paths.
 The [fork test results](../planning/music-player-without-symphonia.md#reader-comparison-2026-12-31t044800-0500)
 cover our reader and upstream Symphonia only.
 
@@ -55,13 +56,65 @@ defines what happens when timing information conflicts and tests the resulting b
   and [tests a partial cut of 144 samples][partial].
   Its [`apply_edit_list`][ranges] scans all kept ranges for each sample-table entry.
   That is easy to follow and costs the product of the two counts.
-  I did not measure a slowdown.
+  The [timing check](#oxmpeg-edit-list-timing-2026-12-31t053608-0500) found a cost for long lists.
 - **ffmpeg_rs** [reads the whole input into memory during header parsing][whole]
   and prefers the video track when both video and audio are supported.
   That design is a poor fit for a player opening long files from remote drives.
   Its [AAC check][len] accepts a nonempty [byte buffer][payload] up to 4,096 bytes shorter than the reference,
   with no upper length bound or content comparison in that assertion.
   The neighbouring FLAC check compares the bytes exactly.
+
+## Oxmpeg edit-list timing, 2026-12-31T05:36:08-05:00
+
+Codex measured the [non-fragmented MP4 audio path][caller] on Linux x86-64.
+An edit tells the player which interval of recorded audio to keep.
+The one-edit case took a median 0.018 ms for four minutes of audio.
+Splitting the same interval into 256 edits raised this to 1.19 ms.
+All eight tracked MP4 and M4A fixtures in
+[`desktop-app/fixture`](../../package/music-player/desktop-app/fixture/) showed
+`track[0].edit_count = 1` in `ffprobe -loglevel trace`.
+That is a check on our fixtures only.
+I would treat long lists as a scaling concern.
+There is no evidence here of a playback problem for those fixtures.
+
+### Measurement
+
+I copied [`apply_edit_list`][ranges] and [its helpers][scale] from Oxmpeg `a89856e` into an isolated Rust test,
+verified that the function bodies matched the source and used the original sample and edit structures.
+`cargo nextest run --release --offline` passed `same_audio_split_into_more_edits`.
+The test timed only the trim calculation on synthetic packet indexes.
+It excluded file reading,
+sample decoding and all other application work.
+
+At 48,000 Hz and 1,024 samples per packet,
+as in the full packets of `tone.aac.m4a`,
+the four-minute index had 11,250 packets and the hour-long one had 168,750.
+The test kept the same audio,
+trimming 256 samples from the start and 144 from the end.
+Interior edit boundaries fell on packet boundaries.
+Every call was checked against the expected start and end trim for every packet.
+
+After warming each input,
+I ran nine rounds in one binary,
+rotating the order of the edit counts.
+Each timed call immediately followed a timed one-edit control.
+The [raw observations](oxmpeg-mp4-edit-list-timing-2026-12-31.csv) give both times in nanoseconds.
+Ratios are the median and range of the within-pair ratios.
+
+- Four minutes,
+  one edit repeated,
+  1.00× (0.82 to 1.09).
+  Eight edits took 2.85× (2.51 to 3.18),
+  64 took 17.16× (16.74 to 20.85) and 256 took 67.26× (61.36 to 70.28).
+- One hour,
+  one edit repeated,
+  0.98× (0.97 to 1.11).
+  Eight edits took 2.83× (1.63 to 3.08),
+  64 took 16.42× (13.21 to 16.87) and 256 took 62.21× (61.55 to 64.19).
+  For the 256-edit pairs the median times were 0.268 ms for the control and 16.79 ms for the split interval.
+
+[caller]: https://github.com/hakergeniusz/oxmpeg/blob/a89856e/formats/oxmpeg-format-mp4/src/demuxer.rs#L743-L763
+[scale]: https://github.com/hakergeniusz/oxmpeg/blob/a89856e/formats/oxmpeg-format-mp4/src/demuxer.rs#L2732-L2774
 
 ## Warning for our code
 
