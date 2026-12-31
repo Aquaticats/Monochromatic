@@ -25,12 +25,14 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.DpRect
 import dev.monochromatic.musicplayer.HostKeyLocalReveal
 import dev.monochromatic.musicplayer.HostKeyLocalRevealFolder
 import dev.monochromatic.musicplayer.LocalPlayingIndex
@@ -443,9 +445,13 @@ class TrackListPaneWiringTest {
         assertEquals(1, countNodesWithText("mp3"))
     }
 
-    /** Bounds in root pixels of the clickable row whose merged text includes [title]. */
-    private fun rowRect(title: String): Rect =
-        composeTestRule.onAllNodes(hasClickAction() and hasText(title)).fetchSemanticsNodes().single().boundsInRoot
+    /** Unclipped bounds in root dp of the clickable row whose merged text includes [title]. */
+    private fun rowBounds(title: String): DpRect =
+        composeTestRule.onNode(hasClickAction() and hasText(title)).getUnclippedBoundsInRoot()
+
+    /** Height in pixels of the row whose title is [title], before any parent clips it to the viewport. */
+    private fun rowHeightPx(title: String): Float =
+        with(composeTestRule.density) { rowBounds(title).height.toPx() }
 
     /** Text parts of one merged semantics node, which carry the row's title and supporting line. */
     private fun textsOf(node: SemanticsNode): List<String> =
@@ -505,7 +511,7 @@ class TrackListPaneWiringTest {
         val entering: String = (0 until ROW_LINE_PAGE_ROWS).map { track -> titleOf(track) }
             .first { title -> title !in shownBefore }
         /** One row pitch in pixels, which the scroll moves the list by. */
-        val pitch: Float = rowRect(titleOf(0)).height
+        val pitch: Float = rowHeightPx(titleOf(0))
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.onNodeWithTag(TRACK_LIST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { scroll ->
             check(scroll(0f, pitch))
@@ -522,13 +528,13 @@ class TrackListPaneWiringTest {
         /** The entering row as drawn in the frame it first appears. */
         val enteringNode: SemanticsNode = first ?: error("the entering row was not composed")
         /** Height of the entering row in that first frame. */
-        val firstHeight: Float = enteringNode.boundsInRoot.height
+        val firstHeight: Float = rowHeightPx(entering)
         /** Whether that first frame already carries its supporting line. */
         val lineInFirstFrame: Boolean = textsOf(enteringNode).contains(EXTENSION_LINE)
         composeTestRule.mainClock.autoAdvance = true
         composeTestRule.waitForIdle()
         /** Height of the same row once every line has arrived. */
-        val settledHeight: Float = rowRect(entering).height
+        val settledHeight: Float = rowHeightPx(entering)
         assertTrue("the entering row shows its line in its first frame", lineInFirstFrame)
         assertEquals("the entering row's first-frame height", settledHeight, firstHeight, HEIGHT_SLACK_PX)
     }
@@ -565,7 +571,7 @@ class TrackListPaneWiringTest {
         val firstRows: List<SemanticsNode> = shownRowNodes()
         /** Height in the first frame of each shown row, by title. */
         val firstHeights: Map<String, Float> =
-            firstRows.associate { node -> titleOfNode(node) to node.boundsInRoot.height }
+            firstRows.associate { node -> titleOfNode(node) to rowHeightPx(titleOfNode(node)) }
         /** Whether every shown row already carries its supporting line in that first frame. */
         val missingLine: List<String> = firstRows
             .map { node -> titleOfNode(node) }
@@ -577,7 +583,7 @@ class TrackListPaneWiringTest {
         composeTestRule.mainClock.autoAdvance = true
         composeTestRule.waitForIdle()
         /** Settled height of each shown row, read after every frame ran. */
-        val settledHeights: Map<String, Float> = firstHeights.keys.associateWith { title -> rowRect(title).height }
+        val settledHeights: Map<String, Float> = firstHeights.keys.associateWith { title -> rowHeightPx(title) }
         for ((title, firstHeight) in firstHeights) {
             assertEquals(
                 "first-frame height of $title",
@@ -613,7 +619,7 @@ class TrackListPaneWiringTest {
         /** Reads made while the list first drew its rows. */
         val before: Map<Int, Int> = reads.toMap()
         /** One row pitch in pixels. */
-        val pitch: Float = rowRect(titleOf(0)).height
+        val pitch: Float = rowHeightPx(titleOf(0))
         composeTestRule.onNodeWithTag(TRACK_LIST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { scroll ->
             check(scroll(0f, pitch))
         }
@@ -637,7 +643,7 @@ class TrackListPaneWiringTest {
         TemplateBridge.callCount = 0
         show(flatPage(count = FLING_ROWS), HostInputs(), lines)
         /** One row pitch in pixels. */
-        val pitch: Float = rowRect(titleOf(0)).height
+        val pitch: Float = rowHeightPx(titleOf(0))
         /** Pixels one fling step moves the list. */
         val stepPx: Float = pitch * FLING_STEP_ROWS
         var steps = 0
