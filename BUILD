@@ -8595,6 +8595,9 @@ while (queue.length) {
       for (const group of [manifest.dependencies, manifest.optionalDependencies, manifest.peerDependencies]) {
         for (const child of Object.keys(group ?? {})) edges.add(name + '>' + child);
       }
+    }
+  }
+}
 const problems = [];
 const prefix = 'future guard:';
 for (const { key, note } of selectors) {

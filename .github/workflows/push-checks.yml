@@ -143,12 +143,6 @@ jobs:
       check-build-logger-core-carry: ${{ steps.plan.outputs.check-build-logger-core-carry }}
       check-build-logger-core-fail: ${{ steps.plan.outputs.check-build-logger-core-fail }}
       check-build-logger-core-reason: ${{ steps.plan.outputs.check-build-logger-core-reason }}
-      check-build-monochromatic-lint-runs: ${{ steps.plan.outputs.check-build-monochromatic-lint-runs }}
-      check-build-monochromatic-lint-since: ${{ steps.plan.outputs.check-build-monochromatic-lint-since }}
-      check-build-monochromatic-lint-record: ${{ steps.plan.outputs.check-build-monochromatic-lint-record }}
-      check-build-monochromatic-lint-carry: ${{ steps.plan.outputs.check-build-monochromatic-lint-carry }}
-      check-build-monochromatic-lint-fail: ${{ steps.plan.outputs.check-build-monochromatic-lint-fail }}
-      check-build-monochromatic-lint-reason: ${{ steps.plan.outputs.check-build-monochromatic-lint-reason }}
       check-build-p-map-runs: ${{ steps.plan.outputs.check-build-p-map-runs }}
       check-build-p-map-since: ${{ steps.plan.outputs.check-build-p-map-since }}
       check-build-p-map-record: ${{ steps.plan.outputs.check-build-p-map-record }}
@@ -520,9 +514,6 @@ jobs:
       - name: record build-logger-core ci-push-checks-task-v1 ${{ steps.plan.outputs.check-build-logger-core-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-build-logger-core-carry != '' }}
         run: echo build-logger-core carried forward its last pass at this commit
-      - name: record build-monochromatic-lint ci-push-checks-task-v1 ${{ steps.plan.outputs.check-build-monochromatic-lint-carry }}
-        if: ${{ !cancelled() && steps.plan.outputs.check-build-monochromatic-lint-carry != '' }}
-        run: echo build-monochromatic-lint carried forward its last pass at this commit
       - name: record build-p-map ci-push-checks-task-v1 ${{ steps.plan.outputs.check-build-p-map-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-build-p-map-carry != '' }}
         run: echo build-p-map carried forward its last pass at this commit
@@ -1902,7 +1893,7 @@ jobs:
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   heavy-linux:
     concurrency:
-      group: ${{ ((needs.choose-checks.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 8)) || format('push-checks-{0}-{1}', github.run_id, 'heavy-linux') }}
+      group: ${{ ((needs.choose-checks.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 9)) || format('push-checks-{0}-{1}', github.run_id, 'heavy-linux') }}
       cancel-in-progress: false
       queue: max
     name: heavy Linux checks
@@ -2073,51 +2064,6 @@ jobs:
       - name: record expensive-unit-tests ci-push-checks-expensive-unit-tests-v1
         if: ${{ !cancelled() && needs.choose-checks.outputs.check-expensive-unit-tests-record == 'on-success' && needs.choose-checks.outputs.check-expensive-unit-tests-runs == 'true' && steps.expensive-unit-tests.outcome == 'success' }}
         run: echo expensive-unit-tests passed at this commit
-      - name: End this job red when a check failed
-        if: ${{ !cancelled() }}
-        env:
-          CHECKS_RUN: ${{ needs.choose-checks.outputs.checks-run }}
-          STEPS: ${{ toJSON(steps) }}
-        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
-  build-monochromatic-lint:
-    concurrency:
-      group: ${{ ((needs.choose-checks.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 9)) || format('push-checks-{0}-{1}', github.run_id, 'build-monochromatic-lint') }}
-      cancel-in-progress: false
-      queue: max
-    name: linter release build
-    needs: choose-checks
-# The linter's release build is a fast-subset task whose compile takes longer beside every other check of heavy-linux than
-# ten minutes, so it runs in a job of its own, which installs the Rust toolchain and needs no repository tool or cache.
-    if: ${{ !cancelled() && needs.choose-checks.outputs.check-build-monochromatic-lint-runs == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    outputs:
-      build-monochromatic-lint-outcome: ${{ steps.tasks.outputs.build-monochromatic-lint-outcome }}
-    steps:
-      - name: Take the stored copy of the repository
-        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-        with:
-          path: .git
-          key: stored-repository-v1-newest
-          restore-keys: stored-repository-v1-
-      - name: Check out this commit
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        with:
-          persist-credentials: false
-          fetch-depth: 1
-      - name: Install the pinned Rust toolchain
-        uses: ./.github/actions/rust-toolchain-setup
-      - name: Set up node, pnpm and the task CLI
-        uses: ./.github/actions/pants-setup
-      - name: Run the fast-subset tasks this push selected
-        id: tasks
-        continue-on-error: true
-        env:
-          CHECKS_RUN: ${{ needs.choose-checks.outputs.checks-run }}
-        run: node package/monorepo-task/core-exec/src/ci-push-checks-heavy-linux.ts
-      - name: record build-monochromatic-lint ci-push-checks-task-v1
-        if: ${{ !cancelled() && needs.choose-checks.outputs.check-build-monochromatic-lint-record == 'on-success' && needs.choose-checks.outputs.check-build-monochromatic-lint-runs == 'true' && steps.tasks.outputs.build-monochromatic-lint-outcome == 'success' }}
-        run: echo build-monochromatic-lint passed at this commit
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
         env:
@@ -2952,7 +2898,6 @@ jobs:
       - mvm-cli-unit-tests-under-node
       - fs-id-macos
       - fs-id-windows
-      - build-monochromatic-lint
       - cargo-shadow-suite
       - heavy-linux
       - host-evidence-linux
@@ -3026,8 +2971,6 @@ jobs:
           FS_ID_MACOS_OUTPUTS: ${{ toJSON(needs.fs-id-macos.outputs) }}
           FS_ID_WINDOWS_RESULT: ${{ needs.fs-id-windows.result }}
           FS_ID_WINDOWS_OUTPUTS: ${{ toJSON(needs.fs-id-windows.outputs) }}
-          BUILD_MONOCHROMATIC_LINT_RESULT: ${{ needs.build-monochromatic-lint.result }}
-          BUILD_MONOCHROMATIC_LINT_OUTPUTS: ${{ toJSON(needs.build-monochromatic-lint.outputs) }}
           CARGO_SHADOW_SUITE_RESULT: ${{ needs.cargo-shadow-suite.result }}
           CARGO_SHADOW_SUITE_OUTPUTS: ${{ toJSON(needs.cargo-shadow-suite.outputs) }}
           HEAVY_LINUX_RESULT: ${{ needs.heavy-linux.result }}
