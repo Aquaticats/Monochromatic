@@ -10,6 +10,7 @@
  */
 
 import {
+  consoleWorkerLogger,
   createWorkerFetch,
   type ExecutionContextLike,
 } from '@monochromatic-dev/config-r2-bucket-worker-support/ts';
@@ -27,7 +28,7 @@ const worker: {
     ctx: ExecutionContextLike,
   ) => Promise<Response>;
 } = createWorkerFetch<WorkerEnv>({
-  tag: 'flatpak-r2-worker',
+  logger: consoleWorkerLogger({ tag: 'flatpak-r2-worker', },),
   handle(
     request,
     env,

@@ -1513,6 +1513,10 @@
       }
     },
     "package/cloudflare-worker/rand": {
+      "@monochromatic-dev/config-r2-bucket-worker-support": {
+        "kind": "workspace",
+        "path": "package/config/r2-bucket-worker-support"
+      },
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
         "path": "package/config/rolldown"

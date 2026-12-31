@@ -725,6 +725,10 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     // `environment-arguments.ts` built, limits included.
     'package/terminal-recording/recorder/src/container-service-manager-commands.ts',
     'package/terminal-recording/recorder/src/container-service-manager-run.ts',
+    // The arguments and the tag of the recording image. The shared image builder starts the build with the limits that
+    // the `image.build` task hands it.
+    'package/terminal-recording/recorder/src/recording-image-build-arguments.ts',
+    'package/terminal-recording/recorder/src/recording-image.ts',
   ].map((path,) => ({ path, role: 'reads' as const, }),),
   // The wrapper crate's three test files, each named by its own file's name rather than by its folder: the crate's split
   // moves the folder of every source file and a file keeps its name through that move.

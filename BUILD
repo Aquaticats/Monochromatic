@@ -1250,6 +1250,7 @@ files(
     sources=[
         "package/async-time/core/**",
         "package/caught-value/core/**",
+        "package/config/r2-bucket-worker-support/**",
         "package/config/rolldown/**",
         "package/config/typescript/**",
         "package/const/core/**",

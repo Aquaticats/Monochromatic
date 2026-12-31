@@ -15,6 +15,9 @@ import {
   type CastHeader,
 } from './cast.ts';
 import {
+  comparableRecordingImage,
+} from './comparable-recording-image.ts';
+import {
   compareSessionLinesWithDeclaredLines,
 } from './compare-declared-session-lines.ts';
 import {
@@ -150,56 +153,7 @@ function maskStrings({
 }
 
 /**
- Marker prefix of a digest-qualified recording image reference.
- */
-const IMAGE_DIGEST_MARKER = '@sha256:';
-
-/**
- Hexadecimal characters in the SHA-256 image digest.
- */
-const IMAGE_DIGEST_HEX_LENGTH = 64;
-
-/**
- Replaces the image digest in a recording environment value while keeping
- the image name.
-
- A weekly replay on a fresh machine rebuilds the recording image, so its
- digest differs even when the recorded session is unchanged.
-
- @param image - `RECORDING_IMAGE` header value
-
- @returns the value with its digest replaced by a fixed marker
- */
-function comparableRecordingImage(image: string,): string {
-  /**
-   Position of the digest marker at the end of the image reference.
-   */
-  const markerAt = image.lastIndexOf(IMAGE_DIGEST_MARKER,);
-  if (markerAt === (-1))
-    return image;
-  /**
-   Digest text following the marker.
-   */
-  const digest = image.slice(markerAt + IMAGE_DIGEST_MARKER.length,);
-  if (digest.length !== IMAGE_DIGEST_HEX_LENGTH)
-    return image;
-  for (const character of digest) {
-    /**
-     Whether this character belongs to a lowercase SHA-256 hex digest.
-     */
-    const isHex = ((character >= '0') && (character <= '9'))
-      || ((character >= 'a') && (character <= 'f'));
-    if (!isHex)
-      return image;
-  }
-  return `${image.slice(
-    0,
-    markerAt,
-  )}${IMAGE_DIGEST_MARKER}<image-digest>`;
-}
-
-/**
- Builds the comparable header object with its timestamp and image digest
+ Builds the comparable header object with its timestamp, image tag and image digest
  replaced and masks applied to every string.
 
  @param header - parsed cast header

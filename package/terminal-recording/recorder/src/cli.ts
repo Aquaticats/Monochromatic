@@ -92,7 +92,7 @@ const HELP_LINES: readonly string[] = [
   '  --name <command>       command name the scenario types in the shell',
   '  --alias <command>      another name staged for the same built CLI; repeatable',
   '  --out <path>           output path in a package asset/readme/ folder',
-  '  --image <image>        recording image, default localhost/monochromatic/terminal-recording:latest',
+  '  --image <image>        recording image, default built from this checkout\'s inputs',
   '  --staging-root <dir>   parent folder for the temporary staging folder',
   '  --install-in-home      stage the built entry as an installed home package',
   '  --stage-package-source also stage the package src and declared workspace dependencies (needs --install-in-home)',
