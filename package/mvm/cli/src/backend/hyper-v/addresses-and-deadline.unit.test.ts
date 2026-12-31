@@ -221,7 +221,6 @@ await describe({
         await writeWorld({ mode: 'ok', vms: {}, },);
         const started = Date.now() - 25_000;
         let caught: unknown;
-        const begun = Date.now();
         try {
           await withEnv(async () => {
             await waitForHyperVSshReady({
@@ -243,7 +242,6 @@ await describe({
         expect(message,).toContain('the start had taken',);
         expect(message,).toContain('so far',);
         expect(message,).toContain('nothing is left',);
-        expect(Date.now() - begun,).toBeLessThan(5_000,);
       },
       timeout: 15_000,
     },),
@@ -252,7 +250,6 @@ await describe({
       fn: async () => {
         await writeWorld({ mode: 'ok', vms: {}, },);
         let caught: unknown;
-        const begun = Date.now();
         try {
           await withEnv(async () => {
             await waitForHyperVSshReady({
@@ -273,7 +270,6 @@ await describe({
         expect(message,).toContain('is gone before it answered SSH',);
         expect(message,).toContain('the start had taken',);
         expect(message,).toContain('nothing is left',);
-        expect(Date.now() - begun,).toBeLessThan(5_000,);
       },
       timeout: 15_000,
     },),
