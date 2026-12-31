@@ -401,7 +401,8 @@ export component UnfoldedFoldersHeader inherits Rectangle {
     property <bool> icon-only: m-title.preferred-width > root.title-room-labeled && root.title-room-icon > root.title-room-labeled;
 
     height: 56px;
-    // The folder list row speaks the opened folder's name, so the drawn header adds no accessible text.
+    // The title of the pane: a person who goes through the window piece by piece hears here which pane begins. The row of
+    // the open folder can be out of view, so it does not stand in for this.
     title-text := Text {
         x: 16px;
         y: 0px;
@@ -415,7 +416,7 @@ export component UnfoldedFoldersHeader inherits Rectangle {
         vertical-alignment: center;
         wrap: no-wrap;
         overflow: elide;
-        accessible-role: none;
+        accessible-role: text;
     }
     open-pill := OpenPill {
         x: root.width - 8px - self.width;
@@ -436,14 +437,15 @@ export component UnfoldedTrackHeader inherits Rectangle {
     in property <bool> show-search;
 
     height: 56px;
-    // The folder list row speaks the opened folder's name, so the drawn header adds no accessible text.
+    // The title of the pane: a person who goes through the window piece by piece hears here which pane begins. The row of
+    // the open folder can be out of view, so it does not stand in for this.
     Text {
         x: 16px;
         y: 0px;
         height: parent.height;
         width: max(0px, root.width - 16px - 8px - 48px - (root.show-search ? 56px : 0px));
         text: root.folder-title;
-        accessible-role: none;
+        accessible-role: text;
         // The same size as the left pane header: the pane titles of the Text size setting.
         font-size: TextSize.pane-title;
         color: Theme.on-surface;

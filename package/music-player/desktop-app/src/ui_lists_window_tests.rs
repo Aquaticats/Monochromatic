@@ -1241,7 +1241,8 @@ fn the_subfolder_heading_count_keeps_the_least_room_above_the_playing_row() {
     let (app, _host) = window_with(WIDE_WINDOW_PX, WINDOW_HEIGHT_PX, &names, Some(1));
     // What:     `count` is the count text of the one visible subfolder header in the wide right pane.
     // Why:      the header's count line is what the user sees under the subfolder name.
-    let mut counts: Vec<ElementHandle> = ElementHandle::find_by_accessible_label(&app, "1 track")
+    let mut counts: Vec<ElementHandle> = elements(&app, "TrackListPane::header-count")
+        .into_iter()
         .filter(|element| return box_of(element).0 >= WIDE_WINDOW_PX / 2.0)
         .collect();
     assert_eq!(

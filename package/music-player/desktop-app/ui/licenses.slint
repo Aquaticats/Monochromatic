@@ -167,8 +167,8 @@ export component LicensesPage inherits Rectangle {
                 notice-line := Text {
                     x: root.text-inset;
                     width: parent.width - root.text-inset - root.scrollbar-room;
+                    // The group around the text says only its name, so each line keeps its own words for a screen reader.
                     text: line;
-                    accessible-role: none;
                     font-size: Theme.body-small;
                     color: Theme.on-surface-variant;
                     wrap: word-wrap;

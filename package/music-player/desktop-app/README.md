@@ -3017,6 +3017,8 @@ shortcuts and inline values,
 and the deck's clocks and subtitle add none,
 so a screen reader walking the window piece by piece meets them once,
 in the element that says them.
+The titles of the two panes and the lines of the license notices keep their own words,
+because nothing else says them there.
 In the track list and the folder names the keyboard sits on the list,
 and the list hands the focus to the drawn row that has the ring (D197).
 A row of the track list,
