@@ -116,7 +116,7 @@ class QueuePartPlace {
         // ```ts
         // return { first: start, last: Math.min(size, start + SONGS) - 1 };
         // ```
-        return start until minOf(size, start + QUEUE_PART_SONGS)
+        return 0 until size
     }
 
     /** Where a part that has to move begins: [current] in its middle, pushed inside the ends of the queue. */
