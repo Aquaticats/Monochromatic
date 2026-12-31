@@ -102,16 +102,17 @@ fn residuals(
     let escape = (1_u8 << parameter_bits) - 1;
     // `usize` matches slice lengths. A four-bit exponent gives at most 32768 partitions.
     let partitions = 1_usize << bits.small(4)?;
-    // A block must divide evenly, and the first partition must contain the warm-up.
+    // RFC 9639 section 9.2.7 requires at least one residual after the warm-up.
+    // FFmpeg n9.1 permits an empty first partition, so this check is stricter.
     let partition_samples = samples.len() / partitions;
-    if !samples.len().is_multiple_of(partitions) || partition_samples < order {
+    if !samples.len().is_multiple_of(partitions) || partition_samples <= order {
         // This also rejects a zero-length partition before splitting the slice.
         return Err(invalid("FLAC residual partitions do not fit this block"));
     }
     // Borrow disjoint pieces of the output so no auxiliary residual buffer is needed.
     let mut skip = order;
     for partition in samples.chunks_exact_mut(partition_samples) {
-        // The header lives before the first residual even if the partition has none.
+        // Each partition has its own Rice parameter.
         let parameter = bits.small(parameter_bits)?;
         // `&mut` lets the loop write into the caller's output slice.
         let coded = &mut partition[skip..];

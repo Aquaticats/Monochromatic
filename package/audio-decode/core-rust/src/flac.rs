@@ -58,6 +58,117 @@ pub use header::{
 use std::io;
 
 /// What:
+/// the part of FLAC STREAMINFO that constrains audio playback.
+/// Why:
+/// a frame may supply its own layout or refer to its stream.
+/// The output
+/// device expects one consistent sample rate and channel count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type StreamInfo = Readonly<{ sampleRate: number, channels: number, bits: number, maxBlock: number }>;
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct StreamInfo {
+    /// Samples per second,
+    /// stored in the stream as an unsigned 20-bit integer.
+    pub sample_rate: u32,
+    /// Original channel count,
+    /// including both channels for stereo.
+    pub channels: u16,
+    /// Precision before stereo coding or the removal of common low zero bits.
+    pub bits_per_sample: u8,
+    /// Largest block the stream declares,
+    /// in samples per channel.
+    max_block: u16,
+}
+
+/// Resolve the stream once when the container supplies its codec configuration.
+impl StreamInfo {
+    /// What:
+    /// read the 34-byte STREAMINFO payload without a metadata block header.
+    /// Ported on 2026-12-31 from FFmpeg n9.1 libavcodec/flac.c,
+    /// copyright (c)
+    /// 2009 Justin Ruggles,
+    /// with both block bounds checked per RFC 9639 section 8.2.
+    /// Why:
+    /// a fixed-length checked slice prevents a malformed size from controlling allocation.
+    ///
+    /// # Errors
+    ///
+    /// Returns invalid data for incorrect length,
+    /// impossible block bounds,
+    /// zero audio rate or a depth below four bits.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function readStreamInfo(metadata: Uint8Array): StreamInfo;
+    /// ```
+    pub fn read(metadata: &[u8]) -> io::Result<Self> {
+        // Table 3 packs 18 bytes of sizes and audio parameters, then a 16-byte checksum.
+        if metadata.len() != 34 {
+            // The demuxer supplies just the payload.
+            return Err(bits::invalid("FLAC STREAMINFO must occupy 34 bytes"));
+        }
+        // The first two 16-bit words are the block sizes in samples per channel.
+        let min_block = u16::from_be_bytes([metadata[0], metadata[1]]);
+        let max_block = u16::from_be_bytes([metadata[2], metadata[3]]);
+        if min_block < 16 || min_block > max_block {
+            // Even the shortest valid stream declares a minimum of 16.
+            return Err(bits::invalid("FLAC STREAMINFO has invalid block bounds"));
+        }
+        // Skip the two 24-bit compressed sizes. The next word contains the rate,
+        // channel count, precision and four high bits of the total sample count.
+        let word = u32::from_be_bytes([metadata[10], metadata[11], metadata[12], metadata[13]]);
+        let sample_rate = word >> 12;
+        // The three-bit channel and five-bit width fields both store actual value minus one.
+        let channels = ((word >> 9) & 7) as u16 + 1;
+        let bits_per_sample = ((word >> 4) & 31) as u8 + 1;
+        if sample_rate == 0 || bits_per_sample < 4 {
+            // A rate of zero is permitted only for non-audio uses of FLAC.
+            return Err(bits::invalid(
+                "FLAC STREAMINFO has no playable audio layout",
+            ));
+        }
+        // Keep only the fields used to check packet layout.
+        return Ok(Self {
+            sample_rate,
+            channels,
+            bits_per_sample,
+            max_block,
+        });
+    }
+
+    /// Decode one packet and discard container delay and padding in whole frames.
+    /// Applying trimming while interleaving keeps the start of a seek sample-exact.
+    ///
+    /// # Errors
+    ///
+    /// Reports invalid frame data as in `decode_frame`,
+    /// or a block or layout that
+    /// cannot be played with the stream configuration.
+    pub fn decode_packet(
+        &self,
+        packet: &[u8],
+        trim_start: u64,
+        trim_end: u64,
+    ) -> io::Result<Vec<f32>> {
+        // Only the final block may be shorter than the stream minimum. The demuxer
+        // may have supplied just that packet, so enforce the upper bound here.
+        let header = frame_header(packet, self.bits_per_sample)?;
+        if header.samples > u32::from(self.max_block)
+            || u16::from(header.channels) != self.channels
+            || (header.sample_rate != 0 && header.sample_rate != self.sample_rate)
+        {
+            // A changed layout requires reopening or a different decoder.
+            return Err(bits::invalid("FLAC frame disagrees with its stream layout"));
+        }
+        // Independent FLAC frames carry all prediction history inside the packet.
+        return decode_body(packet, header, trim_start, trim_end);
+    }
+}
+
+/// What:
 /// one stereo difference can be one bit wider than either input sample.
 /// Why:
 /// the extra bit belongs to the side channel,
@@ -146,6 +257,18 @@ pub fn decode_frame(
 ) -> io::Result<Vec<f32>> {
     // `?` returns any header error immediately. The validated header includes its own checksum.
     let header = frame_header(packet, bits_per_sample)?;
+    // The single-frame interface returns all samples, including any container padding.
+    return decode_body(packet, header, 0, 0);
+}
+
+/// Decode every subframe,
+/// then emit just the part the container wants to present.
+fn decode_body(
+    packet: &[u8],
+    header: FrameHeader,
+    trim_start: u64,
+    trim_end: u64,
+) -> io::Result<Vec<f32>> {
     // Exclude both footer bytes from subframe reads, including on truncated input.
     let footer = packet.len().saturating_sub(size_of::<u16>());
     // `get` checks the full range before returning a borrowed slice.
@@ -188,9 +311,13 @@ pub fn decode_frame(
     }
     // A power-of-two scale maps the most negative representable integer exactly to -1.
     let scale = 1.0 / ((1_i64 << (header.bits_per_sample - 1)) as f32);
-    // The owned vector is what the caller keeps after the borrowed input expires.
-    let mut output = Vec::with_capacity(planes.len());
-    for position in 0..count {
+    // The container expresses both trims in whole frames. Clamp before narrowing to
+    // a slice index, including on 32-bit targets and packets trimmed entirely away.
+    let end = u64::from(header.samples).saturating_sub(trim_end);
+    let start = trim_start.min(end);
+    // The caller owns the retained samples. Skip conversion of the removed samples.
+    let mut output = Vec::with_capacity((end - start) as usize * channels);
+    for position in start as usize..end as usize {
         // One sample per channel in native FLAC channel order.
         for plane in planes.chunks_exact(count) {
             // Convert only the final signed sample to the player's floating-point precision.
@@ -206,3 +333,8 @@ pub fn decode_frame(
 #[cfg(test)]
 #[path = "flac_tests.rs"]
 mod tests;
+
+/// Test STREAMINFO and per-packet trimming with the players' shared recordings.
+#[cfg(test)]
+#[path = "flac_stream_tests.rs"]
+mod stream_tests;

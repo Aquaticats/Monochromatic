@@ -276,6 +276,10 @@ fn malformed_subframes_are_rejected_before_using_their_values() {
             &[(8, 10 << 1), (16, 0), (2, 0), (4, 1)],
         ),
         (
+            "first partition has no residual after warmup",
+            &[(8, 10 << 1), (16, 0), (2, 0), (4, 0), (4, 0)],
+        ),
+        (
             "missing unary terminator",
             &[(8, 8 << 1), (2, 0), (4, 0), (4, 0), (16, 0)],
         ),
