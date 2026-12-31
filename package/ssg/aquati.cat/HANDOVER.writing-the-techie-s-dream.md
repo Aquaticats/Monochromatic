@@ -1,6 +1,6 @@
 # Writing The Techie’s Dream
 
-## Writing handover at 2026-12-31T06:47:09-05:00
+## Writing handover at 2026-12-31T07:13:59-05:00
 
 **The author supplied the essay. Its body is unchanged by AI coaching.**
 OpenAI Codex wrote this handover,
@@ -31,21 +31,54 @@ The author has given no verdict on the new wording.
 ## Where to pick up the essay
 
 Read the latest draft before coaching.
-The author said “That should be all my main points.”
-Codex recommends aiming for about 2,000 words of finished prose,
-with 1,800 to 2,200 as a comfortable range.
-The author has yet to choose a length.
-Give the malaria nets the most room because a prediction changes what someone does with money today.
-Let the flying car make its point in a few lines.
+The author said “The essay must be focused.”
+Codex suggests one question to decide what stays.
 
-Codex suggests this rough allocation if it helps with drafting.
+**When do we start counting a technical advance as a problem solved for the person who needs it?**
 
-- 250 words on fast feedback and the work it takes to get it.
-- 300 on the wheelchair and the stairs.
-- 450 on pre-solved problems, scaling, ASI and Amodei’s predictions.
-- 350 on intelligence, power and who can say no.
-- 550 on Todd’s argument, the people waiting for nets and Táíwò’s question.
-- 100 to return to the opening and ask what counts as a result.
+The author has yet to choose the cuts or length.
+Codex recommends about 1,600 words.
+
+- 300 words on “We have fast feedback loops” and the author’s own [security disclosure][security].
+  Keep the hammer and the genuine wish to help.
+  AI helps the author write software.
+  Access to security verification and the cost of independent review limit what the author can assure users.
+- 350 on the author’s definition of pre-solved problems.
+  Grant that scaling works.
+  Ask what justifies putting a delivery date on the benefits.
+- 250 on Amodei’s medical forecast and his own qualification about access.
+  Keep the person at the pharmacy counter in view.
+- 500 on the choice Todd proposes.
+  Grant his ASI timeline and follow the same person through both donation decisions.
+  Use Táíwò’s question to ask who would act on the advice.
+- 200 to return to the author at the keyboard.
+  What can the author check, change and take responsibility for today?
+  This gives collaboration a place in the ending.
+
+Codex would replace the run of “This is how” examples in the current draft with the personal account.
+The wheelchair, flying cars and agent counts compete with it for space.
+The arguments about intelligence, evil, eugenics and nuclear restraint need a separate essay about power.
+Keep the research notes available if the author chooses a different example.
+
+## Distinctions to preserve when cutting
+
+- **Civil rights.** The author sees civil rights as a continuing project and worries about a rosy reading of
+  [I Have a Dream][king].
+  The author did not call King too optimistic.
+  King described 1963 as a beginning and called for action immediately.
+  Codex suggests keeping the distinction between a dream that calls for work and a prediction used to justify waiting.
+  Leave the direct historical comparison out.
+- **China.** The author questions who benefits when access is restricted.
+  Codex checked [Anthropic’s regional policy][region] and its [explanation of restrictions involving China][policy].
+  They exclude use in mainland China and cover certain organizations and their users abroad.
+  These texts do not establish a blanket ban based on Chinese citizenship or ethnicity.
+  [Amodei’s stated goal][moral] concerns how widely AI’s benefits reach people.
+  Access to a particular service and access to its benefits are separate claims.
+  Codex recommends saving the policy argument for a separate piece.
+- **Security.** [The author’s disclosure][security] supports a personal account of unequal access to tools.
+  It gives no reason for the author’s ineligibility.
+  Keep it independent of the country restrictions.
+  The author describes declining software security as a forecast.
 
 ## Pre-solved problems
 
@@ -95,6 +128,14 @@ The author has made no final choice of wording.
   in what he estimates will be less than a decade.
   Codex could not verify a specific prediction about the common cold.
   Keep it as the author’s example.
+- **Access to treatment.** The author points out that patients can struggle to get treatments that already exist.
+  [Amodei acknowledges this gap][equity] and expresses less confidence about overcoming inequality.
+  Codex suggests a pharmacy counter as the transition from discovery to access.
+  In [Statistics Canada’s 2021 survey][rx],
+  among adults who took or were prescribed medication in the preceding year,
+  17% without prescription insurance and 7% with it reported cost prevented them from following a prescription.
+  These figures describe one barrier to taking medication.
+  They do not measure unmet treatment needs overall.
 - **AI.** [Amodei’s forecast][power] depends on continued gains from scaling.
   His term is “powerful AI”.
   “Pre-solved” and ASI are the author’s framing.
@@ -110,6 +151,12 @@ The author has made no final choice of wording.
   The invention succeeded on terms different from those of the prediction.
 
 ## What happens to people while donors wait?
+
+The author asks “how individual humans disappear in the numbers”.
+Codex suggests following one person through both timelines.
+If a child falls ill before the promised advance reaches them,
+what did waiting mean for that child?
+Keep the example hypothetical unless there is a source for an individual’s story.
 
 The author supplied a screenshot of [Olúfẹ́mi O. Táíwò’s thread][taiwo] quoting Benjamin Todd.
 The author asks “what about people who are here now” and “do you truly believe ASI would do better than malaria nets,
@@ -134,7 +181,9 @@ Keep “ASI is not magic” tied to that last question.
   GiveWell’s expected impact is a forecast.
   Neither source establishes which use of the next donation will save the most lives.
 
-## Effort, knowledge and power
+## Material outside the proposed outline
+
+### Effort, knowledge and power
 
 The author wants the work behind fast feedback to be visible.
 Techies invest time and money in their fields,
@@ -166,7 +215,7 @@ What does a successful intervention look like when the event it prevents never h
 Distinguish the time a check takes from the power it gives someone to disagree.
 The wording and choice of examples remain open.
 
-## Keep the people affected in view
+### Keep the people affected in view
 
 The author objected to “for some reason” in a sample passage about the wait for public access.
 Name the decisions made by people who already knew about the barrier.
@@ -183,6 +232,38 @@ The rider still needs to get home.
 The author’s point about affordability raises the same question for a stair-climbing wheelchair.
 What changes for everyone who cannot buy one?
 None of the sample prose appears in the draft.
+
+## What control means in a collaboration
+
+The author agrees with the principle in [People must remain in control of the future][control]
+and wants a concrete test of what it means.
+
+> Working with AI should be a collaborative process, not with humans as simple stampers.
+
+Codex suggests asking what the person could understand,
+challenge or change before the decision took effect.
+The author’s objection to “for some reason” changed the coaching and led to checking the TTC budget.
+The person directing the AI and the person affected by its recommendations can also be different people.
+Whose objection can change the outcome?
+
+### How many agents one person can supervise
+
+- Codex could not substantiate 70,000 simultaneous agents per person.
+  [Anthropic’s October 2026 figures][overlap] put about 43,000 on its most-used internal platform at any one time.
+  For each research-team employee it averaged the daily peak number of agents over the month.
+  The median was about 10.
+  The top 10% averaged at least 50.
+  People [usually talked to one coordinating agent][teams].
+  [The busiest employees gave less detailed instructions][steer].
+  Anthropic also says [humans still decided whether to use most agent work in production][ship].
+- [ParallelPilot’s interviews][interviews] found that most of 14 participants usually ran two to four coding sessions.
+  Eight reported three.
+  In a [separate experiment with 16 participants][peaks],
+  average peak concurrency rose from 2.31 to 3.25 with the coordination tool.
+  [The researchers did not test review accuracy or detailed understanding][limitations].
+- Codex suggests three as a starting point for independent coding sessions that need direct attention.
+  The studies leave open how many sessions a person can supervise well.
+  Count the decisions that need independent judgment and the time available to check them.
 
 ## Evidence and open questions
 
@@ -252,10 +333,17 @@ Replace resolved questions with the current answer.
 When the essay is ready,
 check the disclosure against the final text and give the author the public link.
 
+[security]: ../../../SECURITY.md#security-status
+[king]: https://kinginstitute.stanford.edu/publications/autobiography-martin-luther-king-jr/chapter-20-march-washington
+[region]: https://www.anthropic.com/legal/supported-regions#:~:text=Use%20by%20persons
+[policy]: https://www.anthropic.com/news/updating-restrictions-of-sales-to-unsupported-regions
+[moral]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=terrible%20moral%20failure
 [models]: https://allenai.org/blog/olmicro#:~:text=Larger%20Olmicro%20models
 [s1]: https://arxiv.org/abs/2501.19393#:~:text=from%2050%25
 [pace]: https://www.anthropic.com/research/acceleration-in-ai-capabilities#:~:text=AI%20geniuses
 [essay]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=Elimination%20of%20most%20cancer
+[equity]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=I%20am%20not%20as%20confident
+[rx]: https://www150.statcan.gc.ca/n1/daily-quotidien/221102/dq221102a-eng.htm#:~:text=17%25%20of%20people%20without
 [power]: https://darioamodei.com/post/policy-on-the-ai-exponential#:~:text=If%20these%20scaling%20laws
 [video]: https://www.youtube.com/watch?v=9BHDFF_3T9w&t=2437s
 [altruism]: https://www.effectivealtruism.org/articles/introduction-to-effective-altruism
@@ -269,6 +357,14 @@ check the disclosure against the final text and give the author the public link.
 [trials]: https://www.cochrane.org/evidence/CD000363_insecticide-treated-nets-preventing-malaria
 [drc]: https://blog.givewell.org/2026/08/24/announcing-our-largest-grant-to-date/
 [plan]: https://blog.givewell.org/2026/08/24/announcing-our-largest-grant-to-date/#:~:text=planning%20cycle
+[control]: https://openai.com/index/people-must-remain-in-control-of-the-future/
+[overlap]: https://www.anthropic.com/institute/scaling-agents#:~:text=the%20median%20employee
+[teams]: https://www.anthropic.com/institute/scaling-agents#:~:text=People%20usually%20talk
+[steer]: https://www.anthropic.com/institute/scaling-agents#:~:text=The%20busiest%20employees
+[ship]: https://www.anthropic.com/research/ai-changing-ai-research#:~:text=Humans%20still%20decide
+[interviews]: https://arxiv.org/pdf/2609.33113#page=6
+[peaks]: https://arxiv.org/pdf/2609.33113#page=17
+[limitations]: https://arxiv.org/pdf/2609.33113#page=22
 [stairs]: https://pwerks.com/#:~:text=Climb%20Stairs%20%26%20Navigate%20Curbs
 [price]: https://pwerks.com/reservation-terms/#:~:text=%2445%2C000%20to%20%2450%2C000%20USD
 [delivery]: https://newatlas.com/urban-transport/pixelwerks-one-bmw-designworks-ai-wheelchair/#:~:text=2028

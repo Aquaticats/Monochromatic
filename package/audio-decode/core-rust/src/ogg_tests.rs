@@ -14,6 +14,9 @@ use std::io::{
     Read,
 };
 
+#[path = "ogg_seek_tests.rs"]
+mod seek;
+
 // RFC 3533 section 6 flag bits in the synthetic pages.
 const BEGIN: u8 = 2;
 const END: u8 = 4;

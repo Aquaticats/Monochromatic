@@ -601,6 +601,7 @@ process.exit(real.status ?? 1);
         await mkdir(join(target, 'debug/build/search-core-abc',), { recursive: true, },);
         await writeFile(join(target, 'debug/deps/libmusic_player-abc.rlib',), 'x',);
         await writeFile(join(target, 'debug/deps/libpaired_text-abc.rlib',), 'x',);
+        await writeFile(join(target, 'debug/deps/libmonochromatic_audio_decode-abc.rlib',), 'x',);
         await writeFile(join(target, 'debug/deps/search_core-abc.rlib',), 'x',);
         await writeFile(join(target, 'debug/deps/libsearch_core-abc.rlib',), 'x',);
         await writeFile(join(target, 'debug/deps/search-core-abc.rlib',), 'x',);
@@ -620,6 +621,9 @@ process.exit(real.status ?? 1);
         ).toBe(false,);
         expect(
           await exists(join(target, 'debug/deps/libpaired_text-abc.rlib',),),
+        ).toBe(false,);
+        expect(
+          await exists(join(target, 'debug/deps/libmonochromatic_audio_decode-abc.rlib',),),
         ).toBe(false,);
         expect(
           await exists(join(target, 'debug/deps/libmonochromatic_desktop_notification-abc.rlib',),),
