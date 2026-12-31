@@ -72,12 +72,16 @@ The parts by code lines of the program:
 - Google Cloud Run:
   1,073
 
-127 of the 286 test files start `mvm` as a program,
+81 of the 283 test files judge `mvm` as a program,
 the way a person does,
 with small programs standing in for `ssh`,
 Google and the others.
 Those files do not care what language `mvm` is written in.
-149 files only call functions of the TypeScript.
+They were counted on 2026-12-31 by a run of the whole suite with a program that does nothing in the place of `mvm`:
+they are the files that turned red,
+and one more whose check was too weak and is sharper now.
+The other files call functions of the TypeScript,
+or start `mvm` to check how Node starts it.
 
 ## How it goes: one program that takes over part by part
 
@@ -138,6 +142,7 @@ because it meets real jobs early.
     Shown by:
     all of them green with today's program named that way,
     and red with one that does nothing.
+    The variable `MVM_PROGRAM_UNDER_TEST` names the program (`package/mvm/cli/src/fixture.cli-harness.ts`).
 2.  The Rust program reads every command line,
     prints the help and every refusal,
     and hands all work over.
@@ -222,6 +227,18 @@ when there is a program to build and its build time can be measured:
   and the command fetches the build that fits the source beside it
 
 Releases stay for people who have no checkout.
+
+## Small things to do right on the way
+
+Seen on 2026-12-31 while the commands of the README were tried:
+
+- The first `mvm --backend auto sizes` of a day took 49 seconds,
+  because it fetches price lists that are more than a day old before it answers.
+  Later ones took 9.1 and 4.2 seconds,
+  and each place alone 0.4 to 7.9.
+  An old list can answer at once and be renewed beside it.
+- `run-commit` prints a line `Running as unit: …` of `systemd-run` for each step,
+  and the line that names the machine that took the job twice.
 
 ## Not known yet
 

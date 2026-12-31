@@ -339,7 +339,13 @@ async function workflowCacheShape(): Promise<boolean> {
     return line.startsWith('zfs-restart-cargo-',);
   },);
   /**
-   Every key line that names neither cache nor the stored repository copy.
+   The stored repository cache key line every job uses through the workflow anchor.
+   */
+  const storedRepositoryKeys = keyLines.filter(function storedRepositoryKey(line: string,): boolean {
+    return line.startsWith('stored-repository-',);
+  },);
+  /**
+   Every key line that names none of the three caches.
    */
   const otherKeys = keyLines.filter(function otherKey(line: string,): boolean {
     return (!line.startsWith('zfs-module-',))
@@ -359,6 +365,8 @@ async function workflowCacheShape(): Promise<boolean> {
   if (cargoKeys.length !== 2)
     return false;
   if (new Set(cargoKeys,).size !== 1)
+    return false;
+  if (storedRepositoryKeys.length !== 1)
     return false;
   if (otherKeys.length > 0)
     return false;
@@ -435,7 +443,7 @@ export async function holdTheJoinedPlanClaims(): Promise<void> {
         .includes('the cache holds no built module for any kernel',),
   },);
   hold({
-    claim: 'the workflow uses the same module cache key in every module restore and save, one cargo cache key in the restart restore and save, and a share saves its own miss quietly',
+    claim: 'the workflow uses the same module cache key in every module restore and save, one stored repository cache key, one cargo cache key in the restart restore and save, and a share saves its own miss quietly',
     holds: await workflowCacheShape(),
   },);
 }

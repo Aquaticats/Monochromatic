@@ -10,11 +10,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Loopback port the stand-in listens on as an HTTP CONNECT proxy.
  */
 const STANDIN_PORT = 18_080;
@@ -64,8 +59,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -83,8 +77,7 @@ const scenario: Scenario = {
       label: 'second stand-in result line',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the search results',
       readingPauseMs: 1_500,
     },

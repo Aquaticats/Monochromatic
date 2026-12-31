@@ -12,20 +12,16 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Shell start-up that maps the package's bin name to its installed bundle.
 
  @returns `.bashrc` text for the invented home folder
  */
 function bashrcText(): string {
   return [
-    'task-depends() {',
-    '  node "$HOME/node_modules/@monochromatic-dev/monorepo-task-core-exec/dist/readme-depends.mjs" "$@"',
-    '}',
+    // A command file, and no function, so that every recorded shell finds it.
+    'mkdir --parents "$HOME/.local/bin" && export PATH="$HOME/.local/bin:$PATH"',
+    String.raw`printf '#!/bin/sh\nexec node "%s" "$@"\n' "$HOME/node_modules/@monochromatic-dev/monorepo-task-core-exec/dist/readme-depends.mjs" > "$HOME/.local/bin/task-depends"`,
+    'chmod +x "$HOME/.local/bin/task-depends"',
     '',
   ].join('\n',);
 }
@@ -56,8 +52,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -71,8 +66,7 @@ const scenario: Scenario = {
       readingPauseMs: 900,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the files',
       readingPauseMs: 300,
     },
@@ -81,8 +75,7 @@ const scenario: Scenario = {
       text: "task-depends -s src/memo -o dist/memo -- sh -c 'cp -p src/memo dist/memo; echo built'",
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the stale run',
       readingPauseMs: 800,
     },
@@ -97,8 +90,7 @@ const scenario: Scenario = {
       readingPauseMs: 700,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the updated output file',
       readingPauseMs: 300,
     },
@@ -113,8 +105,7 @@ const scenario: Scenario = {
       readingPauseMs: 2_000,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the fresh check',
     },
     {

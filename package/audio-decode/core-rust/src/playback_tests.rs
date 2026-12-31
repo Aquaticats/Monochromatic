@@ -96,7 +96,7 @@ fn original_rate_layout_video_and_first_chunk_survive_the_shared_route() {
         "tone.flac",
         "tone.opus",
         "tone.mka",
-        "stretch.webm",
+        "test-pattern-with-sound.webm",
     ] {
         let bytes = std::fs::read(base.join(name)).expect("fixture");
         for access in [Access::Held, Access::Complete] {
@@ -123,7 +123,7 @@ fn original_rate_layout_video_and_first_chunk_survive_the_shared_route() {
                 }
             };
             assert!(claimed, "{name}");
-            let video = name == "stretch.webm";
+            let video = name == "test-pattern-with-sound.webm";
             assert_eq!(track.has_video(), video, "{name}");
             assert_eq!(track.channels(), if video { 1 } else { 2 }, "{name}");
             assert_eq!(track.rate(), crate::opus::RATE, "{name}");

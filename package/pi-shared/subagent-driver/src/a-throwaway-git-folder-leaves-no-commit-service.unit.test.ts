@@ -21,6 +21,7 @@ import {
   expect,
   it,
   type NeedProbe,
+  realSearchPath,
   testWithItsNeeds,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
@@ -38,6 +39,9 @@ import {
   type ThrowawayGitFolder,
   makeThrowawayGitFolder,
 } from './throwaway-git-folder-fixture.ts';
+
+// The empty home of a test file has the real Git first on PATH; this file is about the wrapper, in repositories of its own.
+process.env.PATH = realSearchPath();
 
 /**
  `execFile` with a promise result, typed through Node's own adapter contract.

@@ -166,7 +166,23 @@ export async function capturedProgram({
 }
 
 /**
- Runs one package's Oxlint wrapper with its standard error passing through and its output kept.
+ Writes text to standard error as it is.
+
+ @param text - the text
+
+ @example
+ ```ts
+ toStandardError('a line\n');
+ ```
+ */
+function toStandardError(text: string,): void {
+  process.stderr
+    .write(text,);
+}
+
+/**
+ Runs one package's Oxlint wrapper with its output kept. What it writes to standard error is passed on in one piece at its
+ end, so the texts of packages linted at the same time do not mix.
 
  @param folder - repository-relative package directory or the root's mark
 
@@ -175,6 +191,8 @@ export async function capturedProgram({
  @param limitMilliseconds - how long it may run
 
  @param paths - files of that folder to lint, empty to lint the whole folder
+
+ @param passOnErrors - gets what the wrapper wrote to standard error, once, at its end
 
  @returns the wrapper's status and standard output
 
@@ -188,11 +206,13 @@ export async function runOxlintTask({
   cwd,
   limitMilliseconds = LINT_LIMIT_MILLISECONDS,
   paths = [],
+  passOnErrors = toStandardError,
 }: {
   readonly folder: string;
   readonly cwd: string;
   readonly limitMilliseconds?: number;
   readonly paths?: readonly string[];
+  readonly passOnErrors?: (text: string,) => void;
 }): Promise<OxlintProgramAnswer> {
   /**
    The package folder the wrapper's working directory is.
@@ -234,8 +254,8 @@ export async function runOxlintTask({
    */
   const entry = builtExists ? built : source;
   /**
-   The child, whose standard error passes through and whose standard output is captured for the summary. It leads a group
-   of its own, so that what it starts can be stopped with it.
+   The child, whose standard output is captured for the summary. It leads a group of its own, so that what it starts can be
+   stopped with it.
    */
   const child = spawn(
     process.execPath,
@@ -256,10 +276,22 @@ export async function runOxlintTask({
       stdio: [
         'ignore',
         'pipe',
-        'inherit',
+        'pipe',
       ],
     },
   );
+  /**
+   Standard error collected as it arrives.
+   */
+  const errorPieces: string[] = [];
+  child.stderr
+    .setEncoding('utf8',)
+    .on(
+    'data',
+    function collectError(chunk: string,) {
+      errorPieces.push(chunk,);
+    },
+    );
   /**
    Standard output collected as it arrives.
    */
@@ -293,6 +325,12 @@ export async function runOxlintTask({
    The child's exit status, which a signal replaces with 1.
    */
   const [code,] = ended;
+  /**
+   All it wrote to standard error.
+   */
+  const errorText = errorPieces.join('',);
+  // It ends with a line break, because GitHub reads an `::error::` line of the check only at the start of a line.
+  if (errorText !== '') passOnErrors(errorText.endsWith('\n',) ? errorText : `${errorText}\n`,);
   return {
     status: (typeof code) === 'number' ? code : 1,
     stdout: pieces.join('',),

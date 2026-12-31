@@ -6,17 +6,55 @@ Marks sockets from selected cgroups so policy routing can keep application traff
 
 `list-targets` prints the cgroups it would mark for the recorded user,
 without attaching anything.
-The shell prepares a sample cgroup tree and a sample process tree before the first prompt,
-in a private user and mount namespace that puts them where `list-targets` reads them:
+The shell prepares a sample cgroup tree and a sample process tree in `~/sample` before the first prompt,
+and `list-targets` runs in a private user and mount namespace that puts them where it reads them:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker-exempt/asset/readme/list-targets.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker-exempt/asset/readme/list-targets-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/list-targets-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/list-targets-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/list-targets-still-light.svg">
-<img src="asset/readme/list-targets-animated-light.svg" width="1024" height="508" alt="wg-quicker-exempt lists the sample app-slice cgroups it would mark and reports the Steam cgroup whose process is not Steam">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/list-targets-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/list-targets-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/list-targets-in-zsh-still-light.svg">
+<img src="asset/readme/list-targets-in-zsh-animated-light.svg" width="1024" alt="wg-quicker-exempt lists the sample app-slice cgroups it would mark and reports the Steam cgroup whose process is not Steam">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker-exempt/asset/readme/list-targets-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/list-targets-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/list-targets-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/list-targets-in-bash-still-light.svg">
+<img src="asset/readme/list-targets-in-bash-animated-light.svg" width="1024" alt="In bash: wg-quicker-exempt lists the sample app-slice cgroups it would mark and reports the Steam cgroup whose process is not Steam">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker-exempt/asset/readme/list-targets-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/list-targets-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/list-targets-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/list-targets-in-fish-still-light.svg">
+<img src="asset/readme/list-targets-in-fish-animated-light.svg" width="1024" alt="In fish: wg-quicker-exempt lists the sample app-slice cgroups it would mark and reports the Steam cgroup whose process is not Steam">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker-exempt/asset/readme/list-targets-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/list-targets-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/list-targets-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/list-targets-in-pwsh-still-light.svg">
+<img src="asset/readme/list-targets-in-pwsh-animated-light.svg" width="1024" alt="In PowerShell: wg-quicker-exempt lists the sample app-slice cgroups it would mark and reports the Steam cgroup whose process is not Steam">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
@@ -30,14 +68,52 @@ so no recording shows them succeeding.
 
 A user id with no app slice and a lifecycle command run without root each print only a system error:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker-exempt/asset/readme/refused-without-rights.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker-exempt/asset/readme/refused-without-rights-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refused-without-rights-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refused-without-rights-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refused-without-rights-still-light.svg">
-<img src="asset/readme/refused-without-rights-animated-light.svg" width="1024" height="200" alt="wg-quicker-exempt prints bare system errors for a user id with no app slice and for attach without root">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refused-without-rights-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refused-without-rights-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refused-without-rights-in-zsh-still-light.svg">
+<img src="asset/readme/refused-without-rights-in-zsh-animated-light.svg" width="1024" alt="wg-quicker-exempt prints bare system errors for a user id with no app slice and for attach without root">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker-exempt/asset/readme/refused-without-rights-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refused-without-rights-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refused-without-rights-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refused-without-rights-in-bash-still-light.svg">
+<img src="asset/readme/refused-without-rights-in-bash-animated-light.svg" width="1024" alt="In bash: wg-quicker-exempt prints bare system errors for a user id with no app slice and for attach without root">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker-exempt/asset/readme/refused-without-rights-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refused-without-rights-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refused-without-rights-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refused-without-rights-in-fish-still-light.svg">
+<img src="asset/readme/refused-without-rights-in-fish-animated-light.svg" width="1024" alt="In fish: wg-quicker-exempt prints bare system errors for a user id with no app slice and for attach without root">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker-exempt/asset/readme/refused-without-rights-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refused-without-rights-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refused-without-rights-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refused-without-rights-in-pwsh-still-light.svg">
+<img src="asset/readme/refused-without-rights-in-pwsh-animated-light.svg" width="1024" alt="In PowerShell: wg-quicker-exempt prints bare system errors for a user id with no app slice and for attach without root">
+</picture>
+</a>
+
+</details>
 
 Known issues:
 when the user id has no systemd user manager app slice,

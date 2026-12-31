@@ -169,7 +169,7 @@ impl Seek for Source {
 
 #[test]
 fn partial_reads_and_interrupted_seek_preserve_the_next_packet() {
-    let bytes = fixture("stretch.webm");
+    let bytes = fixture("test-pattern-with-sound.webm");
     let mut reference = OpusReader::open(Cursor::new(&bytes)).expect("header");
     let mut reader = OpusReader::open(Source {
         bytes: Cursor::new(bytes.clone()),

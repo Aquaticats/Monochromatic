@@ -13,11 +13,6 @@ import type {
 } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell inside the invented project folder.
- */
-const PROMPT = 'recorder@recording:~/Projects/agent-demo$ ';
-
-/**
  Startup of the invented home's `.bashrc`: commits one invented project file,
  exposes the labelled stand-ins and the command on `PATH`, and enters the
  project folder.
@@ -96,8 +91,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
       timeoutMs: 60_000,
     },
@@ -111,8 +105,7 @@ const scenario: Scenario = {
       label: 'shown project files',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the project files',
     },
     {
@@ -132,8 +125,7 @@ const scenario: Scenario = {
       timeoutMs: 60_000,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the run ended',
       readingPauseMs: 1_000,
     },
@@ -148,8 +140,7 @@ const scenario: Scenario = {
       readingPauseMs: 1_500,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the summary fields',
       readingPauseMs: 1_000,
     },

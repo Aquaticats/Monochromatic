@@ -10,20 +10,16 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Shell start-up that maps the package's bin name to its installed bundle.
 
  @returns `.bashrc` text for the invented home folder
  */
 function bashrcText(): string {
   return [
-    'task-append() {',
-    '  node "$HOME/node_modules/@monochromatic-dev/monorepo-task-core-exec/dist/readme-append.mjs" "$@"',
-    '}',
+    // A command file, and no function, so that every recorded shell finds it.
+    'mkdir --parents "$HOME/.local/bin" && export PATH="$HOME/.local/bin:$PATH"',
+    String.raw`printf '#!/bin/sh\nexec node "%s" "$@"\n' "$HOME/node_modules/@monochromatic-dev/monorepo-task-core-exec/dist/readme-append.mjs" > "$HOME/.local/bin/task-append"`,
+    'chmod +x "$HOME/.local/bin/task-append"',
     '',
   ].join('\n',);
 }
@@ -48,13 +44,12 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: 'cat notes.md',
+      text: 'bat notes.md',
     },
     {
       kind: 'waitFor',
@@ -62,8 +57,7 @@ const scenario: Scenario = {
       label: 'shown starting file',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the starting file',
       readingPauseMs: 800,
     },
@@ -72,8 +66,7 @@ const scenario: Scenario = {
       text: 'task-append "second line" --to notes.md',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after appending one line',
       readingPauseMs: 500,
     },
@@ -82,14 +75,13 @@ const scenario: Scenario = {
       text: 'task-append "third line" "fourth line" --to notes.md',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after appending two lines',
       readingPauseMs: 500,
     },
     {
       kind: 'type',
-      text: 'cat notes.md',
+      text: 'bat notes.md',
     },
     {
       kind: 'waitFor',
@@ -98,8 +90,7 @@ const scenario: Scenario = {
       readingPauseMs: 2_000,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the appended lines',
     },
     {

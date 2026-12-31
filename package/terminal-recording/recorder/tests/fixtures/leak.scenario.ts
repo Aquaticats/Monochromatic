@@ -8,10 +8,10 @@ import type { Scenario, } from '../../src/index.ts';
 const scenario: Scenario = {
   name: 'leak',
   title: 'Private data leak fixture',
+  shell: 'bash',
   steps: [
     {
-      kind: 'waitFor',
-      text: 'recorder@recording:~$ ',
+      kind: 'waitForPrompt',
       label: 'invented shell prompt',
       timeoutMs: 5000,
     },

@@ -180,7 +180,7 @@ await describe({
           },
         },),
         it({
-          name: 'sizes four shards for every package from the measured total and one shard for a small selection',
+          name: 'sizes the shards for every package from the measured total and one shard for a small selection',
           fn: async () => {
             const workBudget = OXLINT_SHARD_TARGET_MILLISECONDS - OXLINT_MEASURED_SETUP_MILLISECONDS;
             expect(shardCountOf({ packages: OXLINT_ALL_PACKAGES, },),)
