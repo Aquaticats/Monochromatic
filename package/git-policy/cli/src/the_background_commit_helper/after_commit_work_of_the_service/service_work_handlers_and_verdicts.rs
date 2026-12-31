@@ -194,31 +194,6 @@ pub trait WorkHandlers {
     ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
         return Box::pin(std::future::ready(self.subvolume_delete(item)));
     }
-    /// Make a snapshot of a worktree ahead of the next add;
-    /// a handler that does not know it skips.
-    fn snapshot_ahead(
-        &self,
-        _item: &WorkItem,
-    ) -> Verdict {
-        return Verdict::Skipped(String::from("this handler makes no snapshots ahead"));
-    }
-    /// The same snapshot,
-    /// awaited by a caller that is itself a task of the runtime.
-    /// Why:
-    ///   The ioctl waits for a btrfs transaction commit,
-    /// so it belongs on the blocking pool and never on a worker the runtime needs for the commits queued behind it;
-    /// a handler that knows nothing of the runtime keeps the synchronous one as its answer.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// snapshotAheadAwaiting(item: WorkItem): Promise<Verdict>
-    /// ```
-    fn snapshot_ahead_awaiting<'a>(
-        &'a self,
-        item: &'a WorkItem,
-    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
-        return Box::pin(std::future::ready(self.snapshot_ahead(item)));
-    }
     /// Examine and remove the worktrees whose branches a merge landed;
     /// a handler that does not know it skips.
     fn landed_sweep(

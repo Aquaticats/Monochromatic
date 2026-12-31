@@ -22,6 +22,16 @@
 /// ```
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of;
 /// What:
+///  `signal_name_or_its_number` names one signal number from the shared table.
+/// Why:
+///  Every package spells the signal Node reports the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { signalNameOrItsNumber } from '@monochromatic-dev/starting-and-watching-programs';
+/// ```
+use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name_or_its_number;
+/// What:
 ///  `ExitStatusExt` reads the signal number when a command ended by signal.
 /// Why:
 ///  The reference command error separates the exit status from the signal.
@@ -112,61 +122,6 @@ pub struct CommandOutcome {
     pub stdout: String,
     /// Captured standard error text.
     pub stderr: String,
-}
-
-/// What:
-///  Return the reference name of a signal number.
-/// Why:
-///  A command failure sentence names the signal as `SIGTERM` rather than its number.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function signalName(signal: number | null): string { return signal === null ? 'none' : signal; }
-/// ```
-fn signal_name(signal: Option<i32>) -> String {
-    // What: Match the absent signal first, then the common signal numbers.
-    // Why:  every caller prints `none` for an exit by code.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (signal === undefined) return 'none';
-    // ```
-    let Some(number) = signal else {
-        // What: `String::from("none")` builds the owned word for an absent signal.
-        // Why:  the failure sentence always prints a signal field.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return 'none';
-        // ```
-        return String::from("none");
-    };
-    // What: Match the signal number to the POSIX spelling the reference prints.
-    // Why:  the captured command error names its signal text exactly.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return signalNameFromNumber(signal);
-    // ```
-    return match number {
-        1 => String::from("SIGHUP"),
-        2 => String::from("SIGINT"),
-        3 => String::from("SIGQUIT"),
-        6 => String::from("SIGABRT"),
-        9 => String::from("SIGKILL"),
-        11 => String::from("SIGSEGV"),
-        13 => String::from("SIGPIPE"),
-        14 => String::from("SIGALRM"),
-        15 => String::from("SIGTERM"),
-        // What: `format!` builds a fallback label for another signal number.
-        // Why:  an uncommon signal still has a printable name in a failure message.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return `SIG${String(signal)}`;
-        // ```
-        other => format!("SIG{other}"),
-    };
 }
 
 /// What:
@@ -290,14 +245,17 @@ pub async fn run_command(
             Some(code) => code.to_string(),
             None => String::from("none"),
         };
-        // What: Render the signal field through the signal-name helper.
-        // Why:  the failure sentence names the signal in POSIX spelling.
+        // What: Render the signal field through the shared signal table.
+        // Why:  the failure sentence names the signal in Node's spelling.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const signalText = outcome.signal ?? 'none';
+        // const signalText = outcome.signal === undefined ? 'none' : signalNameOrItsNumber(outcome.signal) ?? `SIG${outcome.signal}`;
         // ```
-        let signal_text: String = signal_name(outcome.signal);
+        let signal_text: String = match outcome.signal {
+            Some(number) => signal_name_or_its_number(number),
+            None => String::from("none"),
+        };
         // What: Build the reference failed-step sentence with the captured stderr.
         // Why:  a setup or signing failure reaches the caller with Git's own words.
         //

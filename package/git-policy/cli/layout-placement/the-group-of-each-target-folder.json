@@ -277,7 +277,7 @@
     },
     "extra_working_folders_for_one_project": {
       "kind": "group",
-      "purpose": "The extra working folders (worktrees) of one project: making, filling, converting, cleaning and removing them, refusing a move that would rename a clone's slot, the copies the helper makes ahead of an add, the attributes and the state each look is judged by, the locks cleared and the words read before a command reaches one, and the doctor report with the ZFS route section it prints.",
+      "purpose": "The extra working folders (worktrees) of one project: making, filling, converting, cleaning and removing them, refusing a move that would rename a clone's slot, the attributes and the state each look is judged by, the locks cleared and the words read before a command reaches one, and the doctor report with the ZFS route section it prints.",
       "children": [
         "clearing_the_locks_before_a_fetch_or_push_goes_to_git",
         "converting_a_linked_worktree",
@@ -285,7 +285,6 @@
         "copying_ignored_files_into_a_stage",
         "filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there",
         "making_a_worktree_quickly",
-        "naming_a_copy_made_ahead_and_asking_the_service_for_one",
         "planning_a_worktree_add_and_what_git_made",
         "printing_the_zfs_route_section_from_one_gather_of_facts",
         "reading_an_unfinished_copy_of_ignored_files",
@@ -297,8 +296,6 @@
         "refusing_a_worktree_move_that_would_rename_a_clone",
         "removing_a_linked_worktree",
         "running_the_doctor_command_and_deciding_its_exit_status",
-        "taking_a_copy_the_service_made_ahead_and_making_one",
-        "the_pool_of_copies_made_ahead_and_handing_the_stale_ones_over",
         "the_trash_a_worktree_removal_sets_aside",
         "walking_one_directory_of_a_copy_pass",
         "what_one_zfs_add_asks_the_pool_proves_and_writes_down"
@@ -1193,13 +1190,6 @@
       "why": "Holds the config parse, schema and policy files, this wrapper's own settings file, as the map of 2026-11-07 had it.",
       "what_it_holds": "Finds, reads and checks `monochromatic-git-policy-cli.config.jsonc`, and names the earlier `cli-git.config.jsonc` for a person to move over, never reading it."
     },
-    "cli/taking_a_copy_the_service_made_ahead_and_making_one": {
-      "crate": "cli",
-      "folder": "taking_a_copy_the_service_made_ahead_and_making_one",
-      "stands_under": "extra_working_folders_for_one_project",
-      "why": "Holds the snapshot ahead, its claim and its job, the snapshots a worktree removal takes before it goes, which is one of this shelf's removals.",
-      "what_it_holds": "The copies the commit service makes ahead of a worktree add: the job that snapshots one source root in the pool, and the look that proves the newest copy equal to the source's index before an add claims it by one rename or waits for one."
-    },
     "cli/the_state_of_one_zfs_clone_slot": {
       "crate": "cli",
       "folder": "the_state_of_one_zfs_clone_slot",
@@ -1662,13 +1652,6 @@
       "why": "It splits from cli/merging_without_touching_your_files, standing above it, because merge/pull_isolation.rs uses merge/pull_untracked_paths_in_the_way_words.rs; its shelf is merging_without_touching_your_files.",
       "what_it_holds": "Makes the merge the index would have refused: reads the branch and the merge settings, runs the checks on the paths it changes, works out the merge tree, hands on the message, the capture of a person's work and the merge commit, moves the checkout with Git's own two-way update, which keeps every file the merge does not change, and settles a step that stopped."
     },
-    "cli/naming_a_copy_made_ahead_and_asking_the_service_for_one": {
-      "crate": "cli",
-      "folder": "naming_a_copy_made_ahead_and_asking_the_service_for_one",
-      "stands_under": "extra_working_folders_for_one_project",
-      "why": "It splits from cli/the_snapshots_a_removal_takes_before_it_goes, standing below it, because worktree/worktree_snapshot_ahead_job.rs uses foundation/a_record_or_folder_the_account_alone_may_read_and_write.rs; its shelf is extra_working_folders_for_one_project.",
-      "what_it_holds": "Names the copies the commit service makes ahead of a worktree add, which of them a source owns, how old each is and which ones an add keeps no longer, and writes the record that asks the service for one, with the enqueue, the wake, and the ceilings and the pause a control may shorten."
-    },
     "cli/naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it": {
       "crate": "cli",
       "folder": "naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it",
@@ -2095,13 +2078,6 @@
       "stands_under": "the_parts_that_run_as_root_and_the_scans_they_make",
       "why": "It splits from cli/the_zfs_kernel_gate, standing below it, because worktree_clone_add_route/add_zfs.rs uses the_zfs_kernel_gate/mod.rs; its shelf is the_parts_that_run_as_root_and_the_scans_they_make.",
       "what_it_holds": "Holds the six paths one ZFS compatibility check reads, the device, the module's version and source version, its build ID note and the kernel's and the module's type information, and the loaded module's identity as each of those files reports it, so a module that unloaded or was replaced between two reads is noticed rather than compared half from one module and half from another."
-    },
-    "cli/the_pool_of_copies_made_ahead_and_handing_the_stale_ones_over": {
-      "crate": "cli",
-      "folder": "the_pool_of_copies_made_ahead_and_handing_the_stale_ones_over",
-      "stands_under": "extra_working_folders_for_one_project",
-      "why": "It splits from cli/the_snapshots_a_removal_takes_before_it_goes, standing below it, because worktree/worktree_snapshot_ahead.rs uses worktree/worktree_snapshot_ahead_asks.rs; its shelf is extra_working_folders_for_one_project.",
-      "what_it_holds": "Holds the folder of the pool the copies made ahead of an add stand in, the answer an add's look for one came to, and the work item and the hand-over that give the copies an add proved stale or keeps no longer to the commit service for deletion."
     },
     "starting-and-watching-programs/the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets": {
       "crate": "starting-and-watching-programs",

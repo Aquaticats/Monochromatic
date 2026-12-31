@@ -7028,6 +7028,14 @@ files(
 )
 
 files(
+    name="external_inputs_package_terminal-recording_recorder",
+    sources=[
+        "package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+        "package/test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts",
+    ],
+)
+
+files(
     name="external_inputs_package_test-container_core",
     sources=[
         "package/git-policy/cli/e2e/concurrent-commits.Containerfile",

@@ -151,9 +151,8 @@ pub(crate) const A_FINISHED_REMOVAL_RECORD_IS_KEPT: Duration = A_FINISHED_RECORD
 /// What:
 ///  How long a finished snapshot-ahead record is kept.
 /// Why:
-///   Only `write_the_round` (`work_item_enqueue.rs:248`) reads it,
-///  to refuse asking the same random request again,
-///   and the add's wait for its answer ends inside `A_FINISHED_RECORD_IS_READ`.
+///   A record of that retired kind may still sit in `done` on disk,
+///   and the sweep removes it as it removes every finished record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

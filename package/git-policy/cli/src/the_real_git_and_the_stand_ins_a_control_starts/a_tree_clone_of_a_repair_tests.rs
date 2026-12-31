@@ -394,7 +394,7 @@ const A_MOMENT: Duration = Duration::from_millis(100);
 /// so a wave that took general places held every one of them
 /// and the round's own storage steps waited for the whole clone:
 /// a person's pending push was claimed only when the wave ended.
-/// The slow kinds and the snapshot ahead already ask for a slow place;
+/// The slow kinds already ask for a slow place;
 /// the clone is the one step of them that did not.
 #[test]
 fn a_clone_takes_the_places_slow_work_may_take_and_leaves_one_free_for_a_person() {

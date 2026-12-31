@@ -157,7 +157,7 @@ pub(crate) fn unfinished_add_wait_in_pending(work_dir: &Path) -> Option<Duration
 
 /// What:
 ///  Claim a small batch of pending items for one look of the drain:
-/// every pending push and up to `limit` items of the priority kinds (a relink and a snapshot ahead),
+/// every pending push and up to `limit` items of the priority kinds (a relink),
 /// or,
 ///  when none of those is pending,
 ///  up to `limit` items of the other kinds,
@@ -192,7 +192,7 @@ pub(crate) fn claim_batch_of(
     // In TS: `let claimedSweep = false;`
     let mut claimed_sweep: bool = false;
     // What: the kinds in the order the look tries them: the kinds a person waits for first, then the rest.
-    // Why:  a relink or a snapshot ahead must not wait behind older housekeeping when both are pending.
+    // Why:  a relink must not wait behind older housekeeping when both are pending.
     // In TS: `const groups = [priority, others];`
     let groups: [&[WorkKind]; 2] = [priority, others];
     for group in groups {

@@ -31,10 +31,7 @@ pub(crate) fn kinds_in_waiting_order(kinds: &[WorkKind]) -> (Vec<WorkKind>, Vec<
     let mut priority: Vec<WorkKind> = Vec::new();
     let mut other: Vec<WorkKind> = Vec::new();
     for kind in kinds {
-        if matches!(
-            kind,
-            WorkKind::Push | WorkKind::SnapshotAhead | WorkKind::Relink
-        ) {
+        if matches!(kind, WorkKind::Push | WorkKind::Relink) {
             priority.push(*kind);
         } else {
             other.push(*kind);

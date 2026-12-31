@@ -4,11 +4,11 @@
 //! Why:
 //!  The drain runs one kind after another and each kind asks for its own list
 //! (`service_work_drain_pending_claims.rs`),
-//! so the sorting is one step of its own whose eight lists are one value.
+//! so the sorting is one step of its own whose lists are one value.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const byKind = claimsByKind(acceptable); // { pushes, trashes, prewarms, relinks, deletions, reviews, ahead, upkeep }
+//! const byKind = claimsByKind(acceptable); // { pushes, trashes, prewarms, relinks, deletions, reviews, upkeep }
 //! ```
 
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
@@ -25,7 +25,6 @@ pub(super) struct ClaimsByKind {
     pub(super) deletions: Vec<Claimed>,
     pub(super) sweeps: Vec<Claimed>,
     pub(super) reviews: Vec<Claimed>,
-    pub(super) ahead: Vec<Claimed>,
     pub(super) upkeep: Vec<Claimed>,
 }
 
@@ -50,7 +49,6 @@ pub(super) fn claims_by_kind(acceptable: Vec<Claimed>) -> ClaimsByKind {
         deletions: Vec::new(),
         sweeps: Vec::new(),
         reviews: Vec::new(),
-        ahead: Vec::new(),
         upkeep: Vec::new(),
     };
     for item in acceptable {
@@ -62,7 +60,6 @@ pub(super) fn claims_by_kind(acceptable: Vec<Claimed>) -> ClaimsByKind {
             WorkKind::SubvolumeDelete => by_kind.deletions.push(item),
             WorkKind::LandedSweep => by_kind.sweeps.push(item),
             WorkKind::Review => by_kind.reviews.push(item),
-            WorkKind::SnapshotAhead => by_kind.ahead.push(item),
             _ => by_kind.upkeep.push(item),
         }
     }
