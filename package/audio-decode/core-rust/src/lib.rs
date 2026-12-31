@@ -88,6 +88,11 @@ pub mod vorbis;
 // In TypeScript, `export * as mp3 from "./mp3"`.
 pub mod mp3;
 
+// What: Open unwrapped MPEG Layer I, Layer II and AAC audio.
+// Why: Direct media handles and ID3 prefixes often have no useful file extension.
+// In TypeScript, `export * as elementary from "./elementary"`.
+pub mod elementary;
+
 // What: Route both Ogg codecs from the first verified page.
 // Why: Re-reading it could stall a remote file and repeat the checksum.
 // In TypeScript, `export * as oggVorbis from "./ogg_vorbis"`.
@@ -95,3 +100,8 @@ pub mod ogg_vorbis;
 
 #[cfg(test)]
 mod playback_fixture_tests;
+
+// What: Accept files, memory buffers and forward-only providers from either player.
+// Why: A provider pipe cannot answer ordinary file length or rewind queries.
+// In TypeScript, `export * as source from "./source"`.
+pub mod source;

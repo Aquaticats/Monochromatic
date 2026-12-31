@@ -107,6 +107,9 @@ fn original_rate_layout_video_and_first_chunk_survive_the_shared_route() {
             };
             let claimed = match track.as_ref() {
                 Track::OggVorbis(_) => name.ends_with(".ogg"),
+                Track::Elementary(_) => [".aac", ".mp1", ".mp2"]
+                    .iter()
+                    .any(|suffix| return name.ends_with(suffix)),
                 Track::Mp3(_) => name.ends_with(".mp3"),
                 Track::Matroska(_) => matches!(name, "first-sound.mkv" | "seek.mka"),
                 Track::Mp4(_) => name.ends_with(".mp4"),

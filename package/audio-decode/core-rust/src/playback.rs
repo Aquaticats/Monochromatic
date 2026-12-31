@@ -53,6 +53,7 @@ pub enum Track<R> {
     Mp4(Box<mp4_playback::Playback<R>>),
     Matroska(Box<crate::matroska::Playback<R>>),
     Mp3(Box<mp3::Playback<R>>),
+    Elementary(Box<crate::elementary::Playback<R>>),
     OggVorbis(Box<crate::ogg_vorbis::Playback<R>>),
 }
 
@@ -85,13 +86,28 @@ impl<R: Read + Seek> Opened<R> {
             }
             return Err(error);
         }
-        // An ID3 header can prefix several formats. Require the MP3 probe to
-        // verify the audio after the tag. A raw Layer III frame has eleven
-        // sync bits and layer bits 01, independent of MPEG version and CRC.
-        if &magic[..3] == b"ID3" || (magic[0] == 0xff && magic[1] & 0xe6 == 0xe2) {
-            return match mp3::Probe::open(input, access == Access::Complete)? {
-                mp3::Probe::Ready(player) => Ok(Self::Ready(Box::new(Track::Mp3(player)))),
-                mp3::Probe::Other(original) => Ok(Self::Other(original)),
+        // ID3 may precede any MPEG layer or an ADTS stream. Layer III
+        // uses the two bits 01 after the version. Other layers and AAC
+        // have their own mandatory header checks before claiming the file.
+        let tagged = &magic[..3] == b"ID3";
+        let sync = magic[0] == 0xff && magic[1] & 0xe0 == 0xe0;
+        if tagged || sync {
+            let complete = access == Access::Complete;
+            let remaining = if tagged || magic[1] & 0x06 == 0x02 {
+                match mp3::Probe::open(input, complete)? {
+                    mp3::Probe::Ready(player) => {
+                        return Ok(Self::Ready(Box::new(Track::Mp3(player))));
+                    }
+                    mp3::Probe::Other(original) => original,
+                }
+            } else {
+                input
+            };
+            return match crate::elementary::Probe::open(remaining, complete)? {
+                crate::elementary::Probe::Ready(player) => {
+                    Ok(Self::Ready(Box::new(Track::Elementary(player))))
+                }
+                crate::elementary::Probe::Other(original) => Ok(Self::Other(original)),
             };
         }
         if &magic[4..] == b"ftyp" {
@@ -128,6 +144,7 @@ impl<R: Read + Seek> Track<R> {
             Self::Aiff(source) => source.rate(),
             Self::Wave(source) => source.reader().rate(),
             Self::Flac(source) => source.rate(),
+            Self::Elementary(source) => source.rate(),
             Self::Mp3(source) => source.rate(),
             Self::OggVorbis(source) => source.rate(),
             Self::Opus(_) => RATE,
@@ -142,6 +159,7 @@ impl<R: Read + Seek> Track<R> {
             Self::Aiff(source) => source.channels(),
             Self::Wave(source) => source.reader().channels(),
             Self::Flac(source) => source.channels(),
+            Self::Elementary(source) => source.channels(),
             Self::Mp3(source) => source.channels(),
             Self::OggVorbis(source) => source.channels(),
             Self::Opus(source) => source.channels(),
@@ -157,6 +175,7 @@ impl<R: Read + Seek> Track<R> {
             Self::Aiff(source) => source.duration_secs(),
             Self::Wave(source) => source.duration_secs(),
             Self::Flac(source) => source.duration_secs(),
+            Self::Elementary(source) => source.duration_secs(),
             Self::Mp3(source) => source.duration_secs(),
             Self::OggVorbis(source) => source.duration_secs(),
             Self::Opus(source) => source.duration_secs(),
@@ -171,9 +190,12 @@ impl<R: Read + Seek> Track<R> {
             Self::Opus(source) => source.has_video(),
             Self::Matroska(source) => source.has_video(),
             Self::Mp4(source) => source.reader().has_video(),
-            Self::Wave(_) | Self::Aiff(_) | Self::Flac(_) | Self::Mp3(_) | Self::OggVorbis(_) => {
-                false
-            }
+            Self::Wave(_)
+            | Self::Elementary(_)
+            | Self::Aiff(_)
+            | Self::Flac(_)
+            | Self::Mp3(_)
+            | Self::OggVorbis(_) => false,
         };
     }
 
@@ -183,6 +205,7 @@ impl<R: Read + Seek> Track<R> {
             Self::Aiff(source) => source.largest_packet_bytes(),
             Self::Wave(source) => source.largest_packet_bytes(),
             Self::Flac(source) => source.largest_packet_bytes(),
+            Self::Elementary(source) => source.largest_packet_bytes(),
             Self::Mp3(source) => source.largest_packet_bytes(),
             Self::OggVorbis(source) => source.largest_packet_bytes(),
             Self::Opus(source) => source.largest_packet_bytes(),
@@ -197,6 +220,7 @@ impl<R: Read + Seek> Track<R> {
             Self::Aiff(source) => source.next_chunk(),
             Self::Wave(source) => source.next_chunk(),
             Self::Flac(source) => source.next_chunk(),
+            Self::Elementary(source) => source.next_chunk(),
             Self::Mp3(source) => source.next_chunk(),
             Self::OggVorbis(source) => source.next_chunk(),
             Self::Opus(source) => source.next_chunk(),
@@ -215,6 +239,7 @@ impl<R: Read + Seek> Track<R> {
             Self::Aiff(source) => source.seek_seconds(seconds),
             Self::Wave(source) => source.seek_seconds(seconds),
             Self::Flac(source) => source.seek_seconds(seconds),
+            Self::Elementary(source) => source.seek_seconds(seconds),
             Self::Mp3(source) => source.seek_seconds(seconds),
             Self::OggVorbis(source) => source.seek_seconds(seconds),
             Self::Opus(source) => source.seek_seconds(seconds),
