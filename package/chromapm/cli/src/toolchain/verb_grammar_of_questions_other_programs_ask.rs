@@ -147,28 +147,6 @@ pub(super) fn forget_command() -> Command {
 }
 
 /// What:
-/// The `forget` verb:
-/// drops a folder from the record of folders chromapm installed for.
-/// Why:
-/// The wrapper calls it when it removes a worktree,
-/// so the record needs no evidence of a folder a person has just taken away.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function forgetCommand(): Command { return new Command('forget').about('...').argument('<folder>') }
-/// ```
-pub(super) fn forget_command() -> Command {
-    return Command::new("forget")
-        .about("Drop a folder from the record of folders chromapm installed for")
-        .arg(
-            Arg::new("folder")
-                .required(true)
-                .value_name("FOLDER")
-                .help("The folder to forget in the record"),
-        );
-}
-
-/// What:
 /// The `fetch` verb:
 /// `status [--folder <folder>]` reads a fetch record,
 /// and the hidden `worker --record <file>` runs the background worker.
