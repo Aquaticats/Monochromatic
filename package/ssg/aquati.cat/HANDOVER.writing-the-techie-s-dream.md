@@ -1,6 +1,6 @@
 # Writing The Techie’s Dream
 
-## Writing handover at 2026-12-31T08:21:21-05:00
+## Writing handover at 2026-12-31T08:27:26-05:00
 
 **The author supplied the essay. Its body is unchanged by AI coaching.**
 OpenAI Codex wrote this handover,
@@ -73,6 +73,7 @@ Codex recommends about 1,600 words.
   Ask what justifies putting a delivery date on the benefits.
 - 250 on [when Amodei starts counting](#check-what-the-prediction-promises).
   Start with his warning about the limits of intelligence.
+  Codex suggests using [remission and relapse](#what-the-medical-forecasts-would-take) to revisit fast feedback.
   Compare the two forecasts and distinguish scientific progress from access to treatment.
   What has to happen between a successful trial and a patient getting treatment?
 - 500 on [the choice Todd proposes](#what-happens-to-people-while-donors-wait).
@@ -216,6 +217,37 @@ The author has made no final choice of wording.
   In 1962 and 1963 [a Portland radio station used a Taylor Aerocar to report on traffic][aerocar].
   Codex suggests letting the two facts sit together.
   The invention succeeded on terms different from those of the prediction.
+
+### What the medical forecasts would take
+
+The author questions what broad disease labels conceal and how fast research on people can go.
+Codex recommends keeping one example in the essay.
+Amodei [argues that large treatment effects can be easier to detect][parallel].
+He expects parallel trials and better models to reduce the number of attempts needed.
+The useful question is which outcomes can be predicted reliably from a shorter observation.
+The [FDA’s accelerated approval program][surrogate] illustrates the distinction.
+An early marker can support approval while studies to confirm clinical benefit remain necessary.
+
+- **Cancer.** The [National Cancer Institute][cancers] distinguishes more than 100 types.
+  Even [cells in one tumor][tumor] can differ genetically.
+  Amodei calls cancer “extremely varied and adaptive” and allows that some malignancies will persist.
+  He considers [reductions of at least 95%][reduction] in both new cases and deaths possible.
+  Codex suggests asking what supports that scale of reduction for each outcome across so many diseases.
+  A treatment that keeps someone alive after diagnosis can lower mortality without preventing a single new case.
+- **Mental illness.** Amodei expects [rapid iteration in living humans][iteration].
+  The author questions the limits of invasive research.
+  Codex would leave out the hypothetical about millions of healthy volunteers undergoing surgery.
+  [Noninvasive methods][stimulation] already exist.
+  In a [2026 randomized trial by Kratter and colleagues][remission],
+  48 people with treatment-resistant depression received active or sham magnetic stimulation.
+  At one month, 50% of the active group and 20.8% of the sham group met the remission criteria.
+  How many stayed well for a year?
+  The one-month result alone cannot answer that.
+- **Alzheimer’s disease.** [Age is the strongest known risk factor][aging].
+  People can grow old without developing Alzheimer’s.
+  Preventing that particular disease would still leave people subject to aging.
+  Amodei [discusses prevention separately from reversing existing damage][prevent].
+  What evidence would distinguish delaying symptoms for a few years from preventing them over a lifetime?
 
 ## What happens to people while donors wait?
 
@@ -550,6 +582,16 @@ check the disclosure against the final text and give the author the public link.
 [s1]: https://arxiv.org/abs/2501.19393#:~:text=from%2050%25
 [pace]: https://www.anthropic.com/research/acceleration-in-ai-capabilities#:~:text=AI%20geniuses
 [essay]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=Elimination%20of%20most%20cancer
+[parallel]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=massive%20parallelization
+[surrogate]: https://www.fda.gov/drugs/nda-and-bla-approvals/accelerated-approval-program
+[cancers]: https://www.cancer.gov/about-cancer/understanding/what-is-cancer#types-of-cancer
+[tumor]: https://www.cancer.gov/about-cancer/understanding/what-is-cancer#how-does-cancer-develop
+[reduction]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=Reductions%20of%2095%25
+[iteration]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=especially%20in%20live%20humans
+[stimulation]: https://www.nimh.nih.gov/health/topics/brain-stimulation-therapies/brain-stimulation-therapies#part_7677
+[remission]: https://profiles.stanford.edu/bora-kim#:~:text=Stanford%20neuromodulation%20therapy%20for%20treatment
+[aging]: https://www.alz.org/alzheimers-dementia/what-is-alzheimers#basics
+[prevent]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=Prevention%20of%20Alzheimer
 [dust]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=it%20isn%E2%80%99t%20magic%20fairy%20dust
 [clock]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=the%205-10%20year%20clock%20starts%20counting
 [pitch]: https://www.usetranscribe.io/yt/9BHDFF_3T9w/anthropic-ipo-dario
