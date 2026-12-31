@@ -58,7 +58,7 @@ const SCRATCH_ROOT_VARIABLE = 'MONOCHROMATIC_TEST_SCRATCH';
    `monochromatic-dev/test-scratch` under `XDG_CACHE_HOME`, else under
    `.cache` in the home directory
  */
-function chooseScratchRoot(): string {
+export function chooseScratchRoot(): string {
   /**
    Environment variables that may move this run's scratch root.
    */
