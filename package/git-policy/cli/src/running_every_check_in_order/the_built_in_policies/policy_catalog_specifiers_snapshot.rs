@@ -61,7 +61,7 @@ use std::rc::Rc;
 pub(crate) const WORKSPACE_FILE_NAME: &[u8] = b"pnpm-workspace.yaml";
 
 /// The manifest file name whose catalog references are judged.
-const MANIFEST_FILE_NAME: &[u8] = b"package.json";
+const SNAPSHOT_MANIFEST_FILE_NAME: &[u8] = b"package.json";
 
 /// The last segment of a Git pathname.
 /// `.rsplit(..).next()` yields the piece after the final separator,
@@ -128,7 +128,7 @@ fn is_wanted(
     if let Some(target) = only_path {
         return path == target;
     }
-    return manifest_only && file_name(path) == MANIFEST_FILE_NAME;
+    return manifest_only && file_name(path) == SNAPSHOT_MANIFEST_FILE_NAME;
 }
 
 /// A candidate record for one snapshot entry.

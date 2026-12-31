@@ -28,7 +28,6 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_root_taking_
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
-use monochromatic_catalog_specifier::FindingKind;
 /// Raw bytes of a name.
 use std::ffi::OsString;
 use std::os::unix::ffi::{
@@ -130,41 +129,26 @@ fn a_symbolic_link_named_like_a_manifest_is_reported() {
     remove(root.as_path());
 }
 
-/// The rule's kind and its spelling,
-/// with an exhaustive match so a new kind stops compilation here.
-fn every_kind() -> Vec<FindingKind> {
-    let all: Vec<FindingKind> = vec![
-        FindingKind::UnsupportedManifestFormat,
-        FindingKind::InvalidManifest,
-        FindingKind::MalformedSection,
-        FindingKind::DuplicateKey,
-        FindingKind::NonStringSpecifier,
-        FindingKind::DisallowedSpecifier,
-        FindingKind::MissingCatalogEntry,
-    ];
-    for kind in &all {
-        match kind {
-            FindingKind::UnsupportedManifestFormat
-            | FindingKind::InvalidManifest
-            | FindingKind::MalformedSection
-            | FindingKind::DuplicateKey
-            | FindingKind::NonStringSpecifier
-            | FindingKind::DisallowedSpecifier
-            | FindingKind::MissingCatalogEntry => {}
-        }
-    }
-    return all;
-}
+/// Every kind of finding chromapm's answer can carry.
+const KINDS: &[&str] = &[
+    "unsupported-manifest-format",
+    "invalid-manifest",
+    "malformed-section",
+    "duplicate-key",
+    "non-string-specifier",
+    "disallowed-specifier",
+    "missing-catalog-entry",
+];
 
 /// Every kind of finding the rule has carries a hint under this policy's name,
 ///  and the code is the rule's kebab-case spelling.
 #[test]
 fn every_kind_of_the_rule_has_a_hint() {
-    for kind in every_kind() {
+    for kind in KINDS {
         // The catalog rule's hint never speaks of a commit, so no answer about one is handed in.
-        let hint: &str = finding_hint("mono/catalog-specifiers", kind.as_str(), None)
-            .unwrap_or_else(|| panic!("{} has no hint", kind.as_str()));
-        assert!(hint.starts_with("Hint: "), "{}: {hint}", kind.as_str());
+        let hint: &str = finding_hint("mono/catalog-specifiers", kind, None)
+            .unwrap_or_else(|| panic!("{kind} has no hint"));
+        assert!(hint.starts_with("Hint: "), "{kind}: {hint}");
     }
     assert_eq!(
         finding_hint("mono/catalog-specifiers", "unknown", None),

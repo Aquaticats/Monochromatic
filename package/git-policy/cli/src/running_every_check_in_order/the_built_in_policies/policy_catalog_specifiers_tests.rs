@@ -37,8 +37,10 @@ use crate::running_every_check_in_order::running_the_policies_at_one_point_and_d
 };
 use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_test_support::{
     ScriptedFacts,
+    main_worktree,
     scripted_facts,
 };
+use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
@@ -60,17 +62,48 @@ mod path_cases;
 #[path = "policy_catalog_specifiers_stage_tests.rs"]
 mod stage_cases;
 
+/// The stand-in `chromapm` that answers the policy over the framed snapshot bytes.
+const STAND_IN: &str = include_str!("catalog_specifier_stand_in.py");
+
+/// Write the stand-in `chromapm` into the fixture's own folder and answer the environment naming it.
+pub(super) fn stand_in_environment(root: &Path) -> Vec<(OsString, OsString)> {
+    let bin: PathBuf = root.join("chromapm-bin");
+    std::fs::create_dir_all(bin.as_path()).expect("stand-in folder");
+    let program: PathBuf = bin.join("chromapm");
+    std::fs::write(program.as_path(), STAND_IN.as_bytes()).expect("stand-in chromapm");
+    use std::os::unix::fs::PermissionsExt as _;
+    std::fs::set_permissions(program.as_path(), std::fs::Permissions::from_mode(0o755))
+        .expect("stand-in mode");
+    let path: OsString = OsString::from(format!("{}:/usr/bin:/bin", bin.display()));
+    return vec![(OsString::from("PATH"), path)];
+}
+
+/// A scripted provider whose location is `repo` and whose content is prepared there.
+pub(super) fn facts_over(repo: &Path) -> ScriptedFacts {
+    let mut facts: ScriptedFacts = scripted_facts();
+    facts.candidates_repository = Some(repo.to_path_buf());
+    facts.location = Ok(main_worktree(
+        repo.to_str().expect("fixture path is UTF-8"),
+        "",
+    ));
+    return facts;
+}
+
 /// The check's outcome for `git add` with these paths in `repo`.
 pub(super) fn add_outcome(
     repo: &Path,
     values: &[OsString],
 ) -> PolicyOutcome {
-    let mut facts: ScriptedFacts = scripted_facts();
-    facts.candidates_repository = Some(repo.to_path_buf());
+    let mut facts: ScriptedFacts = facts_over(repo);
+    let environment: Vec<(OsString, OsString)> =
+        stand_in_environment(repo.parent().expect("fixture root"));
+    let start: StartDirectory = StartDirectory::at(repo);
     return check_catalog_specifiers(
         &mut ContentState::new(),
         &LifecycleContent::Requested(CandidateRequest::Add(values.to_vec())),
         &mut facts,
+        environment.as_slice(),
+        &start,
     );
 }
 
@@ -81,12 +114,16 @@ fn direct_outcome(
     repo: &Path,
     values: &[OsString],
 ) -> PolicyOutcome {
-    let mut facts: ScriptedFacts = scripted_facts();
-    facts.candidates_repository = Some(repo.to_path_buf());
+    let mut facts: ScriptedFacts = facts_over(repo);
+    let environment: Vec<(OsString, OsString)> =
+        stand_in_environment(repo.parent().expect("fixture root"));
+    let start: StartDirectory = StartDirectory::at(repo);
     return check_catalog_specifiers(
         &mut ContentState::new(),
         &LifecycleContent::Requested(CandidateRequest::Direct(values.to_vec())),
         &mut facts,
+        environment.as_slice(),
+        &start,
     );
 }
 
@@ -578,12 +615,16 @@ fn a_direct_check_refuses_a_missing_catalog_entry() {
         "package/example/cli/package.json",
         br#"{"dependencies": {"fast-xml-parser": "catalog:"}}"#,
     );
-    let mut facts: ScriptedFacts = scripted_facts();
-    facts.candidates_repository = Some(repo.clone());
+    let mut facts: ScriptedFacts = facts_over(repo.as_path());
+    let environment: Vec<(OsString, OsString)> =
+        stand_in_environment(root.as_path());
+    let start: StartDirectory = StartDirectory::at(repo.as_path());
     let outcome: PolicyOutcome = check_catalog_specifiers(
         &mut ContentState::new(),
-        &LifecycleContent::Requested(CandidateRequest::Direct(os(&[":/"]))),
+        &LifecycleContent::Requested(CandidateRequest::Direct(os(&[":/"])),
         &mut facts,
+        environment.as_slice(),
+        &start,
     );
     let found: Vec<PolicyFinding> = findings_of(outcome);
     assert_eq!(
@@ -633,8 +674,10 @@ fn a_push_judges_spelling_only_with_the_two_commits() {
     git(repo.as_path(), &["commit", "--quiet", "--message=newer"]);
     let newer_text: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
     let newer: ObjectId = parse_object_id(newer_text.trim().as_bytes()).expect("newer commit");
-    let mut facts: ScriptedFacts = scripted_facts();
-    facts.candidates_repository = Some(repo.clone());
+    let mut facts: ScriptedFacts = facts_over(repo.as_path());
+    let environment: Vec<(OsString, OsString)> =
+        stand_in_environment(root.as_path());
+    let start: StartDirectory = StartDirectory::at(repo.as_path());
     let outcome: PolicyOutcome = check_catalog_specifiers(
         &mut ContentState::new(),
         &LifecycleContent::Requested(CandidateRequest::Pushed(PushedScope {
@@ -642,6 +685,8 @@ fn a_push_judges_spelling_only_with_the_two_commits() {
             trees: Vec::new(),
         })),
         &mut facts,
+        environment.as_slice(),
+        &start,
     );
     let found: Vec<PolicyFinding> = findings_of(outcome);
     assert_eq!(found, Vec::<PolicyFinding>::new());
@@ -729,8 +774,16 @@ fn an_unreadable_workspace_file_leaves_the_rule_unchecked() {
 #[test]
 fn no_candidates_check_nothing_and_unreadable_candidates_fail() {
     let mut idle: ScriptedFacts = scripted_facts();
+    let empty_environment: Vec<(OsString, OsString)> = Vec::new();
+    let start: StartDirectory = StartDirectory::at(Path::new("/"));
     assert_eq!(
-        check_catalog_specifiers(&mut ContentState::new(), &LifecycleContent::None, &mut idle),
+        check_catalog_specifiers(
+            &mut ContentState::new(),
+            &LifecycleContent::None,
+            &mut idle,
+            empty_environment.as_slice(),
+            &start,
+        ),
         PolicyOutcome::Findings(Vec::new())
     );
     assert_eq!(idle.asked, Vec::<String>::new());
@@ -738,7 +791,9 @@ fn no_candidates_check_nothing_and_unreadable_candidates_fail() {
         check_catalog_specifiers(
             &mut ContentState::new(),
             &LifecycleContent::Requested(CandidateRequest::Add(Vec::new())),
-            &mut scripted_facts()
+            &mut scripted_facts(),
+            empty_environment.as_slice(),
+            &start,
         ),
         PolicyOutcome::Failed {
             code: EngineFailureCode::ContentUnavailable,

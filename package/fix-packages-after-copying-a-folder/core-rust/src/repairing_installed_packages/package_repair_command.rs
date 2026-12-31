@@ -137,10 +137,41 @@ pub fn run_tool(
     limits: ToolLimits,
 ) -> ToolRun {
     let started: Instant = Instant::now();
-    return match run_on_runtime(run_tool_reaping(
+    return match run_on_runtime(run_tool_reaping_with_input(
         program,
         command,
         limits,
+        None,
+        &reap_within_stop_grace,
+    )) {
+        Ok(run) => run,
+        Err(refusal) => run_refused(program, started, &refusal),
+    };
+}
+
+/// What:
+///  `run_tool` with `input` as the program's standard input.
+/// Why:
+///  A program that reads its request from standard input gets the bytes from an
+///  anonymous file,
+///  so it starts under the same bounds and nothing writes to a pipe.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const run = runToolWithInput(program, command, limits, input);
+/// ```
+pub fn run_tool_with_input(
+    program: &Path,
+    command: &ToolCommand,
+    limits: ToolLimits,
+    input: Vec<u8>,
+) -> ToolRun {
+    let started: Instant = Instant::now();
+    return match run_on_runtime(run_tool_reaping_with_input(
+        program,
+        command,
+        limits,
+        Some(input),
         &reap_within_stop_grace,
     )) {
         Ok(run) => run,
@@ -239,6 +270,26 @@ pub async fn run_tool_reaping<Reap: AsyncFn(Child, &Capture) -> bool>(
     limits: ToolLimits,
     reap: &Reap,
 ) -> ToolRun {
+    return run_tool_reaping_with_input(program, command, limits, None, reap).await;
+}
+
+/// What:
+///  `run_tool_reaping` with optional bytes as the child's standard input.
+/// Why:
+///  The input file is made before the start,
+///  so the tool's bounds cover all of its work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function runToolReapingWithInput(program, command, limits, input, reap): Promise<ToolRun>;
+/// ```
+async fn run_tool_reaping_with_input<Reap: AsyncFn(Child, &Capture) -> bool>(
+    program: &Path,
+    command: &ToolCommand,
+    limits: ToolLimits,
+    input: Option<Vec<u8>>,
+    reap: &Reap,
+) -> ToolRun {
     use std::os::unix::process::CommandExt;
     let started: Instant = Instant::now();
     let mut starting: Command = Command::new(program);
@@ -254,10 +305,17 @@ pub async fn run_tool_reaping<Reap: AsyncFn(Child, &Capture) -> bool>(
         },
         Err(error) => return no_place_for_output(program, started, &error),
     };
+    let standard_input: Stdio = match input.as_deref() {
+        Some(bytes) => match Capture::standard_input(bytes) {
+            Ok(open) => open,
+            Err(error) => return no_place_for_output(program, started, &error),
+        },
+        None => Stdio::null(),
+    };
     starting
         .args(&command.arguments)
         .current_dir(&command.directory)
-        .stdin(Stdio::null())
+        .stdin(standard_input)
         .process_group(0);
     for (name, value) in &command.set {
         starting.env(name, value);
