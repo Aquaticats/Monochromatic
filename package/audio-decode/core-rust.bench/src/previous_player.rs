@@ -6,7 +6,8 @@
 
 // What: Import the exact reader fork, C bindings and player trimming code used by the control.
 // Why: Reading only compressed bytes would miss the work needed to hear a track.
-// In TypeScript, `import { framesFromTicks, opusAudibleSamples } from "truepeak-core"`.
+// In TypeScript, `import { framesFromTicks } from "./previous_clock"`.
+use crate::previous_clock::frames_from_ticks;
 use std::io::Cursor;
 use symphonia::core::{
     codecs::audio::{
@@ -25,10 +26,7 @@ use symphonia::core::{
     },
     io::MediaSourceStream,
 };
-use truepeak_core::{
-    held_container::frames_from_ticks,
-    pcm_conversion::opus_audible_samples,
-};
+use truepeak_core::pcm_conversion::opus_audible_samples;
 
 /// What:
 /// Produce a packet or the whole recording,

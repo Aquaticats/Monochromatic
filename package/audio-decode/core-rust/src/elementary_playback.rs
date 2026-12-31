@@ -103,14 +103,11 @@ impl<R: Read + Seek> Playback<R> {
             if number < self.history {
                 continue;
             }
-            let mut samples = self.decoder.decode(&header, &self.data)?;
             let from = number.saturating_mul(header.samples());
             let trim = self.target.saturating_sub(from);
+            let samples = self.decoder.decode(&header, &self.data, trim)?;
             if trim >= header.samples() {
                 continue;
-            }
-            if trim != 0 {
-                samples.drain(..trim as usize * usize::from(self.channels()));
             }
             return Ok(samples);
         }

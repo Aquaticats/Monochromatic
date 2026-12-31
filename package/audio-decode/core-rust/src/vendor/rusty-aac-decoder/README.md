@@ -34,3 +34,26 @@ There is no owner review of this revision.
 
 Use the [shared audio package](../../..)'s `test.aac` task for the imported tests.
 Its sibling [benchmark](../../../../core-rust.bench) compares the player paths.
+
+## Restarting AAC-LC, 2026-12-31T09:58:20-05:00
+
+Codex adapted and tested [the decoder](src/decode/mod.rs) under
+[the player's speed decision](../../../../../music-player/design/decisions.md).
+The owner has not reviewed this revision.
+
+- `rewind_lc` retains allocated channel buffers for ordinary mono and stereo AAC-LC.
+  It clears the previous window,
+  spectral and time-domain samples,
+  overlap history and noise generator state.
+  [The caller](../../aac.rs) recreates the decoder after an incomplete packet,
+  a layout change or spectral band replication.
+  HE-AAC and HE-AAC v2 keep their original restart path.
+- `advance` decodes an entire access unit and updates synthesis history.
+  When the player discards every sample in that unit during a seek,
+  it can omit allocating and filling an interleaved output vector.
+- [The reset tests](../../elementary_aac_tests.rs) compare against new decoders
+  after successful and truncated packets from mono and stereo recordings.
+  They also check that discarded packets preserve the next audible samples.
+  [The transport benchmark](../../../../core-rust.bench/src/elementary_speed_tests.rs)
+  compares startup,
+  continuous playback and seeking with the previous player.

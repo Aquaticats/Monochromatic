@@ -491,6 +491,17 @@ impl ReadAhead {
         return false;
     }
 
+    /// A pipe has no addressable pieces.
+    /// Release both old file slots so
+    /// restarting cannot recover a previous song instead of the provider.
+    pub(crate) fn forget_for_pipe(&mut self) {
+        self.forget_next();
+        if let Some(playing) = self.playing.take() {
+            playing.file.allow(self.room(), false);
+            playing.file.interrupt_waiting_readers();
+        }
+    }
+
     /// Whether every byte of the playing file is in memory.
     pub(crate) fn playing_is_whole(&self) -> bool {
         return self

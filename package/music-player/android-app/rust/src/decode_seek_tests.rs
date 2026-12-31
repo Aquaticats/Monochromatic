@@ -134,37 +134,10 @@ fn a_seek_near_the_sound_heard_last_starts_at_the_place() {
     }
 }
 
-// One tick of a Matroska track in frames at `rate`, from its own time base.
-fn frames_per_tick(
-    name: &str,
-    rate: u32,
-) -> usize {
-    let path = std::path::Path::new(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../desktop-app/fixture"
-    ))
-    .join(name);
-    let file = std::fs::File::open(&path).expect("the fixture opens for its time base");
-    let stream = symphonia::core::io::MediaSourceStream::new(Box::new(file), Default::default());
-    let mut hint = symphonia::core::formats::probe::Hint::new();
-    if let Some(extension) = path.extension().and_then(std::ffi::OsStr::to_str) {
-        hint.with_extension(extension);
-    }
-    let format = symphonia::default::get_probe()
-        .probe(
-            &hint,
-            stream,
-            symphonia::core::formats::FormatOptions::default(),
-            symphonia::core::meta::MetadataOptions::default(),
-        )
-        .expect("the fixture probes for its time base");
-    let track = format
-        .first_track_known_codec(symphonia::core::formats::TrackType::Audio)
-        .expect("the fixture has an audio track");
-    let time_base = track.time_base.expect("Matroska has a time base");
-    let frames =
-        i64::from(rate) * i64::from(time_base.numer.get()) / i64::from(time_base.denom.get());
-    return usize::try_from(frames.max(1)).expect("a tick covers frames");
+// Both seek and duration checks derive tolerance from this file's own clock.
+fn frames_per_tick(name:&str,rate:u32)->usize {
+    let path=Path::new(env!("CARGO_MANIFEST_DIR")).join("../../desktop-app/fixture").join(name);
+    return super::tests::frames_per_tick(&path,rate);
 }
 
 // A song resumed before any sound was played seeks from the right second 0:

@@ -255,7 +255,7 @@ fn prepare<R: Read + Seek>(
         } => Decoder::Aac(Box::new(aac::Decoder::open(asc)?)),
         Encoding::Layer(_) => Decoder::Layer(Box::new(Layer12Decode::new())),
     };
-    let first = decoder.decode(&header, &data)?;
+    let first = decoder.decode(&header, &data, 0)?;
     if first.is_empty() {
         return Ok(None);
     }
@@ -268,6 +268,7 @@ impl Decoder {
         &mut self,
         header: &Header,
         bytes: &[u8],
+        trim: u64,
     ) -> io::Result<Vec<f32>> {
         return match (self, &header.encoding) {
             (
@@ -276,10 +277,18 @@ impl Decoder {
                     skip,
                     ..
                 },
-            ) => decoder.decode(&bytes[*skip..], 0, 0),
-            (Self::Layer(decoder), Encoding::Layer(mpeg)) => decoder
-                .try_decode_frame(mpeg, bytes)
-                .map_err(|error| return io::Error::new(ErrorKind::InvalidData, error)),
+            ) => decoder.decode(&bytes[*skip..], trim, 0),
+            (Self::Layer(decoder), Encoding::Layer(mpeg)) => {
+                let mut samples = decoder
+                    .try_decode_frame(mpeg, bytes)
+                    .map_err(|error| return io::Error::new(ErrorKind::InvalidData, error))?;
+                if trim >= header.samples() {
+                    samples.clear();
+                } else if trim != 0 {
+                    samples.drain(..trim as usize * mpeg.channels());
+                }
+                Ok(samples)
+            }
             _ => Err(io::Error::new(
                 ErrorKind::InvalidData,
                 "audio coding changed inside a stream",
