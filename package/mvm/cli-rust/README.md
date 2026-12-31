@@ -6,13 +6,21 @@ EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
 
 Unapproved and non-final.
 **Written by Claude** on 2026-12-31.
-This is the first part of step 2 of [`doc/planning/mvm-in-rust.md`](../../../doc/planning/mvm-in-rust.md):
-the program `mvm` hands every call over to today's TypeScript program unchanged.
-Reading the command line,
-printing the help and printing the refusals are later parts,
-left to the next person.
+This is part of step 2 of [`doc/planning/mvm-in-rust.md`](../../../doc/planning/mvm-in-rust.md):
+the program defines every command of `mvm` with `clap`
+and answers `mvm --help` and `mvm <command> --help` from those declarations without starting Node.
+Its help takes `clap`'s layout with today's words,
+as the owner chose on 2026-12-31.
+Every other call is handed over to today's TypeScript program unchanged,
+also a call `clap` would refuse;
+printing the refusals is left to the next person.
 
 Checked by its own Rust tests in `package/mvm/cli-rust` on a rented machine,
+including a test that compares every command name,
+option,
+value name,
+allowed value,
+default and sentence with today's parser,
 and by `//package/mvm/cli:test.unit` with `MVM_PROGRAM_UNDER_TEST` naming the built program.
 Open:
 the fallback that takes Node from `/proc/<parent>/exe` is Linux only,
@@ -20,9 +28,13 @@ and every system other than Unix is refused.
 
 ## What it does
 
-`mvm` replaces itself with Node running `package/mvm/cli/src/cli.ts` in the checkout that holds it.
-It reads no option and prints nothing of its own,
-except one message when it cannot hand over.
+`mvm --help` and `mvm <command> --help` print clap's help pages from the declarations in `src/`,
+without looking for Node or the checkout's script.
+Every other call replaces itself with Node running `package/mvm/cli/src/cli.ts` in the checkout that holds it,
+including a call that names no command,
+`-h`,
+`help`,
+and a call whose words after `--` belong to the machine's command.
 
 On Unix the hand-over is `execve`:
 the process number stays the same,
@@ -86,6 +98,6 @@ Run the mvm suite through it:
 MVM_PROGRAM_UNDER_TEST="$PWD/package/mvm/cli-rust/target/release/mvm" pants --no-pantsd export-codegen //package/mvm/cli:test.unit
 ```
 
-Its speed test compares `mvm --help` through the wrapper with `node package/mvm/cli/src/cli.ts --help` directly,
+Its speed test compares `mvm --help` answered by this program with `node package/mvm/cli/src/cli.ts --help` directly,
 in turns,
-and holds the wrapper to at most `1.25` times the direct program's time.
+and holds the program to at most `1.25` times the direct program's time.
