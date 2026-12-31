@@ -88,8 +88,7 @@ The GPL asciinema binary exists only in this local image and is never committed 
 
 ### Programs and the workstation's AppArmor profiles
 
-The image installs `wireguard-tools` from the CachyOS repositories and copies
-`/usr/bin/wg`,
+The image installs `wireguard-tools` from the CachyOS repositories and copies `/usr/bin/wg`,
 `/usr/bin/ip` and `/usr/bin/nft` to `/usr/local/bin`.
 Those copies are there because AppArmor on a workstation matches those programs by path and reaches into containers:
 its `ip` profile refused to open a batch file under `/home/recorder` with
@@ -402,8 +401,7 @@ Its root is read-only unless the scenario names a service manager.
 ### A service manager and commands before recording
 
 A scenario whose program needs a running service manager names it in
-`container.serviceManager` and lists commands to run before recording in
-`container.beforeRecording`:
+`container.serviceManager` and lists commands to run before recording in `container.beforeRecording`:
 
 ```ts
 // package/demo/asset/readme/demo.scenario.ts
@@ -430,16 +428,13 @@ a private cgroup namespace,
 the `SYS_ADMIN` capability inside the rootless user namespace,
 a writable root filesystem and `/run` as a writable `--tmpfs`.
 Before `/sbin/init` starts,
-an invented machine id from the container's random device is written to
-`/etc/machine-id`,
+an invented machine id from the container's random device is written to `/etc/machine-id`,
 so `systemd-creds` does not see the text `uninitialized`.
 The container keeps `--network=none` and its default limits.
 
-Each `beforeRecording` command runs through `podman exec` before the recorder
-starts,
+Each `beforeRecording` command runs through `podman exec` before the recorder starts,
 in declaration order.
-`program` is an absolute path inside the container and `arguments` are passed
-unchanged without a shell.
+`program` is an absolute path inside the container and `arguments` are passed unchanged without a shell.
 A command runs as the invented user unless `asRoot` is `true`.
 A nonzero exit stops the recording and names the command and its output.
 `beforeRecording` needs `serviceManager: "systemd"`.
@@ -549,8 +544,7 @@ node package/terminal-recording/recorder/dist/final/node/cli.mjs remake package/
 and `--concurrency <count>`.
 A recording that fails is named and leaves its old cast as it was,
 and the others go on.
-The pictures and the README then follow from
-[`readme-images --package`](../readme-images/README.md#use).
+The pictures and the README then follow from [`readme-images --package`](../readme-images/README.md#use).
 
 A program that selects a mode by the name it was started under adds each
 other name with a repeated `--alias <command>` option,
@@ -605,8 +599,7 @@ the recorder tracks the cursor from the recorded output and writes the
 so an editor such as PowerShell's PSReadLine does not wait forever.
 The query and its answer stay out of the cast's session input,
 and the tracker follows the common cursor movement,
-erase and title
-sequences a shell emits.
+erase and title sequences a shell emits.
 
 ### Shells of a recording
 
@@ -621,8 +614,7 @@ and its cast is `<name>.cast`.
   whichever shell is recorded.
   The prompt has two rows,
   and the recorder adds a row to `rows` for each of these steps.
-- A `type` step whose command reads differently in some shell
-  names it in `inShell`:
+- A `type` step whose command reads differently in some shell names it in `inShell`:
 
   ```ts
   // package/demo/asset/readme/demo.scenario.ts
@@ -644,8 +636,7 @@ and its cast is `<name>.cast`.
   so what it exports reaches every shell,
   while its aliases and functions stay in bash:
   put a command file on `PATH` in place of a function.
-- A `~/.bashrc` that enters a namespace starts the recorded shell again there
-  with `eval "exec $RECORDING_START"`.
+- A `~/.bashrc` that enters a namespace starts the recorded shell again there with `eval "exec $RECORDING_START"`.
 - `bat` shows a file in color.
 
 Every shell is one entry in `src/recorded-shell.ts`:
@@ -669,8 +660,7 @@ The recording image's `Containerfile` installs the shell.
 
 bash prints what is typed in one color.
 The recorder colors it in the finished cast,
-with the parts that
-[`bash-command-colors`](../bash-command-colors/README.md) finds in each command.
+with the parts that [`bash-command-colors`](../bash-command-colors/README.md) finds in each command.
 
 `bash` records `/bin/bash --noprofile --rcfile /recording/input/recording-bashrc -i`.
 The other shells start through `/bin/bash /recording/input/recording-setup.bash`,
@@ -693,8 +683,7 @@ and loads `zsh-syntax-highlighting` after the module `zsh/zle`
 ([why in that order](../../../doc/troubleshooting/zsh-syntax-highlighting-colors-nothing-when-loaded-from-a-start-file.md)).
 
 `pwsh` records `XDG_CONFIG_HOME=/recording/input/recording-pwsh /usr/local/bin/pwsh -NoLogo -Interactive`.
-`XDG_CONFIG_HOME` makes the staged profile
-`recording-pwsh/powershell/Microsoft.PowerShell_profile.ps1`
+`XDG_CONFIG_HOME` makes the staged profile `recording-pwsh/powershell/Microsoft.PowerShell_profile.ps1`
 the only profile PowerShell reads,
 so no profile from the image or a person is loaded;
 the staged profile restores the invented home config folder and sources the

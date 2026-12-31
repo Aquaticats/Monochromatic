@@ -93,7 +93,6 @@ and [pull request 994](https://github.com/zsh-users/zsh-syntax-highlighting/pull
 "driver:
 load zsh/zle before registering hook widgets",
 is open.
-Both were found on 2026-12-31 with
-`gh search issues --repo zsh-users/zsh-syntax-highlighting add-zle-hook-widget` and
+Both were found on 2026-12-31 with `gh search issues --repo zsh-users/zsh-syntax-highlighting add-zle-hook-widget` and
 `gh search prs --repo zsh-users/zsh-syntax-highlighting zsh/zle`.
 The workaround can go once a release of the plugin holds that change.
