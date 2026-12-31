@@ -70,6 +70,14 @@ await describe({
   name: 'cache-prune workflow families',
   children: [
     it({
+      name: 'groups the ZFS restart tests\' build folders under one family for each operating system',
+      fn: async () => {
+        for (const digest of ['a', 'b',]) {
+          expect(familyOfKey(`zfs-restart-cargo-Linux-${digest.repeat(64,)}`,),).toBe('zfs-restart-cargo-Linux',);
+        }
+      },
+    },),
+    it({
       name: 'groups git-apt-packages-v1 keys under one family across Git, Ubuntu and image releases',
       fn: async () => {
         expect(familyOfKey(`git-apt-packages-v1-2.56.0-resolute-${'a'.repeat(64)}`,),).toBe('git-apt-packages-v1',);

@@ -242,7 +242,18 @@ which merges what each list read
 ```
 
 That error is a rule's own,
-so it ends the run unless the watcher reported the change first.
+so it ends the run unless the engine cancels and repeats the rule first.
+
+The watcher is part of the cause.
+Pants reads a file as one node of its graph
+([`digest_file.rs`][digest-file]) and every list that names the file shares the answer,
+until the watcher reports a change and clears that node ([`context.rs`][clear-changed]).
+So one run holds two versions only after such a report.
+An earlier text of this section said the watcher only hides this error;
+that was wrong.
+Which step then lets the older answer through,
+where the engine should have repeated the whole rule,
+was not traced.
 
 What was seen on 2026-12-31:
 
@@ -251,24 +262,39 @@ What was seen on 2026-12-31:
 - With one stale `check.mjs` put in place before each run,
   the command in this section passed twice and failed the third time.
   The first digest was the stale file's and the second the rebuilt file's.
+- With every built file those tasks build made stale before each run,
+  in turns over four rounds:
+  the tasks in one command failed in two of the four;
+  the same command with `--no-watch-filesystem` in none;
+  one command for each task in none,
+  and none of those printed a single retry.
 - A throwaway project with two lists over three files that a build rewrote,
   once or hundreds of times,
   passed all 21 runs with a rewrite,
   by retrying in 15 of them.
-  So the watcher usually wins,
-  and it lost in this larger checkout with a busy disk.
-  That the disk made the notice late is inferred.
+  It does not reproduce the error.
 
 It takes built files that differ from what the build makes now:
 older sources,
 or an older build tool,
 which changes the hashed names a file imports.
 
-Name one task in each run.
-The same tasks passed that way,
-and the push checks already do it.
-Tradeoff:
-shared builds are checked again in every run.
+Name one task in each command.
+No task lists what its own steps write,
+which the guard named under "Verified workarounds" checks,
+so nothing changes a listed file while that command reads it.
+The push checks already run this way.
+Tradeoffs:
+each further command took 1.2 to 1.8 seconds more than the same tasks together
+(two tasks and a build in turns,
+runs without a disturbance),
+shared builds are checked again,
+and it does not cover the aggregate tasks of the repository root
+or two Pants commands at once in one checkout.
+
+`--no-watch-filesystem` is no replacement:
+without the watcher a file that a build removes ends the run,
+as "What renaming into place changes" shows.
 
 ### A task that writes a file it lists never ends
 
@@ -678,6 +704,8 @@ listed before codegen runs and hydrated while it runs.
 [generate-file-targets]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/python/pants/engine/internals/graph.py#L1909-L1920
 [resolve-source-paths]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/python/pants/engine/internals/graph.py#L1518-L1525
 [determine-source-files]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/python/pants/core/util_rules/source_files.py#L49-L62
+[digest-file]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/rust/engine/src/nodes/digest_file.rs#L13-L32
+[clear-changed]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/rust/engine/src/context.rs#L829-L849
 [merge-lists]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/python/pants/core/util_rules/source_files.py#L68-L71
 [gen-all]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/rust/engine/src/nodes/task.rs#L149-L182
 [hydrate-sources]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/python/pants/engine/internals/graph.py#L1475-L1486
