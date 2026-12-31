@@ -36,6 +36,7 @@ import {
   describeReleaseCheckStatus,
   printRehearsalReport,
 } from './release-check-status-line.ts';
+import { runLinkOf } from './run-link-of.ts';
 import { buildRunListArguments } from './run-request-arguments.ts';
 import {
   buildCratesIoArguments,
@@ -173,44 +174,6 @@ function decidingReleaseSettled(value: RunOutcome): boolean {
 }
 
 /**
- Link of a run, from its answer or the named repository.
-
- @param outcome - what the run says about itself
-
- @param repo - repository named on the command line, when one was
-
- @param runId - numeric run identifier
-
- @returns the link, or an empty text when neither names one
-
- @example
- ```ts
- runLinkOf({ outcome, repo: 'o/r', runId: '77' });
- ```
- */
-function runLinkOf({
-  outcome,
-  repo,
-  runId,
-}: {
-  readonly outcome: Lookup<RunOutcome>;
-  readonly repo?: string;
-  readonly runId: string;
-}): string {
-  if (!outcome.found)
-    return '';
-  /**
-   What the run says about itself.
-   */
-  const { value } = outcome;
-  if (value.link !== undefined)
-    return value.link;
-  if (repo === undefined)
-    return '';
-  return `https://github.com/${repo}/actions/runs/${runId}`;
-}
-
-/**
  Follow a publish workflow run to its own end, then check crates.io and the GitHub release.
 
  The run is the one that publishes the crate and the one whose jobs build and upload the archives, so the archives the
@@ -263,6 +226,7 @@ export async function checkPublishedRun({
   waitForChecks = true,
   checksWaitCommand = '',
   rehearsal = false,
+  buildAndTestOnly = false,
 }: {
   readonly options: PublishCheckInput;
   readonly run: WaitRunner;
@@ -273,6 +237,7 @@ export async function checkPublishedRun({
   readonly waitForChecks?: boolean;
   readonly checksWaitCommand?: string;
   readonly rehearsal?: boolean;
+  readonly buildAndTestOnly?: boolean;
 }): Promise<number> {
   /**
    What the run said about itself when it ended, or why it never did.
@@ -295,6 +260,7 @@ export async function checkPublishedRun({
       waitCommand: checksWaitCommand,
       waitedForChecks: waitForChecks,
       expectsReleaseChecks: options.expectsReleaseChecks === true,
+      buildAndTestOnly,
       print,
     });
   /**

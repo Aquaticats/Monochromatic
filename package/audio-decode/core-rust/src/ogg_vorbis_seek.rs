@@ -624,7 +624,7 @@ impl<R: Read + Seek> Playback<R> {
         //     `Ok(at) | Err(at)` takes the number out of either.
         // Why:
         //     The packets stand in playing order, so their ends only grow, and a page holds up to 255 of them.
-        //     Nine looks find the packet where a walk from the front takes 127 on average.
+        //     About ten looks find the packet where a walk from the front takes half the page on average.
         //
         // In TS you'd write (pseudocode):
         // ```ts

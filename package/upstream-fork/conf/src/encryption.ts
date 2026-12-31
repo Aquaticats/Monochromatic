@@ -15,6 +15,7 @@
  @module
  */
 
+import { isUtf8, } from 'node:buffer';
 import {
   createCipheriv,
   createDecipheriv,
@@ -300,6 +301,99 @@ export function encryptSerializedStore({
 //region Decryption
 
 /**
+ Decrypts one payload with a given salt into raw plaintext bytes,
+ or reports why it failed.
+ 
+ @param data - Full file bytes including framing.
+ 
+ @param encryptionKey - User-supplied key material.
+ 
+ @param encryptionAlgorithm - Algorithm the file was written with.
+ 
+ @param salt - Salt candidate to try.
+ 
+ @returns Decrypted serialized store bytes.
+ 
+ @throws InvalidAuthenticationTagError when an `aes-256-gcm` payload is
+ too short for its authentication tag.
+ 
+ @example
+ ```ts
+ decryptWithSaltBytes({
+   data: fileBytes,
+   encryptionKey: 'k',
+   encryptionAlgorithm: 'aes-256-cbc',
+   salt: initializationVector,
+ });
+ ```
+ */
+function decryptWithSaltBytes({
+  data,
+  encryptionKey,
+  encryptionAlgorithm,
+  salt,
+}: {
+  readonly data: Uint8Array;
+  readonly encryptionKey: EncryptionKey;
+  readonly encryptionAlgorithm: EncryptionAlgorithm;
+  readonly salt: Uint8Array | string;
+},): Uint8Array {
+  /**
+   Initialization vector framing the payload.
+   */
+  const initializationVector = data.slice(
+    0,
+    INITIALIZATION_VECTOR_LENGTH,
+  );
+  /**
+   Ciphertext region following the separator byte.
+   */
+  const payload = data.slice(INITIALIZATION_VECTOR_LENGTH + 1,);
+  if (encryptionAlgorithm === 'aes-256-gcm') {
+    /**
+     Index where the trailing authentication tag begins.
+     */
+    const authenticationTagStart = payload.length - AUTHENTICATION_TAG_LENGTH;
+    if (authenticationTagStart < 0)
+      throw new InvalidAuthenticationTagError();
+    /**
+     GCM decipher authenticated against the trailing tag.
+     */
+    const decipher = createDecipheriv(
+      'aes-256-gcm',
+      deriveKey({
+        encryptionKey,
+        salt,
+      },),
+      initializationVector,
+    );
+    decipher.setAuthTag(payload.slice(authenticationTagStart,),);
+    return concatBytes([
+      decipher.update(payload.slice(
+        0,
+        authenticationTagStart,
+      ),),
+      decipher.final(),
+    ],);
+  }
+  /**
+   Block or stream decipher for the unauthenticated algorithms.
+   */
+  const decipher = createDecipheriv(
+    encryptionAlgorithm,
+    deriveKey({
+      encryptionKey,
+      salt,
+    },),
+    initializationVector,
+  );
+  return concatBytes([
+    decipher.update(payload,),
+    decipher.final(),
+  ],);
+}
+
+/**
  Decrypts one payload with a given salt,
  or reports why it failed.
  
@@ -337,63 +431,12 @@ export function decryptWithSalt({
   readonly encryptionAlgorithm: EncryptionAlgorithm;
   readonly salt: Uint8Array | string;
 },): string {
-  /**
-   Initialization vector framing the payload.
-   */
-  const initializationVector = data.slice(
-    0,
-    INITIALIZATION_VECTOR_LENGTH,
-  );
-  /**
-   Ciphertext region following the separator byte.
-   */
-  const payload = data.slice(INITIALIZATION_VECTOR_LENGTH + 1,);
-  if (encryptionAlgorithm === 'aes-256-gcm') {
-    /**
-     Index where the trailing authentication tag begins.
-     */
-    const authenticationTagStart = payload.length - AUTHENTICATION_TAG_LENGTH;
-    if (authenticationTagStart < 0)
-      throw new InvalidAuthenticationTagError();
-    /**
-     GCM decipher authenticated against the trailing tag.
-     */
-    const decipher = createDecipheriv(
-      'aes-256-gcm',
-      deriveKey({
-        encryptionKey,
-        salt,
-      },),
-      initializationVector,
-    );
-    decipher.setAuthTag(payload.slice(authenticationTagStart,),);
-    return bytesToString(
-      concatBytes([
-        decipher.update(payload.slice(
-          0,
-          authenticationTagStart,
-        ),),
-        decipher.final(),
-      ],),
-    );
-  }
-  /**
-   Block or stream decipher for the unauthenticated algorithms.
-   */
-  const decipher = createDecipheriv(
+  return bytesToString(decryptWithSaltBytes({
+    data,
+    encryptionKey,
     encryptionAlgorithm,
-    deriveKey({
-      encryptionKey,
-      salt,
-    },),
-    initializationVector,
-  );
-  return bytesToString(
-    concatBytes([
-      decipher.update(payload,),
-      decipher.final(),
-    ],),
-  );
+    salt,
+  },),);
 }
 
 /**
@@ -401,8 +444,12 @@ export function decryptWithSalt({
  
  Mirrors upstream `conf` 15.1.0: files without framing pass through
  untouched under `aes-256-cbc`,
- current-salt then legacy-salt decryption are attempted,
- and only then does the plaintext-or-fail fallback apply.
+ and current-salt then legacy-salt decryption are attempted,
+ with the plaintext-or-fail fallback after both fail.
+ Where the current salt returns bytes that are not UTF-8 text,
+ the legacy salt is tried as well,
+ since an unauthenticated cipher cannot tell a right key from one
+ whose last block happens to look like valid padding.
  
  @param data - Full file bytes as read from disk.
  
@@ -460,23 +507,50 @@ export function decryptConfigData({
     0,
     INITIALIZATION_VECTOR_LENGTH,
   );
+  /**
+   Legacy text-form salt older releases derived their key from.
+   */
+  const legacySalt = bytesToString(initializationVector,);
   try {
-    return decryptWithSalt({
+    /**
+     Current-salt plaintext bytes.
+     */
+    const currentSaltBytes = decryptWithSaltBytes({
       data,
       encryptionKey,
       encryptionAlgorithm,
       salt: initializationVector,
     },);
+    if (isUtf8(currentSaltBytes,))
+      return bytesToString(currentSaltBytes,);
+    log.debug('current-salt decryption gave non-UTF-8 bytes; trying legacy salt',);
+    try {
+      /**
+       Legacy-salt plaintext bytes.
+       */
+      const legacySaltBytes = decryptWithSaltBytes({
+        data,
+        encryptionKey,
+        encryptionAlgorithm,
+        salt: legacySalt,
+      },);
+      if (isUtf8(legacySaltBytes,))
+        return bytesToString(legacySaltBytes,);
+    }
+    catch (legacySaltError) {
+      log.debug(`legacy-salt decryption failed (${caughtValueText(legacySaltError,)}); keeping the current-salt result`,);
+    }
+    return bytesToString(currentSaltBytes,);
   }
   catch (currentSaltError) {
     log.debug(`current-salt decryption failed (${caughtValueText(currentSaltError,)}); trying legacy salt`,);
     try {
-      return decryptWithSalt({
+      return bytesToString(decryptWithSaltBytes({
         data,
         encryptionKey,
         encryptionAlgorithm,
-        salt: bytesToString(initializationVector,),
-      },);
+        salt: legacySalt,
+      },),);
     }
     catch (legacySaltError) {
       log.debug(`legacy-salt decryption failed (${caughtValueText(legacySaltError,)}); falling back`,);
