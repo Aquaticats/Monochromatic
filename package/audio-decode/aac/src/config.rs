@@ -1,427 +1,179 @@
-//! The full **`AudioSpecificConfig`** (ISO/IEC 14496-3 §1.6.2.1) and everything it
-//! can carry:
-//! `GASpecificConfig` (§4.4.1),
-//! the `program_config_element` (§4.4.1.1),
-//! `ELDSpecificConfig` (§4.4.1.2) with its low-delay SBR headers,
-//! the error
-//! protection selector,
-//! and both SBR/PS signalling forms.
+//! What:
+//!     The full `AudioSpecificConfig` parser of ISO/IEC 14496-3 section 1.6.2.1,
+//!     covering GA,
+//!     ELD,
+//!     program config elements and both SBR/PS signalling forms.
+//!     A track's config bytes are the single place the decoder learns its object type,
+//!     frame length (1024/960 for GA,
+//!     512/480 for LD/ELD),
+//!     channel layout,
+//!     error-resilience flags and whether SBR or PS rides on top.
+//!     For example the four bytes `EB 8A 08 00` name AOT 29 (PS) over a 22050 Hz
+//!     AAC-LC core with a 44100 Hz extension,
+//!     so the core rate comes first and the extension rate follows.
+//! Why:
+//!     Reading the two rates in the wrong order decodes the core at the wrong
+//!     rate and parses the GA fields four bits early;
+//!     one parser keeps the field order and every optional extension in one place.
 //!
-//! This is the single place a decoder learns *what it is decoding*:
-//! the core object
-//! type,
-//! the core and output sample rates,
-//! the frame length (1024/960 for GA,
-//! 512/480 for LD/ELD),
-//! the channel layout (a `channelConfiguration` or a PCE),
-//! the
-//! error-resilience flags,
-//! and whether SBR/PS ride on top.
-//!
-//! The field order in the hierarchical (AOT 5/29) form is the classic trap:
-//! the
-//! FIRST `samplingFrequencyIndex` is the **core** rate and the
-//! `extensionSamplingFrequencyIndex` follows `channelConfiguration`.
-//! Reading it the
-//! other way round decodes the core at the wrong rate and parses the
-//! `GASpecificConfig` four bits early.
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! function parseAudioSpecificConfig(data: Uint8Array): StreamConfig { /* ... */ }
+//! ```
 
-// Untrusted input: narrowing casts are lint-enforced here (H-17).
-#![warn(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    clippy::cast_possible_wrap
-)]
-
+/// What:
+///     `BitReader` is the MSB-first bit cursor the config parser pulls fields from.
+/// Why:
+///     The config is a bit-packed record and every field advances one reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { BitReader } from "./bits.ts";
+/// ```
 use crate::bits::BitReader;
+/// What:
+///     `Error` and `Result` are this crate error enum and result alias.
+/// Why:
+///     A bad or unsupported config returns a typed error the player can report.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Error, Result } from "./error.ts";
+/// ```
 use crate::{
     Error,
     Result,
 };
 
-/// Audio object types this crate distinguishes (ISO 14496-3 Table 1.17).
-pub mod aot {
-    pub const AAC_MAIN: u8 = 1;
-    pub const AAC_LC: u8 = 2;
-    pub const AAC_SSR: u8 = 3;
-    pub const AAC_LTP: u8 = 4;
-    pub const SBR: u8 = 5;
-    pub const AAC_SCALABLE: u8 = 6;
-    pub const ER_AAC_LC: u8 = 17;
-    pub const ER_AAC_LTP: u8 = 19;
-    pub const ER_AAC_SCALABLE: u8 = 20;
-    pub const ER_BSAC: u8 = 22;
-    pub const ER_AAC_LD: u8 = 23;
-    pub const PS: u8 = 29;
-    pub const ER_AAC_ELD: u8 = 39;
-    pub const USAC: u8 = 42;
-}
+/// What:
+///     `object_types` holds the audio object type numbers,
+///     the sample-rate table,
+///     the rate-to-index lookup and the channel-count table.
+/// Why:
+///     ADTS headers,
+///     config bytes and decoder setup share these numeric mappings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './object_types.ts';
+/// ```
+mod object_types;
+/// What:
+///     `pub use object_types::{...}` re-exports the sample-rate table,
+///     the object-type constants,
+///     the channel-count lookup and the rate index lookup at the `config` path callers already use.
+/// Why:
+///     Splitting the file keeps it under the code-line limit without changing any public path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { SAMPLE_RATES, aot, channelsForConfig, sfIndexForAnyRate } from './object_types.ts';
+/// ```
+pub use object_types::{
+    SAMPLE_RATES,
+    aot,
+    channels_for_config,
+    sf_index_for_any_rate,
+};
+/// What:
+///     `program_config_element` parses the program config element that names a
+///     channel layout when channel configuration is 0.
+/// Why:
+///     Streams with non-standard speaker layouts describe them there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './program_config_element.ts';
+/// ```
+mod program_config_element;
+/// What:
+///     `pub use program_config_element::{...}` re-exports the PCE record,
+///     its element slots and the speaker position enum at the `config` path.
+/// Why:
+///     Callers and tests name `config::Pce` and reading code keeps those paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { Pce, PceElement, Position } from './program_config_element.ts';
+/// ```
+pub use program_config_element::{
+    Pce,
+    PceElement,
+    Position,
+};
+/// What:
+///     `sbr_header` holds the SBR header settings and the ELD-specific config.
+/// Why:
+///     ELD and in-band SBR both build these records and the main config stores them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './sbr_header.ts';
+/// ```
+mod sbr_header;
+/// What:
+///     `pub use sbr_header::{...}` re-exports the ELD config and SBR header records at the `config` path.
+/// Why:
+///     Callers name them through `config` and the parser stores them in `StreamConfig`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { EldConfig, SbrHeader } from './sbr_header.ts';
+/// ```
+pub use sbr_header::{
+    EldConfig,
+    SbrHeader,
+};
+/// What:
+///     `stream_config` holds the complete parsed stream configuration record
+///     with its plain LC constructor and queries.
+/// Why:
+///     Every decoder stage reads its stream parameters from that record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './stream_config.ts';
+/// ```
+mod stream_config;
+/// What:
+///     `pub use stream_config::StreamConfig` re-exports the stream configuration
+///     record at the `config` path callers already use.
+/// Why:
+///     Splitting the file keeps it under the code-line limit without changing the public path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { StreamConfig } from './stream_config.ts';
+/// ```
+pub use stream_config::StreamConfig;
 
-/// The standard sampling-frequency table (`samplingFrequencyIndex` 0..12).
-pub const SAMPLE_RATES: [u32; 13] = [
-    96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350,
-];
-
-/// The table index a decoder uses for a rate (ISO 14496-3 Table 4.82):
-/// exact rates
-/// map to themselves,
-/// an escaped non-standard rate to the nearest table set.
-#[must_use]
-pub fn sf_index_for_any_rate(rate: u32) -> u8 {
-    const EDGES: [u32; 11] = [
-        92017, 75132, 55426, 46009, 37566, 27713, 23004, 18783, 13856, 11502, 9391,
-    ];
-    if let Some(i) = SAMPLE_RATES.iter().position(|&r| return r == rate) {
-        #[allow(
-            clippy::cast_possible_truncation,
-            reason = "an index into the 13-entry rate table"
-        )]
-        let idx = i as u8;
-        return idx;
-    }
-    #[allow(
-        clippy::cast_possible_truncation,
-        reason = "an index into the 11-entry edge table, or 11"
-    )]
-    let idx = EDGES.iter().position(|&e| return rate >= e).unwrap_or(11) as u8;
-    return idx;
-}
-
-/// One element slot of a program configuration:
-/// an SCE/CPE/LFE/CCE/DSE tag.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct PceElement {
-    /// `true` for a CPE (two channels) in the front/side/back lists.
-    pub is_cpe: bool,
-    pub tag: u8,
-}
-
-/// Where a PCE element sits in the speaker layout.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Position {
-    Front,
-    Side,
-    Back,
-    Lfe,
-}
-
-/// `program_config_element` (§4.4.1.1).
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct Pce {
-    pub element_instance_tag: u8,
-    pub object_type: u8,
-    pub sf_index: u8,
-    pub front: Vec<PceElement>,
-    pub side: Vec<PceElement>,
-    pub back: Vec<PceElement>,
-    pub lfe: Vec<u8>,
-    pub assoc_data: Vec<u8>,
-    /// Coupling channel elements:
-    /// (`is_ind_sw`,
-    /// tag).
-    pub cc: Vec<(bool, u8)>,
-    pub mono_mixdown: Option<u8>,
-    pub stereo_mixdown: Option<u8>,
-    /// (`matrix_mixdown_idx`,
-    /// `pseudo_surround_enable`).
-    pub matrix_mixdown: Option<(u8, bool)>,
-    pub comment: Vec<u8>,
-}
-
-impl Pce {
-    /// Total output channels the program describes.
-    #[must_use]
-    pub fn channels(&self) -> usize {
-        let pairs = |v: &[PceElement]| {
-            return v
-                .iter()
-                .map(|e| return 1 + usize::from(e.is_cpe))
-                .sum::<usize>();
-        };
-        return pairs(&self.front) + pairs(&self.side) + pairs(&self.back) + self.lfe.len();
-    }
-
-    /// Parse a PCE.
-    /// `align_base` is the bit position `byte_alignment()` is
-    /// relative to (the start of the enclosing config or access unit).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`Error::InvalidData`] if the element is truncated or malformed.
-    pub fn parse(
-        r: &mut BitReader,
-        align_base: usize,
-    ) -> Result<Self> {
-        let tag = r.read_u8(4)?;
-        return Self::parse_after_tag(r, tag, align_base);
-    }
-
-    /// Parse a PCE whose `element_instance_tag` was already read (the in-band
-    /// form,
-    /// where the tag rides in the `raw_data_block` element header).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`Error::InvalidData`] if the element is truncated or malformed.
-    pub fn parse_after_tag(
-        r: &mut BitReader,
-        tag: u8,
-        align_base: usize,
-    ) -> Result<Self> {
-        let mut p = Self {
-            element_instance_tag: tag,
-            object_type: r.read_u8(2)?,
-            sf_index: r.read_u8(4)?,
-            ..Default::default()
-        };
-        let nf = r.read_bits(4)? as usize;
-        let ns = r.read_bits(4)? as usize;
-        let nb = r.read_bits(4)? as usize;
-        let nl = r.read_bits(2)? as usize;
-        let na = r.read_bits(3)? as usize;
-        let nc = r.read_bits(4)? as usize;
-        if r.read_bool()? {
-            p.mono_mixdown = Some(r.read_u8(4)?);
-        }
-        if r.read_bool()? {
-            p.stereo_mixdown = Some(r.read_u8(4)?);
-        }
-        if r.read_bool()? {
-            let idx = r.read_u8(2)?;
-            p.matrix_mixdown = Some((idx, r.read_bool()?));
-        }
-        let list = |reader: &mut BitReader, n: usize| -> Result<Vec<PceElement>> {
-            return (0..n)
-                .map(|_| {
-                    return Ok(PceElement {
-                        is_cpe: reader.read_bool()?,
-                        tag: reader.read_u8(4)?,
-                    });
-                })
-                .collect();
-        };
-        p.front = list(r, nf)?;
-        p.side = list(r, ns)?;
-        p.back = list(r, nb)?;
-        for _ in 0..nl {
-            p.lfe.push(r.read_u8(4)?);
-        }
-        for _ in 0..na {
-            p.assoc_data.push(r.read_u8(4)?);
-        }
-        for _ in 0..nc {
-            let ind = r.read_bool()?;
-            p.cc.push((ind, r.read_u8(4)?));
-        }
-        // byte_alignment() relative to the enclosing structure's start.
-        let used = r.position() - align_base;
-        if used % 8 != 0 {
-            r.skip(8 - used % 8)?;
-        }
-        let n = r.read_bits(8)? as usize;
-        for _ in 0..n {
-            p.comment.push(r.read_u8(8)?);
-        }
-        return Ok(p);
-    }
-}
-
-/// An SBR header as carried in `ELDSpecificConfig` (`ld_sbr_header`) or in-band
-/// (§4.4.2.8 `sbr_header`).
-/// Fields keep their bitstream names.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct SbrHeader {
-    pub bs_amp_res: u8,
-    pub bs_start_freq: u8,
-    pub bs_stop_freq: u8,
-    pub bs_xover_band: u8,
-    pub bs_freq_scale: u8,
-    pub bs_alter_scale: u8,
-    pub bs_noise_bands: u8,
-    pub bs_limiter_bands: u8,
-    pub bs_limiter_gains: u8,
-    pub bs_interpol_freq: u8,
-    pub bs_smoothing_mode: u8,
-}
-
-impl SbrHeader {
-    /// Parse `sbr_header()`;
-    /// absent optional groups take their spec defaults.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`Error::InvalidData`] if the header is truncated.
-    pub fn parse(r: &mut BitReader) -> Result<Self> {
-        let mut h = Self {
-            bs_amp_res: r.read_u8(1)?,
-            bs_start_freq: r.read_u8(4)?,
-            bs_stop_freq: r.read_u8(4)?,
-            bs_xover_band: r.read_u8(3)?,
-            ..Self::defaults()
-        };
-        let _reserved = r.read_bits(2)?;
-        let extra1 = r.read_bool()?;
-        let extra2 = r.read_bool()?;
-        if extra1 {
-            h.bs_freq_scale = r.read_u8(2)?;
-            h.bs_alter_scale = r.read_u8(1)?;
-            h.bs_noise_bands = r.read_u8(2)?;
-        }
-        if extra2 {
-            h.bs_limiter_bands = r.read_u8(2)?;
-            h.bs_limiter_gains = r.read_u8(2)?;
-            h.bs_interpol_freq = r.read_u8(1)?;
-            h.bs_smoothing_mode = r.read_u8(1)?;
-        }
-        return Ok(h);
-    }
-
-    /// Defaults the spec assigns when `bs_header_extra_1/2` are 0.
-    #[must_use]
-    pub fn defaults() -> Self {
-        return Self {
-            bs_amp_res: 1,
-            bs_freq_scale: 2,
-            bs_alter_scale: 1,
-            bs_noise_bands: 2,
-            bs_limiter_bands: 2,
-            bs_limiter_gains: 2,
-            bs_interpol_freq: 1,
-            bs_smoothing_mode: 1,
-            ..Default::default()
-        };
-    }
-}
-
-/// `ELDSpecificConfig` (§4.4.1.2).
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct EldConfig {
-    /// Low-delay SBR rides on the ELD core.
-    pub ld_sbr: bool,
-    /// `ldSbrSamplingRate`:
-    /// 1 = dual-rate SBR (output 2x core),
-    /// 0 = single-rate.
-    pub ld_sbr_dual_rate: bool,
-    pub ld_sbr_crc: bool,
-    /// One `ld_sbr_header` per SBR element (count from the channel configuration).
-    pub sbr_headers: Vec<SbrHeader>,
-}
-
-/// Everything an `AudioSpecificConfig` says about a stream.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct StreamConfig {
-    /// The CORE audio object type (5/29 unwrapped to what they extend).
-    pub object_type: u8,
-    /// Core `samplingFrequencyIndex` as used for table lookups (escaped rates are
-    /// mapped to the nearest table,
-    /// ISO Table 4.82).
-    pub sf_index: u8,
-    /// Core sample rate.
-    pub sample_rate: u32,
-    pub channel_config: u8,
-    /// Present when `channel_config == 0` (and possibly also in-band).
-    pub pce: Option<Pce>,
-    /// Samples per channel per frame of the core:
-    /// 1024/960 (GA),
-    /// 512/480 (LD/ELD).
-    pub frame_length: usize,
-    pub depends_on_core_coder: bool,
-    pub core_coder_delay: u16,
-    pub section_data_resilience: bool,
-    pub scalefactor_data_resilience: bool,
-    pub spectral_data_resilience: bool,
-    /// `epConfig` (ER object types only;
-    /// 0 = no error protection).
-    pub ep_config: u8,
-    /// SBR explicitly signalled present (hierarchical or backward-compatible).
-    pub sbr: bool,
-    /// SBR explicitly signalled ABSENT (`sbrPresentFlag = 0`):
-    /// implicit SBR in the
-    /// fill elements must then be ignored.
-    pub sbr_explicitly_absent: bool,
-    pub ps: bool,
-    /// Output rate after SBR (equals `sample_rate` when there is no SBR).
-    pub ext_sample_rate: u32,
-    /// An extension rate was signalled even though SBR presence stays
-    /// implicit (a sync extension naming the core rate).
-    /// If SBR then appears
-    /// it runs downsampled,
-    /// at this rate.
-    pub ext_rate_signalled: bool,
-    pub eld: Option<EldConfig>,
-}
-
-impl StreamConfig {
-    /// A plain AAC-LC configuration (what an ADTS header or the simple
-    /// `AudioSpecificConfig` describes).
-    #[must_use]
-    pub fn lc(
-        object_type: u8,
-        sample_rate: u32,
-        channel_config: u8,
-    ) -> Self {
-        return Self {
-            object_type,
-            sf_index: sf_index_for_any_rate(sample_rate),
-            sample_rate,
-            channel_config,
-            pce: None,
-            frame_length: 1024,
-            depends_on_core_coder: false,
-            core_coder_delay: 0,
-            section_data_resilience: false,
-            scalefactor_data_resilience: false,
-            spectral_data_resilience: false,
-            ep_config: 0,
-            sbr: false,
-            sbr_explicitly_absent: false,
-            ps: false,
-            ext_sample_rate: sample_rate,
-            ext_rate_signalled: false,
-            eld: None,
-        };
-    }
-
-    /// Is this an error-resilient (ER) object type,
-    /// i.e. `er_raw_data_block`?
-    #[must_use]
-    pub fn is_er(&self) -> bool {
-        return matches!(
-            self.object_type,
-            17 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 39
-        );
-    }
-
-    /// Channels described by the configuration (0 if unknown).
-    #[must_use]
-    pub fn channels(&self) -> usize {
-        if let Some(p) = &self.pce {
-            return p.channels();
-        }
-        return channels_for_config(self.channel_config);
-    }
-}
-
-/// Output channel count of a `channelConfiguration` (ISO Table 1.19,
-/// plus the
-/// 23003-3 additions 11-14).
-#[must_use]
-pub fn channels_for_config(cc: u8) -> usize {
-    match cc {
-        1..=6 => return cc as usize,
-        7 => return 8,
-        11 => return 7,
-        12 | 14 => return 8,
-        13 => return 24,
-        _ => return 0,
-    }
-}
-
+/// What:
+///     `read_aot(r)` reads a five-bit Audio Object Type,
+///     escaping to 32 plus a six-bit continuation when the value is 31.
+/// Why:
+///     The full parser accepts object types above 30,
+///     unlike the little config parser.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readAot(r: BitReader): number { /* 5 bits plus escape */ }
+/// ```
 fn read_aot(r: &mut BitReader) -> Result<u8> {
     let ot = r.read_u8(5)?;
     return Ok(if ot == 31 { 32 + r.read_u8(6)? } else { ot });
 }
 
+/// What:
+///     `read_rate(r)` reads a four-bit sampling-frequency index and returns its table index and rate,
+///     or reads a 24-bit explicit rate for index 15.
+/// Why:
+///     A config can carry any rate explicitly,
+///     and returning both index and rate lets table lookups and timing share one read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readRate(r: BitReader): [number, number] { /* index and rate */ }
+/// ```
 fn read_rate(r: &mut BitReader) -> Result<(u8, u32)> {
     let idx = r.read_u8(4)?;
     if idx == 0x0F {
@@ -439,7 +191,17 @@ fn read_rate(r: &mut BitReader) -> Result<(u8, u32)> {
     }
 }
 
-/// Number of SBR elements (hence `ld_sbr_header`s) a channel configuration implies.
+/// What:
+///     `sbr_elements_for_config(cc)` returns how many SBR elements an ELD channel configuration implies,
+/// so the parser knows how many low-delay SBR headers follow.
+/// Why:
+///     Each ELD SBR header belongs to one SBR element,
+/// and mono or stereo have one while surround layouts have more.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sbrElementsForConfig(cc: number): number { /* 1..4 */ }
+/// ```
 fn sbr_elements_for_config(cc: u8) -> usize {
     match cc {
         1 | 2 => return 1,
@@ -451,52 +213,67 @@ fn sbr_elements_for_config(cc: u8) -> usize {
     }
 }
 
-/// Parse a complete `AudioSpecificConfig` from its raw bytes.
+/// What:
+///     `parse(data)` reads a complete `AudioSpecificConfig` from its raw bytes.
+/// Why:
+///     Callers with the `esds` or `StreamMuxConfig` bytes use this single entry point.
 ///
-/// # Errors
-///
-/// Returns [`Error::InvalidData`] for a truncated or malformed config and
-/// [`Error::Unsupported`] for an object type or layout outside the decoded family
-/// (e.g. USAC).
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function parseConfig(data: Uint8Array): StreamConfig { /* ... */ }
+/// ```
 pub fn parse(data: &[u8]) -> Result<StreamConfig> {
     let mut r = BitReader::new(data);
+    // `parse_from(&mut r, 0)` parses from the first bit of the data.
     return parse_from(&mut r, 0);
 }
 
-/// Parse from a reader positioned at an `AudioSpecificConfig` (e.g. inside a LATM
-/// `StreamMuxConfig`).
-/// `align_base` is the bit position the config starts at.
+/// What:
+///     `parse_from(r, align_base)` reads a config from a reader already positioned at it,
+/// with `align_base` as the bit position the config starts at.
+/// Why:
+///     A LATM `StreamMuxConfig` embeds a config mid-stream after other fields.
 ///
-/// # Errors
-///
-/// As [`parse`].
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function parseFrom(r: BitReader, alignBase: number): StreamConfig { /* ... */ }
+/// ```
 pub fn parse_from(
     r: &mut BitReader,
     align_base: usize,
 ) -> Result<StreamConfig> {
+    // `parse_from_opts(r, align_base, true)` enables the backward-compatible sync extension probe.
     return parse_from_opts(r, align_base, true);
 }
 
-/// As [`parse_from`],
-/// choosing whether to look for the backward-compatible
-/// SBR/PS sync extension after the core config.
-/// A config embedded in a LATM
-/// `StreamMuxConfig` (audioMuxVersion 0) is followed directly by mux fields,
-/// so
-/// probing there would read them as a sync word;
-/// the reference does not probe.
+/// What:
+///     `parse_from_opts(r, align_base, sync_extension)` is the shared parser;
+/// `sync_extension` turns probing for the backward-compatible SBR/PS sync word on or off.
+/// Why:
+///     A LATM config is followed directly by mux fields,
+/// so probing there would read those fields as a sync word.
 ///
-/// # Errors
-///
-/// As [`parse`].
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function parseFromOpts(r: BitReader, alignBase: number, syncExtension: boolean): StreamConfig { /* ... */ }
+/// ```
 pub fn parse_from_opts(
     r: &mut BitReader,
     align_base: usize,
     sync_extension: bool,
 ) -> Result<StreamConfig> {
+    // What:     `read_aot(r)?` reads the object type, `read_rate(r)?` returns the core rate index and hertz value, and `read_u8(4)?` reads the channel configuration; `?` returns errors early.
+    // Why:      The hierarchical SBR/PS form starts with the core object type and core rate before the extension fields.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const objectType = readAot(r);
+    // const [sfIndex, sampleRate] = readRate(r);
+    // const channelConfig = r.readU8(4);
+    // ```
     let mut object_type = read_aot(r)?;
     let (sf_index, sample_rate) = read_rate(r)?;
     let channel_config = r.read_u8(4)?;
+    // `StreamConfig::lc(...)` starts a plain LC record with the fields read so far, then `c.sf_index = sf_index` stores the exact index.
     let mut c = StreamConfig::lc(object_type, sample_rate, channel_config);
     c.sf_index = sf_index;
 
@@ -547,6 +324,12 @@ pub fn parse_from_opts(
     // The sync word may follow padding, so it is searched bit by bit.
     // (Hierarchical signalling with an extension rate equal to the core rate
     // is downsampled SBR: the output stays at the core rate.)
+    // What:     The `while` scans for the 11-bit SBR sync word while bits remain and no hierarchical SBR was already parsed; `r.peek_bits(11)` and `r.skip(1)?` advance one bit at a time.
+    // Why:      Padding can sit before the sync word, so the parser searches bit by bit rather than assuming alignment.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // while (syncExtension && extAot !== SBR && r.bitsLeft() > 15) { /* scan */ }
+    // ```
     while sync_extension && ext_aot != aot::SBR && r.bits_left() > 15 {
         if r.peek_bits(11) != 0x2B7 {
             r.skip(1)?;
@@ -590,6 +373,19 @@ pub fn parse_from_opts(
     return Ok(c);
 }
 
+/// What:
+///     `ga_specific_config(r, c, align_base)` reads the GA-specific fields into `c`:
+///     frame length flag,
+///     core coder delay,
+///     optional PCE,
+///     scalable layer and resilience flags.
+/// Why:
+///     The GA families share this block and differ only in which optional fields follow.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gaSpecificConfig(r: BitReader, c: StreamConfig, alignBase: number): void { /* ... */ }
+/// ```
 fn ga_specific_config(
     r: &mut BitReader,
     c: &mut StreamConfig,
@@ -628,6 +424,17 @@ fn ga_specific_config(
     return Ok(());
 }
 
+/// What:
+///     `eld_specific_config(r, c)` reads the ELD frame length,
+///     resilience flags,
+///     low-delay SBR headers and extension blocks into `c`.
+/// Why:
+///     ELD has its own config shape with 512 or 480-sample frames and extension length fields.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function eldSpecificConfig(r: BitReader, c: StreamConfig): void { /* ... */ }
+/// ```
 fn eld_specific_config(
     r: &mut BitReader,
     c: &mut StreamConfig,
@@ -665,68 +472,17 @@ fn eld_specific_config(
     return Ok(());
 }
 
+/// What:
+///     The tests parse sample configs,
+///     the hierarchical PS form and non-standard rate lookup.
+/// Why:
+///     The linter asks unit tests to stay out of the source file so only decoder code lives here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { describe, expect, it } from 'vitest';
+/// describe('config', () => { /* tests */ });
+/// ```
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn plain_lc_stereo_44100() {
-        let c = parse(&[0x12, 0x10]).expect("fixture config parses");
-        assert_eq!(
-            (c.object_type, c.sample_rate, c.channel_config),
-            (2, 44100, 2)
-        );
-        assert_eq!(c.frame_length, 1024);
-        assert!(!c.sbr && !c.ps);
-    }
-
-    /// The real HE-AAC v2 config from the FATE `CT_DecoderCheck` corpus
-    /// (`eb 8a 08 00`):
-    /// AOT 29,
-    /// CORE 22050 Hz,
-    /// mono,
-    /// extension 44100 Hz,
-    /// core
-    /// AOT 2.
-    /// The previous parser read 44100 as the output and halved it to
-    /// 11025 for the core — and then parsed the `GASpecificConfig` 4 bits early.
-    #[test]
-    fn hierarchical_ps_core_rate_comes_first() {
-        let c = parse(&[0xEB, 0x8A, 0x08, 0x00]).expect("fixture config parses");
-        assert_eq!(c.object_type, aot::AAC_LC);
-        assert_eq!(c.sample_rate, 22050);
-        assert_eq!(c.ext_sample_rate, 44100);
-        assert_eq!(c.channel_config, 1);
-        assert!(c.sbr && c.ps);
-        assert_eq!(c.frame_length, 1024);
-    }
-
-    /// The 960-sample-frame LC config from FATE `al04sf_48`.
-    #[test]
-    fn frame_length_flag_selects_960() {
-        // AOT 2, sf 3 (48000), cc 1, frameLengthFlag 1, 0, 0 → 00010 0011 0001 100
-        let c = parse(&[0b0001_0001, 0b1000_1100]).expect("fixture config parses");
-        assert_eq!(c.sample_rate, 48000);
-        assert_eq!(c.frame_length, 960);
-    }
-
-    /// A PCE inside the config (channelConfiguration 0) — FATE `al07_96`.
-    #[test]
-    fn pce_in_config_al07() {
-        let c = parse(&[
-            0x10, 0x00, 0x04, 0x08, 0x05, 0x02, 0x01, 0x08, 0x80, 0x00, 0x00,
-        ])
-        .expect("fixture config parses");
-        assert_eq!(c.channel_config, 0);
-        let p = c.pce.as_ref().expect("fixture config carries a PCE");
-        assert_eq!(c.channels(), 6, "{p:?}");
-        assert_eq!(c.sample_rate, 96000);
-    }
-
-    #[test]
-    fn non_standard_rate_maps_to_nearest_table() {
-        assert_eq!(sf_index_for_any_rate(44100), 4);
-        assert_eq!(sf_index_for_any_rate(50000), 3);
-        assert_eq!(sf_index_for_any_rate(9000), 11);
-    }
-}
+#[path = "config_tests.rs"]
+mod tests;
