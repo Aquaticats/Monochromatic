@@ -111,9 +111,9 @@ private fun DrawWrap() {
         alignment = BoxAlignment.Start,
         spacing = 8f,
     ) {
-        Cell(source = SlintRectangle(width = 80f, height = 30f)) { Fill("a") }
-        Cell(source = SlintRectangle(width = 80f, height = 50f)) { Fill("b", Color.Green) }
-        Cell(source = SlintRectangle(width = 50f, height = 20f)) { Fill("c", Color.Blue) }
+        Cell(source = SlintRectangle(width = 80f, height = 30f)) { FlexFill("a") }
+        Cell(source = SlintRectangle(width = 80f, height = 50f)) { FlexFill("b", Color.Green) }
+        Cell(source = SlintRectangle(width = 50f, height = 20f)) { FlexFill("c", Color.Blue) }
     }
 }
 
@@ -135,8 +135,8 @@ private fun DrawShrink() {
                 crossAxisAlignment = CrossAxisAlignment.Start,
                 modifier = Modifier.testTag("shrinking"),
             ) {
-                Cell(source = SlintRectangle(preferredWidth = 150f, height = 30f)) { Fill("a") }
-                Cell(source = SlintRectangle(preferredWidth = 150f, height = 30f)) { Fill("b", Color.Green) }
+                Cell(source = SlintRectangle(preferredWidth = 150f, height = 30f)) { FlexFill("a") }
+                Cell(source = SlintRectangle(preferredWidth = 150f, height = 30f)) { FlexFill("b", Color.Green) }
             }
         }
         Cell(source = SlintRectangle(height = 40f)) {
@@ -148,7 +148,7 @@ private fun DrawShrink() {
                 modifier = Modifier.testTag("limited").then(Modifier.requiredSize(100.dp, 40.dp)),
             ) {
                 Cell(source = SlintRectangle(preferredWidth = 150f, minWidth = 120f, height = 20f)) {
-                    Fill("lone", Color.Blue)
+                    FlexFill("lone", Color.Blue)
                 }
             }
         }
@@ -160,8 +160,8 @@ private fun DrawShrink() {
                 crossAxisAlignment = CrossAxisAlignment.Start,
                 modifier = Modifier.testTag("proportional").then(Modifier.requiredSize(150.dp, 40.dp)),
             ) {
-                Cell(source = SlintRectangle(preferredWidth = 100f, height = 20f)) { Fill("p1") }
-                Cell(source = SlintRectangle(preferredWidth = 200f, height = 20f)) { Fill("p2", Color.Green) }
+                Cell(source = SlintRectangle(preferredWidth = 100f, height = 20f)) { FlexFill("p1") }
+                Cell(source = SlintRectangle(preferredWidth = 200f, height = 20f)) { FlexFill("p2", Color.Green) }
             }
         }
     }
@@ -185,8 +185,8 @@ private fun DrawGrow() {
                 crossAxisAlignment = CrossAxisAlignment.Start,
                 modifier = Modifier.testTag("allZero"),
             ) {
-                Cell(source = SlintRectangle(preferredWidth = 60f, height = 20f)) { Fill("a") }
-                Cell(source = SlintRectangle(preferredWidth = 60f, height = 20f)) { Fill("b", Color.Green) }
+                Cell(source = SlintRectangle(preferredWidth = 60f, height = 20f)) { FlexFill("a") }
+                Cell(source = SlintRectangle(preferredWidth = 60f, height = 20f)) { FlexFill("b", Color.Green) }
             }
         }
         Cell(source = SlintRectangle(height = 50f)) {
@@ -199,8 +199,8 @@ private fun DrawGrow() {
             ) {
                 Cell(
                     source = SlintRectangle(preferredWidth = 60f, height = 20f, horizontalStretch = 1f),
-                ) { Fill("c") }
-                Cell(source = SlintRectangle(preferredWidth = 60f, height = 20f)) { Fill("d", Color.Green) }
+                ) { FlexFill("c") }
+                Cell(source = SlintRectangle(preferredWidth = 60f, height = 20f)) { FlexFill("d", Color.Green) }
             }
         }
         Cell(source = SlintRectangle(height = 50f)) {
@@ -212,13 +212,13 @@ private fun DrawGrow() {
                 modifier = Modifier.testTag("capped").then(Modifier.requiredSize(100.dp, 50.dp)),
             ) {
                 Cell(source = SlintRectangle(maxWidth = 20f, height = 20f, horizontalStretch = 1f)) {
-                    Fill("e")
+                    FlexFill("e")
                 }
                 Cell(source = SlintRectangle(maxWidth = 100f, height = 20f, horizontalStretch = 1f)) {
-                    Fill("f", Color.Green)
+                    FlexFill("f", Color.Green)
                 }
                 Cell(source = SlintRectangle(maxWidth = 100f, height = 20f, horizontalStretch = 1f)) {
-                    Fill("g", Color.Blue)
+                    FlexFill("g", Color.Blue)
                 }
             }
         }
@@ -233,13 +233,13 @@ private fun DrawGrow() {
             ) {
                 Cell(
                     source = SlintRectangle(preferredWidth = 60f, height = 20f, horizontalStretch = 0f),
-                ) { Fill("h") }
+                ) { FlexFill("h") }
                 Cell(
                     source = SlintRectangle(preferredWidth = 60f, height = 20f, horizontalStretch = 0f),
-                ) { Fill("i", Color.Green) }
+                ) { FlexFill("i", Color.Green) }
                 Cell(
                     source = SlintRectangle(preferredWidth = 60f, height = 20f, horizontalStretch = 1f),
-                ) { Fill("j", Color.Blue) }
+                ) { FlexFill("j", Color.Blue) }
             }
         }
     }
@@ -264,10 +264,10 @@ private fun DrawBasis() {
                 modifier = Modifier.testTag("hypothetical").then(Modifier.requiredSize(100.dp, 50.dp)),
             ) {
                 Cell(source = SlintRectangle(preferredWidth = 120f, maxWidth = 80f, height = 20f)) {
-                    Fill("a")
+                    FlexFill("a")
                 }
                 Cell(source = SlintRectangle(preferredWidth = 20f, maxWidth = 100f, height = 20f)) {
-                    Fill("b", Color.Green)
+                    FlexFill("b", Color.Green)
                 }
             }
         }
@@ -280,10 +280,10 @@ private fun DrawBasis() {
                 modifier = Modifier.testTag("weighted"),
             ) {
                 Cell(source = SlintRectangle(preferredWidth = 30f, height = 20f, horizontalStretch = 1f)) {
-                    Fill("c")
+                    FlexFill("c")
                 }
                 Cell(source = SlintRectangle(preferredWidth = 70f, height = 20f, horizontalStretch = 2f)) {
-                    Fill("d", Color.Green)
+                    FlexFill("d", Color.Green)
                 }
             }
         }
@@ -296,7 +296,7 @@ private fun DrawBasis() {
                 modifier = Modifier.testTag("minimum").then(Modifier.requiredSize(200.dp, 50.dp)),
             ) {
                 Cell(source = SlintRectangle(preferredWidth = 10f, minWidth = 40f, height = 20f)) {
-                    Fill("e")
+                    FlexFill("e")
                 }
             }
         }
@@ -325,10 +325,10 @@ private fun DrawGaps() {
         crossAxisAlignment = CrossAxisAlignment.Start,
         crossAxisLineAlignment = FlexLineAlignment.Start,
     ) {
-        Cell(source = SlintRectangle(width = 80f, height = 30f)) { Fill("a") }
-        Cell(source = SlintRectangle(width = 80f, height = 50f)) { Fill("b", Color.Green) }
-        Cell(source = SlintRectangle(width = 60f, height = 20f)) { Fill("c", Color.Blue) }
-        Cell(source = SlintRectangle(width = 60f, height = 20f)) { Fill("d", Color.Cyan) }
+        Cell(source = SlintRectangle(width = 80f, height = 30f)) { FlexFill("a") }
+        Cell(source = SlintRectangle(width = 80f, height = 50f)) { FlexFill("b", Color.Green) }
+        Cell(source = SlintRectangle(width = 60f, height = 20f)) { FlexFill("c", Color.Blue) }
+        Cell(source = SlintRectangle(width = 60f, height = 20f)) { FlexFill("d", Color.Cyan) }
     }
 }
 
@@ -349,9 +349,9 @@ private fun DrawSpacing() {
         crossAxisAlignment = CrossAxisAlignment.Start,
         crossAxisLineAlignment = FlexLineAlignment.Start,
     ) {
-        Cell(source = SlintRectangle(width = 60f, height = 20f)) { Fill("a") }
-        Cell(source = SlintRectangle(width = 60f, height = 30f)) { Fill("b", Color.Green) }
-        Cell(source = SlintRectangle(width = 60f, height = 20f)) { Fill("c", Color.Blue) }
+        Cell(source = SlintRectangle(width = 60f, height = 20f)) { FlexFill("a") }
+        Cell(source = SlintRectangle(width = 60f, height = 30f)) { FlexFill("b", Color.Green) }
+        Cell(source = SlintRectangle(width = 60f, height = 20f)) { FlexFill("c", Color.Blue) }
     }
 }
 
@@ -379,11 +379,11 @@ private fun AlignmentMainRow(
         modifier = Modifier.testTag(rowTag).then(Modifier.requiredSize(200.dp, 40.dp)),
     ) {
         if (stretching) {
-            Cell(source = SlintRectangle(preferredWidth = 20f, height = 20f)) { Fill(aTag) }
-            Cell(source = SlintRectangle(preferredWidth = 20f, height = 20f)) { Fill(bTag, Color.Green) }
+            Cell(source = SlintRectangle(preferredWidth = 20f, height = 20f)) { FlexFill(aTag) }
+            Cell(source = SlintRectangle(preferredWidth = 20f, height = 20f)) { FlexFill(bTag, Color.Green) }
         } else {
-            Cell(source = SlintRectangle(width = 20f, height = 20f)) { Fill(aTag) }
-            Cell(source = SlintRectangle(width = 20f, height = 20f)) { Fill(bTag, Color.Green) }
+            Cell(source = SlintRectangle(width = 20f, height = 20f)) { FlexFill(aTag) }
+            Cell(source = SlintRectangle(width = 20f, height = 20f)) { FlexFill(bTag, Color.Green) }
         }
     }
 }
@@ -440,7 +440,7 @@ private fun DrawAlignmentCross() {
                 crossAxisAlignment = CrossAxisAlignment.Start,
                 modifier = Modifier.testTag("rowStart"),
             ) {
-                Cell(source = SlintRectangle(width = 40f, height = 20f)) { Fill("startCell") }
+                Cell(source = SlintRectangle(width = 40f, height = 20f)) { FlexFill("startCell") }
             }
         }
         Cell(source = SlintRectangle(height = 50f)) {
@@ -451,7 +451,7 @@ private fun DrawAlignmentCross() {
                 crossAxisAlignment = CrossAxisAlignment.Center,
                 modifier = Modifier.testTag("rowCenter"),
             ) {
-                Cell(source = SlintRectangle(width = 40f, height = 20f)) { Fill("centerCell", Color.Green) }
+                Cell(source = SlintRectangle(width = 40f, height = 20f)) { FlexFill("centerCell", Color.Green) }
             }
         }
         Cell(source = SlintRectangle(height = 50f)) {
@@ -462,7 +462,7 @@ private fun DrawAlignmentCross() {
                 crossAxisAlignment = CrossAxisAlignment.End,
                 modifier = Modifier.testTag("rowEnd"),
             ) {
-                Cell(source = SlintRectangle(width = 40f, height = 20f)) { Fill("endCell", Color.Blue) }
+                Cell(source = SlintRectangle(width = 40f, height = 20f)) { FlexFill("endCell", Color.Blue) }
             }
         }
         Cell(source = SlintRectangle(height = 50f)) {
@@ -473,7 +473,7 @@ private fun DrawAlignmentCross() {
                 crossAxisAlignment = CrossAxisAlignment.Stretch,
                 modifier = Modifier.testTag("rowStretch"),
             ) {
-                Cell(source = SlintRectangle(width = 40f, preferredHeight = 20f)) { Fill("stretchCell", Color.Cyan) }
+                Cell(source = SlintRectangle(width = 40f, preferredHeight = 20f)) { FlexFill("stretchCell", Color.Cyan) }
             }
         }
         Cell(source = SlintRectangle(height = 50f)) {
@@ -487,7 +487,7 @@ private fun DrawAlignmentCross() {
                 Cell(
                     source = SlintRectangle(width = 40f, height = 20f),
                     crossAxisAlignment = CrossAxisAlignment.End,
-                ) { Fill("selfCell", Color.Yellow) }
+                ) { FlexFill("selfCell", Color.Yellow) }
             }
         }
     }
@@ -517,9 +517,9 @@ private fun AlignmentLinesRow(
         crossAxisLineAlignment = lineAlignment,
         modifier = Modifier.testTag(rowTag).then(Modifier.requiredSize(200.dp, 80.dp)),
     ) {
-        Cell(source = SlintRectangle(width = 80f, height = 20f)) { Fill(aTag) }
-        Cell(source = SlintRectangle(width = 80f, height = 40f)) { Fill(bTag, Color.Green) }
-        Cell(source = SlintRectangle(width = 60f, height = 20f)) { Fill(cTag, Color.Blue) }
+        Cell(source = SlintRectangle(width = 80f, height = 20f)) { FlexFill(aTag) }
+        Cell(source = SlintRectangle(width = 80f, height = 40f)) { FlexFill(bTag, Color.Green) }
+        Cell(source = SlintRectangle(width = 60f, height = 20f)) { FlexFill(cTag, Color.Blue) }
     }
 }
 
@@ -576,9 +576,9 @@ private fun DrawDirections() {
                 crossAxisAlignment = CrossAxisAlignment.Start,
                 modifier = Modifier.testTag("rowReverse").then(Modifier.requiredSize(200.dp, 40.dp)),
             ) {
-                Cell(source = SlintRectangle(width = 20f, height = 20f)) { Fill("rA") }
-                Cell(source = SlintRectangle(width = 30f, height = 20f)) { Fill("rB", Color.Green) }
-                Cell(source = SlintRectangle(width = 40f, height = 20f)) { Fill("rC", Color.Blue) }
+                Cell(source = SlintRectangle(width = 20f, height = 20f)) { FlexFill("rA") }
+                Cell(source = SlintRectangle(width = 30f, height = 20f)) { FlexFill("rB", Color.Green) }
+                Cell(source = SlintRectangle(width = 40f, height = 20f)) { FlexFill("rC", Color.Blue) }
             }
         }
         Cell(source = SlintRectangle(height = 100f)) {
@@ -590,8 +590,8 @@ private fun DrawDirections() {
                 crossAxisAlignment = CrossAxisAlignment.Start,
                 modifier = Modifier.testTag("columnRow").then(Modifier.requiredSize(200.dp, 100.dp)),
             ) {
-                Cell(source = SlintRectangle(width = 30f, height = 20f)) { Fill("cA") }
-                Cell(source = SlintRectangle(width = 50f, height = 30f)) { Fill("cB", Color.Green) }
+                Cell(source = SlintRectangle(width = 30f, height = 20f)) { FlexFill("cA") }
+                Cell(source = SlintRectangle(width = 50f, height = 30f)) { FlexFill("cB", Color.Green) }
             }
         }
         Cell(source = SlintRectangle(height = 100f)) {
@@ -603,8 +603,8 @@ private fun DrawDirections() {
                 crossAxisAlignment = CrossAxisAlignment.Start,
                 modifier = Modifier.testTag("columnReverseRow").then(Modifier.requiredSize(200.dp, 100.dp)),
             ) {
-                Cell(source = SlintRectangle(width = 30f, height = 20f)) { Fill("crA") }
-                Cell(source = SlintRectangle(width = 50f, height = 30f)) { Fill("crB", Color.Green) }
+                Cell(source = SlintRectangle(width = 30f, height = 20f)) { FlexFill("crA") }
+                Cell(source = SlintRectangle(width = 50f, height = 30f)) { FlexFill("crB", Color.Green) }
             }
         }
         Cell(source = SlintRectangle(height = 100f)) {
@@ -617,8 +617,8 @@ private fun DrawDirections() {
                 crossAxisLineAlignment = FlexLineAlignment.Start,
                 modifier = Modifier.testTag("wrapReverseRow").then(Modifier.requiredSize(200.dp, 100.dp)),
             ) {
-                Cell(source = SlintRectangle(width = 150f, height = 20f)) { Fill("wA") }
-                Cell(source = SlintRectangle(width = 150f, height = 30f)) { Fill("wB", Color.Green) }
+                Cell(source = SlintRectangle(width = 150f, height = 20f)) { FlexFill("wA") }
+                Cell(source = SlintRectangle(width = 150f, height = 30f)) { FlexFill("wB", Color.Green) }
             }
         }
     }
@@ -640,9 +640,9 @@ private fun DrawColumnOverflow() {
         crossAxisAlignment = CrossAxisAlignment.Start,
         spacing = 0f,
     ) {
-        Cell(source = SlintRectangle(width = 60f, height = 50f)) { Fill("a") }
-        Cell(source = SlintRectangle(width = 60f, height = 50f)) { Fill("b", Color.Green) }
-        Cell(source = SlintRectangle(width = 60f, height = 50f)) { Fill("c", Color.Blue) }
+        Cell(source = SlintRectangle(width = 60f, height = 50f)) { FlexFill("a") }
+        Cell(source = SlintRectangle(width = 60f, height = 50f)) { FlexFill("b", Color.Green) }
+        Cell(source = SlintRectangle(width = 60f, height = 50f)) { FlexFill("c", Color.Blue) }
     }
 }
 
@@ -664,9 +664,9 @@ private fun DrawColumnWrap() {
         spacingHorizontal = 10f,
         spacingVertical = 8f,
     ) {
-        Cell(source = SlintRectangle(width = 60f, height = 40f)) { Fill("a") }
-        Cell(source = SlintRectangle(width = 60f, height = 40f)) { Fill("b", Color.Green) }
-        Cell(source = SlintRectangle(width = 60f, height = 40f)) { Fill("c", Color.Blue) }
+        Cell(source = SlintRectangle(width = 60f, height = 40f)) { FlexFill("a") }
+        Cell(source = SlintRectangle(width = 60f, height = 40f)) { FlexFill("b", Color.Green) }
+        Cell(source = SlintRectangle(width = 60f, height = 40f)) { FlexFill("c", Color.Blue) }
     }
 }
 
@@ -686,9 +686,9 @@ private fun DrawHidden() {
         alignment = BoxAlignment.Start,
         crossAxisAlignment = CrossAxisAlignment.Start,
     ) {
-        Cell(source = SlintRectangle(width = 20f, height = 20f)) { Fill("red") }
-        Cell(source = SlintRectangle(width = 20f, height = 20f), visible = false) { Fill("ghost", Color.Yellow) }
-        Cell(source = SlintRectangle(width = 20f, height = 20f)) { Fill("blue", Color.Blue) }
+        Cell(source = SlintRectangle(width = 20f, height = 20f)) { FlexFill("red") }
+        Cell(source = SlintRectangle(width = 20f, height = 20f), visible = false) { FlexFill("ghost", Color.Yellow) }
+        Cell(source = SlintRectangle(width = 20f, height = 20f)) { FlexFill("blue", Color.Blue) }
     }
 }
 
@@ -708,9 +708,9 @@ private fun DrawIfPresent() {
         alignment = BoxAlignment.Start,
         crossAxisAlignment = CrossAxisAlignment.Start,
     ) {
-        Cell(source = SlintRectangle(width = 20f, height = 20f)) { Fill("first") }
-        Cell(source = SlintRectangle(width = 20f, height = 20f)) { Fill("middle", Color.Yellow) }
-        Cell(source = SlintRectangle(width = 20f, height = 20f)) { Fill("last", Color.Blue) }
+        Cell(source = SlintRectangle(width = 20f, height = 20f)) { FlexFill("first") }
+        Cell(source = SlintRectangle(width = 20f, height = 20f)) { FlexFill("middle", Color.Yellow) }
+        Cell(source = SlintRectangle(width = 20f, height = 20f)) { FlexFill("last", Color.Blue) }
     }
 }
 
@@ -730,8 +730,8 @@ private fun DrawIfAbsent() {
         alignment = BoxAlignment.Start,
         crossAxisAlignment = CrossAxisAlignment.Start,
     ) {
-        Cell(source = SlintRectangle(width = 20f, height = 20f)) { Fill("first") }
-        Cell(source = SlintRectangle(width = 20f, height = 20f)) { Fill("last", Color.Blue) }
+        Cell(source = SlintRectangle(width = 20f, height = 20f)) { FlexFill("first") }
+        Cell(source = SlintRectangle(width = 20f, height = 20f)) { FlexFill("last", Color.Blue) }
     }
 }
 
@@ -751,9 +751,9 @@ private fun DrawLayoutOrder() {
         alignment = BoxAlignment.Start,
         crossAxisAlignment = CrossAxisAlignment.Start,
     ) {
-        Cell(source = SlintRectangle(width = 20f, height = 20f), layoutOrder = 2) { Fill("one") }
-        Cell(source = SlintRectangle(width = 20f, height = 20f), layoutOrder = 0) { Fill("two", Color.Green) }
-        Cell(source = SlintRectangle(width = 20f, height = 20f), layoutOrder = 1) { Fill("three", Color.Blue) }
+        Cell(source = SlintRectangle(width = 20f, height = 20f), layoutOrder = 2) { FlexFill("one") }
+        Cell(source = SlintRectangle(width = 20f, height = 20f), layoutOrder = 0) { FlexFill("two", Color.Green) }
+        Cell(source = SlintRectangle(width = 20f, height = 20f), layoutOrder = 1) { FlexFill("three", Color.Blue) }
     }
 }
 
@@ -780,9 +780,9 @@ private fun DrawTextWrap(metrics: SlintTextMetrics) {
         crossAxisAlignment = CrossAxisAlignment.Center,
     ) {
         Cell(source = SlintText(metrics, labelText, 16f, wrap = true), maxWidth = 100f) {
-            TextFill("label", labelText, 16f, wrap = true)
+            FlexTextFill("label", labelText, 16f, wrap = true)
         }
-        Cell(source = SlintRectangle(width = 60f, height = 24f)) { Fill("badge") }
+        Cell(source = SlintRectangle(width = 60f, height = 24f)) { FlexFill("badge") }
     }
 }
 
@@ -809,9 +809,9 @@ private fun DrawText200(metrics: SlintTextMetrics) {
         crossAxisAlignment = CrossAxisAlignment.Center,
     ) {
         Cell(source = SlintText(metrics, labelText, 20f, wrap = true), maxWidth = 120f) {
-            TextFill("label", labelText, 20f, wrap = true)
+            FlexTextFill("label", labelText, 20f, wrap = true)
         }
-        Cell(source = SlintRectangle(width = 60f, height = 24f)) { Fill("badge") }
+        Cell(source = SlintRectangle(width = 60f, height = 24f)) { FlexFill("badge") }
     }
 }
 
@@ -839,6 +839,21 @@ private fun DrawInBox(metrics: SlintTextMetrics) {
             )
         },
     )
+    val topFlexBox = SlintFlexbox(
+        direction = FlexDirection.Row,
+        wrap = FlexWrap.Wrap,
+        spacingHorizontal = 6f,
+        spacingVertical = 6f,
+        alignment = BoxAlignment.Start,
+        crossAxisAlignment = CrossAxisAlignment.Start,
+        cells = {
+            listOf(
+                SlintBoxCell(source = SlintRectangle(width = 70f, height = 20f)),
+                SlintBoxCell(source = innerColumnBox, width = 70f),
+                SlintBoxCell(source = SlintRectangle(width = 70f, height = 20f)),
+            )
+        },
+    )
     val innerFlex = SlintFlexbox(
         direction = FlexDirection.Row,
         wrap = FlexWrap.Wrap,
@@ -861,7 +876,7 @@ private fun DrawInBox(metrics: SlintTextMetrics) {
         spacing = 8f,
         alignment = BoxAlignment.Start,
     ) {
-        Cell(source = SlintRectangle(widthPercent = 100f)) {
+        Cell(source = topFlexBox, widthPercent = 100f) {
             SlintFlexboxLayout(
                 direction = FlexDirection.Row,
                 wrap = FlexWrap.Wrap,
@@ -871,7 +886,7 @@ private fun DrawInBox(metrics: SlintTextMetrics) {
                 crossAxisAlignment = CrossAxisAlignment.Start,
                 modifier = Modifier.testTag("topFlex"),
             ) {
-                Cell(source = SlintRectangle(width = 70f, height = 20f)) { Fill("a") }
+                Cell(source = SlintRectangle(width = 70f, height = 20f)) { FlexFill("a") }
                 Cell(source = innerColumnBox, width = 70f) {
                     SlintVerticalLayout(
                         paddingLeft = 4f,
@@ -882,11 +897,11 @@ private fun DrawInBox(metrics: SlintTextMetrics) {
                         alignment = BoxAlignment.Start,
                         modifier = Modifier.testTag("innerColumn"),
                     ) {
-                        Cell(source = SlintRectangle(width = 30f, height = 10f)) { Fill("e", Color.Green) }
-                        Cell(source = SlintRectangle(width = 40f, height = 15f)) { Fill("f", Color.Blue) }
+                        Cell(source = SlintRectangle(width = 30f, height = 10f)) { FlexFill("e", Color.Green) }
+                        Cell(source = SlintRectangle(width = 40f, height = 15f)) { FlexFill("f", Color.Blue) }
                     }
                 }
-                Cell(source = SlintRectangle(width = 70f, height = 20f)) { Fill("c", Color.Cyan) }
+                Cell(source = SlintRectangle(width = 70f, height = 20f)) { FlexFill("c", Color.Cyan) }
             }
         }
         Cell(source = SlintRectangle(widthPercent = 100f, height = 70f)) {
@@ -896,7 +911,7 @@ private fun DrawInBox(metrics: SlintTextMetrics) {
                 crossAxisAlignment = CrossAxisAlignment.Start,
                 modifier = Modifier.testTag("bottomRow"),
             ) {
-                Cell(source = SlintRectangle(width = 40f, height = 20f)) { Fill("d") }
+                Cell(source = SlintRectangle(width = 40f, height = 20f)) { FlexFill("d") }
                 Cell(source = innerFlex, horizontalStretch = 1f) {
                     SlintFlexboxLayout(
                         direction = FlexDirection.Row,
@@ -906,9 +921,9 @@ private fun DrawInBox(metrics: SlintTextMetrics) {
                         crossAxisAlignment = CrossAxisAlignment.Start,
                         modifier = Modifier.testTag("innerFlex"),
                     ) {
-                        Cell(source = SlintRectangle(width = 50f, height = 20f)) { Fill("x", Color.Green) }
-                        Cell(source = SlintRectangle(width = 50f, height = 20f)) { Fill("y", Color.Blue) }
-                        Cell(source = SlintRectangle(width = 50f, height = 20f)) { Fill("z", Color.Cyan) }
+                        Cell(source = SlintRectangle(width = 50f, height = 20f)) { FlexFill("x", Color.Green) }
+                        Cell(source = SlintRectangle(width = 50f, height = 20f)) { FlexFill("y", Color.Blue) }
+                        Cell(source = SlintRectangle(width = 50f, height = 20f)) { FlexFill("z", Color.Cyan) }
                     }
                 }
             }
@@ -941,7 +956,7 @@ private fun DrawChips() {
     ) {
         for (index in 0 until 100) {
             Cell(source = SlintRectangle(width = widths[index % widths.size], height = 24f)) {
-                Fill("chip$index", Color(0xFF336699))
+                FlexFill("chip$index", Color(0xFF336699))
             }
         }
     }

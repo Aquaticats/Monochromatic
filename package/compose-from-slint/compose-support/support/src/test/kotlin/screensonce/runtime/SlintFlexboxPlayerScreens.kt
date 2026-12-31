@@ -57,8 +57,8 @@ internal fun DrawFlexRtlRow(rightToLeft: Boolean) {
         crossAxisAlignment = CrossAxisAlignment.Start,
         rightToLeft = rightToLeft,
     ) {
-        Cell(source = SlintRectangle(width = 30f, height = 20f)) { Fill("first") }
-        Cell(source = SlintRectangle(width = 50f, height = 20f)) { Fill("second", Color.Green) }
+        Cell(source = SlintRectangle(width = 30f, height = 20f)) { FlexFill("first") }
+        Cell(source = SlintRectangle(width = 50f, height = 20f)) { FlexFill("second", Color.Green) }
     }
 }
 
@@ -83,8 +83,8 @@ internal fun DrawFlexRtlRowReverse(rightToLeft: Boolean) {
         crossAxisAlignment = CrossAxisAlignment.Start,
         rightToLeft = rightToLeft,
     ) {
-        Cell(source = SlintRectangle(width = 30f, height = 20f)) { Fill("first") }
-        Cell(source = SlintRectangle(width = 50f, height = 20f)) { Fill("second", Color.Green) }
+        Cell(source = SlintRectangle(width = 30f, height = 20f)) { FlexFill("first") }
+        Cell(source = SlintRectangle(width = 50f, height = 20f)) { FlexFill("second", Color.Green) }
     }
 }
 
@@ -113,9 +113,9 @@ internal fun DrawFlexRtlColumn(
         rightToLeft = rightToLeft,
     ) {
         Cell(source = SlintText(metrics, "Left", 16f, wrap = false)) {
-            TextFill("label", "Left", 16f, wrap = false)
+            FlexTextFill("label", "Left", 16f, wrap = false)
         }
-        Cell(source = SlintRectangle(width = 30f, height = 20f)) { Fill("swatch", Color.Blue) }
+        Cell(source = SlintRectangle(width = 30f, height = 20f)) { FlexFill("swatch", Color.Blue) }
     }
 }
 
@@ -141,8 +141,8 @@ internal fun DrawFlexRtlWrapReverse(rightToLeft: Boolean) {
         crossAxisLineAlignment = FlexLineAlignment.Start,
         rightToLeft = rightToLeft,
     ) {
-        Cell(source = SlintRectangle(width = 120f, height = 20f)) { Fill("a") }
-        Cell(source = SlintRectangle(width = 120f, height = 30f)) { Fill("b", Color.Green) }
+        Cell(source = SlintRectangle(width = 120f, height = 20f)) { FlexFill("a") }
+        Cell(source = SlintRectangle(width = 120f, height = 30f)) { FlexFill("b", Color.Green) }
     }
 }
 
@@ -190,11 +190,11 @@ internal fun DrawPlayerMemoryRow(metrics: SlintTextMetrics) {
                 modifier = Modifier.testTag("labelColumn"),
             ) {
                 Cell(source = SlintText(metrics, labelText, 16f, wrap = true), minHeight = 24f) {
-                    TextFill("labelLine", labelText, 16f, wrap = true)
+                    FlexTextFill("labelLine", labelText, 16f, wrap = true)
                 }
             }
         }
-        Cell(source = SlintRectangle(width = 180f, height = 48f)) { Fill("controls", Color(0xFF447799)) }
+        Cell(source = SlintRectangle(width = 180f, height = 48f)) { FlexFill("controls", Color(0xFF447799)) }
     }
 }
 
@@ -242,11 +242,11 @@ internal fun DrawPlayerTextSizeRow(metrics: SlintTextMetrics) {
                 modifier = Modifier.testTag("labelColumn"),
             ) {
                 Cell(source = SlintText(metrics, labelText, 16f, wrap = true), minHeight = 24f) {
-                    TextFill("labelLine", labelText, 16f, wrap = true)
+                    FlexTextFill("labelLine", labelText, 16f, wrap = true)
                 }
             }
         }
-        Cell(source = SlintRectangle(width = 150f, height = 48f)) { Fill("controls", Color(0xFF447799)) }
+        Cell(source = SlintRectangle(width = 150f, height = 48f)) { FlexFill("controls", Color(0xFF447799)) }
     }
 }
 
@@ -298,10 +298,10 @@ private fun SlintBoxScope.PlayerTitleCell(metrics: SlintTextMetrics) {
             modifier = Modifier.testTag("titleColumn"),
         ) {
             Cell(source = SlintText(metrics, title, 16f, wrap = true)) {
-                TextFill("switchTitle", title, 16f, wrap = true)
+                FlexTextFill("switchTitle", title, 16f, wrap = true)
             }
             Cell(source = SlintText(metrics, line, 14f, wrap = true)) {
-                TextFill("switchLine", line, 14f, wrap = true)
+                FlexTextFill("switchLine", line, 14f, wrap = true)
             }
         }
     }
@@ -312,11 +312,11 @@ private fun SlintBoxScope.PlayerTitleCell(metrics: SlintTextMetrics) {
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// @Composable fun SlintBoxScope.PlayerSwitchBox() { Cell(Rectangle 52x32) { Fill("switchBox") } }
+// @Composable fun SlintBoxScope.PlayerSwitchBox() { Cell(Rectangle 52x32) { FlexFill("switchBox") } }
 // ```
 @Composable
 private fun SlintBoxScope.PlayerSwitchBox() {
-    Cell(source = SlintRectangle(width = 52f, height = 32f)) { Fill("switchBox", Color(0xFF447799)) }
+    Cell(source = SlintRectangle(width = 52f, height = 32f)) { FlexFill("switchBox", Color(0xFF447799)) }
 }
 
 // What: `DrawPlayerSettingsSwitchContent` draws the Settings switch row's outer no-wrap flexbox and inner wrap.
@@ -343,6 +343,11 @@ internal fun DrawPlayerSettingsSwitchContent(metrics: SlintTextMetrics) {
             )
         },
     )
+    val iconBox = SlintBox(
+        horizontal = false,
+        alignment = BoxAlignment.Center,
+        cells = { listOf(SlintBoxCell(source = SlintRectangle(width = 40f, height = 40f))) },
+    )
     SlintFlexboxLayout(
         direction = FlexDirection.Row,
         wrap = FlexWrap.NoWrap,
@@ -355,13 +360,13 @@ internal fun DrawPlayerSettingsSwitchContent(metrics: SlintTextMetrics) {
         crossAxisAlignment = CrossAxisAlignment.Stretch,
         modifier = Modifier.testTag("switchContent"),
     ) {
-        Cell(source = SlintRectangle(width = 40f, height = 40f)) {
+        Cell(source = iconBox) {
             SlintVerticalLayout(
                 alignment = BoxAlignment.Center,
                 modifier = Modifier.testTag("iconColumn"),
             ) {
                 Cell(source = SlintRectangle(width = 40f, height = 40f)) {
-                    Fill("iconCircle", Color(0xFF447799))
+                    FlexFill("iconCircle", Color(0xFF447799))
                 }
             }
         }

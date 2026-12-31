@@ -109,7 +109,6 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 // ```ts
 // import { onNodeWithTag } from '@compose/ui-test';
 // ```
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.onNodeWithTag
 // What: `androidx.compose.ui.text.TextStyle` gives the test text its shared font and line settings.
 // Why: Compose text uses the same font metrics as Slint's fixture.
@@ -145,15 +144,15 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-// What: `RtlCase` names one right-to-left flexbox drawing: its fixture, device answer, Compose direction
+// What: `FlexRtlCase` names one right-to-left flexbox drawing: its fixture, device answer, Compose direction
 // and comparison kind.
 // Why: the RTL test draws the same flexboxes under several direction combinations.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// type RtlCase = { fixture: string; rightToLeft: boolean; direction: LayoutDirection; kind: string };
+// type FlexRtlCase = { fixture: string; rightToLeft: boolean; direction: LayoutDirection; kind: string };
 // ```
-private data class RtlCase(
+private data class FlexRtlCase(
     val fixture: String,
     val rightToLeft: Boolean,
     val direction: LayoutDirection,
@@ -285,12 +284,12 @@ class SlintFlexboxLayoutNumericTest {
     fun rightToLeftDeviceMirrorsFlexboxesFromTheDeviceAnswer() {
         // The cases of the RTL test.
         val cases = listOf(
-            RtlCase("flex_rtl_row", true, LayoutDirection.Rtl, "mirrored-row"),
-            RtlCase("flex_rtl_row", true, LayoutDirection.Ltr, "mirrored-row"),
-            RtlCase("flex_rtl_row", false, LayoutDirection.Rtl, "ltr-row"),
-            RtlCase("flex_rtl_row_reverse", true, LayoutDirection.Rtl, "ltr-row"),
-            RtlCase("flex_rtl_wrap_reverse", true, LayoutDirection.Rtl, "mirrored-row"),
-            RtlCase("flex_rtl_column", true, LayoutDirection.Rtl, "mirrored-column"),
+            FlexRtlCase("flex_rtl_row", true, LayoutDirection.Rtl, "mirrored-row"),
+            FlexRtlCase("flex_rtl_row", true, LayoutDirection.Ltr, "mirrored-row"),
+            FlexRtlCase("flex_rtl_row", false, LayoutDirection.Rtl, "ltr-row"),
+            FlexRtlCase("flex_rtl_row_reverse", true, LayoutDirection.Rtl, "ltr-row"),
+            FlexRtlCase("flex_rtl_wrap_reverse", true, LayoutDirection.Rtl, "mirrored-row"),
+            FlexRtlCase("flex_rtl_column", true, LayoutDirection.Rtl, "mirrored-column"),
         )
         // All Slint flexbox measurements.
         val fixtures = loadFlexboxFixtures()

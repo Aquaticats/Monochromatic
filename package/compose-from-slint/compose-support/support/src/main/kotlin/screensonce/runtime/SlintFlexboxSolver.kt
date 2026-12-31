@@ -40,6 +40,7 @@ private fun resolveFlexLineSizes(
     grows: FloatArray,
     containerMain: Float,
     mainGap: Float,
+    allowShrink: Boolean = true,
 ): FloatArray {
     val count = bases.size
     val sizes = bases.copyOf()
@@ -87,6 +88,7 @@ private fun resolveFlexLineSizes(
         }
         return sizes
     }
+    if (!allowShrink) return sizes
     // What: `open` and `weights` are reused per round of the shrink loop.
     // Why: CSS flex-shrink scales each cell's weight by its basis, so larger cells give up more room.
     //
@@ -547,7 +549,32 @@ internal fun solveFlexbox(
         rawStretch[index] = info.stretch
     }
     val grows = growWeightsFor(rawStretch, alignment)
-    val lines = buildFlexLines(bases, visual, innerHeight, mainGap, wrap)
+    var effectiveWrap = wrap
+    var allowColumnShrink = true
+    if (wrap == FlexWrap.Wrap && innerWidth.isFinite()) {
+        val wrappedLines = buildFlexLines(bases, visual, innerHeight, mainGap, wrap)
+        if (wrappedLines.size > 1) {
+            var columnsWidth = 0f
+            for (wrappedLine in wrappedLines) {
+                var columnWidth = 0f
+                for (position in wrappedLine.start until wrappedLine.end) {
+                    columnWidth = maxOf(columnWidth, crossPrefs[visual[position]])
+                }
+                columnsWidth += columnWidth
+            }
+            columnsWidth += crossGap * (wrappedLines.size - 1)
+            if (columnsWidth > innerWidth + FLEX_EPSILON) {
+                effectiveWrap = FlexWrap.NoWrap
+                var unwrappedMain = 0f
+                for (base in bases) unwrappedMain += base
+                unwrappedMain += mainGap * (count - 1)
+                if (count >= 2 && unwrappedMain > innerHeight + FLEX_EPSILON) {
+                    allowColumnShrink = false
+                }
+            }
+        }
+    }
+    val lines = buildFlexLines(bases, visual, innerHeight, mainGap, effectiveWrap)
     val sizes = FloatArray(count)
     for (line in lines) {
         val lineCount = line.end - line.start
@@ -562,7 +589,15 @@ internal fun solveFlexbox(
             lineMaxs[position] = maxs[index]
             lineGrows[position] = grows[index]
         }
-        val solved = resolveFlexLineSizes(lineBases, lineMins, lineMaxs, lineGrows, innerHeight, mainGap)
+        val solved = resolveFlexLineSizes(
+            lineBases,
+            lineMins,
+            lineMaxs,
+            lineGrows,
+            innerHeight,
+            mainGap,
+            allowShrink = allowColumnShrink,
+        )
         for (position in 0 until lineCount) {
             sizes[visual[line.start + position]] = solved[position]
         }
@@ -577,8 +612,8 @@ internal fun solveFlexbox(
         }
         lineBases[lineIndex] = lineCross
     }
-    val linePlacement = placeFlexLinesCross(lineBases, innerWidth, crossGap, wrap, crossAxisLineAlignment)
-    val mirrorLines = (wrap == FlexWrap.WrapReverse) != rightToLeft
+    val linePlacement = placeFlexLinesCross(lineBases, innerWidth, crossGap, effectiveWrap, crossAxisLineAlignment)
+    val mirrorLines = (effectiveWrap == FlexWrap.WrapReverse) != rightToLeft
     val physicalLineStarts = FloatArray(lines.size)
     for (lineIndex in lines.indices) {
         val flow = linePlacement.offsets[lineIndex]

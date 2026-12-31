@@ -277,32 +277,32 @@ internal fun flexboxSharedFontFamily(): FontFamily = FontFamily(
     ),
 )
 
-// What: `Fill(tag, color)` draws a filled box that fills the cell it is measured in and carries a test tag.
+// What: `FlexFill(tag, color)` draws a filled box that fills the cell it is measured in and carries a test tag.
 // Why: the semantics bounds of that box are the child's measured place and size.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// @Composable function Fill(tag: string, color: Color) { Box(Modifier.fillMaxSize().background(color).testTag(tag)) }
+// @Composable function FlexFill(tag: string, color: Color) { Box(Modifier.fillMaxSize().background(color).testTag(tag)) }
 // ```
 @Composable
-internal fun Fill(
+internal fun FlexFill(
     tag: String,
     color: Color = Color.Red,
 ) {
     Box(Modifier.fillMaxSize().background(color).testTag(tag))
 }
 
-// What: `TextFill` draws a text inside a cell with its cell size and physical left alignment.
+// What: `FlexTextFill` draws a text inside a cell with its cell size and physical left alignment.
 // Why: the text's bounds and line count are what Slint measured for the same characters and width.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// @Composable function TextFill(tag, text, fontSize, wrap) {
+// @Composable function FlexTextFill(tag, text, fontSize, wrap) {
 //   Text(text, Modifier.fillMaxSize().testTag(tag), fontSize = fontSize.sp, softWrap = wrap, ...)
 // }
 // ```
 @Composable
-internal fun TextFill(
+internal fun FlexTextFill(
     tag: String,
     text: String,
     fontSize: Float,
