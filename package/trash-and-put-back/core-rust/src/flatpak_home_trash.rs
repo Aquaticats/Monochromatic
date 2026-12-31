@@ -115,6 +115,59 @@ use crate::flatpak_put_back;
 /// ```
 pub(crate) const HOST_PATH_ATTRIBUTE: &std::ffi::CStr = c"user.document-portal.host-path";
 
+/// Whether `path` lies below the folder where the document portal lends a folder chosen in the desktop's dialog.
+/// What:
+///     The portal shows the folder at `/run/flatpak/doc` inside a Flatpak,
+///     and at `$XDG_RUNTIME_DIR/doc` when the runtime folder is the path's parent.
+/// Why:
+///     Only a file of such a folder can be missing the host path note the second way needs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const liesBelowDocumentPortal = (path: string, runtimeDir?: string): boolean => {
+///   const flatpakDoc = '/run/flatpak/doc';
+///   if (path.startsWith(flatpakDoc + '/')) return true;
+///   if (runtimeDir === undefined) return false;
+///   const doc = join(runtimeDir, 'doc');
+///   return path.startsWith(doc + '/');
+/// };
+/// ```
+pub(crate) fn lies_below_document_portal(path: &Path) -> bool {
+    // What:     `/run/flatpak/doc` is the document portal's mount inside a Flatpak.
+    // Why:      A chosen folder's songs appear there, below the portal's own folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const inFlatpak = path.startsWith('/run/flatpak/doc/');
+    // ```
+    let in_flatpak: bool =
+        path.starts_with("/run/flatpak/doc") && path != Path::new("/run/flatpak/doc");
+    if in_flatpak {
+        return true;
+    }
+    // What:     `var_os` reads one variable; `let Some(..) = .. else` leaves when it is absent.
+    // Why:      The runtime folder names the other place a document portal mount can be.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const runtimeDir = process.env.XDG_RUNTIME_DIR;
+    // if (runtimeDir === undefined) return false;
+    // ```
+    let Some(runtime) = std::env::var_os("XDG_RUNTIME_DIR") else {
+        return false;
+    };
+    // What:     `join` appends `doc` as one path part; `starts_with` compares whole parts.
+    // Why:      `documents` and `doc-other` are different folders, and `doc` itself is not below it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const doc = join(runtimeDir, 'doc');
+    // return path.startsWith(doc + '/');
+    // ```
+    let doc: PathBuf = PathBuf::from(runtime).join("doc");
+    return path.starts_with(&doc) && path != doc;
+}
+
 /// Where the file at `path` really is,
 /// when it lies below the document portal;
 /// none elsewhere.

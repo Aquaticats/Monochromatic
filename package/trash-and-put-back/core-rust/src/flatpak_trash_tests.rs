@@ -470,6 +470,56 @@ fn a_file_below_run_without_a_host_path_is_not_taken_from_here() {
     assert!(stays && stage.in_trash("info").is_empty());
 }
 
+/// A folder chosen in the desktop's dialog lies below the document portal,
+/// and a portal that writes no host path cannot trash it either way.
+#[test]
+fn a_file_of_a_chosen_folder_without_a_host_path_is_told_before_the_portal_is_asked() {
+    let stage = Stage::new("unused.flac");
+    let _portal = stage.portal(Portal::Refuses);
+    let base = std::env::var_os("XDG_RUNTIME_DIR").expect("XDG_RUNTIME_DIR is set");
+    let served = Path::new(&base)
+        .join("doc")
+        .join(format!("chosen-folder-{}", std::process::id()));
+    let folder = served.join("Chosen folder");
+    std::fs::create_dir_all(&folder).expect("a folder of the document portal");
+    let track = folder.join("a.flac");
+    std::fs::write(&track, b"the sound").expect("track");
+    let told = move_to_trash(&track, &stage.surroundings());
+    let stays = track.exists();
+    std::fs::remove_dir_all(&served).expect("removed");
+    assert_eq!(
+        told.err(),
+        Some(MoveFailure::ChosenFolder),
+        "the file must not be asked of the trash portal first"
+    );
+    assert!(stays && stage.in_trash("info").is_empty());
+}
+
+#[test]
+fn only_a_path_below_the_document_portal_is_a_chosen_folders_song() {
+    assert!(flatpak_home_trash::lies_below_document_portal(Path::new(
+        "/run/flatpak/doc/abc123/Tunes/a.flac"
+    )));
+    assert!(!flatpak_home_trash::lies_below_document_portal(Path::new(
+        "/run/flatpak/doc"
+    )));
+    assert!(!flatpak_home_trash::lies_below_document_portal(Path::new(
+        "/run/flatpak/documents/abc123/a.flac"
+    )));
+    let runtime = std::env::var_os("XDG_RUNTIME_DIR").expect("XDG_RUNTIME_DIR is set");
+    let doc = Path::new(&runtime).join("doc");
+    assert!(flatpak_home_trash::lies_below_document_portal(
+        &doc.join("abc123/Tunes/a.flac")
+    ));
+    assert!(!flatpak_home_trash::lies_below_document_portal(&doc));
+    assert!(!flatpak_home_trash::lies_below_document_portal(
+        &doc.with_file_name("documents").join("abc123/a.flac")
+    ));
+    assert!(!flatpak_home_trash::lies_below_document_portal(Path::new(
+        "/home/someone/Music/a.flac"
+    )));
+}
+
 /// The person's trash is given,
 /// and the file is in no folder of theirs.
 #[test]

@@ -21,6 +21,7 @@ use std::time::{
 };
 
 use i_slint_backend_testing::{
+    AccessibleLiveness,
     AccessibleRole,
     ElementHandle,
 };
@@ -120,6 +121,40 @@ impl FolderTrash {
     ) -> PathBuf {
         let name = path.file_name().expect("a song has a file name");
         return self.folder.join(name);
+    }
+}
+
+/// A trash that answers with the failure of a song in a folder chosen in the system dialog.
+struct ChosenFolderTrash;
+
+impl Trash for ChosenFolderTrash {
+    /// Refuses the move with the sentence the player words for that failure.
+    fn move_to_trash(
+        &self,
+        path: &Path,
+    ) -> Result<bool, crate::ui_files::FileActionError> {
+        let name = path
+            .file_name()
+            .expect("a song has a file name")
+            .to_string_lossy()
+            .into_owned();
+        let failure = monochromatic_trash_and_put_back::MoveFailure::ChosenFolder;
+        return Err(crate::ui_files::FileActionError::Trash(
+            crate::ui_files::move_sentence(
+                music_player::system_trash_name::THIS_SYSTEM,
+                &name,
+                &failure,
+            ),
+        ));
+    }
+
+    /// Nothing was moved,
+    /// so there is nothing to put back.
+    fn put_back(
+        &self,
+        path: &Path,
+    ) -> Result<PathBuf, crate::ui_files::FileActionError> {
+        return Ok(path.to_path_buf());
     }
 }
 
@@ -330,6 +365,55 @@ fn undo_message_shown(app: &AppWindow) -> bool {
         return item.action_label.as_str() == "Undo"
             && item.text.to_string().contains("02 Harbor.wav");
     });
+}
+
+/// What a listener meets when Delete asks to trash a song of a folder chosen in the system dialog.
+#[test]
+fn deleting_a_song_of_a_chosen_folder_says_to_choose_music_or_put_it_there() {
+    let mut player = Player::new("chosen-folder");
+    let second = player.root.join(SECOND);
+    player.send(Command::OpenRoot {
+        root: player.root.clone(),
+        select: Some(second.clone()),
+        play: false,
+    });
+    player.wait_until("the chosen song to show in the window", |seen| {
+        return seen.app.get_current_index() == 1
+            && seen.app.get_deck_title().as_str() == "02 Harbor"
+            && !seen.app.get_playing();
+    });
+    replace_trash(Arc::new(ChosenFolderTrash) as Arc<dyn Trash>);
+    press(&player.app, ShortcutAction::FocusTracks);
+    settle();
+    press(&player.app, ShortcutAction::RowTrash);
+    let failure = monochromatic_trash_and_put_back::MoveFailure::ChosenFolder;
+    let expected = crate::ui_files::move_sentence(
+        music_player::system_trash_name::THIS_SYSTEM,
+        "02 Harbor.wav",
+        &failure,
+    );
+    player.wait_until("the sentence about the chosen folder", |seen| {
+        return seen
+            .app
+            .get_feedback_items()
+            .iter()
+            .any(|item| return item.text.as_str() == expected);
+    });
+    assert!(second.exists(), "the song stays where it is");
+    let spoken = player.visible_label(&expected);
+    assert_eq!(
+        spoken.accessible_live_region(),
+        Some(AccessibleLiveness::Polite),
+        "a screen reader hears the sentence when it appears"
+    );
+    assert!(
+        player
+            .app
+            .get_feedback_items()
+            .iter()
+            .all(|item| return item.action_label.is_empty()),
+        "nothing offers Undo, because nothing was moved"
+    );
 }
 
 /// What a listener meets after the playing song is moved to the trash and Undo is pressed.

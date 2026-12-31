@@ -524,8 +524,8 @@ and `music-player` takes any number of songs and folders there.
   The list keeps no walk,
   watcher,
   library file or place in the songs' folders.
-- A path below `$XDG_RUNTIME_DIR/doc/`,
-  which a Flatpak's document portal lends,
+- A song the document portal lent,
+  one directly below its own document's folder under `$XDG_RUNTIME_DIR/doc/`,
   makes the whole opening that same list named "Opened songs",
   even beside a folder or a song below `~/Music`,
   because the portal's own mount is not a folder anyone chose (Written by Claude).
@@ -534,6 +534,10 @@ and `music-player` takes any number of songs and folders there.
   File details and Copy filename only:
   no trash and no "Show in file manager",
   because nothing may be written beside it and its folder cannot be shown.
+  A folder chosen in the file dialog is a document directory,
+  not a lent song:
+  its own name and its songs lie deeper in the mount,
+  and they stay an ordinary folder with its own menu.
 - The header,
   the deck's folder line and the system media controls name the list "Opened songs".
 - A rescan and a change told by the drive ask each remembered song once whether it is there,
@@ -774,6 +778,13 @@ the player copies into that same trash itself
 ([why](../../../doc/troubleshooting/xdg-desktop-portal-trash-refuses-files-of-document-portal-folders.md)),
 also from another drive:
 such a track takes room on the home drive until the trash is emptied.
+On a system whose document portal does not tell a sandbox where a chosen folder lies
+(xdg-desktop-portal 1.18.4 of Ubuntu 24.04),
+neither way can move such a track to the trash:
+the player says so before it asks the trash portal,
+and tells the person to move the song in the file manager,
+or to put it in `~/Music` and open that folder in the player
+([why](../../../doc/troubleshooting/xdg-desktop-portal-trash-refuses-files-of-document-portal-folders.md)).
 
 A second start inside the Flatpak was tried on a rented Ubuntu 24.04 machine with `Xvfb` and `SLINT_BACKEND=software`
 ([the record](../../../doc/audit/music-player-desktop-second-start-inside-the-flatpak-2026-12-26.md)).
