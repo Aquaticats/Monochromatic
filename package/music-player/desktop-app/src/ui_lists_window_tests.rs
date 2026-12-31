@@ -944,6 +944,14 @@ fn clicking_a_folder_name_after_scrolling_the_picker_keeps_it_in_place() {
         before < -200.0,
         "the folder list scrolled away from the current folder, to {before}"
     );
+    let pane = elements(&app, "FolderPickerPane::names-flick")
+        .into_iter()
+        .find(|pane| {
+            let (left, top, width, height) = box_of(pane);
+            return left >= 47.0 && left < 49.0 && top >= 55.0 && width > 0.0 && height > 0.0;
+        })
+        .expect("the names pane on screen");
+    let (pane_left, pane_top, pane_width, pane_height) = box_of(&pane);
     let target = elements(&app, "FolderPickerPane::name-touch")
         .into_iter()
         .find(|name| {
@@ -951,14 +959,14 @@ fn clicking_a_folder_name_after_scrolling_the_picker_keeps_it_in_place() {
             let label = name.accessible_label().unwrap_or_default();
             return width > 0.0
                 && height > 0.0
-                && left >= 48.0
-                && left < 600.0
-                && top >= 56.0
-                && top + height <= 800.0
+                && left >= pane_left
+                && left + width <= pane_left + pane_width
+                && top >= pane_top + 8.0
+                && top + 56.0 <= pane_top + pane_height
                 && !label.is_empty()
                 && label.as_str() != app.get_current_folder().as_str();
         })
-        .expect("a folder name in view");
+        .expect("a folder name comfortably in view");
     let label = target
         .accessible_label()
         .expect("the name carries its folder")
