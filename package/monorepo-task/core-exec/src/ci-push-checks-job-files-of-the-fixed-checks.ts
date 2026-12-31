@@ -21,6 +21,7 @@ import {
   type BuildTarget,
 } from './ci-push-checks-build-targets.ts';
 import { MONOREPO_TASK_FOLDER, } from './ci-push-checks-catalogue.data.ts';
+import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
 import type { JobFilesReader, } from './ci-push-checks-job-files-as-shared-inputs.ts';
 import {
   actionFilesUsedBy,
@@ -183,14 +184,16 @@ async function everythingLoadedFrom({
   /**
    The files whose texts are still to be followed.
    */
-  let pending: readonly string[] = [...new Set(entries,),];
+  const wave: { paths: readonly string[]; } = { paths: [...new Set(entries,),], };
   /* oxlint-disable eslint/no-await-in-loop -- each round of files is named by the one before it. */
-  while (pending.length > 0) {
+  while (wave.paths
+    .length
+    > 0) {
     /**
      The round's files with what they import.
      */
     const closure = (await importClosureOf({
-      entries: pending,
+      entries: wave.paths,
       textsOf: reading.textsOf,
       folderOfName: reading.folderOfName,
       resolution: reading.resolution,
@@ -204,7 +207,7 @@ async function everythingLoadedFrom({
     const texts = await reading.textsOf(closure.filter(function isFollowed(path: string,): boolean {
       return path.startsWith(MONOREPO_TASK_FOLDER,) || path.startsWith('.github/',);
     },),);
-    pending = [
+    wave.paths = [
       ...new Set([...texts.values(),].flatMap(function namedBy(text: string,): readonly string[] {
         return [
           ...actionFilesUsedBy(text,),
@@ -274,6 +277,9 @@ async function filesOfTask({
         // An input written from the package's own folder, such as `../../monorepo-task/pants-build/src/sandbox-setup.ts`.
         ...target.inputs
           .flatMap(function inputOfTasks(input: string,): readonly string[] {
+            /**
+             What follows the task folder's name, nothing for an input elsewhere.
+             */
             const [, rest,] = input.split('monorepo-task/',);
             return rest === undefined ? [] : [`${MONOREPO_TASK_FOLDER}${rest}`,];
           },),
@@ -292,27 +298,16 @@ async function filesOfTask({
 
  The jobs' files are read once for all checks that share a job, and nothing is read before a range asks.
 
- @param checks - the check catalogue
-
- @param buildTextOf - the text of one folder's `BUILD` file, the root's under the empty folder, empty for none
-
- @param textsOf - reads files of the commit under test, leaving out what it does not hold
-
- @param folderOfName - the folder of each workspace package by name
-
- @param resolution - the tree's paths and workspace packages
+ @param reading - reads the commit under test
 
  @returns each reader; a check that is not read this way has none
 
  @example
  ```ts
- fixedCheckJobFilesReadersOf({ checks: CHECK_CATALOGUE, buildTextOf, textsOf, folderOfName, resolution }).get('logger-fuzz');
+ fixedCheckJobFilesReadersOf({ buildTextOf, textsOf, folderOfName, resolution }).get('logger-fuzz');
  ```
  */
-export function fixedCheckJobFilesReadersOf({
-  checks,
-  ...reading
-}: CommitReading & { readonly checks: readonly PushCheck[]; },): ReadonlyMap<string, JobFilesReader> {
+export function fixedCheckJobFilesReadersOf(reading: CommitReading,): ReadonlyMap<string, JobFilesReader> {
   /**
    The files each job runs, read when a check of it first asks.
    */
@@ -341,7 +336,7 @@ export function fixedCheckJobFilesReadersOf({
       reading,
     },);
   }
-  return new Map(checks.filter(countsOnlyFilesItsJobUses,)
+  return new Map(CHECK_CATALOGUE.filter(countsOnlyFilesItsJobUses,)
     .map(function readerOf(check: PushCheck,): readonly [
       string,
       JobFilesReader,

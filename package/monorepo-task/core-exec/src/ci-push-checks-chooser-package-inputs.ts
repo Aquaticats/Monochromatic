@@ -338,6 +338,15 @@ export async function packageInputsOf({
     manifests,
   },);
   /**
+   What following the programs of a job reads of the commit.
+   */
+  const commitReading = {
+    buildTextOf,
+    textsOf,
+    folderOfName,
+    resolution: jobResolution,
+  };
+  /**
    The tracked files of each package folder.
    */
   const fileCounts = new Map<string, number>();
@@ -359,10 +368,7 @@ export async function packageInputsOf({
     jobFiles: await jobFilesOf({
       job: PACKAGE_TESTS_CHECK_ID,
       testable,
-      buildTextOf,
-      textsOf,
-      folderOfName,
-      resolution: jobResolution,
+      ...commitReading,
     },),
     importGraphAt,
     programStarts: programStartsOf(buildFiles,),
@@ -393,13 +399,7 @@ export async function packageInputsOf({
     textAt,
     textsAt,
     buildTextOf,
-    fixedJobFilesReaders: fixedCheckJobFilesReadersOf({
-      checks: CHECK_CATALOGUE,
-      buildTextOf,
-      textsOf,
-      folderOfName,
-      resolution: jobResolution,
-    },),
+    fixedJobFilesReaders: fixedCheckJobFilesReadersOf(commitReading,),
     jobFilesReaders: jobFilesReadersOf({
       lintedFolders: [...buildFiles.keys(),].filter(function isLinted(folder: string,): boolean {
         return declaresOxlintTask(buildFiles.get(folder,) ?? '',);
@@ -411,10 +411,7 @@ export async function packageInputsOf({
         const folder = folderOfPath(path,);
         return folder.present ? [folder.value,] : [];
       },),
-      buildTextOf,
-      textsOf,
-      folderOfName,
-      resolution: jobResolution,
+      ...commitReading,
     },),
     rootImpactReaders: rootImpactReadersOf({
       testable: testablePackages,
