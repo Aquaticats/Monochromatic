@@ -20,12 +20,13 @@ export const BOX_TOLERANCE_PX = 0.5;
 /**
  Largest difference in logical pixels allowed for a text element's size.
  *
- * Measured on 2026-12-31 on `examples/right/right.slint` and its hand-written Compose screen at 100, 130 and 200
- * percent text: the gap between Slint's shaped text width and Compose's reached 1.66 px at 200 percent for
- * "Hello world" (Roboto Flex 40 px), while the height gap reached 0.00 px. Two engines shape letters differently, so
- * 2 px (a little over the measured gap) is allowed; a box gets no such slack.
+ * Measured on 2026-12-31 on `examples/right/right.slint` and `examples/status/status.slint` with their hand-written
+ * Compose screens at 100, 130 and 200 percent text, in Roboto Flex: the shaped width gap reached 3 px for
+ * "Hello world" at 130 percent and 5 px for "42% done" at 130 percent, while the height gap reached 1 px. Two text
+ * engines shape letters differently, so 6 px (a little over the measured largest gap) is allowed; a box gets no such
+ * slack.
  */
-export const TEXT_SIZE_TOLERANCE_PX = 2;
+export const TEXT_SIZE_TOLERANCE_PX = 6;
 
 /**
  Largest difference in logical pixels allowed for any element's left or top edge.
