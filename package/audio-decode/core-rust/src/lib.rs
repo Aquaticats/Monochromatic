@@ -62,3 +62,18 @@ pub mod mp4;
 // Why: The decoder backend must never apply the stream's edit a second time.
 // In TypeScript, `export * as mp4Playback from "./mp4_playback"`.
 pub mod mp4_playback;
+
+// What: Share the synthesis history of each Vorbis stream across containers.
+// Why: Ogg and Matroska both deliver compressed Vorbis packets.
+// In TypeScript, `export * as vorbis from "./vorbis"`.
+pub mod vorbis;
+
+// What: Read Layer III audio from an existing seekable handle.
+// Why: Leading tags should not require a filename hint or a second open.
+// In TypeScript, `export * as mp3 from "./mp3"`.
+pub mod mp3;
+
+// What: Route both Ogg codecs from the first verified page.
+// Why: Re-reading it could stall a remote file and repeat the checksum.
+// In TypeScript, `export * as oggVorbis from "./ogg_vorbis"`.
+pub mod ogg_vorbis;

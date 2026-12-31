@@ -80,6 +80,8 @@ dependencies = [
  "aac-decoder 0.0.3",
  "opus1",
  "oxideav-opus",
+ "rusty_mp3",
+ "rusty_vorbis",
 ]
 
 [[package]]
@@ -221,6 +223,18 @@ dependencies = [
  "strength_reduce",
  "transpose",
 ]
+
+[[package]]
+name = "rusty_mp3"
+version = "1.9.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "83cddec05cf96f4aa82045db7912f94714f5253b2a0267096d7f6755b25a36fc"
+
+[[package]]
+name = "rusty_vorbis"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "af3ee5c30215b1927391f20706fa0840de3e04985cb47672e6b543794d963e95"
 
 [[package]]
 name = "shlex"

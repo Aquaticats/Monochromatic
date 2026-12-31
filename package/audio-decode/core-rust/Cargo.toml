@@ -19,6 +19,9 @@ aac-decoder = { path = "src/vendor/aac-decoder", version = "=0.0.3" }
 opus1 = { workspace = true, default-features = false, features = ["std", "heap"] }
 # Standalone OpusHead and framing validation without the format registry.
 oxideav-opus = { workspace = true, default-features = false }
+# Frame decoders only. The shared library owns the container clocks, seeking and trim policy.
+rusty_mp3 = { workspace = true }
+rusty_vorbis = { workspace = true }
 
 [dev-dependencies]
 # Generate synthetic input and compare decoded PCM with the previous player decoder.
@@ -45,3 +48,5 @@ exclude = ["src/vendor/aac-decoder"]
 opus = ">=0.4"
 opus1 = { version = ">=0.3.0", default-features = false }
 oxideav-opus = { version = ">=0.1.4", default-features = false }
+rusty_mp3 = ">=1.9.0"
+rusty_vorbis = ">=0.6.0"
