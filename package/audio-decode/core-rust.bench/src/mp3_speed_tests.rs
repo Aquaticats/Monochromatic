@@ -104,6 +104,8 @@ fn open(bytes: &[u8]) -> Box<Track<Cursor<&[u8]>>> {
         assert!(matches!(*track, Track::Aiff(_)));
     } else if bytes.starts_with(b"OggS") {
         assert!(matches!(*track, Track::OggFlac(_)));
+    } else if bytes.starts_with(b"caff") {
+        assert!(matches!(*track, Track::Caf(_)));
     } else if bytes.starts_with(b"ID3") {
         // Tagged MP3 and FLAC are distinguished by the fixture name in check.
         assert!(matches!(*track, Track::Flac(_) | Track::Mp3(_)));
@@ -215,6 +217,7 @@ fn samples_match(
         || name.ends_with(".aifc")
         || name.ends_with(".oga")
         || name.ends_with(".flac")
+        || (name.ends_with(".caf") && name != "tone-aac.caf")
     {
         0.0
     } else {
@@ -311,7 +314,7 @@ pub(super) fn check(
     // An implementation that returned identical but misplaced packets would fail this check.
     let from = midpoint * channels;
     let at_position = &current[from..from + new.len()];
-    if name.ends_with(".aac") {
+    if name.ends_with(".aac") || name == "tone-aac.caf" {
         // AAC perceptual noise substitution restarts its generator after a seek.
         // Check every output sample against continuous playback at the target.
         samples_match(name, at_position, &new);
