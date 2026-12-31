@@ -97,6 +97,12 @@ pub(super) fn decode(
 ) -> io::Result<Vec<f32>> {
     let mask = format.mask;
     let decoded = match format.encoding {
+        Encoding::Adpcm(_) => {
+            return Err(Error::new(
+                ErrorKind::InvalidData,
+                "ADPCM needs block decoding",
+            ));
+        }
         Encoding::Unsigned8 => integers(bytes, mask, |[sample]| {
             // The midpoint is silence, so move it to zero before normalization.
             return i64::from(sample) + i64::from(i8::MIN);
