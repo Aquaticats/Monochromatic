@@ -27,7 +27,7 @@
 /// ```ts
 /// import { trimJavascriptWhitespace } from './seeded-random-number-text.ts';
 /// ```
-use crate::seeded_random_number_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// What:
 ///  `Serialize` is the `serde` trait through which a type describes itself as JSON.
 ///  Its sibling `Deserialize` rebuilds a value from JSON text.

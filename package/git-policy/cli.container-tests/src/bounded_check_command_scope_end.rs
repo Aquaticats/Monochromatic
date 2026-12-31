@@ -47,18 +47,6 @@ use crate::check_results_commit_line::run_commit_command;
 /// process.env
 /// ```
 use crate::gate_scope_paths::process_environment;
-/// Import ECMAScript trimming for the manager's printed answer.
-///
-/// What:
-///     `trim_javascript_whitespace` trims with the same whitespace set as JavaScript.
-/// Why:
-///     the TypeScript builds `detail` with `.trim()`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// `${outcome.stderr}\n${outcome.stdout}`.trim()
-/// ```
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
 /// Import the command outcome record.
 ///
 /// What:
@@ -73,6 +61,18 @@ use crate::rented_options_javascript_text::trim_javascript_whitespace;
 /// type GateCommandOutcome = { status: number; stdout: string; stderr: string; timedOut: boolean; problem?: string };
 /// ```
 use crate::scope_accounting_command_outcome::ScopeCommandOutcome;
+/// Import ECMAScript trimming for the manager's printed answer.
+///
+/// What:
+///     `trim_javascript_whitespace` trims with the same whitespace set as JavaScript.
+/// Why:
+///     the TypeScript builds `detail` with `.trim()`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `${outcome.stderr}\n${outcome.stdout}`.trim()
+/// ```
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import the ordered environment map.
 ///
 /// What:

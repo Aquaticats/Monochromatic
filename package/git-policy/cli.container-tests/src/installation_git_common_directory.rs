@@ -38,7 +38,7 @@ use crate::installation_gate_error::InstallationGateError;
 /// ```ts
 /// // .trim()
 /// ```
-use crate::installation_javascript_text::javascript_trimmed;
+use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 /// Import the watch library's bounded captured child run.
 ///
 /// In TS you'd write (pseudocode):

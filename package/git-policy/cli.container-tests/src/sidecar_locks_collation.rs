@@ -13,6 +13,9 @@
 //! // [...found].toSorted() for found versions
 //! ```
 
+/// Import the order in which JavaScript sorts strings.
+use monochromatic_javascript_text::javascript_order as compare_code_units;
+
 /// Import the ordering result of both comparators.
 use std::cmp::Ordering;
 
@@ -147,48 +150,6 @@ pub fn compare_collated(
                     return Ordering::Less;
                 }
                 if left_weight > right_weight {
-                    return Ordering::Greater;
-                }
-            }
-        }
-    }
-}
-
-/// What:
-///  Compare two strings by UTF-16 code units,
-///  matching the default order of JavaScript array sorting.
-/// Why:
-///  The captured fixture shows `toSorted()` orders `1.0.2` before `1.0.10` and upper-case before lower-case,
-///  while Rust's ordinary string order is UTF-8 bytes and agrees with this order only for ASCII.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function compareCodeUnits(left: string, right: string): number { return left < right ? -1 : left > right ? 1 : 0; }
-/// ```
-pub fn compare_code_units(
-    left: &str,
-    right: &str,
-) -> Ordering {
-    let mut left_units = left.encode_utf16();
-    let mut right_units = right.encode_utf16();
-    loop {
-        let left_next: Option<u16> = left_units.next();
-        let right_next: Option<u16> = right_units.next();
-        match (left_next, right_next) {
-            (None, None) => {
-                return Ordering::Equal;
-            }
-            (None, Some(_)) => {
-                return Ordering::Less;
-            }
-            (Some(_), None) => {
-                return Ordering::Greater;
-            }
-            (Some(left_unit), Some(right_unit)) => {
-                if left_unit < right_unit {
-                    return Ordering::Less;
-                }
-                if left_unit > right_unit {
                     return Ordering::Greater;
                 }
             }

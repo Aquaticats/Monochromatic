@@ -46,7 +46,7 @@ use crate::mutation_arguments_error::CargoMutantsToolingError;
 /// ```ts
 /// JSON.stringify(value);
 /// ```
-use crate::mutation_arguments_json_text::javascript_json_string;
+use monochromatic_javascript_text::javascript_json_string;
 
 /// What:
 ///  `NODE_PROGRAM` is the program name that runs the gate-slot limiter script.

@@ -63,7 +63,6 @@ use crate::commit_helper_program_environment::HelperEnvironment;
 /// ```ts
 /// import { trimJavascriptWhitespace } from './seeded-random-number-text.ts';
 /// ```
-use crate::seeded_random_number_text::trim_javascript_whitespace;
 /// What:
 ///  `io` is the standard input/output module,
 ///  which holds `io::Result` for fallible file work and `io::Error` with its error kinds.
@@ -149,41 +148,8 @@ pub fn holding_editor_message(token: &str) -> String {
 /// Number(text)
 /// ```
 fn javascript_number(text: &str) -> f64 {
-    let trimmed: &str = trim_javascript_whitespace(text);
-    if trimmed.is_empty() {
-        return 0.0;
-    }
-    match trimmed {
-        "Infinity" | "+Infinity" => return f64::INFINITY,
-        "-Infinity" => return f64::NEG_INFINITY,
-        "NaN" => return f64::NAN,
-        _ => {}
-    }
-    let radix_prefixed: Option<(&str, u32)> = trimmed
-        .strip_prefix("0x")
-        .or_else(|| return trimmed.strip_prefix("0X"))
-        .map(|digits| return (digits, 16))
-        .or_else(|| {
-            return trimmed
-                .strip_prefix("0b")
-                .or_else(|| return trimmed.strip_prefix("0B"))
-                .map(|digits| return (digits, 2));
-        })
-        .or_else(|| {
-            return trimmed
-                .strip_prefix("0o")
-                .or_else(|| return trimmed.strip_prefix("0O"))
-                .map(|digits| return (digits, 8));
-        });
-    if let Some((digits, radix)) = radix_prefixed {
-        return match u128::from_str_radix(digits, radix) {
-            Ok(value) => value as f64,
-            Err(_) => f64::NAN,
-        };
-    }
-    return trimmed.parse::<f64>().unwrap_or(f64::NAN);
+    return monochromatic_javascript_text::parse_javascript_number(text);
 }
-
 /// What:
 ///  Run the holding editor with the system clock and standard sleeps.
 /// Why:

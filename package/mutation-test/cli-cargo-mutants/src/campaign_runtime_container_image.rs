@@ -54,7 +54,7 @@ use crate::mutation_plan_campaign_definition::{
     ManifestFacts,
 };
 /// Import the JavaScript-compatible output trim helper.
-use crate::mutation_units_text::javascript_trim;
+use monochromatic_javascript_text::trim_javascript as javascript_trim;
 /// Import filesystem calls for the copied tool,
 /// Containerfile and evidence records.
 use std::fs;

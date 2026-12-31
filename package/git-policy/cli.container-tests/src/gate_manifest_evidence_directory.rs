@@ -70,17 +70,6 @@ use crate::gate_manifest_io_error::GateManifestIoError;
 /// ```
 use crate::guest_script_host_paths::join_posix;
 /// What:
-///  `javascript_trimmed(text)` trims ECMAScript whitespace.
-/// Why:
-///  Both the evidence line and the container ID use JavaScript `String.trim`,
-///  which removes U+FEFF but keeps U+0085.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// text.trim();
-/// ```
-use crate::installation_javascript_text::javascript_trimmed;
-/// What:
 ///  `is_missing(error)` reports the kernel's ENOENT answer.
 /// Why:
 ///  This module treats only ENOENT as an absent file;
@@ -91,6 +80,17 @@ use crate::installation_javascript_text::javascript_trimmed;
 /// import { isMissing } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts/fs-guards.ts';
 /// ```
 use crate::scope_accounting_file_error_codes::is_missing;
+/// What:
+///  `javascript_trimmed(text)` trims ECMAScript whitespace.
+/// Why:
+///  Both the evidence line and the container ID use JavaScript `String.trim`,
+///  which removes U+FEFF but keeps U+0085.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// text.trim();
+/// ```
+use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 
 /// What:
 ///  The line the gate prints to name its evidence directory.

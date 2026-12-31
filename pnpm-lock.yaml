@@ -6226,9 +6226,6 @@ importers:
       '@monochromatic-dev/config-typescript':
         specifier: workspace:*
         version: link:../../config/typescript
-      '@monochromatic-dev/fs-path-tool-folders':
-        specifier: workspace:*
-        version: link:../../fs-path/tool-folders
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.66.1

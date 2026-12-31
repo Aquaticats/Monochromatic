@@ -13,6 +13,9 @@
 //! // import { readLayout, readPlacement, readPlacementWith, refuseRowsThatPlaceNothing } from './native-source-folder-move-reading-the-placement.ts';
 //! ```
 
+/// Import the test for a character JavaScript trims.
+use monochromatic_javascript_text::is_javascript_whitespace as is_js_whitespace;
+
 /// Import the boundary traits and layout record.
 use crate::source_move_model_boundaries::MoveTargetChecks;
 /// What:
@@ -588,33 +591,4 @@ fn declares_item(
         }
     }
     return false;
-}
-
-/// Whether one character is ECMAScript whitespace for the declaration scan.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// /\s/u.test(character);
-/// ```
-fn is_js_whitespace(character: char) -> bool {
-    // ECMAScript whitespace includes the byte order mark and excludes U+0085.
-    return matches!(
-        character,
-        '\u{0009}'
-            | '\u{000A}'
-            | '\u{000B}'
-            | '\u{000C}'
-            | '\u{000D}'
-            | '\u{0020}'
-            | '\u{00A0}'
-            | '\u{1680}'
-            | '\u{2000}'
-            ..='\u{200A}'
-                | '\u{2028}'
-                | '\u{2029}'
-                | '\u{202F}'
-                | '\u{205F}'
-                | '\u{3000}'
-                | '\u{FEFF}'
-    );
 }

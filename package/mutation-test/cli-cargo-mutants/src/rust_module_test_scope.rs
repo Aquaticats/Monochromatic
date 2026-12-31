@@ -13,6 +13,9 @@
 //! // import { reachingModules, scopeFilterset, testScope, type TestScope } from './rust-test-scope.ts';
 //! ```
 
+/// Import the order in which JavaScript sorts strings.
+use monochromatic_javascript_text::javascript_order as compare_utf16;
+
 /// Import the target scanner and its parsed target types.
 use crate::rust_module_cargo_targets::{
     CrateTargets,
@@ -37,8 +40,6 @@ use crate::rust_module_target_scan::{
 };
 /// Import JSON serialization so fixture tests compare scope shapes directly.
 use serde::Serialize;
-/// Import ordering for the JavaScript-compatible string sort.
-use std::cmp::Ordering;
 /// Import ordered maps and sets for stable traversal.
 use std::collections::BTreeMap;
 /// Import path type for resolution inputs.
@@ -80,34 +81,6 @@ fn top_level_names(modules: &[ModuleEntry]) -> StringSet {
         }
     }
     return names;
-}
-
-/// Compare two strings by UTF-16 code units,
-/// as JavaScript's default sort does.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const compare = (left: string, right: string) => left < right ? -1 : left > right ? 1 : 0;
-/// ```
-fn compare_utf16(
-    left: &str,
-    right: &str,
-) -> Ordering {
-    // Left string's UTF-16 code units.
-    let mut left_units = left.encode_utf16();
-    // Right string's UTF-16 code units.
-    let mut right_units = right.encode_utf16();
-    loop {
-        match (left_units.next(), right_units.next()) {
-            (Some(left_unit), Some(right_unit)) => match left_unit.cmp(&right_unit) {
-                Ordering::Equal => {}
-                other => return other,
-            },
-            (Some(_), None) => return Ordering::Greater,
-            (None, Some(_)) => return Ordering::Less,
-            (None, None) => return Ordering::Equal,
-        }
-    }
 }
 
 /// Work out which top-level modules a name in a file can mean.

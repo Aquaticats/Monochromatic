@@ -40,7 +40,7 @@ use std::path::PathBuf;
 /// ```ts
 /// // line.trim()
 /// ```
-use crate::installation_javascript_text::javascript_trimmed;
+use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 /// Import the refusal type shared with the installation helpers.
 ///
 /// In TS you'd write (pseudocode):

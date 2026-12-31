@@ -10,6 +10,9 @@
 //! `${JSON.stringify(value, undefined, '\t')}`
 //! ```
 
+/// Import the writer of a string as `JSON.stringify` quotes it.
+use monochromatic_javascript_text::push_javascript_json_string;
+
 /// Import the ordered JSON value this writer walks.
 ///
 /// What:
@@ -143,53 +146,6 @@ fn ordered_entries(entries: &[(String, GateProfileJson)]) -> Vec<&(String, GateP
     return ordered;
 }
 
-/// Write one JSON string with `JSON.stringify` escaping.
-///
-/// What:
-///     quotes the text and escapes quotes,
-///     backslashes and control characters;
-///     its sibling `format!("{:?}")` escapes differently.
-/// Why:
-///     The profile file is compared byte for byte and read as JSON.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.stringify(text)
-/// ```
-fn write_json_string(
-    text: &str,
-    output: &mut String,
-) {
-    // What: `push` appends the opening quote character.
-    // Why:  JSON strings are enclosed in double quotes.
-    output.push('"');
-    for character in text.chars() {
-        match character {
-            '"' => output.push_str("\\\""),
-            '\\' => output.push_str("\\\\"),
-            '\u{0008}' => output.push_str("\\b"),
-            '\u{000C}' => output.push_str("\\f"),
-            '\n' => output.push_str("\\n"),
-            '\r' => output.push_str("\\r"),
-            '\t' => output.push_str("\\t"),
-            other => {
-                if u32::from(other) < 0x20 {
-                    // What: `format!` spells the control character as `\u00xx`.
-                    // Why:  JSON strings escape the remaining control characters.
-                    output.push_str(format!("\\u{:04x}", u32::from(other)).as_str());
-                } else {
-                    // What: `push` writes any other character unchanged.
-                    // Why:  JSON.stringify leaves them raw.
-                    output.push(other);
-                }
-            }
-        }
-    }
-    // What: `push` appends the closing quote character.
-    // Why:  the string literal ends there.
-    output.push('"');
-}
-
 /// Append one indentation level `depth` times.
 ///
 /// What:
@@ -245,7 +201,7 @@ fn write_json_value(
                 output.push_str("null");
             }
         }
-        GateProfileJson::String(text) => write_json_string(text.as_str(), output),
+        GateProfileJson::String(text) => push_javascript_json_string(output, text.as_str()),
         GateProfileJson::Array(items) => {
             if items.is_empty() {
                 // What: `push_str` writes the empty array inline.
@@ -289,7 +245,7 @@ fn write_json_value(
             let last_index: usize = emitted.len() - 1;
             for (index, entry) in emitted.iter().enumerate() {
                 push_indent(depth + 1, output);
-                write_json_string(entry.0.as_str(), output);
+                push_javascript_json_string(output, entry.0.as_str());
                 // What: `push_str` writes the colon and following space.
                 // Why:  JSON.stringify separates key and value with `: `.
                 output.push_str(": ");

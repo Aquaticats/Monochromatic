@@ -97,7 +97,7 @@ use crate::concurrent_report_ledger_model::{
 /// ```ts
 /// text.trim()
 /// ```
-use crate::seeded_random_number_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// What:
 ///  The expectation name every amend landing verdict reports.

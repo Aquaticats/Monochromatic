@@ -12,6 +12,9 @@
 //! // process.stderr.write(JSON.stringify({ schemaVersion: 1, sequence: 0, type: 'engine-failure', ... }) + '\n');
 //! ```
 
+/// Import the quoting of a string as `JSON.stringify` does it.
+use monochromatic_javascript_text::javascript_json_string as json_string;
+
 /// The JSON string escaping a hint's text takes,
 /// which the hint field shares with every other text field.
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
@@ -211,68 +214,6 @@ pub fn push_hint_field(
         line.push_str(",\"hint\":");
         line.push_str(quote(text).as_str());
     }
-}
-
-/// What:
-///  Encode text as a JSON string literal,
-///  exactly as `JSON.stringify` would.
-///       `&str` borrows the text;
-///  `String` is the owned,
-///  quoted result.
-/// Why:
-///   Messages contain file paths,
-///  quotes and user-written keys.
-///  Each character is encoded at this final step so no value can break out of its JSON string or its line:
-///  quotes,
-///  backslashes and every control character are escaped.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function jsonString(text: string): string { return JSON.stringify(text); }
-/// ```
-pub fn json_string(text: &str) -> String {
-    // What: `String::with_capacity(n)` is empty owned text with room for `n` bytes;
-    //       `mut` allows appending.
-    // Why:  Most text needs only its two surrounding quotes added.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let result = '"';
-    // ```
-    let mut result: String = String::with_capacity(text.len() + 2);
-    result.push('"');
-    // `.chars()` yields each Unicode character of the text in order.
-    for character in text.chars() {
-        if character == '"' {
-            result.push_str("\\\"");
-        } else if character == '\\' {
-            result.push_str("\\\\");
-        } else if character == '\n' {
-            result.push_str("\\n");
-        } else if character == '\r' {
-            result.push_str("\\r");
-        } else if character == '\t' {
-            result.push_str("\\t");
-        } else if character == '\u{8}' {
-            result.push_str("\\b");
-        } else if character == '\u{c}' {
-            result.push_str("\\f");
-        } else if character < ' ' {
-            // What: `u32::from(character)` is the character's code point number;
-            //       `{:04x}` prints it as four lowercase hexadecimal digits.
-            // Why:  The remaining control characters have no short escape.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // result += '\\u' + code.toString(16).padStart(4, '0');
-            // ```
-            result.push_str(format!("\\u{:04x}", u32::from(character)).as_str());
-        } else {
-            result.push(character);
-        }
-    }
-    result.push('"');
-    return result;
 }
 
 /// What:

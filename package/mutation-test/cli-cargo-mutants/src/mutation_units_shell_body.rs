@@ -13,7 +13,7 @@
 /// Import the operational error with the exact rejection text.
 use crate::mutation_arguments_error::CargoMutantsToolingError;
 /// Import JavaScript-compatible string quoting for rejected NUL values.
-use crate::mutation_arguments_json_text::javascript_json_string;
+use monochromatic_javascript_text::javascript_json_string;
 
 /// What:
 ///  Program that runs the gate-slot limiter and its own entry point.

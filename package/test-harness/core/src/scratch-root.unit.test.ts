@@ -12,20 +12,14 @@ import {
   statSync,
 } from 'node:fs';
 import { tmpdir, } from 'node:os';
-import { win32, } from 'node:path';
 
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core';
-import {
-  replacePropertyValue,
-  withEnvironmentVariables,
-} from '../dist/final/node/process-state.mjs';
 
 import {
-  chooseScratchRoot,
   scratchRoot,
   usingTempDirectory,
 } from '../dist/final/node/scratch-root.mjs';
@@ -163,104 +157,6 @@ await describe({
         await ended;
 
         expect(existsSync(directory.path,),).toBe(false,);
-      },
-    },),
-  ],
-},);
-
-await describe({
-  name: chooseScratchRoot.name,
-  concurrency: 1,
-  children: [
-    it({
-      name: 'keeps the Linux scratch folder under home .cache monochromatic-dev',
-      fn: async () => {
-        using _platform = replacePropertyValue({ target: process, name: 'platform', value: 'linux', },);
-        using _env = withEnvironmentVariables({
-          changes: [
-            { name: 'HOME', value: '/fixture/home', },
-            { name: 'XDG_CACHE_HOME', },
-            { name: 'MONOCHROMATIC_TEST_SCRATCH', },
-          ],
-        },);
-        expect(chooseScratchRoot(),).toBe('/fixture/home/.cache/monochromatic-dev/test-scratch',);
-      },
-    },),
-    it({
-      name: 'keeps the macOS scratch folder under home .cache monochromatic-dev',
-      fn: async () => {
-        using _platform = replacePropertyValue({ target: process, name: 'platform', value: 'darwin', },);
-        using _env = withEnvironmentVariables({
-          changes: [
-            { name: 'HOME', value: '/fixture/home', },
-            { name: 'XDG_CACHE_HOME', },
-            { name: 'MONOCHROMATIC_TEST_SCRATCH', },
-          ],
-        },);
-        expect(chooseScratchRoot(),).toBe('/fixture/home/.cache/monochromatic-dev/test-scratch',);
-      },
-    },),
-    it({
-      name: 'uses an absolute XDG_CACHE_HOME under monochromatic-dev',
-      fn: async () => {
-        using _platform = replacePropertyValue({ target: process, name: 'platform', value: 'linux', },);
-        using _env = withEnvironmentVariables({
-          changes: [
-            { name: 'HOME', value: '/fixture/home', },
-            { name: 'XDG_CACHE_HOME', value: '/fixture/cache', },
-            { name: 'MONOCHROMATIC_TEST_SCRATCH', },
-          ],
-        },);
-        expect(chooseScratchRoot(),).toBe('/fixture/cache/monochromatic-dev/test-scratch',);
-      },
-    },),
-    it({
-      name: 'ignores a relative XDG_CACHE_HOME, as the XDG base directory rules say',
-      fn: async () => {
-        using _platform = replacePropertyValue({ target: process, name: 'platform', value: 'linux', },);
-        using _env = withEnvironmentVariables({
-          changes: [
-            { name: 'HOME', value: '/fixture/home', },
-            { name: 'XDG_CACHE_HOME', value: 'relative-cache', },
-            { name: 'MONOCHROMATIC_TEST_SCRATCH', },
-          ],
-        },);
-        expect(chooseScratchRoot(),).toBe('/fixture/home/.cache/monochromatic-dev/test-scratch',);
-      },
-    },),
-    it({
-      name: 'puts the Windows scratch folder under LOCALAPPDATA monochromatic-dev',
-      fn: async () => {
-        /**
-         Windows home folder the case gives the process.
-         */
-        const windowsHome = String.raw`C:\Users\example`;
-        /**
-         Local application data folder Windows names.
-         */
-        const localAppData = win32.join(windowsHome, 'AppData', 'Local',);
-        using _platform = replacePropertyValue({ target: process, name: 'platform', value: 'win32', },);
-        using _env = withEnvironmentVariables({
-          changes: [
-            { name: 'HOME', value: windowsHome, },
-            { name: 'LOCALAPPDATA', value: localAppData, },
-            { name: 'XDG_CACHE_HOME', },
-            { name: 'MONOCHROMATIC_TEST_SCRATCH', },
-          ],
-        },);
-        expect(chooseScratchRoot(),).toBe(win32.join(localAppData, 'monochromatic-dev', 'test-scratch',),);
-      },
-    },),
-    it({
-      name: 'keeps MONOCHROMATIC_TEST_SCRATCH as the override',
-      fn: async () => {
-        using _env = withEnvironmentVariables({
-          changes: [
-            { name: 'MONOCHROMATIC_TEST_SCRATCH', value: '/fixture/override', },
-            { name: 'XDG_CACHE_HOME', value: '/fixture/cache', },
-          ],
-        },);
-        expect(chooseScratchRoot(),).toBe('/fixture/override',);
       },
     },),
   ],

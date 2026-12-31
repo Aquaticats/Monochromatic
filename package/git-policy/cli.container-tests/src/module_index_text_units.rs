@@ -17,15 +17,6 @@ pub(crate) fn utf16_len(text: &str) -> usize {
     return text.encode_utf16().count();
 }
 
-/// Compare two texts by UTF-16 code units,
-/// the order JavaScript's default sort uses.
-pub(crate) fn compare_utf16(
-    left: &str,
-    right: &str,
-) -> std::cmp::Ordering {
-    return left.encode_utf16().cmp(right.encode_utf16());
-}
-
 /// The character at one UTF-16 unit position,
 /// or nothing when the position is past the end or inside a surrogate pair.
 pub(crate) fn char_at(

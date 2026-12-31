@@ -51,8 +51,9 @@ use std::{
 /// ```
 use crate::seeded_random_number_text::{
     javascript_number_to_string,
-    trim_javascript_whitespace,
 };
+/// Import the trim of both ends as JavaScript does it.
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import seeded random parsing.
 /// What:
 ///     `parse_seed` parses decimal seed text or calls the fresh seed callback.

@@ -190,7 +190,7 @@ use super::git_process::landed_commit_text;
 /// ```ts
 /// (await landedCommit({ context, attempt: victimRecord })).trim()
 /// ```
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::trim_javascript;
+use monochromatic_javascript_text::trim_javascript;
 
 /// Import the scenario labels,
 /// paths and expectation names.

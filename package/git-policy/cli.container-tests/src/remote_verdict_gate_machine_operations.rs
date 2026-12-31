@@ -89,7 +89,7 @@ use crate::remote_verification_machine_interrupt_watch::install_machine_interrup
 /// Import the fetched commit record the fetch step receives.
 use crate::rented_commit_source::RentedFetchedCommit;
 /// Import the JavaScript-compatible trimmer so the kernel release loses the whitespace the guest command prints.
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// Runs every gate machine operation through the real runner,
 /// the token source and the failure mappings.

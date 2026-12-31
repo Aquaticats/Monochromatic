@@ -11,10 +11,12 @@
 //! // import { spellingsOfAFolderIn, crateChainsOf } from './native-source-folder-move-the-spellings-a-file-writes.ts';
 //! ```
 
+/// Import the test for a character JavaScript trims.
+use monochromatic_javascript_text::is_javascript_whitespace as is_js_whitespace;
+
 /// Import the shared linear boundary scanner.
 use crate::source_move_path_lexing::{
     BeforeRule,
-    is_js_whitespace,
     replace_matches,
 };
 /// Import the folder module path helper.

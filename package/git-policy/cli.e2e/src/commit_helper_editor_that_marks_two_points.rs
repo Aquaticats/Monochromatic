@@ -68,7 +68,7 @@ use crate::commit_helper_program_environment::HelperEnvironment;
 /// ```ts
 /// import { trimJavascriptWhitespace } from './seeded-random-number-text.ts';
 /// ```
-use crate::seeded_random_number_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// What:
 ///  `fs` is the standard filesystem module,
 ///  which holds `fs::read` for bytes and `fs::write` for whole text.

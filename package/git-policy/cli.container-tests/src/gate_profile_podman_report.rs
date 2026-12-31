@@ -121,7 +121,7 @@ use crate::gate_profile_rule_shapes::{
 /// ```ts
 /// // reported.stdout.trim()
 /// ```
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import the duration type for the injected ceiling.
 ///
 /// What:

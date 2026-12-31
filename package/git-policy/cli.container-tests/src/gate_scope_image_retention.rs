@@ -54,7 +54,7 @@ use crate::gate_scope_run::{
 /// ```ts
 /// line.trim()
 /// ```
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import the ordered environment map.
 ///
 /// What:

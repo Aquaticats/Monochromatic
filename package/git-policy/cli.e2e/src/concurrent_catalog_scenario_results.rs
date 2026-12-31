@@ -113,20 +113,6 @@ use crate::concurrent_report_model::{
     ScenarioStatus,
 };
 /// What:
-///  `trim_javascript_whitespace` removes from both ends of a string the whitespace
-///  JavaScript's `String.prototype.trim` removes,
-///  and it is visible across this crate only.
-///  Its sibling `trim_javascript` in the wrapper library trims the same characters.
-/// Why:
-///  `summarize_attempts` below trims a failed attempt's standard error before it builds the one-line note,
-///  as the TypeScript report did.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { trimJavascriptWhitespace } from './seeded-random-number-text.ts';
-/// ```
-use crate::seeded_random_number_text::trim_javascript_whitespace;
-/// What:
 ///  `utf16_prefix` cuts a text to the first given number of UTF-16 code units and
 ///  keeps whole scalar values at that boundary.
 ///  Its sibling in the wrapper library is `utf16_length`,
@@ -140,6 +126,20 @@ use crate::seeded_random_number_text::trim_javascript_whitespace;
 /// text.slice(0, NOTE_LENGTH)
 /// ```
 use git_policy_cli::reviewing_landed_commits_against_standards::text_rules_of_the_review_log::utf16_prefix;
+/// What:
+///  `trim_javascript_whitespace` removes from both ends of a string the whitespace
+///  JavaScript's `String.prototype.trim` removes,
+///  and it is visible across this crate only.
+///  Its sibling `trim_javascript` in the wrapper library trims the same characters.
+/// Why:
+///  `summarize_attempts` below trims a failed attempt's standard error before it builds the one-line note,
+///  as the TypeScript report did.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { trimJavascriptWhitespace } from './seeded-random-number-text.ts';
+/// ```
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// What:
 ///  Compute one result duration in whole milliseconds.

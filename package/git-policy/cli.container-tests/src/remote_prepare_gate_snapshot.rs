@@ -86,10 +86,10 @@ use crate::rented_commit_git_query::{
     GIT_PROGRAM,
 };
 /// What:
-/// imports crate::rented_options_javascript_text::trim_javascript_whitespace.
+/// imports monochromatic_javascript_text::trim_javascript.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// What:
 /// imports std::path::Path.
 /// Why:

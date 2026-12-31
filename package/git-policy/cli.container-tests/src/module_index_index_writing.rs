@@ -36,7 +36,7 @@ use crate::module_index_reading_parts::{
 /// Import the fence renamer.
 use crate::module_index_renaming::fence_for;
 /// Import the UTF-16 comparator matching JavaScript's default folder sort.
-use crate::module_index_text_units::compare_utf16;
+use monochromatic_javascript_text::javascript_order as compare_utf16;
 /// Import ordered maps for the caller's preambles.
 use std::collections::BTreeMap;
 

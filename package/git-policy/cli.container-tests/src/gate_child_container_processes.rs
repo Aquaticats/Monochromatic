@@ -13,12 +13,12 @@
 
 /// Import the shared whole-number text predicate.
 use crate::gate_verdict_arguments::is_whole_number_text;
-/// Import JavaScript-compatible trimming.
-use crate::installation_javascript_text::javascript_trimmed;
 /// Import the absent-file answer of the operating system.
 use crate::scope_accounting_file_error_codes::is_missing;
 /// Import the label rule already ported for scope accounting.
 pub use crate::scope_accounting_process_labels::process_label_of;
+/// Import JavaScript-compatible trimming.
+use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 /// Import filesystem reading for the process files and cgroup lists.
 use std::fs;
 /// Import the input/output error type for an unreadable process or scope.

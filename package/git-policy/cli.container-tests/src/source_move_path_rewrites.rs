@@ -13,8 +13,6 @@
 //! // import { rewritePaths, carriedFoldersOf } from './native-source-folder-move-the-path-rewrites-of-a-move.ts';
 //! ```
 
-/// Import UTF-16 ordering for JavaScript's default sort.
-use crate::module_index_text_units::compare_utf16;
 /// Import the longest-first rewrite sort.
 use crate::source_move_path_lexing::sort_longest_first;
 /// Import the path helpers the rewrites use.
@@ -29,6 +27,8 @@ use crate::source_move_path_types::{
 };
 /// Import the shared placement record.
 use crate::source_placement::FilePlacement;
+/// Import UTF-16 ordering for JavaScript's default sort.
+use monochromatic_javascript_text::javascript_order as compare_utf16;
 
 /// The inputs one move's path pairs are worked out from.
 ///

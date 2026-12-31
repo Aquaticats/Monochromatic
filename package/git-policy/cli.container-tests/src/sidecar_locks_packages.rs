@@ -11,6 +11,9 @@
 //! // import { lockedPackages, staleDependencies } from './native-sidecar-lock-check.ts';
 //! ```
 
+/// Import the trim of the end as JavaScript does it.
+use monochromatic_javascript_text::trim_javascript_end as trim_end_js;
+
 /// Import the locale comparator and the JavaScript code-unit order helpers.
 use crate::sidecar_locks_collation::{
     compare_collated,
@@ -26,30 +29,6 @@ use crate::sidecar_locks_types::{
 use serde_json::Value;
 /// Import the name-to-versions map for sidecar packages and duplicate positions.
 use std::collections::HashMap;
-
-/// What:
-///  Remove trailing JavaScript whitespace,
-///  including a byte-order mark,
-///  from a string.
-/// Why:
-///  Cargo tree labels end with `\n`,
-///  `\r\n` or extra blank lines that `trimEnd` removes before splitting.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function trimEndJs(text: string): string { return text.trimEnd(); }
-/// ```
-fn trim_end_js(text: &str) -> &str {
-    let mut end: usize = text.len();
-    for (position, character) in text.char_indices().rev() {
-        if character.is_whitespace() || character == '\u{feff}' {
-            end = position;
-            continue;
-        }
-        break;
-    }
-    return &text[..end];
-}
 
 /// What:
 ///  Split one line at its first space,

@@ -6,7 +6,7 @@
 //!  the locked Rust toolchain requirements and the tools the tests start.
 
 /// Import JavaScript whitespace trimming for pacman package words.
-use git_policy_cli_container_tests::installation_javascript_text::javascript_trimmed;
+use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 /// Import JSON values for the browserslist lock document.
 use serde_json::Value;
 

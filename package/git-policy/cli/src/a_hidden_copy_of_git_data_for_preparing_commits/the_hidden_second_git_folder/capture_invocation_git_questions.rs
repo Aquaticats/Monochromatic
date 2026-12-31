@@ -15,7 +15,7 @@
 
 /// Trim with JavaScript's whitespace rules,
 /// as `String.prototype.trim` does.
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::trim_javascript;
+use monochromatic_javascript_text::trim_javascript;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::{
     run_git,
     run_git_checked,

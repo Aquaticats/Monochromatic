@@ -320,7 +320,7 @@ pub fn read_lock_metadata(lock_path: &Path) -> std::io::Result<Option<LockMetada
 /// parsePidFileText('pid 42\n') // 42
 /// ```
 pub fn parse_pid_file_text(text: &str) -> Option<i64> {
-    let trimmed: &str = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::trim_javascript_end(text);
+    let trimmed: &str = monochromatic_javascript_text::trim_javascript_end(text);
     let digits: &str = trimmed.strip_prefix("pid ")?;
     return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::decimal_attempt(digits);
 }

@@ -25,7 +25,7 @@ use std::time::Duration;
 /// Import the verification refusal type this runner throws.
 use crate::gate_checks_error::NativeVerificationError;
 /// Import the shared JavaScript trimming rule for Clippy output.
-use crate::installation_javascript_text::javascript_trimmed;
+use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 
 /// Milliseconds one check of the gate may take before the gate stops waiting for it.
 ///

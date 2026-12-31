@@ -17,7 +17,7 @@ use crate::module_index_text_units::js_slice;
 /// Import the branch refusal type for a non-missing read error.
 use crate::remote_branch_error::RemoteBranchError;
 /// Import JavaScript whitespace trimming.
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import file reading for the default create-log reader.
 use std::fs;
 /// Import the path join helper for the manifest path.
