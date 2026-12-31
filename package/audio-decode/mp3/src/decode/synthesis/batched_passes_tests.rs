@@ -187,10 +187,6 @@ fn matrixing_starts_from_positive_zero() {
     all(target_arch = "wasm32", target_feature = "simd128")
 ))]
 fn window2_starts_from_positive_zero() {
-    #[cfg(target_arch = "aarch64")]
-    use super::window2_neon as window2;
-    #[cfg(target_arch = "wasm32")]
-    use super::window2_wasm as window2;
     let d = &SYNTH_D;
     for head in (0..1024).step_by(64) {
         let mut fifo = [f32::NAN; 1024];
@@ -227,10 +223,6 @@ fn window2_starts_from_positive_zero() {
     all(target_arch = "wasm32", target_feature = "simd128")
 ))]
 fn window_starts_from_positive_zero() {
-    #[cfg(target_arch = "aarch64")]
-    use super::window_neon as window;
-    #[cfg(target_arch = "wasm32")]
-    use super::window_wasm as window;
     let d = &SYNTH_D;
     for head in (0..1024).step_by(64) {
         let mut fifo = [f32::NAN; 1024];
@@ -358,7 +350,7 @@ fn polyphase_stereo_batched_matches_scalar() {
             let [g0, g1] = &mut fa;
             // SAFETY: this arch's SIMD is a compile-time baseline; `head` is a multiple of 64.
             unsafe {
-                super::polyphase_stereo_batched::<false>(
+                polyphase_stereo_batched::<false>(
                     [&t[0], &t[1]],
                     [g0, g1],
                     head,

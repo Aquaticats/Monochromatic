@@ -1,16 +1,18 @@
 //! Tests of the synthesis filter bank's entry points and dispatch.
 use super::have_simd;
+#[cfg(target_arch = "x86_64")]
+use super::matrixing_simd;
+use super::scalar::window_scalar;
+#[cfg(target_arch = "x86_64")]
 use super::scalar::{
     expand_g,
     matrixing_fast,
-    window_scalar,
 };
 #[cfg(target_arch = "x86_64")]
 use super::x86_64::expand_g_avx;
 use super::{
     as_uninit,
     head_after,
-    matrixing_simd,
     polyphase,
     polyphase_blocks,
     polyphase_impl,
