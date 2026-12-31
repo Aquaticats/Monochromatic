@@ -73,6 +73,36 @@ pub struct PlaceByHash {
     pub written_at_nanos: u64,
 }
 
+/// Written text for the shared playback mode.
+/// What:
+/// `playback_mode_wire` serializes `PlaybackMode` as its stored name.
+/// Why:
+/// the stored strings live in the shared crate,
+/// so the desktop session writes them without deriving serde on the shared enum;
+/// reading goes through `PlaybackMode::from_stored_name` in `session.rs`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const playbackModeWire = { serialize: (m) => m.storedName };
+/// ```
+mod playback_mode_wire {
+    use serde::Serializer;
+
+    /// Import the shared playback mode.
+    use crate::command::PlaybackMode;
+
+    /// Write a mode as its stored name.
+    pub(super) fn serialize<S>(
+        mode: &PlaybackMode,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        return serializer.serialize_str(mode.stored_name());
+    }
+}
+
 /// Current session shape written to disk.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Session {
@@ -111,6 +141,7 @@ pub struct Session {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub position_written_at_nanos: Option<u64>,
     /// Single selected completion and transport behavior.
+    #[serde(with = "playback_mode_wire")]
     pub playback_mode: PlaybackMode,
     /// Track rows template text the user edited,
     /// or None to use the default.

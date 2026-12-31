@@ -712,7 +712,12 @@ fn a_page_identity_means_the_same_tracks_to_the_window_and_the_queue() {
             .iter()
             .map(|index| return *index as usize)
             .collect();
-        assert_eq!(q.page_scope.to_vec(), wanted, "page {}", page.identity);
+        assert_eq!(
+            q.core.page_scope().to_vec(),
+            wanted,
+            "page {}",
+            page.identity
+        );
     }
 }
 
@@ -833,9 +838,7 @@ fn shuffle_page_change_drops_a_prefetched_pick_from_the_old_page() {
     // ```ts
     // const next = q.advance(false);
     // ```
-    let next = q
-        .advance(false)
-        .expect("the folder shown has a next track");
+    let next = q.advance(false).expect("the folder shown has a next track");
     // What: assert the next track lies in folder B.
     // Why:  a prefetched pick from folder A is no longer what the shown folder holds.
     //

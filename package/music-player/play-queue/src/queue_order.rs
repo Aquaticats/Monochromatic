@@ -2,19 +2,19 @@
 //! which tracks a playback mode walks and in what order.
 //!
 //! What:
-//!  `impl Queue` methods that compute the scope of an anchor track,
+//!  `impl PlayQueue` methods that compute the scope of an anchor track,
 //!  draw the next shuffle pick without replacement,
 //!  and rebuild the order of the scope when the mode,
 //!  the page or the tracks change.
 //! Why:
 //!  They are the part of the queue that the shuffle history rests on,
-//!  and they are split off the cursor and transport methods in `queue.rs` so that neither file grows past the line limit.
-//!  The module is a child of `queue`,
-//! so it reaches the private fields of `Queue` without widening them.
+//!  and they are split off the cursor and transport methods in `play_queue.rs` so that neither file grows past the line limit.
+//!  The module is a child of `play_queue`,
+//! so it reaches the private fields of `PlayQueue` without widening them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! class Queue { scopeIndices(anchor) {} pickNextShuffle(current) {} rebuildScopeOrder(anchor) {} }
+//! class PlayQueue { scopeIndices(anchor) {} drawNextShuffle(current) {} rebuildScopeOrder(anchor) {} }
 //! ```
 
 /// What:
@@ -25,9 +25,9 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Scope } from './prepared_track_list';
+/// import { Scope } from './scope';
 /// ```
-use crate::prepared_track_list::Scope;
+use crate::scope::Scope;
 
 /// The order of play:
 /// either a scope in its own order,
@@ -148,21 +148,21 @@ impl PlayOrder {
 }
 
 /// Imports everything the queue module declares,
-/// whose `Queue` this module extends.
+/// whose `PlayQueue` this module extends.
 use super::*;
 
 /// What:
-///      `impl Queue { ... }`.
-///  The scope and order half of the queue (a SECOND inherent `impl` block for `Queue`,
-///  whose first half is in `queue.rs`).
+///      `impl PlayQueue { ... }`.
+///  The scope and order half of the queue (a SECOND inherent `impl` block for `PlayQueue`,
+///  whose first half is in `play_queue.rs`).
 /// Why:
 ///       Keep the shuffle history apart from the cursor methods without one huge file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class Queue { /* scope_indices, pick_next_shuffle, rebuild_scope_order */ }
+/// class PlayQueue { /* scope_indices, draw_next_shuffle, rebuild_scope_order */ }
 /// ```
-impl Queue {
+impl PlayQueue {
     /// What:
     ///      `fn scope_indices(&self, anchor: usize) -> Vec<usize>` returns the
     ///           load-order indices that make up the playback scope around the `anchor` track,
@@ -195,52 +195,34 @@ impl Queue {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (this.shuffle === "all") return wholeScope(this.tracks.length);
+        // if (this.shuffle === "all") return wholeScope(this.pages.count());
         // ```
         if self.mode == PlaybackMode::ShuffleAll {
-            return Scope::whole(self.tracks.len());
+            return Scope::whole(self.pages.count());
         }
         if !self.page_scope.is_empty() {
             // `clone()` copies two pointers and a number, however large the page.
             return self.page_scope.clone();
         }
-        return self.page_of_track(anchor);
-    }
-
-    /// The page of the track at `position`,
-    /// from the index made with the list;
-    /// the whole list when the index has no page for it.
-    pub(super) fn page_of_track(
-        &self,
-        position: usize,
-    ) -> Scope {
-        // What:     `match` takes the page number when there is one.
-        // Why:      a position outside the list still gets a scope.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const page = this.index.pageOf(position); return page === null ? wholeScope(this.tracks.length) : this.index.scopeOf(page);
-        // ```
-        return match self.index.page_of(position) {
-            Some(page) => self.index.scope_of(page),
-            None => Scope::whole(self.tracks.len()),
-        };
+        return self.pages.scope_for_position(anchor);
     }
 
     /// What:
-    ///      `fn pick_next_shuffle(&mut self, current: usize) -> usize`.
+    ///      `fn draw_next_shuffle(&mut self, current: usize) -> usize`.
     ///  Choose the next shuffle track JUST IN TIME and WITHOUT REPLACEMENT:
     ///  a uniformly random scope track not yet played this cycle;
     ///  when the cycle is exhausted,
     ///  start a fresh one
     ///           (avoiding an immediate repeat of `current` unless the scope has one track).
+    ///  It keeps the pick as a pending peek until `take_shuffle_pick` commits it.
     /// Why:
     ///       Replaces the precomputed shuffled permutation with one pick at a time,
-    ///  so live queue changes need no order bookkeeping.
+    ///  so live queue changes need no order bookkeeping;
+    ///  keeping the pick out of the history means reading ahead does not change the published playback order before the track changes.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// private pickNextShuffle(current: number): number {
+    /// private drawNextShuffle(current: number): number {
     ///   const scope = this.scopeIndices(current);
     ///   const played = new Set(this.order.slice(this.cycleStart));
     ///   let remaining = scope.filter((i) => !played.has(i));
@@ -284,10 +266,17 @@ impl Queue {
         }
         played.sort_unstable();
         played.dedup();
+        // What: `let mut starts_cycle = false;` records whether this draw begins a new cycle.
+        // Why:  the cycle boundary must move only when the pick is committed to the history.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let startsCycle = false;
+        // ```
         let mut starts_cycle: bool = false;
         if played.len() == scope.len() {
-            // What:     mark that this draw starts a fresh cycle; move the boundary when it is committed.
-            // Why:      dropping an uncommitted peek must leave the cycle boundary where it was.
+            // What:     `starts_cycle = true;` marks the fresh cycle.
+            // Why:      every track of the scope has played once; only the current one is left out of the next draw.
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -322,50 +311,127 @@ impl Queue {
             }
             place += 1;
         }
+        // What: `let pick = scope.at(place);` turns the unplayed place into its track index.
+        // Why:  the caller stores the track index, not a place in a scope that may change.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pick = scope.at(place);
+        // ```
         let pick: usize = scope.at(place);
+        // What: remember the drawn pick and whether it starts a new cycle.
+        // Why:  a repeated peek returns the same track and a cursor move can drop it cleanly.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.pendingShuffle = pick; this.pendingStartsCycle = startsCycle;
+        // ```
         self.pending_shuffle = Some(pick);
         self.pending_starts_cycle = starts_cycle;
         return pick;
     }
 
-    /// Return the next shuffle pick for a peek,
-    /// drawing it once and keeping it until `advance` takes it.
+    /// The next shuffle pick for a peek:
+    /// draw it once and keep it until `advance` takes it.
     pub(super) fn prefetch_next_shuffle(
         &mut self,
         current: usize,
     ) -> usize {
+        // What: `if let Some(pick) = self.pending_shuffle` returns a pick already drawn.
+        // Why:  reading ahead repeatedly must not consume another random number or change the next track.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.pendingShuffle !== null) return this.pendingShuffle;
+        // ```
         if let Some(pick) = self.pending_shuffle {
             return pick;
         }
+        // What: `let before = self.rng_state;` remembers the random state before the draw.
+        // Why:  dropping the peek later restores it so peeking stays an observation.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const before = this.rngState;
+        // ```
         let before: u64 = self.rng_state;
+        // What: draw the pick and record the state it came from.
+        // Why:  an uncommitted peek must not change the next pick after a cursor move.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pick = this.drawNextShuffle(current); this.pendingRngBefore = before; return pick;
+        // ```
         let pick: usize = self.draw_next_shuffle(current);
         self.pending_rng_before = before;
         return pick;
     }
 
-    /// Take the pending shuffle pick,
-    /// moving the cycle boundary only for a pick that starts a new cycle.
+    /// Take the pending shuffle pick and move the cycle boundary when it starts a new cycle.
     pub(super) fn take_shuffle_pick(
         &mut self,
         current: usize,
     ) -> usize {
+        // What: use the pending pick when there is one, else draw it now.
+        // Why:  every advance consumes exactly one pick.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pick = this.pendingShuffle ?? this.drawNextShuffle(current);
+        // ```
         let pick: usize = match self.pending_shuffle {
             Some(pending) => pending,
             None => self.draw_next_shuffle(current),
         };
+        // What: clear the pending flags once the pick is taken.
+        // Why:  the pick is about to enter the history.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.pendingShuffle = null;
+        // ```
         self.pending_shuffle = None;
+        // What: if the pick starts a cycle, move the boundary to the history end before it is appended.
+        // Why:  a peek that was dropped before this point must leave the cycle boundary where it was.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.pendingStartsCycle) { this.cycleStart = this.order.length; }
+        // ```
         if self.pending_starts_cycle {
             self.cycle_start = self.order.len();
         }
+        // What: clear the start-of-cycle flag.
+        // Why:  it belongs to the picked track now committed.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.pendingStartsCycle = false;
+        // ```
         self.pending_starts_cycle = false;
         return pick;
     }
 
-    /// Forget an uncommitted peek and restore the random state it consumed.
+    /// Forget an uncommitted peek so the next draw reflects the current scope and history.
     pub(super) fn drop_pending_shuffle(&mut self) {
+        // What: restore the random state when a drawn pick was still waiting.
+        // Why:  a page change or cursor move invalidates the prefetched track,
+        //       and a peek that is thrown away must not shift the next random draw.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (this.pendingShuffle !== null) this.rngState = this.pendingRngBefore;
+        // ```
         if self.pending_shuffle.is_some() {
             self.rng_state = self.pending_rng_before;
         }
+        // What: clear both pending fields.
+        // Why:  the prefetched track is gone.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.pendingShuffle = null; this.pendingStartsCycle = false;
+        // ```
         self.pending_shuffle = None;
         self.pending_starts_cycle = false;
     }
@@ -396,8 +462,15 @@ impl Queue {
         &mut self,
         anchor: Option<usize>,
     ) {
+        // What:     `self.drop_pending_shuffle();` forgets an uncommitted peek before the order is rebuilt.
+        // Why:      a peek is observation only, and a rebuild changes what it was drawn from.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.dropPendingShuffle();
+        // ```
         self.drop_pending_shuffle();
-        // What:     `if self.tracks.is_empty() { self.order = Vec::new(); self.pos = None; return; }`.
+        // What:     `if self.pages.count() == 0 { self.order = Vec::new(); self.pos = None; return; }`.
         //           Empty queue: no order, no cursor.
         // Why:      Nothing to play; guard the index math below.
         //
@@ -405,7 +478,7 @@ impl Queue {
         // ```ts
         // if (!this.tracks.length) { this.order = []; this.pos = null; return; }
         // ```
-        if self.tracks.is_empty() {
+        if self.pages.count() == 0 {
             self.order = PlayOrder::default();
             self.pos = None;
             self.sequential_start = 0;
@@ -460,7 +533,7 @@ impl Queue {
         // ```ts
         // const a = Math.min(a0, this.tracks.length - 1);
         // ```
-        let clamped_anchor = anchor_index.min(self.tracks.len() - 1);
+        let clamped_anchor = anchor_index.min(self.pages.count() - 1);
         // What:     `if self.mode == PlaybackMode::InOrder || self.mode == PlaybackMode::Repeat { ... } else { ... }`. Off builds the
         //           full sequential scope order; the shuffle modes start a fresh play history.
         // Why:      Off is a deterministic in-order walk of the scope, while shuffle picks just
@@ -514,17 +587,5 @@ impl Queue {
             self.cycle_start = 0;
             self.sequential_start = 0;
         }
-    }
-
-    /// Restores a relocated selected track without replacing the displayed-page scope.
-    pub fn restore_index_preserving_page(
-        &mut self,
-        track: usize,
-    ) -> Option<usize> {
-        if track >= self.tracks.len() {
-            return None;
-        }
-        self.rebuild_scope_order(Some(track));
-        return Some(track);
     }
 }
