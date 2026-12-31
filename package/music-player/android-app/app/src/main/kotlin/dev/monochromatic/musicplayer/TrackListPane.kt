@@ -226,17 +226,6 @@ private val ROW_VERTICAL_PADDING: Dp = 12.dp
 /** Gap between a row's title and its supporting line. */
 private val TEXT_SPACING: Dp = 2.dp
 
-// What:     `private val PLAYING_ROW_BAR_WIDTH: Dp = 4.dp` is the width of the accent bar on the playing row.
-// Why:      The desktop draws the same 4 px marker on its playing row (D115), and the narrow bar reads as a
-//           mark without relying on the font's bold face or on the faint row fill.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const PLAYING_ROW_BAR_WIDTH = 4;
-// ```
-/** Width of the accent bar on the playing row, matching the desktop's 4 px bar (D115). */
-private val PLAYING_ROW_BAR_WIDTH: Dp = 4.dp
-
 // What:     `private val PLAYING_ROW_BAR_TEXT_GAP: Dp = 8.dp` is the space between the bar and the row's text.
 // Why:      The bar stays out of the title's way at every pane width and text size, and beside the crease it also
 //           sits inside the clear strip D130 opens to marks that are not text.
