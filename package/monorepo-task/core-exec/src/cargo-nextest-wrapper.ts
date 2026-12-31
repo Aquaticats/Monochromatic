@@ -69,7 +69,7 @@ const CONFIGURATION_OWNER = 'ci-push-checks';
  whole runs at two are green: `package/git-policy/cli/doc/where-the-tests-spend-their-time.md`, "More tests at once".
  */
 const TESTS_FOR_EACH_PROCESSOR: Readonly<Record<string, number>> = {
-  'package/git-policy/cli': 1,
+  'package/git-policy/cli': 2,
 };
 
 /**
