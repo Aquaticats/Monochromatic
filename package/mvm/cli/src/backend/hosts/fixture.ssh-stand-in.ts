@@ -55,6 +55,16 @@ const state = process.env
 const SILENT_HOLD_MS = 86_400_000;
 
 /**
+ Sandbox operations the host task runs with `winapp`.
+ */
+const WINAPP_OPERATIONS: ReadonlySet<string> = new Set([
+  'make-work-area',
+  'exec',
+  'push',
+  'pull',
+],);
+
+/**
  Exit status `winapp` gave on 2026-12-31 for a command whose start folder did not
  exist in the sandbox.
  */
@@ -1379,8 +1389,7 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
       stdout: JSON.stringify({ Stopped: true, },),
     },);
   }
-  if ((kind === 'make-work-area') || (kind === 'exec')
-    || (kind === 'push') || (kind === 'pull')) {
+  if (WINAPP_OPERATIONS.has(kind,)) {
     /**
      Log file naming every winapp call.
      */
