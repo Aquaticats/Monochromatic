@@ -48,7 +48,7 @@ const REPOSITORY_TREE = await checkoutTreeOf({ root: REPOSITORY_ROOT, },);
 const ZFS_GUEST_INSTALL = 'package/zfs/request-to-openzfs-kernel-device/e2e/prepare-the-ubuntu-guest-install.ts';
 
 /**
- The crate-release planner source the step tests start by a relative folder URL.
+ The crate-release chooser source the step tests start by a relative folder URL.
  */
 const CRATE_RELEASE_PLANNER_SOURCE = 'package/crate-release/cli/src/publish-plan.ts';
 
@@ -605,9 +605,9 @@ await describe({
             expect(selection.all,).toBe(false,);
             expect(selection.packages,).toContain('package/mvm/cli',);
             /**
-             What a change of the crate-release planner source alone selects.
+             What a change of the crate-release chooser source alone selects.
              */
-            const plannerSelection = await selectTestedPackages({
+            const chooserSelection = await selectTestedPackages({
               changed: {
                 start: BASE,
                 paths: new Set([CRATE_RELEASE_PLANNER_SOURCE,],),
@@ -619,12 +619,12 @@ await describe({
                 jobFiles: [],
               },
               headCommit: HEAD,
-              textAt: async function nothingPlanner() {
+              textAt: async function nothingChooser() {
                 return '';
               },
             },);
-            expect(plannerSelection.all,).toBe(false,);
-            expect(plannerSelection.packages,).toContain('package/monorepo-task/core-exec',);
+            expect(chooserSelection.all,).toBe(false,);
+            expect(chooserSelection.packages,).toContain('package/monorepo-task/core-exec',);
           },
           timeout: 120_000,
         },),

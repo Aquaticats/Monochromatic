@@ -52,8 +52,8 @@ await runStep(async function runRustLintStep(): Promise<void> {
     packages: requiredEnvironment('PACKAGES',),
     shard,
   },);
-  // The plan starts this job only for crates to lint and never more legs than crates, so an empty leg means the list was
-  // lost on the way. Passing it would record that nothing is red.
+  // The check chooser starts this job only for crates to lint and never more legs than crates, so an empty leg means
+  // the list was lost on the way. Passing it would record that nothing is red.
   if (folders.length === 0) {
     failWith({
       message: '::error::PACKAGES names no crate for this shard, so nothing would be linted; the plan step writes the list',

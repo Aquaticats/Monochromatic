@@ -1,11 +1,11 @@
 /**
- The push-checks plan run as the workflow runs it: the checked-in source, on a real Git history, with a stand-in `gh`
+ The check chooser run as the workflow runs it: the checked-in source, on a real Git history, with a stand-in `gh`
  answering the Actions API.
 
  The source is what runs here, not a built copy: the workflow starts `node package/monorepo-task/core-exec/src/
- ci-push-checks.ts` right after checkout, with no dependency installed, so the checked-in TypeScript is the artifact that
- ships. Only `gh` is a stand-in, and it answers either from a JSON file or by refusing; `git` is the real program and the
- fixture history is real, so every range the plan names is a range Git computed.
+ choose-which-checks-a-push-needs.ts` right after checkout, with no dependency installed, so the checked-in TypeScript
+ is the artifact that ships. Only `gh` is a stand-in, and it answers either from a JSON file or by refusing; `git` is
+ the real program and the fixture history is real, so every range the check chooser names is a range Git computed.
 
  @module
  */
@@ -34,7 +34,7 @@ import {
   jobsAnswerOf,
   runsAnswerOf,
   STAND_IN_GH,
-} from './ci-push-checks-plan-fixture.ts';
+} from './ci-push-checks-chooser-fixture.ts';
 import {
   CHECK_CATALOGUE,
   READ_ATTEMPTS,
@@ -49,7 +49,7 @@ import {
 /**
  The step under test, run as the workflow runs it.
  */
-const PROGRAM = join(import.meta.dirname, 'ci-push-checks.ts',);
+const PROGRAM = join(import.meta.dirname, 'choose-which-checks-a-push-needs.ts',);
 
 /**
  The sentinel a run that refuses must leave the output file with: a refusal writes no line at all.
@@ -57,7 +57,8 @@ const PROGRAM = join(import.meta.dirname, 'ci-push-checks.ts',);
 const OUTPUT_SENTINEL = 'previous=value\n';
 
 /**
- The workflow file the plan lists its past runs under, which the plan is told instead of reading GitHub's own reference.
+ The workflow file the check chooser lists its past runs under, which the plan is told instead of reading GitHub's own
+ reference.
  */
 const WORKFLOW_FILE = 'push-checks.yml';
 
@@ -225,7 +226,7 @@ type Fixture = AsyncDisposable & {
    */
   readonly folder: string;
   /**
-   The checkout the plan runs in.
+   The checkout the check chooser runs in.
    */
   readonly checkout: string;
   /**
@@ -267,7 +268,7 @@ async function createFixture(): Promise<Fixture> {
   const folder = await mkdtemp(join(scratchRoot(), 'ci-push-checks-',),);
   await chmod(folder, 0o700,);
   /**
-   The checkout the plan runs in.
+   The checkout the check chooser runs in.
    */
   const checkout = join(folder, 'checkout',);
   /**
@@ -495,7 +496,7 @@ await describe({
             expect(answerOf({ output: run.output, name: 'check-unit-p-map-runs', },),).toBe('false',);
             expect(answerOf({ output: run.output, name: 'check-unit-container-limit-core-runs', },),).toBe('true',);
             /**
-             The calls the plan made: the two lists, one jobs read and the count, and no more.
+             The calls the check chooser made: the two lists, one jobs read and the count, and no more.
              */
             expect(run.ghCalls.slice(0, RUN_LIST_CALLS.length,).toSorted(),).toStrictEqual(RUN_LIST_CALLS,);
             expect(run.ghCalls.slice(RUN_LIST_CALLS.length,),).toStrictEqual([
@@ -535,7 +536,7 @@ await describe({
             expect(answerOf({ output: run.output, name: 'checks-failed', },),).not.toContain('semantic-bridge-macos',);
             expect(answerOf({ output: run.output, name: 'records', },),).toContain('could not be looked for',);
             /**
-             How many attempts each list was given, which is the retry the plan promises.
+             How many attempts each list was given, which is the retry the check chooser promises.
              */
             expect(run.ghCalls.length,).toBe(RUN_LIST_CALLS.length * READ_ATTEMPTS,);
           },
@@ -1202,7 +1203,7 @@ await describe({
       name: '--print-record-steps',
       children: [
         it({
-          name: 'prints one record step name per check, in the order the plan writes their answers',
+          name: 'prints one record step name per check, in the order the check chooser writes their answers',
           fn: async () => {
             /**
              What the step printed when asked for the record steps.

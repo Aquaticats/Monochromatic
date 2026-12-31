@@ -115,11 +115,11 @@ function singleSlotOf({ job, }: { readonly job: WorkflowJob; },): number {
 
  @param desktopRuns - whether the desktop player's Windows tests run
 
- @returns the plan answers
+ @returns the check chooser answers
  */
 async function wholeTreeDecisions({ desktopRuns, }: { readonly desktopRuns: boolean; },): Promise<readonly CheckDecision[]> {
   /**
-   What the plan answers for a whole manual run with empty selections.
+   What the check chooser answers for a whole manual run with empty selections.
    */
   const decisions = await planOf({
     kind: 'dispatch',
@@ -190,15 +190,15 @@ await describe({
           },
         },),
         it({
-          name: 'puts every job after the plan that can run at night into a numbered slot only when the plan says bounded, with queue max, leaves the plan without a group, and counts single-machine jobs as well as every matrix leg',
+          name: 'puts every job after the plan that can run at night into a numbered slot only when the check chooser says bounded, with queue max, leaves the plan without a group, and counts single-machine jobs as well as every matrix leg',
           fn: async () => {
-            expect(JOBS.plan?.concurrency,).toBeUndefined();
+            expect(JOBS['choose-checks']?.concurrency,).toBeUndefined();
             /**
              The slot numbers of every single-machine job that can run at night, by job id.
              */
             const singleSlotByJob = new Map<string, number>();
             for (const [id, job,] of Object.entries(JOBS,)) {
-              if (id === 'plan') continue;
+              if (id === 'choose-checks') continue;
               if (!isNightlyRunnerJob({ job, },)) continue;
               expect(job.concurrency,).toBeDefined();
               expect(job.concurrency?.['cancel-in-progress'],).toBe(false,);
@@ -207,7 +207,7 @@ await describe({
                The job's concurrency group.
                */
               const group = job.concurrency?.group ?? '';
-              expect(group,).toContain(`needs.plan.outputs.bounded == 'true'`,);
+              expect(group,).toContain(`needs.choose-checks.outputs.bounded == 'true'`,);
               expect(group,).toContain(`'${id}'`,);
               if ((job['runs-on'] ?? '').includes('matrix.namespace',)) {
                 expect(group,).toContain('matrix.namespace != true',);
@@ -238,7 +238,7 @@ await describe({
               return slot;
             },),);
             /**
-             The plan answers for a whole run with the desktop tests running and with them not running.
+             The check chooser answers for a whole run with the desktop tests running and with them not running.
              */
             const runs = await Promise.all([true, false,].map(async function runOf(desktopRuns: boolean): Promise<{
               readonly desktopRuns: boolean;

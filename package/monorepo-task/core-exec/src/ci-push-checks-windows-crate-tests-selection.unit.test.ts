@@ -680,7 +680,7 @@ await describe({
             expect(await selectedBy({ paths: ['.cargo/config.toml',], },),).toBe('every crate',);
             expect(await selectedBy({
               paths: [
-                'package/monorepo-task/core-exec/src/ci-push-checks-plan.ts',
+                'package/monorepo-task/core-exec/src/ci-push-checks-chooser.ts',
                 'package/monorepo-task/core-exec/src/ci-push-checks-windows-crate-tests-selection.ts',
               ],
             },),).toStrictEqual([],);
@@ -860,7 +860,7 @@ await describe({
               namedPackages: OTHER_CRATES,
             },);
             /**
-             The checks the plan starts.
+             The checks the check chooser starts.
              */
             const running = decisions.filter(function runs(decision,): boolean {
               return decision.run;

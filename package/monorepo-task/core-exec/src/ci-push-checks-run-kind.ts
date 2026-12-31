@@ -22,7 +22,7 @@ export const MAIN_BRANCH_REF = 'refs/heads/main';
 
  @param ref - the ref the run was started for
 
- @returns the kind of run the plan decides in
+ @returns the kind of run the check chooser decides in
 
  @example
  ```ts

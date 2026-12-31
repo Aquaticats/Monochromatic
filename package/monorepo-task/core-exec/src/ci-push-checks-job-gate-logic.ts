@@ -6,8 +6,8 @@
 
  It reads the `steps` context the runner hands over, as JSON. A check that runs as a step of its own has the check's id as
  its step id; a task of the heavy Linux job's loop has its outcome among the outputs of the `tasks` step. A check of this
- job counts when the plan selected it or when its step ran, so a plan answer that does not reach this step cannot hide a
- failed one.
+ job counts when the check chooser selected it or when its step ran, so a plan answer that does not reach this step
+ cannot hide a failed one.
 
  @module
  */
@@ -246,7 +246,7 @@ export function failedChecksOf({
   },);
   if (ofJob.length === 0) throw new Error(`the catalogue names no check for the job ${job}`,);
   /**
-   The ids the plan selected.
+   The ids the check chooser selected.
    */
   const selected = new Set(checksRun.split(' ',),);
   /**

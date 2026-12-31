@@ -12,7 +12,7 @@
 import { SelectionError, } from './ci-push-checks-error.ts';
 import { manifestsOf, } from './ci-push-checks-manifest-reads.ts';
 import { coveredFoldersOf, } from './ci-push-checks-manifests.ts';
-import { packageInputsOf, } from './ci-push-checks-plan-package-inputs.ts';
+import { packageInputsOf, } from './ci-push-checks-chooser-package-inputs.ts';
 import type { ProgramRunner, } from './ci-push-checks-types.ts';
 import type { ReleasedProduct, } from './product-release-products.data.ts';
 

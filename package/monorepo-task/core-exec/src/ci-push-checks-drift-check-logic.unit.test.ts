@@ -49,7 +49,7 @@ await describe({
       name: 'DRIFT_CHECKS',
       children: [
         it({
-          name: 'names the four checks the plan selected, each with the commands its replaced step ran and a remedy that names the task that repairs it',
+          name: 'names the four checks the check chooser selected, each with the commands its replaced step ran and a remedy that names the task that repairs it',
           fn: async () => {
             expect(DRIFT_CHECKS.map(function nameOf(check,): string {
               return check.name;
@@ -70,7 +70,7 @@ await describe({
           name: 'runs file-enforcer over the committed outputs first, and over the local outputs and then the whole tree last',
           fn: async () => {
             /**
-             The two file-enforcer checks, in the order the plan runs them.
+             The two file-enforcer checks, in the order the check chooser runs them.
              */
             const committed = checkNamed({ name: 'committed-file-outputs', },);
             const local = checkNamed({ name: 'local-file-outputs', },);

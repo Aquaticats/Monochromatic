@@ -2,7 +2,7 @@
  Path lookup and workspace package manifests for the package tests check's import graph: which files are source, which
  package folder a file sits in, and which source file a built output path maps back to.
 
- Imports only `node:` builtins and sibling modules that do, because the plan runs with the runner's own Node.
+ Imports only `node:` builtins and sibling modules that do, because the check chooser runs with the runner's own Node.
 
  @module
  */
