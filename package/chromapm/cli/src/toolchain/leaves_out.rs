@@ -64,18 +64,18 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// Why:
 /// The walk,
 /// the Cargo rules and the tracked check share the one protected list.
-pub(super) struct LeavesOut {
+struct LeavesOut {
     /// The folder whose relative paths the answer carries.
-    pub(super) root: PathBuf,
+    root: PathBuf,
     /// The sorted tracked paths,
     /// used to keep every tracked path out of the answer.
-    pub(super) tracked: Vec<Vec<u8>>,
+    tracked: Vec<Vec<u8>>,
     /// The package name of every tracked `Cargo.toml`,
     /// by its folder's relative path.
-    pub(super) manifests: BTreeMap<Vec<u8>, String>,
+    manifests: BTreeMap<Vec<u8>, String>,
     /// The parsed lock of every tracked `Cargo.lock`,
     /// by its relative path.
-    pub(super) locks: BTreeMap<Vec<u8>, PackageLock>,
+    locks: BTreeMap<Vec<u8>, PackageLock>,
     /// The paths the walk found,
     /// sorted and without duplicates.
     found: BTreeSet<Vec<u8>>,
