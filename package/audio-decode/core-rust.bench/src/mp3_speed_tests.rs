@@ -102,6 +102,13 @@ fn open(bytes: &[u8]) -> Box<Track<Cursor<&[u8]>>> {
         assert!(matches!(*track, Track::Wave(_)));
     } else if bytes.starts_with(b"FORM") {
         assert!(matches!(*track, Track::Aiff(_)));
+    } else if bytes.starts_with(b"OggS") {
+        assert!(matches!(*track, Track::OggFlac(_)));
+    } else if bytes.starts_with(b"ID3") {
+        // Tagged MP3 and FLAC are distinguished by the fixture name in check.
+        assert!(matches!(*track, Track::Flac(_) | Track::Mp3(_)));
+    } else if bytes.starts_with(&[0]) {
+        assert!(matches!(*track, Track::Flac(_)));
     } else if bytes.starts_with(&[0xff]) && bytes[1] & 6 != 2 {
         // Layer bits 01 identify MP3. The remaining sync prefixes here are
         // native AAC, MPEG layer I and layer II.
@@ -203,7 +210,11 @@ fn samples_match(
     assert!(!prior.is_empty(), "{name} returned no reference samples");
     assert_eq!(prior.len(), new.len(), "{name} sample count");
     // PCM, G.711 and ADPCM samples must agree exactly with the previous player.
-    let tolerance = if name.ends_with(".wav") || name.ends_with(".aiff") || name.ends_with(".aifc")
+    let tolerance = if name.ends_with(".wav")
+        || name.ends_with(".aiff")
+        || name.ends_with(".aifc")
+        || name.ends_with(".oga")
+        || name.ends_with(".flac")
     {
         0.0
     } else {
@@ -287,6 +298,11 @@ pub(super) fn check(
     let first = shared(bytes, true);
     samples_match(name, &previous_player::decode(bytes, true), &first);
     let source = open(bytes);
+    if name.ends_with(".flac") {
+        assert!(matches!(*source, Track::Flac(_)));
+    } else if name.ends_with(".mp3") {
+        assert!(matches!(*source, Track::Mp3(_)));
+    }
     let channels = usize::from(source.channels());
     let midpoint = current.len() / channels / 2;
     let seconds = midpoint as f64 / f64::from(source.rate());
