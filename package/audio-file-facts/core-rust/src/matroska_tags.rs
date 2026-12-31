@@ -483,6 +483,7 @@ pub(super) fn read<R: Read + Seek>(
             }
             // Keep a group with SimpleTags that target either the media or the chosen audio track.
             if !group.simple.is_empty() && (!group.target.other || group.target.track) {
+                // Count the retained SimpleTags and keep this group for the later sorted pass.
                 remaining -= group.simple.len();
                 groups.push(group);
             }
@@ -500,6 +501,7 @@ pub(super) fn read<R: Read + Seek>(
         let target = group.target;
         for field in group.simple {
             // Collect this SimpleTag's nested paths and values into a small list.
+            // Collect this SimpleTag's nested paths and values into a small owned list.
             let mut collected = Vec::new();
             values(input, field, &mut collected)?;
             // Apply each collected path and value under this group's target.
@@ -536,6 +538,7 @@ pub(super) fn read<R: Read + Seek>(
                 title |= name == "TITLE";
                 encoder |= name == "ENCODER";
                 // Map the scoped name to the shared tag key and add the row.
+                // Map the scoped name to the shared tag key and append the text row.
                 let key = target.key(name.as_str(), facts.has_moving_picture);
                 add_text(&mut facts.tag_records, key, &value);
             }

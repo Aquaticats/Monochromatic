@@ -534,14 +534,17 @@ impl Entry {
             return Err(invalid("invalid Matroska audio layout"));
         }
         // `hz as u32` narrows the validated rate, and `channels as usize` widens the count for the shared facts record.
+        // Store the validated rate and widen the channel count for the facts record.
         facts.sample_rate = Some(hz as u32);
         facts.channels = Some(channels as usize);
         if codec == Some("PCM") {
             // A PCM track has a float flag and a bit depth; IEEE float is the only floating CodecID.
+            // PCM is floating point only for the IEEE float CodecID, and its depth is the Audio BitDepth.
             facts.float_bits = self.identifier == "A_PCM/FLOAT/IEEE";
             facts.bits_per_sample = bits;
             // The stored bit rate is rate times channels times precision when precision is known.
             if let Some(precision) = bits {
+                // Compute the stored bit rate from rate, channels and precision when it fits.
                 facts.sound_bit_rate_bps = (hz as u64 * channels).checked_mul(u64::from(precision));
             }
         } else if codec == Some("FLAC") && bits.is_none() {
@@ -601,6 +604,7 @@ pub(super) fn read<R: Read + Seek>(
         found = true;
         // Build an empty entry and read its fields.
         let mut track = Entry::default();
+        // Walk the TrackEntry children to fill this entry.
         let mut fields = Walker::new(entries.input(), entry)?;
         while let Some((kind, field)) = fields.next()? {
             match kind {

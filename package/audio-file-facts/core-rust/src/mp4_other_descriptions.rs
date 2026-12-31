@@ -211,8 +211,10 @@ pub(super) fn read(
                 && let [0, 0, 0, 0, _, width] = config
                 && *width != 0
             {
+                // Store the pcmC precision and whether the entry is the floating-point variant.
                 facts.bits_per_sample = Some(u32::from(*width));
                 facts.float_bits = &kind == b"fpcm";
+                // Compute the stored bit rate from rate, channels and the pcmC byte width.
                 facts.sound_bit_rate_bps =
                     Some(u64::from(rate) * u64::from(channels) * u64::from(*width));
             }

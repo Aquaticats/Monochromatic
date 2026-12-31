@@ -168,6 +168,7 @@ pub(super) fn pictures<R: Read + Seek>(
             continue;
         }
         // Start empty name and MIME strings and an absent size for this attachment.
+        // Start with empty file name and MIME text and an absent data length.
         let mut name = String::new();
         let mut mime = String::new();
         let mut size = None;
@@ -237,6 +238,7 @@ pub(super) fn read<R: Read + Seek>(
         let mut children = Vec::new();
         // `uid` is the optional ChapterUID, `start` the optional start time in nanoseconds,
         // and `title` the optional first non-empty display title.
+        // Start with absent UID, start time and display title for this chapter group.
         let mut uid = None;
         let mut start = None;
         let mut title = None;
@@ -287,6 +289,7 @@ pub(super) fn read<R: Read + Seek>(
                 Some(value) => Some(value),
                 None => targeted.cloned(),
             };
+            // Append the chapter row with its seconds and optional title.
             facts.chapters.push(ChapterFacts {
                 start_secs: nanos as f64 / 1_000_000_000.0,
                 title: chapter_title,

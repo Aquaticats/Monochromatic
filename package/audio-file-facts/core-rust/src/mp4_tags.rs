@@ -387,11 +387,13 @@ fn value(
         } else {
             ("DISC", "DISCTOTAL")
         };
+        // A zero track or disc number means the field was not set, so only non-zero counters become rows.
         if number != 0 {
             // `number.to_string()` formats the counter as decimal text.
             add_text(records, part, &number.to_string());
         }
         if total != 0 {
+            // `total.to_string()` formats the total counter as decimal text.
             add_text(records, all, &total.to_string());
         }
     } else if name == b"gnre" && bytes.len() == 2 {
@@ -555,6 +557,7 @@ pub(super) fn read<R: Read + Seek>(
             } else {
                 None
             };
+            // Use the key table entry when the one-based index found one.
             if let Some(indexed) = candidate {
                 indexed.clone()
             } else {

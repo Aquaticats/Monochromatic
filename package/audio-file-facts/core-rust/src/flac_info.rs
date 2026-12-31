@@ -170,6 +170,8 @@ fn cues(
         // const offset = new DataView(track.buffer, track.byteOffset, 8).getBigUint64(0, false);
         // ```
         let [b0, b1, b2, b3, b4, b5, b6, b7, ..] = *track;
+        // Read the eight track offset bytes as one big-endian unsigned sample position.
+        // Read the eight track offset bytes as one big-endian unsigned sample position.
         let offset = u64::from_be_bytes([b0, b1, b2, b3, b4, b5, b6, b7]);
         // What:
         //     Each index point's byte 8 is its index number;
@@ -187,12 +189,16 @@ fn cues(
         // }
         // ```
         let mut extra = 0_u64;
+        // Walk each complete twelve-byte index point in order.
+        // Walk each complete twelve-byte index point in order.
         for point in entries.as_chunks::<12>().0 {
             if point[8] != 1 {
                 continue;
             }
             // `point` is a borrowed `[u8; 12]`; the array pattern copies its first eight bytes.
             let [p0, p1, p2, p3, p4, p5, p6, p7, ..] = *point;
+            // Read this index point's eight-byte sample offset and stop at index one.
+            // Read this index point's eight-byte sample offset and stop at index one.
             extra = u64::from_be_bytes([p0, p1, p2, p3, p4, p5, p6, p7]);
             break;
         }
@@ -293,9 +299,12 @@ pub(crate) fn read(
             let info = StreamInfo::read(&config)?;
             // Fill the format name and the four sound fields from the parsed header.
             facts.format_name = "FLAC".to_string();
+            // Store the parsed sample rate in the facts record and in the cue helper local.
             facts.sample_rate = Some(info.sample_rate);
             sample_rate = info.sample_rate;
+            // Widen the one-byte channel count to the machine-sized field of the facts record.
             facts.channels = Some(usize::from(info.channels));
+            // Widen the one-byte STREAMINFO precision to the record's 32-bit field.
             facts.bits_per_sample = Some(u32::from(info.bits_per_sample));
             // `duration_secs()` returns `Some` when STREAMINFO carries a total sample count.
             facts.duration_secs = info.duration_secs();

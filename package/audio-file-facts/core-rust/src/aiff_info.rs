@@ -260,10 +260,13 @@ pub(crate) fn read(
                 // facts.floatBits = audio.isFloat;
                 // ```
                 let audio = Description::from_comm(&data, compressed)?;
+                // Store the display format and the duration reported by COMM.
                 facts.format_name = "AIFF".to_owned();
                 facts.duration_secs = Some(audio.duration_secs());
+                // Store the sample rate and widen the channel count for the facts record.
                 facts.sample_rate = Some(audio.rate());
                 facts.channels = Some(usize::from(audio.channels()));
+                // Store the precision, bit rate and floating-point flag from the selected encoding.
                 facts.bits_per_sample = audio.bits_per_sample();
                 facts.sound_bit_rate_bps = Some(audio.bit_rate_bps());
                 facts.float_bits = audio.is_float();
@@ -303,6 +306,7 @@ pub(crate) fn read(
                     b"(c) " => "COPYRIGHT",
                     _ => "COMMENT",
                 };
+                // Decode the chunk bytes lossily and append the mapped text row.
                 add_text(&mut facts.tag_records, key, &String::from_utf8_lossy(&data));
             }
         }
