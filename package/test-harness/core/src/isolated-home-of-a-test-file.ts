@@ -9,39 +9,26 @@
 import { TEST_FILE_PROCESS_VARIABLE, } from './mark-the-process-of-a-test-file.ts';
 
 /**
-
- Manifest field by which a package takes part in empty-home isolation.
-
- */
-/**
-
-/**
-
  Permissions of the fresh folder and its subfolders.
-
  */
 const PRIVATE_MODE = 0o700;
 
 /**
-
  How often the exit hook tries again to remove a folder a late writer fills.
-
  */
 const REMOVAL_RETRIES = 10;
 
 /**
-
  Milliseconds each further removal try waits longer than the one before it.
-
  */
 const REMOVAL_RETRY_MS = 100;
 
 /**
-
- Real homes before isolation, by process number.
-
+ Real home before isolation.
  */
-const ORIGINAL_HOME: string[] = [];
+const ORIGINAL_HOME = {
+  path: '',
+};
 
 /**
  Where a folder in the real home stands for a test that names it as a need.
@@ -57,17 +44,13 @@ const ORIGINAL_HOME: string[] = [];
  */
 export function realHomePath(relativePath: string,): string {
   /**
-   Real home recorded when this process isolated its test file.
-   */
-  const [stored,] = ORIGINAL_HOME;
-  /**
    Live environment of this process.
    */
   const { env, } = process;
   /**
    Real home of this process before isolation, or the current home.
    */
-  const recorded = stored
+  const recorded = (ORIGINAL_HOME.path === '' ? undefined : ORIGINAL_HOME.path)
     ?? env.HOME
     ?? env.USERPROFILE;
   if (recorded === undefined)
@@ -87,29 +70,30 @@ function packageOptedIn(script: string,): boolean {
    Node file system module.
    */
   const fs = process.getBuiltinModule('node:fs',);
+  /**
+   Node path module.
+   */
+  const path = process.getBuiltinModule('node:path',);
   for (
-    let folder = script.slice(
-      0,
-      script.lastIndexOf('/',),
-    );
+    let folder = path.dirname(path.resolve(script,),);
     ;
-    folder = folder.slice(
-      0,
-      folder.lastIndexOf('/',),
-    )
+    folder = path.dirname(folder,)
   ) {
     /**
      Manifest of this folder.
      */
-    const manifest = `${folder}/package.json`;
-    /* oxlint-disable no-restricted-syntax/no-sync -- Structurally synchronous boundary: the package manifest is read before the test file's later imports evaluate; see DECISION.synchronous-isolation-of-a-test-file.md. */
+    const manifest = path.join(
+      folder,
+      'package.json',
+    );
+    /* oxlint-disable no-restricted-syntax/no-sync -- Structurally synchronous boundary: the package manifest is read before the test file's later imports evaluate; see DECISION.sync-scratch-root-and-native-then.md. */
     /**
      Whether this folder holds a manifest.
      */
     const exists = fs.existsSync(manifest,);
     /* oxlint-enable no-restricted-syntax/no-sync */
     if (exists) {
-      /* oxlint-disable no-restricted-syntax/no-sync -- Structurally synchronous boundary: the package manifest is read before the test file's later imports evaluate; see DECISION.synchronous-isolation-of-a-test-file.md. */
+      /* oxlint-disable no-restricted-syntax/no-sync -- Structurally synchronous boundary: the package manifest is read before the test file's later imports evaluate; see DECISION.sync-scratch-root-and-native-then.md. */
       /**
        Raw manifest bytes.
        */
@@ -127,10 +111,7 @@ function packageOptedIn(script: string,): boolean {
     /**
      Folder above this one.
      */
-    const parent = folder.slice(
-      0,
-      folder.lastIndexOf('/',),
-    );
+    const parent = path.dirname(folder,);
     if (parent === folder)
       return false;
   }
@@ -177,12 +158,12 @@ export function isolateTestFileEnvironment(): void {
   const realHome = env.HOME
     ?? env.USERPROFILE
     ?? os.homedir();
-  ORIGINAL_HOME[0] = realHome;
+  ORIGINAL_HOME.path = realHome;
   /**
    Folder under the real home where fresh test folders live.
    */
   const parent = `${realHome}/temp/agent`;
-  /* oxlint-disable no-restricted-syntax/no-sync -- Structurally synchronous boundary: the test file's environment must exist before its later imports evaluate, and the exit hook has no asynchronous turn; see DECISION.synchronous-isolation-of-a-test-file.md. */
+  /* oxlint-disable no-restricted-syntax/no-sync -- Structurally synchronous boundary: the test file's environment must exist before its later imports evaluate, and the exit hook has no asynchronous turn; see DECISION.sync-scratch-root-and-native-then.md. */
   fs.mkdirSync(
     parent,
     {
@@ -207,7 +188,7 @@ export function isolateTestFileEnvironment(): void {
     state: `${root}/state`,
     temp: `${root}/tmp`,
   };
-  /* oxlint-disable no-restricted-syntax/no-sync -- Structurally synchronous boundary: the test file's environment must exist before its later imports evaluate; see DECISION.synchronous-isolation-of-a-test-file.md. */
+  /* oxlint-disable no-restricted-syntax/no-sync -- Structurally synchronous boundary: the test file's environment must exist before its later imports evaluate; see DECISION.sync-scratch-root-and-native-then.md. */
   for (const directory of Object.values(paths,)) {
     fs.mkdirSync(
       directory,
@@ -230,7 +211,7 @@ export function isolateTestFileEnvironment(): void {
   process.once(
     'exit',
     function removeFreshFolder(): void {
-      /* oxlint-disable-next-line no-restricted-syntax/no-sync -- Structurally synchronous boundary: Node's exit event cannot drain an asynchronous removal; see DECISION.synchronous-isolation-of-a-test-file.md. */
+      /* oxlint-disable-next-line no-restricted-syntax/no-sync -- Structurally synchronous boundary: Node's exit event cannot drain an asynchronous removal; see DECISION.sync-scratch-root-and-native-then.md. */
       fs.rmSync(
         root,
         {

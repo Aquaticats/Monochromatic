@@ -23,14 +23,14 @@ import {
   rm,
   writeFile,
 } from 'node:fs/promises';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { join, } from 'node:path';
-
 import {
   describe,
   expect,
   type TestContext,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { join, } from 'node:path';
+
 
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
 
