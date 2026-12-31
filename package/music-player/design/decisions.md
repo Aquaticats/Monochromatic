@@ -7871,7 +7871,7 @@ letter spacing,
 a changed font file,
 waiting for Slint.
 
-### D219. What the review of 2026-12-31 settled in small things (2026-12-31T14:50:00-05:00)
+### D219. What the review of 2026-12-31 settled in small things (2026-12-31T14:47:50-05:00)
 
 The owner handed over the review page with "Do this.
 You pick your order,
