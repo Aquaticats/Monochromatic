@@ -17,7 +17,7 @@ use super::super::{
     CLUSTER,
     Clock,
     Cluster,
-    OpusReader,
+    Reader,
     SIMPLE_BLOCK,
     TIMESTAMP,
     cues,
@@ -26,12 +26,9 @@ use super::super::{
 };
 /// The byte and sample state needed to restart a packet reader.
 use super::Mark;
-/// Compare sample counts with the Opus clock,
-/// regardless of track sample rate metadata.
-use crate::opus::RATE;
 
 /// Resolve a seek against the best known offset and scan forward by Cluster size.
-impl<R: Read + Seek> OpusReader<R> {
+impl<R: Read + Seek> Reader<R> {
     /// Load Cues once,
     /// only when a seek reaches beyond the cached packet neighborhood.
     fn read_index(&mut self) -> io::Result<()> {
@@ -44,6 +41,7 @@ impl<R: Read + Seek> OpusReader<R> {
                     self.end,
                     self.track.number,
                     self.index.scale,
+                    self.track.codec.rate(),
                 )?;
                 self.index.cues = found;
             }
@@ -77,7 +75,7 @@ impl<R: Read + Seek> OpusReader<R> {
             self.input.skip(child.limit()?)?;
         };
         let scale = self.index.scale;
-        let raw = position(i128::from(time), scale)?;
+        let raw = position(i128::from(time), scale, self.track.codec.rate())?;
         if raw - i128::from(self.track.delay) > i128::from(target) {
             return Ok(None);
         }
@@ -103,7 +101,7 @@ impl<R: Read + Seek> OpusReader<R> {
                 time: Some(time),
                 end: cluster.end,
             }),
-            clock: Clock::at_cluster(scale, self.track.delay, origin),
+            clock: Clock::at_cluster(scale, self.track.delay, origin, &self.track.codec),
         }));
     }
 
@@ -124,7 +122,11 @@ impl<R: Read + Seek> OpusReader<R> {
         origin: u64,
     ) -> io::Result<Mark> {
         // Within one Opus packet's maximum 120 ms, a direct checkpoint is sufficient.
-        if target - start <= u64::from(RATE) * 120 / 1000 {
+        // Unindexed unfinished recordings can end halfway through a cluster.
+        // Keep their last complete block instead of jumping into the cut-off tail.
+        let unfinished =
+            self.end.is_none() && self.index.cues_at.is_none() && self.index.cues.is_empty();
+        if target - start <= u64::from(self.track.codec.rate()) * 120 / 1000 || unfinished {
             return Ok(known);
         }
         self.read_index()?;

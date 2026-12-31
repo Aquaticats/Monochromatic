@@ -14,15 +14,15 @@
  */
 
 import {
-  assert,
-  property,
-} from 'fast-check';
-
-import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  assert,
+  property,
+} from 'fast-check';
+
 import {
   parseTomlEdit,
   tomlStringify,

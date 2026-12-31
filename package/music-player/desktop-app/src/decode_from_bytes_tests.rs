@@ -23,3 +23,67 @@ fn held_wave_uses_the_shared_reader_and_reports_its_packet_bound() {
     source.seek(spec.duration_secs).expect("end of track");
     assert!(source.next_chunk().expect("clean EOF").is_empty());
 }
+
+/// Force the fallback even when the small fixture has already arrived in memory.
+/// A seek beyond the end must preserve the noise history used by the next seek.
+#[test]
+fn complete_mp4_and_fallback_match_after_seeking_past_the_end() {
+    use crate::decode::{
+        Source,
+        open,
+        recognise,
+    };
+    use std::io::Cursor;
+    fn remaining(input: &mut dyn Source) -> Vec<f32> {
+        let mut all = Vec::new();
+        loop {
+            let chunk = input.next_chunk().expect("decoded audio");
+            if chunk.is_empty() {
+                return all;
+            }
+            all.extend(chunk);
+        }
+    }
+    for file in [
+        "tone.aac.m4a",
+        "tone-cover.m4a",
+        "seek.aac.m4a",
+        "seek.alac.m4a",
+        "tone.alac.m4a",
+        "tone-opus.mp4",
+        "tone-short-2.5.mp4",
+        "tone.he-aac.m4a",
+        "ticks.he-aac-v2.m4a",
+    ] {
+        let path = crate::test_fixture::fixture(file);
+        let data = std::fs::read(&path).expect("test song");
+        let hidden = recognise::no_look_at_the_end(Box::new(Cursor::new(data)));
+        let mut previous =
+            crate::decode::open_from::open_from(&path, hidden, None).expect("fallback");
+        let mut current = open(&path).expect("seekable MP4");
+        let duration = current.spec().duration_secs;
+        for position in [
+            None,
+            Some(duration + 1.0),
+            Some(0.1),
+            Some(0.0),
+            Some(duration / 2.0),
+        ] {
+            if let Some(seconds) = position {
+                current.seek(seconds).expect("shared seek");
+                previous.seek(seconds).expect("fallback seek");
+            }
+            let shared = remaining(current.as_mut());
+            let reference = remaining(previous.as_mut());
+            assert_eq!(shared.len(), reference.len(), "{file} at {position:?}");
+            let different = shared
+                .iter()
+                .zip(&reference)
+                .position(|(a, b)| return a != b);
+            assert_eq!(
+                different, None,
+                "{file} at {position:?}: first different sample"
+            );
+        }
+    }
+}

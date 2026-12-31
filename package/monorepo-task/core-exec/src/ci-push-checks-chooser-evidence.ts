@@ -83,6 +83,11 @@ export async function evidenceOf({
      */
     const rootReader = input.rootImpactReaders
       ?.get(check.id,);
+    /**
+     The reader of the shared files this check's job uses, when only those count for it.
+     */
+    const jobReader = input.fixedJobFilesReaders
+      ?.get(check.id,);
     return await fixedCheckCoverageOf({
       check,
       changed: range,
@@ -97,6 +102,7 @@ export async function evidenceOf({
       headCommit: input.headCommit,
       textAt: input.textAt ?? nothingToRead,
       ...(rootReader === undefined ? {} : { rootBuildImpactFrom: rootReader, }),
+      ...(jobReader === undefined ? {} : { jobFilesFrom: jobReader, }),
     },);
   }
   if (requestChanged.start !== WHOLE_TREE_START) {

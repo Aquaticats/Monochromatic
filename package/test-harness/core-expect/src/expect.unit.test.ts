@@ -6,12 +6,12 @@
 
 /* oxlint-disable no-restricted-syntax/no-regex -- this file tests `.toMatch` and `.toThrow` with regex inputs; every test that exercises the regex branch must construct a regex literal. The regex sites here ARE the test fixtures. */
 
-import { spy, } from 'sinon';
-
 import {
   describe,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { spy, } from 'sinon';
+
 import { expect, } from '@monochromatic-dev/test-harness-core-expect';
 
 /**

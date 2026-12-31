@@ -3,6 +3,7 @@
  @module
  */
 
+import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import {
   isRetryableAssistantError,
   lazyStream,
@@ -12,7 +13,6 @@ import {
   type Model,
   type SimpleStreamOptions,
 } from '@earendil-works/pi-ai';
-import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import extension from '../dist/final/node/index.mjs';
 import { POLICY_STOP_TEXT, policyStopStream, } from './policy-stop-fixture.ts';
 import { labelOf, REVIEWER_TARGETS, WRITER_TARGETS, } from './member-order-fixture.ts';

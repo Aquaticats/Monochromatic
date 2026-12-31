@@ -6,12 +6,12 @@ import {
 import { join, } from 'node:path';
 import { fileURLToPath, } from 'node:url';
 
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   TSRS_TYPE_ERROR_EXIT_CODE,

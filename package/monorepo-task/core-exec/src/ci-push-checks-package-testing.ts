@@ -204,6 +204,11 @@ export {
   sharedPatternsWithJobFiles,
 } from './ci-push-checks-job-files-as-shared-inputs.ts';
 export {
+  countsOnlyFilesItsJobUses,
+  fixedCheckJobFilesReadersOf,
+  programsNamedIn,
+} from './ci-push-checks-job-files-of-the-fixed-checks.ts';
+export {
   judgingStepsOf,
   judgingStepTextsOf,
   stepCountsForPackages,
@@ -296,3 +301,4 @@ export {
   programStartsOf,
 } from './ci-push-checks-package-tests-import-selection.ts';
 export { workspacePackagesOf, } from './ci-push-checks-package-tests-import-paths.ts';
+export { exportTargetsForSubpath, } from './ci-push-checks-package-tests-export-map.ts';

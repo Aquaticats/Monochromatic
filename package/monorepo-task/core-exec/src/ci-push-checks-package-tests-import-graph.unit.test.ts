@@ -13,6 +13,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  exportTargetsForSubpath,
   importersClosureOf,
   importGraphOf,
   importGraphOfCommit,
@@ -255,6 +256,20 @@ await describe({
             expect(requested[0],).toContain('package/a/core/src/helper.ts',);
             expect(requested[0],).not.toContain('package/a/core/src/style.css',);
             expect(graph.unparseablePackages.has('package/a/core',),).toBe(true,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: exportTargetsForSubpath.name,
+      children: [
+        it({
+          name: 'puts what the star of a key stands for at every star of its target, as it is written',
+          fn: async () => {
+            expect(exportTargetsForSubpath({
+              exportsField: { './*': './dist/*/*.mjs', },
+              subpath: './a$&b',
+            },),).toEqual(['./dist/a$&b/a$&b.mjs',],);
           },
         },),
       ],

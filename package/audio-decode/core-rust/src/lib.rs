@@ -16,7 +16,17 @@ pub mod matroska_block;
 // Why: A FLAC packet can arrive from more than one kind of container.
 // In TypeScript, `export * as flac from "./flac"`, likewise for wave.
 pub mod flac;
+// What: Share integer and companded PCM conversion across containers.
+// Why: WAVE and AIFF differ in layout and byte order but use the same amplitude scale.
+// In TypeScript, `import * as pcm from "./pcm"`.
+mod pcm;
+
 pub mod wave;
+
+// What: Read AIFF and compressed AIFF directly from the caller's source.
+// Why: Apple audio containers store the sampling clock and byte order separately.
+// In TypeScript, `export * as aiff from "./aiff"`.
+pub mod aiff;
 
 // What: Publish the stateful Opus packet decoder.
 // Why: Both apps use the same floating-point decoding and reset policy.
@@ -33,7 +43,12 @@ pub mod ogg;
 // In TypeScript, `export * as matroska from "./matroska"`.
 pub mod matroska;
 
-// What: Export the two high-efficiency AAC profiles.
+// What: Decode Apple Lossless packets with an ALAC codec configuration.
+// Why: MP4 can now deliver exact lossless samples without a player callback.
+// In TypeScript, `export * as alac from "./alac"`.
+pub mod alac;
+
+// What: Export low-complexity and high-efficiency AAC.
 // Why: Both players can now consume MP4 packets without launching an external process.
 // In TypeScript, `export * as aac from "./aac"`.
 pub mod aac;
@@ -57,3 +72,26 @@ pub mod mp4_clock;
 // Why: The timing table describes positions in time, not byte addresses.
 // In TypeScript, `export * as mp4 from "./mp4"`.
 pub mod mp4;
+
+// What: Prime and seek MP4 audio on the shared packet timeline.
+// Why: The decoder backend must never apply the stream's edit a second time.
+// In TypeScript, `export * as mp4Playback from "./mp4_playback"`.
+pub mod mp4_playback;
+
+// What: Share the synthesis history of each Vorbis stream across containers.
+// Why: Ogg and Matroska both deliver compressed Vorbis packets.
+// In TypeScript, `export * as vorbis from "./vorbis"`.
+pub mod vorbis;
+
+// What: Read Layer III audio from an existing seekable handle.
+// Why: Leading tags should not require a filename hint or a second open.
+// In TypeScript, `export * as mp3 from "./mp3"`.
+pub mod mp3;
+
+// What: Route both Ogg codecs from the first verified page.
+// Why: Re-reading it could stall a remote file and repeat the checksum.
+// In TypeScript, `export * as oggVorbis from "./ogg_vorbis"`.
+pub mod ogg_vorbis;
+
+#[cfg(test)]
+mod playback_fixture_tests;

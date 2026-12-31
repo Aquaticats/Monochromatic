@@ -8,12 +8,12 @@
  harmless article stays unchanged inside the iframe.
  */
 
-import { parseRssFeed, } from 'feedsmith';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { parseRssFeed, } from 'feedsmith';
 
 import {
   FALLBACK_FEED_LINK,

@@ -16,12 +16,12 @@ import {
   posix,
 } from 'node:path';
 
-import { scratchRoot, usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   pnpmStoreDirectory,

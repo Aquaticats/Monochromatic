@@ -6,6 +6,8 @@
 //! `podman` and `systemctl` programs first on `PATH` that log every start,
 //! so the tests show what the tool started and what it never starts.
 
+use monochromatic_empty_home as _;
+
 mod paths_of_a_replayed_build;
 
 use std::os::unix::fs::PermissionsExt;

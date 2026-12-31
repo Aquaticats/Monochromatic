@@ -1,12 +1,12 @@
 import {
-  createFakeExtensionHost,
-  type FakeExtensionHostOptions,
-} from '@monochromatic-dev/pi-shared-extension-verification/ts';
-import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  createFakeExtensionHost,
+  type FakeExtensionHostOptions,
+} from '@monochromatic-dev/pi-shared-extension-verification/ts';
 import statusline, { STATUS_KEY, } from '../dist/final/node/index.mjs';
 import {
   createAfterProviderResponseEvent,

@@ -210,10 +210,6 @@ fn verification_snapshot_entries_match_the_expected_table() {
             "mutation-test/cli-cargo-mutants",
             &["Cargo.toml", "Cargo.lock", "src"],
         ),
-        (
-            "test-harness/empty-home-rust",
-            &["Cargo.toml", "Cargo.lock", "src"],
-        ),
     ];
     assert_eq!(VERIFICATION_CRATE_ENTRIES.len(), expected_table.len());
     for (index, (crate_folder, names)) in expected_table.iter().enumerate() {

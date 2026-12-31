@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Count the ordinary,
-//! unlaced Opus SimpleBlocks already in the read buffer.
+//! unlaced audio SimpleBlocks already in the read buffer.
 //! The regular reader handles every boundary,
 //! other track,
 //! lace and BlockGroup.
@@ -9,8 +9,8 @@
 //! packet validation and lookup budget are shared.
 
 use super::super::{
-    OpusReader,
     Packet,
+    Reader,
     packets::{
         LACING,
         SIMPLE_BLOCK,
@@ -59,7 +59,7 @@ fn simple(
     ));
 }
 
-impl<R: Read + Seek> OpusReader<R> {
+impl<R: Read + Seek> Reader<R> {
     /// What:
     /// Measure complete packets without copying or queuing their compressed bytes.
     /// Why:
@@ -88,7 +88,7 @@ impl<R: Read + Seek> OpusReader<R> {
         while let Some((relative, data, length)) = simple(&bytes[consumed..], self.track.number) {
             let mut packet = Packet {
                 data: Vec::new(),
-                decoded_frames: Packet::frames(data)?,
+                decoded_frames: self.track.codec.frames(data)?,
                 start_frame: 0,
                 trim_start: 0,
                 trim_end: 0,

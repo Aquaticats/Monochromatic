@@ -13,15 +13,15 @@
  */
 
 import {
-  NO_BUS,
-  startRecordingService,
-} from '@monochromatic-dev/desktop-notification-core/ts/recording-service-fixture.ts';
-import { buildRustPrograms, } from '@monochromatic-dev/desktop-notification-core/ts/rust-programs-fixture.ts';
-import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  NO_BUS,
+  startRecordingService,
+} from '@monochromatic-dev/desktop-notification-core/ts/recording-service-fixture.ts';
+import { buildRustPrograms, } from '@monochromatic-dev/desktop-notification-core/ts/rust-programs-fixture.ts';
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   readdir,

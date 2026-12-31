@@ -6,17 +6,16 @@
  */
 
 import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
   anything,
   assert,
   property,
   string,
 } from 'fast-check';
-
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 
 import { pify, } from '@monochromatic-dev/upstream-fork-pify/ts';
 

@@ -5,6 +5,11 @@ import {
   rm,
   writeFile,
 } from 'node:fs/promises';
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   dirname,
@@ -12,12 +17,6 @@ import {
 } from 'node:path';
 import { fileURLToPath, } from 'node:url';
 import { promisify, } from 'node:util';
-
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 
 import {
   discoverWorkspacePackages,

@@ -2,12 +2,12 @@
  Tests for replay command-line options and the replay concurrency count.
  */
 
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import {
   CliUsageError,

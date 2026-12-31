@@ -8,18 +8,17 @@ import {
 import { existsSync, } from 'node:fs';
 import { spawnSync, } from 'node:child_process';
 import { setTimeout as sleep, } from 'node:timers/promises';
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   dirname,
   join,
 } from 'node:path';
 import { fileURLToPath, } from 'node:url';
-
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 
 import {
   memoryPathOf,

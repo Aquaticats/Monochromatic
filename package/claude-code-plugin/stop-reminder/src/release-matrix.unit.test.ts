@@ -1,16 +1,16 @@
 import { execFileSync, } from 'node:child_process';
 import { writeFileSync, } from 'node:fs';
 import { mkdtempDisposable, } from 'node:fs/promises';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import {
-  join,
-  resolve,
-} from 'node:path';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  join,
+  resolve,
+} from 'node:path';
 
 /**
  Built plugin entry this suite drives.

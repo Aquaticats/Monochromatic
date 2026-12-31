@@ -12,6 +12,11 @@
 import { readFile, } from 'node:fs/promises';
 
 import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
   createAssistantMessageEventStream,
   normalizeContext,
   type Api,
@@ -31,11 +36,6 @@ import { mistralConversationsApi, } from '@earendil-works/pi-ai/api/mistral-conv
 import { openAICodexResponsesApi, } from '@earendil-works/pi-ai/api/openai-codex-responses.lazy';
 import { openAICompletionsApi, } from '@earendil-works/pi-ai/api/openai-completions.lazy';
 import { openAIResponsesApi, } from '@earendil-works/pi-ai/api/openai-responses.lazy';
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 
 import {
   dispatchProviderStream,

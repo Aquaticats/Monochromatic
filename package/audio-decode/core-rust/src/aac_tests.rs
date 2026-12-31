@@ -8,7 +8,7 @@ use std::io::ErrorKind;
 use std::time::Instant;
 
 // The fixtures both double the 1024-sample AAC core block and emit stereo.
-const FRAMES: usize = 2 * aac_decoder::BLOCK_SAMPLES;
+const FRAMES: usize = 2 * super::CORE_FRAMES;
 const CHANNELS: usize = 2;
 const TONE: &[u8] = include_bytes!("../../../music-player/desktop-app/fixture/tone.he-aac.m4a");
 const TICKS: &[u8] =
@@ -31,7 +31,9 @@ fn check_packets(
 ) {
     let mut decoder = Decoder::open(config).expect("HE-AAC header");
     assert_eq!(decoder.rate(), rate);
+    assert_eq!(decoder.packet_frames() as usize, FRAMES);
     assert_eq!(usize::from(decoder.channels()), CHANNELS);
+    assert!(decoder.high_efficiency());
     let start = Instant::now();
     let beginning = decoder.decode(first, 0, 0).expect("beginning");
     let following = decoder.decode(second, 0, 0).expect("next block");
@@ -70,11 +72,47 @@ fn high_frequency_reconstruction_and_parametric_stereo_preserve_the_output_clock
 }
 
 #[test]
-fn missing_configuration_truncated_packets_and_low_complexity_tracks_are_rejected() {
-    assert!(Decoder::open(&[]).is_err());
-    // AAC-LC, 44.1 kHz, stereo. It belongs to the existing AAC-LC route.
+fn low_complexity_blocks_trim_and_reset_the_entire_history() {
+    // FFprobe packet offsets for the 48 kHz stereo fixture.
+    let data = include_bytes!("../../../music-player/desktop-app/fixture/tone.aac.m4a");
+    let mut decoder = Decoder::open(&[0x11, 0x90, 0x56, 0xe5, 0]).expect("AAC-LC");
+    assert_eq!(decoder.rate(), 48_000);
+    assert_eq!(usize::from(decoder.channels()), CHANNELS);
+    assert!(!decoder.high_efficiency());
+    assert_eq!(decoder.packet_frames() as usize, super::CORE_FRAMES);
+    let first = &data[44..347];
+    let second = &data[347..743];
+    let start = Instant::now();
+    let opening = decoder.decode(first, 0, 0).expect("priming");
+    let following = decoder.decode(second, 0, 0).expect("sound");
+    assert_eq!(opening.len(), super::CORE_FRAMES * CHANNELS);
+    assert_eq!(following.len(), opening.len());
+    assert!(following.iter().any(|sample| return *sample != 0.0));
+    decoder.reset();
     assert!(
-        matches!(Decoder::open(&[0x12, 0x10]), Err(error) if error.kind() == ErrorKind::Unsupported)
+        decoder
+            .decode(first, u64::MAX, 0)
+            .expect("trim priming")
+            .is_empty()
+    );
+    assert_eq!(
+        decoder.decode_borrowed(second, 1, 1).expect("trim"),
+        &following[CHANNELS..following.len() - CHANNELS]
+    );
+    decoder.reset();
+    assert_eq!(
+        decoder.decode_borrowed(first, 0, 0).expect("rewind"),
+        opening
+    );
+    eprintln!("AAC-LC, reset and trim in {:?}", start.elapsed());
+}
+
+#[test]
+fn missing_configuration_truncated_packets_and_unsupported_profiles_are_rejected() {
+    assert!(Decoder::open(&[]).is_err());
+    // Audio object type 1 is AAC Main.
+    assert!(
+        matches!(Decoder::open(&[0x0a, 0x10]), Err(error) if error.kind() == ErrorKind::Unsupported)
     );
     let mut decoder = Decoder::open(HE).expect("HE-AAC configuration");
     assert_eq!(

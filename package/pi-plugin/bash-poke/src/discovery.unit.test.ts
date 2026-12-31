@@ -6,6 +6,11 @@
 
 import { mkdtemp, rm, } from 'node:fs/promises';
 import { join, } from 'node:path';
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
@@ -13,11 +18,6 @@ import {
   discoverAndLoadExtensions,
 } from '@earendil-works/pi-coding-agent';
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 
 import { constants, } from '../dist/final/node/index.mjs';
 

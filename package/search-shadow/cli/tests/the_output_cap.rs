@@ -20,6 +20,8 @@
 //! expect(result.status).toBe(124);
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// The writer of the program files these tests start,
 /// shared with the crate's other test binaries.
 #[path = "written_programs/through_a_child_process.rs"]

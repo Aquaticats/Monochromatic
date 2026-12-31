@@ -1,12 +1,12 @@
 import { once, } from 'node:events';
 
-import { evidenceAnswers, } from './evidence.test-fixture.ts';
-
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { evidenceAnswers, } from './evidence.test-fixture.ts';
+
 import {
   judgeSituation,
   DECISIONS_ENDPOINT,

@@ -13,14 +13,14 @@ import {
   resolve,
 } from 'node:path';
 
-import { settleWithin, } from '@monochromatic-dev/async-time-core/ts';
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   describe,
   expect,
   it,
   type TestContext,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { settleWithin, } from '@monochromatic-dev/async-time-core/ts';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import {
   isJsonRecord,

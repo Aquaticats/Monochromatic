@@ -109,10 +109,9 @@ then reports the answer it saw.
 It lives here because both Done packages resolve this package's `/ts/*` source subpath,
 while neither package's TypeScript project includes the other package's folder.
 
-## An empty home for an opted-in package's test files
+## An empty home for every unit test file
 
-A package whose `package.json` sets `"emptyHomeForTests": true` gives each of
-its `*.unit.test.ts` files an empty home and its own XDG folders,
+Each `*.unit.test.ts` file gets an empty home and its own XDG folders,
 temporary folder and scratch root before the file's later imports load.
 The fresh folder sits under the real home's `temp/agent`,
 and is removed when the file ends,
@@ -122,12 +121,12 @@ a killed file leaves only that folder.
 `CARGO_HOME` and `RUSTUP_HOME` keep naming the folders of the real home,
 also when they were not set before:
 they hold the machine's Rust tools and nothing of the person.
-A package without the setting runs as before.
+Any other program that loads the harness keeps the environment it was given.
 
 The test file must import the harness before any other runtime import,
 because Node evaluates a file's static imports in source order,
 and the harness entry sets the environment as it loads.
-The setting works for a file started by the unit test program,
+It works for a file started by the unit test program,
 and for one started by hand with `node`.
 
 The harness export `realHomePath(relativePath)` returns a path in the real home,

@@ -40,6 +40,9 @@ export const inputs: readonly string[] = [
   'package/jsonc-edit/core-rust.fuzz/Cargo.lock',
   'package/jsonc-edit/core-rust.fuzz/src',
   'package/jsonc-edit/core-rust.fuzz/fuzz_targets',
+  'package/fs-path/tool-folders-rust/Cargo.toml',
+  'package/fs-path/tool-folders-rust/Cargo.lock',
+  'package/fs-path/tool-folders-rust/src',
 ];
 
 /**

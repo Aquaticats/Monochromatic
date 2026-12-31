@@ -13,18 +13,18 @@ use std::io::{
     Seek,
 };
 
+/// The codec mapping interprets the bounded private record.
+use super::codec::Codec;
 /// All fields use the same checked EBML reader and error classification.
 use super::elements::{
     Input,
     invalid,
     unsupported,
 };
-/// Convert CodecDelay from nanoseconds at the Opus sample rate.
+/// Cap setup data at the same single read-ahead piece used for index searches.
+use super::seeking::WINDOW;
+/// Convert CodecDelay from nanoseconds at the decoder's output rate.
 use super::timing::frames;
-/// The container's CodecPrivate record has the same structure as the Ogg OpusHead.
-use crate::ogg::OpusHeader;
-/// A family-zero OpusHead contains only the fixed part of RFC 7845 section 5.1.
-use oxideav_opus::OPUS_HEAD_MIN_LEN;
 
 /// One track description.
 const TRACK_ENTRY: u32 = 0xae;
@@ -40,7 +40,7 @@ const VIDEO: u64 = 1;
 /// Codec name,
 /// such as A_OPUS.
 const CODEC_ID: u32 = 0x86;
-/// For Opus this is the binary identification record.
+/// Codec-specific initialization records.
 const PRIVATE: u32 = 0x63a2;
 /// Number of nanoseconds of initial decoded audio to discard.
 const CODEC_DELAY: u32 = 0x56aa;
@@ -49,12 +49,16 @@ const TRACK_SCALE: u32 = 0x23_31_4f;
 /// Header removal,
 /// compression and encryption require other decoders.
 const ENCODINGS: u32 = 0x6d80;
-/// Track combinations cannot be decoded as one independent Opus stream.
+/// Track combinations cannot be decoded as one independent audio stream.
 const OPERATION: u32 = 0xe2;
 /// A decoder reset is required when codec state comes from earlier tracks.
 const DECODE_ALL: u32 = 0xaa;
-/// Codec identifier from the Matroska codec mappings.
-const OPUS: &[u8; 6] = b"A_OPUS";
+/// The longest supported identifier from the Matroska codec mappings.
+const IDENTIFIER: usize = b"A_VORBIS".len();
+/// A FLAC signature,
+/// a metadata header and STREAMINFO (RFC 9639 sections 7 and 8.2).
+/// This also covers OpusHead and the small AAC configuration records.
+const INLINE: usize = b"fLaC".len() + size_of::<u32>() + 34;
 
 /// What:
 ///     Track parameters used when filtering blocks and trimming decoded packets.
@@ -63,15 +67,14 @@ const OPUS: &[u8; 6] = b"A_OPUS";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Track = { number: bigint, header: OpusHeader, delay: number };
+/// type Track = { number: bigint, codec: Codec, delay: number };
 /// ```
 pub(super) struct Track {
     /// Matroska track numbers start at one and need not be consecutive.
     pub(super) number: u64,
-    /// Includes channel count,
-    /// Opus pre-skip and gain.
-    pub(super) header: OpusHeader,
-    /// CodecDelay converted to 48 kHz frames,
+    /// Validated decoder configuration and packet layout.
+    pub(super) codec: Codec,
+    /// CodecDelay converted to output frames,
     /// applied only once.
     pub(super) delay: u32,
 }
@@ -85,9 +88,11 @@ fn entry(
 ) -> io::Result<Option<Track>> {
     let mut number = 0;
     let mut kind = 0;
-    let mut opus = false;
-    let mut still = false;
-    let mut private = None;
+    let mut id = [0; IDENTIFIER];
+    let mut used = 0;
+    let mut fixed = [0; INLINE];
+    let mut fixed_size = 0;
+    let mut setup = Vec::new();
     let mut delay_ns = None;
     let mut encoded = false;
     let mut unit_scale = true;
@@ -97,13 +102,22 @@ fn entry(
         match element.id {
             NUMBER => number = input.integer(limit, false)?,
             KIND => kind = input.integer(limit, false)?,
-            CODEC_ID if size == OPUS.len() as u64 => {
-                opus = input.field::<{ OPUS.len() }>(limit)? == *OPUS
+            CODEC_ID if size <= IDENTIFIER as u64 => {
+                used = size as usize;
+                input.fill(&mut id[..used], Some(limit))?;
             }
-            CODEC_ID if size == 7 => still = input.field::<7>(limit)? == *b"V_MJPEG",
-            CODEC_ID if size == 5 => still = input.field::<5>(limit)? == *b"V_PNG",
-            PRIVATE if size == OPUS_HEAD_MIN_LEN as u64 => {
-                private = Some(input.field::<OPUS_HEAD_MIN_LEN>(limit)?);
+            PRIVATE if !selected && kind != VIDEO => {
+                if fixed_size != 0 || !setup.is_empty() {
+                    return Err(invalid("Duplicate Matroska CodecPrivate records"));
+                }
+                // Read only the required FLAC metadata, skipping any attached picture.
+                if size <= INLINE as u64 || &id[..used] == b"A_FLAC" {
+                    fixed_size = size.min(INLINE as u64) as usize;
+                    input.fill(&mut fixed[..fixed_size], Some(limit))?;
+                } else if size <= WINDOW {
+                    setup.resize(size as usize, 0);
+                    input.fill(&mut setup, Some(limit))?;
+                }
             }
             CODEC_DELAY => delay_ns = Some(input.integer(limit, false)?),
             ENCODINGS | OPERATION => encoded = true,
@@ -120,32 +134,42 @@ fn entry(
         }
         input.skip(limit)?;
     }
-    *video |= kind == VIDEO && !still;
+    let codec_id = &id[..used];
+    *video |= kind == VIDEO && !matches!(codec_id, b"V_MJPEG" | b"V_PNG");
     if kind != AUDIO || selected {
         return Ok(None);
     }
     if number == 0 {
         return Err(invalid("Audio TrackEntry has no track number"));
     }
-    if !opus || encoded || !unit_scale {
+    if encoded || !unit_scale {
         return Err(unsupported(
             "First Matroska audio track needs a different reader",
         ));
     }
-    let Some(bytes) = private else {
-        return Err(unsupported(
-            "Expected a family-zero OpusHead in CodecPrivate",
-        ));
+    let bytes = if setup.is_empty() {
+        &fixed[..fixed_size]
+    } else {
+        setup.as_slice()
     };
-    let header = OpusHeader::parse(&bytes)?;
+    if bytes.is_empty() {
+        return Err(unsupported("Matroska CodecPrivate is missing or too large"));
+    }
+    let codec = Codec::open(codec_id, bytes)?;
+    if codec.rate() == 0 || codec.channels() == 0 {
+        return Err(invalid(
+            "Matroska track has no output rate or channel count",
+        ));
+    }
     // Both representations describe the same skip. Never add them together.
-    let delay = match delay_ns {
-        Some(nanos) => frames(nanos)?,
-        None => u32::from(header.pre_skip),
+    let delay = match (delay_ns, &codec) {
+        (Some(nanos), _) => frames(nanos, codec.rate())?,
+        (None, Codec::Opus(header)) => u32::from(header.pre_skip),
+        _ => 0,
     };
     return Ok(Some(Track {
         number,
-        header,
+        codec,
         delay,
     }));
 }

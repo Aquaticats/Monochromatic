@@ -9,15 +9,15 @@ import { mkdtempDisposable, writeFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { pathToFileURL, } from 'node:url';
 
+import {
+  describe,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   fixtureGitEnvironment,
   standingGitProgram,
 } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
-import {
-  describe,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 
 import {
   detectSource,

@@ -124,6 +124,7 @@ pub(super) fn read(
     segment_end: Option<u64>,
     selected: u64,
     scale: u64,
+    rate: u32,
 ) -> io::Result<Vec<Cue>> {
     let mut table = Vec::new();
     let Some(header) = input.next(segment_end)? else {
@@ -153,7 +154,7 @@ pub(super) fn read(
             match child.id {
                 TIME => {
                     let ticks = input.integer(until, false)?;
-                    when = u64::try_from(position(i128::from(ticks), scale)?).ok();
+                    when = u64::try_from(position(i128::from(ticks), scale, rate)?).ok();
                 }
                 POSITIONS => {
                     if let Some(candidate) = placement(input, until, base, selected)?

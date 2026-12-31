@@ -12,15 +12,15 @@ import { setTimeout as wait, } from 'node:timers/promises';
 import { fileURLToPath, } from 'node:url';
 
 import {
-  DEFAULT_MAX_SPAWN_DEPTH,
-  MAX_SPAWN_DEPTH_ENV,
-  SPAWN_COUNTERS,
-} from '@monochromatic-dev/agent-harness-shared-agent-spawn/ts';
-import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  DEFAULT_MAX_SPAWN_DEPTH,
+  MAX_SPAWN_DEPTH_ENV,
+  SPAWN_COUNTERS,
+} from '@monochromatic-dev/agent-harness-shared-agent-spawn/ts';
 
 import {
   SESSION_NOT_FOUND_WARNING,

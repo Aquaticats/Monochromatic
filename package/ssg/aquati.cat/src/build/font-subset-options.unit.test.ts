@@ -18,14 +18,14 @@ import { join, } from 'node:path';
 import { fileURLToPath, } from 'node:url';
 
 import {
-  init as initSubset,
-  subset,
-} from 'hb-subset-wasm';
-import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  init as initSubset,
+  subset,
+} from 'hb-subset-wasm';
 import wawoff2 from 'wawoff2';
 
 import { fontSubsetOptions, } from '../../dist/final/node/index.mjs';

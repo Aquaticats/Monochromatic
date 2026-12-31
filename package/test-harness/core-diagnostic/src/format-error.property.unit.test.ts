@@ -27,6 +27,11 @@
  */
 
 import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
   anything,
   array,
   assert,
@@ -41,11 +46,6 @@ import {
 } from 'fast-check';
 
 import { ASCII_LOWERCASE_ALPHANUMERIC_CHARS, } from '@monochromatic-dev/const-core/ts';
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 import {
   HARNESS_INTERNAL_FRAGMENTS,
   formatErrorDeep,

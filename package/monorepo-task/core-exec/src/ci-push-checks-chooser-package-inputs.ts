@@ -47,6 +47,7 @@ import {
 import type { SampleProfile, } from './ci-push-checks-package-tests-sample.ts';
 import { declaresTarget, } from './ci-push-checks-oxlint-program-helpers.ts';
 import type { JobFilesReader, } from './ci-push-checks-job-files-as-shared-inputs.ts';
+import { fixedCheckJobFilesReadersOf, } from './ci-push-checks-job-files-of-the-fixed-checks.ts';
 import { jobFilesReadersOf, } from './ci-push-checks-job-files-of-the-other-checks.ts';
 import { jobFilesOf, } from './ci-push-checks-package-tests-job-files.ts';
 import { OTHER_CHECKS_TASKS, } from './ci-push-checks-other-checks-tasks.ts';
@@ -169,6 +170,7 @@ export async function packageInputsOf({
   readonly lintedFolders: ReadonlySet<string>;
   readonly rootImpactReaders: ReadonlyMap<string, RootBuildImpactReader>;
   readonly jobFilesReaders: ReadonlyMap<string, JobFilesReader>;
+  readonly fixedJobFilesReaders: ReadonlyMap<string, JobFilesReader>;
   readonly buildTextOf: (folder: string,) => string;
   readonly oxlintSample: SampleProfile;
 }> {
@@ -336,6 +338,15 @@ export async function packageInputsOf({
     manifests,
   },);
   /**
+   What following the programs of a job reads of the commit.
+   */
+  const commitReading = {
+    buildTextOf,
+    textsOf,
+    folderOfName,
+    resolution: jobResolution,
+  };
+  /**
    The tracked files of each package folder.
    */
   const fileCounts = new Map<string, number>();
@@ -357,10 +368,7 @@ export async function packageInputsOf({
     jobFiles: await jobFilesOf({
       job: PACKAGE_TESTS_CHECK_ID,
       testable,
-      buildTextOf,
-      textsOf,
-      folderOfName,
-      resolution: jobResolution,
+      ...commitReading,
     },),
     importGraphAt,
     programStarts: programStartsOf(buildFiles,),
@@ -391,6 +399,7 @@ export async function packageInputsOf({
     textAt,
     textsAt,
     buildTextOf,
+    fixedJobFilesReaders: fixedCheckJobFilesReadersOf(commitReading,),
     jobFilesReaders: jobFilesReadersOf({
       lintedFolders: [...buildFiles.keys(),].filter(function isLinted(folder: string,): boolean {
         return declaresOxlintTask(buildFiles.get(folder,) ?? '',);
@@ -402,18 +411,13 @@ export async function packageInputsOf({
         const folder = folderOfPath(path,);
         return folder.present ? [folder.value,] : [];
       },),
-      buildTextOf,
-      textsOf,
-      folderOfName,
-      resolution: jobResolution,
+      ...commitReading,
     },),
     rootImpactReaders: rootImpactReadersOf({
       testable: testablePackages,
       folders: [...buildFiles.keys(),],
-      buildTextOf,
-      textsOf,
+      ...commitReading,
       textAt,
-      folderOfName,
     },),
     namedChecks: listedFoldersOf({ packages: namedChecks, },),
     namedPackages: listedFoldersOf({ packages: namedPackages, },),

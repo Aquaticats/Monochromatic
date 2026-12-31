@@ -40,6 +40,47 @@ fn extensible_integer_precision_ignores_low_padding_bits() {
 }
 
 #[test]
+fn g711_preserves_stereo_order_silence_and_seek_positions() {
+    // FFmpeg n9.1 decoded these G.711 codewords to signed 16-bit samples.
+    // The pair 0x55 and 0xd5 brackets A-law silence. Mu-law has two exact zeros.
+    const BYTES: &[u8] = &[0, 0x55, 0x7f, 0x80, 0xd5, 0xff];
+    const ALAW: u16 = 6;
+    const MULAW: u16 = 7;
+    for (tag, samples) in [
+        (ALAW, [-5504_i16, -8, -848, 5504, 8, 848]),
+        (MULAW, [-32124, -716, 0, 32124, 716, 0]),
+    ] {
+        let expected = samples.map(|value| return f32::from(value) / -f32::from(i16::MIN));
+        let mut format = prefix(tag, 8, 2);
+        // Ordinary WAVEFORMATEX terminates with a zero extension length.
+        format.extend_from_slice(&0_u16.to_le_bytes());
+        assert_eq!(decode(&format, BYTES), expected);
+        let extended = extensible(tag, 8, 8);
+        let file = wave(&[(b"fmt ", &extended), (b"data", BYTES)]);
+        let mut reader = WaveReader::open(Cursor::new(file)).expect("extensible G.711");
+        assert_eq!(reader.bits_per_sample(), u8::BITS);
+        assert!(!reader.is_float());
+        let width = usize::from(reader.channels());
+        assert_eq!(reader.frames(), (BYTES.len() / width) as u64);
+        assert_eq!(
+            reader.bit_rate_bps(),
+            u64::from(reader.rate()) * width as u64 * u64::from(u8::BITS)
+        );
+        reader.seek_to_frame(1).expect("one frame, two bytes");
+        assert_eq!(
+            reader.read_frames(usize::MAX).expect("seek tail"),
+            &expected[width..]
+        );
+        for malformed in [prefix(tag, 16, 1), extensible(tag, 8, 7)] {
+            rejects(
+                &wave(&[(b"fmt ", &malformed), (b"data", BYTES)]),
+                ErrorKind::Unsupported,
+            );
+        }
+    }
+}
+
+#[test]
 fn header_reports_significant_bits_and_the_full_stored_rate_without_decoding() {
     for (tag, width, precision) in [(PCM, 32, 24), (PCM, 64, 64), (FLOAT, 64, 64)] {
         let format = extensible(tag, width, precision);

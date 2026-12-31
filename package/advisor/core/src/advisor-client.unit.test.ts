@@ -5,6 +5,11 @@
  */
 
 import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
   type Api,
   type AssistantMessage,
   type Context,
@@ -15,11 +20,6 @@ import {
   type ThinkingLevel,
   type Usage,
 } from '@earendil-works/pi-ai';
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 import {
   type AdvisorConfig,
   type AdvisorContext,

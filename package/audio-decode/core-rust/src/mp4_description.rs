@@ -14,11 +14,7 @@ use super::{
     invalid,
     unsupported,
 };
-use aac_decoder::{
-    AudioSpecificConfig,
-    Ps,
-    Sbr,
-};
+use crate::aac;
 use std::io;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -153,22 +149,9 @@ impl Description {
             }
             b"mp4a" => {
                 let data = aac_bytes(required(children, b"esds")?)?;
-                let asc = AudioSpecificConfig::parse(data)
-                    .map_err(|_| return unsupported("unsupported AAC configuration"))?;
-                let (flavor, rate) = match asc.sbr() {
-                    Sbr::Present {
-                        sample_rate,
-                    } => (Codec::HeAac, sample_rate),
-                    _ => (Codec::Aac, asc.sample_rate()),
-                };
-                let count = if asc.ps() == Ps::Present {
-                    2
-                } else {
-                    asc.channels()
-                };
-                let channels =
-                    u16::try_from(count).map_err(|_| return invalid("too many AAC channels"))?;
-                (flavor, rate, channels, data, 0, 0)
+                let layout = aac::Layout::parse(data)?;
+                let flavor = if layout.sbr { Codec::HeAac } else { Codec::Aac };
+                (flavor, layout.rate, layout.channels, data, 0, 0)
             }
             _ => return Err(unsupported("unsupported MP4 audio codec")),
         };

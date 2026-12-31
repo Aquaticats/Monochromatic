@@ -328,6 +328,9 @@
       "manifests": [
         "package/{[!g]*,g,g[!a]*,ga,ga[!m]*,gam,gam[!e]*,game?*}/*/Cargo.toml",
         "package/{[!g]*,g,g[!a]*,ga,ga[!m]*,gam,gam[!e]*,game?*}/*/*/Cargo.toml",
+        // Resolve the local AAC and MP3 decoders by their imported paths.
+        "package/audio-decode/core-rust/src/vendor/rusty-aac-decoder/Cargo.toml",
+        "package/audio-decode/core-rust/src/vendor/rusty-mp3-decoder/Cargo.toml",
       ],
     },
     // package.json metadata, owned from where each file sits: the repository object and the homepage link both

@@ -8,12 +8,12 @@ import type {
   SessionEntry,
   SessionMessageEntry,
 } from '@earendil-works/pi-coding-agent';
-import { estimateTextTokens, } from '@earendil-works/pi-ai/utils/estimate';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { estimateTextTokens, } from '@earendil-works/pi-ai/utils/estimate';
 
 import {
   buildBudgetedGoalReviewPrompt,
