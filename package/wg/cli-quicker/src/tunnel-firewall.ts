@@ -100,12 +100,8 @@ export async function addKillSwitch(
   );
   await run({
     command: 'nft',
-    // Standard input, because an AppArmor profile of nft may refuse every file outside /etc/nftables.
-    args: [
-      '--file',
-      '-',
-    ],
-    input: `${statements.join('\n',)}\n`,
+    // An argument, because an AppArmor profile of nft may refuse a file, and nft 1.0.9 refuses standard input.
+    args: [`${statements.join('\n',)}\n`,],
   },);
 }
 

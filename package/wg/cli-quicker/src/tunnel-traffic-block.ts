@@ -87,7 +87,7 @@ export function trafficBlockTable({ interfaceName, }: { readonly interfaceName: 
  @param clearnet - What the routing sends around the tunnel,
  let through ahead of the drop.
 
- @returns The script for `nft --file -`.
+ @returns The script, which `nft` takes as one argument.
 
  @example
  ```ts
@@ -175,15 +175,13 @@ export async function installTrafficBlock(
 ): Promise<void> {
   await runCommand({
     command: 'nft',
-    // Standard input, because an AppArmor profile of nft may refuse every file outside /etc/nftables.
+    // An argument, because an AppArmor profile of nft may refuse a file, and nft 1.0.9 refuses standard input.
     args: [
-      '--file',
-      '-',
+      trafficBlockScript({
+        interfaceName,
+        clearnet,
+      },),
     ],
-    input: trafficBlockScript({
-      interfaceName,
-      clearnet,
-    },),
   },);
 }
 

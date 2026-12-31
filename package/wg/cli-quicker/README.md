@@ -298,9 +298,8 @@ which Ubuntu's AppArmor profile for `wg` lets `wg` open without granting `dac_re
 That profile allows `wg` to read only `/etc/wireguard/{,**}` by path;
 see [Ubuntu's `wg` AppArmor profile refusing the config pipe](../../../doc/troubleshooting/ubuntu-wg-apparmor-profile-denies-a-pipe.md).
 
-The firewall rules reach `nft`,
-and the routes reach `ip -batch`,
-on standard input as well,
+The firewall rules reach `nft` as one argument,
+and the routes reach `ip -batch` on standard input,
 because AppArmor profiles of both programs can refuse to read a file;
 see [AppArmor profiles of `nft` and `ip` refusing a rules file](../../../doc/troubleshooting/apparmor-profiles-of-nft-and-ip-refuse-a-rules-file.md).
 

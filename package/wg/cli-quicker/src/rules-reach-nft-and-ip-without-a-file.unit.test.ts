@@ -1,5 +1,5 @@
 /**
- Checks that the rules for `nft` and the routes for `ip` reach them on standard input.
+ Checks that the rules for `nft` reach it as an argument and the routes for `ip` on standard input.
  The AppArmor profiles of both programs may refuse to read a file,
  so a file written for them can keep the tunnel from starting.
 
@@ -23,6 +23,9 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import { parseConfigText, } from '../dist/final/node/config.mjs';
+import { RECOMMENDED_EXEMPT_MARK, } from '../dist/final/node/exempt-mark-reservation.mjs';
+import { MAX_ADDRESSES_TOTAL, } from '../dist/final/node/host-rule-limits.data.mjs';
+import type { Clearnet, } from '../dist/final/node/tunnel-clearnet.mjs';
 import {
   addKillSwitch,
   killSwitchTable,
@@ -49,6 +52,21 @@ const ADDRESS = '192.0.2.7';
 const POLICY_TABLE = 51_820;
 
 /**
+ Name as long as Linux allows for an interface.
+ */
+const LONGEST_INTERFACE_NAME = 'wg0123456789abc';
+
+/**
+ Groups of an IPv6 address.
+ */
+const IPV6_GROUPS = 8;
+
+/**
+ Smallest group of an IPv6 address that takes four digits.
+ */
+const FIRST_FOUR_DIGIT_GROUP = 0x10_00;
+
+/**
  One start of a stand-in program.
  */
 type ProgramStart = {
@@ -68,14 +86,14 @@ type ProgramStart = {
 
  @param work - What starts the programs.
 
- @returns The starts that had something on standard input.
+ @returns The starts.
 
  @example
  ```ts
- await startsWithInput(async () => { await installTrafficBlock({ interfaceName: 'wgtest' }); });
+ await startsDuring(async () => { await installTrafficBlock({ interfaceName: 'wgtest' }); });
  ```
  */
-async function startsWithInput(work: () => Promise<void>,): Promise<readonly ProgramStart[]> {
+async function startsDuring(work: () => Promise<void>,): Promise<readonly ProgramStart[]> {
   await using scratch = await mkdtempDisposable(join(scratchRoot(), 'wg-quicker-standard-input-',),);
   /**
    Only folder on the search path.
@@ -109,13 +127,9 @@ writeFileSync(${JSON.stringify(`${notes}/`,)} + process.pid, JSON.stringify({ ar
   };
   process.env.PATH = bin;
   await work();
-  /**
-   Every noted start.
-   */
-  const starts = await Promise.all((await readdir(notes,)).map(async (name,) =>
+  return await Promise.all((await readdir(notes,)).map(async (name,) =>
     JSON.parse(await readFile(join(notes, name,), 'utf8',),) as ProgramStart
   ),);
-  return starts.filter(({ input, },) => input !== '');
 }
 
 await describe({
@@ -126,15 +140,33 @@ await describe({
     it({
       name: 'gives nft the traffic block',
       fn: async () => {
-        expect(await startsWithInput(async () => {
+        expect(await startsDuring(async () => {
           await installTrafficBlock({ interfaceName: INTERFACE_NAME, },);
-        },),).toEqual([{ args: ['--file', '-',], input: trafficBlockScript({ interfaceName: INTERFACE_NAME, },), },],);
+        },),).toEqual([{ args: [trafficBlockScript({ interfaceName: INTERFACE_NAME, },),], input: '', },],);
+      },
+    },),
+    it({
+      name: 'can start nft with the longest traffic block, which the system limits as one argument',
+      fn: async () => {
+        const clearnet: Clearnet = {
+          mark: RECOMMENDED_EXEMPT_MARK,
+          hosts: Array.from({ length: MAX_ADDRESSES_TOTAL, }, (_, index,) => ({
+            family: '-6',
+            address: `${'2001:'.repeat(IPV6_GROUPS - 1,)}${(FIRST_FOUR_DIGIT_GROUP + index).toString(16,)}`,
+          }),),
+          interfaces: (['-4', '-6',] as const).map((family,) => ({ family, name: LONGEST_INTERFACE_NAME, }),),
+        };
+        const [start,] = await startsDuring(async () => {
+          await installTrafficBlock({ interfaceName: LONGEST_INTERFACE_NAME, clearnet, },);
+        },);
+        expect(start?.args,).toEqual([trafficBlockScript({ interfaceName: LONGEST_INTERFACE_NAME, clearnet, },),],);
+        expect(start?.args[0],).toContain(clearnet.hosts.at(-1,)?.address,);
       },
     },),
     it({
       name: 'gives nft the kill switch',
       fn: async () => {
-        const [start, ...others] = await startsWithInput(async () => {
+        const [start, ...others] = await startsDuring(async () => {
           await addKillSwitch({
             config: parseConfigText({
               interfaceName: INTERFACE_NAME,
@@ -144,17 +176,18 @@ await describe({
           },);
         },);
         expect(others,).toEqual([],);
-        expect(start?.args,).toEqual(['--file', '-',],);
-        expect(start?.input,).toContain(`add table inet ${killSwitchTable({ interfaceName: INTERFACE_NAME, },)}\n`,);
-        expect(start?.input,).toContain(`ip daddr ${ADDRESS} `,);
+        expect(start?.args.length,).toBe(1,);
+        expect(start?.args[0],).toContain(`add table inet ${killSwitchTable({ interfaceName: INTERFACE_NAME, },)}\n`,);
+        expect(start?.args[0],).toContain(`ip daddr ${ADDRESS} `,);
       },
     },),
     it({
       name: 'gives ip the routes of each address family',
       fn: async () => {
-        const starts = await startsWithInput(async () => {
+        // The other starts ask which routes are there.
+        const starts = (await startsDuring(async () => {
           await addRoutes({ prefixes: ['198.51.100.0/24', '2001:db8::/32',], interfaceName: INTERFACE_NAME, table: POLICY_TABLE, },);
-        },);
+        },)).filter(({ args, },) => args.includes('-batch',));
         expect(starts.map(({ args, },) => args.join(' ',),).toSorted(),).toEqual(['-4 -batch -', '-6 -batch -',],);
         expect(starts.map(({ input, },) => input,).toSorted(),).toEqual([
           `route add 198.51.100.0/24 dev ${INTERFACE_NAME} table ${String(POLICY_TABLE,)}\n`,

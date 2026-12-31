@@ -145,19 +145,19 @@ await describe({
          */
         const seen: { readonly args: readonly string[]; readonly script: string; }[] = [];
         /**
-         Runner that keeps the script it is given on standard input.
+         Runner that keeps the script it is given as an argument.
 
          @param call - The invocation.
 
          @returns An empty result.
          */
         const runner: StrictRunner = async (call,) => {
-          seen.push({ args: [...call.args,], script: call.input ?? '', },);
+          seen.push({ args: [...call.args,], script: call.args[0] ?? '', },);
           return { stdout: '', stderr: '', };
         };
         await installTrafficBlock({ interfaceName: 'wgtest', runCommand: runner, },);
         expect(seen.length,).toBe(1,);
-        expect(seen[0]?.args,).toEqual(['--file', '-',],);
+        expect(seen[0]?.args.length,).toBe(1,);
         /**
          Lines of the script.
          */

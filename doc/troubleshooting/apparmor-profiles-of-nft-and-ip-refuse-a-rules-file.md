@@ -37,19 +37,18 @@ The one for `ip` has no rule for a batch file at all.
 Neither profile grants `dac_read_search`,
 which root needs for a file in a private folder of another account.
 
-Neither program needs a file.
-`nft` reads `-` from its standard input and never opens `/dev/stdin` by path
-([`src/libnftables.c` line 716](https://git.netfilter.org/nftables/tree/src/libnftables.c?id=c97331a380f5ab2615d608763252ca84ed15378f#n716),
-read in a clone of that commit,
-and so in every release since 1.0.2):
-
-```c
-// nftables src/libnftables.c:714-717
-/* need to use stat() to, fopen() will block for named fifos and
- * libjansson makes no checks before or after open either.
- * /dev/stdin is *never* used, read() from STDIN_FILENO is used instead.
- */
-```
+Neither program needs a file,
+but standard input from Node is no way out for every `nft`.
+Release 1.0.9 checks what `/dev/stdin` is before it reads,
+and takes a regular file,
+a named pipe or a terminal.
+Node gives a child a socket,
+which that release refuses.
+Ubuntu 24.04 ships that release.
+The check came with [commit `149b1c95`](https://git.netfilter.org/nftables/commit/?id=149b1c95)
+and left standard input alone again from 1.1.0,
+with [commit `477fd821`](https://git.netfilter.org/nftables/commit/?id=477fd821).
+Rules given as an argument never pass that check.
 
 `ip` opens a file only when the name is not `-`
 ([`lib/utils.c` lines 1815 to 1822](https://github.com/iproute2/iproute2/blob/dd6815bf8b7754c2199c7fd40186f7daa7ebbd2c/lib/utils.c#L1815-L1822)):
@@ -60,12 +59,15 @@ if (name && strcmp(name, "-") != 0) {
 	if (freopen(name, "r", stdin) == NULL) {
 ```
 
-Comments in `wg-quicker` said that both read a seekable file as `/dev/stdin`,
+Comments in `wg-quicker` said that both need a seekable file as `/dev/stdin`,
 which the standard input of a child of Node is not.
-That holds for `wg`,
+That was right for `nft` 1.0.9 and holds for `wg`,
 which opens the path
 ([its own record](ubuntu-wg-apparmor-profile-denies-a-pipe.md)),
-but not for these two.
+but `ip` never needed it.
+The first version of this change gave `nft` the rules on standard input
+after a test with 1.1.7 only,
+and a rented Ubuntu 24.04 machine showed the refusal.
 
 ## Verification
 
@@ -76,26 +78,32 @@ so the firewall of the computer stays as it is.
 
 Works:
 
-- `nft --file -` with the rules on standard input,
-  from a shell pipe and from `stdio: 'pipe'` of Node.
-  A second run replaces the table,
-  and an error still names line and column.
 - `nft '<rules>'` with the rules as one argument.
+  A second run replaces the table,
+  and an error still shows the line.
+- `nft --file -` with the rules on standard input,
+  with 1.1.7.
 - `ip -4 -batch -` with the routes on standard input.
 
 Fails:
 
 - `nft --file <path>` for a path that the profile does not name.
 - `ip -4 -batch <path>` for the same folder.
+- `nft --file -` with 1.0.9 and `stdio: 'pipe'` of Node:
+  `Error: Not a regular file: "/dev/stdin"`.
 
 ## Verified workarounds
 
-- Give the text on standard input.
-  `wg-quicker` does this for both programs since the commit that adds this record,
+- Give `nft` the rules as one argument,
+  and `ip -batch` the routes on standard input.
+  `wg-quicker` does this,
   and `rules-reach-nft-and-ip-without-a-file.unit.test.ts` keeps it so.
   Tradeoff:
   no file is left to look at after a failure,
-  so the error of the program has to say enough.
+  every account can read the rules in the process list while `nft` runs,
+  and Linux limits the length of one argument.
+  The rules hold addresses and no key,
+  and the same test starts `nft` with the longest ones `wg-quicker` makes.
 - Widen `/etc/apparmor.d/local/nft`,
   as [the tuning record](cachyos-apparmor-enforcement-workload-tuning.md) describes for this computer.
   Tradeoff:
@@ -107,9 +115,8 @@ Fails:
 - A world-readable file in `/var/tmp`:
   the path is what the profile refuses,
   not the owner or the mode.
-- Rules as an argument for text of any length:
-  Linux limits a single argument,
-  and every account can read it in the process list.
+- Standard input from Node for `nft`,
+  while Ubuntu 24.04 is in use.
 
 ## Upstream filing decision
 

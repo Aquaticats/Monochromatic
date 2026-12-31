@@ -212,7 +212,7 @@ async function listing(): Promise<string> {
 
 /**
  Installs the block with what it lets through,
- the way wg-quicker does: a script on the standard input of `nft`.
+ the way wg-quicker does: a script as one argument of `nft`.
  */
 async function installWithExceptions(): Promise<void> {
   await installTrafficBlock({
