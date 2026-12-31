@@ -28,7 +28,9 @@ const CONTINUED: u8 = 1;
 const START: u8 = 2;
 const END: u8 = 4;
 /// The page header ends with a one-byte segment count.
-const HEADER_BYTES: usize = 27;
+pub(super) const HEADER_BYTES: usize = 27;
+/// RFC 3533 section 6 permits at most 255 laces and 255 bytes per lace.
+pub(super) const MAX_PAGE: usize = HEADER_BYTES + u8::MAX as usize * (1 + u8::MAX as usize);
 
 /// What:
 /// Precompute every eight-bit step of the Ogg checksum at compile time.
@@ -79,6 +81,9 @@ pub(super) fn checksum(parts: &[&[u8]]) -> u32 {
 /// A segment shorter than 255 bytes ends one packet,
 /// even when its length is zero.
 pub(super) struct Page {
+    pub(super) first: bool,
+    pub(super) serial: u32,
+    pub(super) sequence: u32,
     pub(super) continued: bool,
     pub(super) last: bool,
     /// Total decoded frames through the last completed packet,
@@ -97,7 +102,7 @@ pub(super) struct Page {
 pub(super) struct Pages<R> {
     pub(super) input: R,
     pub(super) bytes_read: u64,
-    expected: Option<(u32, u32)>,
+    pub(super) expected: Option<(u32, u32)>,
 }
 
 /// What:
@@ -127,6 +132,29 @@ impl<R: Read> Pages<R> {
         };
     }
 
+    /// Check continuity separately so a seek can inspect a page in isolation.
+    pub(super) fn next(&mut self) -> io::Result<Page> {
+        let page = Page::read(self)?;
+        if let Some((stream, next)) = self.expected {
+            if stream != page.serial {
+                return Err(io::Error::new(
+                    io::ErrorKind::Unsupported,
+                    "Interleaved Ogg streams are unsupported",
+                ));
+            }
+            if page.first || page.sequence != next {
+                return Err(invalid("Ogg page sequence is discontinuous"));
+            }
+        } else if !page.first || page.continued {
+            return Err(invalid("Ogg input does not begin a logical stream"));
+        }
+        // Sequence numbers wrap after the largest unsigned 32-bit value.
+        self.expected = Some((page.serial, page.sequence.wrapping_add(1)));
+        return Ok(page);
+    }
+}
+
+impl Page {
     /// What:
     /// Read fixed-width fields as little-endian integers and verify one page.
     /// Why:
@@ -134,10 +162,10 @@ impl<R: Read> Pages<R> {
     /// independently of any packet lengths or timestamps.
     /// In TypeScript,
     /// `readExactly(header); const fields = new DataView(header.buffer)`.
-    pub(super) fn next(&mut self) -> io::Result<Page> {
+    pub(super) fn read(input: &mut impl Read) -> io::Result<Self> {
         let mut header = [0u8; HEADER_BYTES];
         // read_exact loops across short reads and rejects EOF, including a missing final page.
-        self.read_exact(&mut header)?;
+        input.read_exact(&mut header)?;
         if &header[..4] != b"OggS" || header[4] != 0 {
             return Err(invalid("Ogg capture pattern or page version is invalid"));
         }
@@ -151,31 +179,18 @@ impl<R: Read> Pages<R> {
         let sequence = u32::from_le_bytes(header[18..22].try_into().expect("sequence width"));
         let stored_crc = u32::from_le_bytes(header[22..26].try_into().expect("checksum width"));
         let mut laces = vec![0; usize::from(header[26])];
-        self.read_exact(&mut laces)?;
+        input.read_exact(&mut laces)?;
         let size = laces.iter().map(|&n| return usize::from(n)).sum();
         let mut body = vec![0; size];
-        self.read_exact(&mut body)?;
+        input.read_exact(&mut body)?;
         header[22..26].fill(0);
         if checksum(&[&header, &laces, &body]) != stored_crc {
             return Err(invalid("Ogg page checksum mismatch"));
         }
-        let first = flags & START != 0;
-        if let Some((stream, next)) = self.expected {
-            if stream != serial {
-                return Err(io::Error::new(
-                    io::ErrorKind::Unsupported,
-                    "Interleaved Ogg streams are unsupported",
-                ));
-            }
-            if first || sequence != next {
-                return Err(invalid("Ogg page sequence is discontinuous"));
-            }
-        } else if !first || flags & CONTINUED != 0 {
-            return Err(invalid("Ogg input does not begin a logical stream"));
-        }
-        // Sequence numbers wrap after the largest unsigned 32-bit value.
-        self.expected = Some((serial, sequence.wrapping_add(1)));
-        return Ok(Page {
+        return Ok(Self {
+            first: flags & START != 0,
+            serial,
+            sequence,
             continued: flags & CONTINUED != 0,
             last: flags & END != 0,
             granule,
