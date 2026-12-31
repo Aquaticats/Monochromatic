@@ -148,7 +148,7 @@ which needs no portal.
 
 Read in `flatpak/xdg-desktop-portal` tag `1.18.4`
 (commit `11c8a96b147aeae70e3f770313f93b367d53fedd`)
-and in the Ubuntu `1.18.4-1ubuntu2.24.04.3` patches from Launchpad.
+and in Ubuntu's 24.04 patches of 1.18.4 from Launchpad.
 
 The document interface says the three calls that name a host path are not available in a sandbox,
 and its code refuses each one with "Not allowed in sandbox" when the caller is not on the host
@@ -189,7 +189,7 @@ The paths the portal returns still name the document portal:
 ([`src/xdp-utils.c#L527-L529`](https://github.com/flatpak/xdg-desktop-portal/blob/11c8a96b147aeae70e3f770313f93b367d53fedd/src/xdp-utils.c#L527-L529)),
 not the folder's host path.
 
-Ubuntu's [1.18.4-1ubuntu2.24.04.3 source package](https://launchpad.net/ubuntu/+source/xdg-desktop-portal/1.18.4-1ubuntu2.24.04.3)
+Ubuntu's [source package of 24.04's 1.18.4](https://launchpad.net/ubuntu/+source/xdg-desktop-portal)
 backports CVE-2026-40354's secure trash code
 (upstream commit `5852f32292d5979ae0782fc63cef7f9ad2cc8206`)
 and its follow-up that reopens the file by the path the portal knows
@@ -237,7 +237,7 @@ That is the owner's decision and no wider permission was added.
 
 A new throwaway Ubuntu 24.04.5 machine through `mvm`
 (`flatpak` 1.14.6,
-`xdg-desktop-portal` 1.18.4-1ubuntu2.24.04.3,
+`xdg-desktop-portal` 1.18.4 (Ubuntu 24.04's update),
 `xdg-desktop-portal-gtk` 1.15.1-1build2)
 built the Flatpak with `bin/build-flatpak-from-the-commit.ts` from commit `8bd9b5340e5`.
 A folder chosen through the real GTK file dialog opened below the document portal
