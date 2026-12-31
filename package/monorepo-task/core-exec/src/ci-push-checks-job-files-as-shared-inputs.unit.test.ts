@@ -939,12 +939,17 @@ await describe({
              The programs these jobs load that name another one without starting it, with what the name is for.
              */
             const namesOnly: Readonly<Record<string, string>> = {
-              'ci-push-checks-package-list-changes.ts': 'the lists read by their entries',
+              'ci-push-checks-container-tests-selection.ts': 'the inputs of the container tests',
+              'ci-push-checks-fuzz-selection.ts': 'the inputs of the fuzz runs',
+              'ci-push-checks-guard-inspections-cases.ts': 'the inputs of the guard inspections',
+              'ci-push-checks-oxlint-program.ts': 'the end of a command that runs the linter',
               'ci-push-checks-package-type-checks.ts': 'the end of a command that runs the compiler',
               'ci-push-checks-repeat-commands.ts': 'the commands a red job prints for repeating it by hand',
-              'ci-push-checks-task-programs.ts': 'a command that needs no build',
+              'ci-push-checks-rust-tests-check.ts': 'the inputs of the Rust tests',
               'ci-push-checks-windows-crate-tests-job-inputs.ts': 'the inputs of a job on Windows',
-              'package-test-kinds-given.ts': 'the program a generated command starts',
+              'expensive-unit-test-files.ts': 'tests of the task folder, all of which their check reads',
+              'package-test-kinds-quick-checks.ts': 'a test that runs at every push',
+              'package-test-kinds-wide-repository-reads.ts': 'the tests that read the whole repository',
             };
             /**
              Every file one of the jobs loads.
