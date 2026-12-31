@@ -37,6 +37,7 @@ import {
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
 import { installCompiledProgramBuilder, } from './fixture.compiled-program-builder.ts';
 import { it, } from './fixture.test-limits.ts';
+import { STAND_IN_RUNTIME, } from './fixture.stand-in-runtime.ts';
 
 //region Disposable home and stand-in host tools
 
@@ -73,7 +74,7 @@ const FAKE_VIRSH_PATH = join(
 );
 
 process.env.MVM_VIRSH_COMMAND = JSON.stringify([
-  process.execPath,
+  STAND_IN_RUNTIME,
   FAKE_VIRSH_PATH,
 ],);
 

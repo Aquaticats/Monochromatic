@@ -44,6 +44,7 @@ import {
   LAST_RESORT_MS,
 } from '../fixture.test-limits.ts';
 import { endAtTheLastResort, } from '../fixture.wait-with-an-end.ts';
+import { STAND_IN_RUNTIME, } from '../fixture.stand-in-runtime.ts';
 
 //region The stand-in and the world one case runs in
 
@@ -194,7 +195,7 @@ async function worldOf({ backend, }: { readonly backend: BackendCase; },): Promi
   const ovhEnv = (backend.name === 'ovh')
     ? await installEnv({
       sshCommand: [
-        process.execPath,
+        STAND_IN_RUNTIME,
         FIXTURE_PATH,
       ],
     },)

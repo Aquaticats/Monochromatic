@@ -16,6 +16,7 @@ import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 
 import type { Sandbox, } from '../../fixture.cli-harness.ts';
 import { standInPauseEnvironment, } from '../../fixture.stand-in-pause.ts';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 /**
  One instance type a region offers.
@@ -222,7 +223,7 @@ export async function prepareAwsWorld({
 export function awsEnv({ state, }: { readonly state: string; },): Readonly<Record<string, string>> {
   return {
     MVM_AWS_COMMAND: JSON.stringify([
-      process.execPath,
+      STAND_IN_RUNTIME,
       join(
         import.meta.dirname,
         'fixture.aws-cli-stand-in.ts',

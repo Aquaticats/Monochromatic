@@ -51,6 +51,7 @@ import {
 } from '../../fixture.test-limits.ts';
 import { releaseStandIns, } from '../../fixture.stand-in-hold.ts';
 import { finishedInTime, } from '../../fixture.wait-with-an-end.ts';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 const BACKEND = [
   '--backend',
@@ -107,12 +108,12 @@ async function connectionCase({
     // only the cases about a silent connection wait this long for nothing.
     MVM_GCLOUD_CONNECTION_PROBE_MS: '40000',
     MVM_GCLOUD_SCP_COMMAND: JSON.stringify([
-      process.execPath,
+      STAND_IN_RUNTIME,
       standIn,
       'scp',
     ],),
     MVM_GCLOUD_SSH_COMMAND: JSON.stringify([
-      process.execPath,
+      STAND_IN_RUNTIME,
       standIn,
       'ssh',
     ],),

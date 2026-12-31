@@ -29,6 +29,7 @@ import {
 } from './fixture.gcloud-world.ts';
 import { it, } from '../../fixture.test-limits.ts';
 import { untilTheChildHasDone, } from '../../fixture.wait-with-an-end.ts';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 /**
  Writes this many disks at once: each invocation reads the world and writes it
@@ -81,7 +82,7 @@ await describe({
          Stand-in call that reads the world and then waits before its change.
          */
         const held = spawn(
-          process.execPath,
+          STAND_IN_RUNTIME,
           [
             GCLOUD_STAND_IN_PATH,
             'compute',
@@ -114,7 +115,7 @@ await describe({
           },
         },);
         await spawn(
-          process.execPath,
+          STAND_IN_RUNTIME,
           [
             GCLOUD_STAND_IN_PATH,
             'compute',
@@ -170,7 +171,7 @@ await describe({
         );
         await Promise.all(names.map(async function createOne(name,) {
           await spawn(
-            process.execPath,
+            STAND_IN_RUNTIME,
             [
               GCLOUD_STAND_IN_PATH,
               'compute',

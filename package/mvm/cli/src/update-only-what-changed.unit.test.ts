@@ -45,6 +45,7 @@ import {
   LAST_RESORT_MS,
 } from './fixture.test-limits.ts';
 import { installCompiledProgramBuilder, } from './fixture.compiled-program-builder.ts';
+import { STAND_IN_RUNTIME, } from './fixture.stand-in-runtime.ts';
 
 //region Disposable home and stand-in host tools
 
@@ -75,7 +76,7 @@ await mkdir(
 );
 process.env.MVM_FAKE_PODMAN_DIR = FAKE_PODMAN_STATE;
 process.env.MVM_PODMAN_COMMAND = JSON.stringify([
-  process.execPath,
+  STAND_IN_RUNTIME,
   join(
     import.meta.dirname,
     'fixture.fake-podman.ts',
@@ -158,7 +159,7 @@ const QEMU_RECORD = join(
 const WHOLE_TEMPLATE = 'a whole template written by the stand-in\n';
 
 process.env.MVM_VIRSH_COMMAND = JSON.stringify([
-  process.execPath,
+  STAND_IN_RUNTIME,
   join(
     import.meta.dirname,
     'fixture.fake-virsh.ts',

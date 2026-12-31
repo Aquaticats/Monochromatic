@@ -37,6 +37,7 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';
 import { installCompiledProgramBuilder, } from './fixture.compiled-program-builder.ts';
 import { it, } from './fixture.test-limits.ts';
+import { STAND_IN_RUNTIME, } from './fixture.stand-in-runtime.ts';
 
 //region Disposable home and stand-in host tools
 
@@ -120,7 +121,7 @@ const { templateSession, } = await import('./fixture.cli-harness.ts');
 await using _session = await templateSession(home,);
 
 process.env.MVM_VIRSH_COMMAND = JSON.stringify([
-  process.execPath,
+  STAND_IN_RUNTIME,
   join(
     import.meta.dirname,
     'fixture.fake-virsh.ts',

@@ -36,6 +36,7 @@ import { installCompiledProgramBuilder, } from './fixture.compiled-program-build
 import { CLI_PATH, } from './fixture.cli-harness.ts';
 import { it, } from './fixture.test-limits.ts';
 import { finishedInTime, } from './fixture.wait-with-an-end.ts';
+import { STAND_IN_RUNTIME, } from './fixture.stand-in-runtime.ts';
 
 //region Disposable world
 
@@ -182,7 +183,7 @@ async function dailyPodmanUpdate({
               MVM_DEV_TOOLS_LOCK_ROOT: lockRoot,
               MVM_FAKE_PODMAN_DIR: state,
               MVM_PODMAN_COMMAND: JSON.stringify([
-                process.execPath,
+                STAND_IN_RUNTIME,
                 join(import.meta.dirname, 'fixture.fake-podman.ts',),
               ],),
             },

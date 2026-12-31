@@ -42,6 +42,7 @@ import {
   withHostHold,
 } from '../../../dist/final/node/index.mjs';
 import { CHANGE_THE_MACHINE_LIST, } from './fixture.one-change-at-a-time-of-the-utm-machine-list.ts';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 //region Fixtures
 
@@ -140,7 +141,7 @@ async function withWorld<T>(world: World, fn: () => Promise<T>,): Promise<T> {
     MVM_HOST_CONNECTION_IDLE_SECONDS: '30',
     MVM_HOST_CONNECTION_PROBE_MS: '300',
     MVM_HOST_HOLD_WAIT_MS: '10000',
-    MVM_HOST_SSH_COMMAND: JSON.stringify([process.execPath, SSH_STAND_IN,],),
+    MVM_HOST_SSH_COMMAND: JSON.stringify([STAND_IN_RUNTIME, SSH_STAND_IN,],),
     MVM_UTM_SSH_COMMAND: JSON.stringify([process.execPath, join(world.bin, 'guest-ssh',),],),
     MVM_UTMCTL_COMMAND: JSON.stringify(['utmctl',],),
     MVM_UTMCTL_TIMEOUT_MS: '30000',
@@ -205,6 +206,24 @@ async function utmctlCalls(state: string,): Promise<readonly string[][]> {
     if (!Error.isError(error,))
       throw error;
     return [];
+  }
+}
+
+/**
+ Counts host calls so far whose script reads the notes folder.
+ */
+async function noteReads(state: string,): Promise<number> {
+  try {
+    return (await readFile(join(state, 'calls.jsonl',), 'utf8',))
+      .split('\n',)
+      .filter(function readsNotes(line,) {
+        return line.includes('/notes') && line.includes('base64 <');
+      },).length;
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+    return 0;
   }
 }
 
@@ -665,9 +684,24 @@ await describe({
           }
           expect(linesSeen(),).toContain(waitingLine,);
           expect(linesSeen(),).toContain('about four minutes');
-          // Time in which a build that does not wait would touch the other machine.
-          await delay(1_000,);
+          /**
+           Looks at the notes that show the build waits: a build that takes the
+           living one for dead looks once and then touches the other machine.
+           */
+          const looksOfAWaitingBuild = (await noteReads(world.state,)) + 2;
+          /**
+           When the wait for those looks ends; reaching it is a failure, not a pass.
+           */
+          const looksDeadline = Date.now() + 40_000;
+          while (Date.now() < looksDeadline) {
+            // oxlint-disable-next-line no-await-in-loop -- one look for the build's next note read per wait step
+            if ((!await pathStands(marker,)) || ((await noteReads(world.state,)) >= looksOfAWaitingBuild))
+              break;
+            // oxlint-disable-next-line no-await-in-loop -- wait between looks for the build's next note read
+            await delay(20,);
+          }
           expect(await pathStands(marker,),).toBe(true,);
+          expect(await noteReads(world.state,),).toBeGreaterThanOrEqual(looksOfAWaitingBuild,);
           const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
           expect(notes,).toHaveLength(1,);
           const beforeCalls = await utmctlCalls(world.state,);
@@ -682,7 +716,7 @@ await describe({
           expect(await readHostNotes({ alias: world.alias, os: 'macos', },),).toEqual([],);
         },);
       },
-      timeout: 60_000,
+      timeout: 120_000,
     },),
     it({
       name: "refuses another computer's build, naming whose it is, and touches nothing",

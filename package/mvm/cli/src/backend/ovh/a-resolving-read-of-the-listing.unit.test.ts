@@ -50,6 +50,7 @@ import {
   withEnv,
 } from './fixture.ovh-api-stand-in.ts';
 import { it, } from '../../fixture.test-limits.ts';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 //region Constants
 
@@ -226,7 +227,7 @@ await describe({
         await using env = await installEnv();
         using _scp = withEnv({
           name: 'MVM_OVH_SCP_COMMAND',
-          value: JSON.stringify([process.execPath, FAKE_SSH_PATH,],),
+          value: JSON.stringify([STAND_IN_RUNTIME, FAKE_SSH_PATH,],),
         },);
         using standIn = scriptedStandIn([
           serverErrorAnswer(),
@@ -265,7 +266,7 @@ await describe({
         await using env = await installEnv();
         using _scp = withEnv({
           name: 'MVM_OVH_SCP_COMMAND',
-          value: JSON.stringify([process.execPath, FAKE_SSH_PATH,],),
+          value: JSON.stringify([STAND_IN_RUNTIME, FAKE_SSH_PATH,],),
         },);
         using standIn = scriptedStandIn(
           Array.from(
@@ -351,7 +352,7 @@ await describe({
         await using env = await installEnv();
         using _scp = withEnv({
           name: 'MVM_OVH_SCP_COMMAND',
-          value: JSON.stringify([process.execPath, FAKE_SSH_PATH,],),
+          value: JSON.stringify([STAND_IN_RUNTIME, FAKE_SSH_PATH,],),
         },);
         using standIn = scriptedStandIn([
           failureAnswer({

@@ -52,6 +52,7 @@ import {
   UTM_QEMU_IMG_HELPER_RPATH,
   writeHostNoteBeforeMachine,
 } from '../../../dist/final/node/index.mjs';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 //region Fixtures
 
@@ -177,7 +178,7 @@ const SSH_NOTED_BEFORE_NODE_STARTS = JSON.stringify([
   'sh',
   '-c',
   `printf '%s\\0' "$*" >> "$MVM_FAKE_SSH_DIR/${STARTED_CALLS_FILE}"; exec "$0" "$@"`,
-  process.execPath,
+  STAND_IN_RUNTIME,
   SSH_STAND_IN,
 ],);
 
@@ -198,7 +199,7 @@ async function withWorld<T>(
     MVM_HOST_COMMAND_TIMEOUT_MS: String(waitMs,),
     MVM_HOST_CONNECTION_IDLE_SECONDS: '30',
     MVM_HOST_CONNECTION_PROBE_MS: '300',
-    MVM_HOST_SSH_COMMAND: JSON.stringify([process.execPath, SSH_STAND_IN,],),
+    MVM_HOST_SSH_COMMAND: JSON.stringify([STAND_IN_RUNTIME, SSH_STAND_IN,],),
     MVM_UTM_SSH_COMMAND: JSON.stringify([process.execPath, '-e', 'process.exit(0)', '--',],),
     MVM_UTMCTL_COMMAND: JSON.stringify(['utmctl',],),
     MVM_UTMCTL_TIMEOUT_MS: String(waitMs,),
@@ -1052,7 +1053,7 @@ await describe({
           expect(UTM_COPY_RESIZE_COMMAND,).toContain('growpart /dev/vda 1',);
         }, ANSWERING_MAC_WAIT_MS, {
           MVM_GUEST_SSH_LOG: guestLog,
-          MVM_UTM_SSH_COMMAND: JSON.stringify([process.execPath, guestStandIn,],),
+          MVM_UTM_SSH_COMMAND: JSON.stringify([STAND_IN_RUNTIME, guestStandIn,],),
         },);
       },
       timeout: 60_000,
@@ -1264,51 +1265,37 @@ await describe({
             join(world.state, 'mac-host.json',),
             JSON.stringify({
               mode: 'ok',
-              pauseContains: 'base64 -d >',
+              pauseContains: 'utmctl',
               pauseReached: reached,
               pauseRelease: release,
             },),
           );
+          const listingState = { settled: false, };
           const listing = (async function runListing(): Promise<ListingResult> {
+            /**
+             Answer of the listing.
+             */
+            let result: ListingResult;
             try {
               await utmBackend.list({ host: world.alias, },);
-              return { failed: false, };
+              result = { failed: false, };
             }
             catch (error: unknown) {
-              return { error, failed: true, };
+              result = { error, failed: true, };
             }
+            listingState.settled = true;
+            return result;
           })();
-          const timer = new AbortController();
-          const raced = await Promise.race([
-            (async function awaitListing() {
-              return {
-                result: await listing,
-                source: 'list' as const,
-              };
-            })(),
-            (async function awaitTimer() {
-              try {
-                await delay(
-                  2_000,
-                  undefined,
-                  { signal: timer.signal, },
-                );
-              }
-              catch (error: unknown) {
-                if (!Error.isError(error,))
-                  throw error;
-              }
-              return { source: 'wait' as const, };
-            })(),
-          ]);
-          timer.abort();
-          const paused = (raced.source === 'wait') && await pathStands(reached,);
-          if (!paused) {
-            await writeFile(
-              join(world.state, 'mac-host.json',),
-              JSON.stringify({ mode: 'ok', },),
-            );
+          const gateDeadline = Date.now() + 20_000;
+          while (Date.now() < gateDeadline) {
+            // oxlint-disable-next-line no-await-in-loop -- one look for the pause gate per wait step
+            if (listingState.settled || await pathStands(reached,))
+              break;
+            // oxlint-disable-next-line no-await-in-loop -- wait between looks at the pause gate
+            await delay(20,);
           }
+          // Without the pause the create would not fall into the listing, and the case would prove nothing.
+          expect(await pathStands(reached,),).toBe(true,);
           const created = await writeHostNoteBeforeMachine({
             alias: world.alias,
             backend: 'utm',
@@ -1316,8 +1303,7 @@ await describe({
             name: 'new-machine',
             os: 'macos',
           },);
-          if (paused)
-            await writeFile(release, 'go',);
+          await writeFile(release, 'go',);
           const listed = await listing;
           expect(listed.failed,).toBe(false,);
           const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
@@ -1598,7 +1584,7 @@ await describe({
           expect([...bytes.subarray(0, 8,),],).toEqual([137, 80, 78, 71, 13, 10, 26, 10,],);
           expect([...bytes.subarray(- 8,),],).toEqual([73, 69, 78, 68, 174, 66, 96, 130,],);
         }, ANSWERING_MAC_WAIT_MS, {
-          MVM_UTM_SSH_COMMAND: JSON.stringify([process.execPath, GUEST_SSH_STAND_IN,],),
+          MVM_UTM_SSH_COMMAND: JSON.stringify([STAND_IN_RUNTIME, GUEST_SSH_STAND_IN,],),
         },);
       },
     },),
@@ -1637,7 +1623,7 @@ await describe({
           expect(String(refused,),).toContain('mvm exec linux-nofb -- <command>',);
           expect(await pathStands(out,),).toBe(false,);
         }, ANSWERING_MAC_WAIT_MS, {
-          MVM_UTM_SSH_COMMAND: JSON.stringify([process.execPath, GUEST_SSH_STAND_IN,],),
+          MVM_UTM_SSH_COMMAND: JSON.stringify([STAND_IN_RUNTIME, GUEST_SSH_STAND_IN,],),
         },);
       },
     },),
@@ -1676,7 +1662,7 @@ await describe({
           expect(String(failed,),).toContain('python3: no such file',);
           expect(await pathStands(out,),).toBe(false,);
         }, ANSWERING_MAC_WAIT_MS, {
-          MVM_UTM_SSH_COMMAND: JSON.stringify([process.execPath, GUEST_SSH_STAND_IN,],),
+          MVM_UTM_SSH_COMMAND: JSON.stringify([STAND_IN_RUNTIME, GUEST_SSH_STAND_IN,],),
         },);
       },
     },),
@@ -1715,7 +1701,7 @@ await describe({
           expect(String(cut,),).toContain('so no file was written',);
           expect(await pathStands(out,),).toBe(false,);
         }, ANSWERING_MAC_WAIT_MS, {
-          MVM_UTM_SSH_COMMAND: JSON.stringify([process.execPath, GUEST_SSH_STAND_IN,],),
+          MVM_UTM_SSH_COMMAND: JSON.stringify([STAND_IN_RUNTIME, GUEST_SSH_STAND_IN,],),
         },);
       },
     },),

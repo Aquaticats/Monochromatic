@@ -22,6 +22,7 @@ import {
   writeJsonStateFile,
 } from '../../fixture.json-state-file.ts';
 import { standInPauseEnvironment, } from '../../fixture.stand-in-pause.ts';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 /**
  Absolute path of the stand-in command.
@@ -399,7 +400,7 @@ export function gcloudEnv({ state, }: { readonly state: string; },): {
   return {
     MVM_FAKE_GCLOUD_DIR: state,
     MVM_GCLOUD_COMMAND: JSON.stringify([
-      process.execPath,
+      STAND_IN_RUNTIME,
       GCLOUD_STAND_IN_PATH,
     ],),
     MVM_GCLOUD_DESTROY_POLL_MS: '1',

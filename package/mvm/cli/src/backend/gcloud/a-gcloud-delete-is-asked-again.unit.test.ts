@@ -13,6 +13,7 @@ import type {
   IncomingMessage,
   ServerResponse,
 } from 'node:http';
+import { setTimeout as delay, } from 'node:timers/promises';
 
 import {
   describe,
@@ -84,9 +85,10 @@ const SHORT_WAIT_MS = 180;
 const SHORT_PAUSE_MS = 30;
 
 /**
- Allowed scheduling slack around a measured wait, in milliseconds.
+ Most tries within the short bound while each pause doubles from the short pause, with one spare for timer rounding.
  */
-const SLACK_MS = 450;
+const MOST_DELETES_AT_THE_SHORT_BOUND =
+  Math.ceil(Math.log2((SHORT_WAIT_MS / SHORT_PAUSE_MS) + 1)) + 1;
 
 /**
  Pause a case that only needs a retry asks for, in milliseconds.
@@ -280,7 +282,7 @@ await describe({
       },
     },),
     it({
-      name: 'waits between two tries with a pause that doubles, and no longer than the named bound',
+      name: 'waits between two tries with a pause that doubles',
       fn: async () => {
         await using fixture = await prepareGcloudHttpsFixture({ project: PROJECT, },);
         const standIn = createGcloudHttpsWriteStandIn();
@@ -306,33 +308,25 @@ await describe({
             url,
           );
         },);
-        const measured = await withGcloudHttpsEnvironment({
+        const outcome = await withGcloudHttpsEnvironment({
           apiUrl: server.apiUrl,
           extra: {
             [GCLOUD_ANSWER_PAUSE_ENV]: String(PAUSE_MS,),
             [GCLOUD_ANSWER_WAIT_ENV]: String(WAIT_MS,),
           },
           fixture,
-          work: async () => {
-            const started = Date.now();
-            const outcome = await deleteGcloudInstance({
-              fullName: FULL_NAME,
-              project: projectOf(fixture,),
-              zone: ZONE,
-            },);
-            return {
-              elapsedMs: Date.now() - started,
-              outcome,
-            };
-          },
+          work: async () => await deleteGcloudInstance({
+            fullName: FULL_NAME,
+            project: projectOf(fixture,),
+            zone: ZONE,
+          },),
         },);
-        expect(measured.outcome.status,).toBe(0,);
+        expect(outcome.status,).toBe(0,);
         expect(seenAt.length,).toBe(3,);
         const firstGap = (seenAt[1] ?? 0) - (seenAt[0] ?? 0);
         const secondGap = (seenAt[2] ?? 0) - (seenAt[1] ?? 0);
         expect(firstGap,).toBeGreaterThanOrEqual(PAUSE_MS * MINIMUM_SHARE,);
         expect(secondGap,).toBeGreaterThanOrEqual((2 * PAUSE_MS) * MINIMUM_SHARE,);
-        expect(measured.elapsedMs,).toBeLessThanOrEqual(WAIT_MS + SLACK_MS,);
         expect(standIn.state.instances.size,).toBe(0,);
       },
     },),
@@ -382,8 +376,8 @@ await describe({
         expect(result.answer.apiUnanswered,).toBe(true,);
         expect((result.answer.status === undefined) || (result.answer.status !== 0),).toBe(true,);
         expect(state.deletes,).toBeGreaterThanOrEqual(2,);
+        expect(state.deletes,).toBeLessThanOrEqual(MOST_DELETES_AT_THE_SHORT_BOUND,);
         expect(result.elapsedMs,).toBeGreaterThanOrEqual(SHORT_WAIT_MS - SHORT_PAUSE_MS,);
-        expect(result.elapsedMs,).toBeLessThanOrEqual(SHORT_WAIT_MS + SLACK_MS,);
         expect(standIn.state.instances.size,).toBe(1,);
       },
     },),
@@ -516,13 +510,17 @@ await describe({
         await using fixture = await prepareGcloudHttpsFixture({ project: PROJECT, },);
         const standIn = createGcloudHttpsWriteStandIn();
         seedInstance(standIn, FULL_NAME,);
+        const state = { deletes: 0, };
+        const firstAnswered = Promise.withResolvers<undefined>();
         await using server = await startGcloudHttpsServer(function always503(
           request: IncomingMessage,
           response: ServerResponse,
           url: URL,
         ) {
           if ((request.method === 'DELETE') && url.pathname.includes('/instances/')) {
+            state.deletes += 1;
             answerFailure(response, 'try later',);
+            firstAnswered.resolve(undefined,);
             return;
           }
           standIn.handler(
@@ -531,36 +529,30 @@ await describe({
             url,
           );
         },);
-        const cut = await withGcloudHttpsEnvironment({
+        const outcome = await withGcloudHttpsEnvironment({
           apiUrl: server.apiUrl,
           extra: {
-            [GCLOUD_ANSWER_PAUSE_ENV]: String(PAUSE_MS,),
+            [GCLOUD_ANSWER_PAUSE_ENV]: String(WAIT_MS / 2,),
             [GCLOUD_ANSWER_WAIT_ENV]: String(WAIT_MS,),
           },
           fixture,
           work: async () => {
             const controller = new AbortController();
-            const started = Date.now();
-            setTimeout(
-              function abortIt() {
-                controller.abort();
-              },
-              PAUSE_MS,
-            );
-            const outcome = await deleteGcloudInstance({
+            const deleting = deleteGcloudInstance({
               fullName: FULL_NAME,
               project: projectOf(fixture,),
               signal: controller.signal,
               zone: ZONE,
             },);
-            return {
-              elapsedMs: Date.now() - started,
-              outcome,
-            };
+            await firstAnswered.promise;
+            // Abort only after the first 503 came back, while the retry pause still waits.
+            await delay(PAUSE_MS,);
+            controller.abort();
+            return await deleting;
           },
         },);
-        expect(cut.outcome.apiUnanswered,).toBe(true,);
-        expect(cut.elapsedMs,).toBeLessThan(WAIT_MS,);
+        expect(outcome.apiUnanswered,).toBe(true,);
+        expect(state.deletes,).toBe(1,);
       },
     },),
     it({

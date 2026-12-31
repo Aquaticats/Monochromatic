@@ -33,6 +33,7 @@ import {
   readHostNotes,
   windowsSandboxBackend,
 } from '../../../dist/final/node/index.mjs';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 //region Fixtures
 
@@ -77,7 +78,7 @@ function envOf({
     MVM_HOST_COMMAND_TIMEOUT_MS: '5000',
     MVM_HOST_CONNECTION_IDLE_SECONDS: '30',
     MVM_HOST_CONNECTION_PROBE_MS: '500',
-    MVM_HOST_SSH_COMMAND: JSON.stringify([process.execPath, SSH_STAND_IN,],),
+    MVM_HOST_SSH_COMMAND: JSON.stringify([STAND_IN_RUNTIME, SSH_STAND_IN,],),
     XDG_RUNTIME_DIR: SHORT_RUNTIME,
   };
 }
