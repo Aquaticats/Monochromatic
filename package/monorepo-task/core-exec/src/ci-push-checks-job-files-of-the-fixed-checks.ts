@@ -15,6 +15,7 @@
  @module
  */
 
+import { BROWSER_TESTS_CHECK_ID, } from './ci-push-checks-browser-tests-check.ts';
 import {
   addressOf,
   targetsIn,
@@ -30,13 +31,24 @@ import {
   programsStartedBy,
   type JobFileResolution,
 } from './ci-push-checks-package-tests-job-files.ts';
+import { PACKAGE_TESTS_CHECK_ID, } from './ci-push-checks-package-tests-check.ts';
+import { RUST_TESTS_CHECK_ID, } from './ci-push-checks-rust-tests-check.ts';
 import type { PushCheck, } from './ci-push-checks-types.ts';
 import { pantsTargetAddressOf, } from './pants-task-invocation.ts';
 
 //region Which checks are read this way
 
 /**
- Whether a check takes every shared input and is started by the daily run whatever changed.
+ The checks that take every shared input and still choose their packages one by one, each with a reading of its own.
+ */
+const CHECKS_THAT_CHOOSE_PACKAGES: ReadonlySet<string> = new Set([
+  BROWSER_TESTS_CHECK_ID,
+  PACKAGE_TESTS_CHECK_ID,
+  RUST_TESTS_CHECK_ID,
+],);
+
+/**
+ Whether a check takes every shared input, runs as a whole and is started by the daily run whatever changed.
 
  @param check - the check
 
@@ -52,7 +64,8 @@ export function countsOnlyFilesItsJobUses(check: PushCheck,): boolean {
     && (check.platform === 'linux')
     && (check.nightly !== true)
     && (!check.wholeTree)
-    && (!check.alwaysRun);
+    && (!check.alwaysRun)
+    && (!CHECKS_THAT_CHOOSE_PACKAGES.has(check.id,));
 }
 
 //endregion Which checks are read this way
