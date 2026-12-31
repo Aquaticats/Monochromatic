@@ -67,7 +67,18 @@ use crate::browser_choices::Choice;
 /// import type { Opening } from './browser_choices.ts';
 /// ```
 use crate::browser_choices::Opening;
-/// The readers of browsers' own profile lists.
+/// The reader of Helium's profile list.
+/// What:
+///     The module `helium_profiles` of this crate.
+/// Why:
+///     The names and folders of Helium's profiles come from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as heliumProfiles from './helium_profiles.ts';
+/// ```
+use crate::helium_profiles;
+/// The reader of Firefox's profile lists.
 /// What:
 ///     The module `profiles` of this crate.
 /// Why:
@@ -347,7 +358,7 @@ pub fn find_choices_with_browsers(
         } else if id == "helium.desktop"
             && let Some(launcher) = profile_launcher(application.commandline())
         {
-            for profile in profiles::helium_profiles_following(&helium_root(), follow) {
+            for profile in helium_profiles::helium_profiles_following(&helium_root(), follow) {
                 let label = format!("{name} · {}", profile.name);
                 choices.push(profile_choice(label, launcher.clone(), profile));
             }
