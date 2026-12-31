@@ -201,6 +201,8 @@ fn the_elements_this_took_are_not_asked_of_git_again() {
     let staged: StagedNamedFiles = StagedNamedFiles {
         taken: vec![0, 2],
         spelled: vec![b"a.txt".to_vec(), b"b.txt".to_vec(), b"c.txt".to_vec()],
+        renormalize: Vec::new(),
+        attribute_rules_changed: false,
         bytes: Vec::new(),
         pack: None,
     };

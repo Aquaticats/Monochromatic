@@ -299,8 +299,17 @@ fn converse(
     let Some(fields) = read_message(&mut connection)? else {
         return Ok(());
     };
-    // `!` before a value is "not"; `&fields` lends the list and `.as_bytes()` views the identity as bytes.
-    if !is_of_build(&fields, BUILD_ID.as_bytes()) {
+    // What:     `std::hint::black_box(...)` hands its value back and keeps the compiler from knowing what it is.
+    //           `!` before a value is "not"; `&fields` lends the list and `.as_bytes()` views the identity as bytes.
+    // Why:      Knowing the identity, the compiler for arm64 compared it piece by piece with numbers in the code,
+    //           and the program then held it nowhere as one text.
+    //           The test of a server of another build changes that text in a copy of the program.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!isOfBuild(fields, BUILD_ID)) {
+    // ```
+    if !is_of_build(&fields, std::hint::black_box(BUILD_ID).as_bytes()) {
         write_line(&format!(
             "picker server: request {number}: from another build: accepting no more requests"
         ));

@@ -8,7 +8,8 @@
  from the local build cache folder every file other than those entries and Gradle's metadata, computes the cache key
  from the sorted names of the files left, prints it and appends `key` and `changed` to `GITHUB_OUTPUT`.
 
- Reads `HOME` or `GRADLE_USER_HOME`, `RUNNER_TEMP`, `RUNNER_OS`, `RUNNER_ARCH`, `RESTORED_KEY` and `GITHUB_OUTPUT`.
+ Reads `HOME` or `GRADLE_USER_HOME`, `GRADLE_FAMILY` (the first part of the key), `RUNNER_TEMP`, `RUNNER_OS`, `RUNNER_ARCH`,
+ `RESTORED_KEY` and `GITHUB_OUTPUT`.
  Imports only `node:` modules and sibling files that do, because the job runs it with the runner's Node and no dependency
  installed.
 
@@ -93,6 +94,7 @@ async function nameTheGradleBuildCache(): Promise<void> {
    The key of this build's cache entry.
    */
   const key = gradleBuildCacheKeyOf({
+    family: requiredEnvironment('GRADLE_FAMILY',),
     os: requiredEnvironment('RUNNER_OS',),
     arch: requiredEnvironment('RUNNER_ARCH',),
     fileNames,

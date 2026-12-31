@@ -73,12 +73,16 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 name = "monochromatic-audio-decode"
 version = "0.1.0"
 dependencies = [
+ "monochromatic-audio-decode-aac",
  "opus1",
  "oxideav-opus",
- "rusty-aac-decoder",
  "rusty-mp3-decoder",
  "rusty_vorbis",
 ]
+
+[[package]]
+name = "monochromatic-audio-decode-aac"
+version = "0.1.0"
 
 [[package]]
 name = "monochromatic-audio-decode-bench"
@@ -213,10 +217,6 @@ dependencies = [
  "strength_reduce",
  "transpose",
 ]
-
-[[package]]
-name = "rusty-aac-decoder"
-version = "2.3.1"
 
 [[package]]
 name = "rusty-mp3-decoder"
