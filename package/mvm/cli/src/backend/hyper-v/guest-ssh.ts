@@ -6,7 +6,12 @@ import { spawn as startProcess, } from 'node:child_process';
 
 import { shellLineFromWords, } from '../../exec-shell.ts';
 import { parseToolCommand, } from '../../libvirt-tools.ts';
-import { hostSshCommand, } from '../hosts/ssh-command.ts';
+import { hostReach, } from '../hosts/host-address-that-answers.ts';
+import { HostNoAnswerError, } from '../hosts/ssh-command-run.ts';
+import {
+  hostCommandTimeoutMs,
+  hostSshCommand,
+} from '../hosts/ssh-command.ts';
 import { HYPER_V_GUEST_SSH_COMMAND_ENV, } from './operations.ts';
 import type { HyperVRelay, } from './relay-session.ts';
 
@@ -59,9 +64,11 @@ export function guestSshCommand(): readonly [
  */
 export function guestSshOptions({
   alias,
+  hostOptions = [],
   port,
 }: {
   readonly alias: string;
+  readonly hostOptions?: readonly string[];
   readonly port: number;
 },): readonly string[] {
   /**
@@ -74,6 +81,7 @@ export function guestSshOptions({
   const proxy = [
     hostProgram,
     ...hostLeading,
+    ...hostOptions,
     '-o',
     'BatchMode=yes',
     '-o',
@@ -205,6 +213,19 @@ export async function runGuestSsh({
    */
   const [program, ...leading] = guestSshCommand();
   /**
+   What reaching the host's address came to.
+   */
+  const reach = await hostReach({
+    alias,
+    deadlineMs: hostCommandTimeoutMs(),
+  },);
+  if ((reach.kind === 'none-answered') || (reach.kind === 'aborted')) {
+    throw new HostNoAnswerError({
+      alias,
+      timeoutMs: hostCommandTimeoutMs(),
+    },);
+  }
+  /**
    Child running the guest's ssh client.
    */
   const child = startProcess(
@@ -213,6 +234,7 @@ export async function runGuestSsh({
       ...leading,
       ...guestSshOptions({
         alias,
+        hostOptions: reach.options,
         port: relay.port,
       },),
       '-i',

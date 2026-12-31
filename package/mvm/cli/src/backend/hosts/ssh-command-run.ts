@@ -12,6 +12,7 @@ import { rm, } from 'node:fs/promises';
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { hostReach, } from './host-address-that-answers.ts';
 import {
   openHostConnection,
   hostConnectionStands,
@@ -71,15 +72,21 @@ export class HostNoAnswerError extends Error {
    @param alias - SSH alias of the host
 
    @param timeoutMs - how long the call was given
+
+   @param answeredAt - address of the host name that answered, when one did
    */
   constructor({
     alias,
+    answeredAt,
     timeoutMs,
   }: {
     readonly alias: string;
+    readonly answeredAt?: string;
     readonly timeoutMs: number;
   },) {
-    super(`host ${alias} did not answer within ${String(timeoutMs,)} ms; it may be asleep, off the network, or have its lid closed`,);
+    super((answeredAt === undefined)
+      ? `host ${alias} did not answer within ${String(timeoutMs,)} ms; it may be asleep, off the network, or have its lid closed`
+      : `host ${alias} answered at ${answeredAt} but did not answer the command within ${String(timeoutMs,)} ms`,);
     this.name = 'HostNoAnswerError';
     this.alias = alias;
   }
@@ -272,6 +279,11 @@ export async function runOnHost({
    */
   const options = hostKeptOnlyOptions(socket,);
   /**
+   Address of the host name that answered during this call, empty when none is
+   known.
+   */
+  const answered = { address: '', };
+  /**
    Runs this call directly, when no kept connection can be made.
 
    @param retried - whether this call followed a kept connection that was gone
@@ -280,16 +292,46 @@ export async function runOnHost({
    */
   async function sendDirectly(retried: boolean,): Promise<HostCommandAnswer> {
     /**
+     When asking the host's address started.
+     */
+    const reachStartedAt = Date.now();
+    /**
+     What reaching the host came to.
+     */
+    const reach = await hostReach({
+      alias,
+      deadlineMs,
+      ...(signal === undefined ? {} : { signal, }),
+    },);
+    if ((reach.kind === 'none-answered') || (reach.kind === 'aborted')) {
+      throw new HostNoAnswerError({
+        alias,
+        timeoutMs: deadlineMs,
+      },);
+    }
+    /**
+     Milliseconds left of this call's bound after reaching the host.
+     */
+    const remaining = deadlineMs - (Date.now() - reachStartedAt);
+    if (remaining <= 0) {
+      throw new HostNoAnswerError({
+        alias,
+        ...(reach.kind === 'answered' ? { answeredAt: reach.address, } : {}),
+        timeoutMs: deadlineMs,
+      },);
+    }
+    /**
      What the direct call answered.
      */
     const direct = await runSsh({
       args: [
         ...hostDirectOptions(),
+        ...reach.options,
         '-T',
         alias,
         ...words,
       ],
-      deadlineMs,
+      deadlineMs: remaining,
       folder: folderPath,
       ...(input === undefined ? {} : { input, }),
       ...(signal === undefined ? {} : { signal, }),
@@ -297,6 +339,7 @@ export async function runOnHost({
     if (direct.timedOut) {
       throw new HostNoAnswerError({
         alias,
+        ...(reach.kind === 'answered' ? { answeredAt: reach.address, } : {}),
         timeoutMs: deadlineMs,
       },);
     }
@@ -367,9 +410,12 @@ export async function runOnHost({
   },): Promise<HostCommandAnswer | typeof CALL_GOES_ON> {
     if ((typeof opened) === 'symbol')
       return CALL_GOES_ON;
+    if (opened.addressThatAnswered !== undefined)
+      answered.address = opened.addressThatAnswered;
     if (opened.timedOut) {
       throw new HostNoAnswerError({
         alias,
+        ...(answered.address === '' ? {} : { answeredAt: answered.address, }),
         timeoutMs: deadlineMs,
       },);
     }
@@ -412,6 +458,7 @@ export async function runOnHost({
   if (answer.timedOut) {
     throw new HostNoAnswerError({
       alias,
+      ...(answered.address === '' ? {} : { answeredAt: answered.address, }),
       timeoutMs: deadlineMs,
     },);
   }
@@ -442,6 +489,7 @@ export async function runOnHost({
     if (fresh.timedOut) {
       throw new HostNoAnswerError({
         alias,
+        ...(answered.address === '' ? {} : { answeredAt: answered.address, }),
         timeoutMs: deadlineMs,
       },);
     }

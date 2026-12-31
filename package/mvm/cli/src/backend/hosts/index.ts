@@ -22,6 +22,19 @@ export {
   type HostOs,
 } from './config.ts';
 export {
+  answeringAddressOfName,
+  HOST_ADDRESSES_ENV,
+  hostReach,
+  lookupHostAddresses,
+  NO_HOST_ADDRESS_ANSWERED,
+  type HostAddress,
+  type HostAddressAttempt,
+  type HostAddressFamily,
+  type HostAddressLookup,
+  type HostAddressOpen,
+  type HostReach,
+} from './host-address-that-answers.ts';
+export {
   HOST_CONNECTION_IDLE_ENV,
   HOST_CONNECTION_PROBE_ENV,
   HOST_COMMAND_TIMEOUT_ENV,
