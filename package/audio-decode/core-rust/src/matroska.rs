@@ -38,6 +38,9 @@ mod cues;
 /// ```
 #[path = "matroska_elements.rs"]
 pub mod elements;
+/// Bounded top-level header recovery for unfinished recordings.
+#[path = "matroska_resync.rs"]
+mod resync;
 /// Segment clock,
 /// first audio and moving picture selection.
 #[path = "matroska_layout.rs"]
