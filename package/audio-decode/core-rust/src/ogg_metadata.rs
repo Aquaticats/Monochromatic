@@ -150,9 +150,8 @@ fn duration<R: Read + Seek>(
 /// What:
 ///     Preserve the first logical stream's granule clock in a chained Ogg file.
 /// Why:
-///     Playback requires a single stream through the physical end.
-///     File details
-///     can still show the first stream's duration if its verified end is nearby.
+///     File details can show the first stream's duration if its verified end is nearby,
+///     even if subsequent audio is incomplete.
 ///     RFC 3533 section 4 defines chaining as concatenating complete logical streams.
 ///     Reuse the tail probe's one-page byte bound so a chain never triggers
 ///     a linear search through the entire recording.
@@ -168,12 +167,14 @@ fn first_link_end<R: Read + Seek>(
     let start = pages.input.stream_position()?;
     let end = pages.input.seek(SeekFrom::End(0))?;
     match pages.tail_granule(serial, start, end) {
+        Ok(Some(last)) => return Ok(Some(last.granule)),
+        Ok(None) => return Ok(None),
         Err(error)
             if matches!(
                 error.kind(),
                 ErrorKind::Unsupported | ErrorKind::InvalidData
             ) => {}
-        answer => return answer,
+        Err(error) => return Err(error),
     }
     pages.input.seek(SeekFrom::Start(start))?;
     let mut prefix = Pages::new((&mut pages.input).take(MAX_PAGE as u64));

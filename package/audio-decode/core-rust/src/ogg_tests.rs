@@ -15,6 +15,8 @@ use std::io::{
     Read,
 };
 
+#[path = "ogg_chain_tests.rs"]
+mod chain;
 #[path = "ogg_seek_tests.rs"]
 mod seek;
 

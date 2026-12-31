@@ -14,6 +14,7 @@ import {
   dirname,
   join,
 } from 'node:path';
+import { pathToFileURL, } from 'node:url';
 
 import {
   FAKE_RECORD_DIRECTORY_VARIABLE,
@@ -25,6 +26,8 @@ import {
   type StepRun,
 } from './github-actions-step-fixture.ts';
 import {
+  type AptSourceUpdateRetryOptions,
+  FIREFOX_APT_SOURCE_PATH,
   FIREFOX_SIGNING_KEY_FINGERPRINT,
   FIREFOX_SIGNING_KEY_URL,
 } from '../dist/final/node/ci-push-checks-rust-tests-testing.mjs';
@@ -51,6 +54,21 @@ export const OTHER_CRATE = 'package/async-prompt/cli';
  Record file of this fixture's stand-in `gpg` and `sudo` programs.
  */
 const CALLS_FILE = 'firefox-calls.jsonl';
+
+/**
+ Record file of the moments, in milliseconds, at which Mozilla's package list was asked for.
+ */
+export const MOZILLA_LIST_ASKED_AT_FILE = 'mozilla-list-asked-at.jsonl';
+
+/**
+ The APT option that names Mozilla's source as the only one to read.
+ */
+export const MOZILLA_LIST_OPTION: string = `Dir::Etc::sourcelist=${FIREFOX_APT_SOURCE_PATH}`;
+
+/**
+ What APT says when Mozilla's server is taking a release in, without the sizes of the day.
+ */
+export const MOZILLA_LIST_FAILURE = 'File has unexpected size. Mirror sync in progress?';
 
 /**
  Fingerprint of a different key, made distinct from Mozilla's documented one.
@@ -84,13 +102,52 @@ process.stdout.write('pub:-:4096:1:ABCDEF:1:0:::-:\\nfpr:::::::::' + fingerprint
 `;
 
 /**
- Stand-in `sudo`: records its arguments and succeeds.
+ Stand-in `sudo`: records its arguments and succeeds, except that its first `FAKE_MOZILLA_LIST_FAILURES` answers to a
+ question for Mozilla's package list are APT's failure.
  */
 const FAKE_SUDO_SOURCE = `
 const fs = require('node:fs');
 const path = require('node:path');
 const args = process.argv.slice(2);
 fs.appendFileSync(path.join(process.env.${FAKE_RECORD_DIRECTORY_VARIABLE}, '${CALLS_FILE}'), JSON.stringify({ program: 'sudo', args }) + '\\n');
+if (args.includes('update') && args.includes('${MOZILLA_LIST_OPTION}')) {
+  const askedAt = path.join(process.env.${FAKE_RECORD_DIRECTORY_VARIABLE}, '${MOZILLA_LIST_ASKED_AT_FILE}');
+  fs.appendFileSync(askedAt, String(Date.now()) + '\\n');
+  const asks = fs.readFileSync(askedAt, 'utf8').trim().split('\\n').length;
+  if (asks <= Number(process.env.FAKE_MOZILLA_LIST_FAILURES ?? '0')) {
+    console.error('E: ${MOZILLA_LIST_FAILURE}');
+    process.exit(100);
+  }
+}
+`;
+
+/**
+ Address of the module that runs a step and ends it with its status.
+ */
+const STEP_SUPPORT_MODULE = pathToFileURL(join(
+  import.meta.dirname,
+  'github-actions-step-support.ts',
+),)
+  .href;
+
+/**
+ Address of the module that installs Firefox.
+ */
+const INSTALL_FIREFOX_MODULE = pathToFileURL(join(
+  import.meta.dirname,
+  'ci-push-checks-rust-tests-install-firefox.ts',
+),)
+  .href;
+
+/**
+ The program that installs Firefox as the prepare-runner step does, with pauses of the case's choice.
+ */
+const INSTALL_DRIVER = `
+import { runStep } from ${JSON.stringify(STEP_SUPPORT_MODULE,)};
+import { installFirefoxWithoutStoppingOtherCrates } from ${JSON.stringify(INSTALL_FIREFOX_MODULE,)};
+await runStep(async function install() {
+  await installFirefoxWithoutStoppingOtherCrates({ updateRetry: JSON.parse(process.env.UPDATE_RETRY) });
+});
 `;
 
 /**
@@ -189,6 +246,46 @@ export async function runPrepareRunner({
       PACKAGES: packages,
       PATH: programsOf({ fixture, },),
       ...env,
+    },
+  },);
+}
+
+/**
+ Runs only the Firefox install of the prepare-runner program, against a server of Mozilla's that fails at first.
+
+ @param fixture - Disposable runner
+
+ @param failures - How many questions for Mozilla's package list fail before one is answered
+
+ @param updateRetry - Pause schedule of asking again
+
+ @returns what the step left
+
+ @example
+ ```ts
+ const run = await runFirefoxInstall({ fixture, failures: 1, updateRetry, });
+ ```
+ */
+export async function runFirefoxInstall({
+  fixture,
+  failures,
+  updateRetry,
+}: {
+  readonly fixture: StepFixture;
+  readonly failures: number;
+  readonly updateRetry: AptSourceUpdateRetryOptions;
+},): Promise<StepRun> {
+  return await fixture.run({
+    command: [
+      process.execPath,
+      '--input-type=module-typescript',
+      '--eval',
+      INSTALL_DRIVER,
+    ],
+    env: {
+      FAKE_MOZILLA_LIST_FAILURES: String(failures,),
+      PATH: programsOf({ fixture, },),
+      UPDATE_RETRY: JSON.stringify(updateRetry,),
     },
   },);
 }

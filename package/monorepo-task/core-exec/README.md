@@ -4733,7 +4733,11 @@ and the eight inspection bodies took 40.6 s together.
 - Mozilla's current Firefox package when a crate's `firefox` need is present and `PATH` has none,
   because Ubuntu 26.04's own `firefox` package installs the snap and a Namespace container has no snapd.
   `ci-push-checks-rust-tests-install-firefox.ts` compares Mozilla's signing key fingerprint before it writes the
-  repository source, then installs through APT from `packages.mozilla.org`
+  repository source, then installs through APT from `packages.mozilla.org`,
+  asking again with growing pauses when that server fails.
+  When Firefox cannot be installed the step says so and goes on:
+  the crates of the leg are tested,
+  and only the test that needs Firefox is red
   (see [`doc/troubleshooting/ubuntu-26-04-firefox-package-installs-the-snap.md`](
   ../../../doc/troubleshooting/ubuntu-26-04-firefox-package-installs-the-snap.md)).
 - A Git at least as new as a crate's `git:<release>` need,

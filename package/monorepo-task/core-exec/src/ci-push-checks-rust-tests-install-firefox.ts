@@ -25,6 +25,14 @@ import {
 import { join, } from 'node:path';
 
 import {
+  aptGetUpdateArgumentsForUbuntuPackageLists,
+} from './apt-get-update-arguments-for-ubuntu-package-lists.ts';
+import {
+  APT_SOURCE_UPDATE_RETRY,
+  type AptSourceUpdateRetryOptions,
+  updatePackageListsOfOneSource,
+} from './apt-get-update-of-one-package-source-with-growing-pauses.ts';
+import {
   failWith,
   isExecutable,
   requiredEnvironment,
@@ -70,7 +78,7 @@ const FIREFOX_SIGNING_KEY_PATH = '/etc/apt/keyrings/packages.mozilla.org.asc';
 /**
  Where Mozilla's repository source is written, in the deb822 format its support page gives for Ubuntu Resolute and newer.
  */
-const FIREFOX_APT_SOURCE_PATH = '/etc/apt/sources.list.d/mozilla.sources';
+export const FIREFOX_APT_SOURCE_PATH = '/etc/apt/sources.list.d/mozilla.sources';
 
 /**
  Where APT preferences are written: the support page pins packages from packages.mozilla.org at 1000 and Ubuntu's own
@@ -159,20 +167,24 @@ async function programOnPath(name: string,): Promise<boolean> {
 
  @param work - Empty temporary folder for the download and the written files
 
+ @param updateRetry - Pause schedule of asking Mozilla's package list again
+
  @throws {@link StepExitError} With status 1 when the key cannot be downloaded or does not match Mozilla's documented
    fingerprint, or with the failing program's own status
 
  @example
  ```ts
- await downloadAndInstall({ keyFile, work },);
+ await downloadAndInstall({ keyFile, work, updateRetry },);
  ```
  */
 async function downloadAndInstall({
   keyFile,
   work,
+  updateRetry,
 }: {
   readonly keyFile: string;
   readonly work: string;
+  readonly updateRetry: AptSourceUpdateRetryOptions;
 },): Promise<void> {
   try {
     await download({
@@ -288,9 +300,16 @@ async function downloadAndInstall({
     file: 'sudo',
     args: [
       'apt-get',
-      'update',
+      ...aptGetUpdateArgumentsForUbuntuPackageLists(),
     ],
     cwd: work,
+  },);
+  await updatePackageListsOfOneSource({
+    work,
+    sourceFile: FIREFOX_APT_SOURCE_PATH,
+    repositoryUrl: FIREFOX_APT_REPOSITORY_URL,
+    whatItDoesNotProve: 'that Mozilla no longer publishes Firefox there',
+    retry: updateRetry,
   },);
   // --allow-downgrades lets APT replace Ubuntu's 1:1snap1 firefox stub when one is installed, as Mozilla's support page
   // notes for Ubuntu.
@@ -314,15 +333,21 @@ async function downloadAndInstall({
 /**
  Installs Mozilla's current Firefox package when `firefox` is absent from `PATH`.
 
+ @param updateRetry - Pause schedule of asking Mozilla's package list again
+
  @throws {@link StepExitError} With status 1 or the failing program's own status when the download, fingerprint check,
    install or APT commands fail
 
  @example
  ```ts
- await installFirefoxIfNeeded();
+ await installFirefoxIfNeeded({ updateRetry },);
  ```
  */
-export async function installFirefoxIfNeeded(): Promise<void> {
+async function installFirefoxIfNeeded({
+  updateRetry,
+}: {
+  readonly updateRetry: AptSourceUpdateRetryOptions;
+},): Promise<void> {
   if (await programOnPath('firefox',)) {
     say('Firefox is already on PATH, so Mozilla\'s package is not installed',);
     return;
@@ -340,5 +365,35 @@ export async function installFirefoxIfNeeded(): Promise<void> {
       'packages.mozilla.org.asc',
     ),
     work,
+    updateRetry,
   },);
+}
+
+/**
+ Installs Firefox for the crates of a leg that need it, and stops no other crate when that does not work.
+
+ One crate of a leg tests with Firefox, and its test fails by itself when there is none. Ending the step instead left
+ every crate of the leg untested in run 52993568056, because Mozilla's server was taking a release in.
+
+ @param updateRetry - Pause schedule of asking Mozilla's package list again
+
+ @throws What went wrong when it is no step ending, since that is a fault of this program
+
+ @example
+ ```ts
+ await installFirefoxWithoutStoppingOtherCrates();
+ ```
+ */
+export async function installFirefoxWithoutStoppingOtherCrates({
+  updateRetry = APT_SOURCE_UPDATE_RETRY,
+}: {
+  readonly updateRetry?: AptSourceUpdateRetryOptions;
+} = {},): Promise<void> {
+  try {
+    await installFirefoxIfNeeded({ updateRetry, },);
+  }
+  catch (error) {
+    if (!(error instanceof StepExitError)) throw error;
+    say(`::warning::Firefox was not installed (status ${String(error.status,)}; the lines before this one say why). The crates of this leg are tested all the same, and the test that needs Firefox fails by itself.`,);
+  }
 }

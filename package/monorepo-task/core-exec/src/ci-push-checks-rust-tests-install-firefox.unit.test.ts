@@ -18,21 +18,66 @@ import { readFile, } from 'node:fs/promises';
 import {
   FAKE_FIREFOX_SOURCE,
   FIREFOX_CRATE,
+  MOZILLA_LIST_ASKED_AT_FILE,
+  MOZILLA_LIST_FAILURE,
+  MOZILLA_LIST_OPTION,
   OTHER_CRATE,
   WRONG_FINGERPRINT,
   prepareFixture,
   recordedCalls,
+  runFirefoxInstall,
   runPrepareRunner,
   standInCalls,
   sudoCallsOf,
   sudoTouchedPackages,
   type StandInCall,
 } from './ci-push-checks-rust-tests-install-firefox-fixture.ts';
+import { aptGetUpdateArgumentsForUbuntuPackageLists, } from '../dist/final/node/ci-push-checks-testing.mjs';
 import {
   FIREFOX_APT_REPOSITORY_URL,
   FIREFOX_SIGNING_KEY_FINGERPRINT,
   FIREFOX_SIGNING_KEY_URL,
 } from '../dist/final/node/ci-push-checks-rust-tests-testing.mjs';
+
+/**
+ The arguments that install Firefox.
+ */
+const INSTALL_FIREFOX = [
+  'apt-get',
+  'install',
+  '--yes',
+  '--no-install-recommends',
+  '--allow-downgrades',
+  'firefox',
+];
+
+/**
+ The pause the timed case asks for, far longer than starting the stand-ins takes to differ.
+ */
+const TIMED_WAIT_MILLISECONDS = 500;
+
+/**
+ Pauses for the case where Mozilla's server never answers: one of 10 and one of 20 milliseconds fit, one of 40 does not.
+ */
+const SHORT_RETRY = {
+  firstWaitMilliseconds: 10,
+  maximumTotalWaitMilliseconds: 50,
+};
+
+/**
+ The attempts that schedule allows: the first one and one after each pause that fits.
+ */
+const SHORT_RETRY_ATTEMPTS = 3;
+
+/**
+ What the step says when the other crates go on without Firefox.
+ */
+const GOES_ON = '::warning::Firefox was not installed';
+
+/**
+ The start of the output line that hands the leg's Ubuntu packages to the next step.
+ */
+const NEXT_STEP_OUTPUT = 'libraries=';
 
 await describe({
   name: 'the Firefox install of the Rust tests prepare-runner',
@@ -75,8 +120,19 @@ await describe({
         expect(preferences,).toContain('Pin-Priority: 1000',);
         expect(preferences,).toContain('Package: firefox',);
         expect(preferences,).toContain('Pin-Priority: -1',);
-        expect(sudoCalls,).toContainEqual(['apt-get', 'update',],);
-        expect(sudoCalls,).toContainEqual(['apt-get', 'install', '--yes', '--no-install-recommends', '--allow-downgrades', 'firefox',],);
+        /**
+         The updates of package lists, in order.
+         */
+        const updates = sudoCalls.filter(function isUpdate(args: readonly string[],): boolean {
+          return args.includes('update',);
+        },);
+        // Ubuntu's own lists and Mozilla's are asked, and no list of another vendor's server.
+        expect(updates.length,).toBe(2,);
+        expect(updates[0],).toStrictEqual(['apt-get', ...aptGetUpdateArgumentsForUbuntuPackageLists(),],);
+        expect(updates[1],).toContain(MOZILLA_LIST_OPTION,);
+        expect(updates[1],).toContain('Dir::Etc::sourceparts=-',);
+        expect(updates[1],).toContain('--error-on=any',);
+        expect(sudoCalls,).toContainEqual(INSTALL_FIREFOX,);
         const curlCalls = await recordedCalls({
           fixture,
           name: 'curl-calls.jsonl',
@@ -87,6 +143,54 @@ await describe({
             && ((call.args[0] === 'install') || (call.args[0] === 'apt-get'));
         },);
         expect(gpgIndex,).toBeLessThan(firstPackageChange,);
+      },
+    },),
+    it({
+      name: 'asks for Mozilla\'s package list again after the pause when its server was taking a release in',
+      fn: async function asksAgain() {
+        await using fixture = await prepareFixture();
+        const run = await runFirefoxInstall({
+          fixture,
+          failures: 1,
+          updateRetry: {
+            firstWaitMilliseconds: TIMED_WAIT_MILLISECONDS,
+            maximumTotalWaitMilliseconds: TIMED_WAIT_MILLISECONDS,
+          },
+        },);
+        expect(run.status,).toBe(0,);
+        expect(run.stdout,).not
+          .toContain(GOES_ON,);
+        const sudoCalls = sudoCallsOf(await standInCalls(fixture,),);
+        expect(sudoCalls,).toContainEqual(INSTALL_FIREFOX,);
+        const askedAt = await recordedCalls({
+          fixture,
+          name: MOZILLA_LIST_ASKED_AT_FILE,
+        },);
+        expect(askedAt.length,).toBe(2,);
+        expect(Number(askedAt[1],) - Number(askedAt[0],),).toBeGreaterThanOrEqual(TIMED_WAIT_MILLISECONDS,);
+      },
+    },),
+    it({
+      name: 'goes on without Firefox and says what the server answered when every question inside the bound fails',
+      fn: async function neverAnswered() {
+        await using fixture = await prepareFixture();
+        const run = await runFirefoxInstall({
+          fixture,
+          failures: SHORT_RETRY_ATTEMPTS + 1,
+          updateRetry: SHORT_RETRY,
+        },);
+        expect(run.status,).toBe(0,);
+        expect(run.stdout,).toContain(GOES_ON,);
+        expect(run.stderr,).toContain(`${FIREFOX_APT_REPOSITORY_URL} could not be fetched after ${String(SHORT_RETRY_ATTEMPTS,)} apt-get update attempts`,);
+        expect(run.stderr,).toContain(MOZILLA_LIST_FAILURE,);
+        const askedAt = await recordedCalls({
+          fixture,
+          name: MOZILLA_LIST_ASKED_AT_FILE,
+        },);
+        expect(askedAt.length,).toBe(SHORT_RETRY_ATTEMPTS,);
+        const sudoCalls = sudoCallsOf(await standInCalls(fixture,),);
+        expect(sudoCalls,).not
+          .toContainEqual(INSTALL_FIREFOX,);
       },
     },),
     it({
@@ -138,7 +242,7 @@ await describe({
       },
     },),
     it({
-      name: 'ends red with what to do when the key fingerprint is not Mozilla\'s documented one, before trusting the source',
+      name: 'names what to do and lets the other crates be tested when the key fingerprint is not Mozilla\'s documented one, before trusting the source',
       fn: async function wrongFingerprint() {
         await using fixture = await prepareFixture();
         const run = await runPrepareRunner({
@@ -146,7 +250,9 @@ await describe({
           packages: FIREFOX_CRATE,
           env: { FAKE_GPG_FINGERPRINT: WRONG_FINGERPRINT, },
         },);
-        expect(run.status,).toBe(1,);
+        expect(run.status,).toBe(0,);
+        expect(run.stdout,).toContain(GOES_ON,);
+        expect(run.githubOutput,).toContain(NEXT_STEP_OUTPUT,);
         expect(run.stderr,).toContain(`has fingerprint ${WRONG_FINGERPRINT}`,);
         expect(run.stderr,).toContain(`not Mozilla's documented ${FIREFOX_SIGNING_KEY_FINGERPRINT}`,);
         expect(run.stderr,).toContain('update FIREFOX_SIGNING_KEY_FINGERPRINT',);
@@ -159,7 +265,7 @@ await describe({
       },
     },),
     it({
-      name: 'ends red with what to do when gpg cannot read the downloaded key',
+      name: 'names what to do and lets the other crates be tested when gpg cannot read the downloaded key',
       fn: async function unreadableKey() {
         await using fixture = await prepareFixture();
         const run = await runPrepareRunner({
@@ -167,7 +273,9 @@ await describe({
           packages: FIREFOX_CRATE,
           env: { FAKE_GPG_EXIT: '1', },
         },);
-        expect(run.status,).toBe(1,);
+        expect(run.status,).toBe(0,);
+        expect(run.stdout,).toContain(GOES_ON,);
+        expect(run.githubOutput,).toContain(NEXT_STEP_OUTPUT,);
         expect(run.stderr,).toContain('could not be read by gpg',);
         expect(run.stderr,).toContain('update FIREFOX_SIGNING_KEY_FINGERPRINT',);
         const calls = await standInCalls(fixture,);
@@ -176,14 +284,16 @@ await describe({
       },
     },),
     it({
-      name: 'ends red with what to do when the signing key cannot be downloaded',
+      name: 'names what to do and lets the other crates be tested when the signing key cannot be downloaded',
       fn: async function downloadFails() {
         await using fixture = await prepareFixture({ keyStatus: 404, },);
         const run = await runPrepareRunner({
           fixture,
           packages: FIREFOX_CRATE,
         },);
-        expect(run.status,).toBe(1,);
+        expect(run.status,).toBe(0,);
+        expect(run.stdout,).toContain(GOES_ON,);
+        expect(run.githubOutput,).toContain(NEXT_STEP_OUTPUT,);
         expect(run.stderr,).toContain(`could not be downloaded from ${FIREFOX_SIGNING_KEY_URL}`,);
         expect(run.stderr,).toContain('packages.mozilla.org',);
         const calls = await standInCalls(fixture,);

@@ -178,7 +178,7 @@ fn a_bad_late_header_chain_or_page_returns_the_input_at_its_original_offset() {
     malformed.extend(MONO);
     let mut broken_crc = MONO.to_vec();
     *broken_crc.last_mut().expect("audio data") ^= 1;
-    let chained = [MONO, MONO].concat();
+    let chained = [MONO, &MONO[..MONO.len() - 1]].concat();
     let mut missing = Stream::headers(&raw);
     missing.whole(END, 0, &raw[3..4]);
     for bytes in [malformed, broken_crc, chained, missing.output] {

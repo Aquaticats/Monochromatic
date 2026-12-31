@@ -37,16 +37,15 @@ export {
   FIREFOX_NEED,
   GIT_NEED_MARK,
 } from './ci-push-checks-rust-tests-runner-needs.data.ts';
+export type { AptSourceUpdateRetryOptions, } from './apt-get-update-of-one-package-source-with-growing-pauses.ts';
 export {
   FIREFOX_APT_REPOSITORY_URL,
+  FIREFOX_APT_SOURCE_PATH,
   FIREFOX_SIGNING_KEY_FINGERPRINT,
   FIREFOX_SIGNING_KEY_URL,
 } from './ci-push-checks-rust-tests-install-firefox.ts';
 export {
   GIT_APT_REPOSITORY_URL,
-  GIT_APT_UPDATE_RETRY_BOUND_MILLISECONDS,
-  GIT_APT_UPDATE_RETRY_FIRST_WAIT_MILLISECONDS,
-  GIT_APT_UPDATE_RETRY_GROWTH_FACTOR,
   GIT_SIGNING_KEY_FINGERPRINT,
   GIT_SIGNING_KEY_URL,
 } from './ci-push-checks-rust-tests-install-git.ts';

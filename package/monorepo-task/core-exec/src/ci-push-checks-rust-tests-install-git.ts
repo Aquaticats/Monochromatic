@@ -26,12 +26,12 @@ import {
 } from 'node:path';
 
 import {
+  APT_SOURCE_UPDATE_RETRY,
   aptAnswerOf,
+  type AptSourceUpdateRetryOptions,
+} from './apt-get-update-of-one-package-source-with-growing-pauses.ts';
+import {
   GIT_APT_REPOSITORY_URL,
-  GIT_APT_UPDATE_RETRY_BOUND_MILLISECONDS,
-  GIT_APT_UPDATE_RETRY_FIRST_WAIT_MILLISECONDS,
-  GIT_APT_UPDATE_RETRY_GROWTH_FACTOR,
-  type GitUpdateRetryOptions,
   installCachedPackages,
   installFromArchive,
 } from './ci-push-checks-rust-tests-install-git-archive.ts';
@@ -54,9 +54,6 @@ import {
 
 export {
   GIT_APT_REPOSITORY_URL,
-  GIT_APT_UPDATE_RETRY_BOUND_MILLISECONDS,
-  GIT_APT_UPDATE_RETRY_FIRST_WAIT_MILLISECONDS,
-  GIT_APT_UPDATE_RETRY_GROWTH_FACTOR,
   GIT_SIGNING_KEY_FINGERPRINT,
   GIT_SIGNING_KEY_URL,
 } from './ci-push-checks-rust-tests-install-git-archive.ts';
@@ -171,7 +168,7 @@ async function installPackages({
   readonly suite: string;
   readonly work: string;
   readonly repositoryUrl: string;
-  readonly retry: GitUpdateRetryOptions;
+  readonly retry: AptSourceUpdateRetryOptions;
 },): Promise<{
   readonly fromCache: boolean;
   readonly cacheFilled: boolean;
@@ -270,16 +267,13 @@ export async function installGitIfNeeded({
   hooksPages = GIT_HOOKS_PAGES,
   repositoryUrl = GIT_APT_REPOSITORY_URL,
   cacheFolder: cacheFolderOption,
-  updateRetry = {
-    firstWaitMilliseconds: GIT_APT_UPDATE_RETRY_FIRST_WAIT_MILLISECONDS,
-    maximumTotalWaitMilliseconds: GIT_APT_UPDATE_RETRY_BOUND_MILLISECONDS,
-  },
+  updateRetry = APT_SOURCE_UPDATE_RETRY,
 }: {
   readonly wanted: string;
   readonly hooksPages?: readonly string[];
   readonly repositoryUrl?: string;
   readonly cacheFolder?: string;
-  readonly updateRetry?: GitUpdateRetryOptions;
+  readonly updateRetry?: AptSourceUpdateRetryOptions;
 },): Promise<GitInstallResult> {
   /**
    What the runner's Git says it is.

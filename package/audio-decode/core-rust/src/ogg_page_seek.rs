@@ -3,11 +3,11 @@
 //! RFC 7845 section 4.6 describes the weighted bisection.
 //! The codec supplies its clock and decides whether a page can restart its decoder.
 
+use super::chain::Boundary;
 use super::page::{
     MAX_PAGE,
     Page,
     Pages,
-    invalid,
 };
 use std::io::{
     self,
@@ -78,7 +78,7 @@ impl<R: Read + Seek> Pages<R> {
         serial: u32,
         start: u64,
         end: u64,
-    ) -> io::Result<Option<u64>> {
+    ) -> io::Result<Option<Boundary>> {
         let physical = self.tail_in(serial, start, end);
         match &physical {
             Ok(Some(_)) => return physical,
@@ -109,7 +109,7 @@ impl<R: Read + Seek> Pages<R> {
         serial: u32,
         start: u64,
         end: u64,
-    ) -> io::Result<Option<u64>> {
+    ) -> io::Result<Option<Boundary>> {
         let offset = start.max(end.saturating_sub(MAX_PAGE as u64));
         if end <= offset {
             return Ok(None);
@@ -128,12 +128,7 @@ impl<R: Read + Seek> Pages<R> {
                         "Data follows the final Ogg page",
                     ));
                 }
-                if page.laces.last().is_none_or(|&n| return n == u8::MAX) {
-                    return Err(invalid("Final Ogg page contains no packet end"));
-                }
-                let granule = u64::try_from(page.granule)
-                    .map_err(|_| return invalid("Final Ogg page has no sample position"))?;
-                return Ok(Some(granule));
+                return page.boundary(end).map(Some);
             }
         }
         // A partial source may have no end marker yet.

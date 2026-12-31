@@ -1,6 +1,6 @@
 /**
  The archive half of the Git install of the Rust tests prepare-runner: the archive's address and signing key, asking its
- index again with growing pauses, downloading the packages into the cache folder with a checksum manifest, and installing
+ index, downloading the packages into the cache folder with a checksum manifest, and installing
  them without asking a server.
 
  Imports only `node:` modules and sibling files that do, because the prepare-runner step runs with the runner's Node.
@@ -14,6 +14,10 @@ import {
 import { join, } from 'node:path';
 
 import {
+  type AptSourceUpdateRetryOptions,
+  updatePackageListsOfOneSource,
+} from './apt-get-update-of-one-package-source-with-growing-pauses.ts';
+import {
   packageArchiveFilesOf,
   prepareEmptyGitPackagesCache,
   removeAptCacheWorkingFiles,
@@ -26,7 +30,6 @@ import {
   runProgramOrEnd,
   StepExitError,
 } from './github-actions-step-support.ts';
-import { loadDownloadRetry, } from './load-download-retry.ts';
 import { fingerprintsOfKeyFile, } from './music-player-release-public-flatpak-signing-keys.ts';
 import { download, } from './repo-tools-setup-release-archive.ts';
 
@@ -50,32 +53,6 @@ export const GIT_SIGNING_KEY_URL: string
 export const GIT_APT_REPOSITORY_URL = 'https://ppa.launchpadcontent.net/git-core/ppa/ubuntu';
 
 /**
- Total pause bound of asking the archive's index again, in milliseconds.
-
- The archive answered 503 for the seconds of APT's three quick tries in run 52330877565 (2026-12-28), and how long the
- outage lasted is unknown. The Rust tests job has a 90-minute time limit and its longest measured leg took about 31
- minutes, so two minutes of pauses with doubling from two seconds leaves well over half the limit for the leg's tests
- while covering an outage far longer than the observed seconds.
- */
-export const GIT_APT_UPDATE_RETRY_BOUND_MILLISECONDS = 120_000;
-
-/**
- First pause before asking the archive's index again, in milliseconds. Doubling from two seconds gives pauses of 2, 4,
- 8, 16 and 32 seconds inside the two-minute bound.
- */
-export const GIT_APT_UPDATE_RETRY_FIRST_WAIT_MILLISECONDS = 2_000;
-
-/**
- Factor every retry pause of the archive's index grows by.
- */
-export const GIT_APT_UPDATE_RETRY_GROWTH_FACTOR = 2;
-
-/**
- Milliseconds in one second, for the bound written as seconds in the error message.
- */
-const MILLISECONDS_PER_SECOND = 1_000;
-
-/**
  Folder that holds APT's repository keyrings.
  */
 const APT_KEYRINGS_FOLDER = '/etc/apt/keyrings';
@@ -91,33 +68,6 @@ const GIT_SIGNING_KEY_PATH = '/etc/apt/keyrings/git-core-ppa.asc';
 const GIT_APT_SOURCE_PATH = '/etc/apt/sources.list.d/git-core-ppa.sources';
 
 //endregion Constants
-
-//region Options
-
-/**
- How long the retry pauses last and how large their total may grow.
-
- @example
- ```ts
- const retry = { firstWaitMilliseconds: 10, maximumTotalWaitMilliseconds: 100 };
- ```
- */
-export type GitUpdateRetryOptions = {
-  /**
-   Milliseconds the first pause lasts.
-   */
-  readonly firstWaitMilliseconds: number;
-  /**
-   Longest total of all pauses together, in milliseconds.
-   */
-  readonly maximumTotalWaitMilliseconds: number;
-  /**
-   Factor each pause grows by, {@link GIT_APT_UPDATE_RETRY_GROWTH_FACTOR} by default.
-   */
-  readonly growthFactor?: number;
-};
-
-//endregion Options
 
 //region The key and source
 
@@ -199,60 +149,7 @@ async function installFile({
 
 //endregion The key and source
 
-//region The index retry and package install
-
-/**
- One failed `apt-get update` run, carrying what APT printed.
- */
-class AptUpdateFailureError extends Error {
-  /**
-   What APT left behind.
-   */
-  readonly result: ProgramResult;
-
-  /**
-   Creates the failure.
-
-   @param result - What the `apt-get update` run left
-   */
-  constructor(result: ProgramResult,) {
-    super(`apt-get update ended with status ${String(result.status,)}`,);
-    this.name = 'AptUpdateFailureError';
-    this.result = result;
-  }
-}
-
-/**
- What APT printed on one failed `apt-get update`, on one line for the step's error annotation.
-
- @param result - What the run left
-
- @returns The combined standard output and error, trimmed and joined with ` | `
-
- @example
- ```ts
- const answer = aptAnswerOf(result);
- ```
- */
-export function aptAnswerOf(result: ProgramResult,): string {
-  /**
-   Both streams joined, split into lines.
-   */
-  const lines = [
-    result.stdout,
-    result.stderr,
-  ]
-    .join('\n',)
-    .split('\n',);
-  return lines
-    .map(function trimmed(line: string,): string {
-      return line.trim();
-    },)
-    .filter(function nonEmpty(line: string,): boolean {
-      return line !== '';
-    },)
-    .join(' | ',);
-}
+//region The package install
 
 /**
  Installs the cached packages after their checksums were verified, without asking any server.
@@ -305,100 +202,7 @@ export async function installCachedPackages({
   },);
 }
 
-/**
- Asks the archive's package index again with growing pauses, and ends red naming the server and its answer when every
- attempt inside the pause bound fails.
-
- @param work - Folder to run APT in
-
- @param repositoryUrl - Archive address for the message
-
- @param retry - Pause schedule
-
- @throws {@link StepExitError} When the index still could not be fetched after the retry bound
-
- @example
- ```ts
- await updateArchiveIndex({ work, repositoryUrl, retry });
- ```
- */
-async function updateArchiveIndex({
-  work,
-  repositoryUrl,
-  retry,
-}: {
-  readonly work: string;
-  readonly repositoryUrl: string;
-  readonly retry: GitUpdateRetryOptions;
-},): Promise<void> {
-  /**
-   The retry helper from the shared download policy.
-   */
-  const { retryWithGrowingWaits, } = await loadDownloadRetry();
-  /**
-   How many `apt-get update` attempts were started.
-   */
-  const progress = { attempts: 0, };
-  try {
-    await retryWithGrowingWaits({
-      operation: async function ask(attempt: number,) {
-        progress.attempts = attempt + 1;
-        /**
-         What this `apt-get update` run left.
-         */
-        const result = await runProgram({
-          file: 'sudo',
-          args: [
-            'apt-get',
-            '--option',
-            `Dir::Etc::sourcelist=${GIT_APT_SOURCE_PATH}`,
-            '--option',
-            'Dir::Etc::sourceparts=-',
-            '--option',
-            'APT::Get::List-Cleanup=0',
-            '--option',
-            'Acquire::Retries=3',
-            '--error-on=any',
-            'update',
-          ],
-          captureStdout: true,
-          captureStderr: true,
-          echoCaptured: true,
-          cwd: work,
-        },);
-        if (result.status !== 0) throw new AptUpdateFailureError(result,);
-      },
-      firstWaitMilliseconds: retry.firstWaitMilliseconds,
-      maximumTotalWaitMilliseconds: retry.maximumTotalWaitMilliseconds,
-      growthFactor: retry.growthFactor ?? GIT_APT_UPDATE_RETRY_GROWTH_FACTOR,
-    },);
-  }
-  catch (error) {
-    if (!(error instanceof AptUpdateFailureError)) throw error;
-    /**
-     The pause bound as seconds for the message.
-     */
-    const seconds = String(retry.maximumTotalWaitMilliseconds / MILLISECONDS_PER_SECOND,);
-    /**
-     What the last failed attempt left.
-     */
-    const failed = error.result;
-    /**
-     What APT printed on the last failed attempt.
-     */
-    const answer = aptAnswerOf(failed,);
-    /**
-     The exit status of the last failed attempt.
-     */
-    const status = String(failed.status,);
-    failWith({
-      message: `::error::The package index at ${repositoryUrl} could not be fetched after ${String(progress.attempts,)} apt-get update attempts within ${seconds} seconds of retry pauses; apt-get ended with status ${status} and said: ${answer}. This was a failed index fetch, not proof that the server has no newer Git.`,
-      status: 1,
-    },);
-  }
-}
-
-//endregion The index retry and package install
+//endregion The package install
 
 //region Installing from the archive
 
@@ -435,7 +239,7 @@ export async function installFromArchive({
   readonly work: string;
   readonly repositoryUrl: string;
   readonly cacheFolder?: string;
-  readonly retry: GitUpdateRetryOptions;
+  readonly retry: AptSourceUpdateRetryOptions;
 },): Promise<boolean> {
   /**
    The key, once it is known to be the archive's.
@@ -478,9 +282,11 @@ export async function installFromArchive({
     from: sourceFile,
     to: GIT_APT_SOURCE_PATH,
   },);
-  await updateArchiveIndex({
+  await updatePackageListsOfOneSource({
     work,
+    sourceFile: GIT_APT_SOURCE_PATH,
     repositoryUrl,
+    whatItDoesNotProve: 'that the server has no newer Git',
     retry,
   },);
   if (cacheFolder === undefined) {

@@ -36,11 +36,21 @@ The page's source entry uses `URIs: https://packages.mozilla.org/apt`,
 
 The repository's Rust tests prepare-runner step,
 `package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-prepare-runner.ts`,
-calls `installFirefoxIfNeeded` from `package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-install-firefox.ts`.
+calls `installFirefoxWithoutStoppingOtherCrates` from
+`package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-install-firefox.ts`.
 It runs only when a crate of the leg names the `firefox` need and `PATH` has no executable `firefox`.
 It downloads Mozilla's key,
 checks that gpg reports Mozilla's documented fingerprint,
-and only then writes the repository source and APT preferences and runs `apt-get update` and `apt-get install firefox`.
+and only then writes the repository source and APT preferences,
+updates Ubuntu's own lists and Mozilla's,
+and runs `apt-get install firefox`.
+Mozilla's server gave a list that did not fit its own index while it took a release in
+("File has unexpected size" and "Mirror sync in progress?"
+in run 52993568056 of 2026-12-31),
+so its list is asked for again with growing pauses.
+When Firefox cannot be installed,
+the step says why and goes on,
+and only the test that needs Firefox is red.
 
 ## Verification
 

@@ -118,6 +118,36 @@ fn seeking_continued_packets_preserves_offsets_durations_trims_and_byte_ranges()
 }
 
 #[test]
+fn a_chain_longer_than_the_tail_window_keeps_seeks_inside_the_first_recording() {
+    // Give both sides of the join enough bytes for independent bisection probes.
+    // Each non-final page of continued_file has at least one full segment.
+    let count = (2 * MAX_PAGE).div_ceil(usize::from(u8::MAX)) as u32 + 1;
+    let first = continued_file(count);
+    let expected = linear(&first);
+    let next = include_bytes!("../../../music-player/desktop-app/fixture/seek.ogg");
+    let suffix = next.repeat(first.len().div_ceil(next.len()));
+    let joined = [first.as_slice(), &suffix].concat();
+    let mut reader = OpusReader::open(Cursor::new(joined)).expect("headers");
+    let duration = u64::from(DURATION * count - DURATION * 7 / 4);
+    assert_eq!(
+        reader.duration_frames().expect("first duration"),
+        Some(duration)
+    );
+    assert_eq!(reader.verified_end, Some(first.len() as u64));
+    assert_eq!(packet(&mut reader), expected[0]);
+    reader.seek_to_frame(duration - 1).expect("final packet");
+    assert_eq!(packet(&mut reader), *expected.last().expect("end"));
+    assert!(
+        reader
+            .next_packet()
+            .expect("first recording ended")
+            .is_none()
+    );
+    reader.seek_to_frame(0).expect("rewind");
+    assert_eq!(packet(&mut reader), expected[0]);
+}
+
+#[test]
 fn failed_probe_and_successful_reader_both_give_back_the_source() {
     let other = b"this is not an Ogg stream";
     let Err((recovered, error)) = OpusReader::try_open(Cursor::new(other)) else {
@@ -206,7 +236,7 @@ fn held_prefix_opens_rewinds_and_seeks_locally_without_consulting_the_tail() {
 }
 
 #[test]
-fn duration_rejects_chaining_and_serial_changes_and_preserves_the_next_packet() {
+fn duration_rejects_unfinished_chains_and_serial_changes_and_preserves_the_next_packet() {
     let mut data = headers(0);
     let end = i64::from(DURATION);
     data.extend(one(0, end, FIRST_AUDIO, SILENCE));
