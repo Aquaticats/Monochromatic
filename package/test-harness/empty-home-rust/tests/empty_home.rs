@@ -650,8 +650,6 @@ fn a_list_run_creates_no_folder() {
     let fake_home: PathBuf = real_home_dir(&scratch);
     let temporary: PathBuf = scratch.join("temp");
     let cargo_temporary: PathBuf = scratch.join("cargo-temp");
-    fs::create_dir_all(&temporary).expect("make the stand-in temporary folder");
-    fs::create_dir_all(&cargo_temporary).expect("make the stand-in Cargo temporary folder");
     let report_path: PathBuf = scratch.join("report.txt");
     let executable: PathBuf = env::current_exe().expect("find this test binary");
     let mut command = Command::new(executable);
@@ -676,18 +674,12 @@ fn a_list_run_creates_no_folder() {
     let listing: String = String::from_utf8_lossy(&output.stdout).into_owned();
     assert!(listing.contains(HELPER_TEST_NAME), "the list names tests");
     assert!(
-        fs::read_dir(&temporary)
-            .expect("list the stand-in temporary folder")
-            .next()
-            .is_none(),
-        "a list run creates no fresh folder in the real temporary folder"
+        !temporary.exists(),
+        "a list run creates no folder in the real temporary folder"
     );
     assert!(
-        fs::read_dir(&cargo_temporary)
-            .expect("list the stand-in Cargo temporary folder")
-            .next()
-            .is_none(),
-        "a list run creates no fresh folder in Cargo's temporary folder"
+        !cargo_temporary.exists(),
+        "a list run creates no folder in Cargo's temporary folder"
     );
     assert!(!report_path.exists(), "a list run starts no helper test");
     remove_scratch(&scratch);

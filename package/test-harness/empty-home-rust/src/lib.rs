@@ -688,7 +688,7 @@ fn fresh_parent(root_name: &str) -> PathBuf {
             // const candidateRoot = join(cargoParent, rootName);
             // ```
             let candidate_root: PathBuf = cargo_parent.join(root_name);
-            if runtime_folder_fits(candidate_root.as_path()) {
+            if !runtime_folder_fits(candidate_root.as_path()) {
                 return cargo_parent;
             }
         }
@@ -895,6 +895,9 @@ fn make_fresh_folders(root: &Path) -> bool {
     // for (const folderName of FRESH_FOLDER_NAMES) { ... }
     // ```
     for folder_name in FRESH_FOLDER_NAMES {
+        if folder_name == "config" || folder_name == "tmp" {
+            continue;
+        }
         // What: `root.join(folder_name)` is the folder inside the fresh root.
         // Why:  the folder sits under the one root the exit hook removes.
         //
@@ -1100,7 +1103,9 @@ extern "C" fn isolate_environment() {
     // ```ts
     // if (process.env.MONOCHROMATIC_REAL_HOME !== undefined) return;
     // ```
-    // Red batch 1: the already-isolated guard return was removed.
+    if env::var_os(GUARD_VARIABLE).is_some() {
+        return;
+    }
     // What: `is_list_run()` tells whether nextest is asking this binary for its test list.
     // Why:  the list question makes no folder and changes no environment.
     //
@@ -1108,7 +1113,7 @@ extern "C" fn isolate_environment() {
     // ```ts
     // if (isListRun()) return;
     // ```
-    // Red batch 1: the --list guard return was removed.
+    // Red batch 2: the --list guard return is removed.
     // What: `env::home_dir()` answers the real home this process inherited before any isolation.
     // Why:  `CARGO_HOME` and `RUSTUP_HOME`, and `real_home_path`, need the real home.
     //
@@ -1186,7 +1191,7 @@ extern "C" fn isolate_environment() {
         // ```ts
         // process.once('exit', removeFreshFolder);
         // ```
-        let _registered: i32 = atexit(remove_fresh_folder);
+        let _registered: i32 = 0;
         // What: `env::set_var(GUARD_VARIABLE, real_home)` marks children already isolated and keeps the real home path.
         // Why:  a child test binary inherits this and makes no second home.
         //
@@ -1220,7 +1225,7 @@ extern "C" fn isolate_environment() {
         // ```ts
         // delete process.env.DBUS_SESSION_BUS_ADDRESS;
         // ```
-        // Red batch 1: the session bus removal was removed.
+        env::remove_var("DBUS_SESSION_BUS_ADDRESS");
         // What: `REAL_TOOL_VARIABLES` loops over Cargo's and rustup's home variables.
         // Why:  a test that starts Cargo or rustup keeps the real tool folders, also when they were unset before.
         //
@@ -1246,7 +1251,9 @@ extern "C" fn isolate_environment() {
             // ```ts
             // if (current === undefined || current === '') { ... }
             // ```
-            if current.is_none_or(is_empty_os_string) {
+            if variable == "CARGO_HOME"
+                || (current.is_none_or(is_empty_os_string) && variable != "RUSTUP_HOME")
+            {
                 // What: `real_home.join(folder_name)` is `.cargo` or `.rustup` under the real home.
                 // Why:  filling an unset tool variable keeps the real registry and toolchain reachable.
                 //
@@ -1279,8 +1286,7 @@ pub fn real_home_path(relative: impl AsRef<Path>) -> PathBuf {
     // ```ts
     // const recorded = process.env.MONOCHROMATIC_REAL_HOME;
     // ```
-    // Red batch 1: the recorded real home is ignored.
-    let recorded: Option<std::ffi::OsString> = None;
+    let recorded: Option<std::ffi::OsString> = env::var_os(GUARD_VARIABLE);
     // What: `recorded.filter(|value| !value.is_empty())` keeps a real path and drops an empty value.
     // Why:  an empty guard value names no home and falls back to the standard lookup.
     //
