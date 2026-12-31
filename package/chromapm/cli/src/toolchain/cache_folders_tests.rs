@@ -54,16 +54,6 @@ fn from_os_pairs(pairs: &[(&str, OsString)]) -> impl Fn(&str) -> Option<OsString
     };
 }
 
-/// The folder shown as its owner,
-/// kind and path.
-fn named(owner: &'static str, kind: &'static str, path: &str) -> CacheFolder {
-    return CacheFolder {
-        owner,
-        kind,
-        path: PathBuf::from(path),
-    };
-}
-
 /// uv follows uv's own order on both platforms.
 #[test]
 fn uv_cache_follows_uv_on_every_platform() {
