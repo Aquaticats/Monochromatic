@@ -558,8 +558,9 @@ impl<R: Read + Seek> Playback<R> {
         // Any other seek drops the pending chunk so the next read decodes from the target.
         self.pending = None;
         // What:
-        //     `if let Some(end) = self.duration` extracts the known audible duration
-        //     when available; `target >= end` then detects a request at or after the end.
+        //     `if let Some(end) = self.duration && target >= end` extracts the known
+        //     audible duration when available and detects a request at or after the end
+        //     in one condition; the `&&` joins an `Option` pattern with a boolean test.
         // Why:
         //     Such a request should make the next `next_chunk` report EOF without reading audio.
         //
@@ -567,10 +568,10 @@ impl<R: Read + Seek> Playback<R> {
         // ```ts
         // if (this.duration !== undefined && target >= this.duration) return;
         // ```
-        if let Some(end) = self.duration {
-            if target >= end {
-                return Ok(());
-            }
+        if let Some(end) = self.duration
+            && target >= end
+        {
+            return Ok(());
         }
         // What:
         //     The `match self.packets.first()` tests whether the target lies inside

@@ -231,11 +231,11 @@ fn validate_comments(comment: &[u8]) -> io::Result<()> {
             return Err(malformed_comments());
         };
         // Skip the field content with the same checked slice step.
-        let Some(remaining) = rest.get(size..) else {
+        let Some(after_field) = rest.get(size..) else {
             return Err(malformed_comments());
         };
         // Move the cursor to the next comment field or the framing byte.
-        rest = remaining;
+        rest = after_field;
     }
     // What:
     //     `rest.first()` borrows the first remaining byte as `Option<&u8>`, and

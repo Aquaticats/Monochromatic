@@ -238,23 +238,24 @@ impl<R: Read + Seek> Playback<R> {
         // Reset the read cursor so playback starts at this page's first packet.
         self.cursor = 0;
         // What:
-        //     `match &self.prior` inspects the optional prior packet by reference.
-        //     `Some(packet)` binds a shared reference to `Packet`;
-        //     `None` yields `None` for the optional `usize`.
+        //     `previous: Option<u32>` starts as no block size, and the `if let`
+        //     inspects the optional prior packet by reference when one exists.
+        //     `Some(packet)` binds a shared reference to `Packet`,
+        //     and `Some(packet.block)` copies its prior window size into `previous`.
         // Why:
         //     The first packet of this page has a previous transform window only when
         //     a preceding packet exists; its block size seeds the frame formula.
+        //     `Option<u32>` marks that first-packet absence without a sentinel number.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // let previous: number | undefined = this.prior?.block;
         // ```
-        let mut previous = match &self.prior {
+        let mut previous: Option<u32> = None;
+        if let Some(packet) = self.prior.as_ref() {
             // Borrow the prior packet's block size without moving its bytes.
-            Some(packet) => Some(packet.block),
-            // No preceding packet means the first audio packet has no frame interval.
-            None => None,
-        };
+            previous = Some(packet.block);
+        }
         // `total` accumulates completed frames per channel as `u64`; `0` is inferred as `u64` by later addition.
         let mut total = 0;
         // What:
