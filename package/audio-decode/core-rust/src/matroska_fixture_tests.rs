@@ -55,7 +55,7 @@ fn first_and_last_trims_match_the_reference_for_regular_and_short_opus_packets()
         assert_eq!(reader.header().channels, 2);
         assert_eq!(u32::from(reader.header().pre_skip), delay);
         assert_eq!(reader.codec_delay_frames(), delay);
-        let mut decoder = Decoder::new(Channels::Stereo);
+        let mut decoder = Decoder::new(Channels::Stereo).expect("Opus layout");
         let mut heard = 0;
         let mut last_padding = 0;
         let mut first = true;

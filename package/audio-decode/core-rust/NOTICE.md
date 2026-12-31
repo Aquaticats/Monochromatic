@@ -39,7 +39,9 @@ including any implied warranty of merchantability or fitness for a particular pu
 
 ## Opus
 
-The packet decoder uses the standalone Rust implementation from `oxideav-opus`.
+The packet decoder uses the Rust port `opus1`.
+The [BSD licence and original copyright notices](LICENSES/opus1-BSD-3-Clause.txt) accompany the library.
+The identification header and packet parser use `oxideav-opus`.
 Copyright (c) 2026 Karpelès Lab Inc.
 The [MIT licence and copyright notice](LICENSES/oxideav-opus-MIT.txt) accompany the library.
 The test suite uses the `opus` bindings to Xiph's C decoder as a reference.

@@ -7,19 +7,55 @@
 //! to build its prediction history before the first audible frame.
 //! The underlying Rust implementation is credited in NOTICE.md.
 
-// What: Import the standard's channel choices and error type through our packet API.
-// Why: The app reports the original decoder error without depending on its implementation.
-// In TypeScript, `export { Error, ChannelMapping as Channels } from "oxideav-opus"`.
-pub use oxideav_opus::Error;
-use oxideav_opus::decoder::{
-    FrameDecodeStatus,
+// What: Use the same two output layouts as the player, at the Opus clock.
+// Why: The safe Rust interface dispatches to the decoder's vector kernels.
+// In TypeScript, `import { Channels, OpusDecoder, SampleRate } from "opus1"`.
+pub use opus1::Channels;
+use opus1::{
     OpusDecoder,
+    SampleRate,
 };
-pub use oxideav_opus::toc::ChannelMapping as Channels;
+
+/// Packet and decoder errors are distinct from failure to read the container.
+#[derive(Debug)]
+pub enum Error {
+    /// The file contained a zero-byte packet.
+    /// It has no table of contents.
+    EmptyPacket,
+    /// The identification header or the frame packing is invalid.
+    MalformedPacket,
+    /// Failure returned by the Rust synthesis engine.
+    Codec(opus1::Error),
+}
+
+impl std::fmt::Display for Error {
+    fn fmt(
+        &self,
+        output: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
+        return match self {
+            Self::EmptyPacket => output.write_str("empty Opus packet"),
+            Self::MalformedPacket => output.write_str("invalid Opus header or packet"),
+            Self::Codec(error) => std::fmt::Display::fmt(error, output),
+        };
+    }
+}
+
+impl std::error::Error for Error {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        return match self {
+            Self::Codec(error) => Some(error),
+            Self::EmptyPacket | Self::MalformedPacket => None,
+        };
+    }
+}
 
 /// Output frames per second,
 /// also the clock used to express the stream's initial delay.
-pub const RATE: u32 = 48_000;
+pub const RATE: u32 = SampleRate::Hz48000.hz();
+
+// The duration of an Opus packet cannot exceed 120 ms (RFC 6716 section 3.2.5).
+const MAX_FRAMES: usize = RATE as usize * 120 / 1_000;
 
 /// What:
 /// The two identification records currently supplied by the players' readers.
@@ -71,6 +107,8 @@ impl Header<'_> {
 /// `class Decoder { #stream: OpusDecoder }`.
 pub struct Decoder {
     stream: OpusDecoder,
+    channels: usize,
+    samples: Box<[f32]>,
     multiplier: f32,
 }
 
@@ -82,12 +120,16 @@ impl Decoder {
     /// independent of the output device.
     ///
     /// In TypeScript,
-    /// `this.stream = OpusDecoder.withChannels(channels)`.
-    pub fn new(channels: Channels) -> Self {
-        return Self {
-            stream: OpusDecoder::with_channels(channels),
+    /// `this.stream = new OpusDecoder(48000, channels)`.
+    pub fn new(channels: Channels) -> Result<Self, Error> {
+        let stream = OpusDecoder::new(SampleRate::Hz48000, channels).map_err(Error::Codec)?;
+        let width = channels.count();
+        return Ok(Self {
+            stream,
+            channels: width,
+            samples: vec![0.0; MAX_FRAMES * width].into_boxed_slice(),
             multiplier: 1.0,
-        };
+        });
     }
 
     /// What:
@@ -100,7 +142,7 @@ impl Decoder {
         channels: Channels,
         header: Option<Header<'_>>,
     ) -> Result<Self, Error> {
-        let mut decoder = Self::new(channels);
+        let mut decoder = Self::new(channels)?;
         if let Some(settings) = header {
             decoder.multiplier = settings.multiplier()?;
         }
@@ -108,36 +150,50 @@ impl Decoder {
     }
 
     /// What:
-    /// Decode one complete packet and transfer ownership of its interleaved samples.
+    /// Decode into reusable storage,
+    /// lending the valid prefix until the next call.
     /// Why:
-    /// Decoding directly to floats preserves peaks above full scale.
-    /// A damaged frame
-    /// replaced with silence would understate the peak,
-    /// so report its failure to the caller.
-    /// A valid silence frame or discontinuous transmission still contributes its duration.
-    ///
+    /// Both players trim by borrowing this slice and copy only the audible frames.
+    /// An empty packet in a file is a framing error,
+    /// not a request for loss concealment.
     /// In TypeScript,
-    /// `const { pcm, frameOutcomes } = this.stream.decodePacketF32(packet)`.
+    /// `return this.samples.subarray(0, frames * channels)`.
+    pub fn decode_borrowed(
+        &mut self,
+        packet: &[u8],
+    ) -> Result<&[f32], Error> {
+        if packet.is_empty() {
+            return Err(Error::EmptyPacket);
+        }
+        let frames = self
+            .stream
+            .decode(packet, MAX_FRAMES, &mut self.samples)
+            .map_err(|error| {
+                if error.kind() == opus1::ErrorKind::InvalidPacket {
+                    return Error::MalformedPacket;
+                }
+                return Error::Codec(error);
+            })?;
+        let audio = &mut self.samples[..frames * self.channels];
+        if self.multiplier != 1.0 {
+            for sample in audio.iter_mut() {
+                *sample *= self.multiplier;
+            }
+        }
+        return Ok(audio);
+    }
+
+    /// What:
+    /// Return samples independent of this decoder's next packet.
+    /// Why:
+    /// Consumers that keep complete packets need an owned buffer.
+    /// In TypeScript,
+    /// `return this.decodeBorrowed(packet).slice()`.
     pub fn decode(
         &mut self,
         packet: &[u8],
     ) -> Result<Vec<f32>, Error> {
-        let mut audio = self.stream.decode_packet_f32(packet)?;
-        for frame in audio.frame_outcomes {
-            match frame.status {
-                FrameDecodeStatus::LayerNotWired(_) => return Err(Error::NotImplemented),
-                FrameDecodeStatus::SilkDecodeError | FrameDecodeStatus::CeltDecodeError => {
-                    return Err(Error::MalformedPacket);
-                }
-                _ => {}
-            }
-        }
-        if self.multiplier != 1.0 {
-            for sample in &mut audio.pcm {
-                *sample *= self.multiplier;
-            }
-        }
-        return Ok(audio.pcm);
+        return Ok(self.decode_borrowed(packet)?.to_vec());
     }
 
     /// What:
@@ -148,7 +204,7 @@ impl Decoder {
     /// In TypeScript,
     /// `this.stream.reset()`.
     pub fn reset(&mut self) {
-        self.stream.reset();
+        self.stream.reset_state();
     }
 }
 
@@ -161,15 +217,24 @@ impl Decoder {
 /// The CELT payload signals silence (section 4.3.1).
 ///
 /// In TypeScript,
-/// `return samples.length === stereoFrames * 2 && samples.every(x => x === 0)`.
+/// `return samples.length === stereoFrames * 2 && samples.every(x => Math.abs(x) <= filterFloor)`.
 pub fn decodes_silence() -> bool {
     const CELT_SILENCE: &[u8] = &[0xf8, 0xff, 0xfe];
     const CHANNELS: usize = 2;
     const FRAME_MILLIS: usize = 20;
+    // Opus1 and floating-point libopus add 1e-30 in the CELT de-emphasis
+    // filter to avoid subnormal values. Its 48 kHz coefficient from modes.rs and 16-bit scale give
+    // this upper bound on the output of a silent packet from a fresh decoder.
+    const FILTER_FLOOR: f32 = 1e-30 / ((1.0 - 0.850_006_1) * 32_768.0);
     let expected = RATE as usize * FRAME_MILLIS * CHANNELS / 1_000;
-    let mut decoder = Decoder::new(Channels::Stereo);
-    return decoder.decode(CELT_SILENCE).is_ok_and(|samples| {
-        return samples.len() == expected && samples.iter().all(|&value| return value == 0.0);
+    let Ok(mut decoder) = Decoder::new(Channels::Stereo) else {
+        return false;
+    };
+    return decoder.decode_borrowed(CELT_SILENCE).is_ok_and(|samples| {
+        return samples.len() == expected
+            && samples
+                .iter()
+                .all(|&value| return value.abs() <= FILTER_FLOOR);
     });
 }
 

@@ -39,6 +39,7 @@ version = "0.1.0"
 dependencies = [
  "aac-decoder",
  "opus",
+ "opus1",
  "oxideav-opus",
 ]
 
@@ -50,6 +51,12 @@ checksum = "33718946cc77d4032911d4efe03a66dbcbfbd2bb16c3da06aaeadcc637c32216"
 dependencies = [
  "opusic-sys",
 ]
+
+[[package]]
+name = "opus1"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8371789de09e00d6805166461224f024848c1fd155c6df28da8c19eebcc3650d"
 
 [[package]]
 name = "opusic-sys"

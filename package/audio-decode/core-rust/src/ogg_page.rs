@@ -62,15 +62,58 @@ const fn make_crc_table() -> [u32; 256] {
     return table;
 }
 
+/// Process a 16-byte block as independent byte contributions.
+/// The decoder benchmark compares this with the single-byte table on the seek fixture.
+const BLOCK: usize = 16;
+
+/// What:
+/// Advance each possible input byte through each remaining zero suffix.
+/// Why:
+/// CRC is linear over XOR,
+/// so a block needs only one dependent step.
+/// Generate all positions from the Ogg polynomial to keep one source of truth.
+/// In TypeScript,
+/// `tables[position][byte] = advance(tables[position + 1][byte], 0)`.
+const fn byte_contributions() -> [[u32; 256]; BLOCK] {
+    let base = make_crc_table();
+    let mut result = [[0; 256]; BLOCK];
+    result[BLOCK - 1] = base;
+    let mut position = BLOCK - 1;
+    while position > 0 {
+        let mut index = 0;
+        while index < base.len() {
+            let previous = result[position][index];
+            let high = (previous >> (u32::BITS - u8::BITS)) as usize;
+            result[position - 1][index] = (previous << u8::BITS) ^ base[high];
+            index += 1;
+        }
+        position -= 1;
+    }
+    return result;
+}
+
 /// The header checksum field must be zero while computing the checksum.
 pub(super) fn checksum(parts: &[&[u8]]) -> u32 {
-    const TABLE: [u32; 256] = make_crc_table();
+    static TABLE: [[u32; 256]; BLOCK] = byte_contributions();
     let mut crc = 0u32;
     for &part in parts {
-        for &byte in part {
+        let (blocks, remainder) = part.as_chunks::<BLOCK>();
+        for chunk in blocks {
+            // Inject the previous CRC as the first four big-endian bytes.
+            let mut mixed = *chunk;
+            for (slot, byte) in mixed.iter_mut().zip(crc.to_be_bytes()) {
+                *slot ^= byte;
+            }
+            crc = 0;
+            // Fixed trip count lets the optimizer issue independent table loads.
+            for (row, byte) in TABLE.iter().zip(mixed) {
+                crc ^= row[usize::from(byte)];
+            }
+        }
+        for &byte in remainder {
             // The high byte selects a table entry, leaving three bytes to shift.
             let high = (crc >> (u32::BITS - u8::BITS)) as u8;
-            crc = (crc << u8::BITS) ^ TABLE[usize::from(high ^ byte)];
+            crc = (crc << u8::BITS) ^ TABLE[BLOCK - 1][usize::from(high ^ byte)];
         }
     }
     return crc;

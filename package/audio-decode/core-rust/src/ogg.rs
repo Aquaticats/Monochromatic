@@ -22,7 +22,9 @@ use crate::opus::RATE;
 pub use header::OpusHeader;
 use oxideav_opus::{
     MAX_AUDIO_PACKET_BYTES_PER_STREAM,
+    MAX_FRAME_BYTES,
     OpusPacket,
+    OpusTocByte,
 };
 use page::{
     Page,
@@ -72,10 +74,20 @@ impl Packet {
     /// In TypeScript,
     /// `duration = frameCount * frameTenthsMs * rate / 10000`.
     pub(crate) fn parse(data: Vec<u8>) -> io::Result<Self> {
-        let parsed = OpusPacket::parse(&data).map_err(|_| return invalid("Invalid Opus packet"))?;
         // RFC 6716 section 3.2.5 caps the packet at 120 ms, or 1,200 tenths.
         const TENTHS_PER_SECOND: u32 = 10_000;
-        let tenths = u32::from(parsed.toc.frame_size_tenths_ms) * parsed.frame_count() as u32;
+        // Code zero packs exactly one frame. Check its byte limit here to avoid a
+        // short-lived vector of frame references in the common one-frame case.
+        let tenths = match data.split_first() {
+            Some((&toc, body)) if toc & 3 == 0 && body.len() <= MAX_FRAME_BYTES => {
+                u32::from(OpusTocByte::from_byte(toc).frame_size_tenths_ms)
+            }
+            _ => {
+                let parsed =
+                    OpusPacket::parse(&data).map_err(|_| return invalid("Invalid Opus packet"))?;
+                u32::from(parsed.toc.frame_size_tenths_ms) * parsed.frame_count() as u32
+            }
+        };
         let decoded_frames = tenths * RATE / TENTHS_PER_SECOND;
         // The page timestamp applies to its last finished packet. Time them together.
         return Ok(Self {
@@ -111,6 +123,10 @@ pub struct OpusReader<R> {
     audio_start: Option<u64>,
     /// Initial PCM position computed from the first complete packet page.
     first_frame: Option<u64>,
+    /// Measured byte length and decoded duration of the first audio page with a packet.
+    /// These guide the initial seek probe on files with a regular page cadence.
+    first_page_bytes: u64,
+    first_page_frames: u64,
     /// Audible frame count,
     /// learned from either linear playback or the tail probe.
     duration: Option<u64>,
@@ -238,6 +254,8 @@ impl<R: Read> OpusReader<R> {
             first_expected: pages.expected.expect("headers ended on a verified page"),
             audio_start: None,
             first_frame: None,
+            first_page_bytes: 0,
+            first_page_frames: 0,
             duration: None,
             verified_end: None,
             pages,
@@ -296,7 +314,7 @@ impl<R: Read> OpusReader<R> {
             ));
         }
         let mut body = page.body.as_slice();
-        let mut packets = VecDeque::new();
+        let mut packets = VecDeque::with_capacity(page.laces.len());
         for &lace in &page.laces {
             let size = usize::from(lace);
             if self.partial.len() + size > MAX_AUDIO_PACKET_BYTES_PER_STREAM {
@@ -320,6 +338,11 @@ impl<R: Read> OpusReader<R> {
         // Do not expose earlier packets from a page with a broken final timestamp.
         self.clock.stamp(&page, &mut packets)?;
         if let Some(first) = packets.front() {
+            if self.first_frame.is_none() {
+                let size = page::HEADER_BYTES + page.laces.len() + page.body.len();
+                self.first_page_bytes = size as u64;
+                self.first_page_frames = (page.granule as u64) - first.start_frame;
+            }
             let start = *self.first_frame.get_or_insert(first.start_frame);
             if page.last {
                 self.duration = Some(self.clock.audible - start);
