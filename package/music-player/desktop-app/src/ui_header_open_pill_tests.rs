@@ -80,6 +80,18 @@ const STAYS_CUT_FOLDER: &str = "Abba Discography 1972 to 1982 Remastered Deluxe 
 const TARGET_PX: f32 = 48.0;
 
 /// What:
+/// `SIDE_PADDING_PX` is the room the labelled Open folder pill leaves on each side of its content.
+/// Why:
+/// the owner's decision of 2026-12-31T08:56 sets 16 px before the glyph and 16 px after the words.
+const SIDE_PADDING_PX: f32 = 16.0;
+
+/// What:
+/// `SIDE_SLACK_PX` is how far a measured gap may differ from `SIDE_PADDING_PX`.
+/// Why:
+/// text widths are laid out fractionally and rounded to whole pixels.
+const SIDE_SLACK_PX: f32 = 0.6;
+
+/// What:
 /// `box_of` gives an element's window position and size as `(x, y, width, height)`.
 fn box_of(element: &ElementHandle) -> (f32, f32, f32, f32) {
     let position = element.absolute_position();
@@ -199,6 +211,36 @@ fn title_full_width(
     let mut boxes = collapsed(app, id.as_str());
     assert_eq!(boxes.len(), 1, "exactly one title probe in {header}");
     return boxes.remove(0).2;
+}
+
+/// What:
+/// `near` says whether two lengths are within `tolerance` of each other.
+/// Why:
+/// a fractional layout step is not a difference a reader could see,
+/// and an exact comparison would fail on it.
+fn near(
+    left: f32,
+    right: f32,
+    tolerance: f32,
+) -> bool {
+    return (left - right).abs() <= tolerance;
+}
+
+/// What:
+/// `pill_part` is the box of one named element inside the Open folder pill in one header.
+/// Why:
+/// the gaps are read from the drawn glyph and the drawn label inside the pill.
+fn pill_part(
+    app: &AppWindow,
+    header: &str,
+    id: &str,
+) -> ElementHandle {
+    let mut found: Vec<ElementHandle> = pill(app, header)
+        .query_descendants()
+        .match_id(id)
+        .find_all();
+    assert_eq!(found.len(), 1, "exactly one {id} in {header}");
+    return found.remove(0);
 }
 
 /// What:
@@ -385,6 +427,35 @@ fn open_pill_markup() -> String {
         .join("ui")
         .join("bars.slint");
     return std::fs::read_to_string(path).expect("the bars' markup reads");
+}
+
+/// The decision of 2026-12-31T08:56:
+/// the labelled Open folder button leaves 16 px on both sides of its content,
+/// so the glyph and the words sit centered in the pill.
+#[test]
+fn the_open_folder_button_leaves_sixteen_px_on_both_sides() {
+    for (header, app) in [
+        ("CoverTopRow", folded_window(FITTING_FOLDER)),
+        ("UnfoldedFoldersHeader", unfolded_window(FITTING_FOLDER)),
+    ] {
+        let pill = box_of(&pill(&app, header));
+        let glyph = box_of(&pill_part(&app, header, "OpenPill::open-glyph"));
+        let label = box_of(&pill_part(&app, header, "OpenPill::open-label"));
+        let before = glyph.0 - pill.0;
+        let after = (pill.0 + pill.2) - (label.0 + label.2);
+        assert!(
+            near(before, SIDE_PADDING_PX, SIDE_SLACK_PX),
+            "{header}: {before} px before the glyph, {SIDE_PADDING_PX} px expected"
+        );
+        assert!(
+            near(after, SIDE_PADDING_PX, SIDE_SLACK_PX),
+            "{header}: {after} px after the word, {SIDE_PADDING_PX} px expected"
+        );
+        assert!(
+            near(before, after, SIDE_SLACK_PX),
+            "{header}: {before} px before the glyph and {after} px after the word differ"
+        );
+    }
 }
 
 /// D139:

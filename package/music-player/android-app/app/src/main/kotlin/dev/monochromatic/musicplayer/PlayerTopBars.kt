@@ -71,6 +71,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.layout.SubcomposeLayout
+// What:     `import androidx.compose.ui.platform.testTag` names the Open action's glyph and word so a layout test can
+//           read the room on both sides of them.
+// Why:      The icon's description is null, so the button's word is its only spoken name, and the glyph needs a tag.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { testTag } from "compose/ui/platform";
+// ```
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Constraints
 import dev.monochromatic.musicplayer.core.openActionHidesLabel
 
@@ -282,10 +291,10 @@ private fun openButton(onOpen: () -> Unit, showLabel: Boolean) {
         Icon(
             imageVector = FOLDER_OPEN_ICON,
             contentDescription = null,
-            modifier = Modifier.size(ButtonDefaults.IconSize),
+            modifier = Modifier.size(ButtonDefaults.IconSize).testTag(OPEN_ACTION_ICON_TAG),
         )
         Box(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-        Text(text = OPEN_ACTION_LABEL)
+        Text(text = OPEN_ACTION_LABEL, modifier = Modifier.testTag(OPEN_ACTION_LABEL_TAG))
     }
 }
 
@@ -298,6 +307,36 @@ private fun openButton(onOpen: () -> Unit, showLabel: Boolean) {
 // ```
 /** Word the Open action shows, and the spoken name its icon-only form keeps. */
 private const val OPEN_ACTION_LABEL: String = "Open"
+
+// What:     `internal val OPEN_ACTION_SIDE_PADDING: Dp = 16.dp` is the room beside the labelled Open action's content.
+// Why:      The owner decided on 2026-12-31T08:56 that both apps leave 16 on each side of the icon and word.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const OPEN_ACTION_SIDE_PADDING = 16;
+// ```
+/** Room on each side of the labelled Open action's glyph and word. */
+internal val OPEN_ACTION_SIDE_PADDING: Dp = 16.dp
+
+// What:     `internal const val OPEN_ACTION_ICON_TAG: String = "open-action-icon"` names the Open action's folder glyph.
+// Why:      The glyph has no spoken name of its own, so a test reads its placed box by this tag.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const OPEN_ACTION_ICON_TAG = "open-action-icon";
+// ```
+/** Test tag of the Open action's folder glyph. */
+internal const val OPEN_ACTION_ICON_TAG: String = "open-action-icon"
+
+// What:     `internal const val OPEN_ACTION_LABEL_TAG: String = "open-action-label"` names the Open action's word.
+// Why:      A test reads the word's placed box by this tag without mistaking the button's merged node for it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const OPEN_ACTION_LABEL_TAG = "open-action-label";
+// ```
+/** Test tag of the Open action's label. */
+internal const val OPEN_ACTION_LABEL_TAG: String = "open-action-label"
 
 // What:     `@Composable private fun settingsButton(...)` draws the settings icon button.
 // Why:      Every bar exposes settings, and one shared button keeps its target and label identical.
