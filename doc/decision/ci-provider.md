@@ -206,6 +206,48 @@ What stays on GitHub's machines:
   while the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`.
   That is the way back when Namespace is down or the month's minutes are used up:
   `gh variable set PUSH_CHECKS_ON_GITHUB_MACHINES --body true`.
+  When the plan is nearly used up,
+  a timer sets it by itself.
+
+## The machines stop when the plan is used up
+
+On 2026-12-31,
+the sixth day of the billing period,
+60% of the unit minutes and 88% of the cache GB-hours were used.
+Everything beyond the plan is charged
+($0.0015 a unit minute, $0.002 a GB-hour),
+and by Namespace's own projection that was about $930 for the period.
+The owner said:
+
+> And please set my namespace to just stop when overaging.
+
+> There might be no ready made switch,
+> but we can emulate one.
+
+So `package/monorepo-task/core-exec/src/namespace-plan-limit.ts` asks Namespace every ten minutes what the period has used,
+from a timer on the owner's computer.
+Shortly before either amount runs out it sets `PUSH_CHECKS_ON_GITHUB_MACHINES`
+and notes in `NAMESPACE_STOPPED_UNTIL` the day the next period starts,
+when it takes the stop back.
+A stop somebody set by hand has no such day and is never taken back.
+What is kept free for the jobs that still run stands in `namespace-plan-limit-rules.ts`.
+
+- Install the timer from the main checkout:
+  `node package/monorepo-task/core-exec/src/namespace-plan-limit-install.ts`.
+- See what it would do now:
+  `node package/monorepo-task/core-exec/src/namespace-plan-limit.ts --look-only`.
+- Use the machines beyond the plan all the same:
+  `systemctl --user disable --no-reload --now namespace-plan-limit.timer`,
+  then `gh variable set PUSH_CHECKS_ON_GITHUB_MACHINES --body false`.
+
+Namespace can enforce a limit of its own (`usageLimits` of a `UsagePolicy`),
+but only for a token with administrator rights:
+the owner's sign-in may read that policy and was refused when it tried to set it on 2026-12-31.
+That limit knows only unit minutes and not the cache.
+
+The jobs that name a Namespace machine without asking the variable go on after a stop:
+the Mac and Windows jobs of the music player
+(`music-player-release.yml` and `music-player-tests-on-windows-and-mac.yml`).
 
 What it costs:
 the plan holds 160 Linux processors at once and 250,000 unit minutes a month,
