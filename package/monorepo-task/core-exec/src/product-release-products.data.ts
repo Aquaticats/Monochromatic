@@ -35,6 +35,11 @@ export type ReleasedProduct = {
  */
 export const RELEASED_PRODUCTS: readonly ReleasedProduct[] = [
   {
+    id: 'browser-selector',
+    title: 'Browser Selector',
+    crateRoots: ['package/browser-selector/desktop-app',],
+  },
+  {
     id: 'ide',
     title: 'IDE',
     crateRoots: ['package/ide/app',],
