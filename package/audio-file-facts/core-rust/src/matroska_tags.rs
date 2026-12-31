@@ -241,8 +241,14 @@ pub(super) fn read<R: Read + Seek>(
                     }
                     return;
                 }
-                // Omit the muxer's per-stream handler and duration fields.
-                // Keep the media encoder when both are present.
+                // A film's audio can end at a different point than its picture.
+                // Keep the exact audio tag under the previous reader's movie label.
+                // The rounded Sound duration can come from the entire segment.
+                if target.track && facts.has_moving_picture && name == "DURATION" {
+                    add_text(&mut facts.tag_records, "MOVIE@DURATION", value);
+                    return;
+                }
+                // Omit duplicate muxer fields and prefer the media encoder.
                 if target.track
                     && (matches!(name, "DURATION" | "HANDLER_NAME")
                         || (encoder && name == "ENCODER"))

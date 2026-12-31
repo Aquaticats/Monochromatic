@@ -57,7 +57,7 @@ fn audible_position_and_output_length_survive_rewind_and_forward_seeks() {
         "tone.webm",
         "tone-short-2.5.mka",
         "seek.webm",
-        "stretch.webm",
+        "test-pattern-with-sound.webm",
     ] {
         let mut player = source(name);
         let channels = usize::from(player.channels());
@@ -177,7 +177,7 @@ impl Seek for Partial {
 fn starting_a_held_song_requires_only_its_first_pages() {
     for (container, name) in [
         (Container::Ogg, "seek.opus"),
-        (Container::Matroska, "stretch.webm"),
+        (Container::Matroska, "test-pattern-with-sound.webm"),
     ] {
         let Probe::Ready(mut player) =
             Probe::open(Partial(Cursor::new(fixture(name))), container, false).expect("held probe")
