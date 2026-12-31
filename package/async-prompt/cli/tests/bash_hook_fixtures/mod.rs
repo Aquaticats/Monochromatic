@@ -1456,7 +1456,7 @@ impl InteractiveBash {
     pub fn finish(mut self) -> Vec<u8> {
         // Asking bash to exit closes the shell and its liveness pipe.
         self.send_line("exit");
-        // `Instant::now() + 3s` bounds the wait for bash's exit.
+        // `Instant::now() + A_HANG` bounds the wait for bash's exit.
         let deadline: Instant = Instant::now() + A_HANG;
         // `let mut exited = false` remembers whether the child ended before the deadline.
         let mut exited: bool = false;
@@ -1480,6 +1480,13 @@ impl InteractiveBash {
         let _closed: Option<std::fs::File> = self.writer.take();
         self.collect_for(Duration::from_millis(50));
         self.waited = true;
+        // A shell that never ends costs its test the whole limit every time and shows it nowhere else,
+        // as when the test left typed text on the line that `exit` then joined.
+        assert!(
+            exited || Instant::now() < deadline,
+            "the shell did not end after `exit`; collected: {}",
+            String::from_utf8_lossy(&self.collected)
+        );
         return self.collected.clone();
     }
 }

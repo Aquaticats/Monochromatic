@@ -1454,7 +1454,7 @@ impl ScreenSession {
     pub fn finish(mut self) -> Vec<u8> {
         // Asking the shell to exit closes its handles, including the worker's standard-input pipe.
         self.send_line("exit");
-        // `Instant::now() + 5s` bounds the wait for the shell's exit.
+        // `Instant::now() + A_HANG` bounds the wait for the shell's exit.
         let deadline: Instant = Instant::now() + A_HANG;
         let mut exited: bool = false;
         while Instant::now() < deadline {
@@ -1482,6 +1482,13 @@ impl ScreenSession {
             let _closed: Option<Box<dyn Write + Send>> = guard.take();
         }
         self.waited = true;
+        // A shell that never ends costs its test the whole limit every time and shows it nowhere else,
+        // as when the test left typed text on the line that `exit` then joined.
+        assert!(
+            exited || Instant::now() < deadline,
+            "the shell did not end after `exit`; collected: {}",
+            String::from_utf8_lossy(&self.collected)
+        );
         return self.collected.clone();
     }
 
