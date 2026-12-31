@@ -45,6 +45,7 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  writeFileSync,
 } from 'node:fs';
 import {
   glob,
@@ -122,6 +123,11 @@ const REFUSE_A_FILE_THAT_RAN_NO_TEST = new URL(
  Variable that replaces the limit of one test file, for this program's tests and for a run made slow on purpose.
  */
 const LIMIT_VARIABLE = 'MONOCHROMATIC_TEST_FILE_LIMIT_MILLISECONDS';
+
+/**
+ Variable naming the file the started test files record their chosen stand-in runtime in.
+ */
+const STAND_IN_RUNTIME_RECORD_VARIABLE = 'MVM_STAND_IN_RUNTIME_RECORD';
 
 /**
  How many times the files still running are named within one limit, so a file that will be ended is named well before.
@@ -276,6 +282,8 @@ function testRunEnv(): NodeJS.ProcessEnv {
   const compileCacheDirectory = join(runDirectory, 'node-compile-cache',);
   mkdirSync(compileCacheDirectory, { recursive: true, mode: 0o700, },);
   env.NODE_COMPILE_CACHE = compileCacheDirectory;
+  if (env.MONOCHROMATIC_TEST_STAND_IN_RUNTIME_CHECK === '1')
+    env.MVM_STAND_IN_RUNTIME_RECORD = join(runDirectory, 'stand-in-runtimes.txt',);
   return env;
 }
 
@@ -454,6 +462,11 @@ async function runTestFiles({
    */
   const env = testRunEnv();
   /**
+   File the started test files record their chosen stand-in runtime in, empty when unset.
+   */
+  const runtimeRecord = env[STAND_IN_RUNTIME_RECORD_VARIABLE] ?? '';
+  if (runtimeRecord !== '') writeFileSync(runtimeRecord, '',);
+  /**
    Value used by this step.
    */
   const plan = await fileWorkerPlan(files.length,);
@@ -593,6 +606,20 @@ async function runTestFiles({
     },
   };
   await Promise.all(Array.from({ length: limit, }, worker,),);
+  if (runtimeRecord !== '') {
+    /**
+     Each stand-in runtime the started test files recorded.
+     */
+    const runtimes = readFileSync(runtimeRecord, 'utf8',)
+      .split(String.fromCharCode(10,),)
+      .filter(function isRuntime(line: string,): boolean {
+        return line !== '';
+      },);
+    if (runtimes.length === 0) failures.push('no test file recorded a stand-in runtime',);
+    for (const runtime of runtimes) {
+      if (basename(runtime,) === 'bun') failures.push(`a stand-in was started under Bun after all: ${runtime}`,);
+    }
+  }
   if (failures.length > 0) {
     // What the files printed went through this program, and an error thrown here ends it without the rest.
     await Promise.all([
