@@ -30,7 +30,6 @@ use music_player::command::{
 };
 use music_player::engine::Engine;
 use music_player::keymap::ShortcutAction;
-use music_player::peakcache::CacheHandle;
 use slint::platform::{
     PointerEventButton,
     WindowEvent,
@@ -38,6 +37,7 @@ use slint::platform::{
 use slint::{
     ComponentHandle,
     LogicalPosition,
+    Model,
 };
 
 use crate::AppWindow;
@@ -146,12 +146,12 @@ impl Trash for FolderTrash {
     fn put_back(
         &self,
         path: &Path,
-    ) -> Result<(), crate::ui_files::FileActionError> {
+    ) -> Result<PathBuf, crate::ui_files::FileActionError> {
         let place = self.place_of(path);
         if let Err(error) = std::fs::rename(&place, path) {
             return Err(crate::ui_files::FileActionError::Restore(error.to_string()));
         }
-        return Ok(());
+        return Ok(path.to_path_buf());
     }
 }
 
@@ -172,6 +172,9 @@ impl Drop for Player {
     /// and remove the scratch library.
     fn drop(&mut self) {
         let _ = crate::ui_trash::finish_within(Duration::from_millis(500));
+        if let Some(engine) = self.engine.as_ref() {
+            engine.quit();
+        }
         drop(self.engine.take());
         std::fs::remove_dir_all(&self.base).ok();
     }
@@ -202,17 +205,9 @@ impl Player {
             write_tone_wav(&root.join("Album").join(name), hz);
         }
         let (updates_out, updates) = std::sync::mpsc::channel();
-        let engine = Engine::spawn_with_cache_and_audio(
-            move |update| {
-                let _ = updates_out.send(update);
-            },
-            CacheHandle::open_degraded(),
-            |_worker| {
-                return Err(crate::error::PlayerError::Audio(
-                    "no sound output in this test".to_string(),
-                ));
-            },
-        );
+        let engine = Engine::spawn_without_a_sound_output(move |update| {
+            let _ = updates_out.send(update);
+        });
         let engine = Rc::new(engine);
         let app = AppWindow::new().expect("the window builds on the testing backend");
         app.window().set_size(slint::LogicalSize::new(1_000.0, 800.0));
@@ -279,7 +274,7 @@ impl Player {
                 self.app.get_current_index(),
                 self.app.get_playing(),
                 self.app.get_position(),
-                !self.app.get_feedback_items().is_empty(),
+                self.app.get_feedback_items().iter().next().is_some(),
             );
             std::thread::sleep(Duration::from_millis(5));
         }
@@ -362,7 +357,7 @@ fn undo_chooses_the_trashed_playing_song_again_paused_at_its_second() {
     player.wait_until("the song to play", |player| return player.app.get_playing());
     player.send(Command::Seek(STOPPED_AT));
     player.wait_until("the song to stand at its second", |player| {
-        return (player.app.get_position() - STOPPED_AT).abs() < 0.05;
+        return (f64::from(player.app.get_position()) - STOPPED_AT).abs() < 0.05;
     });
     // Delete moves the row under the ring, the playing song, to the trash.
     press(&player.app, ShortcutAction::RowTrash);
@@ -390,7 +385,7 @@ fn undo_chooses_the_trashed_playing_song_again_paused_at_its_second() {
             return player.app.get_current_index() == 1
                 && player.app.get_playing() == false
                 && player.app.get_deck_title().as_str() == "02 Harbor"
-                && (player.app.get_position() - STOPPED_AT).abs() < 0.05;
+                && (f64::from(player.app.get_position()) - STOPPED_AT).abs() < 0.05;
         },
     );
 
@@ -437,7 +432,7 @@ fn undo_chooses_the_trashed_playing_song_again_paused_at_its_second() {
     assert_eq!(player.app.get_current_index(), 1);
     assert_eq!(player.app.get_deck_title().as_str(), "02 Harbor");
     assert!(
-        (player.app.get_position() - STOPPED_AT).abs() < 0.05,
+        (f64::from(player.app.get_position()) - STOPPED_AT).abs() < 0.05,
         "Play did not start again at the beginning: {}",
         player.app.get_position()
     );

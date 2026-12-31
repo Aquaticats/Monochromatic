@@ -305,6 +305,9 @@ pub(crate) struct Controller {
     /// Why:
     /// a refresh asked for while a drive still answers must not be lost.
     pub(crate) opened_songs_refresh_wanted: std::collections::HashSet<Option<PathBuf>>,
+    /// Places where chosen songs stopped on leaving,
+    /// and songs Undo brought back awaiting choice.
+    pub(crate) undo: crate::controller_undo_move_to_trash::UndoState,
     /// What:
     ///      `watcher: Option<FolderWatcher>`.
     ///  The Source Root file watcher (`Some` in the running app,
@@ -646,6 +649,7 @@ impl Controller {
             opened_folder_writable: std::collections::HashMap::new(),
             opened_songs_pending_drives: std::collections::HashSet::new(),
             opened_songs_refresh_wanted: std::collections::HashSet::new(),
+            undo: crate::controller_undo_move_to_trash::UndoState::default(),
             watcher: None,
             known_folders: None,
             source: None,

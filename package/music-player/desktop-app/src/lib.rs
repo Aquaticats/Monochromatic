@@ -1574,6 +1574,10 @@ pub(crate) mod controller_listening_state;
 /// The controller methods that keep the place a song is to go on from until it stands there.
 pub(crate) mod controller_place_to_reach;
 
+/// Remembers the place of a chosen song that left for the trash,
+/// for Undo (D209).
+pub(crate) mod controller_undo_move_to_trash;
+
 /// Sealed names of the selected track,
 /// asked for early and taken when they come.
 pub(crate) mod controller_sealed_selection;

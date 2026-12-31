@@ -741,3 +741,101 @@ fn an_opened_folder_is_read_once_also_with_the_watcher() {
         "a song added in a folder below is told"
     );
 }
+
+/// A chosen song that leaves and comes back by Undo is chosen again at its second,
+/// paused,
+/// even while another song plays.
+#[test]
+fn undo_chooses_the_chosen_song_again_at_its_stopped_second_paused() {
+    let mut rig = Rig::new(
+        "flow-undo-chosen",
+        &[("a.flac", "tone.flac"), ("b.flac", "tone.wav")],
+    );
+    rig.open();
+    let chosen = rig.root.join("a.flac");
+    rig.controller.handle_command(Command::SelectIndex(0));
+    rig.controller.handle_command(Command::Play);
+    rig.controller.handle_command(Command::Seek(0.5));
+    let stored = crate::refresh_test_support::TempTree::new("flow-undo-chosen-store");
+    let away = stored.path("a.flac");
+    std::fs::rename(&chosen, &away).expect("the chosen song moves to the trash");
+    rig.controller.handle_command(named(chosen.clone(), true));
+    assert_eq!(rig.controller.queue.current_path(), None);
+    assert!(!rig.controller.audio.is_playing());
+    // Another song starts playing while the first is in the trash.
+    rig.controller.handle_command(Command::SelectIndex(0));
+    rig.controller.handle_command(Command::Play);
+    assert!(rig.controller.audio.is_playing());
+    std::fs::rename(&away, &chosen).expect("Undo puts the song back");
+    rig.controller.handle_command(Command::RestoredFromTrash {
+        trashed: chosen.clone(),
+        restored: chosen.clone(),
+    });
+    rig.controller.handle_command(named(chosen.clone(), true));
+    assert_eq!(rig.controller.queue.current_path(), Some(&chosen));
+    assert!(!rig.controller.audio.is_playing(), "Undo stops the other song");
+    assert!(rig.controller.source.is_some(), "the restored song is loaded");
+    assert!((rig.controller.place_to_save() - 0.5).abs() < 0.05);
+    rig.controller.handle_command(Command::Play);
+    assert!(rig.controller.audio.is_playing());
+    assert!((rig.controller.place_to_save() - 0.5).abs() < 0.05);
+}
+
+/// A restored song with another name is chosen under that name at its stopped second,
+/// paused.
+#[test]
+fn undo_chooses_a_restored_song_under_its_new_name() {
+    let mut rig = Rig::new("flow-undo-renamed", &[("a.flac", "tone.flac")]);
+    rig.open();
+    let chosen = rig.root.join("a.flac");
+    rig.controller.handle_command(Command::SelectIndex(0));
+    rig.controller.handle_command(Command::Play);
+    rig.controller.handle_command(Command::Seek(0.5));
+    let stored = crate::refresh_test_support::TempTree::new("flow-undo-renamed-store");
+    let away = stored.path("a.flac");
+    std::fs::rename(&chosen, &away).expect("the chosen song moves to the trash");
+    rig.controller.handle_command(named(chosen.clone(), true));
+    assert_eq!(rig.controller.queue.current_path(), None);
+    let restored = rig.root.join("a-restored.flac");
+    std::fs::rename(&away, &restored).expect("Undo puts the song back under another name");
+    rig.controller.handle_command(Command::RestoredFromTrash {
+        trashed: chosen,
+        restored: restored.clone(),
+    });
+    rig.controller.handle_command(named(restored.clone(), true));
+    assert_eq!(rig.controller.queue.current_path(), Some(&restored));
+    assert!(!rig.controller.audio.is_playing());
+    assert!(rig.controller.source.is_some());
+    assert!((rig.controller.place_to_save() - 0.5).abs() < 0.05);
+}
+
+/// Undo of a song that was not chosen leaves the playing song,
+/// its place and its audio alone.
+#[test]
+fn undo_of_a_song_that_was_not_chosen_leaves_the_music_alone() {
+    let mut rig = Rig::new(
+        "flow-undo-other",
+        &[("a.flac", "tone.flac"), ("b.flac", "tone.wav")],
+    );
+    rig.open();
+    let playing = rig.root.join("a.flac");
+    let other = rig.root.join("b.flac");
+    rig.controller.handle_command(Command::SelectIndex(0));
+    rig.controller.handle_command(Command::Play);
+    rig.controller.handle_command(Command::Seek(0.5));
+    let stored = crate::refresh_test_support::TempTree::new("flow-undo-other-store");
+    let away = stored.path("b.flac");
+    std::fs::rename(&other, &away).expect("the other song moves to the trash");
+    rig.controller.handle_command(named(other.clone(), true));
+    assert_eq!(rig.controller.queue.current_path(), Some(&playing));
+    assert!(rig.controller.audio.is_playing());
+    std::fs::rename(&away, &other).expect("Undo puts the other song back");
+    rig.controller.handle_command(Command::RestoredFromTrash {
+        trashed: other.clone(),
+        restored: other.clone(),
+    });
+    rig.controller.handle_command(named(other, true));
+    assert_eq!(rig.controller.queue.current_path(), Some(&playing));
+    assert!(rig.controller.audio.is_playing());
+    assert!((rig.controller.place_to_save() - 0.5).abs() < 0.05);
+}

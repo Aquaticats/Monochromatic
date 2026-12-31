@@ -433,6 +433,25 @@ pub enum Command {
         playback_mode: PlaybackMode,
     },
     /// What:
+    ///      `RestoredFromTrash { trashed, restored }` says Undo put a file back,
+    ///      naming the path it had in the trash and the path the file now has.
+    /// Why:
+    ///      The controller remembers where a chosen song stopped when it left,
+    ///      and chooses the restored song again at that second,
+    ///      paused (D209);
+    ///      the restored path lets a platform that puts the file back under another name choose the new row.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "restoredFromTrash"; trashed: string; restored: string }
+    /// ```
+    RestoredFromTrash {
+        /// The path the file had before it was moved to the trash.
+        trashed: PathBuf,
+        /// The path where Undo put the file back.
+        restored: PathBuf,
+    },
+    /// What:
     ///      `Rescan` a fieldless variant.
     /// Why:
     ///       Re-scan the current Source Root and reconcile the queue with disk:

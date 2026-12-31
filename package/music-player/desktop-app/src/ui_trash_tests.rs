@@ -153,9 +153,9 @@ impl Trash for PlayedTrash {
     fn put_back(
         &self,
         path: &Path,
-    ) -> Result<(), FileActionError> {
+    ) -> Result<PathBuf, FileActionError> {
         if self.call("put back", path) {
-            return Ok(());
+            return Ok(path.to_path_buf());
         }
         return Err(FileActionError::Restore(
             "the played way back failed".to_string(),
