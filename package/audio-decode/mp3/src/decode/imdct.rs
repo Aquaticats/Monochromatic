@@ -29,7 +29,7 @@
 //!     with amplitude 1 in a long block and no earlier tail,
 //!     comes out as a smooth low-frequency wave of 36 samples whose first sample is
 //!     `cos(pi/72 * 19) * sin(pi/36 * 0.5)`,
-//!     about `0.333`,
+//!     about `0.0295`,
 //!     multiplied by the rising long window.
 //!     Its second half rises while the next granule's first half falls,
 //!     so the two overlap to a steady amplitude instead of a series of steps.
