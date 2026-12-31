@@ -12,7 +12,9 @@ name: music-player-release
 #   it alone. The Android build waits for the tests, the Android checks and the desktop end-to-end run, so no APK is
 #   signed with the release key before they passed, and nothing is attested, tagged or published before. No job waits for
 #   another run (owner, 2026-12-26: "Change both" and "No stop there";
-#   doc/decision/a-product-release-runs-its-own-tests.md). An alpha leaves all three jobs out (D185).
+#   doc/decision/a-product-release-runs-its-own-tests.md). An alpha leaves out the ordinary Rust tests, the Android
+#   checks, the desktop end-to-end run and the desktop player's speed checks (D185), while its crates' speed tasks
+#   still run in `tests`.
 # - Trigger: a push to main that changes the product version in
 #   package/music-player/desktop-app/Cargo.toml (the single version source; the Android app reads it
 #   too) or the Android native crate manifest, or a manual dispatch. The detect job compares the
@@ -210,11 +212,12 @@ jobs:
   # The music player's Rust tests run in this release, beside the builds. Nothing is attested, tagged or released before
   # they passed: the jobs that attest and publish need this job, and the Android job waits for it before any APK is
   # signed with the release key. It starts no other run and waits for none. A dry run does the same, so it shows what a
-  # real release would do (doc/decision/a-product-release-runs-its-own-tests.md).
+  # real release would do (doc/decision/a-product-release-runs-its-own-tests.md). An alpha leaves the ordinary tests to
+  # the action's alpha input and still runs the crates' speed tasks.
   tests:
     name: tests (${{ matrix.arch }})
     needs: detect
-    if: ${{ needs.detect.outputs.should_build == 'true' && needs.detect.outputs.alpha != 'true' }}
+    if: ${{ needs.detect.outputs.should_build == 'true' }}
     # One leg per architecture the release ships. The x64 leg runs on ubuntu-latest, which is Ubuntu 26.04 today. The
     # arm64 leg runs on ubuntu-26.04-arm: Ubuntu 24.04 has no KDE Frameworks 6, which the desktop notification tests
     # call (doc/decision/a-product-release-runs-its-own-tests.md).
@@ -244,6 +247,7 @@ jobs:
       uses: ./.github/actions/release-rust-tests
       with:
         product: music-player
+        alpha: ${{ needs.detect.outputs.alpha }}
 
   # The desktop player's speed checks on a GitHub runner: its time limits now, and later the last release
   # against this build taking turns (D184). A release and a dry run both run it, and publication needs it.
@@ -449,7 +453,8 @@ jobs:
 
   # The packed Linux x64 release file runs through the whole desktop end-to-end suite before anything is signed,
   # attested, tagged or published. The program is unpacked from the file the build job uploaded, never a second build.
-  # A plain version runs it; an alpha leaves it out as it leaves out `tests`. It waits for `build-linux-x64` alone, not
+  # A plain version runs it; an alpha leaves it out as it leaves out `android-checks`. It waits for `build-linux-x64`
+  # alone, not
   # the whole desktop matrix. Its setup and run live in package/monorepo-task/core-exec/src/music-player-desktop-e2e-job.ts.
   desktop-e2e:
     name: Desktop end-to-end (linux-x64)
@@ -575,8 +580,9 @@ jobs:
     # once the tests, the Android checks and the desktop end-to-end checks passed. That makes a release no later: they take
     # 19 and about 16 minutes beside each other, the desktop end-to-end job about 9 minutes after its runner starts and its
     # suite 298 s, and this job 22 at most, beside a Windows build of 61 (runs 51766965007 and 51723983874, 2026-12-24
-    # and 25; run 52100211780 for the 9 min 22 s build-linux-x64 job). An alpha waits for no tests, so for an alpha alone
-    # their skipped jobs do not stop this one.
+    # and 25; run 52100211780 for the 9 min 22 s build-linux-x64 job). An alpha runs no ordinary tests, so its Android
+    # checks and desktop end-to-end job are skipped; its `tests` job still runs the speed tasks, and a red one stops
+    # this job like any release.
     needs: [detect, tests, android-checks, desktop-e2e]
     if: >-
       ${{ !cancelled() && !failure() && needs.detect.outputs.should_build == 'true' && needs.detect.outputs.build_android == 'true' &&

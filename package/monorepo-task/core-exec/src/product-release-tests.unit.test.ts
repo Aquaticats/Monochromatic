@@ -732,6 +732,7 @@ await describe({
             },),);
             expect(tests,).toBeLessThan(speedTasks,);
             expect(speedTasks,).toBeLessThan(evidence,);
+            expect(steps[tests]?.if,).toContain("inputs.alpha != 'true'",);
             expect(steps[speedTasks]?.env?.PACKAGES,).toBe(`\${{ steps.${steps[selection]?.id ?? ''}.outputs.packages }}`,);
             expect(steps[speedTasks]?.if,).toBeUndefined();
             expect(steps[selection]?.id,).toBeDefined();

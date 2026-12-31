@@ -1,15 +1,21 @@
 name: Run a product's Rust tests
 description: >
   Tests the Rust crates of one released product on the Linux runner its caller gives it, GitHub's or Namespace's, with
-  the steps of the `rust-tests` job of `.github/workflows/push-checks.yml` in the same order. The caller checks the
-  repository out first and, on a Namespace machine, prepares it with `.github/actions/namespace-machine-setup`. It saves
-  no cache and writes no record step; a red test ends the step and the job.
+  the steps of the `rust-tests` job of `.github/workflows/push-checks.yml` in the same order, then runs every speed task
+  of those crates one after another. The caller checks the repository out first and, on a Namespace machine, prepares it
+  with `.github/actions/namespace-machine-setup`. It saves no cache and writes no record step; a red test or speed task
+  ends the step and the job.
 inputs:
   product:
     description: >
       The released product's id in `package/monorepo-task/core-exec/src/product-release-products.data.ts`:
       `browser-selector`, `ide` or `music-player`.
     required: true
+  alpha:
+    description: >
+      Whether this run releases an alpha, which leaves out the ordinary tests and keeps the crates' speed tasks.
+    required: false
+    default: 'false'
 runs:
   using: composite
   steps:
@@ -60,6 +66,7 @@ runs:
 
     - name: Test the crates this release ships
       id: rust-tests
+      if: ${{ inputs.alpha != 'true' }}
       shell: bash
       env:
         PACKAGES: ${{ steps.packages.outputs.packages }}

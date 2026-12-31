@@ -7633,8 +7633,8 @@ A red speed task ends the tests job red,
 so nothing of the release is attested,
 tagged or published.
 Every release that runs the action runs this step,
-alphas included;
-no alpha condition guards it.
+alphas included:
+the action's `alpha` input leaves the ordinary tests out for an alpha and still runs the speed tasks.
 
 - Both releases' `tests` jobs have an `x64` and an `arm64` leg.
   The Browser Selector release's `tests` and `build` jobs have the same two legs,
