@@ -115,15 +115,46 @@ const fn crc_table() -> [u16; 256] {
     return table;
 }
 
-/// Compute the frame CRC over the frame or a prefix to append a checksum to.
+/// The contribution of each byte to a full eight-byte CRC update.
+/// Applying a zero byte advances an existing remainder by eight polynomial steps.
+const fn crc_positions() -> [[u16; 256]; 8] {
+    let mut tables = [crc_table(); 8];
+    let mut pos = 1;
+    while pos < tables.len() {
+        let mut byte = 0;
+        while byte < 256 {
+            let prior = tables[pos - 1][byte];
+            // The high byte feeds back into the base polynomial table.
+            tables[pos][byte] = (prior << 8) ^ tables[0][(prior >> 8) as usize];
+            byte += 1;
+        }
+        pos += 1;
+    }
+    return tables;
+}
+
+/// Compute the frame CRC over every byte including any fractional final word.
 pub(super) fn crc16(bytes: &[u8]) -> u16 {
-    // `const` builds the table once at compile time.
-    const TABLE: [u16; 256] = crc_table();
+    // Independent byte lookups in a word can execute together on modern CPUs.
+    static TABLE: [[u16; 256]; 8] = crc_positions();
     let mut value = 0_u16;
-    // Borrow bytes without copying the packet.
-    for &byte in bytes {
+    let (words, tail) = bytes.as_chunks::<8>();
+    for &[a, b, c, d, e, f, g, h] in words {
+        // Feed the previous remainder into the leading two bytes in network order.
+        let [high, low] = value.to_be_bytes();
+        value = TABLE[7][usize::from(a ^ high)]
+            ^ TABLE[6][usize::from(b ^ low)]
+            ^ TABLE[5][usize::from(c)]
+            ^ TABLE[4][usize::from(d)]
+            ^ TABLE[3][usize::from(e)]
+            ^ TABLE[2][usize::from(f)]
+            ^ TABLE[1][usize::from(g)]
+            ^ TABLE[0][usize::from(h)];
+    }
+    // At most seven trailing bytes remain after the parallel updates.
+    for &byte in tail {
         let index = (value >> u8::BITS) ^ u16::from(byte);
-        value = (value << u8::BITS) ^ TABLE[usize::from(index)];
+        value = (value << u8::BITS) ^ TABLE[0][usize::from(index)];
     }
     return value;
 }
