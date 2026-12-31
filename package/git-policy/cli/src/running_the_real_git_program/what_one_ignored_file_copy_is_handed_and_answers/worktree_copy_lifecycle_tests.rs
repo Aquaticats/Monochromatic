@@ -261,11 +261,6 @@ fn added_worktree_receives_ignored_state_without_a_lock() {
     remove(root.as_path());
 }
 
-/// A worktree added from a linked worktree gets what it needs at once and leaves out caches,
-/// run records and another checkout,
-/// which the clone route leaves to the commit service.
-#[cfg(unix)]
-#[test]
 /// A stand-in chromapm inside a source folder that names these package paths.
 fn stand_in_chromapm(
     folder: &Path,
@@ -285,6 +280,11 @@ fn stand_in_chromapm(
     );
 }
 
+/// A worktree added from a linked worktree gets what it needs at once and leaves out caches,
+/// run records and another checkout,
+/// which the clone route leaves to the commit service.
+#[cfg(unix)]
+#[test]
 fn linked_worktree_source_leaves_out_caches_run_records_and_checkouts() {
     let root: PathBuf = fixture("lifecycle-linked-leaves-out");
     let (main, common) = source(root.as_path());
