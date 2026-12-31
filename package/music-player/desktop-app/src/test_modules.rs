@@ -436,3 +436,14 @@ mod flatpak_patch_of_zbus_tests;
 #[cfg(test)]
 #[path = "ui_text_scale_tests.rs"]
 mod ui_text_scale_tests;
+
+/// A walker over the drawn texts that refuses a cut or overlapping one.
+#[cfg(test)]
+#[path = "ui_text_fit.rs"]
+pub(crate) mod ui_text_fit;
+
+/// Window tests that every requested page keeps its texts whole at 100,
+/// 130 and 200 percent.
+#[cfg(test)]
+#[path = "ui_text_fit_window_tests.rs"]
+mod ui_text_fit_window_tests;
