@@ -64,6 +64,7 @@ import {
  ```
  */
 export async function hyperVRunCommit({
+  commit,
   host,
   image,
   location,
@@ -77,6 +78,7 @@ export async function hyperVRunCommit({
   vcpus,
   words,
 }: {
+  readonly commit?: string;
   readonly host?: string;
   readonly image?: string;
   readonly location?: string;
@@ -113,6 +115,7 @@ export async function hyperVRunCommit({
      */
     const outcome = await runCommitWithPorts({
       args: {
+        ...(commit === undefined ? {} : { commit, }),
         image,
         ...(memoryGiB === undefined ? {} : { memoryGiB, }),
         ...(name === undefined ? {} : { name, }),
@@ -146,6 +149,7 @@ export async function hyperVRunCommit({
    */
   const outcome = await runCommitWithPorts({
     args: {
+      ...(commit === undefined ? {} : { commit, }),
       ...(memoryGiB === undefined ? {} : { memoryGiB, }),
       ...(name === undefined ? {} : { name, }),
       ...(needs === undefined ? {} : { needs, }),

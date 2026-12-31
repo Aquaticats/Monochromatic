@@ -25,6 +25,13 @@ For `seek.webm`,
 the old path retained 24 extra frames because it expressed the final 648 frames of padding in whole milliseconds.
 The test separately checks FFmpeg's exact output size and compares the entire audible prefix.
 
+[The PCM conversion gate](src/pcm_speed_tests.rs)
+times signed 16,
+24 and 32-bit integers,
+32-bit floats and both G.711 tables against copying a block of the same result length.
+It includes the shared `core-rust/src/pcm.rs` source directly so reading a container cannot hide a slow converter,
+and holds each conversion to a named bound chosen above the measured copy noise and below the measured `push` ratio.
+
 [The desktop HE-AAC test](../../music-player/desktop-app/src/decode_he_aac_speed_tests.rs)
 uses the original FFmpeg subprocess as the control.
 It measures time to first sound and through EOF on the same run,

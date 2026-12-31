@@ -163,6 +163,7 @@ export type MvmArgs =
     }
     | {
       cmd: 'runCommit';
+      commit?: string;
       image?: string;
       name?: string;
       location?: string;

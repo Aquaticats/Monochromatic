@@ -27,6 +27,11 @@ use monochromatic_empty_home as _;
 /// ```
 pub mod app;
 
+/// Handling parent resize,
+///  redraw,
+///  and close events from the nested window.
+pub mod nested_window_events;
+
 /// Exposes private XDG Settings portal used for deterministic nested appearance.
 pub mod appearance_portal;
 
@@ -204,6 +209,10 @@ pub mod control_ime;
 ///  and the fake services,
 ///  and the private accessibility bus.
 pub mod private_bus;
+
+/// The service-free D-Bus configuration text of the private buses,
+///  with XML escaping for a service directory path.
+mod private_bus_configuration;
 
 /// Reading this session's own process tree to authorize its Orca.
 pub mod process_tree;
