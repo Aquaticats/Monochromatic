@@ -176,3 +176,38 @@ fn a_compound_tag_respects_the_overall_row_limit() {
     let with_bad_tag = invented_file_builders::id3v2_file(&[("TIT2", "No sound")]);
     assert!(crate::read_facts(Cursor::new(with_bad_tag), Some("mp3")).is_none());
 }
+
+/// Repeated expansion must spend the same allowance across adjacent tags
+/// and chapter frames.
+/// Reading uncompressed data can continue afterwards.
+#[test]
+fn inflated_bytes_are_bounded_across_tags_and_inside_chapters() {
+    let full_block = vec![0; TAG_BYTES_LIMIT];
+    let max_body = crate::reading::VISUAL_BYTES_LIMIT + TAG_BYTES_LIMIT;
+    let mut empty = compressed(&full_block);
+    // An unrecognised frame still costs all its decompressed bytes.
+    empty[..4].copy_from_slice(b"XIGN");
+    let count = max_body / full_block.len();
+    let spent = tag(4, 0, &empty.repeat(count));
+    let mut chapter = b"start\0".to_vec();
+    chapter.extend_from_slice(&[0; 16]);
+    chapter.extend(compressed(b"\x03Nested"));
+    let rest = tag(
+        4,
+        0,
+        &[
+            frame(4, b"CHAP", 0, &chapter),
+            compressed(b"\x03Too much"),
+            frame(4, b"TIT2", 0, b"\x03Plain"),
+        ]
+        .concat(),
+    );
+    let room = parse(&rest);
+    assert_eq!(room.chapters[0].title.as_deref(), Some("Nested"));
+    assert_eq!(room.tag_records[0].raw_text, "Too much");
+    let exhausted = parse(&[spent, rest].concat());
+    assert_eq!(exhausted.chapters[0].title, None);
+    // The unknown frames each contribute one raw field.
+    assert_eq!(exhausted.tag_records.len(), count + 1);
+    assert_eq!(exhausted.tag_records[count].raw_text, "Plain");
+}

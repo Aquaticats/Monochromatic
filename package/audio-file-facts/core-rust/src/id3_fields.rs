@@ -113,6 +113,7 @@ fn chapter(
     version: u8,
     data: &[u8],
     facts: &mut AudioFileFacts,
+    remaining: &mut usize,
 ) {
     let (_, body) = split(0, data);
     let Some((positions, subframes)) = body.split_at_checked(16) else {
@@ -120,7 +121,7 @@ fn chapter(
     };
     let start = u32::from_be_bytes(positions[..4].try_into().expect("CHAP timestamp"));
     let mut title = None;
-    frames(version, subframes, false, |key, bytes| {
+    frames(version, subframes, false, remaining, |key, bytes, _| {
         if key == "TIT2"
             && title.is_none()
             && let Some((&encoding, value)) = bytes.split_first()
@@ -198,6 +199,7 @@ pub(super) fn collect(
     key: &str,
     data: &[u8],
     facts: &mut AudioFileFacts,
+    remaining: &mut usize,
 ) {
     let id = match key {
         "TT2" => "TIT2",
@@ -231,7 +233,7 @@ pub(super) fn collect(
     };
     match id {
         "PIC" | "APIC" => picture(data, id == "PIC", facts),
-        "CHAP" => chapter(version, data, facts),
+        "CHAP" => chapter(version, data, facts, remaining),
         "POPM" => {
             let (_, rating) = split(0, data);
             if let Some(mark) = rating.first() {

@@ -67,13 +67,14 @@ fn resynchronise(bytes: &[u8]) -> Cow<'_, [u8]> {
 /// The bound applies to the expanded bytes as well as the declared field.
 /// In TypeScript,
 /// `return inflate(boundedBody, payloadLimit)`.
-fn payload(
+fn payload<'input>(
     version: u8,
     flags: u8,
     unsync: bool,
-    data: &[u8],
+    data: &'input [u8],
     limit: usize,
-) -> Option<Cow<'_, [u8]>> {
+    remaining: &mut usize,
+) -> Option<Cow<'input, [u8]>> {
     let (compressed, skip) = match version {
         3 if flags & 0x40 == 0 => (
             flags & 0x80 != 0,
@@ -98,12 +99,19 @@ fn payload(
     if !compressed {
         return Some(original);
     }
+    // Spend the same allowance on successes, oversize frames and malformed
+    // streams. A bad checksum after decompression has already cost the work.
+    if *remaining == 0 {
+        return None;
+    }
+    let available = limit.min(*remaining);
     let mut output = Vec::new();
-    flate2::read::ZlibDecoder::new(original.as_ref())
-        .take(limit as u64 + 1)
-        .read_to_end(&mut output)
-        .ok()?;
-    return (output.len() <= limit).then_some(Cow::Owned(output));
+    let result = flate2::read::ZlibDecoder::new(original.as_ref())
+        .take(available as u64 + 1)
+        .read_to_end(&mut output);
+    *remaining = remaining.saturating_sub(output.len());
+    result.ok()?;
+    return (output.len() <= available).then_some(Cow::Owned(output));
 }
 
 /// A malformed size ends this tag.
@@ -112,7 +120,8 @@ fn frames(
     version: u8,
     mut bytes: &[u8],
     unsync: bool,
-    mut emit: impl FnMut(&str, &[u8]),
+    remaining: &mut usize,
+    mut emit: impl FnMut(&str, &[u8], &mut usize),
 ) {
     let (id_bytes, header) = if version == 2 { (3, 6) } else { (4, 10) };
     while let Some((head, body)) = bytes.split_at_checked(header) {
@@ -143,9 +152,9 @@ fn frames(
             TAG_BYTES_LIMIT
         };
         if !data.is_empty()
-            && let Some(original) = payload(version, flags, unsync, data, limit)
+            && let Some(original) = payload(version, flags, unsync, data, limit, remaining)
         {
-            emit(key, &original);
+            emit(key, &original, remaining);
         }
     }
 }
@@ -155,6 +164,7 @@ fn unpack(
     flags: u8,
     data: &[u8],
     facts: &mut AudioFileFacts,
+    remaining: &mut usize,
 ) {
     let unsync = flags & 0x80 != 0;
     let body = if version < 4 && unsync {
@@ -176,8 +186,8 @@ fn unpack(
         };
         bytes = rest;
     }
-    frames(version, bytes, unsync, |name, value| {
-        fields::collect(version, name, value, facts)
+    frames(version, bytes, unsync, remaining, |name, value, budget| {
+        fields::collect(version, name, value, facts, budget);
     });
 }
 
@@ -187,6 +197,9 @@ pub(crate) fn read(
     input: &mut (impl Read + Seek),
     facts: &mut AudioFileFacts,
 ) -> io::Result<()> {
+    // Compressed frames across all revisions share the existing allowance
+    // for one picture plus one text block, including nested chapter titles.
+    let mut remaining = MAX_BODY;
     let mut header = [0; HEADER];
     loop {
         let start = input.stream_position()?;
@@ -209,7 +222,7 @@ pub(crate) fn read(
         if length <= MAX_BODY && (2..=4).contains(&v) {
             let mut body = vec![0; length];
             input.read_exact(&mut body)?;
-            unpack(v, flags, &body, facts);
+            unpack(v, flags, &body, facts, &mut remaining);
         } else {
             input.seek(SeekFrom::Current(length as i64))?;
         }
