@@ -1,6 +1,6 @@
 # Writing The Techie’s Dream
 
-## Writing handover at 2026-12-31T08:18:47-05:00
+## Writing handover at 2026-12-31T08:27:26-05:00
 
 **The author supplied the essay. Its body is unchanged by AI coaching.**
 OpenAI Codex wrote this handover,
@@ -71,12 +71,15 @@ Codex recommends about 1,600 words.
 - 350 on the author’s definition of pre-solved problems.
   Grant that scaling works.
   Ask what justifies putting a delivery date on the benefits.
-- 250 on Amodei’s medical forecast and access to treatments that already exist.
-  Include his own distinction between scientific progress and the prospects for wider access.
+- 250 on [when Amodei starts counting](#check-what-the-prediction-promises).
+  Start with his warning about the limits of intelligence.
+  Codex suggests using [remission and relapse](#what-the-medical-forecasts-would-take) to revisit fast feedback.
+  Compare the two forecasts and distinguish scientific progress from access to treatment.
   What has to happen between a successful trial and a patient getting treatment?
-- 500 on the choice Todd proposes.
-  Grant his ASI timeline and explain why waiting might help more people.
-  Compare when help would reach the same person under each plan.
+- 500 on [the choice Todd proposes](#what-happens-to-people-while-donors-wait).
+  Grant the arrival date and make both cases it supports.
+  Weigh saving one child now against saving two later.
+  Explain what the first child stands to lose even if the forecast comes true.
   Use Táíwò’s question to ask who would act on the advice.
 - 200 to return to the author at the keyboard.
   What can the author check, change and take responsibility for today?
@@ -175,12 +178,23 @@ The author has made no final choice of wording.
   from the time it takes to demonstrate that a proposed treatment works and obtain approval.
   Codex suggests granting the predicted ASI arrival date for the sake of argument
   and asking when the first person actually benefits.
-- **Medicine.** In [Machines of Loving Grace][essay],
-  Dario Amodei sketches a possible future after powerful AI arrives.
-  He distinguishes eliminating most cancer from improving treatment for conditions such as diabetes.
-  In [Anthropic’s November 2026 investor presentation at 40:37][video],
+- **Common ground.** The author asked to quote [Amodei’s own qualification][dust] first.
+  “Intelligence may be very powerful, but it isn’t magic fairy dust.”
+  He names physical limits on building hardware and running experiments.
+  The author’s “ASI is not magic” expresses agreement.
+  The question is how long those constraints take to overcome.
+- **When the clock starts.** In October 2024,
+  [Machines of Loving Grace][clock] starts the five to ten years when “powerful AI” arrives.
+  Amodei allowed for arrival as early as 2026 or much later.
+  He distinguishes [eliminating most cancer][essay] from improving treatment for conditions such as diabetes.
+  In [the November 2026 investor presentation at 40:37][video],
   he predicts that cancer, Alzheimer’s, heart disease and mental illness will be “relics of the past”
-  in what he estimates will be less than a decade.
+  in “less than a decade”.
+  The [transcript at 40:37][pitch] opens that remark with “if today we look at”.
+  Does the decade now run from the presentation or from the arrival of powerful AI?
+  If it runs from the presentation, what grounds his confidence about the time left for both steps?
+  The dates can fit together.
+  The investor remark leaves the assumed arrival date open.
   Codex could not verify a specific prediction about the common cold.
   Keep it as the author’s example.
 - **Access to treatment.** The author points out that patients can struggle to get treatments that already exist.
@@ -204,39 +218,103 @@ The author has made no final choice of wording.
   Codex suggests letting the two facts sit together.
   The invention succeeded on terms different from those of the prediction.
 
+### What the medical forecasts would take
+
+The author questions what broad disease labels conceal and how fast research on people can go.
+Codex recommends keeping one example in the essay.
+Amodei [argues that large treatment effects can be easier to detect][parallel].
+He expects parallel trials and better models to reduce the number of attempts needed.
+The useful question is which outcomes can be predicted reliably from a shorter observation.
+The [FDA’s accelerated approval program][surrogate] illustrates the distinction.
+An early marker can support approval while studies to confirm clinical benefit remain necessary.
+
+- **Cancer.** The [National Cancer Institute][cancers] distinguishes more than 100 types.
+  Even [cells in one tumor][tumor] can differ genetically.
+  Amodei calls cancer “extremely varied and adaptive” and allows that some malignancies will persist.
+  He considers [reductions of at least 95%][reduction] in both new cases and deaths possible.
+  Codex suggests asking what supports that scale of reduction for each outcome across so many diseases.
+  A treatment that keeps someone alive after diagnosis can lower mortality without preventing a single new case.
+- **Mental illness.** Amodei expects [rapid iteration in living humans][iteration].
+  The author questions the limits of invasive research.
+  Codex would leave out the hypothetical about millions of healthy volunteers undergoing surgery.
+  [Noninvasive methods][stimulation] already exist.
+  In a [2026 randomized trial by Kratter and colleagues][remission],
+  48 people with treatment-resistant depression received active or sham magnetic stimulation.
+  At one month, 50% of the active group and 20.8% of the sham group met the remission criteria.
+  How many stayed well for a year?
+  The one-month result alone cannot answer that.
+- **Alzheimer’s disease.** [Age is the strongest known risk factor][aging].
+  People can grow old without developing Alzheimer’s.
+  Preventing that particular disease would still leave people subject to aging.
+  Amodei [discusses prevention separately from reversing existing damage][prevent].
+  What evidence would distinguish delaying symptoms for a few years from preventing them over a lifetime?
+
 ## What happens to people while donors wait?
 
+The author corrected Codex’s account of Benjamin Todd and rejected following only one child.
+That comparison left out the people who stand to benefit from waiting.
+
+### What Todd argues
+
+[80,000 Hours identifies Todd as its president and cofounder][todd].
+On [December 17, 2026][nets] he addressed donors who already expect ASI by 2028.
+He proposed investing the money for two years and asking ASI how best to tackle global poverty.
+He did not propose donating it to an AI lab.
+
+The author supplied [Todd’s December 23 clarification][later].
+Codex checked the post and its replies.
+
+- **The case for waiting.** Todd imagines GiveWell with 100,000 more capable researchers.
+  If they find opportunities two to three times as cost-effective,
+  he argues that waiting two years is probably worthwhile.
+  He also envisages cheaper manufacturing and distribution.
+  The proposed gain comes from a jump in what aid can achieve per dollar.
+  He offers setting money aside in a donor-advised fund as a baseline and recommends a mix of efforts.
+- **The case for acting now.** Todd grants that if survivors of the transition can expect abundance,
+  keeping as many people alive as possible until then is a coherent priority.
+  The author draws out the implication for nets.
+  Belief in that future can strengthen the case for funding them in time to protect people before it arrives.
+  Todd also asks how fast nets can reach people and whether cash transfers work faster for immediate relief.
+  Immediate relief and survival through the transition are different goals.
+- **His own priority.** Todd ends by arguing that slowing AI development would do the most for the developing world
+  because people there also face the risk of being killed by AI.
+  Keep that judgment distinct from the advice conditional on a donor’s beliefs.
+
+### One life now against two later
+
 The author asks “how individual humans disappear in the numbers”.
-Codex suggests starting with a donor who wants the money to do as much good as possible.
-If better information in two years would let the same donation protect more people,
-there is a reason to wait.
-There is also a reason to start now if a campaign needs funding today to reach people next year.
-Follow one child through both timelines.
-When would protection reach that child under each plan?
-Keep the example hypothetical unless there is a source for an individual’s story.
+The author’s harder hypothetical translates a gain in cost-effectiveness into lives saved for the sake of argument.
+Todd’s claim concerns global poverty more broadly.
 
-The author supplied a screenshot of [Olúfẹ́mi O. Táíwò’s thread][taiwo] quoting Benjamin Todd.
-The author asks “what about people who are here now” and “do you truly believe ASI would do better than malaria nets,
-and with what.”
-Keep “ASI is not magic” tied to that last question.
+Codex suggests first making the outcomes certain and the budget fixed.
+If the aim is to save the most lives and each counts equally,
+saving two later wins.
+The child who dies in the interval still counts in full.
+That child would also have shared in the promised abundance.
+The donor can reconsider in two years.
+The opportunity to protect that child expires sooner.
+The same consideration applies to each later child if spending now would leave them without help.
 
-- [80,000 Hours identifies Todd as its president and cofounder][todd].
-  Attribute the argument to Todd.
-  On [December 17, 2026][nets] he addressed donors who already expect ASI by 2028.
-  He proposed investing the money for two years and asking ASI how best to spend it on global poverty.
-  The post never calls nets “a terrible investment” or asks donors to fund ASI development.
-- In [his December 23 clarification][later] Todd proposed earmarking the money for charity.
-  He argued that better research and cheaper project delivery could make each dollar go further.
-  He acknowledged the case for saving lives before ASI arrives and pointed out that net distribution takes time too.
-- Táíwò asks who would act on advice that threatens the interests of those who control the technology.
-  Codex suggests separating the date an answer arrives from the date a person benefits.
-  Compare what the same donation achieves on each timeline,
-  including what happens if the forecast fails.
-- [Cochrane’s review][trials] found lower child mortality with insecticide-treated nets than with no nets.
-  [GiveWell’s August 2026 grant][drc] funds nets in the Democratic Republic of the Congo from 2027 to 2029.
-  The [planning cycle][plan] matters because early funding lets organizers schedule campaigns.
-  GiveWell’s expected impact is a forecast.
-  Neither source establishes which use of the next donation will save the most lives.
+Then return to the actual decision.
+If this donor waits, which campaigns will lack funding?
+If this donor gives now, which later opportunities will other donors leave unfunded?
+How likely is the gain once research, funding and delivery time all count?
+The [question in Olúfẹ́mi O. Táíwò’s thread][taiwo] matters here.
+Who would act on the advice?
+Leave the final moral judgment to the author.
+
+### What funding now buys
+
+[Cochrane’s review][trials] found lower child mortality with insecticide-treated nets than with no nets.
+In [August 2026, GiveWell announced][drc] a $276 million grant to the Against Malaria Foundation,
+co-funded with Coefficient Giving.
+It supports 92 million nets in the Democratic Republic of the Congo from 2027 through 2029.
+GiveWell estimates that 46 million would otherwise go undistributed and projects roughly 67,000 deaths averted.
+The author’s division, checked by Codex, gives about **$4,100 per projected death averted**.
+That is an average for this grant.
+It cannot establish what the next $4,100 would buy.
+Committing money at the start of the [planning cycle][plan] helps organizers schedule campaigns.
+Funding now and receiving protection now are separate events.
 
 ## Material outside the proposed outline
 
@@ -504,6 +582,19 @@ check the disclosure against the final text and give the author the public link.
 [s1]: https://arxiv.org/abs/2501.19393#:~:text=from%2050%25
 [pace]: https://www.anthropic.com/research/acceleration-in-ai-capabilities#:~:text=AI%20geniuses
 [essay]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=Elimination%20of%20most%20cancer
+[parallel]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=massive%20parallelization
+[surrogate]: https://www.fda.gov/drugs/nda-and-bla-approvals/accelerated-approval-program
+[cancers]: https://www.cancer.gov/about-cancer/understanding/what-is-cancer#types-of-cancer
+[tumor]: https://www.cancer.gov/about-cancer/understanding/what-is-cancer#how-does-cancer-develop
+[reduction]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=Reductions%20of%2095%25
+[iteration]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=especially%20in%20live%20humans
+[stimulation]: https://www.nimh.nih.gov/health/topics/brain-stimulation-therapies/brain-stimulation-therapies#part_7677
+[remission]: https://profiles.stanford.edu/bora-kim#:~:text=Stanford%20neuromodulation%20therapy%20for%20treatment
+[aging]: https://www.alz.org/alzheimers-dementia/what-is-alzheimers#basics
+[prevent]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=Prevention%20of%20Alzheimer
+[dust]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=it%20isn%E2%80%99t%20magic%20fairy%20dust
+[clock]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=the%205-10%20year%20clock%20starts%20counting
+[pitch]: https://www.usetranscribe.io/yt/9BHDFF_3T9w/anthropic-ipo-dario
 [equity]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=I%20am%20not%20as%20confident
 [rx]: https://www150.statcan.gc.ca/n1/daily-quotidien/221102/dq221102a-eng.htm#:~:text=17%25%20of%20people%20without
 [power]: https://darioamodei.com/post/policy-on-the-ai-exponential#:~:text=If%20these%20scaling%20laws

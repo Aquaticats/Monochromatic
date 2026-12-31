@@ -18,6 +18,8 @@
 //! test('a dangling link is named as a link that leads to no file', () => { ... });
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Includes the world builder from its own file in this test's folder.
 #[path = "the_line_when_no_real_pnpm_is_found/world.rs"]
 mod world;

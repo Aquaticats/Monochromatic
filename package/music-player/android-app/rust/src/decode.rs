@@ -1,12 +1,11 @@
 //! Decoding:
 //!  turn an audio file (or an Android `content://` file descriptor) into interleaved `f32` PCM samples.
 //!
-//! The shared Rust readers probe seekable WAVE,
-//! native FLAC and
-//! Ogg,
-//! WebM or Matroska with Opus audio.
-//! Symphonia supplies the remaining formats and fallback packets,
-//! including MP4 packets for the shared HE-AAC and Opus decoders.
+//! The shared Rust readers handle ordinary WAVE and native FLAC,
+//! Opus in Ogg,
+//! WebM or Matroska and complete progressive MP4 audio.
+//! Symphonia still supplies the AAC-LC and ALAC decoders,
+//! other formats and fallback packets.
 //!
 //! Three entry points all funnel into `open_media_source`,
 //!  which probes and routes:

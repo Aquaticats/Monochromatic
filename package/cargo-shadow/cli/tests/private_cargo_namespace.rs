@@ -10,6 +10,8 @@
 //! including layouts where `registry` and `build` are real child mounts made inside the test's own private mount
 //! namespace.
 
+use monochromatic_empty_home as _;
+
 mod paths_of_a_replayed_build;
 
 use std::ffi::{

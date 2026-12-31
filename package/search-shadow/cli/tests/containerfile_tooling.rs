@@ -1,5 +1,7 @@
 //! The image build and container test task use the shared image builder.
 
+use monochromatic_empty_home as _;
+
 /// What:
 /// `include_str!` pastes the named file into the program as text while it compiles,
 /// and `../Containerfile` is the package's build recipe one folder above `tests/`.

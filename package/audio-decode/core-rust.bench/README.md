@@ -156,3 +156,74 @@ invalid tables,
 wide offsets and conflicting iTunes metadata.
 The reverse lookup timing measures the in-memory clock alone.
 It does not establish a speed comparison for reading or decoding an MP4 file.
+
+## Progressive MP4 release comparison, 2026-12-31T08:23:14-05:00
+
+Codex checked [the player route](src/mp4_decode_for_comparison.rs)
+and [the isolated reader](src/mp4_speed_tests.rs) against the previous player.
+The owner required parity for every case in D203.
+No owner review of this record is recorded.
+Use the same Pants test command as for the WAVE,
+FLAC and Ogg cases.
+
+[The MP4 results](mp4-times-2026-12-31.csv) record ratios per fixture and operation.
+The packet cases stop at the first packet or consume all compressed packets.
+The decoded cases measure the first audible buffer or all PCM through EOF.
+The AAC-LC and ALAC comparisons use the same underlying codecs on both sides.
+The HE-AAC reference uses the original registry release of `aac-decoder`.
+The Opus reference uses C Opus.
+The integration check requires exact PCM for AAC and ALAC and the existing one-step bound for Opus.
+
+Each case has nine measured rounds.
+If the two control medians disagree about parity,
+the test includes another nine rounds in the same sample and judges all observations together.
+A slow verdict fails without a retry.
+An inconclusive final verdict also fails.
+The `rounds` column counts the observations per arm.
+The final Pixel rows for AAC-LC and ALAC come from the focused rerun of those codecs after
+the interleaving optimization.
+The other Pixel rows retain the full run on the same core.
+
+All 180 MP4 reader and decoding medians passed on the measured targets.
+Worst first-buffer and full-decoding ratios per target follow.
+
+- Ryzen 9 7950X gave 0.987 and 0.989.
+- Apple M1 gave 0.975 and 0.988.
+- Pixel 6 core 6 gave 0.934 and 0.933.
+- Pixel 6 core 4 gave 0.930 and 0.913.
+- Pixel 6 core 0 gave 0.958 and 0.936.
+
+The largest individual paired ratio was 1.148.
+The largest control median spread was 1.067.
+The additional Linux application tests compared both HE-AAC fixtures with the old FFmpeg process.
+Whole-file ratios were 0.240 and 0.264.
+These include FFmpeg startup.
+The first-buffer ratios were 0.008 and 0.007.
+
+## Embedding check, 2026-12-31T08:23:34-05:00
+
+The owner required direct embedding in [D204](../../music-player/design/decisions.md).
+Codex linked a standalone optimized Rust consumer to the decoder,
+file facts and the player's AAC-LC and ALAC adapter.
+The consumer called `read_facts` and `Opened::with_mp4` on ordinary files,
+decoded through EOF,
+checked the sample count and peak,
+then sought to the midpoint and read sound again.
+
+The inputs were the nine MP4 fixtures plus `tone.wav`,
+`tone.flac`,
+`tone.opus`,
+`tone.mka` and `seek.webm`.
+The Linux Nextest target runner was `strace` 7.4 with
+`--follow-forks --output-separately --trace=execve,execveat,clone,clone3,fork,vfork`.
+The positive control spawned `/usr/bin/true`.
+Its trace contained a process creation and a separate `execve` of that program.
+For all 14 media files the trace contained just the original test binary launch
+and the test harness thread with `CLONE_THREAD`.
+There was no child process or further executable launch.
+The Android AArch64 library lists `libaaudio`,
+`libc`,
+`libdl`,
+`liblog` and `libm` as its dynamic dependencies.
+The process trace applies to the Linux consumer.
+No owner review of these results is recorded.
