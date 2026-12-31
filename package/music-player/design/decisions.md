@@ -7802,3 +7802,63 @@ and not twice.
 - File details of a file that cannot be read keep their rows and say "Unknown" (D188).
 - The label "Open folder" becomes "Open" and then the picture alone where the room ends,
   so both words of D139 stay in use.
+
+### D218. Both apps draw with Roboto Flex, and bold in a title is its grade, set in Slint itself (2026-12-31T14:43:26-05:00)
+
+A name may take two lines (D207),
+and bold letters are wider,
+so a word could jump to the next line when a song starts.
+The plan reserved the height of the bold name;
+the owner saw that this does not keep the line break:
+"Otherwise,
+I don't see how you can allow 2 rows but no wrapping changes."
+
+The owner's words in this order:
+
+- "Bold text in song titles:
+  Use Inter's font settings to avoid growing."
+- "letter-spacing might not be the best way?"
+- "If Inter proves to be lacking,
+  switch everything to Roboto Flex,
+  which is already used in our system monitor."
+- On a font file made for this,
+  in which weight stands for grade:
+  "I have to say that's the wrong way to go about it.
+  What are people saying?"
+- "No need to artificially match Inter."
+- On adding the setting to Slint in a copy of our own:
+  "1,
+  but start from Slint main."
+- On offering it to Slint as a pull request after it runs here:
+  yes.
+
+Measured on 2026-12-31 with the font files we ship:
+no setting of Inter 4.001 gives bold the width of regular (at optical size 24 a title still comes out between 1.2% narrower and 2.2% wider).
+In Roboto Flex 3.200 the axis `GRAD` changes no glyph's width,
+up to its highest value of 150,
+where it reads as bold.
+
+- Text that turns bold and back (the playing song,
+  the chosen folder,
+  a chosen row in Settings) keeps weight 400 and sets `GRAD` 150.
+  Text that is always bold keeps a real weight.
+  This half is **written by Claude**.
+- Roboto Flex stays as it was drawn:
+  no letter heights changed to look like Inter.
+- Android sets the axis with what Compose has for it,
+  and brings the font along;
+  until now it drew with the phone's own font,
+  which nobody had decided.
+- The desktop gets a property `font-variations` in our copy of Slint,
+  which starts from Slint's main branch.
+  Slint's maintainer wants such settings
+  ([slint-ui/slint#11960](https://github.com/slint-ui/slint/pull/11960)).
+  When Slint has its own,
+  our copy goes.
+- D143's "Inter" for the template editor becomes Roboto Flex;
+  that it has no monospace face stays.
+
+Rejected:
+letter spacing,
+a changed font file,
+waiting for Slint.
