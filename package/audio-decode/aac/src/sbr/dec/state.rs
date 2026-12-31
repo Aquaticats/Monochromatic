@@ -661,11 +661,12 @@ pub struct SbrChannelState {
     ///     this flag selects which loop computes `e_curr`.
     pub(super) bs_interpol_freq: bool,
     /// What:
-    ///     `bs_smoothing_mode` chooses whether gains are smoothed over five slots
-    ///     (true) or used unsmoothed (false).
+    ///     `bs_smoothing_mode` selects the gain-smoothing path in `hf_assembly.rs`:
+    ///     when it is false the history delay is 4 and the five-tap smoothing sum runs;
+    ///     when it is true the delay is 0 and gains are used unsmoothed.
     /// Why:
     ///     Smoothing avoids audible steps between envelopes;
-    ///     the flag selects the smoothing filter length in `hf_assemble`.
+    ///     the flag selects whether the smoothing delay and filter are applied.
     pub(super) bs_smoothing_mode: bool,
     /// What:
     ///     `bs_coupling` says whether a channel pair element encoded the two channels coupled:
