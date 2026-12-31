@@ -31,6 +31,7 @@ const DEMO_TOOL_DIR: &str = "cargo-monochromatic-demo-tool";
 const DEMO_PROGRAM: &str = "demo-tool";
 const VERSION: &str = "1.0.0";
 const INNER_DIR: &str = "monochromatic-demo-tool-1.0.0-x86_64-unknown-linux-gnu";
+const RELEASED_RECORD: &str = ".chromapm-released-demo-tool";
 const SHA: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 const RELEASED_SAYS: &str = "demo-tool 1.0.0 released";
 const BUILD_SAYS: &str = "demo-tool 9.9.9 build";
@@ -126,6 +127,11 @@ impl Fixture {
         )
         .expect("link the stable program");
         fs::write(
+            self.version_dir().join(RELEASED_RECORD),
+            format!("{INNER_DIR}/{DEMO_PROGRAM}\n"),
+        )
+        .expect("record the released program");
+        fs::write(
             self.version_dir().join(".chromapm-installed"),
             format!("{DEMO_TOOL_ID} {VERSION} sha256:{SHA}\n"),
         )
@@ -197,6 +203,19 @@ impl Fixture {
 
     fn stable_link(&self) -> PathBuf {
         return self.version_dir().join(DEMO_PROGRAM);
+    }
+
+    fn released_record(&self) -> PathBuf {
+        return self.version_dir().join(RELEASED_RECORD);
+    }
+
+    fn build_folders(&self) -> Vec<String> {
+        return fs::read_dir(self.version_dir())
+            .expect("read the version folder")
+            .flatten()
+            .filter_map(|entry| entry.file_name().into_string().ok())
+            .filter(|name| name.starts_with("demo-tool-1.0.0-built-"))
+            .collect();
     }
 
     fn released_file(&self) -> PathBuf {
@@ -291,8 +310,14 @@ fn a_program_switches_what_the_current_program_is_and_the_released_file_stays() 
         .to_string_lossy()
         .to_string();
     assert!(
-        build_folder.starts_with("demo-tool-1.0.0-from-main-"),
+        build_folder.starts_with("demo-tool-1.0.0-built-"),
         "{build_folder}"
+    );
+    let seconds = build_folder.trim_start_matches("demo-tool-1.0.0-built-");
+    let seconds = seconds.split('-').next().unwrap_or("");
+    assert!(
+        !seconds.is_empty() && seconds.bytes().all(|byte| byte.is_ascii_digit()),
+        "the folder names the moment in seconds: {build_folder}"
     );
     let copied = fixture.version_dir().join(&link_target);
     assert!(copied.is_file(), "{}", copied.display());
@@ -378,10 +403,86 @@ fn a_file_that_is_no_program_for_this_machine_is_one_line_and_changes_nothing() 
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert_eq!(stderr.lines().count(), 1, "{stderr}");
     assert!(stderr.contains("notes.txt"), "{stderr}");
+    assert!(
+        stderr.contains("Exec format error"),
+        "the refusal carries the system's own words: {stderr}"
+    );
     assert_eq!(
         fs::read_link(fixture.stable_link()).expect("the link"),
         before
     );
+    assert!(
+        fixture.build_folders().is_empty(),
+        "the copy folder is removed when the system cannot start it: {:?}",
+        fixture.build_folders()
+    );
+}
+
+#[test]
+fn a_hand_placed_build_with_no_released_record_is_one_line_and_changes_nothing() {
+    let fixture = Fixture::new();
+    let hand_placed = fixture
+        .version_dir()
+        .join("demo-tool-1.0.0-from-main-3bf552cc49b");
+    write_program(
+        &hand_placed.join(DEMO_PROGRAM),
+        a_program("hand placed build", "hand").as_bytes(),
+    );
+    fs::remove_file(fixture.stable_link()).expect("replace the stable link");
+    symlink(
+        Path::new("demo-tool-1.0.0-from-main-3bf552cc49b").join(DEMO_PROGRAM),
+        fixture.stable_link(),
+    )
+    .expect("point the link at the hand-placed build");
+    fs::remove_file(fixture.released_record()).expect("delete the install's released record");
+    let build = fixture.build_script("demo-build");
+    let before = fs::read_link(fixture.stable_link()).expect("the link");
+    let out = fixture.run(&[
+        "use",
+        DEMO_TOOL_ID,
+        "--program",
+        build.to_str().expect("a path as text"),
+    ]);
+    assert_ne!(out.status.code(), Some(0));
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(stderr.lines().count(), 1, "{stderr}");
+    assert!(stderr.contains("released"), "{stderr}");
+    assert_eq!(
+        fs::read_link(fixture.stable_link()).expect("the link"),
+        before,
+        "the link the hand-placed build pointed at is left alone"
+    );
+    assert!(fixture.build_folders().is_empty(), "no new copy was kept");
+    let undone = fixture.run(&["use", DEMO_TOOL_ID, "--released"]);
+    assert_ne!(undone.status.code(), Some(0));
+    let undone_stderr = String::from_utf8_lossy(&undone.stderr);
+    assert_eq!(undone_stderr.lines().count(), 1, "{undone_stderr}");
+    assert_eq!(
+        fs::read_link(fixture.stable_link()).expect("the link"),
+        before,
+        "--released does not lead back to the hand-placed build"
+    );
+}
+
+#[test]
+fn a_build_that_starts_and_ends_nonzero_for_version_still_switches() {
+    let fixture = Fixture::new();
+    let build = fixture.directory.path().join("builds").join("nonzero");
+    write_program(
+        &build,
+        format!("#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then echo \"{BUILD_SAYS}\" >&2; exit 7; fi\necho build:$*\n").as_bytes(),
+    );
+    let switched = fixture.run(&[
+        "use",
+        DEMO_TOOL_ID,
+        "--program",
+        build.to_str().expect("a path as text"),
+    ]);
+    assert_eq!(switched.status.code(), Some(0), "{}", text(&switched));
+    let listed = fixture.run(&["list"]);
+    let report = text(&listed);
+    assert!(report.contains("runs a build"), "{report}");
+    assert!(report.contains(BUILD_SAYS), "{report}");
 }
 
 #[test]
@@ -408,7 +509,7 @@ fn a_frozen_install_leaves_the_switched_program_and_the_copied_build_is_chromapm
         .unwrap_or("")
         .to_string();
     assert!(
-        folder_name.starts_with("demo-tool-1.0.0-from-main-"),
+        folder_name.starts_with("demo-tool-1.0.0-built-"),
         "{folder_name}"
     );
     fs::remove_file(&build).expect("clean the build folder");
