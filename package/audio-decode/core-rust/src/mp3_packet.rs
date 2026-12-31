@@ -67,7 +67,7 @@ mod restart;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // No Node module decodes MPEG audio. The Rust crate in src/vendor/rusty-mp3-decoder supplies it.
+/// // No Node module decodes MPEG audio. The Rust crate in package/audio-decode/mp3 supplies it.
 /// type Mp3Decode = { decodeFrame(header: FrameHeader, side: Uint8Array, main: Uint8Array): Float32Array };
 /// type Layer12Decode = { tryDecodeFrame(header: Layer12Header, frame: Uint8Array): Float32Array };
 /// ```

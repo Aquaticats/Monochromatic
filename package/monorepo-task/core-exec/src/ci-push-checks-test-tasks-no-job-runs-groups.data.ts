@@ -62,6 +62,10 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
     ],
   },
   {
+    reason: 'needs a KWin that can draw, and fcitx with its Chinese add-ons installed, which no job installs',
+    tasks: ['//package/hidden-kwin-session/starting-a-program-in-a-test-rust:test.kwin.input-method',],
+  },
+  {
     reason: 'needs root, active swap and a writable memory controller of its own; no job sets them up yet',
     tasks: ['//package/browser-selector/desktop-app:test.memory-taken',],
   },

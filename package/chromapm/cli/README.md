@@ -19,10 +19,14 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
 - `install` (alias `i`) and `add` bring the lock's tools to this machine:
   `add` is the spelling that requires at least one request on its command line,
   and `install` given tools does the same work.
+  `install --folder <folder>` works on that checkout instead of the one the command was started in.
 - `update` (aliases `up` and `upgrade`),
   `outdated`,
   `list` (alias `ls`) and `bin` move,
   compare and print the versions and the directory the executables are linked into.
+- `use` switches one program of a tool of the lock to a program built from the checkout,
+  or switches it back to the released program
+  (`chromapm use <tool> --program <file>` and `chromapm use <tool> --released`).
 - `store status` checks a downloaded archive against the lock,
   `store prune` deletes what a store keeps no more,
   and `cache delete` cleans cargo's registry cache.
@@ -705,8 +709,10 @@ and the registry cleanup plain `prune` did is `cache delete`.
   which deletes what a store keeps no more,
   `cache delete`,
   which cleans cargo's registry cache,
-  and `setup`,
-  which writes the two user units that start a store's cleanup pass and enables the one that watches the marker
+  `setup`,
+  which writes the two user units that start a store's cleanup pass and enables the one that watches the marker,
+  and `use`,
+  which switches a tool's program link to a program built from the checkout or back to the released program
   (see "Commands").
   `prune` keeps pnpm's verb and its meaning:
   it removes what a package manager installed for a row no known lock asks for any more.
@@ -732,6 +738,8 @@ The machine-global toolchain has the same two files in `${XDG_CONFIG_HOME:-$HOME
 every command takes `--global` to act on them.
 The repository scope is found from the working directory by the nearest `chromapm.plan.jsonc`,
 or from `MONOCHROMATIC_WORKTREE_ROOT`.
+`install --folder <folder>` uses that folder instead;
+a folder that is missing or holds no plan is refused in one line.
 
 A row taken out of the plan leaves on the next full `install`:
 the exposure link it declared,
@@ -1634,7 +1642,7 @@ llama-cpu-cli \
   writes nothing,
   installs nothing,
   and exits 1 when something would move.
-- `chromapm install [<tool>...] [--frozen-lockfile | --no-frozen-lockfile] [--compile-on-this-computer]`:
+- `chromapm install [<tool>...] [--frozen-lockfile | --no-frozen-lockfile] [--compile-on-this-computer] [--folder <folder>]`:
   with a tool,
   first adds the ones the plan does not hold yet and then installs,
   as `pnpm i -g <package>` does
@@ -1661,6 +1669,8 @@ llama-cpu-cli \
   and one line names these tools.
   Only what is missing there is installed into the run's own data folder.
   chromapm itself only reads the account's folder.
+  With `--folder <folder>`,
+  the run acts on `<folder>` as if it had been started inside it.
 - `chromapm add <tool>... [--frozen-lockfile | --no-frozen-lockfile] [--compile-on-this-computer] [--global]`:
   the same run as `install` with tools,
   with at least one tool required on its command line,
@@ -1710,6 +1720,8 @@ llama-cpu-cli \
   Exits 1 on drift.
   Also names the old copies of this repository's tools that `install` would retire,
   which are not drift.
+  A tool whose program link runs a build that `chromapm use --program` switched carries
+  `(runs a build switched at <date>: <what the build printed for --version>)` on its line.
   It starts `rustup` twice for each `rustup-toolchain` row whose toolchain is at its version
   (see "The plan" for those two questions),
   and once more,
@@ -1829,6 +1841,35 @@ llama-cpu-cli \
   A cut-off for those other programs is not shipped:
   a crate that compiles for minutes would be ended,
   and an ended `cargo install` leaves a partial build.
+- `chromapm use <tool> --program <file> [--global]` and `chromapm use <tool> --released [--global]`:
+  switches the program link of a tool this repository publishes as a release archive
+  between the released program and a copy of a program built from the checkout.
+  `--program` copies the file into `<version folder>/<program>-<version>-built-<seconds>-<process id>/<program>`
+  and starts the copy with `--version`:
+  when the system refuses to start it,
+  the copy folder is removed and the command answers one line with the system's own words,
+  while a copy that starts and ends with a status other than 0 is a program that starts.
+  The released program is `<archive file name without .tar.gz or .zip>/<program>` in the version folder,
+  taking the archive file name from the lock's row for this platform,
+  so an earlier install without any extra record works and a link a person pointed at a build by hand is never taken for the released program.
+  The command writes a record of the UTC moment and the build's own lines,
+  and then replaces the version folder's program link with one atomic rename to a relative path into that folder.
+  `--released` replaces the link with that released target in the same atomic rename,
+  and answers one line and changes nothing when the tool already runs the released program.
+  The lock file is never written,
+  the released program file is neither changed nor deleted,
+  a `chromapm install --frozen-lockfile` leaves the complete version folder and its switched link as they are,
+  earlier copies of the same version stay until the version goes,
+  because running programs may still start themselves from them,
+  removing an old version removes its build copies with the version folder,
+  and a kill at any moment leaves either the released program or the build program.
+  The program a person runs reaches the build through the same `current/<program>` link and launcher record as the
+  released program,
+  so a start adds no file access.
+  A tool with several programs,
+  a tool the lock does not name,
+  and a file that is no program for this machine,
+  each answers one line and changes nothing.
 - `chromapm store prune [--global] [--dry-run] [--lockfile <file>]...`:
   deletes the cargo tool versions and the version directories the `archive`,
   `cargo-git`,
@@ -6096,7 +6137,6 @@ pants --no-pantsd export-codegen //package/chromapm/cli:lint
 pants --no-pantsd export-codegen //package/chromapm/cli:lint.types
 pants --no-pantsd export-codegen //package/chromapm/cli:lint.clippy
 pants --no-pantsd export-codegen //package/chromapm/cli:test
-pants --no-pantsd export-codegen //package/chromapm/cli:test.debug
 ```
 
 `format:rust` lays the crate's Rust out as the root `rustfmt.toml` says,
@@ -6171,9 +6211,8 @@ and `downloaded_archives_a_readable_process_names_stay` expects both archive lay
 record names them.
 That variable is compiled out of a release build behind the crate's `test-seams` feature,
 the shape `doc/decision/cli-git-test-only-switches-compiled-out-of-release.md` chose for the git wrapper's switches.
-Each of this crate's three tasks that run a test binary passes it,
-which are `test`,
-`test.debug`
+Each of this crate's tasks that run a test binary passes it,
+which are `test`
 and `test.filter` in the package's `BUILD` file,
 and the clippy and type tasks pass it to the all-targets arm.
 A bare `cargo test` or `cargo nextest run` builds without the feature unless `--features test-seams` is given;

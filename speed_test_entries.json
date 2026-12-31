@@ -71,6 +71,12 @@
       "reason": "its speed tests stand there, beside the players' previous decoder that they compare it with."
     }
   },
+  "package/audio-decode/mp3": {
+    "covered-by": {
+      "package": "package/audio-decode/core-rust.bench",
+      "reason": "its speed tests stand there: mp3_speed_tests and elementary_speed_tests decode whole MP3 files with it, in turns with the players' previous decoder."
+    }
+  },
   "package/browser-selector/shared-by-client-and-server": {
     "covered-by": {
       "package": "package/browser-selector/desktop-app",
