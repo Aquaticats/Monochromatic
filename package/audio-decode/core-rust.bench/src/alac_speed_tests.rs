@@ -29,12 +29,18 @@ use std::time::{
     Duration,
     Instant,
 };
+use symphonia::core::{
+    codecs::audio::AudioDecoderOptions,
+    formats::{TrackType, probe::Hint},
+    io::MediaSourceStream,
+};
+use truepeak_core::TruePeakMeter;
 
 type Player = Track<Cursor<&'static [u8]>>;
 
 /// The standalone reader has no outside decoder factory to fall back to.
-fn open(bytes: &'static [u8]) -> Box<Player> {
-    let Opened::Ready(player) = Opened::open(Cursor::new(bytes), Access::Complete).expect("probe")
+fn open(bytes: &'static [u8], access: Access) -> Box<Player> {
+    let Opened::Ready(player) = Opened::open(Cursor::new(bytes), access).expect("probe")
     else {
         panic!("shared player did not recognize Apple Lossless");
     };
@@ -46,8 +52,9 @@ fn open(bytes: &'static [u8]) -> Box<Player> {
 fn play(
     bytes: &'static [u8],
     first: bool,
+    access: Access,
 ) -> Vec<f32> {
-    let mut opened = open(bytes);
+    let mut opened = open(bytes,access);
     let mut samples = Vec::new();
     loop {
         let chunk = opened.next_chunk().expect("ALAC playback");
@@ -59,6 +66,39 @@ fn play(
         }
         samples.extend(chunk);
     }
+}
+
+/// Feed the same streaming meter on both paths,
+/// without collecting a song.
+fn peak(bytes: &'static [u8], access: Access, channels: usize, shared: bool) -> f32 {
+    let mut meter = TruePeakMeter::new(channels);
+    if shared {
+        let mut source = open(bytes,access);
+        loop {
+            let chunk = source.next_chunk().expect("peak playback");
+            if chunk.is_empty() {
+                return meter.peak();
+            }
+            meter.feed(&chunk);
+        }
+    }
+    let media = MediaSourceStream::new(Box::new(Cursor::new(bytes)),Default::default());
+    let mut reader = symphonia::default::get_probe()
+        .probe(&Hint::new(),media,Default::default(),Default::default())
+        .expect("reference player");
+    let track = reader.first_track_known_codec(TrackType::Audio).expect("audio");
+    let id = track.id;
+    let params = track.codec_params.as_ref().and_then(|item| return item.audio()).expect("ALAC");
+    let mut decoder = symphonia::default::get_codecs()
+        .make_audio_decoder(params,&AudioDecoderOptions::default()).expect("reference decoder");
+    while let Some(packet) = reader.next_packet().expect("packet") {
+        if packet.track_id == id {
+            let mut output = Vec::<f32>::new();
+            decoder.decode(&packet).expect("audio").copy_to_vec_interleaved(&mut output);
+            meter.feed(&output);
+        }
+    }
+    return meter.peak();
 }
 
 /// One seek includes delivery of the first audible samples at the target.
@@ -73,7 +113,7 @@ fn jump(
 
 const SUBJECT: usize = 1;
 const ARMS: usize = 3;
-const PHASES: [&str; 3] = ["first", "whole", "seek"];
+const PHASES: [&str; 4] = ["first", "whole", "seek", "peak"];
 
 /// What:
 /// Keep a pair of opened tracks for seek comparisons only.
@@ -83,6 +123,8 @@ const PHASES: [&str; 3] = ["first", "whole", "seek"];
 /// `const timers = [firstSound(), wholeTrack(), repeatedJumps()]`.
 struct Batch {
     source: &'static [u8],
+    access: Access,
+    channels: usize,
     candidate: Box<Player>,
     previous: Previous,
     targets: [usize; 4],
@@ -99,7 +141,7 @@ impl TakeATurn for Batch {
             let started = Instant::now();
             for _ in 0..self.passes {
                 if arm == SUBJECT {
-                    black_box(play(black_box(self.source), first));
+                    black_box(play(black_box(self.source), first,self.access));
                 } else {
                     black_box(previous_player::decode(black_box(self.source), first));
                 }
@@ -117,23 +159,30 @@ impl TakeATurn for Batch {
             }
         }
         timings.push(started.elapsed());
+        let meter_start = Instant::now();
+        for _ in 0..self.passes {
+            black_box(peak(black_box(self.source),self.access,self.channels,arm==SUBJECT));
+        }
+        timings.push(meter_start.elapsed());
         return timings;
     }
 }
 
 /// Verify all PCM and run a repeated control on either side of the candidate.
-fn check(
+pub(super) fn check(
     name: &str,
     source: &'static [u8],
+    access: Access,
     failures: &mut Vec<String>,
 ) {
     let expected = previous_player::decode(source, false);
     assert!(!expected.is_empty());
-    assert_eq!(play(source, false), expected);
-    assert_eq!(play(source, true), previous_player::decode(source, true));
-    let mut candidate = open(source);
+    assert_eq!(play(source, false,access), expected);
+    assert_eq!(play(source, true,access), previous_player::decode(source, true));
+    let mut candidate = open(source,access);
     let mut previous = Previous::open(source);
     let channels = usize::from(candidate.channels());
+    assert_eq!(peak(source,access,channels,true),peak(source,access,channels,false));
     let frames = expected.len() / channels;
     assert_eq!(
         candidate.duration_secs(),
@@ -151,6 +200,8 @@ fn check(
     eprintln!("{name}: {frames} frames, {channels} channels, every sample equal");
     let mut batch = Batch {
         source,
+        access,
+        channels,
         candidate,
         previous,
         targets,
@@ -187,11 +238,13 @@ fn apple_lossless_matches_all_samples_and_meets_previous_player_speed() {
     check(
         "tone.alac.m4a",
         include_bytes!("../../../music-player/desktop-app/fixture/tone.alac.m4a"),
+        Access::Complete,
         &mut failures,
     );
     check(
         "seek.alac.m4a",
         include_bytes!("../../../music-player/desktop-app/fixture/seek.alac.m4a"),
+        Access::Complete,
         &mut failures,
     );
     assert!(failures.is_empty(), "{}", failures.join("\n"));
