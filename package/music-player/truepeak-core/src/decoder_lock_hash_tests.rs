@@ -103,20 +103,14 @@ fn rust_decoder_names_are_exact_and_symphonia_includes_its_root() {
     for auxiliary in [
         "oxideav-opus-tools",
         "monochromatic-audio-decode-test",
-        "aac-decoder-tools",
+        "rusty-aac-decoder-tools",
         "rusty_mp3_encoder",
         "rusty_vorbis_tools",
     ] {
         let with_extra = format!("{lock}\n[[package]]\nname = \"{auxiliary}\"\nversion = \"1\"\n");
         assert_eq!(decoder_stack_id_from_lock(&with_extra), current);
     }
-    for codec in [
-        "aac-decoder",
-        "rusty-aac-decoder",
-        "opus1",
-        "rusty_mp3",
-        "rusty_vorbis",
-    ] {
+    for codec in ["rusty-aac-decoder", "opus1", "rusty_mp3", "rusty_vorbis"] {
         let with_decoder = format!("{lock}\n[[package]]\nname = \"{codec}\"\nversion = \"1\"\n");
         assert_ne!(
             decoder_stack_id_from_lock(&with_decoder),

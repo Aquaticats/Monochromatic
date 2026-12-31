@@ -16,6 +16,11 @@ pub mod matroska_block;
 // Why: A FLAC packet can arrive from more than one kind of container.
 // In TypeScript, `export * as flac from "./flac"`, likewise for wave.
 pub mod flac;
+// What: Share integer and companded PCM conversion across containers.
+// Why: WAVE and AIFF differ in layout and byte order but use the same amplitude scale.
+// In TypeScript, `import * as pcm from "./pcm"`.
+mod pcm;
+
 pub mod wave;
 
 // What: Publish the stateful Opus packet decoder.
@@ -82,3 +87,6 @@ pub mod mp3;
 // Why: Re-reading it could stall a remote file and repeat the checksum.
 // In TypeScript, `export * as oggVorbis from "./ogg_vorbis"`.
 pub mod ogg_vorbis;
+
+#[cfg(test)]
+mod playback_fixture_tests;

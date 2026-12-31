@@ -3,6 +3,9 @@
 //! This measures the candidate reader independently of the production route.
 
 use crate::previous_player;
+#[path = "mp4_original_aac.rs"]
+mod original_aac;
+
 use monochromatic_audio_decode::mp4::Reader;
 use monochromatic_speed_comparison_in_turns::{
     judging_the_turns::{
@@ -116,11 +119,7 @@ fn check(
     let pcm = decode::play(bytes, false);
     assert!(!old.is_empty());
     assert_eq!(pcm.len(), old.len(), "{name} sample count");
-    let tolerance = if name.ends_with(".mp4") {
-        1.0 / 32_768.0
-    } else {
-        0.0
-    };
+    let tolerance = original_aac::check(bytes, &pcm);
     assert!(
         pcm.iter()
             .zip(old)

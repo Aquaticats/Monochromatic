@@ -206,7 +206,9 @@ impl Decoder {
                 }
             }
         }
-        if low != 0 {
+        if low == u8::BITS && !paired {
+            extra.restore_bytes(&mut self.first)?;
+        } else if low != 0 {
             // The compressed high part is now in ordinary channel order.
             for index in 0..frames {
                 self.first[index] = (self.first[index] << low) | extra.take(low)? as i32;
