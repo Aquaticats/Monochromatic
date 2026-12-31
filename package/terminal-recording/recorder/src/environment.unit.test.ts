@@ -220,7 +220,7 @@ await describe({
             ],);
             expect(args,).toContain('--cpus=2',);
             expect(args,).toContain('--memory=1g',);
-            expect(args,).toContain('--pids-limit=256',);
+            expect(args,).toContain(`--pids-limit=${String(DEFAULT_CONTAINER_LIMITS.pidsLimit,)}`,);
             expect(args,).not.toContain('--privileged',);
             expect(args.some(function isCapability(argument,): boolean {
               return argument.startsWith('--cap-add',);

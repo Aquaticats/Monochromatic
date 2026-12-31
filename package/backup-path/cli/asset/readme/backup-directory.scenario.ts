@@ -27,7 +27,7 @@ const scenario: Scenario = {
   name: 'backup-directory',
   title: 'backup-path copies a directory tree into ./bak/<timestamp>/',
   columns: 112,
-  rows: 11,
+  rows: 12,
   sampleFiles: [
     {
       path: 'notes/retro.md',

@@ -187,7 +187,7 @@ and `git status --short` and `bat todo.txt` show `todo.txt` still staged.
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-in-zsh-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-in-zsh-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/commit-named-files-in-zsh-still-light.svg">
-<img src="asset/readme/commit-named-files-in-zsh-animated-light.svg" width="1024" height="882" alt="Terminal recording: after git add . stages both edited notes, a commit without a pathspec is refused, and the same commit with -- notes.txt commits only notes.txt while todo.txt stays staged.">
+<img src="asset/readme/commit-named-files-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: after git add . stages both edited notes, a commit without a pathspec is refused, and the same commit with -- notes.txt commits only notes.txt while todo.txt stays staged.">
 </picture>
 </a>
 
@@ -201,7 +201,7 @@ In bash:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-in-bash-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-in-bash-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/commit-named-files-in-bash-still-light.svg">
-<img src="asset/readme/commit-named-files-in-bash-animated-light.svg" width="1024" height="882" alt="Terminal recording in bash: after git add . stages both edited notes, a commit without a pathspec is refused, and the same commit with -- notes.txt commits only notes.txt while todo.txt stays staged.">
+<img src="asset/readme/commit-named-files-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: after git add . stages both edited notes, a commit without a pathspec is refused, and the same commit with -- notes.txt commits only notes.txt while todo.txt stays staged.">
 </picture>
 </a>
 
@@ -212,7 +212,7 @@ In fish:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-in-fish-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-in-fish-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/commit-named-files-in-fish-still-light.svg">
-<img src="asset/readme/commit-named-files-in-fish-animated-light.svg" width="1024" height="882" alt="Terminal recording in fish: after git add . stages both edited notes, a commit without a pathspec is refused, and the same commit with -- notes.txt commits only notes.txt while todo.txt stays staged.">
+<img src="asset/readme/commit-named-files-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: after git add . stages both edited notes, a commit without a pathspec is refused, and the same commit with -- notes.txt commits only notes.txt while todo.txt stays staged.">
 </picture>
 </a>
 
@@ -223,7 +223,7 @@ In PowerShell:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-in-pwsh-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-in-pwsh-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/commit-named-files-in-pwsh-still-light.svg">
-<img src="asset/readme/commit-named-files-in-pwsh-animated-light.svg" width="1024" height="882" alt="Terminal recording in PowerShell: after git add . stages both edited notes, a commit without a pathspec is refused, and the same commit with -- notes.txt commits only notes.txt while todo.txt stays staged.">
+<img src="asset/readme/commit-named-files-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: after git add . stages both edited notes, a commit without a pathspec is refused, and the same commit with -- notes.txt commits only notes.txt while todo.txt stays staged.">
 </picture>
 </a>
 
@@ -246,7 +246,7 @@ and `git apply backup.patch` brings the edit back:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-in-zsh-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-in-zsh-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-discarding-edit-in-zsh-still-light.svg">
-<img src="asset/readme/refuse-discarding-edit-in-zsh-animated-light.svg" width="1024" height="1036" alt="Terminal recording: git restore notes.txt is refused in the main worktree, git diff -- notes.txt &gt; backup.patch saves the edit, git restore --no-enforce-worktree -- notes.txt discards it, and git apply backup.patch brings the edit back.">
+<img src="asset/readme/refuse-discarding-edit-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: git restore notes.txt is refused in the main worktree, git diff -- notes.txt &gt; backup.patch saves the edit, git restore --no-enforce-worktree -- notes.txt discards it, and git apply backup.patch brings the edit back.">
 </picture>
 </a>
 
@@ -260,7 +260,7 @@ In bash:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-in-bash-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-in-bash-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-discarding-edit-in-bash-still-light.svg">
-<img src="asset/readme/refuse-discarding-edit-in-bash-animated-light.svg" width="1024" height="1036" alt="Terminal recording in bash: git restore notes.txt is refused in the main worktree, git diff -- notes.txt &gt; backup.patch saves the edit, git restore --no-enforce-worktree -- notes.txt discards it, and git apply backup.patch brings the edit back.">
+<img src="asset/readme/refuse-discarding-edit-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: git restore notes.txt is refused in the main worktree, git diff -- notes.txt &gt; backup.patch saves the edit, git restore --no-enforce-worktree -- notes.txt discards it, and git apply backup.patch brings the edit back.">
 </picture>
 </a>
 
@@ -271,7 +271,7 @@ In fish:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-in-fish-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-in-fish-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-discarding-edit-in-fish-still-light.svg">
-<img src="asset/readme/refuse-discarding-edit-in-fish-animated-light.svg" width="1024" height="1036" alt="Terminal recording in fish: git restore notes.txt is refused in the main worktree, git diff -- notes.txt &gt; backup.patch saves the edit, git restore --no-enforce-worktree -- notes.txt discards it, and git apply backup.patch brings the edit back.">
+<img src="asset/readme/refuse-discarding-edit-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: git restore notes.txt is refused in the main worktree, git diff -- notes.txt &gt; backup.patch saves the edit, git restore --no-enforce-worktree -- notes.txt discards it, and git apply backup.patch brings the edit back.">
 </picture>
 </a>
 
@@ -282,7 +282,7 @@ In PowerShell:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-in-pwsh-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-in-pwsh-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-discarding-edit-in-pwsh-still-light.svg">
-<img src="asset/readme/refuse-discarding-edit-in-pwsh-animated-light.svg" width="1024" height="1036" alt="Terminal recording in PowerShell: git restore notes.txt is refused in the main worktree, git diff -- notes.txt &gt; backup.patch saves the edit, git restore --no-enforce-worktree -- notes.txt discards it, and git apply backup.patch brings the edit back.">
+<img src="asset/readme/refuse-discarding-edit-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: git restore notes.txt is refused in the main worktree, git diff -- notes.txt &gt; backup.patch saves the edit, git restore --no-enforce-worktree -- notes.txt discards it, and git apply backup.patch brings the edit back.">
 </picture>
 </a>
 

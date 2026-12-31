@@ -89,12 +89,15 @@ The GPL asciinema binary exists only in this local image and is never committed 
 ### Programs and the workstation's AppArmor profiles
 
 The image installs `wireguard-tools` from the CachyOS repositories and copies
-`/usr/bin/wg` and `/usr/bin/ip` to `/usr/local/bin/wg` and `/usr/local/bin/ip`.
+`/usr/bin/wg`,
+`/usr/bin/ip` and `/usr/bin/nft` to `/usr/local/bin`.
 Those copies are there because AppArmor on a workstation matches those programs by path and reaches into containers:
 its `ip` profile refused to open a batch file under `/home/recorder` with
 `Cannot open file ... for reading: Permission denied`,
 and its `wg` profile allows only `/etc/wireguard`,
 so `wg addconf` could not read the temporary config under the home folder.
+Its `nft` profile lets root read a ruleset in the home folder only while others may read it too,
+and fish makes `~/.cache` private.
 A copy under `/usr/local/bin` matches no profile,
 and works on a workstation and on a GitHub runner alike.
 

@@ -11,8 +11,8 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Command that creates a file, keeps it open on file descriptor 3 and removes
- its name.
+ Shell code that keeps a deleted file open. `sh` runs it, because fish and
+ PowerShell cannot open a file on a descriptor of their own.
  */
 const HOLD_DELETED_FILE = 'exec 3> notes.txt; rm notes.txt';
 
@@ -36,16 +36,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: HOLD_DELETED_FILE,
-    },
-    {
-      kind: 'waitForPrompt',
-      label: 'prompt after the deleted file was opened',
-      readingPauseMs: 500,
-    },
-    {
-      kind: 'type',
-      text: `fs-id ${OPEN_DELETED_PATH}`,
+      text: `sh -c '${HOLD_DELETED_FILE}; fs-id ${OPEN_DELETED_PATH}'`,
     },
     {
       kind: 'waitFor',
@@ -58,7 +49,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: `fs-id --no-canonicalize ${OPEN_DELETED_PATH}`,
+      text: `sh -c '${HOLD_DELETED_FILE}; fs-id --no-canonicalize ${OPEN_DELETED_PATH}'`,
     },
     {
       kind: 'waitFor',

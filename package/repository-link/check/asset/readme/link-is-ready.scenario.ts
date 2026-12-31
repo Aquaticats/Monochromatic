@@ -28,33 +28,44 @@ const ROOT_COMMIT = '1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b';
 /**
  Shell start-up that mounts an invented drive and repository layout in a
  private user and mount namespace before the first prompt.
-
- @returns `.bashrc` text for the sample file
  */
-function bashrcWithInventedDrive(): string {
-  return [
-    "exec /usr/bin/unshare --user --map-root-user --mount --propagation private /bin/bash --noprofile --norc -c '",
-    'set -e',
-    'mkdir -p "$HOME/.keepdev"',
-    'touch "$HOME/.keepdev/null"',
-    'mount --bind /dev/null "$HOME/.keepdev/null"',
-    'mount -t tmpfs tmpfs /dev',
-    'touch /dev/null',
-    'mount --bind "$HOME/.keepdev/null" /dev/null',
-    'mkdir -p /dev/disk/by-uuid /dev/fakedrive-860',
-    `ln -s /dev/fakedrive-860 /dev/disk/by-uuid/${DRIVE_UUID}`,
-    'mount -t tmpfs tmpfs /mnt',
-    'mkdir -p /mnt/encrypted',
-    'mount -t tmpfs /dev/fakedrive-860 /mnt/encrypted',
-    'mkdir -p /mnt/encrypted/repository/example-repo/.git',
-    `printf "%s\\n" ${ROOT_COMMIT} > /mnt/encrypted/repository/example-repo/.git/monochromatic-root-commit`,
-    'mkdir -p "$HOME/Projects"',
-    'ln -s /mnt/encrypted/repository/example-repo "$HOME/Projects/example-repo"',
-    'eval "exec $RECORDING_START"',
-    "'",
-    '',
-  ].join('\n',);
-}
+const HOME_BASHRC = [
+  "exec /usr/bin/unshare --user --map-root-user --mount --propagation private /bin/bash --noprofile --norc -c '",
+  'set -e',
+  'mount -t tmpfs tmpfs /mnt',
+  'mkdir -p /mnt/encrypted',
+  'mount -t tmpfs /dev/fakedrive-860 /mnt/encrypted',
+  'mkdir -p /mnt/encrypted/repository/example-repo/.git',
+  `printf "%s\\n" ${ROOT_COMMIT} > /mnt/encrypted/repository/example-repo/.git/monochromatic-root-commit`,
+  'mkdir -p "$HOME/Projects"',
+  'ln -s /mnt/encrypted/repository/example-repo "$HOME/Projects/example-repo"',
+  'chmod +x "$HOME/bin/repository-link-check"',
+  'export PATH="$HOME/bin:$PATH"',
+  'eval "exec $RECORDING_START"',
+  "'",
+  '',
+].join('\n',);
+
+/**
+ Runs the real check with the invented drive in `/dev`. The shell itself keeps
+ the real `/dev`, which it and its prompt need.
+ */
+const CHECK_WITH_INVENTED_DRIVE = [
+  '#!/bin/sh',
+  "exec unshare --mount --propagation private /bin/sh -c '",
+  '  set -e',
+  '  mkdir -p "$HOME/.keepdev"',
+  '  touch "$HOME/.keepdev/null"',
+  '  mount --bind /dev/null "$HOME/.keepdev/null"',
+  '  mount -t tmpfs tmpfs /dev',
+  '  touch /dev/null',
+  '  mount --bind "$HOME/.keepdev/null" /dev/null',
+  '  mkdir -p /dev/disk/by-uuid /dev/fakedrive-860',
+  `  ln -s /dev/fakedrive-860 /dev/disk/by-uuid/${DRIVE_UUID}`,
+  '  exec /recording/input/bin/repository-link-check "$@"',
+  "' sh \"$@\"",
+  '',
+].join('\n',);
 
 /**
  Invented identity the check reads from the identity file.
@@ -77,11 +88,15 @@ const scenario: Scenario = {
   name: 'link-is-ready',
   title: 'repository-link-check reports that the repository link is ready',
   columns: 100,
-  rows: 20,
+  rows: 21,
   sampleFiles: [
     {
       path: '.bashrc',
-      content: bashrcWithInventedDrive(),
+      content: HOME_BASHRC,
+    },
+    {
+      path: 'bin/repository-link-check',
+      content: CHECK_WITH_INVENTED_DRIVE,
     },
     {
       path: '.config/monochromatic-dev/repository-link.json',

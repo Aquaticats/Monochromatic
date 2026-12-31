@@ -105,7 +105,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: 'terminal-exec --title="Build log" --dir=/home/recorder --hold -- echo "build done"',
+      text: 'terminal-exec --title="Build log" --dir="$HOME" --hold -- echo "build done"',
     },
     {
       kind: 'waitFor',

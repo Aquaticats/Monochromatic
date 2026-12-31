@@ -40,7 +40,7 @@ const scenario: Scenario = {
   name: 'unknown-export',
   title: 'cli-fy refuses an unknown export and lists the available ones',
   columns: 110,
-  rows: 22,
+  rows: 23,
   sampleFiles: [
     {
       path: MODULE_FILE,

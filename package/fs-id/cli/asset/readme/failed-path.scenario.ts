@@ -13,7 +13,7 @@ import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/t
 /**
  Command that asks about a missing path between two real ones.
  */
-const COMMAND = 'fs-id /proc missing-notes.txt /home/recorder';
+const COMMAND = 'fs-id /proc missing-notes.txt ~';
 
 /**
  What the recorder types and waits for.

@@ -17,7 +17,7 @@ const scenario: Scenario = {
   name: 'preview-lean-run-records',
   title: 'cargo-shadow lean run --dry-run lists an old run record it would remove',
   columns: 100,
-  rows: 5,
+  rows: 7,
   sampleFiles: [
     {
       path: 'Projects/demo/.git/HEAD',

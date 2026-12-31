@@ -24,42 +24,156 @@ and each recording shows it with `cat` before the command that reads it.
 Preview the publication plan without creating anything;
 the security finding's content stays out of the plan:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/open-code-review-issue/cli/asset/readme/preview-plan.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/open-code-review-issue/cli/asset/readme/preview-plan-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/preview-plan-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/preview-plan-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/preview-plan-still-light.svg">
-<img src="asset/readme/preview-plan-animated-light.svg" width="1024" height="596" alt="Terminal recording: open-code-review-issue shows review.json and the stand-in GitHub CLI version, then prints a redacted publication plan that keeps the security finding content out.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/preview-plan-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/preview-plan-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/preview-plan-in-zsh-still-light.svg">
+<img src="asset/readme/preview-plan-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: open-code-review-issue shows review.json and the stand-in GitHub CLI version, then prints a redacted publication plan that keeps the security finding content out.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/open-code-review-issue/cli/asset/readme/preview-plan-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/preview-plan-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/preview-plan-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/preview-plan-in-bash-still-light.svg">
+<img src="asset/readme/preview-plan-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: open-code-review-issue shows review.json and the stand-in GitHub CLI version, then prints a redacted publication plan that keeps the security finding content out.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/open-code-review-issue/cli/asset/readme/preview-plan-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/preview-plan-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/preview-plan-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/preview-plan-in-fish-still-light.svg">
+<img src="asset/readme/preview-plan-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: open-code-review-issue shows review.json and the stand-in GitHub CLI version, then prints a redacted publication plan that keeps the security finding content out.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/open-code-review-issue/cli/asset/readme/preview-plan-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/preview-plan-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/preview-plan-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/preview-plan-in-pwsh-still-light.svg">
+<img src="asset/readme/preview-plan-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: open-code-review-issue shows review.json and the stand-in GitHub CLI version, then prints a redacted publication plan that keeps the security finding content out.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
 Create the ordinary finding and withhold the security finding:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/open-code-review-issue/cli/asset/readme/apply-ordinary-findings.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/open-code-review-issue/cli/asset/readme/apply-ordinary-findings-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/apply-ordinary-findings-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/apply-ordinary-findings-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/apply-ordinary-findings-still-light.svg">
-<img src="asset/readme/apply-ordinary-findings-animated-light.svg" width="1024" height="464" alt="Terminal recording: open-code-review-issue shows review.json, creates the ordinary finding as an issue through the stand-in GitHub CLI, and withholds the security finding.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/apply-ordinary-findings-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/apply-ordinary-findings-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/apply-ordinary-findings-in-zsh-still-light.svg">
+<img src="asset/readme/apply-ordinary-findings-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: open-code-review-issue shows review.json, creates the ordinary finding as an issue through the stand-in GitHub CLI, and withholds the security finding.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/open-code-review-issue/cli/asset/readme/apply-ordinary-findings-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/apply-ordinary-findings-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/apply-ordinary-findings-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/apply-ordinary-findings-in-bash-still-light.svg">
+<img src="asset/readme/apply-ordinary-findings-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: open-code-review-issue shows review.json, creates the ordinary finding as an issue through the stand-in GitHub CLI, and withholds the security finding.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/open-code-review-issue/cli/asset/readme/apply-ordinary-findings-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/apply-ordinary-findings-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/apply-ordinary-findings-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/apply-ordinary-findings-in-fish-still-light.svg">
+<img src="asset/readme/apply-ordinary-findings-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: open-code-review-issue shows review.json, creates the ordinary finding as an issue through the stand-in GitHub CLI, and withholds the security finding.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/open-code-review-issue/cli/asset/readme/apply-ordinary-findings-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/apply-ordinary-findings-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/apply-ordinary-findings-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/apply-ordinary-findings-in-pwsh-still-light.svg">
+<img src="asset/readme/apply-ordinary-findings-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: open-code-review-issue shows review.json, creates the ordinary finding as an issue through the stand-in GitHub CLI, and withholds the security finding.">
+</picture>
+</a>
+
+</details>
 
 Choose findings interactively in an invented project folder with a `node_modules` folder,
 as a project has,
 so the logger notice does not appear there;
 ordinary and security findings are in separate pickers and a final confirmation comes before creation:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/open-code-review-issue/cli/asset/readme/select-findings-interactively.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/open-code-review-issue/cli/asset/readme/select-findings-interactively-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/select-findings-interactively-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/select-findings-interactively-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/select-findings-interactively-still-light.svg">
-<img src="asset/readme/select-findings-interactively-animated-light.svg" width="1024" height="596" alt="Terminal recording: open-code-review-issue shows review.json, lets you confirm the ordinary finding, leave the security finding unchecked, and confirm the batch before the issue is created.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/select-findings-interactively-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/select-findings-interactively-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/select-findings-interactively-in-zsh-still-light.svg">
+<img src="asset/readme/select-findings-interactively-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: open-code-review-issue shows review.json, lets you confirm the ordinary finding, leave the security finding unchecked, and confirm the batch before the issue is created.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/open-code-review-issue/cli/asset/readme/select-findings-interactively-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/select-findings-interactively-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/select-findings-interactively-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/select-findings-interactively-in-bash-still-light.svg">
+<img src="asset/readme/select-findings-interactively-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: open-code-review-issue shows review.json, lets you confirm the ordinary finding, leave the security finding unchecked, and confirm the batch before the issue is created.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/open-code-review-issue/cli/asset/readme/select-findings-interactively-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/select-findings-interactively-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/select-findings-interactively-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/select-findings-interactively-in-fish-still-light.svg">
+<img src="asset/readme/select-findings-interactively-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: open-code-review-issue shows review.json, lets you confirm the ordinary finding, leave the security finding unchecked, and confirm the batch before the issue is created.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/open-code-review-issue/cli/asset/readme/select-findings-interactively-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/select-findings-interactively-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/select-findings-interactively-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/select-findings-interactively-in-pwsh-still-light.svg">
+<img src="asset/readme/select-findings-interactively-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: open-code-review-issue shows review.json, lets you confirm the ordinary finding, leave the security finding unchecked, and confirm the batch before the issue is created.">
+</picture>
+</a>
+
+</details>
 
 ## Safety model
 

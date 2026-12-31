@@ -35,41 +35,27 @@ const HOME_BASHRC = [
 
 /**
  Command that starts the headless session in the background with stderr and
- stdout kept in the log file.
+ stdout kept in the log file. `sh` runs it and the waits, because fish and
+ PowerShell write them in other words.
  */
 const START_SESSION = [
-  '( RUST_LOG=warn monochromatic-nested-wayland-session --headless --gpu software',
-  `--size 320x200 --socket ${SOCKET} -- ./tiny-window > ${SESSION_LOG} 2>&1 & )`,
+  "sh -c 'RUST_LOG=warn monochromatic-nested-wayland-session --headless --gpu software",
+  `--size 320x200 --socket ${SOCKET} -- ./tiny-window > ${SESSION_LOG} 2>&1 &'`,
 ].join(' ',);
-
-/**
- The same start in the shells that have no `( … & )`.
- */
-const START_SESSION_IN_SHELL = {
-  fish: [
-    'RUST_LOG=warn monochromatic-nested-wayland-session --headless --gpu software',
-    `--size 320x200 --socket ${SOCKET} -- ./tiny-window > ${SESSION_LOG} 2>&1 & disown`,
-  ].join(' ',),
-  pwsh: [
-    '$env:RUST_LOG = "warn"; Start-Process monochromatic-nested-wayland-session',
-    `-RedirectStandardError ${SESSION_LOG} -RedirectStandardOutput nws.out`,
-    `-ArgumentList "--headless --gpu software --size 320x200 --socket ${SOCKET} -- ./tiny-window"`,
-  ].join(' ',),
-} as const;
 
 /**
  Command that waits until the background session has logged the client's first
  paint line.
  */
 const WAIT_FOR_FIRST_PAINT =
-  `until grep -q '^painted ' ${SESSION_LOG} 2>/dev/null; do sleep 0.1; done`;
+  `sh -c 'until grep -q "^painted " ${SESSION_LOG} 2>/dev/null; do sleep 0.1; done'`;
 
 /**
  Command that waits until the client has painted at the new size after the
  resize.
  */
 const WAIT_FOR_RESIZE =
-  `until grep -q 'width=480 height=240' ${SESSION_LOG}; do sleep 0.1; done`;
+  `sh -c 'until grep -q "width=480 height=240" ${SESSION_LOG}; do sleep 0.1; done'`;
 
 /**
  What the recorder types, waits for and changes.
@@ -121,7 +107,6 @@ const scenario: Scenario = {
     {
       kind: 'type',
       text: START_SESSION,
-      inShell: START_SESSION_IN_SHELL,
     },
     {
       kind: 'waitForPrompt',

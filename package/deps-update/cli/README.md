@@ -30,28 +30,104 @@ the short name for `pants --no-pantsd export-codegen //:deps.update` in this rep
 Show the workspace manifests,
 then run the command to update the workspace:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/deps-update/cli/asset/readme/successful-update.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/deps-update/cli/asset/readme/successful-update-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/successful-update-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/successful-update-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/successful-update-still-light.svg">
-<img src="asset/readme/successful-update-animated-light.svg" width="1024" height="552" alt="Terminal recording: deps-update shows the workspace manifests, runs pnpm update, shows the stand-in&#39;s sample successful update output, and prints pnpm update succeeded before returning to the prompt.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/successful-update-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/successful-update-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/successful-update-in-zsh-still-light.svg">
+<img src="asset/readme/successful-update-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: deps-update shows the workspace manifests, runs pnpm update, shows the stand-in&#39;s sample successful update output, and prints pnpm update succeeded before returning to the prompt.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/deps-update/cli/asset/readme/successful-update-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/successful-update-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/successful-update-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/successful-update-in-bash-still-light.svg">
+<img src="asset/readme/successful-update-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: deps-update shows the workspace manifests, runs pnpm update, shows the stand-in&#39;s sample successful update output, and prints pnpm update succeeded before returning to the prompt.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/deps-update/cli/asset/readme/successful-update-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/successful-update-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/successful-update-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/successful-update-in-fish-still-light.svg">
+<img src="asset/readme/successful-update-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: deps-update shows the workspace manifests, runs pnpm update, shows the stand-in&#39;s sample successful update output, and prints pnpm update succeeded before returning to the prompt.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/deps-update/cli/asset/readme/successful-update-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/successful-update-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/successful-update-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/successful-update-in-pwsh-still-light.svg">
+<img src="asset/readme/successful-update-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: deps-update shows the workspace manifests, runs pnpm update, shows the stand-in&#39;s sample successful update output, and prints pnpm update succeeded before returning to the prompt.">
+</picture>
+</a>
+
+</details>
 
 When pnpm's strict release-age gate refuses the update,
 the command explains which version is too young,
 when it passes the age gate,
 and who pulls it in:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/deps-update/cli/asset/readme/explain-strict-refusal.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/deps-update/cli/asset/readme/explain-strict-refusal-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/explain-strict-refusal-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/explain-strict-refusal-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/explain-strict-refusal-still-light.svg">
-<img src="asset/readme/explain-strict-refusal-animated-light.svg" width="1024" height="948" alt="Terminal recording: deps-update shows the strict minimumReleaseAge refusal, then names @invented/rocket@1.4.0 with its publish and maturity times, its dependents and both choices.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/explain-strict-refusal-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/explain-strict-refusal-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/explain-strict-refusal-in-zsh-still-light.svg">
+<img src="asset/readme/explain-strict-refusal-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: deps-update shows the strict minimumReleaseAge refusal, then names @invented/rocket@1.4.0 with its publish and maturity times, its dependents and both choices.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/deps-update/cli/asset/readme/explain-strict-refusal-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/explain-strict-refusal-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/explain-strict-refusal-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/explain-strict-refusal-in-bash-still-light.svg">
+<img src="asset/readme/explain-strict-refusal-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: deps-update shows the strict minimumReleaseAge refusal, then names @invented/rocket@1.4.0 with its publish and maturity times, its dependents and both choices.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/deps-update/cli/asset/readme/explain-strict-refusal-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/explain-strict-refusal-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/explain-strict-refusal-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/explain-strict-refusal-in-fish-still-light.svg">
+<img src="asset/readme/explain-strict-refusal-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: deps-update shows the strict minimumReleaseAge refusal, then names @invented/rocket@1.4.0 with its publish and maturity times, its dependents and both choices.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/deps-update/cli/asset/readme/explain-strict-refusal-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/explain-strict-refusal-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/explain-strict-refusal-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/explain-strict-refusal-in-pwsh-still-light.svg">
+<img src="asset/readme/explain-strict-refusal-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: deps-update shows the strict minimumReleaseAge refusal, then names @invented/rocket@1.4.0 with its publish and maturity times, its dependents and both choices.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.

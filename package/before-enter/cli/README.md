@@ -39,14 +39,52 @@ seek and copy the text.
 A rule that rewrites `sort` to sort numbers numerically runs the rewritten line.
 fish shows the rewritten line first and the message below it:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/rewrite-a-typed-line.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/rewrite-a-typed-line-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/rewrite-a-typed-line-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/rewrite-a-typed-line-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/rewrite-a-typed-line-still-light.svg">
-<img src="asset/readme/rewrite-a-typed-line-animated-light.svg" width="824" height="486" alt="Terminal recording: before-enter reads a sort rule, rewrites the typed sort numbers.txt line to sort --numeric-sort numbers.txt, and the numbers come out as 2, 10 and 31.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/rewrite-a-typed-line-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/rewrite-a-typed-line-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/rewrite-a-typed-line-in-zsh-still-light.svg">
+<img src="asset/readme/rewrite-a-typed-line-in-zsh-animated-light.svg" width="824" alt="Terminal recording: before-enter reads a sort rule, rewrites the typed sort numbers.txt line to sort --numeric-sort numbers.txt, and the numbers come out as 2, 10 and 31.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/rewrite-a-typed-line-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/rewrite-a-typed-line-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/rewrite-a-typed-line-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/rewrite-a-typed-line-in-bash-still-light.svg">
+<img src="asset/readme/rewrite-a-typed-line-in-bash-animated-light.svg" width="824" alt="Terminal recording in bash: before-enter reads a sort rule, rewrites the typed sort numbers.txt line to sort --numeric-sort numbers.txt, and the numbers come out as 2, 10 and 31.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/rewrite-a-typed-line-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/rewrite-a-typed-line-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/rewrite-a-typed-line-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/rewrite-a-typed-line-in-fish-still-light.svg">
+<img src="asset/readme/rewrite-a-typed-line-in-fish-animated-light.svg" width="824" alt="Terminal recording in fish: before-enter reads a sort rule, rewrites the typed sort numbers.txt line to sort --numeric-sort numbers.txt, and the numbers come out as 2, 10 and 31.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/rewrite-a-typed-line-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/rewrite-a-typed-line-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/rewrite-a-typed-line-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/rewrite-a-typed-line-in-pwsh-still-light.svg">
+<img src="asset/readme/rewrite-a-typed-line-in-pwsh-animated-light.svg" width="824" alt="Terminal recording in PowerShell: before-enter reads a sort rule, rewrites the typed sort numbers.txt line to sort --numeric-sort numbers.txt, and the numbers come out as 2, 10 and 31.">
+</picture>
+</a>
+
+</details>
 
 A rule can also ask first.
 With `"hold": true` in the same rule you see this:
@@ -79,14 +117,52 @@ The recording holds a `find ... -delete` line,
 moves the mark between the rewritten `-print` line and the typed one with the arrow keys,
 and runs the rewritten line so `old.tmp` stays:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/hold-a-line-and-choose.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/hold-a-line-and-choose-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/hold-a-line-and-choose-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/hold-a-line-and-choose-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/hold-a-line-and-choose-still-light.svg">
-<img src="asset/readme/hold-a-line-and-choose-animated-light.svg" width="824" height="442" alt="Terminal recording: before-enter holds a find delete line, shows a question with the rewritten -print line and the typed line, moves the mark with the arrow keys, and runs the -print line so old.tmp stays.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/hold-a-line-and-choose-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/hold-a-line-and-choose-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/hold-a-line-and-choose-in-zsh-still-light.svg">
+<img src="asset/readme/hold-a-line-and-choose-in-zsh-animated-light.svg" width="824" alt="Terminal recording: before-enter holds a find delete line, shows a question with the rewritten -print line and the typed line, moves the mark with the arrow keys, and runs the -print line so old.tmp stays.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/hold-a-line-and-choose-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/hold-a-line-and-choose-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/hold-a-line-and-choose-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/hold-a-line-and-choose-in-bash-still-light.svg">
+<img src="asset/readme/hold-a-line-and-choose-in-bash-animated-light.svg" width="824" alt="Terminal recording in bash: before-enter holds a find delete line, shows a question with the rewritten -print line and the typed line, moves the mark with the arrow keys, and runs the -print line so old.tmp stays.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/hold-a-line-and-choose-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/hold-a-line-and-choose-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/hold-a-line-and-choose-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/hold-a-line-and-choose-in-fish-still-light.svg">
+<img src="asset/readme/hold-a-line-and-choose-in-fish-animated-light.svg" width="824" alt="Terminal recording in fish: before-enter holds a find delete line, shows a question with the rewritten -print line and the typed line, moves the mark with the arrow keys, and runs the -print line so old.tmp stays.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/hold-a-line-and-choose-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/hold-a-line-and-choose-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/hold-a-line-and-choose-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/hold-a-line-and-choose-in-pwsh-still-light.svg">
+<img src="asset/readme/hold-a-line-and-choose-in-pwsh-animated-light.svg" width="824" alt="Terminal recording in PowerShell: before-enter holds a find delete line, shows a question with the rewritten -print line and the typed line, moves the mark with the arrow keys, and runs the -print line so old.tmp stays.">
+</picture>
+</a>
+
+</details>
 
 Known issue:
 in bash the prompt row goes blank while the question is shown,
@@ -164,14 +240,52 @@ echo 'claude --yolo' | before-enter explain --shell=fish
 The recording runs `explain` on `sort numbers.txt`,
 after showing the rule file it reads:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/explain-a-line.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/explain-a-line-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/explain-a-line-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/explain-a-line-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/explain-a-line-still-light.svg">
-<img src="asset/readme/explain-a-line-animated-light.svg" width="824" height="464" alt="Terminal recording: before-enter explain reads a sort rule and reports the pattern, the rewrite and the final line for sort numbers.txt without running it.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/explain-a-line-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/explain-a-line-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/explain-a-line-in-zsh-still-light.svg">
+<img src="asset/readme/explain-a-line-in-zsh-animated-light.svg" width="824" alt="Terminal recording: before-enter explain reads a sort rule and reports the pattern, the rewrite and the final line for sort numbers.txt without running it.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/explain-a-line-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/explain-a-line-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/explain-a-line-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/explain-a-line-in-bash-still-light.svg">
+<img src="asset/readme/explain-a-line-in-bash-animated-light.svg" width="824" alt="Terminal recording in bash: before-enter explain reads a sort rule and reports the pattern, the rewrite and the final line for sort numbers.txt without running it.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/explain-a-line-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/explain-a-line-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/explain-a-line-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/explain-a-line-in-fish-still-light.svg">
+<img src="asset/readme/explain-a-line-in-fish-animated-light.svg" width="824" alt="Terminal recording in fish: before-enter explain reads a sort rule and reports the pattern, the rewrite and the final line for sort numbers.txt without running it.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/explain-a-line-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/explain-a-line-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/explain-a-line-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/explain-a-line-in-pwsh-still-light.svg">
+<img src="asset/readme/explain-a-line-in-pwsh-animated-light.svg" width="824" alt="Terminal recording in PowerShell: before-enter explain reads a sort rule and reports the pattern, the rewrite and the final line for sort numbers.txt without running it.">
+</picture>
+</a>
+
+</details>
 
 ### Find your rules
 
@@ -195,14 +309,52 @@ rule folder: ~/.config/monochromatic-dev/before-enter
 
 The recording shows `before-enter info` with one rule file in the invented home:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/find-your-rules.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/find-your-rules-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/find-your-rules-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/find-your-rules-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/find-your-rules-still-light.svg">
-<img src="asset/readme/find-your-rules-animated-light.svg" width="824" height="420" alt="Terminal recording: before-enter info prints the rule folder, the rule count and the rule file with its rule.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/find-your-rules-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/find-your-rules-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/find-your-rules-in-zsh-still-light.svg">
+<img src="asset/readme/find-your-rules-in-zsh-animated-light.svg" width="824" alt="Terminal recording: before-enter info prints the rule folder, the rule count and the rule file with its rule.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/find-your-rules-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/find-your-rules-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/find-your-rules-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/find-your-rules-in-bash-still-light.svg">
+<img src="asset/readme/find-your-rules-in-bash-animated-light.svg" width="824" alt="Terminal recording in bash: before-enter info prints the rule folder, the rule count and the rule file with its rule.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/find-your-rules-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/find-your-rules-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/find-your-rules-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/find-your-rules-in-fish-still-light.svg">
+<img src="asset/readme/find-your-rules-in-fish-animated-light.svg" width="824" alt="Terminal recording in fish: before-enter info prints the rule folder, the rule count and the rule file with its rule.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/find-your-rules-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/find-your-rules-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/find-your-rules-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/find-your-rules-in-pwsh-still-light.svg">
+<img src="asset/readme/find-your-rules-in-pwsh-animated-light.svg" width="824" alt="Terminal recording in PowerShell: before-enter info prints the rule folder, the rule count and the rule file with its rule.">
+</picture>
+</a>
+
+</details>
 
 ### The keys of a rule
 

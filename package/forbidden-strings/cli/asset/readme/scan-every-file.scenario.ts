@@ -29,7 +29,7 @@ const scenario: Scenario = {
   name: 'scan-every-file',
   title: 'forbidden-strings --all scans every file in the working directory',
   columns: 112,
-  rows: 7,
+  rows: 8,
   sampleFiles: [
     {
       path: 'project/forbidden-strings.local.txt',

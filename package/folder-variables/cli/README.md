@@ -23,9 +23,47 @@ seek and copy the text.
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/cd-into-a-project-sets-its-variable-in-zsh-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/cd-into-a-project-sets-its-variable-in-zsh-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/cd-into-a-project-sets-its-variable-in-zsh-still-light.svg">
-<img src="asset/readme/cd-into-a-project-sets-its-variable-in-zsh-animated-light.svg" width="824" height="552" alt="Terminal recording in zsh: folder-variables reads the allowed file and a project file, sets HCLOUD_LOCATION to nbg1 after cd work/some-project, prints &lt;nbg1&gt;, takes it away after cd ../.., and prints &lt;&gt;.">
+<img src="asset/readme/cd-into-a-project-sets-its-variable-in-zsh-animated-light.svg" width="824" alt="Terminal recording in zsh: folder-variables reads the allowed file and a project file, sets HCLOUD_LOCATION to nbg1 after cd work/some-project, prints &lt;nbg1&gt;, takes it away after cd ../.., and prints &lt;&gt;.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/folder-variables/cli/asset/readme/cd-into-a-project-sets-its-variable-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/cd-into-a-project-sets-its-variable-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/cd-into-a-project-sets-its-variable-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/cd-into-a-project-sets-its-variable-in-bash-still-light.svg">
+<img src="asset/readme/cd-into-a-project-sets-its-variable-in-bash-animated-light.svg" width="824" alt="Terminal recording in bash in zsh: folder-variables reads the allowed file and a project file, sets HCLOUD_LOCATION to nbg1 after cd work/some-project, prints &lt;nbg1&gt;, takes it away after cd ../.., and prints &lt;&gt;.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/folder-variables/cli/asset/readme/cd-into-a-project-sets-its-variable-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/cd-into-a-project-sets-its-variable-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/cd-into-a-project-sets-its-variable-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/cd-into-a-project-sets-its-variable-in-fish-still-light.svg">
+<img src="asset/readme/cd-into-a-project-sets-its-variable-in-fish-animated-light.svg" width="824" alt="Terminal recording in fish in zsh: folder-variables reads the allowed file and a project file, sets HCLOUD_LOCATION to nbg1 after cd work/some-project, prints &lt;nbg1&gt;, takes it away after cd ../.., and prints &lt;&gt;.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/folder-variables/cli/asset/readme/cd-into-a-project-sets-its-variable-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/cd-into-a-project-sets-its-variable-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/cd-into-a-project-sets-its-variable-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/cd-into-a-project-sets-its-variable-in-pwsh-still-light.svg">
+<img src="asset/readme/cd-into-a-project-sets-its-variable-in-pwsh-animated-light.svg" width="824" alt="Terminal recording in PowerShell in zsh: folder-variables reads the allowed file and a project file, sets HCLOUD_LOCATION to nbg1 after cd work/some-project, prints &lt;nbg1&gt;, takes it away after cd ../.., and prints &lt;&gt;.">
+</picture>
+</a>
+
+</details>
 
 ## What a person sees
 

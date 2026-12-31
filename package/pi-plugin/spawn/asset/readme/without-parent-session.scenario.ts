@@ -93,7 +93,8 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: 'until grep -q environment ~/stand-in.log; do sleep 0.1; done',
+      // sh runs the wait, because fish and PowerShell write such a loop in other words.
+      text: "sh -c 'until grep -q environment ~/stand-in.log; do sleep 0.1; done'",
     },
     {
       kind: 'waitForPrompt',

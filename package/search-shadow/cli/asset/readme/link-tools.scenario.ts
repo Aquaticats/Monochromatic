@@ -45,6 +45,12 @@ const scenario: Scenario = {
     {
       kind: 'type',
       text: 'grep --version > /dev/null',
+      inShell: {
+        // fish calls grep through a function of its own that adds an option.
+        fish: 'command grep --version > /dev/null',
+        // zsh remembers where it found grep before the link was there.
+        zsh: 'rehash; grep --version > /dev/null',
+      },
     },
     {
       kind: 'waitForPrompt',

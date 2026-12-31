@@ -30,7 +30,7 @@ const scenario: Scenario = {
   name: 'scan-files',
   title: 'forbidden-strings scans files and reports redacted findings',
   columns: 112,
-  rows: 13,
+  rows: 16,
   sampleFiles: [
     {
       path: 'forbidden-strings.local.txt',

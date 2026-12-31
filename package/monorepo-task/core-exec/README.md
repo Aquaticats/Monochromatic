@@ -29,56 +29,208 @@ its answers are sample data.
 
 Wrap a command that fails and control its exit status:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-command-exit-status.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-command-exit-status-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-command-exit-status-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-command-exit-status-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-command-exit-status-still-light.svg">
-<img src="asset/readme/task-command-exit-status-animated-light.svg" width="1024" height="244" alt="Terminal recording: task-command runs a failing command, prints its output and exit status 3, then runs it with --allowFailure and exits 0.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-command-exit-status-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-command-exit-status-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-command-exit-status-in-zsh-still-light.svg">
+<img src="asset/readme/task-command-exit-status-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: task-command runs a failing command, prints its output and exit status 3, then runs it with --allowFailure and exits 0.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-command-exit-status-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-command-exit-status-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-command-exit-status-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-command-exit-status-in-bash-still-light.svg">
+<img src="asset/readme/task-command-exit-status-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: task-command runs a failing command, prints its output and exit status 3, then runs it with --allowFailure and exits 0.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-command-exit-status-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-command-exit-status-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-command-exit-status-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-command-exit-status-in-fish-still-light.svg">
+<img src="asset/readme/task-command-exit-status-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: task-command runs a failing command, prints its output and exit status 3, then runs it with --allowFailure and exits 0.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-command-exit-status-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-command-exit-status-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-command-exit-status-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-command-exit-status-in-pwsh-still-light.svg">
+<img src="asset/readme/task-command-exit-status-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: task-command runs a failing command, prints its output and exit status 3, then runs it with --allowFailure and exits 0.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
 Append lines to an existing file:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-append-lines.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-append-lines-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-append-lines-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-append-lines-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-append-lines-still-light.svg">
-<img src="asset/readme/task-append-lines-animated-light.svg" width="1024" height="266" alt="Terminal recording: task-append adds one line and then two lines to notes.md, and cat shows all four lines.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-append-lines-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-append-lines-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-append-lines-in-zsh-still-light.svg">
+<img src="asset/readme/task-append-lines-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: task-append adds one line and then two lines to notes.md, and cat shows all four lines.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-append-lines-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-append-lines-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-append-lines-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-append-lines-in-bash-still-light.svg">
+<img src="asset/readme/task-append-lines-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: task-append adds one line and then two lines to notes.md, and cat shows all four lines.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-append-lines-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-append-lines-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-append-lines-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-append-lines-in-fish-still-light.svg">
+<img src="asset/readme/task-append-lines-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: task-append adds one line and then two lines to notes.md, and cat shows all four lines.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-append-lines-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-append-lines-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-append-lines-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-append-lines-in-pwsh-still-light.svg">
+<img src="asset/readme/task-append-lines-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: task-append adds one line and then two lines to notes.md, and cat shows all four lines.">
+</picture>
+</a>
+
+</details>
 
 Run a command when a source file is newer than its output,
 and skip it when the output is fresh.
 What the command prints is hidden when it succeeds and shown when it fails,
 so the word `built` does not appear:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-depends-only-when-stale.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-depends-only-when-stale-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-depends-only-when-stale-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-depends-only-when-stale-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-depends-only-when-stale-still-light.svg">
-<img src="asset/readme/task-depends-only-when-stale-animated-light.svg" width="1024" height="398" alt="Terminal recording: head shows src/memo newer than dist/memo, task-depends runs a copy command and hides its output, and a second verbose call reports the output is fresh and skips the command.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-depends-only-when-stale-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-depends-only-when-stale-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-depends-only-when-stale-in-zsh-still-light.svg">
+<img src="asset/readme/task-depends-only-when-stale-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: head shows src/memo newer than dist/memo, task-depends runs a copy command and hides its output, and a second verbose call reports the output is fresh and skips the command.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-depends-only-when-stale-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-depends-only-when-stale-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-depends-only-when-stale-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-depends-only-when-stale-in-bash-still-light.svg">
+<img src="asset/readme/task-depends-only-when-stale-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: head shows src/memo newer than dist/memo, task-depends runs a copy command and hides its output, and a second verbose call reports the output is fresh and skips the command.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-depends-only-when-stale-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-depends-only-when-stale-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-depends-only-when-stale-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-depends-only-when-stale-in-fish-still-light.svg">
+<img src="asset/readme/task-depends-only-when-stale-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: head shows src/memo newer than dist/memo, task-depends runs a copy command and hides its output, and a second verbose call reports the output is fresh and skips the command.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-depends-only-when-stale-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-depends-only-when-stale-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-depends-only-when-stale-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-depends-only-when-stale-in-pwsh-still-light.svg">
+<img src="asset/readme/task-depends-only-when-stale-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: head shows src/memo newer than dist/memo, task-depends runs a copy command and hides its output, and a second verbose call reports the output is fresh and skips the command.">
+</picture>
+</a>
+
+</details>
 
 Read the daily update's state from the service manager and the repository's history.
 The command prints nothing when all is well;
 otherwise it says what is wrong and how to repair it.
 In this repository it runs as `pants --no-pantsd run //:chromapm.update.daily.status`:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/daily-update-status-timer-off.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/daily-update-status-timer-off-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/daily-update-status-timer-off-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/daily-update-status-timer-off-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/daily-update-status-timer-off-still-light.svg">
-<img src="asset/readme/daily-update-status-timer-off-animated-light.svg" width="1024" height="310" alt="Terminal recording: cat shows the invented lock file and git log shows one commit, then task-daily-update-status reports that the daily update timer is off and prints the command that restores it.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/daily-update-status-timer-off-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/daily-update-status-timer-off-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/daily-update-status-timer-off-in-zsh-still-light.svg">
+<img src="asset/readme/daily-update-status-timer-off-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: cat shows the invented lock file and git log shows one commit, then task-daily-update-status reports that the daily update timer is off and prints the command that restores it.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/daily-update-status-timer-off-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/daily-update-status-timer-off-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/daily-update-status-timer-off-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/daily-update-status-timer-off-in-bash-still-light.svg">
+<img src="asset/readme/daily-update-status-timer-off-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: cat shows the invented lock file and git log shows one commit, then task-daily-update-status reports that the daily update timer is off and prints the command that restores it.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/daily-update-status-timer-off-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/daily-update-status-timer-off-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/daily-update-status-timer-off-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/daily-update-status-timer-off-in-fish-still-light.svg">
+<img src="asset/readme/daily-update-status-timer-off-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: cat shows the invented lock file and git log shows one commit, then task-daily-update-status reports that the daily update timer is off and prints the command that restores it.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/daily-update-status-timer-off-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/daily-update-status-timer-off-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/daily-update-status-timer-off-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/daily-update-status-timer-off-in-pwsh-still-light.svg">
+<img src="asset/readme/daily-update-status-timer-off-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: cat shows the invented lock file and git log shows one commit, then task-daily-update-status reports that the daily update timer is off and prints the command that restores it.">
+</picture>
+</a>
+
+</details>
 
 ## Processor allowance
 
