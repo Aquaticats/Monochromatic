@@ -172,11 +172,11 @@ pub(super) unsafe fn expand_g_wasm(
 pub(super) unsafe fn window_wasm(
     fifo: &[f32; 1024],
     d: &[f32; 512],
-    head: usize,
+    start: usize,
     out: &mut [MaybeUninit<f32>; 32],
 ) {
     use std::arch::wasm32::*;
-    let head = head & !63;
+    let head = start & !63;
     let mut acc = [f32x4_splat(0.0); 8];
     for i in 0..8 {
         let a = (head + i * 128) & 0x3C0;
@@ -218,11 +218,11 @@ pub(super) unsafe fn window2_wasm(
     f0: &[f32; 1024],
     f1: &[f32; 1024],
     d: &[f32; 512],
-    head: usize,
+    start: usize,
     out: &mut [MaybeUninit<f32>; 64],
 ) {
     use std::arch::wasm32::*;
-    let head = head & !63;
+    let head = start & !63;
     for half in 0..2 {
         let z = f32x4_splat(0.0);
         let (mut l, mut r) = ([z; 4], [z; 4]);
